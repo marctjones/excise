@@ -24,6 +24,14 @@ Content in a place excise reports as one it cannot scrub is a documented limit, 
 [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). A report that a carrier excise did not report is still
 holding the text is a vulnerability.
 
+## Known and accepted risks
+
+- **The CLI takes a document password as `--password`** (also in the PowerShell wrapper). A process argument is
+  visible to other local users in `ps` and in shell history. This is a deliberate trade-off for scripting (#2105);
+  on a shared machine, avoid it for a document whose password matters.
+- **Installers verify a SHA-256 published beside the release**, which protects against corruption and a tampered
+  mirror but not against a compromised release itself. The builds are unsigned (see above).
+
 ## Supported versions
 
 Fixes land on `develop` and ship in the next release. Only the latest

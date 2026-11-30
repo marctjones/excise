@@ -1,0 +1,23 @@
+# Dependabot version updates (#2110). Security updates are enabled in the repository settings; this file
+# points both at the projects that exist today (the earlier alerts named PdfEditor.Tests, which no longer does).
+# Major-version bumps are left to a deliberate upgrade (#1568): only minor and patch updates open pull requests.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - "/Excise.*"
+      - "/tools/Excise.*"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      nuget-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

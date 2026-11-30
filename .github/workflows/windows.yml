@@ -274,7 +274,7 @@ jobs:
       - name: Windows-only tests (filtered Excise.App.Tests)
         run: |
           dotnet test Excise.App.Tests --no-build -c Debug `
-            --filter "FullyQualifiedName~Excise.App.Tests.Unit.WindowsPrintLayoutTests|FullyQualifiedName~Excise.App.Tests.UI.WindowsDocumentPrinterTests|FullyQualifiedName~Excise.App.Tests.UI.MultiDocumentWindowTests|FullyQualifiedName~Excise.App.Tests.Unit.AttachmentFileNamesTests" `
+            --filter "FullyQualifiedName~Excise.App.Tests.Unit.WindowsPrintLayoutTests|FullyQualifiedName~Excise.App.Tests.UI.WindowsDocumentPrinterTests|FullyQualifiedName~Excise.App.Tests.UI.MultiDocumentWindowTests|FullyQualifiedName~Excise.App.Tests.Unit.AttachmentFileNamesTests|FullyQualifiedName~Excise.App.Tests.Unit.UrlOpenerTests" `
             --results-directory "$env:TRX_DIR" `
             --logger "trx;LogFileName=windows-platform.trx" `
             --logger "console;verbosity=normal" `
