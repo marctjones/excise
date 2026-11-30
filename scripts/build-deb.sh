@@ -208,7 +208,7 @@ Homepage: https://github.com/marctjones/excise
 Section: graphics
 Priority: optional
 Installed-Size: $INSTALLED_SIZE
-Depends: libc6, libgcc-s1, libstdc++6, libfontconfig1, libice6, libsm6, libx11-6, libicu70 | libicu72 | libicu74
+Depends: libc6, libgcc-s1, libstdc++6, libfontconfig1, libice6, libsm6, libx11-6, libicu70 | libicu72 | libicu74 | libicu76 | libicu78
 Recommends: tesseract-ocr
 Description: Cross-platform PDF editor with true content-level redaction
  excise is a PDF editor focused on glyph-level redaction — content is

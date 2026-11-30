@@ -140,7 +140,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: amd64, rid: linux-x64,   runner: ubuntu-latest }
+          - { arch: amd64, rid: linux-x64,   runner: ubuntu-24.04 }
           - { arch: arm64, rid: linux-arm64, runner: ubuntu-24.04-arm }
     env:
       VERSION: ${{ needs.preflight.outputs.version }}
