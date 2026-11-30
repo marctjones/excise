@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Text.Segmentation;
 using Excise.TestSupport;
 using Xunit;
 
@@ -40,7 +41,9 @@ namespace Excise.Core.Tests.Parsing;
 /// existing hour-long release tier, where a couple of minutes is affordable.
 /// Every escape this suite has actually found needed thousands of iterations
 /// (see the table on #984), so 250 is a regression guard, not a discovery
-/// mechanism; the deep sweep is where discovery happens.</para>
+/// mechanism; the deep sweep is where discovery happens. The redact-and-save
+/// row is the exception to the t0 shape: at t0 it runs only an unmutated
+/// control, and its mutated documents run only in the deep sweep.</para>
 ///
 /// <para><b>Determinism.</b> Seeds are fixed and every failure message names
 /// the seed and iteration, which together reproduce the exact byte sequence:
@@ -85,14 +88,38 @@ public class StructureAwareFuzzTests
     /// is reached at least once per release rather than only when someone
     /// remembers to raise it by hand.</para>
     /// </summary>
-    private static readonly int Iterations = ResolveIterations();
+    private static readonly int? ConfiguredIterations = ResolveConfiguredIterations();
 
-    private static int ResolveIterations()
+    private static readonly int Iterations = ConfiguredIterations ?? 250;
+
+    private static int? ResolveConfiguredIterations()
     {
         var raw = Environment.GetEnvironmentVariable("EXCISE_FUZZ_ITERATIONS");
         if (!string.IsNullOrWhiteSpace(raw) && int.TryParse(raw, out var configured) && configured > 0)
             return configured;
-        return 250;
+        return null;
+    }
+
+    /// <summary>
+    /// Mutated documents the redact-and-save row runs. Zero unless the deep
+    /// sweep set <c>EXCISE_FUZZ_ITERATIONS</c>: the row is derived from that one
+    /// variable on purpose, because a second variable that is unset or misspelt
+    /// would give a green sweep that redacted nothing. One tenth of the open
+    /// depth because a redaction and a save cost far more than an open.
+    /// </summary>
+    private static readonly int RedactIterations =
+        ConfiguredIterations is { } depth ? Math.Max(1, depth / 10) : 0;
+
+    /// <summary>
+    /// Hang budget for the redact-and-save row: 50 ms per document, control
+    /// included, never below the 2-minute floor the other rows use. A healthy
+    /// document costs about 2 ms (10,000 in 17 s, 2026-11-29), so this is a hang
+    /// detector with a wide margin, and a hang costs the sweep minutes, not ten.
+    /// </summary>
+    private static TimeSpan RedactRowBudget(int documents)
+    {
+        var scaled = TimeSpan.FromMilliseconds(50.0 * documents);
+        var floor = TimeSpan.FromMinutes(2);        return scaled > floor ? scaled : floor;
     }
 
     /// <summary>
@@ -206,6 +233,288 @@ public class StructureAwareFuzzTests
                     }
                 }
             });
+    }
+
+    /// <summary>
+    /// Redact, save and reopen: the path the rows above never reach (#984).
+    ///
+    /// <para><b>Control, every tier.</b> Each fixture, unmutated, under the
+    /// Standard and the Maximum profile, must redact without an exception, show
+    /// work in its report, save, and reopen. That is the precondition the
+    /// mutated documents need, and it is checked by identity (every fixture,
+    /// every profile), so the row cannot pass by redacting nothing.</para>
+    ///
+    /// <para><b>Mutated, deep sweep only.</b> With <c>EXCISE_FUZZ_ITERATIONS</c>
+    /// set (<c>scripts/run-deep-fuzz-sweep.sh</c>), <see cref="RedactIterations"/>
+    /// token-mutated documents go through the same path. Each must either fail
+    /// with a typed exception (<see cref="AdversarialInputContract.IsGraceful"/>,
+    /// unwidened) or produce a file excise itself can reopen. A save that cannot
+    /// be reopened is reported with whether a plain open-and-save of the same
+    /// input reopens, so the finding points at the writer or at redaction.</para>
+    ///
+    /// <para><b>All defects in one run.</b> Unlike the rows above, this row does
+    /// not stop at the first escape: it groups them by exception type and the
+    /// first excise frame and fails once, listing each distinct defect with the
+    /// seed and iteration that reproduce it. A redaction path that was never
+    /// fuzzed is expected to have more than one.</para>
+    ///
+    /// <para>This is a robustness row, not a leak test: it makes no claim that
+    /// the term is gone, so it needs no independent oracle (CLAUDE.md rule 4
+    /// covers leak claims).</para>
+    /// </summary>
+    [Fact]
+    public async Task RedactAndSave_RealFixtures_RoundTripUnmutated_FailGracefullyWhenMutated()
+    {
+        const int seed = 9621;
+        var fixtures = LoadFixtures();
+        var terms = fixtures.Select(f => FirstWordOnFirstPage(f.Bytes)).ToList();
+        var profiles = new[] { RedactionOptions.Default, RedactionOptions.Maximum };
+
+        int lastIteration = -1;
+        string lastFixture = "(none)";
+        int roundTrips = 0;
+        var defects = new SortedDictionary<string, (int Count, string FirstRepro)>(StringComparer.Ordinal);
+
+        void Record(string key, string repro, string detail)
+        {
+            defects[key] = defects.TryGetValue(key, out var seen)
+                ? (seen.Count + 1, seen.FirstRepro)
+                : (1, $"{repro}: {detail}");
+        }
+
+        void RunRow()
+        {
+            for (int f = 0; f < fixtures.Count; f++)
+            {
+                foreach (var options in profiles)
+                {
+                    var (name, original) = fixtures[f];
+                    var repro = $"control [{name}] {options.Profile}";
+                    lastFixture = repro;
+                    byte[] saved;
+                    bool didWork;
+                    string summary;
+                    try
+                    {
+                        (saved, didWork, summary) = RedactAndSave(original, terms[f], options);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Xunit.Sdk.XunitException(
+                            $"{repro}: an unmutated fixture must redact and save, but threw " +
+                            $"{ex.GetType().Name} (\"{ex.Message}\")\nSTACK:\n{ex.StackTrace}");
+                    }
+                    if (!FixturesWithNothingToRedact.Contains(name))
+                        didWork.Should().BeTrue(
+                            $"{repro}: the redaction must locate the term or change an image, " +
+                            $"or the mutated documents below exercise nothing (reports: {summary})");
+                    if (ReopenProblem(saved, original) is { } problem)
+                        throw new Xunit.Sdk.XunitException($"{repro}: {problem}");
+                }
+            }
+
+            var rng = new Random(seed);
+            for (int iter = 0; iter < RedactIterations; iter++)
+            {
+                int f = iter % fixtures.Count;
+                var (name, original) = fixtures[f];
+                var options = profiles[(iter / fixtures.Count) % profiles.Length];
+                var repro = $"[{name}] {options.Profile} seed={seed} iter={iter}";
+                lastIteration = iter;
+                lastFixture = repro;
+
+                var mutated = Mutate(original, rng);
+                byte[]? saved = null;
+                try
+                {
+                    saved = RedactAndSave(mutated, terms[f], options).Saved;
+                }
+                catch (Exception ex) when (!AdversarialInputContract.IsGraceful(ex))
+                {
+                    Record($"{ex.GetType().Name} at {FirstExciseFrame(ex)}", repro,
+                        $"(len={mutated.Length}) \"{ex.Message}\"\nSTACK:\n{ex.StackTrace}");
+                }
+                catch (Exception)
+                {
+                    // A typed refusal of a malformed document: the contract.
+                }
+
+                if (saved == null) continue;
+                if (ReopenProblem(saved, mutated) is { } problem)
+                    Record($"unreopenable save: {problem.Split('\n')[0]}", repro, problem);
+                else
+                    roundTrips++;
+            }
+        }
+
+        int documents = RedactIterations + fixtures.Count * profiles.Length;
+        try
+        {
+            await AdversarialInputContract.WithinBudget(
+                $"redact-and-save seed={seed} row", RedactRowBudget(documents), RunRow);
+        }
+        catch (Xunit.Sdk.XunitException ex) when (ex.Message.Contains("still running after", StringComparison.Ordinal))
+        {
+            // The loop cannot narrate itself once it stops making progress: name
+            // the document it was on, which is the repro.
+            throw new Xunit.Sdk.XunitException(
+                $"{ex.Message} Last document entered: {lastFixture} (reproduces at EXCISE_FUZZ_ITERATIONS " +
+                $">= 10 * (iter + 1)). Defects recorded before it: {defects.Count}.");
+        }
+
+        if (defects.Count > 0)
+            throw new Xunit.Sdk.XunitException(
+                $"{defects.Count} distinct defect(s) in {RedactIterations} mutated redact-and-save documents. " +
+                "Each first repro reproduces exactly at EXCISE_FUZZ_ITERATIONS >= 10 * (iter + 1). " +
+                "Fix the product, do not widen IsGraceful.\n\n" +
+                string.Join("\n\n", defects.Select(d => $"== {d.Key} (x{d.Value.Count})\n{d.Value.FirstRepro}")));
+
+        lastIteration.Should().Be(RedactIterations - 1,
+            $"the row must complete every iteration (last: {lastFixture})");
+        if (RedactIterations > 0)
+            roundTrips.Should().BeGreaterThan(0,
+                "a deep sweep in which no mutated document completed a redact-save-reopen round trip " +
+                "has exercised only the refusal paths");
+    }
+
+    /// <summary>
+    /// Fixtures named here must still redact, save and reopen in the control,
+    /// but are not required to show work: they are in the suite for their file
+    /// STRUCTURE. The hybrid-xref probe's page holds one filled rectangle and no
+    /// text or image. Named, not inferred, so a fixture whose term extraction
+    /// breaks cannot drop out of the check unnoticed.
+    /// </summary>
+    private static readonly HashSet<string> FixturesWithNothingToRedact =
+        new(StringComparer.Ordinal) { "hybrid-xrefstm-revision-probe.pdf" };
+
+    /// <summary>
+    /// Text redaction of <paramref name="term"/> (when the fixture has text) and
+    /// an area redaction cutting through the centre of page 1, then a save. Returns the saved
+    /// bytes, whether either redaction reported work, and what the reports say.
+    /// </summary>
+    private static (byte[] Saved, bool DidWork, string Summary) RedactAndSave(
+        byte[] pdf, string? term, RedactionOptions options)
+    {
+        using var doc = PdfDocument.Open(pdf);
+        bool didWork = false;
+        var summary = new StringBuilder();
+        if (term != null)
+        {
+            var report = doc.RedactText(term, options);
+            didWork |= report.MatchesLocated > 0;
+            summary.Append($"text \"{term}\": located={report.MatchesLocated}; ");
+        }
+        else
+        {
+            summary.Append("no text term; ");
+        }
+        if (doc.PageCount >= 1)
+        {
+            var page = doc.GetPage(1);
+            var area = LeftOfCentre(page.CropBox);
+            var xobjectsBefore = XObjectNames(page);
+            var report = page.RedactAreaWithReport(area, options);
+            var xobjectsAfter = XObjectNames(page);
+            // The page's XObject set, not the report's image counts: the area
+            // report leaves ImageRegionsRedacted and ImagesDroppedWhole at zero
+            // even when it edits or drops an image (#2142, found by this row's control).
+            bool xobjectsChanged = !xobjectsBefore.SetEquals(xobjectsAfter);
+            didWork |= report.MatchesLocated > 0 || xobjectsChanged;
+            summary.Append($"area {area}: located={report.MatchesLocated} xobjects " +
+                           $"[{string.Join(" ", xobjectsBefore)}] -> [{string.Join(" ", xobjectsAfter)}] " +
+                           $"imageRegions={report.ImageRegionsRedacted} imagesDroppedWhole={report.ImagesDroppedWhole}");
+        }
+        return (doc.SaveToBytes(), didWork, summary.ToString());
+    }
+
+    /// <summary>
+    /// The left half of the page's middle band: it ends on the vertical centre
+    /// line, so content centred on the page is cut, not covered. A covered image
+    /// only loses its <c>Do</c>; a cut one is decoded, blacked out in place and
+    /// re-encoded (or dropped whole for a filter excise cannot re-encode), which
+    /// is the path worth fuzzing. A hostile box (zero, infinite or NaN extent)
+    /// falls back to a Letter-sized page, so the harness never builds an area
+    /// excise's own geometry would not.
+    /// </summary>
+    private static PdfRectangle LeftOfCentre(PdfRectangle box)
+    {
+        var b = box.Normalize();
+        double w = b.Right - b.Left, h = b.Top - b.Bottom;
+        if (!double.IsFinite(w) || !double.IsFinite(h) || w <= 0 || h <= 0)
+            b = new PdfRectangle(0, 0, 612, 792);
+        w = b.Right - b.Left;
+        h = b.Top - b.Bottom;
+        return new PdfRectangle(b.Left, b.Bottom + h / 4, b.Left + w / 2, b.Top - h / 4);
+    }
+
+    /// <summary>
+    /// Null when <paramref name="saved"/> opens. Otherwise what failed, and
+    /// whether a plain open-and-save of <paramref name="input"/> reopens: if it
+    /// does, redaction produced the bad file; if not, the writer did.
+    /// </summary>
+    private static string? ReopenProblem(byte[] saved, byte[] input)
+    {
+        try
+        {
+            using var reopened = PdfDocument.Open(saved);
+            _ = reopened.PageCount;
+            return null;
+        }
+        catch (Exception ex)
+        {
+            bool plainReopens;
+            try
+            {
+                using var doc = PdfDocument.Open(input);
+                using var plain = PdfDocument.Open(doc.SaveToBytes());
+                _ = plain.PageCount;
+                plainReopens = true;
+            }
+            catch (Exception)
+            {
+                plainReopens = false;
+            }
+            return $"excise wrote a file it cannot reopen: {ex.GetType().Name} at {FirstExciseFrame(ex)} " +
+                   (plainReopens
+                       ? "(a plain open-and-save of the same input reopens: redaction produced it)"
+                       : "(a plain open-and-save of the same input does not reopen either: the writer produced it)") +
+                   $"\n\"{ex.Message}\"\nSTACK:\n{ex.StackTrace}";
+        }
+    }
+
+    /// <summary>The names in a page's <c>/XObject</c> resources.</summary>
+    private static HashSet<string> XObjectNames(PdfPage page) =>
+        page.Resources?.TryGet<Excise.Core.Primitives.PdfDictionary>("XObject") is { } xobjects
+            ? xobjects.Keys.Select(k => k.Value).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The first excise product frame of an exception, for grouping.</summary>
+    private static string FirstExciseFrame(Exception ex)
+    {
+        foreach (var line in (ex.StackTrace ?? "").Split('\n'))
+        {
+            var frame = line.Trim();
+            if (frame.StartsWith("at Excise.", StringComparison.Ordinal)
+                && !frame.StartsWith("at Excise.Core.Tests.", StringComparison.Ordinal))
+            {
+                int paren = frame.IndexOf('(');
+                return paren > 0 ? frame[3..paren] : frame[3..];
+            }
+        }
+        return "(no excise frame)";
+    }
+
+    /// <summary>
+    /// The first word of four or more letters on page 1 of the UNMUTATED
+    /// fixture, or null for an image-only fixture. Taken from the original so
+    /// the term does not depend on what the mutation did to the text.
+    /// </summary>
+    private static string? FirstWordOnFirstPage(byte[] pdf)
+    {
+        using var doc = PdfDocument.Open(pdf);
+        var text = doc.PageCount >= 1 ? doc.GetPage(1).Text : null;
+        var match = text == null ? null : System.Text.RegularExpressions.Regex.Match(text, @"\p{L}{4,}");
+        return match is { Success: true } ? match.Value : null;
     }
 
     /// <summary>

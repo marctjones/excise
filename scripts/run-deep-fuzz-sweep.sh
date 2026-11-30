@@ -68,7 +68,11 @@ if [ "$DEPTH" -le 0 ]; then
   exit 2
 fi
 
+# The redact-and-save row (RedactAndSave_RealFixtures_*) derives its depth from
+# this same variable, one tenth of it, so it cannot be left unset by mistake:
+# at the default 20000 it redacts, saves and reopens 2000 mutated documents.
 echo "==> deep fuzz sweep: StructureAwareFuzzTests at EXCISE_FUZZ_ITERATIONS=$DEPTH"
+echo "    (redact-and-save row: $((DEPTH / 10 > 0 ? DEPTH / 10 : 1)) mutated documents)"
 
 # `dotnet test --filter` EXITS 0 WHEN IT MATCHES NOTHING (the same trap
 # scripts/check-extraction-parity.sh guards against, #941) — a renamed or
