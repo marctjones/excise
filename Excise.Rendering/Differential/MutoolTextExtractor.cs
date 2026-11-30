@@ -70,7 +70,7 @@ internal static class MutoolTextExtractor
     {
         if (!MutoolReferenceRenderer.IsAvailable) return null;
 
-        var outPath = Path.Combine(Path.GetTempPath(),
+        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-mutool-text-{Guid.NewGuid():N}.txt");
         // -F txt makes mutool emit plain UTF-8 text (extracted by its
         // own text-merge engine, which is independent of excise).

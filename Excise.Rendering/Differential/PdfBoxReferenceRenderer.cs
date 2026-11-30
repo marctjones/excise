@@ -50,7 +50,7 @@ internal static class PdfBoxReferenceRenderer
                 "PDFBox is not configured; set EXCISE_PDFBOX_JAR or EXCISE_PDFBOX_COMMAND",
                 sw.ElapsedMilliseconds);
 
-        var outPrefix = Path.Combine(Path.GetTempPath(), $"excise-pdfbox-ref-{Guid.NewGuid():N}");
+        var outPrefix = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-pdfbox-ref-{Guid.NewGuid():N}");
         var outDir = Path.GetDirectoryName(outPrefix)!;
         var outName = Path.GetFileName(outPrefix);
 

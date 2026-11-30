@@ -82,7 +82,7 @@ internal static class MutoolReferenceRedactor
         if (!IsAvailable)
             return new ReferenceRedactionResult(0, "mutool is not on PATH");
 
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"excise-ref-redact-{Guid.NewGuid():N}.js");
+        var scriptPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-ref-redact-{Guid.NewGuid():N}.js");
         try
         {
             File.WriteAllText(scriptPath, RedactScript);

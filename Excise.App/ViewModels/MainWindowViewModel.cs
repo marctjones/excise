@@ -2712,7 +2712,8 @@ internal partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        Services.UrlOpener.Open(uri);
+        // #2097: open what was validated (the parsed absolute URI), not the raw string.
+        Services.UrlOpener.Open(parsed.AbsoluteUri);
     }
 
     /// <summary>
@@ -2856,7 +2857,7 @@ internal partial class MainWindowViewModel : ViewModelBase
     /// the open request asserted without that side effect. Defaults to the
     /// real opener so production behaviour is unchanged.
     /// </summary>
-    internal Action<string> DocumentationOpener { get; set; } = Services.UrlOpener.Open;
+    internal Action<string> DocumentationOpener { get; set; } = Services.UrlOpener.OpenDocumentation;
 
     private void ShowDocumentation()
     {

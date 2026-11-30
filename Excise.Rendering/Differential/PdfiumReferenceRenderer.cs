@@ -51,7 +51,7 @@ internal static class PdfiumReferenceRenderer
                 "pdfium_test is not on PATH; set EXCISE_PDFIUM_TEST to the standalone renderer",
                 sw.ElapsedMilliseconds);
 
-        var tempDir = Path.Combine(Path.GetTempPath(), $"excise-pdfium-ref-{Guid.NewGuid():N}");
+        var tempDir = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-pdfium-ref-{Guid.NewGuid():N}");
         var tempPdf = Path.Combine(tempDir, "input.pdf");
         var zeroBasedPage = checked(pageNumber - 1);
         var expectedPng = tempPdf + "." + zeroBasedPage + ".png";

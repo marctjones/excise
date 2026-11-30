@@ -10,6 +10,10 @@ semantic versioning.
 
 - **A Print button in the toolbar, and a way to print a document whose permissions forbid it** (#2093, #2094). The toolbar has a Print button next to Save (it hides on a narrow window before Open and Save do). Document ▸ Ignore Document Restrictions (also in the native macOS Document menu) is a checkable item that, after a confirmation, lets print, copy and the other /P-gated actions run on a restricted document until you turn it off or quit; it is the GUI counterpart of `--ignore-permissions`. The disabled Print button's tooltip points to it.
 
+### Security
+
+- **Hardening from a full-codebase security scan** (#2092, #2096, #2097, #2098). Opening a link now accepts only an absolute http, https or mailto URI and never builds a `cmd /c start` command line (the Windows fallback treated an ampersand in a PDF-supplied link as a second command). Files staged for helper tools (OCR page images, the confidence-check snapshot, JPX decode input, the reference renderers) now live in a private per-process directory instead of the shared system temp folder. `install-from-release.sh` and `.ps1` verify the release's SHA-256 before extracting or removing the existing install. Self-contained and Native AOT publishes now bundle the .NET 10.0.14 runtime and ILCompiler, which fix a Brotli decoder out-of-bounds write reachable through a PDF's `/BrotliDecode` filter (GHSA-p3jp-9v83-76w9).
+
 ### Fixed
 
 - **A checkbox or radio value must be one of its own states** (#2051). `fill-form` stored any name, so `Checkbox=banana`, `=true` or `=1` set `/V` while the box drew unchecked. It now refuses (exit 1) a value that is not `Off` or one of the widget's appearance states and lists the allowed ones. A state written with its leading slash (`/value3`, as the field listing prints it) is accepted. A button with no appearances takes `Off`, the name its producer stored, or, for a checkbox, `Yes`. In a radio group only the widget that draws the chosen state is turned on. In the GUI, checking a box now stores that box's own on-state rather than always `Yes`.

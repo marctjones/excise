@@ -140,7 +140,7 @@ public sealed class RedactionConfidenceChecker
                 var mutoolInputPath = sourceFilePath;
                 if (mutoolInputPath == null)
                 {
-                    tempPdfPath = Path.Combine(Path.GetTempPath(), $"excise-confidence-{Guid.NewGuid():N}.pdf");
+                    tempPdfPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-confidence-{Guid.NewGuid():N}.pdf");
                     File.WriteAllBytes(tempPdfPath, document.SaveToBytes());
                     mutoolInputPath = tempPdfPath;
                 }

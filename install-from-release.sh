@@ -76,9 +76,34 @@ echo "Step 2: Downloading..."
 TEMP_DIR=$(mktemp -d)
 TARBALL="$TEMP_DIR/$ASSET_NAME"
 
-curl -L -o "$TARBALL" "$ASSET_URL" --progress-bar
+# #2098: https only, fail on HTTP errors, and verify the release's published SHA-256 BEFORE
+# anything is extracted or the existing installation is touched.
+curl --proto '=https' --tlsv1.2 -fL -o "$TARBALL" "$ASSET_URL" --progress-bar
 
 echo "  Downloaded to: $TARBALL"
+
+echo "  Verifying checksum..."
+EXPECTED=$(curl --proto '=https' --tlsv1.2 -fsSL "${ASSET_URL}.sha256" | tr -d '\r' | awk '{print tolower($1); exit}') || EXPECTED=""
+if ! echo "$EXPECTED" | grep -Eq '^[0-9a-f]{64}$'; then
+    echo "Error: could not fetch a SHA-256 checksum for $ASSET_NAME from the release."
+    echo "Refusing to install an unverified download. Nothing was changed."
+    rm -rf "$TEMP_DIR"
+    exit 1
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL=$(sha256sum "$TARBALL" | awk '{print tolower($1)}')
+else
+    ACTUAL=$(shasum -a 256 "$TARBALL" | awk '{print tolower($1)}')
+fi
+if [ "$ACTUAL" != "$EXPECTED" ]; then
+    echo "Error: checksum mismatch for $ASSET_NAME."
+    echo "  expected: $EXPECTED"
+    echo "  actual:   $ACTUAL"
+    echo "Refusing to install. Nothing was changed."
+    rm -rf "$TEMP_DIR"
+    exit 1
+fi
+echo "  Checksum OK: $ACTUAL"
 
 # Extract
 echo ""

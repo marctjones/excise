@@ -22,4 +22,16 @@
     <VersionPrefix>3.18.1</VersionPrefix>
   </PropertyGroup>
 
+  <!--
+    #2092 (SEC-008): GHSA-p3jp-9v83-76w9 (a .NET Brotli decoder out-of-bounds write, fixed in
+    .NET 10.0.14) is reachable from a crafted PDF through the /BrotliDecode stream filter. A
+    self-contained or Native AOT publish bundles the runtime pack it was restored with, and the
+    SDK's bundled default is older than the fix, so pin the runtime pack to the patched release
+    for those publishes only. Framework-dependent builds, tests and `dotnet run` are unchanged and
+    keep running on the installed runtime. Raise it, never lower it.
+  -->
+  <PropertyGroup Condition="'$(SelfContained)' == 'true' Or '$(PublishAot)' == 'true'">
+    <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == ''">10.0.14</RuntimeFrameworkVersion>
+  </PropertyGroup>
+
 </Project>

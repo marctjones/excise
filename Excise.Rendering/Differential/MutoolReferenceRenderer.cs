@@ -62,7 +62,7 @@ internal static class MutoolReferenceRenderer
         if (!IsAvailable)
             return new ReferenceRenderResult(null, "TOOL_UNAVAILABLE", "mutool is not on PATH", sw.ElapsedMilliseconds);
 
-        var outPath = Path.Combine(Path.GetTempPath(),
+        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-mutool-ref-{Guid.NewGuid():N}.png");
 
         try

@@ -136,7 +136,7 @@ internal static class GhostscriptReferenceRenderer
                 "Ghostscript is not on PATH; set EXCISE_GHOSTSCRIPT_COMMAND or install gs/ghostpdf",
                 sw.ElapsedMilliseconds);
 
-        var outPath = Path.Combine(Path.GetTempPath(),
+        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-ghostscript-ref-{Guid.NewGuid():N}.png");
 
         try

@@ -87,6 +87,32 @@ try {
     exit 1
 }
 
+# #2098: verify the release's published SHA-256 BEFORE anything is extracted or the
+# existing installation is removed.
+Write-Host "  Verifying checksum..." -ForegroundColor Gray
+try {
+    $ChecksumUrl = "$DownloadUrl.sha256"
+    $ChecksumText = (Invoke-WebRequest -Uri $ChecksumUrl -UseBasicParsing).Content
+    if ($ChecksumText -is [byte[]]) { $ChecksumText = [System.Text.Encoding]::UTF8.GetString($ChecksumText) }
+    $Expected = ($ChecksumText.Trim() -split '\s+')[0].ToLowerInvariant()
+} catch {
+    $Expected = ""
+}
+if ($Expected -notmatch '^[0-9a-f]{64}$') {
+    Write-Host "Error: could not fetch a SHA-256 checksum for $($WindowsAsset.name) from the release." -ForegroundColor Red
+    Write-Host "Refusing to install an unverified download. Nothing was changed." -ForegroundColor Red
+    exit 1
+}
+$Actual = (Get-FileHash -Path $ZipFile -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($Actual -ne $Expected) {
+    Write-Host "Error: checksum mismatch for $($WindowsAsset.name)." -ForegroundColor Red
+    Write-Host "  expected: $Expected" -ForegroundColor Red
+    Write-Host "  actual:   $Actual" -ForegroundColor Red
+    Write-Host "Refusing to install. Nothing was changed." -ForegroundColor Red
+    exit 1
+}
+Write-Host "  Checksum OK: $Actual" -ForegroundColor Green
+
 # Extract
 Write-Host ""
 Write-Host "Step 3: Extracting..." -ForegroundColor Yellow

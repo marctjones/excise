@@ -147,7 +147,7 @@ internal static class JpxDecoder
         if (executable == null)
             return null;
 
-        var tempDir = Path.Combine(Path.GetTempPath(), "excise-openjpeg-" + Guid.NewGuid().ToString("N"));
+        var tempDir = Path.Combine(Excise.Core.IO.PrivateTemp.Root, "excise-openjpeg-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(tempDir);

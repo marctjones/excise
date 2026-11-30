@@ -936,7 +936,7 @@ internal static class QpdfReferenceTool
     /// </summary>
     public static byte[]? DecodedObjectDump(string pdfPath, string? password = null, int timeoutMs = 60_000)
     {
-        var output = Path.Combine(Path.GetTempPath(), $"excise-qpdf-dump-{Guid.NewGuid():N}.pdf");
+        var output = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-qpdf-dump-{Guid.NewGuid():N}.pdf");
         try
         {
             var args = new List<string> { "--qdf", "--object-streams=disable", "--decode-level=all", "--preserve-unreferenced" };

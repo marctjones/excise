@@ -122,7 +122,7 @@ public sealed class PdfOcrService
             if (native != null) return native;
         }
 
-        var pngPath = Path.Combine(Path.GetTempPath(), $"excise-ocr-{Guid.NewGuid():N}.png");
+        var pngPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-ocr-{Guid.NewGuid():N}.png");
         try
         {
             using (var image = SKImage.FromBitmap(bitmap))

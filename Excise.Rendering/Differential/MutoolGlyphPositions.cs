@@ -48,7 +48,7 @@ internal static class MutoolGlyphPositions
     {
         if (!MutoolReferenceRenderer.IsAvailable) return null;
 
-        var outPath = Path.Combine(Path.GetTempPath(), $"excise-stext-{Guid.NewGuid():N}.xml");
+        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-stext-{Guid.NewGuid():N}.xml");
         var args = new List<string> { "draw" };
         if (!string.IsNullOrEmpty(password))
         {

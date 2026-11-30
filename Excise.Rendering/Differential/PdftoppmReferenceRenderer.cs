@@ -67,7 +67,7 @@ internal static class PdftoppmReferenceRenderer
 
         // -singlefile emits exactly <prefix>.png with no page-number suffix —
         // same predictable-output choice PdftocairoReferenceRenderer makes.
-        var outPrefix = Path.Combine(Path.GetTempPath(),
+        var outPrefix = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-pdftoppm-ref-{Guid.NewGuid():N}");
         var outPath = outPrefix + ".png";
 
