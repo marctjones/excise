@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.19.0] - 2026-11-29
+
 ### Added
 
 - **A Print button in the toolbar, and a way to print a document whose permissions forbid it** (#2093, #2094). The toolbar has a Print button next to Save (it hides on a narrow window before Open and Save do). Document ▸ Ignore Document Restrictions (also in the native macOS Document menu) is a checkable item that, after a confirmation, lets print, copy and the other /P-gated actions run on a restricted document until you turn it off or quit; it is the GUI counterpart of `--ignore-permissions`. The disabled Print button's tooltip points to it.
