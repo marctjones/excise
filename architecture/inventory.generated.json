@@ -4,7 +4,7 @@
   "generator": {
     "name": "scripts/check_architecture_registry.py",
     "version": 1,
-    "sourceRevision": "ff1446f1d1fc140880b80e08ad680e56fb1b5af9"
+    "sourceRevision": "28a07126ebfbda83accbffddc9be91e01d588d25"
   },
   "projects": [
     {

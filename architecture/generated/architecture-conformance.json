@@ -2,16 +2,16 @@
   "$schema": "../schemas/architecture-conformance.schema.json",
   "schemaVersion": 1,
   "generator": "scripts/check_architecture_registry.py",
-  "sourceRevision": "ff1446f1d1fc140880b80e08ad680e56fb1b5af9",
+  "sourceRevision": "28a07126ebfbda83accbffddc9be91e01d588d25",
   "inputs": {
     "designVersion": 2,
     "topologySchemaVersion": 5
   },
   "summary": {
     "analyzedProjects": 13,
-    "retainedSymbols": 9007,
-    "observedComponentDependencies": 85,
-    "declaredDependencies": 75,
+    "retainedSymbols": 9015,
+    "observedComponentDependencies": 86,
+    "declaredDependencies": 76,
     "acceptedExceptions": 1,
     "undeclaredDependencies": 9,
     "forbiddenDependencies": 0,
@@ -24,7 +24,7 @@
     {
       "source": "app",
       "target": "app-main-window",
-      "references": 464,
+      "references": 467,
       "typeDependencyCount": 29,
       "classification": "declared",
       "evidence": [
@@ -613,6 +613,20 @@
     },
     {
       "source": "core-parsing",
+      "target": "core",
+      "references": 2,
+      "typeDependencyCount": 1,
+      "classification": "declared",
+      "evidence": [
+        {
+          "source": "Excise.Core.Filters.Jpx.JpxDecoder",
+          "target": "Excise.Core.IO.PrivateTemp",
+          "references": 2
+        }
+      ]
+    },
+    {
+      "source": "core-parsing",
       "target": "core-primitives",
       "references": 143,
       "typeDependencyCount": 31,
@@ -1073,8 +1087,8 @@
     {
       "source": "ocr",
       "target": "core",
-      "references": 10,
-      "typeDependencyCount": 3,
+      "references": 14,
+      "typeDependencyCount": 5,
       "classification": "declared",
       "evidence": [
         {
@@ -1157,8 +1171,8 @@
     {
       "source": "rendering",
       "target": "core",
-      "references": 164,
-      "typeDependencyCount": 17,
+      "references": 188,
+      "typeDependencyCount": 29,
       "classification": "declared",
       "evidence": [
         {

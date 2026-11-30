@@ -6,7 +6,7 @@ digraph excise_architecture {
   subgraph cluster_delivery {
     label="delivery";
     color="#cbd5e1";
-    "app" [label="Excise.App project\npartial\n1344 retained symbols", fillcolor="#fff3bf"];
+    "app" [label="Excise.App project\npartial\n1350 retained symbols", fillcolor="#fff3bf"];
     "cli" [label="Excise.Cli project\npartial\n467 retained symbols", fillcolor="#fff3bf"];
   }
   subgraph cluster_engine {
@@ -24,7 +24,7 @@ digraph excise_architecture {
   subgraph cluster_foundation {
     label="foundation";
     color="#cbd5e1";
-    "core" [label="Excise.Core project\nimplemented\n1024 retained symbols", fillcolor="#d8f3dc"];
+    "core" [label="Excise.Core project\nimplemented\n1026 retained symbols", fillcolor="#d8f3dc"];
     "core-encryption" [label="Encryption contracts, permissions, and standard security handler\nimplemented\n46 retained symbols", fillcolor="#d8f3dc"];
     "core-parsing" [label="Parser, xref, filters, and hostile-input boundary\nimplemented\n571 retained symbols", fillcolor="#d8f3dc"];
     "core-primitives" [label="PDF primitives and object graph\nimplemented\n169 retained symbols", fillcolor="#d8f3dc"];
@@ -47,7 +47,7 @@ digraph excise_architecture {
     "architecture-tooling" [label="Architecture registry, reachability, and derived diagrams\npartial\n163 retained symbols", fillcolor="#fff3bf"];
     "verification" [label="Repository verification system\npartial\n0 retained symbols", fillcolor="#fff3bf"];
   }
-  "app" -> "app-main-window" [label="464 refs / 29 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
+  "app" -> "app-main-window" [label="467 refs / 29 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "app-main-window" -> "app" [label="755 refs / 80 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "avalonia" -> "core" [label="7 refs / 2 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "avalonia" -> "core-document" [label="513 refs / 61 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
@@ -87,6 +87,7 @@ digraph excise_architecture {
   "core-encryption" -> "core-parsing" [label="11 refs / 2 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "core-encryption" -> "core-primitives" [label="19 refs / 2 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "core-fonts" -> "core-primitives" [label="77 refs / 12 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
+  "core-parsing" -> "core" [label="2 refs / 1 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "core-parsing" -> "core-primitives" [label="143 refs / 31 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "core-primitives" -> "core-parsing" [label="6 refs / 3 type pairs\nundeclared", color="#d97706", style="dashed", penwidth=2];
   "core-primitives" -> "core-writing" [label="2 refs / 1 type pairs\nundeclared", color="#d97706", style="dashed", penwidth=2];
@@ -113,13 +114,13 @@ digraph excise_architecture {
   "core-writing" -> "core-encryption" [label="62 refs / 9 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "core-writing" -> "core-parsing" [label="8 refs / 2 type pairs\nundeclared", color="#d97706", style="dashed", penwidth=2];
   "core-writing" -> "core-primitives" [label="236 refs / 43 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
-  "ocr" -> "core" [label="10 refs / 3 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
+  "ocr" -> "core" [label="14 refs / 5 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "ocr" -> "core-document" [label="82 refs / 24 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "ocr" -> "core-encryption" [label="2 refs / 2 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "ocr" -> "core-redaction" [label="47 refs / 15 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "ocr" -> "ocr-native" [label="5 refs / 2 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "ocr" -> "rendering" [label="16 refs / 7 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
-  "rendering" -> "core" [label="164 refs / 17 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
+  "rendering" -> "core" [label="188 refs / 29 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "rendering" -> "core-content" [label="59 refs / 8 type pairs\naccepted_exception", color="#7e22ce", style="dotted", penwidth=2];
   "rendering" -> "core-document" [label="296 refs / 23 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];
   "rendering" -> "core-fonts" [label="64 refs / 15 type pairs\ndeclared", color="#475569", style="solid", penwidth=1];

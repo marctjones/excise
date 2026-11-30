@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generator": "scripts/generate_change_coupling.py",
-  "sourceRevision": "ff1446f1d1fc140880b80e08ad680e56fb1b5af9",
+  "sourceRevision": "28a07126ebfbda83accbffddc9be91e01d588d25",
   "scope": {
     "inventory": "architecture/inventory.generated.json",
     "classifications": [
@@ -22,8 +22,8 @@
     "commitsRequested": 200,
     "commitsObserved": 199,
     "broadCommitsExcluded": 0,
-    "newestProductionCommit": "ff1446f1d1fc140880b80e08ad680e56fb1b5af9",
-    "oldestProductionCommit": "825b3b8e732342c21fe4f8950848d59517e6d895"
+    "newestProductionCommit": "2d8f76f15a8203f5671d5ef523ee08df3c922a7c",
+    "oldestProductionCommit": "b333968faf89101d4974365609fe68be0954f98f"
   },
   "files": [
     {
@@ -43,11 +43,11 @@
       "commits": 14
     },
     {
-      "path": "Excise.App/Styles/Controls.axaml",
-      "commits": 11
+      "path": "Excise.App/Views/MainWindow.axaml",
+      "commits": 12
     },
     {
-      "path": "Excise.App/Views/MainWindow.axaml",
+      "path": "Excise.App/Styles/Controls.axaml",
       "commits": 11
     },
     {
@@ -76,10 +76,6 @@
     },
     {
       "path": "Excise.Cli/Commands/RedactCommand.cs",
-      "commits": 7
-    },
-    {
-      "path": "Excise.Core/Document/PdfDocument.cs",
       "commits": 7
     },
     {
@@ -115,11 +111,15 @@
       "commits": 6
     },
     {
+      "path": "Excise.Core/Document/PdfDocument.cs",
+      "commits": 6
+    },
+    {
       "path": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
       "commits": 6
     },
     {
-      "path": "Excise.Core/Xfa/XfaPdfWriter.cs",
+      "path": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
       "commits": 6
     },
     {
@@ -135,10 +135,6 @@
       "commits": 5
     },
     {
-      "path": "Excise.Core/Document/PdfPage.cs",
-      "commits": 5
-    },
-    {
       "path": "Excise.Core/Redaction/RedactionOptions.cs",
       "commits": 5
     },
@@ -147,11 +143,11 @@
       "commits": 5
     },
     {
-      "path": "Excise.Ocr/TermRedactionRunner.cs",
+      "path": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "commits": 5
     },
     {
-      "path": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "path": "Excise.Ocr/TermRedactionRunner.cs",
       "commits": 5
     },
     {
@@ -235,6 +231,10 @@
       "commits": 4
     },
     {
+      "path": "Excise.Core/Automation/PdfCommandRegistry.cs",
+      "commits": 4
+    },
+    {
       "path": "Excise.Core/Document/AcroFormAuthoring.cs",
       "commits": 4
     },
@@ -243,15 +243,15 @@
       "commits": 4
     },
     {
+      "path": "Excise.Core/Document/PdfPage.cs",
+      "commits": 4
+    },
+    {
       "path": "Excise.Core/Redaction/AppearanceStreamRedactor.cs",
       "commits": 4
     },
     {
       "path": "Excise.Core/Xfa/FormCalc/FormCalcInterpreter.cs",
-      "commits": 4
-    },
-    {
-      "path": "Excise.Core/Xfa/XfaLeaf.cs",
       "commits": 4
     },
     {
@@ -307,6 +307,10 @@
       "commits": 3
     },
     {
+      "path": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "commits": 3
+    },
+    {
       "path": "Excise.Avalonia/Controls/PdfViewerControl.ContinuousForms.cs",
       "commits": 3
     },
@@ -347,10 +351,6 @@
       "commits": 3
     },
     {
-      "path": "Excise.Core/Automation/PdfCommandRegistry.cs",
-      "commits": 3
-    },
-    {
       "path": "Excise.Core/Content/ContentStreamWalker.cs",
       "commits": 3
     },
@@ -371,7 +371,15 @@
       "commits": 3
     },
     {
+      "path": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
+      "commits": 3
+    },
+    {
       "path": "Excise.Core/Redaction/FontGlyphUsage.cs",
+      "commits": 3
+    },
+    {
+      "path": "Excise.Core/Xfa/XfaLeaf.cs",
       "commits": 3
     },
     {
@@ -427,11 +435,23 @@
       "commits": 2
     },
     {
+      "path": "Excise.App/Styles/Icons.axaml",
+      "commits": 2
+    },
+    {
+      "path": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
+      "commits": 2
+    },
+    {
       "path": "Excise.App/ViewModels/MainWindowViewModel.History.cs",
       "commits": 2
     },
     {
       "path": "Excise.App/ViewModels/MainWindowViewModel.Performance.cs",
+      "commits": 2
+    },
+    {
+      "path": "Excise.App/ViewModels/MainWindowViewModel.Printing.cs",
       "commits": 2
     },
     {
@@ -464,10 +484,6 @@
     },
     {
       "path": "Excise.App/Views/DocumentTabStrip.axaml",
-      "commits": 2
-    },
-    {
-      "path": "Excise.App/Views/MacNativeMenuBuilder.cs",
       "commits": 2
     },
     {
@@ -535,6 +551,10 @@
       "commits": 2
     },
     {
+      "path": "Excise.Core/Automation/PdfCommandIds.cs",
+      "commits": 2
+    },
+    {
       "path": "Excise.Core/Document/AcroFormFlattener.cs",
       "commits": 2
     },
@@ -544,10 +564,6 @@
     },
     {
       "path": "Excise.Core/Editing/PdfTypewriterTextApplier.cs",
-      "commits": 2
-    },
-    {
-      "path": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
       "commits": 2
     },
     {
@@ -639,6 +655,14 @@
       "commits": 2
     },
     {
+      "path": "Excise.Rendering/Differential/MutoolGlyphPositions.cs",
+      "commits": 2
+    },
+    {
+      "path": "Excise.Rendering/Differential/MutoolTextExtractor.cs",
+      "commits": 2
+    },
+    {
       "path": "Excise.Rendering/ImageColorConverter.cs",
       "commits": 2
     },
@@ -719,11 +743,15 @@
       "commits": 1
     },
     {
+      "path": "Excise.App/Services/Printing/MacPdfKitDocumentPrinter.cs",
+      "commits": 1
+    },
+    {
       "path": "Excise.App/Services/RedactedCopyDialogFormatter.cs",
       "commits": 1
     },
     {
-      "path": "Excise.App/Services/ShortcutNotation.cs",
+      "path": "Excise.App/Services/UrlOpener.cs",
       "commits": 1
     },
     {
@@ -735,10 +763,6 @@
       "commits": 1
     },
     {
-      "path": "Excise.App/Styles/Icons.axaml",
-      "commits": 1
-    },
-    {
       "path": "Excise.App/ViewModels/BatesNumberingDialogViewModel.cs",
       "commits": 1
     },
@@ -747,11 +771,7 @@
       "commits": 1
     },
     {
-      "path": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
-      "commits": 1
-    },
-    {
-      "path": "Excise.App/ViewModels/MainWindowViewModel.Printing.cs",
+      "path": "Excise.App/ViewModels/MainWindowViewModel.Permissions.cs",
       "commits": 1
     },
     {
@@ -871,10 +891,6 @@
       "commits": 1
     },
     {
-      "path": "Excise.Core/Automation/PdfCommandIds.cs",
-      "commits": 1
-    },
-    {
       "path": "Excise.Core/Content/ContentStreamWriter.cs",
       "commits": 1
     },
@@ -940,6 +956,10 @@
     },
     {
       "path": "Excise.Core/Graphics/TextWrapper.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Core/IO/PrivateTemp.cs",
       "commits": 1
     },
     {
@@ -1055,11 +1075,51 @@
       "commits": 1
     },
     {
-      "path": "Excise.Rendering/Differential/MutoolGlyphPositions.cs",
+      "path": "Excise.Native/Excise.Native.csproj",
       "commits": 1
     },
     {
-      "path": "Excise.Rendering/Differential/MutoolTextExtractor.cs",
+      "path": "Excise.Ocr/PdfOcrService.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Ocr/RedactionConfidenceChecker.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/GhostscriptReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/MutoolReferenceRedactor.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/MutoolReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdfBoxReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdfiumNativeReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdfiumReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdftocairoReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdftoppmReferenceRenderer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Rendering/Differential/PdftotextTextExtractor.cs",
       "commits": 1
     },
     {
@@ -1273,6 +1333,12 @@
       "jaccard": 0.3636
     },
     {
+      "source": "Excise.App/Views/MainWindow.axaml",
+      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
+      "cochanges": 4,
+      "jaccard": 0.3333
+    },
+    {
       "source": "Excise.App/Views/MakeSearchableDialog.axaml",
       "target": "Excise.App/Views/PreferencesWindow.axaml",
       "cochanges": 4,
@@ -1330,7 +1396,7 @@
       "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
       "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 4,
-      "jaccard": 0.1818
+      "jaccard": 0.1739
     },
     {
       "source": "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs",
@@ -1561,12 +1627,6 @@
       "jaccard": 0.4286
     },
     {
-      "source": "Excise.Core/Xfa/XfaLeaf.cs",
-      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
-      "cochanges": 3,
-      "jaccard": 0.4286
-    },
-    {
       "source": "Excise.Avalonia/Controls/PdfViewerControl.Continuous.cs",
       "target": "Excise.Avalonia/Controls/PdfViewerControl.Typewriter.cs",
       "cochanges": 3,
@@ -1621,12 +1681,6 @@
       "jaccard": 0.2727
     },
     {
-      "source": "Excise.App/Views/MainWindow.axaml",
-      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
-      "cochanges": 3,
-      "jaccard": 0.2727
-    },
-    {
       "source": "Excise.Core/Redaction/InteractiveRedactionScrubber.cs",
       "target": "Excise.Core/Text/TextExtractor.cs",
       "cochanges": 3,
@@ -1651,14 +1705,14 @@
       "jaccard": 0.2143
     },
     {
-      "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
-      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
-      "cochanges": 3,
-      "jaccard": 0.2
-    },
-    {
       "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
       "target": "Excise.App/ViewModels/MainWindowViewModel.cs",
+      "cochanges": 3,
+      "jaccard": 0.1875
+    },
+    {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
+      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
       "cochanges": 3,
       "jaccard": 0.1875
     },
@@ -1702,7 +1756,7 @@
       "source": "Excise.App/Styles/Controls.axaml",
       "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 3,
-      "jaccard": 0.1579
+      "jaccard": 0.15
     },
     {
       "source": "Excise.Core/Document/PdfDocumentRedactionLedger.cs",
@@ -1801,6 +1855,12 @@
       "jaccard": 1.0
     },
     {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
+      "target": "Excise.Core/Automation/PdfCommandIds.cs",
+      "cochanges": 2,
+      "jaccard": 1.0
+    },
+    {
       "source": "Excise.App/ViewModels/MainWindowViewModel.Performance.cs",
       "target": "Excise.App/ViewModels/MainWindowViewModel.Session.cs",
       "cochanges": 2,
@@ -1879,8 +1939,20 @@
       "jaccard": 0.6667
     },
     {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
+      "target": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "cochanges": 2,
+      "jaccard": 0.6667
+    },
+    {
       "source": "Excise.App/Views/LinuxPrintDialog.axaml",
       "target": "Excise.App/Views/ReduceFileSizeDialog.axaml",
+      "cochanges": 2,
+      "jaccard": 0.6667
+    },
+    {
+      "source": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "target": "Excise.Core/Automation/PdfCommandIds.cs",
       "cochanges": 2,
       "jaccard": 0.6667
     },
@@ -1915,20 +1987,8 @@
       "jaccard": 0.6667
     },
     {
-      "source": "Excise.Cli/Program.cs",
-      "target": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
-      "cochanges": 2,
-      "jaccard": 0.6667
-    },
-    {
       "source": "Excise.Core/Editing/BatesNumberingService.cs",
       "target": "Excise.Core/Signatures/SignatureVerificationService.cs",
-      "cochanges": 2,
-      "jaccard": 0.6667
-    },
-    {
-      "source": "Excise.Core/Filters/Jpx/Csj2kQuietStartup.cs",
-      "target": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
       "cochanges": 2,
       "jaccard": 0.6667
     },
@@ -1959,6 +2019,12 @@
     {
       "source": "Excise.App/Services/RedactionWorkflowService.cs",
       "target": "Excise.App/ViewModels/MainWindowViewModel.Redaction.cs",
+      "cochanges": 2,
+      "jaccard": 0.5
+    },
+    {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
+      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
       "cochanges": 2,
       "jaccard": 0.5
     },
@@ -2107,6 +2173,24 @@
       "jaccard": 0.5
     },
     {
+      "source": "Excise.Cli/Program.cs",
+      "target": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
+      "cochanges": 2,
+      "jaccard": 0.5
+    },
+    {
+      "source": "Excise.Core/Automation/PdfCommandIds.cs",
+      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
+      "cochanges": 2,
+      "jaccard": 0.5
+    },
+    {
+      "source": "Excise.Core/Filters/Jpx/Csj2kQuietStartup.cs",
+      "target": "Excise.Core/Filters/Jpx/JpxDecoder.cs",
+      "cochanges": 2,
+      "jaccard": 0.5
+    },
+    {
       "source": "Excise.Core/Xfa/FormCalc/FormCalcBuiltins.Extra.cs",
       "target": "Excise.Core/Xfa/FormCalc/FormCalcInterpreter.cs",
       "cochanges": 2,
@@ -2125,7 +2209,7 @@
       "jaccard": 0.4
     },
     {
-      "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
+      "source": "Excise.App/Views/MacNativeMenuBuilder.cs",
       "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
       "cochanges": 2,
       "jaccard": 0.4
@@ -2257,6 +2341,12 @@
       "jaccard": 0.4
     },
     {
+      "source": "Excise.Core/Xfa/XfaImage.cs",
+      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
+      "cochanges": 2,
+      "jaccard": 0.4
+    },
+    {
       "source": "Excise.App/Models/RedactionPreferences.cs",
       "target": "Excise.Core/Redaction/RedactionOptions.cs",
       "cochanges": 2,
@@ -2271,6 +2361,12 @@
     {
       "source": "Excise.App/Services/FilledFormValues.cs",
       "target": "Excise.App/ViewModels/MainWindowViewModel.Forms.cs",
+      "cochanges": 2,
+      "jaccard": 0.3333
+    },
+    {
+      "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
+      "target": "Excise.Core/Automation/PdfCommandRegistry.cs",
       "cochanges": 2,
       "jaccard": 0.3333
     },
@@ -2479,19 +2575,13 @@
       "jaccard": 0.3333
     },
     {
-      "source": "Excise.Cli/Commands/FormMutationHandler.cs",
-      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
-      "cochanges": 2,
-      "jaccard": 0.3333
-    },
-    {
       "source": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
       "target": "Excise.Core/Redaction/RedactionReport.cs",
       "cochanges": 2,
       "jaccard": 0.3333
     },
     {
-      "source": "Excise.Core/Xfa/XfaImage.cs",
+      "source": "Excise.Core/Xfa/XfaLeaf.cs",
       "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "cochanges": 2,
       "jaccard": 0.3333
@@ -2599,6 +2689,18 @@
       "jaccard": 0.2857
     },
     {
+      "source": "Excise.Cli/Commands/FormMutationHandler.cs",
+      "target": "Excise.Core/Document/PdfDocument.cs",
+      "cochanges": 2,
+      "jaccard": 0.2857
+    },
+    {
+      "source": "Excise.Cli/Commands/FormMutationHandler.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "cochanges": 2,
+      "jaccard": 0.2857
+    },
+    {
       "source": "Excise.Cli/Commands/RedactCommandHandler.cs",
       "target": "Excise.Core/Redaction/RedactionOptions.cs",
       "cochanges": 2,
@@ -2613,12 +2715,6 @@
     {
       "source": "Excise.Core/Document/AcroFormAuthoring.cs",
       "target": "Excise.Core/Document/PdfField.cs",
-      "cochanges": 2,
-      "jaccard": 0.2857
-    },
-    {
-      "source": "Excise.Core/Xfa/XfaMerge.cs",
-      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
       "cochanges": 2,
       "jaccard": 0.2857
     },
@@ -2665,12 +2761,6 @@
       "jaccard": 0.25
     },
     {
-      "source": "Excise.Cli/Commands/FormMutationHandler.cs",
-      "target": "Excise.Core/Document/PdfDocument.cs",
-      "cochanges": 2,
-      "jaccard": 0.25
-    },
-    {
       "source": "Excise.Core/Document/PdfDocumentRedactionLedger.cs",
       "target": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
       "cochanges": 2,
@@ -2713,16 +2803,16 @@
       "jaccard": 0.25
     },
     {
-      "source": "Excise.Core/Xfa/XfaSom.cs",
-      "target": "Excise.Core/Xfa/XfaStaticDataSync.cs",
+      "source": "Excise.Core/Xfa/XfaMerge.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
       "cochanges": 2,
       "jaccard": 0.25
     },
     {
-      "source": "Excise.App/ViewModels/MainWindowViewModel.Forms.cs",
-      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "source": "Excise.Core/Xfa/XfaSom.cs",
+      "target": "Excise.Core/Xfa/XfaStaticDataSync.cs",
       "cochanges": 2,
-      "jaccard": 0.2222
+      "jaccard": 0.25
     },
     {
       "source": "Excise.App/ViewModels/MainWindowViewModel.Performance.cs",
@@ -2732,12 +2822,6 @@
     },
     {
       "source": "Excise.App/ViewModels/MainWindowViewModel.Session.cs",
-      "target": "Excise.App/Views/MainWindow.axaml.cs",
-      "cochanges": 2,
-      "jaccard": 0.2222
-    },
-    {
-      "source": "Excise.App/Views/MacNativeMenuBuilder.cs",
       "target": "Excise.App/Views/MainWindow.axaml.cs",
       "cochanges": 2,
       "jaccard": 0.2222
@@ -2821,6 +2905,18 @@
       "jaccard": 0.2
     },
     {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Forms.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "cochanges": 2,
+      "jaccard": 0.2
+    },
+    {
+      "source": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "target": "Excise.App/Views/MainWindow.axaml.cs",
+      "cochanges": 2,
+      "jaccard": 0.2
+    },
+    {
       "source": "Excise.Cli/Commands/RedactCommand.cs",
       "target": "Excise.Core/Redaction/RedactionOptions.cs",
       "cochanges": 2,
@@ -2829,12 +2925,6 @@
     {
       "source": "Excise.Cli/Commands/RedactCommand.cs",
       "target": "Excise.Ocr/TermRedactionRunner.cs",
-      "cochanges": 2,
-      "jaccard": 0.2
-    },
-    {
-      "source": "Excise.Core/Document/PdfDocument.cs",
-      "target": "Excise.Core/Document/PdfPage.cs",
       "cochanges": 2,
       "jaccard": 0.2
     },
@@ -2855,12 +2945,6 @@
       "target": "Excise.Core/Xfa/XfaMerge.cs",
       "cochanges": 2,
       "jaccard": 0.2
-    },
-    {
-      "source": "Excise.App/Services/DocumentSearchSession.cs",
-      "target": "Excise.App/Views/MainWindow.axaml",
-      "cochanges": 2,
-      "jaccard": 0.1818
     },
     {
       "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
@@ -2887,18 +2971,6 @@
       "jaccard": 0.1818
     },
     {
-      "source": "Excise.App/Views/DocumentTabStrip.axaml",
-      "target": "Excise.App/Views/MainWindow.axaml",
-      "cochanges": 2,
-      "jaccard": 0.1818
-    },
-    {
-      "source": "Excise.App/Views/MainWindow.axaml",
-      "target": "Excise.Core/Text/MatchingKey.cs",
-      "cochanges": 2,
-      "jaccard": 0.1818
-    },
-    {
       "source": "Excise.Cli/Commands/RedactCommand.cs",
       "target": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
       "cochanges": 2,
@@ -2918,19 +2990,13 @@
     },
     {
       "source": "Excise.Core/Xfa/PdfXfaLayout.cs",
-      "target": "Excise.Ocr/TermRedactionRunner.cs",
+      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "cochanges": 2,
       "jaccard": 0.1818
     },
     {
       "source": "Excise.Core/Xfa/PdfXfaLayout.cs",
-      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
-      "cochanges": 2,
-      "jaccard": 0.1818
-    },
-    {
-      "source": "Excise.Core/Xfa/XfaStaticDataSync.cs",
-      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "target": "Excise.Ocr/TermRedactionRunner.cs",
       "cochanges": 2,
       "jaccard": 0.1818
     },
@@ -2941,31 +3007,73 @@
       "jaccard": 0.1667
     },
     {
-      "source": "Excise.App/Models/RedactionPreferences.cs",
+      "source": "Excise.App/Services/DocumentSearchSession.cs",
       "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 2,
       "jaccard": 0.1667
     },
     {
-      "source": "Excise.App/Styles/Brushes.axaml",
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Commands.cs",
       "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 2,
       "jaccard": 0.1667
     },
     {
-      "source": "Excise.App/ViewModels/MainWindowViewModel.Search.cs",
+      "source": "Excise.App/Views/DocumentTabStrip.axaml",
       "target": "Excise.App/Views/MainWindow.axaml",
+      "cochanges": 2,
+      "jaccard": 0.1667
+    },
+    {
+      "source": "Excise.App/Views/MainWindow.axaml",
+      "target": "Excise.Core/Automation/PdfCommandIds.cs",
+      "cochanges": 2,
+      "jaccard": 0.1667
+    },
+    {
+      "source": "Excise.App/Views/MainWindow.axaml",
+      "target": "Excise.Core/Text/MatchingKey.cs",
+      "cochanges": 2,
+      "jaccard": 0.1667
+    },
+    {
+      "source": "Excise.Core/Document/PdfDocument.cs",
+      "target": "Excise.Core/Xfa/PdfXfaLayout.cs",
+      "cochanges": 2,
+      "jaccard": 0.1667
+    },
+    {
+      "source": "Excise.Core/Document/PdfDocument.cs",
+      "target": "Excise.Core/Xfa/XfaStaticDataSync.cs",
       "cochanges": 2,
       "jaccard": 0.1667
     },
     {
       "source": "Excise.Core/Xfa/PdfXfaLayout.cs",
-      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
       "cochanges": 2,
       "jaccard": 0.1667
     },
     {
-      "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
+      "source": "Excise.Core/Xfa/XfaStaticDataSync.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "cochanges": 2,
+      "jaccard": 0.1667
+    },
+    {
+      "source": "Excise.App/Models/RedactionPreferences.cs",
+      "target": "Excise.App/Views/MainWindow.axaml",
+      "cochanges": 2,
+      "jaccard": 0.1538
+    },
+    {
+      "source": "Excise.App/Styles/Brushes.axaml",
+      "target": "Excise.App/Views/MainWindow.axaml",
+      "cochanges": 2,
+      "jaccard": 0.1538
+    },
+    {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.Search.cs",
       "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 2,
       "jaccard": 0.1538
@@ -2977,14 +3085,8 @@
       "jaccard": 0.1538
     },
     {
-      "source": "Excise.Core/Document/PdfDocument.cs",
-      "target": "Excise.Core/Xfa/PdfXfaLayout.cs",
-      "cochanges": 2,
-      "jaccard": 0.1538
-    },
-    {
-      "source": "Excise.Core/Document/PdfDocument.cs",
-      "target": "Excise.Core/Xfa/XfaStaticDataSync.cs",
+      "source": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 2,
       "jaccard": 0.1538
     },
@@ -3007,6 +3109,12 @@
       "jaccard": 0.1429
     },
     {
+      "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
+      "target": "Excise.App/Views/MainWindow.axaml",
+      "cochanges": 2,
+      "jaccard": 0.1429
+    },
+    {
       "source": "Excise.App/ViewModels/MainWindowViewModel.Performance.cs",
       "target": "Excise.App/Views/PreferencesWindow.axaml",
       "cochanges": 2,
@@ -3015,12 +3123,6 @@
     {
       "source": "Excise.App/ViewModels/MainWindowViewModel.Session.cs",
       "target": "Excise.App/Views/PreferencesWindow.axaml",
-      "cochanges": 2,
-      "jaccard": 0.1429
-    },
-    {
-      "source": "Excise.App/Views/MainWindow.axaml",
-      "target": "Excise.Core/Text/TermMatch.cs",
       "cochanges": 2,
       "jaccard": 0.1429
     },
@@ -3061,20 +3163,26 @@
       "jaccard": 0.1333
     },
     {
-      "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
-      "target": "Excise.App/Views/MacNativeMenuBuilder.cs",
-      "cochanges": 2,
-      "jaccard": 0.1333
-    },
-    {
-      "source": "Excise.App/ViewModels/PreferencesViewModel.cs",
-      "target": "Excise.App/Views/MainWindow.axaml",
+      "source": "Excise.App/Views/MainWindow.axaml",
+      "target": "Excise.Core/Text/TermMatch.cs",
       "cochanges": 2,
       "jaccard": 0.1333
     },
     {
       "source": "Excise.App/ViewModels/MainWindowViewModel.DocumentOpen.cs",
       "target": "Excise.App/ViewModels/MainWindowViewModel.cs",
+      "cochanges": 2,
+      "jaccard": 0.125
+    },
+    {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
+      "target": "Excise.App/Views/MacNativeMenuBuilder.cs",
+      "cochanges": 2,
+      "jaccard": 0.125
+    },
+    {
+      "source": "Excise.App/ViewModels/PreferencesViewModel.cs",
+      "target": "Excise.App/Views/MainWindow.axaml",
       "cochanges": 2,
       "jaccard": 0.125
     },
@@ -3169,16 +3277,22 @@
       "jaccard": 0.1111
     },
     {
-      "source": "Excise.App/Views/MainWindow.axaml",
-      "target": "Excise.App/Views/MainWindow.axaml.cs",
-      "cochanges": 2,
-      "jaccard": 0.1111
-    },
-    {
       "source": "Excise.Avalonia/Controls/PdfViewerControl.CacheGovernance.cs",
       "target": "Excise.Avalonia/Controls/PdfViewerControl.axaml.cs",
       "cochanges": 2,
       "jaccard": 0.1111
+    },
+    {
+      "source": "Excise.App/ViewModels/MainWindowViewModel.cs",
+      "target": "Excise.Rendering/Differential/QpdfReferenceTool.cs",
+      "cochanges": 2,
+      "jaccard": 0.1053
+    },
+    {
+      "source": "Excise.App/Views/MainWindow.axaml",
+      "target": "Excise.App/Views/MainWindow.axaml.cs",
+      "cochanges": 2,
+      "jaccard": 0.1053
     },
     {
       "source": "Excise.App/Views/PreferencesWindow.axaml",
@@ -3214,7 +3328,7 @@
       "source": "Excise.App/Views/MainWindow.axaml",
       "target": "Excise.App/Views/PreferencesWindow.axaml",
       "cochanges": 2,
-      "jaccard": 0.087
+      "jaccard": 0.0833
     },
     {
       "source": "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs",
@@ -3226,7 +3340,7 @@
       "source": "Excise.App/Views/MainWindow.axaml",
       "target": "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs",
       "cochanges": 2,
-      "jaccard": 0.0714
+      "jaccard": 0.069
     }
   ]
 }

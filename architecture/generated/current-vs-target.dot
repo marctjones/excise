@@ -47,7 +47,7 @@ digraph excise_architecture {
     "architecture-tooling" [label="Architecture registry, reachability, and derived diagrams\npartial", fillcolor="#fff3bf"];
     "verification" [label="Repository verification system\npartial", fillcolor="#fff3bf"];
   }
-  "app" -> "app-main-window" [label="observed via parent boundary\n464 refs", color="#2563eb", style="dashed", penwidth=1];
+  "app" -> "app-main-window" [label="observed via parent boundary\n467 refs", color="#2563eb", style="dashed", penwidth=1];
   "app" -> "avalonia" [label="target only", color="#94a3b8", style="dotted", penwidth=1];
   "app" -> "core" [label="target only", color="#94a3b8", style="dotted", penwidth=1];
   "app" -> "ocr" [label="target only", color="#94a3b8", style="dotted", penwidth=1];
@@ -94,6 +94,7 @@ digraph excise_architecture {
   "core-encryption" -> "core-primitives" [label="target + observed\n19 refs", color="#15803d", style="solid", penwidth=2];
   "core-fonts" -> "core-parsing" [label="target only", color="#94a3b8", style="dotted", penwidth=1];
   "core-fonts" -> "core-primitives" [label="target + observed\n77 refs", color="#15803d", style="solid", penwidth=2];
+  "core-parsing" -> "core" [label="observed via parent boundary\n2 refs", color="#2563eb", style="dashed", penwidth=1];
   "core-parsing" -> "core-primitives" [label="target + observed\n143 refs", color="#15803d", style="solid", penwidth=2];
   "core-primitives" -> "core-parsing" [label="observed, undeclared\n6 refs", color="#d97706", style="dashed", penwidth=2];
   "core-primitives" -> "core-writing" [label="observed, undeclared\n2 refs", color="#d97706", style="dashed", penwidth=2];
@@ -121,13 +122,13 @@ digraph excise_architecture {
   "core-writing" -> "core-encryption" [label="target + observed\n62 refs", color="#15803d", style="solid", penwidth=2];
   "core-writing" -> "core-parsing" [label="observed, undeclared\n8 refs", color="#d97706", style="dashed", penwidth=2];
   "core-writing" -> "core-primitives" [label="target + observed\n236 refs", color="#15803d", style="solid", penwidth=2];
-  "ocr" -> "core" [label="target + observed\n10 refs", color="#15803d", style="solid", penwidth=2];
+  "ocr" -> "core" [label="target + observed\n14 refs", color="#15803d", style="solid", penwidth=2];
   "ocr" -> "core-document" [label="observed via parent boundary\n82 refs", color="#2563eb", style="dashed", penwidth=1];
   "ocr" -> "core-encryption" [label="observed via parent boundary\n2 refs", color="#2563eb", style="dashed", penwidth=1];
   "ocr" -> "core-redaction" [label="observed via parent boundary\n47 refs", color="#2563eb", style="dashed", penwidth=1];
   "ocr" -> "ocr-native" [label="target + observed\n5 refs", color="#15803d", style="solid", penwidth=2];
   "ocr" -> "rendering" [label="target + observed\n16 refs", color="#15803d", style="solid", penwidth=2];
-  "rendering" -> "core" [label="target + observed\n164 refs", color="#15803d", style="solid", penwidth=2];
+  "rendering" -> "core" [label="target + observed\n188 refs", color="#15803d", style="solid", penwidth=2];
   "rendering" -> "core-content" [label="accepted exception\n59 refs", color="#7e22ce", style="dotted", penwidth=2];
   "rendering" -> "core-document" [label="observed via parent boundary\n296 refs", color="#2563eb", style="dashed", penwidth=1];
   "rendering" -> "core-fonts" [label="observed via parent boundary\n64 refs", color="#2563eb", style="dashed", penwidth=1];

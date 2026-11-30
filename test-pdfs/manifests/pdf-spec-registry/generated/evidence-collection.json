@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/collect-pdf-capability-evidence.py",
   "policy": "Collection is discovery, not proof. A candidate reference never changes a mode state or support level until a reviewer records its relevant assertion, fixture, and limitation in the leaf's explicit evidence and verification contract.",
-  "indexedFileCount": 1702,
-  "indexedContentSha256": "e7502036f0fe79c503796dac67681f38767e2e9c25742210fad5822edd8650f3",
+  "indexedFileCount": 1705,
+  "indexedContentSha256": "51940750b896a2e1ee0b3b577309562974efcb862a5ec1104711bc9b18840591",
   "capabilities": [
     {
       "id": "pdf.17.syntax.file",
@@ -9625,6 +9625,14 @@
           ]
         },
         {
+          "path": "Excise.Core/IO/PrivateTemp.cs",
+          "kind": "source",
+          "matchedTerms": [
+            "image",
+            "images"
+          ]
+        },
+        {
           "path": "Excise.Core/Primitives/PdfName.cs",
           "kind": "source",
           "matchedTerms": [
@@ -10078,18 +10086,9 @@
             "images",
             "pdfimage"
           ]
-        },
-        {
-          "path": "Excise.App/ViewModels/MainWindowViewModel.Annotations.cs",
-          "kind": "source",
-          "matchedTerms": [
-            "image",
-            "images",
-            "skiarenderer"
-          ]
         }
       ],
-      "candidateReferenceCount": 297
+      "candidateReferenceCount": 298
     },
     {
       "id": "pdf.17.graphics.fonts",
@@ -39777,6 +39776,15 @@
           ]
         },
         {
+          "path": "Excise.Core/IO/PrivateTemp.cs",
+          "kind": "source",
+          "matchedTerms": [
+            "decode",
+            "image",
+            "image"
+          ]
+        },
+        {
           "path": "Excise.Core/Parsing/PdfLexer.cs",
           "kind": "source",
           "matchedTerms": [
@@ -40271,19 +40279,9 @@
             "image",
             "image"
           ]
-        },
-        {
-          "path": "Excise.Core.Tests/ColorSpaces/PdfColorSpaceTests.cs",
-          "kind": "test",
-          "matchedTerms": [
-            "decode",
-            "image",
-            "image",
-            "jpx"
-          ]
         }
       ],
-      "candidateReferenceCount": 215
+      "candidateReferenceCount": 216
     },
     {
       "id": "pdf.20.image.requirement-024",
@@ -68074,7 +68072,7 @@
           ]
         },
         {
-          "path": "Excise.App/StartupDocumentResolver.cs",
+          "path": "Excise.App/Services/UrlOpener.cs",
           "kind": "source",
           "matchedTerms": [
             "launch",
@@ -68082,18 +68080,15 @@
           ]
         },
         {
-          "path": "Excise.App/ViewModels/MainWindowViewModel.Attachments.cs",
+          "path": "Excise.App/StartupDocumentResolver.cs",
           "kind": "source",
           "matchedTerms": [
             "launch",
-            "uri",
-            "action",
-            "annotation",
-            "redact"
+            "uri"
           ]
         }
       ],
-      "candidateReferenceCount": 221
+      "candidateReferenceCount": 223
     },
     {
       "id": "pdf.17.interactive.optional-content",
@@ -71603,6 +71598,7 @@
           "kind": "source",
           "matchedTerms": [
             "digital",
+            "permissions",
             "signatures"
           ]
         },
@@ -73043,6 +73039,14 @@
           ]
         },
         {
+          "path": "Excise.Core/IO/PrivateTemp.cs",
+          "kind": "source",
+          "matchedTerms": [
+            "data",
+            "private"
+          ]
+        },
+        {
           "path": "Excise.Core/Operations/PdfDocumentAssembly.cs",
           "kind": "source",
           "matchedTerms": [
@@ -73063,20 +73067,9 @@
             "metadata",
             "outputintent"
           ]
-        },
-        {
-          "path": "Excise.Core/Operations/PdfDocumentSplitter.cs",
-          "kind": "source",
-          "matchedTerms": [
-            "data",
-            "metadata",
-            "private",
-            "metadata",
-            "outputintent"
-          ]
         }
       ],
-      "candidateReferenceCount": 879
+      "candidateReferenceCount": 881
     },
     {
       "id": "pdf.20.extension.developer",
@@ -76204,6 +76197,7 @@
           "path": "Excise.App/ViewModels/MainWindowViewModel.Printing.cs",
           "kind": "source",
           "matchedTerms": [
+            "editing",
             "redaction",
             "safety",
             "redaction",
@@ -79428,6 +79422,16 @@
           ]
         },
         {
+          "path": "Excise.App/Views/MacNativeMenuBuilder.cs",
+          "kind": "source",
+          "matchedTerms": [
+            "override",
+            "signature",
+            "redaction",
+            "security"
+          ]
+        },
+        {
           "path": "Excise.Core.Tests/Security/EncryptionPreservationTests.cs",
           "kind": "test",
           "matchedTerms": [
@@ -79856,7 +79860,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 65
+      "candidateReferenceCount": 66
     },
     {
       "id": "pdfe.product.ocr.scanned-documents",
@@ -81563,14 +81567,6 @@
           ]
         },
         {
-          "path": "Excise.App/Services/UrlOpener.cs",
-          "kind": "source",
-          "matchedTerms": [
-            "platform",
-            "platform-specific"
-          ]
-        },
-        {
           "path": "Excise.App/ViewModels/LinuxPrintDialogViewModel.cs",
           "kind": "source",
           "matchedTerms": [
@@ -81872,7 +81868,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 44
+      "candidateReferenceCount": 43
     },
     {
       "id": "pdfe.product.forms.restricted-javascript-research",
@@ -82103,6 +82099,16 @@
             "forms",
             "research",
             "restricted"
+          ]
+        },
+        {
+          "path": "Excise.App/ViewModels/MainWindowViewModel.Printing.cs",
+          "kind": "source",
+          "matchedTerms": [
+            "forms",
+            "restricted",
+            "redaction",
+            "security"
           ]
         },
         {
@@ -82571,7 +82577,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 69
+      "candidateReferenceCount": 70
     }
   ],
   "summary": {

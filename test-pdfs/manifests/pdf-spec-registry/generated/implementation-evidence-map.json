@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/build-pdf-evidence-maps.py",
   "policy": "All maps are deterministic discovery inventories. They establish traceability and review queues, never a support claim. Every discovered source file and xUnit Fact/Theory source method receives at least the explicit integration-general fallback.",
-  "sourceFingerprint": "d422a772495fc9f59d10e5a0b837b496691d255dac8575ed5047c17fb35e9735",
+  "sourceFingerprint": "498952b10628e3c8e2ec6ae67a5af6a8ae868ddfdc9023c0bea956e7ae0c727c",
   "sources": [
     {
       "id": "Excise.Core/Authoring/FillableTableModels.cs",
@@ -3776,6 +3776,16 @@
           ]
         }
       ],
+      "promotion": "review-required"
+    },
+    {
+      "id": "Excise.Core/IO/PrivateTemp.cs",
+      "path": "Excise.Core/IO/PrivateTemp.cs",
+      "kind": "source-file",
+      "facets": [
+        "product-integration-general"
+      ],
+      "parentCapabilityModes": [],
       "promotion": "review-required"
     },
     {
@@ -12145,7 +12155,7 @@
     }
   ],
   "summary": {
-    "records": 614,
+    "records": 615,
     "facets": {
       "annotations": 14,
       "content-and-graphics": 20,
@@ -12153,7 +12163,7 @@
       "fonts": 40,
       "forms": 12,
       "images": 40,
-      "product-integration-general": 350,
+      "product-integration-general": 351,
       "redaction": 88,
       "safe-save-and-metadata": 21,
       "security-and-encryption": 25,
@@ -12232,7 +12242,7 @@
       "pdfe.product.security.signature-and-permission-warning:preserve": 25,
       "pdfe.product.security.signature-and-permission-warning:write": 25
     },
-    "fallbackRecords": 350,
+    "fallbackRecords": 351,
     "allRecordsMapped": true
   }
 }
