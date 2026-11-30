@@ -146,6 +146,7 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleRevealRasterizedHiddenCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> MakeSearchableCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ToggleIgnoreDocumentRestrictionsCommand { get; private set; } = null!;
     /// <summary>#1414 — view, save, or strip embedded files.</summary>
     public ReactiveCommand<Unit, Unit> AttachmentsCommand { get; private set; } = null!;
     /// <summary>#1563 — Attachments pane: save the selected attachment.</summary>
@@ -361,6 +362,7 @@ internal partial class MainWindowViewModel
         MakeSearchableCommand.ThrownExceptions.Subscribe(ex =>
             _logger.LogError(ex, "MakeSearchableCommand threw exception"));
         SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
+        ToggleIgnoreDocumentRestrictionsCommand = ReactiveCommand.CreateFromTask(ToggleIgnoreDocumentRestrictionsAsync);
         AttachmentsCommand = ReactiveCommand.CreateFromTask(ShowAttachmentsPaneAsync);
         // Always invocable, like Undo/Redo: each no-ops when there is nothing
         // to act on, and the pane binds IsEnabled to the same state. A

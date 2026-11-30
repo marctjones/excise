@@ -110,6 +110,7 @@ internal static class PdfCommandRegistry
         Document(PdfCommandIds.ExportCurrentPage, "Export Current Page", "Export the current page as an image.", "Ctrl+E"),
         Document(PdfCommandIds.ExportAllPages, "Export All Pages as Images", "Export every page as images."),
         Document(PdfCommandIds.Print, "Print", "Print the current document.", "Ctrl+P"),
+        Document(PdfCommandIds.IgnoreRestrictions, "Ignore Document Restrictions", "Print, copy and edit despite the document's permission restrictions (the GUI counterpart of --ignore-permissions)."),
         Document(PdfCommandIds.Security, "Document Security", "Set, change, or remove password protection on the document (AES-256 or AES-128)."),
         Document(PdfCommandIds.Attachments, "Attachments", "Show the Attachments pane: files embedded in the document, which can be saved to disk or stripped."),
         Document(PdfCommandIds.SaveAttachment, "Save Attachment", "Save the selected embedded file to a location you choose."),

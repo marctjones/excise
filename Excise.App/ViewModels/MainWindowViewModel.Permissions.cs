@@ -45,9 +45,11 @@ internal partial class MainWindowViewModel
             if (_ignoreDocumentPermissions == value)
                 return;
             _ignoreDocumentPermissions = value;
+            this.RaisePropertyChanged(nameof(IgnoreDocumentPermissions));
             // Print… is the one command whose enablement follows /P (#1545).
             this.RaisePropertyChanged(nameof(CanPrint));
             this.RaisePropertyChanged(nameof(PrintDisabledReason));
+            this.RaisePropertyChanged(nameof(PrintToolTip));
             RaiseContentPermissionsChanged();
         }
     }

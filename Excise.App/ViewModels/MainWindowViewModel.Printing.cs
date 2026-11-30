@@ -71,6 +71,40 @@ internal partial class MainWindowViewModel
         : CanPrint ? null
         : "This document's security settings do not allow printing.";
 
+    /// <summary>Tooltip for the toolbar Print button: the shortcut, or why it is disabled.</summary>
+    public string PrintToolTip =>
+        PrintDisabledReason is { } reason
+            ? (IsDocumentLoaded ? reason + " Turn on Document > Ignore Document Restrictions to print anyway." : reason)
+            : (OperatingSystem.IsMacOS() ? "Print (Cmd+P)" : "Print (Ctrl+P)");
+
+    /// <summary>
+    /// Turn the document-restriction override on or off from the Document menu (#2094). Turning it
+    /// on asks first: it lets print, copy and the other /P-gated actions run on a document whose
+    /// author restricted them, so it must be a deliberate act, and it is logged. It stays on for
+    /// the session (the scripting property is the same flag) and the menu item shows its state.
+    /// </summary>
+    private async Task ToggleIgnoreDocumentRestrictionsAsync()
+    {
+        if (IgnoreDocumentPermissions)
+        {
+            IgnoreDocumentPermissions = false;
+            _logger.LogInformation("Document restriction override turned off");
+            return;
+        }
+
+        var confirmed = await _dialogService.ShowConfirmAsync(
+            "Ignore Document Restrictions",
+            "This document's author may have restricted printing, copying or editing. Turning this on " +
+            "lets excise do those things anyway, for every document you open until you turn it off or " +
+            "quit. Only use it on documents you are entitled to print and copy, such as your own.\n\n" +
+            "Turn it on?");
+        if (!confirmed)
+            return;
+
+        IgnoreDocumentPermissions = true;
+        _logger.LogWarning("Document restriction override turned on by the user: /P permissions are ignored");
+    }
+
     /// <summary>Abort a print job still being sent. A no-op when none is.</summary>
     internal void CancelPrintInProgress() => _printCancellation?.Cancel();
 
@@ -83,6 +117,7 @@ internal partial class MainWindowViewModel
         {
             this.RaisePropertyChanged(nameof(CanPrint));
             this.RaisePropertyChanged(nameof(PrintDisabledReason));
+            this.RaisePropertyChanged(nameof(PrintToolTip));
             RaiseContentPermissionsChanged();   // #1816: the context menu's Copy/annotate items follow /P too
         }
     }

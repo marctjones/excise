@@ -63,7 +63,15 @@ public class DocumentPrintingTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(false);
+        public bool ConfirmAnswer { get; set; }
+
+        public List<string> Confirms { get; } = new();
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Confirms.Add(title);
+            return Task.FromResult(ConfirmAnswer);
+        }
     }
 
     private sealed record Harness(
@@ -438,6 +446,46 @@ public class DocumentPrintingTests : IDisposable
 
         await h.Vm.PrintCommand.Execute();
         h.Printer.Requests.Should().ContainSingle("the override lets the print through");
+    }
+
+    // #2094: the Document ▸ Ignore Document Restrictions toggle is the GUI route to the override.
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task IgnoreRestrictionsToggle_AsksFirst_ThenEnablesPrint_AndTurnsOffWithoutAsking()
+    {
+        var h = Create();
+        var restricted = SaveEncrypted(CreateTwoTokenPdf("toggle-src.pdf"), "toggle.pdf", "", permissions: -4 & ~4L);
+        await h.Vm.LoadDocumentAsync(restricted);
+        h.Vm.CanPrint.Should().BeFalse("fixture precondition: /P bit 3 is cleared");
+        h.Vm.PrintToolTip.Should().Contain("Ignore Document Restrictions", "the disabled button says how to get past it");
+
+        h.Dialog.ConfirmAnswer = false;
+        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
+        h.Dialog.Confirms.Should().ContainSingle("turning the override on must be a deliberate, confirmed act");
+        h.Vm.IgnoreDocumentPermissions.Should().BeFalse("declining the confirmation leaves the restriction in force");
+        h.Vm.CanPrint.Should().BeFalse();
+
+        h.Dialog.ConfirmAnswer = true;
+        var raised = new List<string?>();
+        h.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
+        h.Vm.IgnoreDocumentPermissions.Should().BeTrue();
+        raised.Should().Contain(nameof(MainWindowViewModel.IgnoreDocumentPermissions), "the menu's check mark follows it");
+        h.Vm.CanPrint.Should().BeTrue();
+
+        await h.Vm.PrintCommand.Execute();
+        h.Printer.Requests.Should().ContainSingle("a print-denied document prints once the override is on");
+
+        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
+        h.Dialog.Confirms.Should().HaveCount(2, "turning it off does not ask");
+        h.Vm.IgnoreDocumentPermissions.Should().BeFalse();
+        h.Vm.CanPrint.Should().BeFalse("the restriction binds again");
+    }
+
+    [Fact]
+    public void IgnoreRestrictionsCommand_IsInTheRegistry_AsASecuritySensitiveDocumentCommand()
+    {
+        var command = Excise.Core.Automation.PdfCommandRegistry.Get(Excise.Core.Automation.PdfCommandIds.IgnoreRestrictions);
+        command.Should().NotBeNull();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

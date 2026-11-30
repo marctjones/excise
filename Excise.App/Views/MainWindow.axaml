@@ -383,6 +383,12 @@
                           access:CommandAccessibility.CommandId="document.security">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Ignore Document _Restrictions"
+                          ToolTip.Tip="Print, copy and edit even when the document's permissions forbid it. Stays on until you turn it off or quit."
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IgnoreDocumentPermissions, Mode=OneWay}"
+                          Command="{Binding ToggleIgnoreDocumentRestrictionsCommand}"
+                          access:CommandAccessibility.CommandId="document.ignoreRestrictions"/>
                 <MenuItem Header="_Attachments" Command="{Binding AttachmentsCommand}"
                           ToolTip.Tip="Show the Attachments pane: files embedded in this document."
                           IsEnabled="{Binding IsDocumentLoaded}"
@@ -687,6 +693,20 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSave}"/>
                             <TextBlock Classes="toolbar-label" Text="{Binding SaveButtonText}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button toolbar:PriorityToolbarPanel.Priority="60"
+                            Command="{Binding PrintCommand}"
+                            Classes="modern-button toolbar-button labelled"
+                            IsEnabled="{Binding CanPrint}"
+                            access:CommandAccessibility.CommandId="document.print"
+                            access:CommandAccessibility.KeepToolTip="True"
+                            ToolTip.Tip="{Binding PrintToolTip}"
+                            AutomationProperties.Name="Print Document"
+                            AutomationProperties.HelpText="Prints the current PDF document">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
+                            <TextBlock Classes="toolbar-label" Text="Print"/>
                         </StackPanel>
                     </Button>
                     <Button toolbar:PriorityToolbarPanel.Priority="25"
