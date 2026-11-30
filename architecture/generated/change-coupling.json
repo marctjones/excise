@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generator": "scripts/generate_change_coupling.py",
-  "sourceRevision": "28a07126ebfbda83accbffddc9be91e01d588d25",
+  "sourceRevision": "2faad7d29ceb375fe9864bbfbec852640d96cb05",
   "scope": {
     "inventory": "architecture/inventory.generated.json",
     "classifications": [

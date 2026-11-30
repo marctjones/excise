@@ -3,7 +3,7 @@
   "generatedBy": "scripts/collect-pdf-capability-evidence.py",
   "policy": "Collection is discovery, not proof. A candidate reference never changes a mode state or support level until a reviewer records its relevant assertion, fixture, and limitation in the leaf's explicit evidence and verification contract.",
   "indexedFileCount": 1705,
-  "indexedContentSha256": "51940750b896a2e1ee0b3b577309562974efcb862a5ec1104711bc9b18840591",
+  "indexedContentSha256": "862b85c4e87bef939a681fa87e485cbb92367d6eab091710048e0d02ea26e164",
   "capabilities": [
     {
       "id": "pdf.17.syntax.file",
