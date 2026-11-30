@@ -2,7 +2,7 @@
   "$schema": "../schemas/architecture-conformance.schema.json",
   "schemaVersion": 1,
   "generator": "scripts/check_architecture_registry.py",
-  "sourceRevision": "60cc812273fa3cae138acf0bb1d87fed1265142f",
+  "sourceRevision": "47f80d18dd849111184656f3672c2f74a2d1fb3e",
   "inputs": {
     "designVersion": 2,
     "topologySchemaVersion": 5

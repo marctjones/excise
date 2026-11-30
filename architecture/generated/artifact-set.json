@@ -2,26 +2,26 @@
   "$schema": "../schemas/artifact-set.schema.json",
   "schemaVersion": 2,
   "generator": "scripts/architecture_artifacts.py",
-  "sourceRevision": "60cc812273fa3cae138acf0bb1d87fed1265142f",
+  "sourceRevision": "47f80d18dd849111184656f3672c2f74a2d1fb3e",
   "revisionSemantics": "provenance-only; normalized content and hashes determine freshness",
   "artifacts": [
     {
       "path": "architecture/inventory.generated.json",
       "format": "json",
       "schema": "architecture/schemas/inventory.schema.json",
-      "sha256": "67b3a3a0b66c5a22ffa6660ab07cb9cbaef744d55d5d7e4a3c298224fdf0388b"
+      "sha256": "72436ca2bff6e54518c57765b3658acf4ab487c00dd66244720fe0995f7cc694"
     },
     {
       "path": "architecture/generated/code-topology.json",
       "format": "json",
       "schema": "architecture/schemas/topology.schema.json",
-      "sha256": "07ddef0fe93fe5b8f5c7bfea52347cfd0ea03498211fba3f442d1d2f65e25d3e"
+      "sha256": "22bc88a8ed65f2be3f0722e8a0c232340acaac4c905f3698e0f74527c975831d"
     },
     {
       "path": "architecture/generated/architecture-conformance.json",
       "format": "json",
       "schema": "architecture/schemas/architecture-conformance.schema.json",
-      "sha256": "787ea7d4888774508c0dd9bcaeb14fdbd5fa6bbe5196d852e0c7dc23884138cc"
+      "sha256": "dd0f115c524ebd84deb88070de2701ea629abb258ef12e13559f36beefd8f642"
     },
     {
       "path": "architecture/generated/current-projects.dot",
