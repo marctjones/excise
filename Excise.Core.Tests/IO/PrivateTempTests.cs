@@ -27,6 +27,8 @@ public class PrivateTempTests
     public void Root_OnUnix_IsReadableAndEnterableOnlyByItsOwner()
     {
         Assert.SkipUnless(!OperatingSystem.IsWindows(), "Unix file modes do not exist on Windows");
+        if (OperatingSystem.IsWindows())
+            return; // unreachable after the skip; also satisfies the CA1416 platform-guard analyzer
 
         File.GetUnixFileMode(PrivateTemp.Root).Should().Be(
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute,

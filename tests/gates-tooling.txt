@@ -175,3 +175,4 @@ scripts/corpus_coverage.py   # #1972 body of the corpus-coverage footer and the 
 scripts/cli-shape-bench.py   # CLI workloads (info/text/render/redact/optimize) per build shape: wall, CPU, peak RSS, output bytes; no window, run niced
 scripts/aot-perf-harness.py   # headless CLI performance by build shape incl. managed allocation/GC via EXCISE_PERF_REPORT, sample-based profile, run comparison; no window, run niced
 scripts/redaction-golden.py   # record a CLI's redaction outputs once (sha256, exit code) and check a changed engine against them without re-running the old one; uses the local smoke corpus
+scripts/compare-printed-pdf.sh   # #2095 compares a macOS-printed PDF with its original up to the scale and offset macOS applies (qpdf, mutool, pdftotext); run by hand after a print test, not a gate

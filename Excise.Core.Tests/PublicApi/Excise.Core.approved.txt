@@ -1186,6 +1186,13 @@ namespace Excise.Core.Graphics
         public double UsedHeight { get; init; }
     }
 }
+namespace Excise.Core.IO
+{
+    public static class PrivateTemp
+    {
+        public static string Root { get; }
+    }
+}
 namespace Excise.Core.Operations
 {
     public enum CarrierScrubMode

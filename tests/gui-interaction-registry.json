@@ -4,15 +4,15 @@
   "description": "Every interaction a person can perform on the excise GUI: menu items, keyboard shortcuts, toolbar buttons and viewer mouse gestures, joined to the command id each invokes. Generated from Excise.App/Views/MainWindow.axaml and the viewer control; regenerate with scripts/check-gui-interaction-registry.sh.",
   "whyThisExists": "A command with no menu item, shortcut or button is unreachable, and a control with no command id cannot be driven by automation. Both have shipped — #1308's Sign Document was implemented, tested, and reachable from no production code. This is also the input to the AppleScript terminology (#1281) and the GUI workflow suite, so a control added to the XAML joins the scriptable surface and the test matrix automatically.",
   "generatedBy": "scripts/build-gui-interaction-registry.py",
-  "sourceRevision": "31bce03a20b1ef9282377609a8505a92f3a373af",
+  "sourceRevision": "9842b534cd0933d60988262197e51e6a142ea4f8",
   "summary": {
-    "interactions": 214,
-    "menuItems": 128,
-    "buttons": 77,
+    "interactions": 216,
+    "menuItems": 129,
+    "buttons": 78,
     "mouseGestures": 9,
     "keyboardShortcuts": 28,
-    "declaredCommandIds": 130,
-    "commandIdsReachableFromTheGui": 116,
+    "declaredCommandIds": 131,
+    "commandIdsReachableFromTheGui": 117,
     "commandIdsWithNoGuiPath": 5,
     "cliOnlyCommandIds": 9,
     "controlsWithNoCommandId": 0,
@@ -406,6 +406,15 @@
       "commandParameter": null,
       "shortcut": null,
       "commandId": "view.zoomOut"
+    },
+    {
+      "kind": "button",
+      "path": "",
+      "label": "{Binding PrintToolTip}",
+      "command": "PrintCommand",
+      "commandParameter": null,
+      "shortcut": null,
+      "commandId": "document.print"
     },
     {
       "kind": "button",
@@ -1099,6 +1108,15 @@
       "commandParameter": null,
       "shortcut": null,
       "commandId": "document.extractSelectedPages"
+    },
+    {
+      "kind": "menu",
+      "path": "Document > Ignore Document Restrictions",
+      "label": "Ignore Document Restrictions",
+      "command": "ToggleIgnoreDocumentRestrictionsCommand",
+      "commandParameter": null,
+      "shortcut": null,
+      "commandId": "document.ignoreRestrictions"
     },
     {
       "kind": "menu",
