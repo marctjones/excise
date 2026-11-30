@@ -95,7 +95,7 @@ digraph excise_architecture {
   "core-fonts" -> "core-parsing" [label="target only", color="#94a3b8", style="dotted", penwidth=1];
   "core-fonts" -> "core-primitives" [label="target + observed\n77 refs", color="#15803d", style="solid", penwidth=2];
   "core-parsing" -> "core" [label="observed via parent boundary\n2 refs", color="#2563eb", style="dashed", penwidth=1];
-  "core-parsing" -> "core-primitives" [label="target + observed\n143 refs", color="#15803d", style="solid", penwidth=2];
+  "core-parsing" -> "core-primitives" [label="target + observed\n144 refs", color="#15803d", style="solid", penwidth=2];
   "core-primitives" -> "core-parsing" [label="observed, undeclared\n6 refs", color="#d97706", style="dashed", penwidth=2];
   "core-primitives" -> "core-writing" [label="observed, undeclared\n2 refs", color="#d97706", style="dashed", penwidth=2];
   "core-redaction" -> "core" [label="observed via parent boundary\n16 refs", color="#2563eb", style="dashed", penwidth=1];

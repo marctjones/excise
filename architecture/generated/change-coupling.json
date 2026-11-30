@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generator": "scripts/generate_change_coupling.py",
-  "sourceRevision": "2faad7d29ceb375fe9864bbfbec852640d96cb05",
+  "sourceRevision": "60cc812273fa3cae138acf0bb1d87fed1265142f",
   "scope": {
     "inventory": "architecture/inventory.generated.json",
     "classifications": [
@@ -22,8 +22,8 @@
     "commitsRequested": 200,
     "commitsObserved": 199,
     "broadCommitsExcluded": 0,
-    "newestProductionCommit": "2d8f76f15a8203f5671d5ef523ee08df3c922a7c",
-    "oldestProductionCommit": "b333968faf89101d4974365609fe68be0954f98f"
+    "newestProductionCommit": "60cc812273fa3cae138acf0bb1d87fed1265142f",
+    "oldestProductionCommit": "9a8e45cee393c7ccb826c6d94f121afd6785ffa0"
   },
   "files": [
     {
@@ -143,10 +143,6 @@
       "commits": 5
     },
     {
-      "path": "Excise.Core/Xfa/XfaPdfWriter.cs",
-      "commits": 5
-    },
-    {
       "path": "Excise.Ocr/TermRedactionRunner.cs",
       "commits": 5
     },
@@ -256,6 +252,10 @@
     },
     {
       "path": "Excise.Core/Xfa/XfaMerge.cs",
+      "commits": 4
+    },
+    {
+      "path": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "commits": 4
     },
     {
@@ -376,10 +376,6 @@
     },
     {
       "path": "Excise.Core/Redaction/FontGlyphUsage.cs",
-      "commits": 3
-    },
-    {
-      "path": "Excise.Core/Xfa/XfaLeaf.cs",
       "commits": 3
     },
     {
@@ -639,6 +635,10 @@
       "commits": 2
     },
     {
+      "path": "Excise.Core/Xfa/XfaLeaf.cs",
+      "commits": 2
+    },
+    {
       "path": "Excise.Core/Xfa/XfaPackets.cs",
       "commits": 2
     },
@@ -652,6 +652,10 @@
     },
     {
       "path": "Excise.Core/Xfa/XfaWidgetWriter.cs",
+      "commits": 2
+    },
+    {
+      "path": "Excise.Native/Excise.Native.csproj",
       "commits": 2
     },
     {
@@ -915,6 +919,10 @@
       "commits": 1
     },
     {
+      "path": "Excise.Core/Document/PdfDocumentObjectStore.cs",
+      "commits": 1
+    },
+    {
       "path": "Excise.Core/Document/PdfLink.cs",
       "commits": 1
     },
@@ -968,6 +976,18 @@
     },
     {
       "path": "Excise.Core/Operations/PdfDocumentSplitter.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Core/Parsing/PdfLexer.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Core/Parsing/PdfParser.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Core/Parsing/XRefParser.cs",
       "commits": 1
     },
     {
@@ -1072,10 +1092,6 @@
     },
     {
       "path": "Excise.Core/Xfa/XfaTemplate.cs",
-      "commits": 1
-    },
-    {
-      "path": "Excise.Native/Excise.Native.csproj",
       "commits": 1
     },
     {
@@ -2203,6 +2219,12 @@
       "jaccard": 0.5
     },
     {
+      "source": "Excise.Core/Xfa/XfaImage.cs",
+      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
+      "cochanges": 2,
+      "jaccard": 0.5
+    },
+    {
       "source": "Excise.App/Models/RedactionPreferences.cs",
       "target": "Excise.Cli/Commands/RedactCommandHandler.cs",
       "cochanges": 2,
@@ -2337,12 +2359,6 @@
     {
       "source": "Excise.Core/Text/SeparatorMatching.cs",
       "target": "Excise.Core/Text/TermMatch.cs",
-      "cochanges": 2,
-      "jaccard": 0.4
-    },
-    {
-      "source": "Excise.Core/Xfa/XfaImage.cs",
-      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "cochanges": 2,
       "jaccard": 0.4
     },
@@ -2577,12 +2593,6 @@
     {
       "source": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
       "target": "Excise.Core/Redaction/RedactionReport.cs",
-      "cochanges": 2,
-      "jaccard": 0.3333
-    },
-    {
-      "source": "Excise.Core/Xfa/XfaLeaf.cs",
-      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "cochanges": 2,
       "jaccard": 0.3333
     },
@@ -2947,6 +2957,12 @@
       "jaccard": 0.2
     },
     {
+      "source": "Excise.Core/Xfa/PdfXfaLayout.cs",
+      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
+      "cochanges": 2,
+      "jaccard": 0.2
+    },
+    {
       "source": "Excise.App/Services/Input/WindowShortcutResolver.cs",
       "target": "Excise.App/Views/MainWindow.axaml.cs",
       "cochanges": 2,
@@ -2985,12 +3001,6 @@
     {
       "source": "Excise.Core/Redaction/PdfPageRedactionExtensions.cs",
       "target": "Excise.Core/Redaction/RedactedCopySafetyPolicy.cs",
-      "cochanges": 2,
-      "jaccard": 0.1818
-    },
-    {
-      "source": "Excise.Core/Xfa/PdfXfaLayout.cs",
-      "target": "Excise.Core/Xfa/XfaPdfWriter.cs",
       "cochanges": 2,
       "jaccard": 0.1818
     },

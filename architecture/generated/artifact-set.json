@@ -2,26 +2,26 @@
   "$schema": "../schemas/artifact-set.schema.json",
   "schemaVersion": 2,
   "generator": "scripts/architecture_artifacts.py",
-  "sourceRevision": "2faad7d29ceb375fe9864bbfbec852640d96cb05",
+  "sourceRevision": "60cc812273fa3cae138acf0bb1d87fed1265142f",
   "revisionSemantics": "provenance-only; normalized content and hashes determine freshness",
   "artifacts": [
     {
       "path": "architecture/inventory.generated.json",
       "format": "json",
       "schema": "architecture/schemas/inventory.schema.json",
-      "sha256": "a8bebc57e1b14e280b86abe27d7d1c9f01d990c0eea6ff45184e4f96aefb2688"
+      "sha256": "67b3a3a0b66c5a22ffa6660ab07cb9cbaef744d55d5d7e4a3c298224fdf0388b"
     },
     {
       "path": "architecture/generated/code-topology.json",
       "format": "json",
       "schema": "architecture/schemas/topology.schema.json",
-      "sha256": "0f6b883f87ac2f9f6d13f2115d1639ef42c76816719fbb0e7c92480b5a23be73"
+      "sha256": "07ddef0fe93fe5b8f5c7bfea52347cfd0ea03498211fba3f442d1d2f65e25d3e"
     },
     {
       "path": "architecture/generated/architecture-conformance.json",
       "format": "json",
       "schema": "architecture/schemas/architecture-conformance.schema.json",
-      "sha256": "426d498afee5e3af05252b4b7b59b3e4f55ffcf01510ff83214e4d6f0adb9a3b"
+      "sha256": "787ea7d4888774508c0dd9bcaeb14fdbd5fa6bbe5196d852e0c7dc23884138cc"
     },
     {
       "path": "architecture/generated/current-projects.dot",
@@ -36,12 +36,12 @@
     {
       "path": "architecture/generated/current-component-types.dot",
       "format": "dot",
-      "sha256": "1b8802da50ca345dee4d87fa22c268416a0c072ffad65e6936acb94a77eab3eb"
+      "sha256": "faffeb82b0baaa63c5f46ca1f9be555e9045abf8ad0734af3736a137cc3c1424"
     },
     {
       "path": "architecture/generated/current-vs-target.dot",
       "format": "dot",
-      "sha256": "a856fee8663216120f352573b3bada5b0168f527e76738cba5628a241414f15a"
+      "sha256": "750254684df8727c4fd6268741f30b355c15a7da2010bd05fb8cc03036d8467f"
     }
   ],
   "historyArtifacts": [

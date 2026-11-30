@@ -2,14 +2,14 @@
   "$schema": "../schemas/architecture-conformance.schema.json",
   "schemaVersion": 1,
   "generator": "scripts/check_architecture_registry.py",
-  "sourceRevision": "2faad7d29ceb375fe9864bbfbec852640d96cb05",
+  "sourceRevision": "60cc812273fa3cae138acf0bb1d87fed1265142f",
   "inputs": {
     "designVersion": 2,
     "topologySchemaVersion": 5
   },
   "summary": {
     "analyzedProjects": 13,
-    "retainedSymbols": 9015,
+    "retainedSymbols": 9016,
     "observedComponentDependencies": 86,
     "declaredDependencies": 76,
     "acceptedExceptions": 1,
@@ -628,7 +628,7 @@
     {
       "source": "core-parsing",
       "target": "core-primitives",
-      "references": 143,
+      "references": 144,
       "typeDependencyCount": 31,
       "classification": "declared",
       "evidence": [
