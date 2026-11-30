@@ -323,7 +323,8 @@ internal static unsafe class MacPdfKitInterop
                 return Task.FromResult(DocumentPrintResult.Fail("macOS could not open the print copy of this document."));
 
             nint printInfo = CopySharedPrintInfo();
-            nint operation = CreatePrintOperation(document, printInfo, request.Scaling, request.JobTitle);
+            bool saveToFile = ApplyAutomationSaveDestination(printInfo, logger);
+            nint operation = CreatePrintOperation(document, printInfo, request.Scaling, request.JobTitle, showPanels: !saveToFile);
             if (operation == 0)
             {
                 Release(printInfo);
@@ -447,8 +448,45 @@ internal static unsafe class MacPdfKitInterop
         return shared == 0 ? 0 : SendId(shared, Selector("copy"));
     }
 
+    /// <summary>
+    /// Environment variable that makes the print sheet's Print button write a PDF to this path
+    /// instead of sending the job to the selected printer (#2095). For GUI automation only: the
+    /// sheet is still the system's own, so the run exercises the real macOS print subsystem, but
+    /// nobody has to choose Save as PDF and confirm a save sheet. Unset in normal use.
+    /// </summary>
+    internal const string AutomationSavePathVariable = "EXCISE_PRINT_SAVE_PDF_TO";
+
+    /// <summary>
+    /// When <see cref="AutomationSavePathVariable"/> names an absolute .pdf path, set the print
+    /// info's job disposition to "save" with that file as the destination and return true: the
+    /// caller then runs the job without the print sheet, so no printer is ever offered the job.
+    /// Anything else leaves the print info alone and returns false. A no-op without the variable.
+    /// </summary>
+    private static bool ApplyAutomationSaveDestination(nint printInfo, ILogger logger)
+    {
+        var path = Environment.GetEnvironmentVariable(AutomationSavePathVariable);
+        if (printInfo == 0 || string.IsNullOrEmpty(path))
+            return false;
+        if (!System.IO.Path.IsPathRooted(path) || !path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogWarning("{Variable} must be an absolute path ending in .pdf; ignored", AutomationSavePathVariable);
+            return false;
+        }
+
+        nint nsPath = NSString(path);
+        nint url = nsPath == 0 ? 0 : SendIdId(Class("NSURL"), Selector("fileURLWithPath:"), nsPath);
+        nint dictionary = SendId(printInfo, Selector("dictionary"));
+        if (url == 0 || dictionary == 0)
+            return false;
+
+        SendVoidId(printInfo, Selector("setJobDisposition:"), NSString("NSPrintSaveJob"));
+        SendVoidIdId(dictionary, Selector("setObject:forKey:"), url, NSString("NSJobSavingURL"));
+        logger.LogWarning("Automation: the print job will be saved to {Path} instead of a printer", path);
+        return true;
+    }
+
     /// <summary>Autoreleased NSPrintOperation, or 0.</summary>
-    private static nint CreatePrintOperation(nint document, nint printInfo, PrintScalingMode scaling, string jobTitle)
+    private static nint CreatePrintOperation(nint document, nint printInfo, PrintScalingMode scaling, string jobTitle, bool showPanels = true)
     {
         nint operation = SendPrintOperation(
             document,
@@ -459,8 +497,8 @@ internal static unsafe class MacPdfKitInterop
         if (operation == 0)
             return 0;
 
-        SendVoidByte(operation, Selector("setShowsPrintPanel:"), 1);
-        SendVoidByte(operation, Selector("setShowsProgressPanel:"), 1);
+        SendVoidByte(operation, Selector("setShowsPrintPanel:"), showPanels ? (byte)1 : (byte)0);
+        SendVoidByte(operation, Selector("setShowsProgressPanel:"), showPanels ? (byte)1 : (byte)0);
         nint title = NSString(jobTitle);
         if (title != 0)
             SendVoidId(operation, Selector("setJobTitle:"), title);
@@ -510,6 +548,9 @@ internal static unsafe class MacPdfKitInterop
 
     private static void SendVoidId(nint receiver, nint selector, nint arg) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)s_msgSend)(receiver, selector, arg);
+
+    private static void SendVoidIdId(nint receiver, nint selector, nint arg1, nint arg2) =>
+        ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint, void>)s_msgSend)(receiver, selector, arg1, arg2);
 
     private static void SendVoidByte(nint receiver, nint selector, byte arg) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, byte, void>)s_msgSend)(receiver, selector, arg);
