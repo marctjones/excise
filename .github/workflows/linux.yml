@@ -44,6 +44,10 @@ concurrency:
   group: linux-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: these jobs build, test and upload artifacts; nothing writes to the repo (#1229).
+permissions:
+  contents: read
+
 env:
   # Any 10.0.x SDK; global.json's rollForward latestFeature accepts whatever
   # patch lands. Never pin a patch floor (MEMORY: "SDK: any 10.0.x").

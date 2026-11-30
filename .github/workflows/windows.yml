@@ -44,6 +44,10 @@ concurrency:
   group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: these jobs build, test and upload artifacts; nothing writes to the repo (#1229).
+permissions:
+  contents: read
+
 env:
   # Any 10.0.x SDK. global.json asks for 10.0.100 with rollForward
   # latestFeature, so whatever patch or feature band the runner installs is
