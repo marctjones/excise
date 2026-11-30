@@ -132,10 +132,10 @@
          was the main-thread scheduler wiring, now vendored at
          Threading/AvaloniaDispatcherScheduler.cs (wired in Program.cs), and
          the package ships without trim annotations (IL2104). -->
-    <PackageReference Include="Avalonia" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+    <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
     <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
     <!-- ⚠️ Avalonia.Controls.DataGrid MUST ship even though nothing in the
          app uses a DataGrid: FluentAvaloniaTheme's compiled XAML
@@ -174,7 +174,7 @@
          every use sits in [SupportedOSPlatform("windows")] code reached only
          behind OperatingSystem.IsWindows() (DocumentPrinterFactory); the
          assembly is never loaded on macOS or Linux. -->
-    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.15" />
 
     <!-- MVVM and Utilities. ReactiveUI on the 23.2.x line; the Avalonia
          scheduler glue is vendored (see the #593 note above). -->
@@ -188,10 +188,10 @@
          is ReactiveUI.SourceGenerators (Roslyn-based, no Fody). -->
 
     <!-- Logging Infrastructure (paired with .NET 10 BCL). -->
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
 
     <!-- Tmds.DBus.Protocol pin removed: Avalonia 12 already brings 0.92.0
          transitively, which is past the GHSA-xrw6-gwf8-vvr9 cutoff
