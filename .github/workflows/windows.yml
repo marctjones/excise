@@ -87,7 +87,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$env:TRX_DIR" | Out-Null
 
       - name: Cache nuget
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-windows-${{ hashFiles('**/*.csproj') }}
@@ -398,7 +398,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache nuget
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-windows-aot-${{ hashFiles('**/*.csproj') }}
