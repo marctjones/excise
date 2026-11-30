@@ -560,9 +560,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 throw new PdfParseException("Invalid object stream index");
             }
 
+            // #2134: a bare int.Parse here let an oversized index integer escape PdfDocument.Open as a
+            // raw OverflowException (found by the 100,000-iteration fuzz sweep). The guarded parse
+            // turns it into a typed PdfParseException.
             offsets[index] = (
-                int.Parse(objectNumberToken.Value),
-                int.Parse(offsetToken.Value));
+                PdfParser.ParseInt32Token(objectNumberToken, "object number in object stream index"),
+                PdfParser.ParseInt32Token(offsetToken, "offset in object stream index"));
         }
 
         var objects = new PdfObject?[count];

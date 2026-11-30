@@ -612,7 +612,7 @@ internal class PdfParser : IDisposable
         }
     }
 
-    private static int ParseInt32Token(PdfToken token, string label)
+    internal static int ParseInt32Token(PdfToken token, string label)
     {
         try
         {

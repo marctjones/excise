@@ -425,7 +425,9 @@ internal class PdfLexer : IDisposable
         if (c == '\r')
         {
             c = ReadByte();
-            if (c != '\n')
+            // #2135: end of file (-1) is not a byte; unreading it at the start of the buffer threw a raw
+            // InvalidOperationException out of PdfDocument.Open on a file truncated after the CR.
+            if (c != '\n' && c != -1)
                 UnreadByte();
             return;
         }
@@ -442,7 +444,7 @@ internal class PdfLexer : IDisposable
             if (c == '\r')
             {
                 c = ReadByte();
-                if (c != '\n')
+                if (c != '\n' && c != -1)   // #2135: see above
                     UnreadByte();
                 return;
             }

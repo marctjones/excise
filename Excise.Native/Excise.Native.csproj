@@ -20,12 +20,12 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <!--
       #2092 (SEC-008): the SDK's bundled ILCompiler and NativeAOT runtime pack are 10.0.12, which carries
-      the .NET Brotli decoder out-of-bounds write (GHSA-p3jp-9v83-76w9, fixed in 10.0.14). This pin selects
-      both at 10.0.14; an explicit ILCompiler PackageReference is not needed and makes the SDK warn.
+      the .NET Brotli decoder out-of-bounds write (GHSA-p3jp-9v83-76w9, fixed in 10.0.14) and
+      a denial of service (GHSA-3g4v-f5gv-c7xf, fixed in 10.0.15). This pin selects both at 10.0.15; an explicit ILCompiler PackageReference is not needed and makes the SDK warn.
       PublishAot is set here, after Directory.Build.props is read, so its conditional pin does not apply
       to this project. Raise it, never lower it.
     -->
-    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
+    <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
   </PropertyGroup>
 
   <ItemGroup>

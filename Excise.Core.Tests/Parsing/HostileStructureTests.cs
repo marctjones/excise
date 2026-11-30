@@ -453,6 +453,8 @@ public class HostileStructureTests
     [Theory]
     [InlineData("odd-length /Index", "/W [1 2 1] /Index [0] /Size 5")]
     [InlineData("missing /W", "/Index [0 5] /Size 5")]
+    [InlineData("non-numeric /Index entry (#2135)", "/W [1 2 1] /Index [(a) 5] /Size 5")]
+    [InlineData("non-numeric /W entry (#2135)", "/W [(a) 2 1] /Index [0 5] /Size 5")]
     public void MalformedXRefStreamDictionary_FailsTypedNotRaw(string label, string xrefEntries)
     {
         // startxref MUST point at the xref stream object or the parser never
@@ -478,6 +480,95 @@ public class HostileStructureTests
         // never reach the caller is a missing-guard signal.
         act.Should().NotThrow<ArgumentOutOfRangeException>($"{label}: must not index off the end");
         act.Should().NotThrow<KeyNotFoundException>($"{label}: a missing required key must be typed");
+        act.Should().NotThrow<InvalidCastException>($"{label}: a non-numeric entry must be typed (#2135)");
+    }
+
+    /// <summary>
+    /// Found by the 100,000-iteration deep sweep (seeds 9611 and 9612, truncated real fixture, #2135):
+    /// a file that ends right after the <c>\r</c> that follows the <c>stream</c> keyword made
+    /// <c>PdfLexer.SkipStreamDataLineEnding</c> "unread" a byte it had never read (end of file is
+    /// -1, not a byte), and a raw <see cref="InvalidOperationException"/> left <c>PdfDocument.Open</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("stream\r")]
+    [InlineData("stream \r")]
+    public void FileEndingRightAfterTheCarriageReturnOfAStreamKeyword_FailsTypedNotRaw(string ending)
+    {
+        var pdf = Encoding.Latin1.GetBytes(
+            "%PDF-1.7\n1 0 obj\n<< /Type /XRef /W [1 2 1] /Size 2 /Length 4 >>\n" + ending);
+
+        var act = () => { using var doc = PdfDocument.Open(pdf); _ = doc.PageCount; };
+
+        act.Should().NotThrow<InvalidOperationException>("end of file after a carriage return must be typed or repaired, never a raw CLR exception");
+    }
+
+    /// <summary>
+    /// Found by the 100,000-iteration deep sweep (seed 9602, iteration 53740, fixture
+    /// hybrid-xrefstm-revision-probe.pdf; #2134): an object
+    /// stream whose index holds an integer too large for Int32 made
+    /// <c>PdfDocumentObjectStore.MaterializeObjectStream</c> call a bare <c>int.Parse</c>, so a raw
+    /// <see cref="OverflowException"/> left <c>PdfDocument.Open</c> past the typed-failure contract.
+    /// </summary>
+    [Theory]
+    [InlineData("99999999999 0 ")]   // object number does not fit Int32
+    [InlineData("1 99999999999 ")]   // offset does not fit Int32
+    public void ObjectStreamIndexHoldingAnOversizedInteger_FailsTypedNotRaw(string indexEntry)
+    {
+        var body = "<< /Type /Pages /Kids [] /Count 0 >>";
+        var streamData = indexEntry + body;
+        var first = indexEntry.Length;
+        var head =
+            "%PDF-1.7\n" +
+            "1 0 obj\n<< /Type /Catalog /Pages 5 0 R >>\nendobj\n";
+        var objStmOffset = Encoding.Latin1.GetByteCount(head);
+        head +=
+            "4 0 obj\n<< /Type /ObjStm /N 1 /First " + first.ToString(CultureInfo.InvariantCulture) +
+            " /Length " + streamData.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" +
+            streamData + "\nendstream\nendobj\n";
+        var xrefOffset = Encoding.Latin1.GetByteCount(head);
+        // xref stream, /W [1 2 1]: obj 0 free, 1 and 4 plain, 5 compressed in stream 4 at index 0, 6 (this stream) plain.
+        static string Entry(int type, int field2, int field3) =>
+            "" + (char)type + (char)(field2 >> 8) + (char)(field2 & 0xFF) + (char)field3;
+        var xrefData = Entry(0, 0, 255) + Entry(1, 9, 0) + Entry(0, 0, 0) + Entry(0, 0, 0)
+                       + Entry(1, objStmOffset, 0) + Entry(2, 4, 0) + Entry(1, xrefOffset, 0);
+        var pdf = Encoding.Latin1.GetBytes(
+            head +
+            "6 0 obj\n<< /Type /XRef /W [1 2 1] /Size 7 /Root 1 0 R /Length " +
+            xrefData.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + xrefData +
+            "\nendstream\nendobj\nstartxref\n" + xrefOffset.ToString(CultureInfo.InvariantCulture) + "\n%%EOF");
+
+        var act = () => { using var doc = PdfDocument.Open(pdf); _ = doc.PageCount; };
+
+        act.Should().NotThrow<OverflowException>("an oversized index integer must be a typed PdfParseException, never a raw CLR exception");
+        act.Should().NotThrow<FormatException>();
+    }
+
+    /// <summary>
+    /// The same <c>int.Parse</c>/<c>long.Parse</c> shape sits in the classic xref table parser
+    /// (subsection start, subsection count, entry offset, entry generation). Checked beside the
+    /// #2134 fix: these are already guarded by their callers, so they pass today; this pins that.
+    /// Each must be a typed failure or a repair, never a raw <see cref="OverflowException"/>.
+    /// </summary>
+    [Theory]
+    [InlineData("subsection start", "99999999999 1\n0000000000 65535 f \n")]
+    [InlineData("subsection count", "0 99999999999\n0000000000 65535 f \n")]
+    [InlineData("entry offset", "0 1\n99999999999999999999 00000 n \n")]
+    [InlineData("entry generation", "0 1\n0000000000 99999999999 n \n")]
+    public void ClassicXRefWithAnOversizedInteger_FailsTypedNotRaw(string label, string subsection)
+    {
+        var head =
+            "%PDF-1.4\n" +
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n";
+        var xrefOffset = Encoding.Latin1.GetByteCount(head);
+        var pdf = Encoding.Latin1.GetBytes(
+            head + "xref\n" + subsection +
+            "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n" + xrefOffset.ToString(CultureInfo.InvariantCulture) + "\n%%EOF");
+
+        var act = () => { using var doc = PdfDocument.Open(pdf); _ = doc.PageCount; };
+
+        act.Should().NotThrow<OverflowException>($"{label}: an oversized integer must be typed or repaired, never raw");
     }
 
     /// <summary>

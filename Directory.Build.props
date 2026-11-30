@@ -24,14 +24,16 @@
 
   <!--
     #2092 (SEC-008): GHSA-p3jp-9v83-76w9 (a .NET Brotli decoder out-of-bounds write, fixed in
-    .NET 10.0.14) is reachable from a crafted PDF through the /BrotliDecode stream filter. A
+    .NET 10.0.14) is reachable from a crafted PDF through the /BrotliDecode stream filter.
+    GHSA-3g4v-f5gv-c7xf (CVE-2026-109475, a .NET denial of service, found by the 2026-11-29 Grype and
+    osv-scanner run) affects every 10.0.x runtime up to 10.0.14 and is fixed in 10.0.15. A
     self-contained or Native AOT publish bundles the runtime pack it was restored with, and the
     SDK's bundled default is older than the fix, so pin the runtime pack to the patched release
     for those publishes only. Framework-dependent builds, tests and `dotnet run` are unchanged and
     keep running on the installed runtime. Raise it, never lower it.
   -->
   <PropertyGroup Condition="'$(SelfContained)' == 'true' Or '$(PublishAot)' == 'true'">
-    <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == ''">10.0.14</RuntimeFrameworkVersion>
+    <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == ''">10.0.15</RuntimeFrameworkVersion>
   </PropertyGroup>
 
 </Project>

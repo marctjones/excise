@@ -863,6 +863,24 @@ internal class XRefParser
     /// <summary>
     /// Parse a cross-reference stream (PDF 1.5+).
     /// </summary>
+
+    /// <summary>
+    /// An integer element of an xref stream's /W or /Index array. A non-number made
+    /// <see cref="PdfArray.GetInt"/> throw a raw <see cref="InvalidCastException"/> out of
+    /// PdfDocument.Open (#2135, found by the 100,000-iteration fuzz sweep); this makes it typed.
+    /// </summary>
+    private static int GetNumericEntry(PdfArray array, int index, string entry)
+    {
+        try
+        {
+            return array.GetInt(index);
+        }
+        catch (Exception ex) when (ex is InvalidCastException or OverflowException)
+        {
+            throw new PdfParseException($"XRef stream {entry} entry {index} is not a usable integer", ex);
+        }
+    }
+
     private (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef) ParseXRefStream()
     {
         var parser = new PdfParser(_lexer);
@@ -895,9 +913,9 @@ internal class XRefParser
         if (wArray.Count != 3)
             throw new PdfParseException("XRef stream /W array must have 3 elements");
 
-        int w1 = wArray.GetInt(0); // Type field width
-        int w2 = wArray.GetInt(1); // Field 2 width
-        int w3 = wArray.GetInt(2); // Field 3 width
+        int w1 = GetNumericEntry(wArray, 0, "/W"); // Type field width
+        int w2 = GetNumericEntry(wArray, 1, "/W"); // Field 2 width
+        int w3 = GetNumericEntry(wArray, 2, "/W"); // Field 3 width
 
         // §7.5.8.2: /W entries are non-negative integers, and each names a
         // field that must fit a long. Unvalidated, a NEGATIVE width walked
@@ -931,7 +949,7 @@ internal class XRefParser
 
             for (int i = 0; i < indexArray.Count; i += 2)
             {
-                subsections.Add((indexArray.GetInt(i), indexArray.GetInt(i + 1)));
+                subsections.Add((GetNumericEntry(indexArray, i, "/Index"), GetNumericEntry(indexArray, i + 1, "/Index")));
             }
         }
         else
