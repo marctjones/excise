@@ -18,6 +18,17 @@
     Excise.Core sets its own <Version> (its package version moves
     independently) and keeps it: a project-level property wins over this one.
   -->
+  <!-- Settings every project shares. A project states only what is its own. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable Condition="$(MSBuildProjectName.EndsWith('.Tests'))">false</IsPackable>
+    <!-- A plain `dotnet build` fails on any warning. Not on publish: the Native AOT
+         publish reports its trim/AOT warnings against a budget instead. -->
+    <TreatWarningsAsErrors Condition="'$(_IsPublishing)' != 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
   <PropertyGroup>
     <VersionPrefix>3.19.0</VersionPrefix>
   </PropertyGroup>

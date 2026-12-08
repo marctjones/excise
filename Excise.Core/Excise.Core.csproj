@@ -3,9 +3,6 @@
   <Import Project="..\Packaging.props" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <!-- LibraryImport's generated stubs are unsafe code: libc xattr calls (#1802). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -34,10 +31,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CSJ2K" Version="3.0.0" />
+    <PackageReference Include="CSJ2K" />
     <!-- Digital signatures (Excise.Core.Signatures). Pure managed, MIT. 2.7.0 tightened
          CmsSignedData byte[] parsing; see SignatureContentsReader and #1494. Do NOT pin back to 2.6.2. -->
-    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
   <ItemGroup>

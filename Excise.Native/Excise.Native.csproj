@@ -6,9 +6,6 @@
     Publish: scripts/build-native-lib.sh. The public contract is include/excise.h.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <AssemblyName>excise_native</AssemblyName>
     <!-- Unix shared libraries are conventionally lib-prefixed: libexcise_native.{so,dylib}. -->
     <AssemblyName Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">libexcise_native</AssemblyName>

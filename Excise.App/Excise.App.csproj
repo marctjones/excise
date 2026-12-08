@@ -2,9 +2,6 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- CA1416 (platform compatibility) is deliberately NOT suppressed any
@@ -132,11 +129,11 @@
          was the main-thread scheduler wiring, now vendored at
          Threading/AvaloniaDispatcherScheduler.cs (wired in Program.cs), and
          the package ships without trim annotations (IL2104). -->
-    <PackageReference Include="Avalonia" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
-    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="FluentAvaloniaUI" />
     <!-- ⚠️ Avalonia.Controls.DataGrid MUST ship even though nothing in the
          app uses a DataGrid: FluentAvaloniaTheme's compiled XAML
          (Styling/ControlThemes/Controls.axaml) hard-references DataGrid
@@ -147,7 +144,7 @@
          loads FluentAvaloniaTheme, and the live launch crash only surfaced
          afterwards. AppThemeCanaryTests constructs the real theme so this
          class of exclusion can never pass the suite again. -->
-    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" />
     <!-- FluentIcons.Avalonia.Fluent dropped: not referenced anywhere
          in source/axaml. Shell icons use local vector StreamGeometry resources
          instead of the FluentIcons component library. Removing unblocks
@@ -166,19 +163,19 @@
          fixed-width placeholder, so the CMS object must be sized exactly before
          it reaches BouncyCastle — SignatureContentsReader does that with an
          ASN.1 reader. See #1494; do NOT pin back to 2.6.2. -->
-    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
-    <PackageReference Include="SkiaSharp" Version="3.119.4" /> <!-- MIT License -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="SkiaSharp" /> <!-- MIT License -->
     <!-- #1546: Windows printing (System.Drawing.Printing.PrintDocument). MIT,
          managed only (no native assets), brings Microsoft.Win32.SystemEvents
          (MIT). It compiles for every RID but is Windows-only at run time, so
          every use sits in [SupportedOSPlatform("windows")] code reached only
          behind OperatingSystem.IsWindows() (DocumentPrinterFactory); the
          assembly is never loaded on macOS or Linux. -->
-    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageReference Include="System.Drawing.Common" />
 
     <!-- MVVM and Utilities. ReactiveUI on the 23.2.x line; the Avalonia
          scheduler glue is vendored (see the #593 note above). -->
-    <PackageReference Include="ReactiveUI" Version="23.2.28" />
+    <PackageReference Include="ReactiveUI" />
     <!-- ReactiveUI.Fody dropped: no [Reactive] attribute or
          `using ReactiveUI.Fody;` anywhere — viewmodels expose
          properties through plain RaiseAndSetIfChanged or aren't
@@ -188,10 +185,10 @@
          is ReactiveUI.SourceGenerators (Roslyn-based, no Fody). -->
 
     <!-- Logging Infrastructure (paired with .NET 10 BCL). -->
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 
     <!-- Tmds.DBus.Protocol pin removed: Avalonia 12 already brings 0.92.0
          transitively, which is past the GHSA-xrw6-gwf8-vvr9 cutoff

@@ -9,10 +9,6 @@
     renders belongs in Excise.App.Tests / the nightly job. (#363, #384)
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
 
@@ -32,25 +28,25 @@
          base package: tests dispatch through HeadlessUnitTestSession from
          plain [Fact]s, deliberately avoiding Avalonia.Headless.XUnit's
          [AvaloniaFact] and its xunit.v3 TestContext bug (#337). -->
-    <PackageReference Include="Avalonia.Headless" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Headless" />
     <!-- Gives a stock ScrollViewer its ControlTheme so ITS OWN template (the
          ScrollContentPresenter that reports Extent) actually applies; see
          HeadlessTestApp's remarks (#1773). Still no rendering: nothing here
          reads pixels. -->
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
     <!-- The viewer tests instantiate Skia-backed rendering objects.  Keep the
          Linux native asset explicit: it is not pulled into this test output
          by the managed SkiaSharp reference alone on a fresh CI runner. -->
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
-    <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageReference Include="PublicApiGenerator" Version="11.5.4" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
-    <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="PublicApiGenerator" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
     <!-- Coverage collector (#909): CI has never collected coverage for this
          assembly, so its `ci` floor started as a bootstrap value rather than a
          CI-measured one. Wiring the collector is the prerequisite. -->
-    <PackageReference Include="coverlet.collector" Version="10.0.1">
+    <PackageReference Include="coverlet.collector">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

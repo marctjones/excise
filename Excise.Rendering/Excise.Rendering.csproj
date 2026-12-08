@@ -3,9 +3,6 @@
   <Import Project="..\Packaging.props" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
@@ -31,12 +28,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BitMiracle.LibJpeg.NET" Version="1.5.324" />
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="BitMiracle.LibJpeg.NET" />
+    <PackageReference Include="SkiaSharp" />
     <!-- #1363: OpenType shaping (Arabic joining, RTL runs) for synthesised
          FreeText appearances. MIT. It pulls HarfBuzzSharp 8.3.1.5 (MIT), a
          native library; the GUI already ships HarfBuzzSharp through Avalonia. -->
-    <PackageReference Include="SkiaSharp.HarfBuzz" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" />
   </ItemGroup>
 
   <ItemGroup>

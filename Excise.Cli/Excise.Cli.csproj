@@ -2,9 +2,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <AssemblyName>excise</AssemblyName>
     <!-- ReadyToRun compilation: pre-JIT compile IL at publish time for faster cold-start -->
     <PublishReadyToRun>true</PublishReadyToRun>
@@ -37,9 +34,9 @@
          beta4 build (handlers → SetAction(parseResult), Argument/Option
          description and default moved to property-initializers, IsRequired
          renamed to Required). Migration done in Program.cs. -->
-    <PackageReference Include="System.CommandLine" Version="2.0.12" />
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <!--
