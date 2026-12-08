@@ -29,6 +29,7 @@
          base package: tests dispatch through HeadlessUnitTestSession from
          plain [Fact]s, deliberately avoiding Avalonia.Headless.XUnit's
          [AvaloniaFact] and its xunit.v3 TestContext bug (#337). -->
+    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Headless" />
     <!-- Gives a stock ScrollViewer its ControlTheme so ITS OWN template (the
          ScrollContentPresenter that reports Extent) actually applies; see
