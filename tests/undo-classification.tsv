@@ -89,6 +89,7 @@ document.insertPagesBefore	Recorded	UI/InsertPagesUndoTests.cs
 document.insertPagesAfter	Recorded	UI/InsertPagesUndoTests.cs
 document.extractCurrentPage	WritesCopy	-
 document.extractSelectedPages	WritesCopy	-
+document.ignoreRestrictions	NotMutating	-
 document.moveCurrentPageEarlier	Recorded	UI/UndoRedoWorkflowTests.cs
 document.moveCurrentPageLater	Recorded	UI/UndoRedoWorkflowTests.cs
 document.moveSelectedPagesEarlier	Recorded	UI/UndoRedoWorkflowTests.cs
