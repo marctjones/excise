@@ -501,9 +501,8 @@ new script must either become a gate or be justified there ("Adding a gate").
 Notable entries: `scripts/check-coverage-floor.sh` (coverage is an
 observation, not a gate; wiring the floors is #1359),
 `scripts/run-gui-display-sweep.sh` (the manual sharded fallback for the
-144-page sweep every full `Excise.App.Tests` pass already runs),
-`scripts/check-contract-manifest-agreement.sh` (the same comparison runs in
-`t0` inside `Excise.Cli.Tests`), and `scripts/t.sh` (#950), the ad-hoc
+144-page sweep every full `Excise.App.Tests` pass already runs), and
+`scripts/t.sh` (#950), the ad-hoc
 single-project runner that replaces the deleted wrappers:
 
 ```bash

@@ -2,8 +2,6 @@
 # One per line with the reason. scripts/test-report-gates.sh fails when a script is in neither place,
 # so a new script must either become a gate or be justified here (declare-or-justify shape, #854/#1172).
 
-scripts/.run-full-conformance.sh   # tracked despite the dot; manual conformance dispatcher
-scripts/analyze-corpus-results.sh   # analysis helper over scan output
 scripts/analyze-pdf-corpus-duplicates.py   # corpus analysis helper
 scripts/architecture_artifacts.py   # body of check-architecture-artifacts.sh
 scripts/archive-bench-run.sh   # the ONE redaction-bench scorer; appends to tests/redaction-bench-history.jsonl (the report reads the history)
@@ -36,9 +34,7 @@ scripts/build-renderer-promotion-queue.py   # invoked by check-pdf-capability-re
 scripts/build-renderer-test-evidence-map.py   # invoked by check-pdf-capability-registry.sh (row pdf-capability-registry)
 scripts/build-screen-probe.sh   # #1544 builds tools/screen-probe (ScreenCaptureKit window recorder) for reader_speed_bench.py; a build helper, not a check
 scripts/build-windows-installer.ps1   # Windows packaging; no Windows PACKAGING runner (#1595) — the advisory windows.yml builds and publishes but packages nothing
-scripts/build.sh   # plain build
 scripts/check-arlington-revision.py   # invoked by the registry pipeline
-scripts/check-contract-manifest-agreement.sh   # the same comparison runs in t0 inside Excise.Cli.Tests (Contracts_AgreeWithTheCorpusExpectationManifests, #977); this prints the whole list for humans
 scripts/check-coverage-floor.sh   # coverage is an OBSERVATION not a gate (docs/RELEASE_CHECKLIST.md); the t0 selftest exercises the ratchet mechanism; wiring is #1359
 scripts/check-coverage.sh   # coverage collection helper for check-coverage-floor.sh
 scripts/check-pdf-spec-registry.py   # invoked by check-pdf-capability-registry.sh (row pdf-capability-registry)
@@ -50,11 +46,8 @@ scripts/cluster-corpus-defects.sh   # analysis helper over scan output
 scripts/collect-pdf-capability-evidence.py   # invoked by check-pdf-capability-registry.sh (row pdf-capability-registry)
 scripts/collect-pdf-reference-tool-evidence.py   # invoked by check-pdf-capability-registry.sh --refresh-evidence (row pdf-registry-evidence, #1457); the t0 row reads the committed snapshot
 scripts/collect-pdf-test-outcomes.py   # invoked by check-pdf-capability-registry.sh --refresh-outcomes (row pdf-registry-outcomes, #1366); the t0 row reads the committed snapshot
-scripts/common.sh   # library sourced by scripts
 scripts/copy-whitespace-parity.sh   # body invoked by check-copy-whitespace-parity.sh
-scripts/create-missing-v1.3.0-issues.sh   # historical one-off
 scripts/curate-pdf20-requirements.py   # registry curation
-scripts/demo-excise-cli.sh   # demo
 scripts/diff-behavior.sh   # ad-hoc behavioural diff between two builds
 scripts/displaylink-preflight.py   # #1497 asks CoreVideo whether a display link can be created right now, so an unattended GUI run refuses to launch into the -6661 state instead of burning launches (AvaloniaUI/Avalonia#18895); invoked by run-gui-perf-scenarios.sh
 scripts/download-arlington-model.sh   # fetches the pinned Arlington model, revision + tarball SHA-256 (#1709); network, run via corpus.sh
@@ -72,21 +65,12 @@ scripts/download-poppler-corpus.sh   # fetches an optional corpus/tool; prerequi
 scripts/download-safedocs.sh   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/download-smoke-corpus.sh   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/download-standards-image-corpora.sh   # fetches an optional corpus/tool; prerequisites are declared per row
-scripts/download-tessdata.ps1   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/download-tessdata.sh   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/download-test-pdfs.sh   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/download-verapdf-arlington.sh   # pulls the veraPDF-Arlington container image pinned by digest (#1709); needs network and a container engine
 scripts/download-xfa-real-corpus.sh   # fetches four real-world dynamic XFA forms, each pinned by SHA-256 (#1727); network, on demand
 scripts/download-xray.sh   # fetches an optional corpus/tool; prerequisites are declared per row
 scripts/enrich-pdf-capability-registry.py   # registry curation
-scripts/extract-pdf20-requirements.py   # registry curation
-scripts/fix-redactarea-calls.sh   # historical one-off refactor script; candidate for deletion
-scripts/fix_all_redactarea_final.py   # historical one-off refactor script; candidate for deletion
-scripts/fix_redactarea_calls.py   # historical one-off refactor script; candidate for deletion
-scripts/fix_redactarea_phase2.py   # historical one-off refactor script; candidate for deletion
-scripts/fix_redactarea_phase3.py   # historical one-off refactor script; candidate for deletion
-scripts/fix_redactarea_phase4.py   # historical one-off refactor script; candidate for deletion
-scripts/fix_remaining_redactarea.sh   # historical one-off refactor script; candidate for deletion
 scripts/gen-adversarial-redaction-corpus.py   # fixture generation (bench)
 scripts/gen-redaction-corpus.py   # fixture generation (bench)
 scripts/gen-redaction-weird-corpus.py   # generates test-pdfs/redaction-weird (12 layout situations with known ground truth) for bench-width-policy.py; output is gitignored like the other synthetic corpora
@@ -97,8 +81,6 @@ scripts/generate-license-manifest.sh   # invoked by verify-license-manifest.sh (
 scripts/generate-pdf20-image-fixtures.py   # fixture generation
 scripts/generate-rendering-regression-fixtures.py   # fixture generation
 scripts/generate_change_coupling.py   # architecture analysis helper
-scripts/gui.sh   # launches the GUI for manual review
-scripts/import-github-issues.sh   # one-time issue import
 scripts/lib-runner.sh   # library sourced by every runner
 scripts/lib-git-env.sh   # library sourced (never executed) by any script that builds a scratch git repo: scrub_inherited_git_env drops the GIT_* variables a hook exports (#1673); its use is enforced by scripts/test-check-gate-asymmetry.sh
 scripts/make-reader-bench-plans.sh   # #1543 builds the reader benchmark's vector-density fixture (20 copies of a dense CAD drawing, so it stresses path rasterisation where the scan stresses image decode); a generator, not a check
@@ -110,20 +92,15 @@ scripts/pre-push-hook.sh   # the pre-push hook BODY (#1600); installed as a stub
 scripts/prepare-push.sh   # the one command before a push (#2079): asymmetry split, evidence regen + commit, fast gates, then t0; a person runs it, it is not a row
 scripts/profile-render.sh   # dotnet-trace hotspot workflow for one CLI render (#1351); a diagnostic, not a gate
 scripts/profile_render_analyze.py   # body of profile-render.sh: self/inclusive time from an evented speedscope profile
-scripts/profile-test-rss-by-filter.sh   # measurement helper (#861)
 scripts/reader_bench.py   # #1543 live excise vs Preview vs Chrome vs Acrobat memory/CPU benchmark. NOT a gate: it drives four GUI apps by keystroke on ONE machine and absolute footprint moves with load (see run-gui-perf-scenarios.sh); it also needs a display, an unlocked screen, and Preview/Chrome/Acrobat installed
 scripts/reader_speed_bench.py   # #1544 live excise vs Preview vs Chrome vs Acrobat responsiveness benchmark (time to first change / fully drawn, speed index, scroll frame gaps). NOT a gate for the same reasons as reader_bench.py: four GUI apps, one machine, a display and Screen Recording access required
 scripts/release-smoke.sh   # RUNNER: t2
 scripts/report-arlington-status.py   # prints per-key Arlington status from the observation (#1709); a report with no verdict
-scripts/report-hotspots.sh   # invoked at the end of run-full-suite
 scripts/report-iso-table-status.py   # prints per-ISO-table status from the checklist join (#1709); a report with no verdict
 scripts/report-save-size-ratios.sh   # measurement helper
-scripts/rescan-all-corpora.sh   # manual re-scan helper
-scripts/rescan-all-pages.sh   # manual re-scan helper
 scripts/run-arlington-check.sh   # runs the veraPDF-Arlington container over PDFs, one JSON report each (#1709); needs the container, not a t0 gate
 scripts/run-bounded.sh   # wall-clock bound + worker diagnostics wrapped around a gate row by runner_step_cmdline; not a gate itself (#1283)
 scripts/run-conformance.sh   # dispatcher over conformance suites for humans; the gates it wraps are rows
-scripts/run-copy-unicode-quality-harness.sh   # convenience over tests already run by Excise.Core.Tests / Excise.Avalonia.Tests / app-tests-unchunked-evidence; its --parity lane IS row copy-whitespace-parity
 scripts/run-editmode-bench.sh   # #1473 edit-mode switch bench: report-only latency/click-placement measurement for the continuous -> typewriter switch. Not a gate — asserts nothing; normally sits NotExecuted (SkipUnless) inside Excise.App.Tests/Benchmarks/EditModeSwitchReportTests.cs
 scripts/run-exploratory-corpus-tmux.sh   # tmux wrapper over the corpus-scan rows for humans
 scripts/run-full-suite.sh   # RUNNER: full
@@ -135,32 +112,20 @@ scripts/run-linux-print-test.sh   # #1710 end-to-end Linux printing in a local p
 scripts/run-local-real-world-gui-display.sh   # restricted local corpus, self-oracle, >=30 min; the property is already a BLOCK gate on 144 pages
 scripts/run-packaged-gui-smoke.sh   # invoked by release-smoke run_packaged_gui_gate (row packaged-gui)
 scripts/run-pdf-capability-benchmarks.py   # registry evidence collector
-scripts/run-tests.sh   # ad-hoc wrapper over dotnet test with logging
 scripts/run-visual-mutation-trace.sh   # drives the live app; verdict is PNGs for a human (docs/PACKAGED_GUI_SMOKE.md)
 scripts/run-visual-regression-local.sh   # invoked by release-smoke run_visual_gate (row visual)
-scripts/setup-dev.sh   # one-time machine setup
-scripts/setup-github-labels.sh   # one-time GitHub setup
 scripts/setup-local-real-world-corpus.sh   # one-time restricted-corpus setup
 scripts/show-bench-history.sh   # prints the bench history for humans
 scripts/summarize-gui-perf.py   # body of run-gui-perf-scenarios.sh's summarising step (#1497); joins steps.jsonl + samples.tsv + metrics.jsonl into run.json/summary.md and derives the noise floor every delta is judged against
-scripts/split-pdf-spec-v2.py   # one-off spec splitter (registry authoring)
-scripts/split-pdf-spec-v3.py   # one-off spec splitter (registry authoring)
-scripts/split-pdf-spec.py   # one-off spec splitter (registry authoring)
-scripts/split-pdf20-spec-v2.py   # one-off spec splitter (registry authoring)
-scripts/split-pdf20-spec.py   # one-off spec splitter (registry authoring)
 scripts/t.sh   # ad-hoc single-project test runner (#950); replaces the deleted wrappers
 scripts/test-tier.sh   # RUNNER: front door, t0/t1
-scripts/test.sh   # ad-hoc: dotnet test over the solution
 scripts/tree-key.sh   # exact-tree key shared by test-tier.sh (records a t0 pass) and pre-push-hook.sh (requires it, #2079); pinned by the gate-asymmetry-selftest row
 scripts/triage-corpus-nonpass.sh   # triage before pinning a scan result (CLAUDE.md)
 scripts/update-corpus-expectations.sh   # writes the corpus expectation manifests after triage
-scripts/validate-all-categories.sh   # manual validation sweep
 scripts/validate_json_schema.py   # helper invoked by registry scripts
 scripts/watch-excise-memory.sh   # standing local RAM guard (kills any excise process over a threshold); deliberately never committed, run manually
-scripts/.run-full-conformance.sh   # tracked despite the dot; manual conformance dispatcher
 scripts/report-gates.sh   # the report reducer (every runner ends with it; it never runs a test)
 scripts/report_gates.py   # body of report-gates.sh
-scripts/check-code-health-diagnostics.sh   # #1944 opt-in diagnostic capture/check; production baseline awaits reviewed stable snapshot
 scripts/code-health-diagnostics.py   # #1944 diagnostic capture/check implementation
 scripts/code-health-dependencies.py   # #1942 semantic dependency/API evidence capture and comparison; review tooling
 scripts/code-health-mutation-pilot.py   # #1943 isolated measured mutation pilot; review evidence, run by hand

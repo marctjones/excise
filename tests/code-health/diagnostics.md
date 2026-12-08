@@ -24,7 +24,6 @@ these producer-attested snapshot fields before joining changed-symbol reports.
 Run the ratchet with:
 
 ```sh
-scripts/check-code-health-diagnostics.sh
 python3 scripts/code-health-diagnostics.py self-test
 # Capture against a fresh temporary inventory during review.
 python3 scripts/code-health-diagnostics.py capture --inventory /tmp/symbols.json
