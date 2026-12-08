@@ -45,8 +45,7 @@ Launch Services environment inheritance is unavailable:
 
 ```bash
 scripts/run-packaged-gui-smoke.sh --mode direct-exec
-scripts/release-smoke.sh --quick --package --packaged-gui-direct-exec --aot --version <version>
-scripts/release-smoke.sh --quick --package --packaged-gui-background-open --aot --version <version>
+scripts/run-packaged-gui-smoke.sh --mode background-open
 ```
 
 Native key/mouse delivery through `System Events` is available only with:
@@ -61,26 +60,14 @@ manual release-candidate pass.
 
 ## Release Usage
 
-After building a local package:
+Build the package, then smoke it:
 
 ```bash
-scripts/release-smoke.sh --quick --package --packaged-gui --aot --version <version>
+scripts/build-macos-app.sh --version <version> --aot --output dist
+scripts/run-packaged-gui-smoke.sh --app dist/excise.app --pdf test-pdfs/smoke/irs-w9.pdf --mode direct-exec
 ```
 
-That release wrapper command runs the packaged executable directly and `--package`
-implies the Native AOT package lane unless `--no-aot` is passed for a
-package-only investigation. Use `--packaged-gui-background-open` only when
-specifically investigating Launch Services/open-with behavior.
-
-For the focus-taking native input path:
-
-```bash
-scripts/release-smoke.sh --quick --package --packaged-gui-focus-input --aot --version <version>
-```
-
-Reports are written under the current `logs/release-smoke_*` directory when run
-through `release-smoke.sh`, or under `logs/packaged-gui-smoke_*` when run
-directly.
+Reports are written under `logs/packaged-gui-smoke_*`.
 
 ## Packaged Visual-Mutation Trace
 

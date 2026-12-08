@@ -134,9 +134,7 @@ fi
 DISCOVERED="$DISCOVERY_FILE"
 if [ "$DISCOVER" = "1" ]; then
     [ -n "$SLN" ] || { echo "--discover needs --sln" >&2; exit 2; }
-    # --no-build is only honest once the binaries are proven newer than their
-    # sources; a script target is opaque to lib-runner's own guard, so ask here.
-    "$ROOT/scripts/assert-fresh.sh" --configuration "${CONFIG:-Debug}" || exit $?
+    # --no-build: scripts/test-all.sh builds before it calls this.
     DISCOVERED="$(mktemp)"
     trap 'rm -f "$DISCOVERED"' EXIT
     if ! dotnet test "$SLN" -c "${CONFIG:-Debug}" --no-build --list-tests \

@@ -5,7 +5,7 @@ The whole PDF stack is ours: `Excise.Core` (parser, writer, fonts, encryption, g
 redaction), `Excise.Rendering` (SkiaSharp), `Excise.Ocr`, `Excise.Avalonia` (viewer control),
 `Excise.App` (GUI), `Excise.Cli`. **Do not reintroduce PdfPig, PDFsharp or PDFtoImage.**
 Architecture entry point: [`docs/architecture/README.md`](docs/architecture/README.md).
-Everything not stated here is in the code, `LOCAL_GATES.md`, `tests/gates.tsv`, `CHANGELOG.md`
+Everything not stated here is in the code, `LOCAL_GATES.md`, `CHANGELOG.md`
 or GitHub Issues. Read those, not old prose.
 
 ## Where content goes
@@ -32,7 +32,7 @@ visual confirmation.
    `OperationReconstructor`) and `Excise.Core/Content/` (`ContentStreamParser`,
    `ContentStreamWriter`). `Excise.App/Services/RedactionService.cs` only orchestrates.
 3. The redaction gates (`verify-true-redaction.sh`, `check-redaction-oracles.sh`, the
-   `Redaction` test suites) run at every tier and have no skip flag. A local build you redact
+   `Redaction` test suites) run in `check.sh` and `test-all.sh` and have no skip flag. A local build you redact
    a real document with is a binary whose failure hurts someone, silently.
 4. **A tool must not be its own oracle.** `ExtractAllText` reads only the content stream and
    has passed on leaking files three times (structure-tree `/ActualText`, XMP and outlines,
@@ -102,21 +102,16 @@ PDFium is never loaded in-process (native crashes cannot be caught); it runs out
 via `Excise.RenderTools pdfium-render`. Skia-origin rasterisation differences are ACCEPTED and
 registered in `tests/skia-rasterisation-register.json`; do not fix, compensate or re-triage them.
 
-## Test Tiers
+## Tests
 
-`scripts/test-tier.sh {t0|t1|full|t2|t3}`; add `--list <tier>` to see the rows without running
-them. Every gate is one row of `tests/gates.tsv`; `LOCAL_GATES.md` explains it and owns the
-runner internals. Pick the tier by **blast radius** (who is hurt if this is wrong), not
-convenience:
-
-| Tier | What | When |
+| Script | What | When |
 |---|---|---|
-| push | `scripts/check.sh`: build, Core/Cli/Avalonia/Ocr tests, redaction checks | before every push; the hook only checks its recorded pass |
-| `t1` | t0 + redaction suites, rendering oracles, parity ratchets, App tests (chunked, #1767) | before merging to `develop` |
-| `full` | everything, resumable | weekly and before a release candidate |
-| `t2` / `t3` | release smoke | release candidate / before tagging |
+| `scripts/check.sh` | build, Core/Cli/Avalonia/Ocr tests, redaction checks (~3 min) | before every push; the hook only checks its recorded pass |
+| `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
 
-There is no CI gate on `develop`; running the tier is on you. Rules that keep the suite honest:
+Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks
+(`scripts/run-benchmarks.sh`, `scripts/run-annotation-bench.sh`, `scripts/reader_bench.py`, …).
+There is no CI gate on `develop`; running the checks is on you. Rules that keep the suite honest:
 
 - **Pushing:** commit everything, run `scripts/check.sh` (a few minutes; slower when the
   machine is busy, so check `uptime` before blaming the tests), then
@@ -133,9 +128,7 @@ There is no CI gate on `develop`; running the tier is on you. Rules that keep th
   (`Assert.SkipWhen(cond, "why")`, `[Fact(Skip = "why")]`), never in an external allowlist. A
   reason claiming something is absent must be true: fixtures and corpora resolve only through
   `Excise.Core.Tests/TestSupport/TestRepoLayout.cs`, never a bounded upward path walk (#1527).
-- Prefer `scripts/t.sh <project> [args]` over raw `dotnet test --no-build`; a `--no-build` run
-  must prove the binary is fresh (`scripts/assert-fresh.sh`).
-- Never commit or edit sourced scripts while a tier is running.
+- Never commit while `check.sh` or `test-all.sh` is running.
 - **A test-only static can pin memory for the process lifetime.** `GuiInteractionRecorder
   .SeenSurfaces` was a strong `HashSet` nothing ever removed from; every window that got an
   input event stayed reachable, tile caches and all. Fixed weak (#1772): App.Tests peak RSS
@@ -191,7 +184,7 @@ For every release task, read and follow the project release skill at
 [`skills/excise-release/SKILL.md`](skills/excise-release/SKILL.md).
 
 - Optimize release work for catching **major regressions users would notice**, then ship. Before testing, agree on the candidate, previous release baseline, and a short list of critical user workflows; reuse current evidence for that exact candidate.
-- Run the smallest checks that cover those workflows, plus the required push gate and package/version checks. Do not run or wait on `full` by default, or expand into benchmarks, corpus investigations, unrelated cleanup, or manual QA that cannot reveal a major regression in the agreed workflows.
+- Run the smallest checks that cover those workflows, plus the required push gate and package/version checks. Do not run or wait on `test-all.sh` by default, or expand into benchmarks, corpus investigations, unrelated cleanup, or manual QA that cannot reveal a major regression in the agreed workflows.
 - Redaction is security-critical during redaction changes, but redaction suites are not a general release gate when the candidate does not change redaction behavior. Never change or waive redaction safeguards as part of release shortcuts.
 - A benchmark slowdown alone is not a release blocker while the app remains responsive. Investigate evidence of hangs, input/render stalls, crashes, data loss, corruption, or broken core workflows.
 - Do not turn a test infrastructure or telemetry defect into a product blocker. Identify it once, use valid existing evidence or a focused alternative, record the limitation, and continue. Stop investigating when the result cannot change the ship decision.

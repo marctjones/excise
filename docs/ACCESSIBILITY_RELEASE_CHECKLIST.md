@@ -24,7 +24,7 @@ This gate verifies:
 Release smoke runs the same gate with:
 
 ```bash
-scripts/release-smoke.sh --quick --only=accessibility
+scripts/run-accessibility-smoke.sh
 ```
 
 The report is written as `accessibility-smoke.json` and includes a platform

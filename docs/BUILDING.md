@@ -55,7 +55,6 @@ asserts that the payload has `0` managed `.dll` sidecars, separates debug
 symbols from the user-facing artifact, and writes JSON/markdown evidence:
 
 ```bash
-scripts/release-smoke.sh --quick --only=aot
 scripts/run-aot-smoke.sh --version <version> --rid osx-arm64
 scripts/build-macos-app.sh --version <version> --rid osx-arm64 --aot
 ```
@@ -82,19 +81,7 @@ if it is not (`scripts/check-aot-payload.py`: no managed assemblies, no runtime,
 no single-file bundle marker).
 
 Before tagging, run the release checklist in
-[`docs/RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md). The repeatable local
-gate is:
-
-```bash
-scripts/release-smoke.sh --visual --package --packaged-gui --aot --version <version>
-```
-
-The release-smoke script does not create tags or upload artifacts. It runs the
-documentation, build, redaction, signature-verification, UI workflow,
-benchmark, Native AOT, full-test, local visual-regression, packaging,
-packaged-GUI evidence, packaged first-page responsiveness timing, and diff-cleanliness gates
-and writes logs under `logs/release-smoke_*`. Passing `--package` implies AOT
-unless `--no-aot` is used for a package-only investigation.
+[`docs/RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 
 ```bash
 # Cut a new release

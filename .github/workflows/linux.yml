@@ -24,7 +24,7 @@
 #   - corpus scans and anything needing a gitignored corpus
 #   - visual/pixel baselines
 #
-# The authoritative gates are LOCAL: scripts/test-tier.sh t0/t1/full.
+# The authoritative gates are LOCAL: scripts/check.sh and scripts/test-all.sh.
 #
 # "Advisory" is a branch-protection setting, not a YAML property. It is
 # advisory because it is not a required check; there is no key here for it.
@@ -264,16 +264,6 @@ jobs:
         run: |
           scripts/assert-trx-green.sh "$TRX_DIR/linux-fonts.trx" --min-passed 50
           scripts/assert-trx-green.sh "$TRX_DIR/linux-platform.trx" --min-passed 20
-
-      - name: Skips carry a reason (#1172, on this runner's trx)
-        # #1594's acceptance: every test this runner cannot run must SAY why.
-        # The gate reads the trx and fails any NotExecuted result with an empty
-        # reason, and re-checks absence claims built by
-        # TestRepoLayout.AbsenceReason by test -e'ing the paths they name — so
-        # a skip that claims a corpus is missing while it is present is a red
-        # (#1527). Reuses the unfiltered Core run's trx rather than running the
-        # suite a second time.
-        run: scripts/check-skip-budget.sh Excise.Core.Tests/Excise.Core.Tests.csproj --trx "$TRX_DIR/core.trx"
 
       # ── headless app smoke ──────────────────────────────────────────────
       - name: GUI smoke (launch, open a PDF, quit)

@@ -173,9 +173,7 @@ echo "workflow on real PDFs and correctness by RealWorldSearchTests."
 echo
 echo "On a fully-provisioned machine the suite now skips ZERO tests. Skips you"
 echo "see elsewhere are environment-gated IN CODE (Assert.SkipWhen/SkipUnless,"
-echo "[Fact(Skip = \"...\")], #1172) with a reason string — the skip-budget gate"
-echo "(scripts/check-skip-budget.sh) requires every one to carry a non-empty"
-echo "reason but does not care WHY it skipped: a missing corpus or tool on a"
-echo "less-provisioned machine is expected, not a finding."
+echo "[Fact(Skip = \"...\")], #1172) with a reason string. A missing corpus or"
+echo "tool on a less-provisioned machine is expected, not a finding."
 
 exit 0

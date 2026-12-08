@@ -141,9 +141,6 @@ jobs:
           scripts/check-fixture-locators.sh
           scripts/check-redaction-oracles.sh
 
-      - name: Skips carry a reason (#1172, on this runner's trx)
-        run: scripts/check-skip-budget.sh Excise.Core.Tests/Excise.Core.Tests.csproj --trx "$TRX_DIR/core.trx"
-
       - name: Upload trx
         if: always()
         uses: actions/upload-artifact@v7

@@ -54,10 +54,10 @@ machine produces false reds (#619). Run it alone.
 
 ```bash
 # Targeted, with a freshness check on the binary (preferred)
-scripts/t.sh Excise.App.Tests --filter "FullyQualifiedName~RedactionServiceTests"
+dotnet test Excise.App.Tests/Excise.App.Tests.csproj --filter "FullyQualifiedName~RedactionServiceTests"
 
 # The whole project — see CLAUDE.md's tier table before reaching for this
-scripts/test-tier.sh t1
+scripts/test-all.sh
 ```
 
 ## Dependencies

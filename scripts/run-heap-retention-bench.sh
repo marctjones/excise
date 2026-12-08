@@ -35,6 +35,6 @@ done
 export EXCISE_HEAP_REPORT=1
 [ -n "$OUT" ] && export EXCISE_HEAP_REPORT_OUT="$OUT"
 
-scripts/t.sh Excise.App.Tests -c "$CONFIG" \
+dotnet test Excise.App.Tests/Excise.App.Tests.csproj -c "$CONFIG" \
   --filter "FullyQualifiedName~Excise.App.Tests.Benchmarks.HeapRetentionReportTests" \
   --logger "console;verbosity=detailed"

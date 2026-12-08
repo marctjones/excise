@@ -78,57 +78,28 @@ Treat host/tooling failures as validation limitations, use valid focused evidenc
 to answer the release question, and do not spend time repairing unrelated gates.
 Record minor issues in GitHub Issues and proceed once the agreed checks pass.
 
-Every automated gate is declared in `tests/gates.tsv` and described in
-`LOCAL_GATES.md`. Choose checks based on the candidate's changed behavior and
-the major user workflows at risk; the existence of a gate does not make it a
-release blocker.
+Choose checks based on the candidate's changed behavior and the major user
+workflows at risk; the existence of a check does not make it a release blocker.
 
-1. **Check candidate regressions.** Reuse a current passing `t1` run for the
-   exact clean candidate when available. Otherwise run focused tests for the
-   changed critical workflows and the required pre-push `t0`. Run
-   `scripts/test-tier.sh full --fresh` only when a concrete major-risk question
-   cannot be answered by focused checks or the user explicitly requests it.
-   Redaction suites remain mandatory when changing redaction code, not for
-   unrelated releases. Keep the report and state clearly what it proves.
+1. **Check candidate regressions.** Run `scripts/check.sh` on the clean
+   candidate, plus focused tests for the changed critical workflows. Run
+   `scripts/test-all.sh` when the candidate changes rendering, the App, or
+   redaction, or when a concrete major-risk question needs it. Redaction
+   suites are mandatory when changing redaction code, not for unrelated
+   releases. State clearly what the evidence proves.
 
 2. **Validate release packages before tagging.** Run the workflow's
    `workflow_dispatch` dry run on the exact pushed candidate SHA and version.
    It builds all supported platform packages and validates their AOT payloads
-   and checksums without creating a release. If a local Release-config smoke
-   is useful for an affected packaged-app workflow, select only relevant rows
-   from `scripts/test-tier.sh --list t2`; the release-smoke runner supports
-   `--only` and reports a partial run as such. Do not claim skipped or unrun
-   rows passed.
+   and checksums without creating a release. For a local packaged-app check,
+   run the relevant smoke directly (`scripts/run-aot-smoke.sh`,
+   `scripts/build-macos-app.sh` then `scripts/run-packaged-gui-smoke.sh`,
+   `scripts/run-accessibility-smoke.sh`, `scripts/run-automation-smoke.sh`).
+   GUI smokes take the screen; ask first.
 
-   Example for a local targeted run (replace `<rows>` with relevant names):
-
-   ```bash
-   scripts/release-smoke.sh --release-tests --only=<rows> --version <version>
-   ```
-
-   `scripts/test-tier.sh t2` is `release-smoke.sh --release-tests` and accepts
-   only `--resume`, so the candidate run is the wrapper directly.
-   `--release-tests` is Release configuration, which the `signature` and `ui`
-   rows are declared for; without it the build and test rows run in Debug —
-   fine for a quick investigation, not release evidence. The `build` row
-   (`dotnet build excise.sln` in the tier's configuration) is first in every
-   tier that builds, restores packages so it is reliable after
-   configuration-changing package builds, and is never checkpointed.
-
-3. **Read the report.** Every runner ends with `scripts/report-gates.sh`, and
-   its exit code is the runner's. Review every selected row and confirm the
-   evidence covers the agreed user workflows:
-
-   ```bash
-   scripts/report-gates.sh <candidate-log-directory> --full
-   ```
-
-   Do not describe SKIPPED, NOT RUN, or incomplete selected evidence as a pass.
-   A relevant row must pass or be resolved with a focused alternative;
-   unrelated rows do not expand the scope. A KNOWN row is an accepted, OPEN
-   issue; list it in release notes when relevant to shipped workflows. Keep
-   the selected run's plan, ledger, report, and logs. See `LOCAL_GATES.md`,
-   "The report" for verdict definitions.
+3. **Do not describe skipped or unrun checks as a pass.** A relevant check
+   must pass or be resolved with a focused alternative; unrelated failures do
+   not expand the scope. Keep the logs of the runs you cite.
 
 4. **Tag** ("Release" below).
 
@@ -136,11 +107,8 @@ The decisions no row can make:
 
 - **AOT support matrix (#595, decided 2026-07-20)** — release notes and docs
   must not claim AOT targets beyond this table; update the table (and file the
-  probe evidence) before promoting any RID. The `aot` row
-  (`scripts/run-aot-smoke.sh`) runs in `full` and in `t2` with `--aot`; on
-  2026-08-31 it FAILED with no `knownIssue`, and it reads NEW in every `full`
-  report until it is fixed or an issue is filed and cited —
-  `scripts/test-tier.sh --report --latest` has the current verdict.
+  probe evidence) before promoting any RID. The AOT smoke is
+  `scripts/run-aot-smoke.sh`.
 
   | RID | Status | Reason |
   |-----|--------|--------|
@@ -184,15 +152,7 @@ The decisions no row can make:
   the delta or it is rejected. `--update` on either parity script rewrites its
   baseline from the current measurement; review the diff before committing.
 - **The focused tests for the changed area**, ad hoc:
-  `scripts/t.sh <project> --filter …`.
-
-### Changed-symbol code-health review (optional, informational)
-
-Not a gate and not in any tier. To see which symbols got worse since a baseline,
-capture the candidate commit and run the review as described in
-`tests/code-health/review-policy.md` ("Baseline candidates and adoption"). Read the
-`reviewRequired` list by rule and symbol; file issues for real findings. Do not
-cite the output as a score or as release approval.
+  `dotnet test <project> --filter …`.
 
 ## Everyday PDF Workbench RC Matrix
 
@@ -218,7 +178,7 @@ limitation before tagging.
 | CLI automation, batch JSON, progress events, and platform wrappers | `BatchAutomationCommandTests`; `CommandMetadataCommandTests`; `scripts/run-automation-smoke.sh` | Platform review: follow `docs/AUTOMATION_API.md` examples for AppleScript/Shortcuts on this machine (macOS only; other platforms untested this release). |
 | UX/icon visual polish, toolbar/menu affordances, and design-quality screenshots | `VisualPolishAuditTests`; `scripts/run-ux-icon-audit.sh` | Review the generated `ux-icon-audit.md`, PNG screenshots, and `ux-icon-audit.json` before closing visual-polish issues. |
 | Benchmark speed, reference fidelity, redaction completeness, and renderer hotspot evidence | `BenchmarkSuiteTests`; `scripts/run-benchmarks.sh suite`; `Excise.RenderTools benchmark-suite`; `Excise.Rendering.Tests` performance/memory tests | Review `benchmark-report.md`, `benchmark-report.json`, `benchmark-pages.csv`, `benchmark-hotpaths.json`, `latest-performance-baseline.md`, and aggregate `corpus-hotspots`, `gui-display-hotspots`, and `gui-workflow-hotspots` reports before closing performance issues. |
-| Native AOT app packaging, warning budget, and symbol split | `scripts/run-aot-smoke.sh`; `scripts/release-smoke.sh --quick --only=aot`; optional `scripts/run-aot-smoke.sh --gui-smoke` on an interactive macOS runner | Review `aot-smoke.md`, `aot-smoke.json`, `aot-warnings.txt`, package size, symbol archive size, and any packaged GUI smoke evidence before shipping an AOT artifact. |
+| Native AOT app packaging, warning budget, and symbol split | `scripts/run-aot-smoke.sh`; optional `scripts/run-aot-smoke.sh --gui-smoke` on an interactive macOS runner | Review `aot-smoke.md`, `aot-smoke.json`, `aot-warnings.txt`, package size, symbol archive size, and any packaged GUI smoke evidence before shipping an AOT artifact. |
 
 These classes run in `t1`'s chunked `Excise.App.Tests` row. The separate
 `app-tests-unchunked-evidence` row runs only in `full`, retaining serial
@@ -226,7 +186,7 @@ cross-test-contamination evidence. Neither replaces the packaged-app review
 column. Ad hoc:
 
 ```bash
-scripts/t.sh Excise.App.Tests/Excise.App.Tests.csproj --filter "FullyQualifiedName~GuiWorkflowCoverageMatrix|FullyQualifiedName~GoldenPath|FullyQualifiedName~Workflow|FullyQualifiedName~RevealHiddenText|FullyQualifiedName~SignatureVerification"
+dotnet test Excise.App.Tests/Excise.App.Tests.csproj --filter "FullyQualifiedName~GuiWorkflowCoverageMatrix|FullyQualifiedName~GoldenPath|FullyQualifiedName~Workflow|FullyQualifiedName~RevealHiddenText|FullyQualifiedName~SignatureVerification"
 ```
 
 ## Encryption Evidence (#644)

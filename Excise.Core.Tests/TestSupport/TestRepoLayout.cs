@@ -114,7 +114,7 @@ internal static class TestRepoLayout
     /// <summary>
     /// Absolute path of a repository FILE, or null. <paramref name="segments"/>
     /// are repo-relative — <c>FindFile("test-pdfs", "smoke", "irs-w4.pdf")</c>
-    /// or <c>FindFile("tests/gates.tsv")</c>; forward slashes inside a segment
+    /// or <c>FindFile("tests/corpus-passwords.tsv")</c>; forward slashes inside a segment
     /// are accepted so existing relative-path call sites need no rewriting.
     /// </summary>
     public static string? FindFile(params string[] segments) =>

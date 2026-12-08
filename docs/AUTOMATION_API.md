@@ -479,7 +479,7 @@ scripts/reader_speed_bench.py --multi --repeats 1   # estimated ~2 min per confi
 The repeatable release gate is:
 
 ```bash
-scripts/release-smoke.sh --quick --only=automation
+scripts/run-automation-smoke.sh
 ```
 
 That delegates to `scripts/run-automation-smoke.sh`, runs the focused CLI tests,

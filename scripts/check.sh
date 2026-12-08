@@ -5,8 +5,8 @@
 #
 #   scripts/check.sh && git push origin HEAD:develop
 #
-# The slow suites (App, Rendering, corpora, benches) are not here; run them with
-# scripts/test-tier.sh t1 or full when a change needs them.
+# The slow suites (App, Rendering) and the redaction floors are in
+# scripts/test-all.sh. Benchmarks are not tests; run them by name.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.dotnet" ] && export PATH="$HOME/.dotnet:$PATH"

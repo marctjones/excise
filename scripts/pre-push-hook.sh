@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The pre-push hook body; .git/hooks/pre-push is a stub that execs this file
-# (installed by scripts/test-tier.sh --install-hook). It runs no tests. It
+# The pre-push hook body; .git/hooks/pre-push is a stub that execs this file.
+# It runs no tests. It
 # refuses three things:
 #
 #   1. A branch push whose commit has no recorded pass for its exact

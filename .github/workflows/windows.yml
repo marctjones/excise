@@ -17,7 +17,7 @@
 # macOS-only maintainer could not keep it honest, so it sat permanently red and
 # was therefore ignored. That is how a real regression hides.
 #
-# The authoritative gates are LOCAL: scripts/test-tier.sh t0/t1/full. This job
+# The authoritative gates are LOCAL: scripts/check.sh and scripts/test-all.sh. This job
 # builds, publishes, and runs the small set of tests that can only mean
 # something on Windows. No coverage floors, no corpus scans, no
 # reference-renderer oracles, nothing that needs a gitignored corpus.

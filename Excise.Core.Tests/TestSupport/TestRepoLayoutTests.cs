@@ -44,7 +44,7 @@ public class TestRepoLayoutTests
             File.WriteAllText(Path.Combine(MainRoot, "test-pdfs", "smoke", "irs-w4.pdf"), "%PDF-1.7");
             // Tracked file: exists in EVERY checkout.
             Directory.CreateDirectory(Path.Combine(MainRoot, "tests"));
-            File.WriteAllText(Path.Combine(MainRoot, "tests", "gates.tsv"), "#\n");
+            File.WriteAllText(Path.Combine(MainRoot, "tests", "corpus-passwords.tsv"), "#\n");
         }
 
         /// <summary>
@@ -64,7 +64,7 @@ public class TestRepoLayoutTests
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "excise.sln"), "");
             Directory.CreateDirectory(Path.Combine(root, "tests"));
-            File.WriteAllText(Path.Combine(root, "tests", "gates.tsv"), "#\n");
+            File.WriteAllText(Path.Combine(root, "tests", "corpus-passwords.tsv"), "#\n");
 
             var gitDir = Path.Combine(MainRoot, ".git", "worktrees", name);
             Directory.CreateDirectory(gitDir);
@@ -233,8 +233,7 @@ public class TestRepoLayoutTests
         var reason = TestRepoLayout.AbsenceReason("smoke/federal corpus", "test-pdfs/smoke", "test-pdfs/federal");
 
         reason.Should().Contain(TestRepoLayout.SearchedMarker,
-            "scripts/check-skip-budget.sh parses this marker and re-tests every path it names — " +
-            "that is what turns 'corpus not present' from an unfalsifiable sentence into a claim (#1527)");
+            "the marker lists every path searched, which is what turns 'corpus not present' from an unfalsifiable sentence into a claim (#1527)");
 
         var searched = ParseSearched(reason);
         searched.Should().NotBeEmpty();
@@ -286,8 +285,8 @@ public class TestRepoLayoutTests
     public void OnThisMachine_TheLayoutResolvesATrackedFile()
     {
         TestRepoLayout.LocalCheckoutRoot.Should().NotBeNull();
-        TestRepoLayout.FindFile("tests/gates.tsv").Should().NotBeNull(
-            "tests/gates.tsv is tracked, so it is present in every checkout including a worktree");
+        TestRepoLayout.FindFile("tests/corpus-passwords.tsv").Should().NotBeNull(
+            "tests/corpus-passwords.tsv is tracked, so it is present in every checkout including a worktree");
         TestRepoLayout.FindDirectory("Excise.Core").Should().NotBeNull();
     }
 

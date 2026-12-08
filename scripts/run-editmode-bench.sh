@@ -46,6 +46,6 @@ export EXCISE_EDITMODE_LABEL="$LABEL"
 [ -n "$DPR" ] && export EXCISE_EDITMODE_DPR="$DPR"
 [ -n "$OFFSET" ] && export EXCISE_EDITMODE_OFFSET=1
 
-scripts/t.sh Excise.App.Tests -c "$CONFIG" \
+dotnet test Excise.App.Tests/Excise.App.Tests.csproj -c "$CONFIG" \
   --filter "FullyQualifiedName~Excise.App.Tests.Benchmarks.EditModeSwitchReportTests" \
   --logger "console;verbosity=detailed"
