@@ -21,11 +21,11 @@ Both write logs to `logs/check_*` or `logs/test-all_*` and print one line per st
 scripts/check.sh && git push origin HEAD:develop
 ```
 
-`check.sh` records a pass for the committed tree in `logs/check-pass/<tree id>` when
-nothing is uncommitted. The pre-push hook (`scripts/pre-push-hook.sh`, called by the
-stub in `.git/hooks/pre-push`) runs no tests: it accepts a commit whose tree has a
-recorded pass, and refuses a push to `main` that is not a fast-forward to a `v*` tag,
-and a `v*` tag whose version differs from the tree.
+Running `check.sh` before a push is on whoever pushes; the macOS runner repeats it, with
+mutool and qpdf installed, on every push to `develop`. The pre-push hook
+(`scripts/pre-push-hook.sh`, called by the stub in `.git/hooks/pre-push`) runs no tests:
+it refuses a push to `main` that is not a fast-forward to a `v*` tag, and a `v*` tag whose
+version differs from the tree.
 
 A slow run is usually a busy machine. Check `uptime` before blaming the tests.
 
@@ -33,8 +33,9 @@ A slow run is usually a busy machine. Check `uptime` before blaming the tests.
 
 An oracle test checks excise against an independent tool (mutool, Ghostscript,
 pdftocairo, pdftoppm, pdftotext, qpdf). If the tool is missing the test **fails**
-(`Excise.Core.Tests/TestSupport/OracleTools.cs`); the GitHub runners set
-`EXCISE_ALLOW_MISSING_ORACLES=1` to skip instead. A missing corpus still skips, so
+(`Excise.Core.Tests/TestSupport/OracleTools.cs`). The macOS runner installs the tools the
+fast set needs; the Linux and Windows runners set `EXCISE_ALLOW_MISSING_ORACLES=1` to
+skip instead. A missing corpus still skips, so
 `test-all.sh` keeps two floors that fail when the number of oracle or redaction results
 drops: `check-oracle-floor.sh` and `check-redaction-suite-floor.sh`. Test corpora:
 `scripts/check-test-prereqs.sh`.

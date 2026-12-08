@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 # The pre-push hook body; .git/hooks/pre-push is a stub that execs this file.
-# It runs no tests. It
-# refuses three things:
+# It runs no tests; scripts/check.sh before a push is on whoever pushes. It
+# guards releases, refusing:
 #
-#   1. A branch push whose commit has no recorded pass for its exact
-#      contents. scripts/check.sh records one in logs/check-pass/<tree id>
-#      when it passes on a clean checkout (scripts/tree-key.sh).
-#   2. A push to main that is not a fast-forward to a v* release tag, or that
+#   1. A push to main that is not a fast-forward to a v* release tag, or that
 #      deletes main.
-#   3. A v* tag whose version differs from the one in the tree (#1627).
+#   2. A v* tag whose version differs from the one in the tree (#1627).
 #
 # git gives one line per pushed ref on stdin: <local ref> <local sha>
 # <remote ref> <remote sha>.
@@ -48,12 +45,5 @@ while read -r _lref lsha rref rsha; do
             esac
             ;;
     esac
-
-    tree="$(git rev-parse "${commit}^{tree}")"
-    if [ ! -f "logs/check-pass/$tree" ]; then
-        refuse "scripts/check.sh has not passed for the contents of $(git log -1 --format='%h %s' "$commit").
-  Commit everything, run scripts/check.sh, then push again."
-    fi
-    echo "pre-push: $(git log -1 --format=%h "$commit") passed scripts/check.sh at $(sed -n 's/^finished=//p' "logs/check-pass/$tree")"
 done
 exit 0

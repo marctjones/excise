@@ -1,4 +1,5 @@
-# Advisory: the same build and fast tests as scripts/check.sh, on a clean macOS runner.
+# Advisory: the same build and fast tests as scripts/check.sh, on a clean macOS runner,
+# with the oracle tools those tests check excise against (mutool, qpdf).
 name: macOS (advisory)
 
 on:
@@ -19,8 +20,6 @@ env:
   DOTNET_NUGET_SIGNATURE_VERIFICATION: false
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
-  # A runner has no mutool/gs/qpdf: oracle tests skip here instead of failing.
-  EXCISE_ALLOW_MISSING_ORACLES: '1'
   TRX_DIR: ${{ github.workspace }}/artifacts/trx
 
 jobs:
@@ -38,6 +37,17 @@ jobs:
 
       - run: mkdir -p "$TRX_DIR"
 
+      # An oracle test with its tool missing fails (OracleTools.Require); these are
+      # every tool the fast set requires.
+      - name: Install oracle tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          brew install mupdf qpdf
+          mutool -v
+          qpdf --version | head -1
+
       - name: Cache nuget
         uses: actions/cache@v5
         with:
@@ -54,25 +64,11 @@ jobs:
       - name: Build (Release, warnings are errors)
         run: dotnet build excise.sln -c Release --no-restore -warnaserror
 
-      - name: Excise.Core.Tests
+      - name: Fast tests (excise.fast.slnf, as scripts/check.sh)
         run: |
-          dotnet test Excise.Core.Tests --no-build -c Debug \
+          dotnet test excise.fast.slnf --no-build -c Debug \
             --results-directory "$TRX_DIR" \
-            --logger "trx;LogFileName=core.trx" \
-            --logger "console;verbosity=normal"
-
-      - name: Excise.Cli.Tests
-        run: |
-          dotnet test Excise.Cli.Tests --no-build -c Debug \
-            --results-directory "$TRX_DIR" \
-            --logger "trx;LogFileName=cli.trx" \
-            --logger "console;verbosity=normal"
-
-      - name: Excise.Avalonia.Tests (headless)
-        run: |
-          dotnet test Excise.Avalonia.Tests --no-build -c Debug \
-            --results-directory "$TRX_DIR" \
-            --logger "trx;LogFileName=avalonia.trx" \
+            --logger trx \
             --logger "console;verbosity=normal"
 
       - name: Upload trx

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Run before every push. Builds, runs the fast test projects and the redaction
-# checks. If it passes on a checkout with nothing uncommitted, it records the
-# tree in logs/check-pass/ and the pre-push hook accepts a push of that tree.
+# Run before every push. Builds and runs the fast test projects, which include
+# the redaction checks.
 #
 #   scripts/check.sh && git push origin HEAD:develop
 #
@@ -11,7 +10,6 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.dotnet" ] && export PATH="$HOME/.dotnet:$PATH"
 
-key="$(scripts/tree-key.sh)"
 out="logs/check_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$out"
 start=$(date +%s)
@@ -37,10 +35,3 @@ step tests dotnet test excise.fast.slnf --no-build --logger "console;verbosity=n
 # fails by itself (OracleTools.Require).
 
 echo "passed in $(( $(date +%s) - start ))s"
-if [ "$key" = dirty ] || [ "$(scripts/tree-key.sh)" != "$key" ]; then
-    echo "not recorded: the checkout has uncommitted or untracked files; commit them and run again to push"
-else
-    mkdir -p logs/check-pass
-    printf 'finished=%s\nlog=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$out" > "logs/check-pass/$key"
-    echo "recorded: git push will accept this tree"
-fi

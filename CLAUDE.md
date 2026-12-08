@@ -107,7 +107,7 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 
 | Script | What | When |
 |---|---|---|
-| `scripts/check.sh` | build, Core/Cli/Avalonia/Ocr tests, redaction checks (~3 min) | before every push; the hook only checks its recorded pass |
+| `scripts/check.sh` | build, Core/Cli/Avalonia/Ocr tests, redaction checks (~3 min) | before every push |
 | `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
 
 Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks

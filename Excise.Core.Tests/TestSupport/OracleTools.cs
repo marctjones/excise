@@ -6,7 +6,7 @@ namespace Excise.TestSupport;
 /// The guard for a test that checks excise against an independent tool (mutool, Ghostscript,
 /// pdftocairo, pdftoppm, pdftotext, qpdf). A skipped oracle test reports green while checking
 /// nothing, so a missing tool FAILS the test. CLAUDE.md, "A tool must not be its own oracle".
-/// A machine that cannot have the tools (the GitHub runners) sets
+/// A machine that does not install the tools (the Linux and Windows runners) sets
 /// <c>EXCISE_ALLOW_MISSING_ORACLES=1</c> and the test skips instead.
 /// </summary>
 public static class OracleTools
