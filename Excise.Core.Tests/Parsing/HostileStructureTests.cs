@@ -207,6 +207,59 @@ public class HostileStructureTests
     }
 
     // ---------------------------------------------------------------
+    // #2140 — an indirect object whose VALUE is a reference back into the
+    // chain (`4 0 obj 4 0 R endobj`). Resolve followed it forever: 100% of
+    // one core, flat memory, no cancellation. Area redaction under Maximum
+    // reached it through FontGlyphUsage. A cycle names no value, so it
+    // resolves to null by analogy with an undefined reference (ISO 32000-2
+    // §7.3.10). Checked 2026-12-08: `mutool draw` on the "pair" fixture warns
+    // "too many indirections" and draws the page with no content.
+    // ---------------------------------------------------------------
+
+    [Theory]
+    [InlineData("self", "4 0 R", "<< /Length 0 >>\nstream\n\nendstream")]
+    [InlineData("pair", "5 0 R", "4 0 R")]
+    public async Task ContentsReferenceCycle_ResolvesToNull(string label, string obj4, string obj5)
+    {
+        var bytes = ContentsThroughReferenceChain(obj4, obj5);
+
+        await AdversarialInputContract.WithinBudget($"/Contents reference cycle ({label})", Budget, () =>
+        {
+            using var doc = PdfDocument.Open(bytes);
+            doc.Resolve(new PdfReference(4, 0)).Should().BeOfType<PdfNull>();
+            doc.GetPage(1).GetContentStreamBytes().Should().BeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task ContentsReferenceCycle_SurvivesAreaRedactionUnderMaximumAndSave()
+    {
+        var bytes = ContentsThroughReferenceChain("5 0 R", "4 0 R");
+
+        await AdversarialInputContract.WithinBudget("/Contents cycle, area redaction (Maximum)", Budget, () =>
+        {
+            using var doc = PdfDocument.Open(bytes);
+            doc.GetPage(1).RedactAreaWithReport(new PdfRectangle(0, 0, 100, 100), RedactionOptions.Maximum);
+            using var ms = new System.IO.MemoryStream();
+            doc.Save(ms);
+            using var reopened = PdfDocument.Open(ms.ToArray());
+            reopened.PageCount.Should().Be(1);
+        });
+    }
+
+    [Fact]
+    public void ContentsReferenceChainWithoutCycle_StillResolvesToTheStream()
+    {
+        // Control: the fix must end cycles, not chains. 4 -> 5 -> stream is
+        // legal (§7.3.10 sets no limit on indirection) and must still reach it.
+        var bytes = ContentsThroughReferenceChain("5 0 R", ContentObject("BT ET"));
+
+        using var doc = PdfDocument.Open(bytes);
+        doc.Resolve(new PdfReference(4, 0)).Should().BeOfType<PdfStream>();
+        Encoding.Latin1.GetString(doc.GetPage(1).GetContentStreamBytes()).Should().Contain("BT ET");
+    }
+
+    // ---------------------------------------------------------------
     // Cycles in the DOCUMENT-LEVEL carriers that redaction walks. These
     // matter beyond parsing: #608/#636 made the redactor traverse outlines
     // and the structure tree, so a cycle there is a hang in the security
@@ -678,6 +731,15 @@ public class HostileStructureTests
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 3 0 R >>",
         ContentObject("BT ET"),
+    });
+
+    private static byte[] ContentsThroughReferenceChain(string obj4, string obj5) => Assemble(new List<string>
+    {
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+        obj4,
+        obj5,
     });
 
     private static byte[] OutlineSelfLoop() => Assemble(new List<string>

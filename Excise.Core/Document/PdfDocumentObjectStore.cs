@@ -482,10 +482,33 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// </remarks>
     private void DecodeDeferredStream(PdfStream stream) => DecodeStream(stream);
 
+    /// <summary>
+    /// Follows a chain of indirect references to the value it names. A chain
+    /// that returns to an object it already passed (<c>4 0 obj 4 0 R endobj</c>,
+    /// or 4 → 5 → 4) names no value. It resolves to null, by analogy with an
+    /// undefined reference (ISO 32000-2 §7.3.10, which does not mention
+    /// cycles). MuPDF also stops such a chain ("too many indirections") and
+    /// draws the page with no content. It used to loop forever, unreachable by
+    /// cancellation (#2140). Chains without a cycle are followed to any length:
+    /// the spec sets no limit.
+    /// </summary>
     internal PdfObject Resolve(PdfObject obj)
     {
+        if (obj is not PdfReference first)
+            return obj;
+
+        obj = GetObject(first);
+        if (obj is not PdfReference)
+            return obj;
+
+        // Two or more hops are rare; only they pay for the visited set.
+        var visited = new HashSet<int> { first.ObjectNum };
         while (obj is PdfReference reference)
+        {
+            if (!visited.Add(reference.ObjectNum))
+                return PdfNull.Instance;
             obj = GetObject(reference);
+        }
 
         return obj;
     }
