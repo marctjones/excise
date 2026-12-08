@@ -36,7 +36,7 @@ public class AuthoredWidgetAppearanceRedactionTests
     [InlineData(true)]
     public void RedactingAnAuthoredFieldValue_IsNotReadableByAnIndependentExtractor(bool embeddedFont)
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable,
             "mutool is not installed; this is the independent-extractor half of #1444's redaction check");
 
         var text = MutoolTextOracle.ExtractAllPages(AuthorAndRedact(embeddedFont));

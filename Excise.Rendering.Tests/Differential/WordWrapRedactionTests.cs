@@ -519,7 +519,7 @@ public class WordWrapRedactionTests
         // the next column to the left. The line model reads it in the vertical
         // frame, so the column change is a wrap like a line change in upright
         // text, and a term across it is removed from both columns.
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
         const string term = "日本語 漢字";
         var pdf = VerticalWritingTextOracleTests.TwoColumnIdentityVPdf(secondColumnX: 270);
         var input = Path.Combine(Path.GetTempPath(), $"excise-2011-v-{Guid.NewGuid():N}.pdf");
@@ -1028,8 +1028,8 @@ public class WordWrapRedactionTests
 
     private static void RequireOracles()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
     }
 
     private static (RedactionReport Report, byte[] Saved, string Output) Redact(

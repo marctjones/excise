@@ -43,7 +43,7 @@ public class RotatedPageRedactionTests
         page.Rotation = rotation;
 
         page.Text.Should().Contain(Secret).And.Contain(Keep, "fixture sanity");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputBytes = pdf.SaveToBytes();
         var mutoolBefore = MutoolTextOracle.ExtractFolded(inputBytes);
         mutoolBefore.Should().Contain(Secret).And.Contain(Keep,
@@ -136,7 +136,7 @@ public class RotatedPageRedactionTests
         pagesDict!.SetInt("Rotate", 90);
 
         page.Rotation.Should().Be(90, "rotation must be inherited from the Pages node");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var mutoolBefore = MutoolTextOracle.ExtractFolded(pdf.SaveToBytes());
         mutoolBefore.Should().Contain(Secret).And.Contain(Keep, "control: MuPDF reads both words in the input");
 

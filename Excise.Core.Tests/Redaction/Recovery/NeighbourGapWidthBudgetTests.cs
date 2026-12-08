@@ -177,7 +177,7 @@ public class NeighbourGapWidthBudgetTests
     {
         // NO SELF-ORACLE. excise must not be the only witness to where the
         // surviving glyphs are — the entire budget rests on those two edges.
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
 
         var dir = CorpusDir();
         Assert.SkipWhen(dir == null,

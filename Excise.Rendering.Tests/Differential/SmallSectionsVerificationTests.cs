@@ -41,7 +41,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void EmbeddedFile_AuthoredByQpdf_IsParsedByExciseWithExactBytes()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var basePath = NewPath();
         var payloadPath = NewPath();
@@ -81,7 +81,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void EmbeddedFile_ExtractedBytes_MatchQpdfsIndependentExtraction()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var basePath = NewPath();
         var payloadPath = NewPath();
@@ -124,7 +124,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void EmbeddedFile_SurvivesExciseRoundTrip_QpdfConfirmsPreservation()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var basePath = NewPath();
         var payloadPath = NewPath();
@@ -172,7 +172,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void ScrubEmbeddedFiles_ThenSave_QpdfConfirmsAttachmentIsGone()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var basePath = NewPath();
         var payloadPath = NewPath();
@@ -224,7 +224,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void AddEmbeddedFile_ThenSave_IsSeenByQpdfsIndependentParser()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var authoredPath = NewPath();
         try
@@ -262,7 +262,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void HandAuthoredMetadata_ParsedByExcise_MatchesQpdfsIndependentRead()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         const string title = "Ground Truth Title 998";
         const string author = "Ground Truth Author 998";
@@ -315,7 +315,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void Metadata_SurvivesExciseRoundTrip_QpdfConfirmsPreservation()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         const string title = "Round Trip Title 997";
         const string author = "Round Trip Author 997";
@@ -362,7 +362,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void ScrubMetadata_ThenSave_QpdfConfirmsMetadataIsGone()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         const string title = "Scrub Me Title 996";
         const string author = "Scrub Me Author 996";
@@ -417,7 +417,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void HandAuthoredAnnotation_ParsedByExcise_MatchesQpdfsIndependentParser()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = NewPath();
         try
@@ -472,7 +472,7 @@ public class SmallSectionsVerificationTests
     [Fact]
     public void RedactText_ScrubsAnnotationContents_QpdfConfirmsRemoval()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = NewPath();
         var savedPath = NewPath();

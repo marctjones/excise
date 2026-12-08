@@ -127,8 +127,8 @@ public class NegativeFontSizeTests : IDisposable
     [Fact]
     public void NegativeFontSize_LandsWhereIndependentRenderersPutIt()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(TextPdf(-12));
 

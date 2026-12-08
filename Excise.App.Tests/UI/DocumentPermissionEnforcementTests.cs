@@ -400,7 +400,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     public async Task FillingAForm_InTheContinuousView_FollowsTheFormFillPermission_InTheSavedFile(
         bool fillForbidden, bool ignorePermissions)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var path = SaveFormWithPermissions(fillForbidden ? -4 & ~(32L | 256L) : null);
         var saved = Path.Combine(_tempDir, "filled.pdf");
         var lands = !fillForbidden || ignorePermissions;
@@ -562,7 +562,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     public async Task ApplySecurity_KeepsTheDocumentsPermissions_QpdfVerified(
         long permissions, Excise.Core.Security.PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var restricted = permissions != -4L;
         string input;
         if (restricted)
@@ -605,7 +605,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     [FixedAvaloniaFact]
     public async Task ApplySecurity_OnTheRestrictedCorpusFixture_KeepsItsPermissions_QpdfVerified()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var fixturePath = RestrictedFixturePathOrNull();
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
@@ -659,7 +659,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     public async Task ApplySecurity_KeepsTheDocumentsEncryptMetadata_QpdfVerified(
         int sourceKeyBits, bool sourceEncryptMetadata, Excise.Core.Security.PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var input = QpdfEncryptedFixture(sourceKeyBits, cleartextMetadata: !sourceEncryptMetadata);
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
@@ -676,7 +676,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     [FixedAvaloniaFact]
     public async Task ApplySecurity_OnAnUnencryptedSource_EncryptsMetadata_QpdfVerified()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var input = Path.Combine(_tempDir, "plain-meta-control.pdf");
         using (var plain = Excise.Core.Document.PdfDocument.CreateNew())
         {
@@ -695,7 +695,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     [FixedAvaloniaFact]
     public async Task RemoveProtection_OnACleartextMetadataSource_WritesAnUnencryptedFile_QpdfVerified()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var input = QpdfEncryptedFixture(128, cleartextMetadata: true);
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);

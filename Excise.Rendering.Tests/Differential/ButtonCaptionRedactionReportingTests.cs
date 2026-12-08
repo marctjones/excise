@@ -37,9 +37,9 @@ public class ButtonCaptionRedactionReportingTests
     [Fact]
     public void RedactingTheCaptionWord_RemovesItFromThePushbuttonsAppearance()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not installed [requires: tool:mutool]");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable,
             "pdftotext not installed [requires: tool:pdftotext]");
 
         var source = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue15053.pdf");

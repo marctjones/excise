@@ -64,8 +64,8 @@ public class Type1COutlineTests(ITestOutputHelper output)
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "bug1308536.pdf");
         Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason("pdf.js corpus fixture", "test-pdfs/pdfjs/bug1308536.pdf")); // [requires: corpus:pdfjs]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
         using var mutool = MutoolReferenceRenderer.RenderPage(path!, 1, 144);
         using var cairo = PdftocairoReferenceRenderer.RenderPage(path!, 1, 144);
         mutool.Should().NotBeNull();

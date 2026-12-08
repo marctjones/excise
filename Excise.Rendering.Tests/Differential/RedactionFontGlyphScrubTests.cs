@@ -33,8 +33,8 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void ACharacterDrawnOnAnotherPage_KeepsItsGlyphAndMapping()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var before = ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }, new[] { "Жук" });
         var beforePath = Save(before);
 
@@ -52,7 +52,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void AFieldValueUsingTheFont_KeepsItsCharacters()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = WithTextField(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }), "ов");
 
         var afterPath = Save(Redact(before, Term));
@@ -66,7 +66,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void AFontTheEditCannotHandle_IsReportedAndLeftUnedited()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = WithCidToGidMapStream(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
         byte[] after;
         using (var doc = PdfDocument.Open(before))
@@ -90,7 +90,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void SequentialRedactionsAcrossASave_EachRemoveWhatTheyStopDrawing()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }, new[] { "Жук" });
         var traces = Measure(Save(before), Term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
         traces.Should().HaveCount(Term.Length);
@@ -108,7 +108,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void TheEdit_SurvivesAnEvictionOfEveryObjectBeforeTheSave()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term });
         var traces = Measure(Save(before), Term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
 
@@ -133,7 +133,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void AnEncryptedDocument_IsEditedThroughItsDecryptionAndSavedEncrypted()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string user = "font-1920-user", owner = "font-1920-owner";
         var plainPath = Save(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
         var traces = Measure(plainPath, Term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
@@ -165,7 +165,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void AreaRedaction_AFontTheEditCannotHandle_IsReportedToTheSafetyReportAndLeftUnedited()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = WithCidToGidMapStream(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
         byte[] after;
         using (var doc = PdfDocument.Open(before))
@@ -196,7 +196,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     [Fact]
     public void AreaBatch_OneFontEditPerBatch_ASecondBatchRemovesWhatItStopsDrawing()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var before = ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }, new[] { "Жук" });
         var traces = Measure(Save(before), Term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
         traces.Should().HaveCount(Term.Length);

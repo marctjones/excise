@@ -37,8 +37,8 @@ public class XfaCertificationStripOracleTests : IDisposable
 
     private static void RequireTools()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
     }
 
     private static byte[] Corpus(string name)

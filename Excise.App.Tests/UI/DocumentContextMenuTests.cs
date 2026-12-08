@@ -235,7 +235,7 @@ public class DocumentContextMenuTests : IDisposable
 
         // The fixture is written and read by excise's own encryption code, so confirm the /P bits
         // with qpdf, which is not excise (CLAUDE.md: a tool must not be its own oracle).
-        Assert.SkipUnless(Excise.Rendering.Differential.QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(Excise.Rendering.Differential.QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var qpdf = Excise.Rendering.Differential.QpdfReferenceTool.ShowEncryption(path);
         qpdf.Should().Contain("extract for any purpose: not allowed");
 

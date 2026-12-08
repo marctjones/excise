@@ -40,7 +40,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void TypedText_IsDrawnByIndependentRenderers_InTheTargetRegion()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var beforePath = SaveTemp(PdfDocument.Open(FixturePdf()));
         using (var before = MutoolReferenceRenderer.RenderPage(beforePath, 1, Dpi))
@@ -73,7 +73,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void TypedText_IsReadBackByAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = ApplyAndSave(
             PdfTypewriterTextOperation.Create(1, TargetBox, "AGREEMENT CHECK"));
@@ -88,7 +88,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void MultilineTypedText_RendersEveryLine()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var box = new PdfRectangle(100, 250, 500, 400);
         var path = ApplyAndSave(
@@ -124,7 +124,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void ColoredTypedText_KeepsItsColor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = ApplyAndSave(
             PdfTypewriterTextOperation.Create(1, TargetBox, "REDTEXT",
@@ -143,7 +143,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void FontSize_ScalesTheDrawnGlyphs()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var smallPath = ApplyAndSave(
             PdfTypewriterTextOperation.Create(1, TargetBox, "SIZESAMPLE",
@@ -172,7 +172,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [InlineData(270)]
     public void TypedText_SurvivesOnRotatedPages(int rotation)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var pdf = PdfDocument.Open(FixturePdf());
         pdf.GetPage(1).Rotation = rotation;
@@ -195,7 +195,7 @@ public class TypewriterOutputFidelityTests : IDisposable
     [Fact]
     public void TypedText_OverExistingContent_ShowsBoth()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The fixture's existing line sits at y≈700 (24pt at 72,700). Type
         // straight over it.

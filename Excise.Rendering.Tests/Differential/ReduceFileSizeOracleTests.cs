@@ -60,7 +60,7 @@ public sealed class ReduceFileSizeOracleTests : IDisposable
     [InlineData("state-ds11-passport.pdf")]
     public void Lossless_RendersPixelIdenticalToTheOriginal(string fileName)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var source = RequireSmokeFile(fileName);
         var reduced = Optimize(source, PdfOptimizationPreset.Lossless, Path.GetFileNameWithoutExtension(fileName));
 
@@ -94,7 +94,7 @@ public sealed class ReduceFileSizeOracleTests : IDisposable
     [Fact]
     public void Standard_DownsampledJpeg_RendersCloseToTheOriginal()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var codec = PdfImageCodecs.CreateJpegCodec();
         var source = Path.Combine(_dir, "photo.pdf");
         File.WriteAllBytes(source, JpegImagePage(codec, pixels: 1200, placedPoints: 144));
@@ -138,7 +138,7 @@ public sealed class ReduceFileSizeOracleTests : IDisposable
     [InlineData(PdfOptimizationPreset.Screen)]
     public void RedactionThenReduceFileSize_KeepsTheTermGone(PdfOptimizationPreset preset)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string term = "Employee";
         var source = RequireSmokeFile("irs-w4.pdf");
 

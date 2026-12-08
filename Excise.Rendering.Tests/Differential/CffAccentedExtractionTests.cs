@@ -37,7 +37,7 @@ public class CffAccentedExtractionTests
     {
         var path = FindCorpusFile("pdfjs", "issue4573.pdf");
         Assert.SkipWhen(path == null, "gitignored pdf.js corpus fixture not present (scripts/download-pdfjs-corpus.sh)."); // [requires: corpus:pdfjs]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.Open(path!);
         using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),

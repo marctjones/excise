@@ -56,7 +56,7 @@ public sealed class ReformedTermCarrierOracleTests : IDisposable
     [MemberData(nameof(Cases))]
     public void MutoolReadsNoneOfTheTerm_AfterACutThatWouldReformIt(string carrier, RedactionProfile profile, int nesting)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool is the independent extractor (brew install mupdf-tools)");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is the independent extractor (brew install mupdf-tools)");
         var (term, nested) = Nestings[nesting];
         var input = Build(carrier, $"Wren {nested} Heron");
         Read("input", input).Should().ContainEquivalentOf(Reformed, "input-side control: mutool reads the carrier as page text");

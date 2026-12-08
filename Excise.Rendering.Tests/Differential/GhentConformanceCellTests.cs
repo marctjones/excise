@@ -198,9 +198,9 @@ public class GhentConformanceCellTests
         Assert.SkipUnless(File.Exists(path),
             $"Ghent {fixture} is not present locally at {relativePath} " +
             "(run scripts/download-standards-image-corpora.sh).");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var rect = ReadRect(cellNode);
         var measured = new List<(string Name, CellMeasure Measure)>();
@@ -479,9 +479,9 @@ public class GhentConformanceCellTests
             Environment.GetEnvironmentVariable("EXCISE_CONFORMANCE_CELL_DUMP") == "1",
             "measurement reporter, not a gate; set EXCISE_CONFORMANCE_CELL_DUMP=1 to print the "
             + "per-cell oracle spread that StructureTolerance is pinned from");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         using var manifest = LoadManifest();
         var dpi = manifest.RootElement.GetProperty("Dpi").GetInt32();

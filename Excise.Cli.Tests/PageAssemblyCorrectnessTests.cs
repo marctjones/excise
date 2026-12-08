@@ -66,8 +66,8 @@ public class PageAssemblyCorrectnessTests : IDisposable
 
     private static void RequireOracles()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
     }
 
     // ----------------------------------------------------------------- merge --
@@ -102,7 +102,7 @@ public class PageAssemblyCorrectnessTests : IDisposable
     [Fact]
     public void RunMerge_ProducesAStructurallyValidPdf_PerQpdf()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var output = TempPath(".pdf");
         DocumentAssemblyTestDriver.RunMerge([PageWithText("ONE"), PageWithText("TWO")], output);
@@ -206,7 +206,7 @@ public class PageAssemblyCorrectnessTests : IDisposable
     [Fact]
     public void RunSplit_Fragments_AreStructurallyValid_PerQpdf()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var merged = TempPath(".pdf");
         DocumentAssemblyTestDriver.RunMerge([PageWithText("FRAGONE"), PageWithText("FRAGTWO")], merged);

@@ -54,8 +54,8 @@ public sealed class CmykTransparencyRegressionTests
     {
         var path = ResolveRepoPath("test-pdfs", "pdfjs", "issue13520.pdf");
         Assert.SkipUnless(File.Exists(path), "test-pdfs/pdfjs corpus not downloaded");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, 150);
         using var gs = GhostscriptReferenceRenderer.RenderPage(path, 1, 150);

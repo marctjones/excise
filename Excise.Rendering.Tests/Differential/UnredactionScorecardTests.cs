@@ -242,7 +242,7 @@ public class UnredactionScorecardTests
     [Fact]
     public void CarrierTraps_ExciseCertainChannel_LeadsTheQpdfObjectDump()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the carrier-channel reference (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the carrier-channel reference (brew install qpdf)");
 
         var dir = Path.Combine(Path.GetTempPath(), $"unredact-scorecard-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);

@@ -39,7 +39,7 @@ public class SecondTextOracleTests
     [InlineData("cdc-vis-covid-19.pdf")]
     public void BothEnginesReadTheSameWords(string fileName)
     {
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
         var path = FindRepoFile("test-pdfs", "smoke", fileName);
         Assert.SkipWhen(path == null, "smoke corpus not present");
 
@@ -70,7 +70,7 @@ public class SecondTextOracleTests
     [Fact]
     public void PopplerAnswersTheLeakQuestionItIsAskedInTheBench()
     {
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
         var path = FindRepoFile("test-pdfs", "smoke", "irs-w9.pdf");
         Assert.SkipWhen(path == null, "smoke corpus not present");
 

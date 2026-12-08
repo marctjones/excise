@@ -36,7 +36,7 @@ public sealed class ZapfDingbatsSubstituteGlyphWidthTests
     [Fact]
     public void SuitGlyphs_RenderAtConsistentWidth_MatchingMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue15716.pdf");
         Assert.SkipWhen(path == null, "No pdf.js issue15716 fixture found.");
 

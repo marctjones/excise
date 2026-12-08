@@ -57,7 +57,7 @@ public class FormAuthoringUndoTests : IDisposable
         return (vm, window);
     }
 
-    private static void RequireQpdf() => Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+    private static void RequireQpdf() => Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task DrawnField_Undo_RemovesItFromTheSavedFile_AndTheFileStaysValid()

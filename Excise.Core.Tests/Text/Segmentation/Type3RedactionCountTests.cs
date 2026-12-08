@@ -41,7 +41,7 @@ public sealed class Type3RedactionCountTests
         }
 
         var inputBytes = File.ReadAllBytes(path!);
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(inputBytes).Should().Contain("ababab", "control: MuPDF reads the term in the input");
 
         using var doc = PdfDocument.Open(path!);

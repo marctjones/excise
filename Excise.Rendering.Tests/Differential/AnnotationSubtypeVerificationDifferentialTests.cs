@@ -75,7 +75,7 @@ public class AnnotationSubtypeVerificationDifferentialTests : IDisposable
     [InlineData("Movie")]
     public void AuthoredSubtypeAppearance_IsDrawnByMutool(string subtype)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteAnnotationFixture(subtype);
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -91,7 +91,7 @@ public class AnnotationSubtypeVerificationDifferentialTests : IDisposable
     [InlineData("Movie")]
     public void AuthoredSubtypeAppearance_IsDrawnByPdftocairo(string subtype)
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteAnnotationFixture(subtype);
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -107,7 +107,7 @@ public class AnnotationSubtypeVerificationDifferentialTests : IDisposable
     [InlineData("Movie")]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredSubtypeAppearanceInk(string subtype)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteAnnotationFixture(subtype);
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);

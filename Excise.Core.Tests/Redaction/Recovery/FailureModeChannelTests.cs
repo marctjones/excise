@@ -105,7 +105,7 @@ public class FailureModeChannelTests
         // #1606, the last registry gap. The page content stream holds the text
         // and a Do; the covering box is one level down, so without recursing
         // there is no mark and the text reads as a redaction that held.
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.TextUnderBoxInFormXObject("FORMCOVERED");
         MutoolTextOracle.ExtractAllPages(bytes).Should().Contain("FORMCOVERED",
@@ -259,7 +259,7 @@ public class FailureModeChannelTests
         // #1607, now closed. Tr 3 text is fully extractable and never painted —
         // how every OCR layer is written. The walker used to parse Tr and throw
         // it away, so no sink could tell this glyph from a visible one.
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.InvisibleText("INVISIBLESECRET");
         MutoolTextOracle.ExtractAllPages(bytes).Should().Contain("INVISIBLESECRET",
@@ -292,7 +292,7 @@ public class FailureModeChannelTests
         // /Square annotation), so the report shows a redaction — and grades it
         // "not recovered" while the text underneath is trivially extractable.
         // A reader takes that row as "this redaction held".
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.TextUnderSquareAnnotation("ANNOTCOVERED");
         MutoolTextOracle.ExtractAllPages(bytes).Should().Contain("ANNOTCOVERED",

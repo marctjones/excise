@@ -85,7 +85,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void Collapse_BoxWidthMeasuresTheRemovedString_TheChannelBeingClosed()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var widthA = RenderedBoxWidth(Redact(SecretA, WidthPolicy.CollapsePreserveLayout));
         var widthB = RenderedBoxWidth(Redact(SecretB, WidthPolicy.CollapsePreserveLayout));
@@ -103,7 +103,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void Overshoot_MakesTheBoxTheSameWidthForBothSecrets()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var widthA = RenderedBoxWidth(Redact(SecretA, WidthPolicy.OvershootPreserveLayout));
         var widthB = RenderedBoxWidth(Redact(SecretB, WidthPolicy.OvershootPreserveLayout));
@@ -118,7 +118,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void Overshoot_DoesNotEatTheNeighbouringWords()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The bound that makes overshoot usable: it may take the empty space, not
         // the document. An independent extractor confirms the neighbours survive
@@ -169,7 +169,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void FixedMarker_MakesTheBoxTheSameWidthForBothSecrets_AndVisible()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var widthA = RenderedBoxWidth(Redact(SecretA, WidthPolicy.FixedMarker));
         var widthB = RenderedBoxWidth(Redact(SecretB, WidthPolicy.FixedMarker));
@@ -213,7 +213,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void FixedMarker_RemovesTheSecretAndKeepsTheNeighbours()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Same shape as Overshoot_DoesNotEatTheNeighbouringWords: an
         // INDEPENDENT extractor confirms the neighbours survive (as TEXT --
@@ -241,7 +241,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [InlineData(2, 6, 150)]
     public void FixedMarker_TheReflowedNeighbourClearsTheMarker(double tc, double tw, double tz)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Rule 7: the room is a TJ number, which Tz scales and Tc/Tw do not —
         // pinned with each set, and with none. Between the marker and "R" there
@@ -262,7 +262,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void FixedMarker_TheGapAfterTheMarkerIsTheSameForBothSecrets()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var a = MarkerAndNeighbour($"BT /F1 36 Tf 20 40 Td (Name: {SecretA} Ref.) Tj ET", SecretA);
         var b = MarkerAndNeighbour($"BT /F1 36 Tf 20 40 Td (Name: {SecretB} Ref.) Tj ET", SecretB);
@@ -275,7 +275,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void FixedMarker_TermSplitAcrossTwoRuns_KeepsRoomForOneMarker()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // One term, two operators: still one area and one marker, so one room.
         // Keeping it per run would double the gap and state the run structure.
@@ -289,7 +289,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void FixedMarker_AreaRedaction_TheNeighbourStartsAtTheAreaEdge()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // An area redaction's marker is the area itself (#1834).
         byte[] pdf;
@@ -322,7 +322,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void QuantizeGap_TheTextAfterMovesRightByTheRoundingDifference_AndNothingElseMoves()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var (before, after) = RedactPositions(
             $"BT /F1 36 Tf 20 40 Td (Name: {SecretB} Ref.) Tj ET", SecretB, WidthPolicy.QuantizeGap);
@@ -342,7 +342,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void QuantizeGap_TwoSecretsInOneBucket_LeaveTheSameLayoutAndTheSameNumber()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // ALFRED (142.02 pt) and ALBERT (140.04 pt) both round to 144: the
         // layout, and the one TJ number the file keeps, state only the bucket.
@@ -359,7 +359,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void QuantizeGap_NoRoomOnTheLine_ClosesTheGapFullyAndReportsIt()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The line ends 1 pt short of the page edge, so the 3.96 pt the bucket
         // needs is not there. Closing fully is the fallback that states nothing.
@@ -454,7 +454,7 @@ public class RedactionWidthPolicyTests : IDisposable
     [Fact]
     public void Overshoot_CannotReachTheBucketWhenTheLineHasNoSlack()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // ⚠️ THE LIMIT, pinned rather than papered over. The box may only take
         // empty space; where the secret is wedged between neighbours with no gap

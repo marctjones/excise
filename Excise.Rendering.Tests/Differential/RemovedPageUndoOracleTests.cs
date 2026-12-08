@@ -38,7 +38,7 @@ public sealed class RemovedPageUndoOracleTests : IDisposable
     [MemberData(nameof(BackReferences))]
     public void RemovePage_Undo_Save_QpdfResolvesEveryReferenceToPageTwo(Back back)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         byte[] saved;
         using (var doc = PdfDocument.Open(F.Build(back, "1.7")))
         {
@@ -119,7 +119,7 @@ public sealed class RemovedPageUndoOracleTests : IDisposable
     public void RemovePage_Undo_Redo_Save_RemovedPageIsNotInTheFile(Back back)
     {
         // The #2012 cut must still run once the page is removed again.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         byte[] saved;
         using (var doc = PdfDocument.Open(F.Build(back, "1.7")))
         {

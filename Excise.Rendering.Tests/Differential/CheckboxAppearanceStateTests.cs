@@ -55,7 +55,7 @@ public class CheckboxAppearanceStateTests
     {
         var path = FindCorpusFile("smoke", "irs-w9.pdf");
         Assert.SkipWhen(path == null, "gitignored smoke corpus fixture not present."); // [requires: corpus:smoke]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.Open(path!);
         var boxes = doc.GetPage(1).GetAnnotations()

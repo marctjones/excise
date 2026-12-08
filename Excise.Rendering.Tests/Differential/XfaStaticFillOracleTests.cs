@@ -86,7 +86,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void IrsW9_FillForm_QpdfReadsTheSameValueInVAndDatasets()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         const string value = "Jane & <Doe> \"Q\" éè 日本";
         var path = Write(Fill(W9(), (W9Name, value), (W9Box3, "3")), "w9-filled.pdf");
 
@@ -104,7 +104,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void IrsW9_FilledValue_IsVisibleToMutoolAndPoppler()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = Write(Fill(W9(), (W9Name, "ZQXVISIBLEVALUE")), "w9-visible.pdf");
 
         MutoolTextExtractor.ExtractPage(path, 1).Should().Contain("ZQXVISIBLEVALUE");
@@ -115,7 +115,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void IrsW9_ChangeAtoB_ANowhereInTheFile_FullRewriteNoOldRevision()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var first = Fill(W9(), (W9Name, "ALPHAFIRSTVALUE"));
         SavedPdfLeakScanner.FindTerm(first, "ALPHAFIRSTVALUE").Should().NotBeEmpty("fixture sanity");
 
@@ -133,7 +133,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void IrsW9_Cleared_DatasetsNodeEmpty_ValueGone()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var filled = Fill(W9(), (W9Name, "GAMMACLEARVALUE"));
         var cleared = Fill(filled, (W9Name, null));
 
@@ -157,7 +157,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void NilNode_FilledThenCleared_QpdfReadsNoNullMarker()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var filled = Fill(F.Build(codeData: F.NilCode("true")), (F.CodePath, "EPSILONNILVALUE"));
         var filledPath = Write(filled, "nil-filled.pdf");
         AssertQpdfCheckClean(filledPath);
@@ -181,7 +181,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void DataRef_MissingNode_QpdfReadsTheCreatedNode()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var path = Write(Fill(F.Build(), (F.RefPath, "ZETAREFVALUE")), "dataref-created.pdf");
         AssertQpdfCheckClean(path);
         QpdfReferenceTool.AcroFormFieldValues(path)![F.RefPath].Should().Be("ZETAREFVALUE");
@@ -194,7 +194,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void Encrypted_StaticForm_QpdfDecryptsTheUpdatedDatasets()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         const string password = "xfa-fill-oracle";
         var plainPath = Write(F.Build(), "static-plain.pdf");
         var encryptedPath = Path.Combine(_dir, "static-encrypted.pdf");
@@ -225,8 +225,8 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     [Fact]
     public void IrsW9_RedactAfterFill_ValueGoneFromVDatasetsAndPixels()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         const string secret = "ZQXREDACTSECRET";
 
         var source = W9();

@@ -64,7 +64,7 @@ public sealed class RedactionProfileHiddenLayerFormOracleTests : IDisposable
     [InlineData("area", true)]
     public void AFormDrawnOnlyInAHiddenLayer_IsInNoReadersView(string entry, bool maximum)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
 
         var path = Redact(drawnVisiblyToo: false, entry, maximum);
@@ -80,7 +80,7 @@ public sealed class RedactionProfileHiddenLayerFormOracleTests : IDisposable
     [InlineData(true)]
     public void AFormAlsoDrawnVisibly_StaysUntilItsOwnTextIsRedacted(bool maximum)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
 
         var kept = Redact(drawnVisiblyToo: true, "VISIBLE", maximum);
@@ -115,7 +115,7 @@ public sealed class RedactionProfileHiddenLayerFormOracleTests : IDisposable
     [InlineData("form", "area", true)]
     public void AnXObjectNoContentStreamDraws_IsInNoReadersView(string shape, string entry, bool maximum)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
         var (input, token) = shape == "image"
             ? (RecoveryFixtureBuilder.ImageInHiddenLayer(ImageToken), ImageToken)

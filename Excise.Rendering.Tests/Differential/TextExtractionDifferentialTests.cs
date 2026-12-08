@@ -110,7 +110,7 @@ public sealed class TextExtractionDifferentialTests
         Assert.SkipWhen(relativePath == SentinelNoCorpus,
             "No smoke corpus found at test-pdfs/smoke/. Run scripts/download-smoke-corpus.sh to populate it.");
 
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH — install mupdf-tools");
 
         var root = LocateRepoRoot()!;

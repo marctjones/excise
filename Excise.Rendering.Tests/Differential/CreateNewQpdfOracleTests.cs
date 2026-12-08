@@ -17,7 +17,7 @@ public class CreateNewQpdfOracleTests
     [InlineData("2.0", 1)]
     public void SavedNewDocument_PassesQpdfCheckAndHasTheRequestedPageCount(string version, int pages)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         WithSavedNewDocument(version, pages, path =>
         {
@@ -36,7 +36,7 @@ public class CreateNewQpdfOracleTests
     [InlineData("1.7")]
     public void SavedEmptyNewDocument_IsReadByQpdfAsZeroPages(string version)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         WithSavedNewDocument(version, pages: 0, path =>
             QpdfReferenceTool.PageCount(path).Should().Be(0));

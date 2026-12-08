@@ -99,7 +99,7 @@ public class PdfDocumentRedactionExtensionsTests
     {
         SavedPdfLeakScanner.FindTerm(inputBytes, "Hello").Should().NotBeEmpty("control: the scanner sees the term in the input");
         SavedPdfLeakScanner.FindTerm(saved, "Hello").Should().BeEmpty("the term must not remain in any (decompressed) stream");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(inputBytes).Should().Contain("HelloWorld", "control: MuPDF reads the input line");
         var after = MutoolTextOracle.ExtractFolded(saved);
         after.Should().NotContain("Hello", "MuPDF must not read the redacted word");
@@ -485,7 +485,7 @@ public class PdfDocumentRedactionExtensionsTests
         var fixture = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "canvas.pdf");
         Assert.SkipWhen(fixture == null,
             TestRepoLayout.AbsenceReason("canvas.pdf corpus fixture", "test-pdfs/pdfjs/canvas.pdf"));
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
 
         MutoolTextOracle.ExtractAllPages(File.ReadAllBytes(fixture!)).Should().Contain("styles",
             "the independent oracle must see the regression term before redaction");
@@ -545,7 +545,7 @@ public class PdfDocumentRedactionExtensionsTests
             "(your target) Tj 0 -0.95 Td (remote line survives) Tj ET");
         var inputBytes = doc.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(inputBytes, "your").Should().NotBeEmpty("control: the scanner sees the term in the input");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(inputBytes).Should().Contain("yourtarget").And.Contain("remotelinesurvives",
             "control: MuPDF reads both lines in the input");
 

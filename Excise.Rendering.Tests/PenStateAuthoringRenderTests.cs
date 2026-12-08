@@ -79,7 +79,7 @@ public class PenStateAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             AssertDashPitch(skia, "SkiaRenderer");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         AssertDashPitch(mutool!, "mutool");
@@ -95,7 +95,7 @@ public class PenStateAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             ((int)skia.GetPixel(150, (int)(PageHeight - LineY)).Red).Should().BeInRange(expected - 8, expected + 8);
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         ((int)mutool!.GetPixel(150, (int)(PageHeight - LineY)).Red).Should().BeInRange(expected - 8, expected + 8);

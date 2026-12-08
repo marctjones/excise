@@ -23,7 +23,7 @@ public class QpdfReferenceToolTests
     [Fact]
     public void IsEncrypted_OnAnEncryptedFixture_ReturnsTrue()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         Assert.SkipUnless(EncryptedFixture != null, TestRepoLayout.AbsenceReason(
             "test-pdfs/poppler corpus", "test-pdfs/poppler/unittestcases/encrypted-256.pdf"));
 
@@ -34,7 +34,7 @@ public class QpdfReferenceToolTests
     [Fact]
     public void ShowEncryption_OnAnEncryptedFixture_ReportsAesV3AndRSix()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         Assert.SkipUnless(EncryptedFixture != null, TestRepoLayout.AbsenceReason(
             "test-pdfs/poppler corpus", "test-pdfs/poppler/unittestcases/encrypted-256.pdf"));
 
@@ -48,7 +48,7 @@ public class QpdfReferenceToolTests
     [Fact]
     public void Decrypt_WithEmptyUserPassword_ProducesAReadablePlaintextFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         Assert.SkipUnless(EmptyPasswordEncryptedFixture != null, TestRepoLayout.AbsenceReason(
             "test-pdfs/poppler corpus", "test-pdfs/poppler/unittestcases/Gday garçon - owner.pdf"));
 

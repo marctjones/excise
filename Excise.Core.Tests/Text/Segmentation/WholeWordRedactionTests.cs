@@ -71,7 +71,7 @@ public sealed class WholeWordRedactionTests
     [Fact]
     public void WholeWord_MatchesOnlyTheStandaloneOccurrence()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(SleemanPdf()).Should().Be("SleemanmetLee",
             "control: MuPDF reads the standalone 'Lee' in the input");
         using var doc = PdfDocument.Open(SleemanPdf());

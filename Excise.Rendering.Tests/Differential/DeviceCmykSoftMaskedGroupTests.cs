@@ -241,8 +241,8 @@ public class DeviceCmykSoftMaskedGroupTests : IDisposable
 
     private static void RequireOracles()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
     }
 
     private static void AssertFractionAgrees(SKBitmap excise, SKBitmap mutool, SKBitmap gs, SKPointI at, string what)

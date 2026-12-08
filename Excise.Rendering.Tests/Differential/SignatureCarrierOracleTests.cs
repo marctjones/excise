@@ -41,7 +41,7 @@ public sealed class SignatureCarrierOracleTests : IDisposable
     [InlineData("verapdf", RedactionProfile.Maximum)]
     public void Maximum_LeavesQpdfNoPermsNoDssAndNoSignature(string source, RedactionProfile profile)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
         byte[] input;
         string marker;

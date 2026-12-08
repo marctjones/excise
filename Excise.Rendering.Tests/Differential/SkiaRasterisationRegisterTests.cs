@@ -166,8 +166,8 @@ public class SkiaRasterisationRegisterTests
     [Fact]
     public void EveryRowStillDiffersFromTheOracles()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         using var register = LoadRegister();
         var failures = new List<string>();

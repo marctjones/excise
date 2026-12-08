@@ -1042,7 +1042,7 @@ public class RedactCommandTests : IDisposable
         // 2026-10-10) — the text after the redaction moves left and a box is
         // still drawn. --preserve-layout leaves the text where it was.
         // Measured on mutool's pixels, not excise's own geometry.
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var inputPath = TempPath(".pdf");
         File.WriteAllBytes(inputPath, TestPdfBuilder.SinglePage("HELLO SECRETSECRET WORLD"));
         var markerPath = TempPath(".pdf");
@@ -1078,7 +1078,7 @@ public class RedactCommandTests : IDisposable
         // layout. WORLD ends exactly where --preserve-layout leaves it (mutool's
         // pixels), a box is still drawn, no width note is printed, and the
         // summary says the width is still measurable and how to close it.
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var inputPath = TempPath(".pdf");
         File.WriteAllBytes(inputPath, TestPdfBuilder.SinglePage("HELLO SECRETSECRET WORLD"));
         var defaultPath = TempPath(".pdf");
@@ -1105,7 +1105,7 @@ public class RedactCommandTests : IDisposable
     [InlineData("--profile", "maximum")]
     public async Task RunAsync_Redact_GapClosingOptIn_MovesTheTextAfterTheRedaction(params string[] optIn)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var inputPath = TempPath(".pdf");
         File.WriteAllBytes(inputPath, TestPdfBuilder.SinglePage("HELLO SECRETSECRET WORLD"));
         var closedPath = TempPath(".pdf");

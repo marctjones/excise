@@ -51,7 +51,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void LineWidth_w_ThickensTheStrokedBand_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var thin = WriteTemp(StrokedLineFixture("2 w"));
         var thick = WriteTemp(StrokedLineFixture("14 w"));
@@ -88,7 +88,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void MiterLimit_M_ClampsASharpJoinToABevel_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var spike = WriteTemp(MiterJoinFixture("10 M"));
         var bevel = WriteTemp(MiterJoinFixture("1 M"));
@@ -126,7 +126,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void RenderingIntent_ri_AndFlatness_i_AreOutputNeutral_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string fill = "0.2 0.4 0.8 rg 40 40 120 120 re f";
         var plain = WriteTemp(PageFixture(fill, 200, 200));
@@ -169,7 +169,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void ExtGState_gs_AppliesFillAlphaAndLineWidth_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content =
             "0 0 0 rg 20 130 160 50 re f " +
@@ -222,7 +222,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void CubicBezier_c_ApexFollowsTheCurveNotTheControlPoints_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture("0 0 0 rg 40 40 m 40 180 160 180 160 40 c f", 200, 200));
 
@@ -253,7 +253,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void Rectangle_re_PlacesTheBoxAtTheRequestedCorner_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture("0 0 0 rg 30 50 100 70 re f", 200, 200));
 
@@ -287,7 +287,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void CloseAndStroke_s_DrawsTheClosingSegmentUnlike_S_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var open = WriteTemp(OpenVFixture("S"));
         var closed = WriteTemp(OpenVFixture("s"));
@@ -323,7 +323,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void UppercaseFill_F_IsASynonymForLowercase_f_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var lower = WriteTemp(PageFixture("0 0 0 rg 40 40 120 120 re f", 200, 200));
         var upper = WriteTemp(PageFixture("0 0 0 rg 40 40 120 120 re F", 200, 200));
@@ -357,7 +357,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void FillThenStroke_B_And_BStar_DifferOnlyInTheFillRule_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var nonzero = WriteTemp(StrokedDonutFixture("B"));
         var evenOdd = WriteTemp(StrokedDonutFixture("B*"));
@@ -385,7 +385,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void CloseFillStroke_b_StrokesTheClosingSegmentUnlike_B_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var withoutClose = WriteTemp(OpenTriangleFixture("B"));
         var withClose = WriteTemp(OpenTriangleFixture("b"));
@@ -418,7 +418,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void CloseFillStroke_bStar_UsesTheEvenOddRuleUnlike_b_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var nonzero = WriteTemp(StrokedDonutFixture("b"));
         var evenOdd = WriteTemp(StrokedDonutFixture("b*"));
@@ -475,7 +475,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void NoOpPathPaint_n_LeavesThePageBlank_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var noop = WriteTemp(PaintedSquareFixture("n"));
         var control = WriteTemp(PaintedSquareFixture("f"));
@@ -512,7 +512,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void CmykColor_k_And_K_ProduceTheRightHue_MatchesMutoolOrdering()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content =
             "0 1 1 0 k 20 110 160 70 re f " +
@@ -551,7 +551,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void TextRise_Ts_LiftsTheBaseline_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var flat = WriteTemp(RiseFixture(0));
         var raised = WriteTemp(RiseFixture(20));
@@ -594,7 +594,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void TextPosition_Td_OffsetsFromTheLineStart_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture(
             "BT /F1 24 Tf 1 0 0 1 20 200 Tm (H) Tj 30 -40 Td (H) Tj ET",
@@ -631,7 +631,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void TextPosition_TD_AlsoSetsTheLeading_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture(
             "BT /F1 24 Tf 1 0 0 1 20 200 Tm (H) Tj 0 -40 TD (H) Tj T* (H) Tj ET",
@@ -675,7 +675,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void TextMatrix_Tm_ScalesTheGlyphInPlace_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var unit = WriteTemp(MatrixFixture("1 0 0 1 30 40"));
         var doubled = WriteTemp(MatrixFixture("2 0 0 2 30 40"));
@@ -719,7 +719,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void ShowText_Tj_PaintsTheRunAtTheTextOrigin_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture(
             "BT /F1 36 Tf 1 0 0 1 20 40 Tm (Hamburg) Tj ET", 300, 100, ("F1", "Helvetica")));
@@ -755,7 +755,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void ShowTextArray_TJ_AppliesTheArrayAdjustment_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var unkerned = WriteTemp(KernFixture(0));
         var kerned = WriteTemp(KernFixture(-2000));
@@ -792,7 +792,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void NextLineShowText_Apostrophe_StepsDownByTheLeading_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(PageFixture(
             "BT /F1 24 Tf 40 TL 1 0 0 1 20 200 Tm (H) Tj (H) ' ET",
@@ -829,7 +829,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void NextLineShowText_Quote_SetsSpacingAndStepsDown_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var tight = WriteTemp(QuoteFixture(0, 0));
         var spaced = WriteTemp(QuoteFixture(0, 6));
@@ -881,7 +881,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void MarkedContent_BDC_EMC_DoNotAlterRendering_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string paint = "0 0 0 rg 40 40 120 120 re f";
         var bare = WriteTemp(PageFixture(paint, 200, 200));
@@ -918,7 +918,7 @@ public partial class OperatorVerificationParityTests
     [Fact]
     public void MarkedContent_BDC_WithAnOffOptionalContentGroup_HidesTheContent_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(OptionalContentFixture());
 

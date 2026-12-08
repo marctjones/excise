@@ -68,14 +68,6 @@ public class GuiInteractionCoverageTests
             kinds.Should().Contain("Gesture",
                 "the 28 keyboard shortcuts are declared as MenuItem InputGesture and are " +
                 "affordances in their own right — MainWindow_KeyDown dispatches them, not the menu");
-
-            // APPEND, never overwrite: the recorder contributes every dialog a
-            // test opens to this same file, and whichever ran first must not be
-            // erased by whichever ran second. The reader deduplicates.
-            var path = Path.Combine(
-                GuiInteractionRecorder.RepoArtifactsDirectory(), "gui-interaction-inventory.tsv");
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllLines(path, elements.Select(e => e.Id).OrderBy(x => x, StringComparer.Ordinal));
         }
         finally
         {

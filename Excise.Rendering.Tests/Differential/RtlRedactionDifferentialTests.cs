@@ -34,7 +34,7 @@ public class RtlRedactionDifferentialTests : IDisposable
     [Fact]
     public void RtlExtraction_MatchesIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(VisualOrderArabicPdf());
 
@@ -56,7 +56,7 @@ public class RtlRedactionDifferentialTests : IDisposable
     [Fact]
     public void RedactedRtlWord_IsNotRecoverableByAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.Open(VisualOrderArabicPdf());
         var removed = doc.RedactText(ArabicWord, RedactionOptions.Default).VerifiedRemovals;
@@ -77,7 +77,7 @@ public class RtlRedactionDifferentialTests : IDisposable
     [Fact]
     public void PresentationFormFixture_OracleSanity_CarriesTheWordShaped()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(VisualOrderPresentationFormPdf());
 
@@ -97,7 +97,7 @@ public class RtlRedactionDifferentialTests : IDisposable
     [Fact]
     public void RedactedPresentationFormWord_IsNotRecoverableByAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The user types BASE letters; the file stores shaped presentation
         // forms (#632). Before the presentation-form fold, RedactText

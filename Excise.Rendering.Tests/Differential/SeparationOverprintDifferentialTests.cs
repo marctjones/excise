@@ -31,7 +31,7 @@ public class SeparationOverprintDifferentialTests
     [Fact(Timeout = 60000)]
     public void SeparationOverprintFixture_LandsOnGhostscriptSimulateSideOfTheKnockout()
     {
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         var overprintPdf = WriteTempPdf(SepOverprintContent);
@@ -68,7 +68,7 @@ public class SeparationOverprintDifferentialTests
     [Fact(Timeout = 60000)]
     public void SeparationOverprint_UnderOpm0_StillOverprints_LikeGhostscriptSimulate()
     {
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         var opm0Pdf = WriteTempPdf(SepOverprintOpm0Content);
@@ -104,7 +104,7 @@ public class SeparationOverprintDifferentialTests
     [Fact(Timeout = 60000)]
     public void DeviceNOverprintFixture_LandsOnGhostscriptSimulateSideOfTheKnockout()
     {
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         var overprintPdf = WriteTempPdf(DevNOverprintContent);

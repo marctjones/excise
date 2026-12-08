@@ -74,7 +74,7 @@ public class MisleadingImageFallbackTests
     [Fact]
     public void OrdinaryDctImage_StillDecodes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var jpeg = EncodeJpeg(64, 64);
         var pdf = BuildDctImagePdf(jpeg, "/DeviceRGB", 64, 64);

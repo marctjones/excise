@@ -17,7 +17,7 @@ public class QpdfDumpShownTextTests
 {
     private static string Dump(string content)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is required (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is required (brew install qpdf)");
         var path = Path.Combine(Path.GetTempPath(), $"qpdf-shown-{System.Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, ContentStreamFixture.Build(content));
         try { return CarrierTrapIndependentCorroborationTests.QpdfDump(path); }

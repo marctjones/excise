@@ -134,8 +134,8 @@ public class PdftocairoOutlierClassificationTests
     {
         var path = FindCorpusFile("pdfjs", fixture);
         Assert.SkipWhen(path == null, $"gitignored pdf.js corpus fixture {fixture} not present."); // [requires: corpus:pdfjs]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         using var mutool = MutoolReferenceRenderer.RenderPage(path!, 1, Dpi);
         using var cairo = PdftocairoReferenceRenderer.RenderPage(path!, 1, Dpi);

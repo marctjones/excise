@@ -101,7 +101,7 @@ public class EncryptedRedactionOutputIntegrityTests
     [MemberData(nameof(EncryptedFixtures))]
     public void RedactedEncryptedOutput_IsValidAndActuallyRedacted(string fixture, string password)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "needs qpdf [requires: tool:qpdf]");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "needs qpdf [requires: tool:qpdf]");
         var path = Resolve(fixture);
         Assert.SkipWhen(path == null, $"fixture not present: {fixture} [requires: corpus:pdfjs]");
 

@@ -27,7 +27,7 @@ public class TurnedTextMarkupRenderTests
     [InlineData("Squiggly")]
     public void Markup_OnTextTurnedInUserSpace_RunsAlongTheWord(string subtype)
     {
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable || !MutoolStextGeometry.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable && MutoolStextGeometry.IsAvailable,
             "mutool is not installed; it is the render and glyph-region oracle.");
 
         var fixture = RotationFixtures.Get("probe-r90-textccw");

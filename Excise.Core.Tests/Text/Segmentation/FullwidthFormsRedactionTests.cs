@@ -62,7 +62,7 @@ public class FullwidthFormsRedactionTests
             "sanity: the ASCII spelling must NOT be extractable, or matching would succeed without width folding");
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(ABC)",
             "sanity: the glyph-code carrier must be present before redaction");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(MutoolTextOracle.Fold(plainNeedle),
             "control: the independent oracle must read the text in the input");
 
@@ -98,7 +98,7 @@ public class FullwidthFormsRedactionTests
         doc.GetPage(1).Text.Should().Contain(storedText,
             "sanity: the fixture must extract halfwidth");
         doc.GetPage(1).Text.Should().NotContain(typedNeedle);
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(MutoolTextOracle.Fold(typedNeedle),
             "control: the independent oracle must read the katakana in the input");
 
@@ -168,7 +168,7 @@ public class FullwidthFormsRedactionTests
         var pdf = RtlPdfFixtures.SingleTj(scalars, visualOrder: false);
         using var doc = PdfDocument.Open(pdf);
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputText = MutoolTextOracle.ExtractFolded(pdf);
         inputText.Should().Contain("ABC", "control: the independent oracle must read the word in the input");
         inputText.Should().Contain("xyz", "control: and the neighbour");

@@ -31,7 +31,7 @@ public class RedactionConfidenceCheckerBenchmarkTests
     [Fact]
     public void CheckDocument_LargeRealWorldDocument_LogsPerPageCost()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed — this is specifically timing the mutool-oracle path");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed — this is specifically timing the mutool-oracle path");
 
         var repoRoot = LocateRepoRoot();
         Assert.SkipWhen(repoRoot == null, "could not locate repo root from test working directory");

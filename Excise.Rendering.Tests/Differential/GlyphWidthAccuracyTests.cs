@@ -43,7 +43,7 @@ public class GlyphWidthAccuracyTests
     [MemberData(nameof(Cases))]
     public void ExciseGlyphWidths_MatchAnIndependentOracle_InMedianAndSpread(string relPath, int page, string kind)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = Path.Combine(RepoRoot(), relPath);
         Assert.SkipUnless(File.Exists(path), $"fixture not downloaded: {relPath}");
 

@@ -318,7 +318,7 @@ public class GroupBAnnotationMeaningTests
     {
         var path = Resolve(fixture);
         Assert.SkipWhen(path == null, "pdf.js corpus not present");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var oracles = new[]
         {

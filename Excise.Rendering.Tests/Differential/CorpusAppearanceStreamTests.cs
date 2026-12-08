@@ -124,7 +124,7 @@ public class CorpusAppearanceStreamTests
     {
         var path = Resolve(Path.Combine("test-pdfs", "pdfjs", fixture));
         Assert.SkipWhen(path == null, $"pdf.js corpus not present ({fixture})");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var oracles = new (string Name, SKBitmap? Bmp)[]
         {

@@ -105,7 +105,7 @@ public class UnauthoredAnnotationPreservationTests
     [MemberData(nameof(Fixtures))]
     public void ASubtypeExciseCannotAuthor_SurvivesAnOpenSaveRoundTrip(string subtype, string relativePath)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
@@ -150,7 +150,7 @@ public class UnauthoredAnnotationPreservationTests
     [Fact]
     public void TheMeasurementNoticesWhenAnAnnotationIsDropped()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = Resolve("test-pdfs/pdfjs/annotation-fileattachment.pdf");
         Assert.SkipWhen(path == null, "corpus fixture not present");

@@ -34,7 +34,7 @@ public class AreaRedactionBoxTests : IDisposable
     [MemberData(nameof(Boxes))]
     public void RedactArea_DrawsTheRequestedBox_AndRemovesTheText(string box)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Fixture();
         MutoolTextExtractor.ExtractPage(WriteTemp(source), 1).Should().Contain(Secret,

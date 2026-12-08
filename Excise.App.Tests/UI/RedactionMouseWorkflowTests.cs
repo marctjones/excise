@@ -58,7 +58,7 @@ public class RedactionMouseWorkflowTests
         // silently drops its only independent assertion is the #1527 shape.
         if (scenario.RequiresQpdf)
         {
-            Assert.SkipUnless(QpdfReferenceTool.IsAvailable,
+            Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable,
                 "qpdf not installed; it is the independent parser this row proves the image removal with");
         }
 

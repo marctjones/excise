@@ -89,7 +89,7 @@ public class StrayRestoreInNestedStreamTests
 
     private static void AssertAgreesWithMutool(byte[] pdf, params string[] wordsToCheck)
     {
-        Assert.SkipWhen(!MutoolStextOracle.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool not on PATH");
         foreach (var word in wordsToCheck)
         {
             var oracle = MutoolWord(pdf, word);
@@ -210,7 +210,7 @@ public class StrayRestoreInNestedStreamTests
     [InlineData("FORMTEXT")]
     public void RedactText_AfterAFormWithAStrayQ_RemovesTheTerm(string term)
     {
-        Assert.SkipWhen(!MutoolTextOracle.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH");
         var pdf = Page(
             "q 1 0 0 1 0 -200 cm /Fm0 Do Q BT /F1 12 Tf 100 700 Td (LATERTEXT) Tj ET",
             "Q BT /F1 12 Tf 100 500 Td (FORMTEXT) Tj ET");

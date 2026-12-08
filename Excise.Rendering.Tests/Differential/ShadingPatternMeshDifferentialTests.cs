@@ -22,7 +22,7 @@ public sealed class ShadingPatternMeshDifferentialTests
     [Fact]
     public void Type5LatticeMeshPatternFill_MutoolAgreesInkIsDrawn()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH - install mupdf-tools to run this differential fixture.");
 
         var pdfPath = WriteTempPdf(MeshShadingPdfFixtures.CreateShadingPatternFillPdf(
@@ -57,7 +57,7 @@ public sealed class ShadingPatternMeshDifferentialTests
     [Fact]
     public void Type7TensorPatchMeshPatternFill_MutoolAgreesInkIsDrawn()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH - install mupdf-tools to run this differential fixture.");
 
         var pdfPath = WriteTempPdf(MeshShadingPdfFixtures.CreateShadingPatternFillPdf(

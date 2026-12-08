@@ -160,8 +160,8 @@ public class SoftMaskIndependenceTests : IDisposable
     public void MaskedFill_AgreesWithIndependentRenderers(
         string? backdrop, string callerAlpha, bool invertTransfer, int sampleX)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = WriteTemp(MaskFixture(backdrop, callerAlpha, invertTransfer));
 

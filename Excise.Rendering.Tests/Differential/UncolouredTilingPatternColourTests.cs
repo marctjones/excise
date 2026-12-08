@@ -114,8 +114,8 @@ public class UncolouredTilingPatternColourTests : IDisposable
     [Fact]
     public void UncolouredPatternCell_TintColour_AgreesWithMutoolAndGhostscript()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = WriteTemp(UncolouredPatternFixture(cellColourOperators: "1 0 0 rg"));
 

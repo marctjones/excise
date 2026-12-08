@@ -69,7 +69,7 @@ public sealed class RedactionProfileFormFlattenOracleTests : IDisposable
     [Fact]
     public void Maximum_LeavesNoFormForQpdfOrMutool_StandardKeepsIt()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
         var trap = CarrierTrapFixtures.Get("acroform-all-carriers");
         var t = trap.Token;

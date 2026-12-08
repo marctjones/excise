@@ -32,7 +32,7 @@ public class PdfPageRedactionEndToEndTests
         var initialText = string.Concat(page.Letters.Select(l => l.Value));
         initialText.Should().Contain("WORLD");
         initialText.Should().Contain("HELLO");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdfBytes).Should().Be("HELLOWORLD",
             "control: MuPDF reads both words in the input");
         SavedPdfLeakScanner.FindTerm(pdfBytes, "WORLD").Should().NotBeEmpty(
@@ -81,7 +81,7 @@ public class PdfPageRedactionEndToEndTests
         using var doc = PdfDocument.Open(pdfBytes);
         var page = doc.GetPage(1);
         var originalContent = page.GetContentStreamBytes();
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdfBytes).Should().Be("HELLOWORLD",
             "control: MuPDF reads both words in the input");
 
@@ -109,7 +109,7 @@ public class PdfPageRedactionEndToEndTests
         using var doc = PdfDocument.Open(pdfBytes);
         var page = doc.GetPage(1);
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdfBytes).Should().Be("APPLEBANANACHERRY",
             "control: MuPDF reads all three words in the input");
 

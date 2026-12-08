@@ -59,7 +59,7 @@ public class SeparatorEquivalentRedactionTests
     }
 
     private static void SkipWithoutMutool() =>
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable && MutoolStextOracle.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable && MutoolStextOracle.IsAvailable,
             "mutool not installed [requires: tool:mutool]");
 
     [Theory]

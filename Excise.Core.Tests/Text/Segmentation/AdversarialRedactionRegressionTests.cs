@@ -114,7 +114,7 @@ public sealed class AdversarialRedactionRegressionTests
         // Independent control: the byte scanner sees the original JBIG2 stream
         // in the input, so its absence from the output means something.
         // Independent control: MuPDF finds the page-1 JBIG2 scan in the input.
-        Assert.SkipUnless(MutoolImageOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolImageOracle.IsAvailable, "mutool not installed");
         MutoolImageOracle.Images(File.ReadAllBytes(path), 1)
             .Should().Contain(i => i.Filter == "JBIG2" && i.Width == 2480,
                 "control: MuPDF must see the page-1 JBIG2 scan in the input");
@@ -409,7 +409,7 @@ public sealed class AdversarialRedactionRegressionTests
             Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
 
         using var doc = PdfDocument.Open(pdf);
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Be("AB", "control: MuPDF reads both glyphs in the input");
         var page = doc.GetPage(1);
         var b = page.Letters.Single(l => l.Value == "B");
@@ -651,7 +651,7 @@ public sealed class AdversarialRedactionRegressionTests
             string.Concat(probe.GetPage(1).Letters.Select(l => l.Value))
                 .Should().Contain("yoursoftware");
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputText = MutoolTextOracle.ExtractAllPages(pdf);
         inputText.Should().Contain("your").And.Contain("software", "control: MuPDF reads both words in the input");
         inputText.Should().NotContain("yours", "MuPDF agrees there is no 'yours' on the page (word gap)");

@@ -157,7 +157,7 @@ public class CatalogVersionOracleTests
     public void Qpdf_ReadsTheSameTwoInputs_ThatExciseResolvesToTheLater(
         string header, string catalog, string effective)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable,
             "qpdf is the independent structure parser for this check and is not installed (brew install qpdf)");
 
         var path = Fixture(header, catalog);
@@ -181,7 +181,7 @@ public class CatalogVersionOracleTests
     [Fact]
     public void Mutool_AgreesWithExcise_WhenTheCatalogRaisesTheVersion()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool is the independent verdict for this check and is not installed (brew install mupdf-tools)");
 
         var path = Fixture("1.4", "1.7");
@@ -198,7 +198,7 @@ public class CatalogVersionOracleTests
     [Fact]
     public void Mutool_Diverges_WhenTheCatalogLowersTheVersion_RegisteredDivergence()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool is the independent verdict for this check and is not installed (brew install mupdf-tools)");
 
         var path = Fixture("1.7", "1.4");
@@ -224,7 +224,7 @@ public class CatalogVersionOracleTests
     public void TheSavedHeader_CarriesTheEffectiveVersion_AndTheRaisedVersionUnlocksObjectStreams(
         string header, string catalog)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable,
             "qpdf reads the saved file back independently and is not installed (brew install qpdf)");
 
         var path = Fixture(header, catalog);

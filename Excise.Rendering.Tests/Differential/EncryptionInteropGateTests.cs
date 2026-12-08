@@ -129,7 +129,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Mutool_CorrectUserPassword_ExtractsMarkerText(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var extracted = MutoolTextExtractor.ExtractPage(_fx.EncryptedPath(algorithm), 1, User);
 
@@ -142,7 +142,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Mutool_OwnerPassword_ExtractsMarkerText(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var extracted = MutoolTextExtractor.ExtractPage(_fx.EncryptedPath(algorithm), 1, Owner);
 
@@ -154,7 +154,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Mutool_WrongPassword_RefusesToExtractOrRender(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
         var path = _fx.EncryptedPath(algorithm);
 
         // mutool exits non-zero ("cannot authenticate password") → null.
@@ -172,7 +172,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Mutool_NoPassword_RefusesToExtractOrRender(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
         var path = _fx.EncryptedPath(algorithm);
 
         MutoolTextExtractor.ExtractPage(path, 1, password: null).Should().BeNull(
@@ -190,7 +190,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Qpdf_RecognizedAsEncrypted_AndNoPasswordIsRejected(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         var path = _fx.EncryptedPath(algorithm);
 
         QpdfReferenceTool.IsEncrypted(path).Should().BeTrue(
@@ -204,7 +204,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Qpdf_CorrectUserPassword_AcceptedAndFileChecksClean(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         var path = _fx.EncryptedPath(algorithm);
 
         QpdfReferenceTool.RequiresPassword(path, User).Should().Be(QpdfPasswordStatus.PasswordCorrect);
@@ -222,7 +222,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Qpdf_OwnerPassword_AcceptedWithOwnerAuthority(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         var path = _fx.EncryptedPath(algorithm);
 
         QpdfReferenceTool.RequiresPassword(path, Owner).Should().Be(QpdfPasswordStatus.PasswordCorrect,
@@ -237,7 +237,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Qpdf_WrongPassword_Rejected(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         QpdfReferenceTool.RequiresPassword(_fx.EncryptedPath(algorithm), Wrong)
             .Should().Be(QpdfPasswordStatus.PasswordRequired,
@@ -260,7 +260,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
         // `excise encrypt --user-password X` shape was never tested. R4 was
         // never vulnerable (Algorithm 3 step (a) falls back to the user
         // password); CreateR6 now does the same.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         var path = _fx.UserOnlyEncryptedPath(algorithm);
 
         QpdfReferenceTool.RequiresPassword(path).Should().Be(QpdfPasswordStatus.PasswordRequired,
@@ -278,7 +278,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
         // Qpdf_UserPasswordOnly_NoPasswordIsStillRejected): pdftoppm
         // rendered the user-password-only fixture passwordless before the
         // CreateR6 fallback landed.
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not on PATH");
         var path = _fx.UserOnlyEncryptedPath(algorithm);
 
         var noPassword = PdftoppmReferenceRenderer.TryRenderPage(path, 1, 72);
@@ -294,7 +294,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Qpdf_PermissionsMask_ReportedSemanticallyExactlyAsSet(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var show = QpdfReferenceTool.ShowEncryption(_fx.EncryptedPath(algorithm), User);
         show.Should().NotBeNull();
@@ -339,7 +339,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Ghostscript_CorrectUserPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         using var baseline = GhostscriptReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150, 30_000, userPassword: null);
         using var encrypted = GhostscriptReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, User);
@@ -356,7 +356,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Ghostscript_WrongPassword_ProducesNoRendering(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         // gs 10.x EXITS 0 here ("Error: Password did not work." on stderr,
         // no output file) — the assertion is on the absence of a decodable
@@ -369,7 +369,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Ghostscript_NoPassword_ProducesNoRendering(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         GhostscriptReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, userPassword: null)
             .Should().BeNull(
@@ -385,7 +385,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Pdftoppm_CorrectUserPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
 
         using var baseline = PdftoppmReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
         using var encrypted = PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, User);
@@ -402,7 +402,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Pdftoppm_OwnerPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
 
         using var baseline = PdftoppmReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
         using var viaOwner = PdftoppmReferenceRenderer.RenderPage(
@@ -418,7 +418,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Pdftoppm_WrongPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
 
         PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, Wrong)
             .Should().BeNull("pdftoppm must reject the wrong password (exit 1, 'Incorrect password')");
@@ -428,7 +428,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
     [MemberData(nameof(BothAlgorithms))]
     public void Pdftoppm_NoPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
     {
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
 
         PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150)
             .Should().BeNull(

@@ -69,7 +69,7 @@ public class RedactionWordDecorationTests : IDisposable
     [MemberData(nameof(WordSizedDecorationsUnderEveryPolicy))]
     public void EveryPolicy_RemovesTheDecorationSizedToTheWord(string kind, string decoration, WidthPolicy policy)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Fixture($"q {decoration} Q\n{Line}");
         using (var before = MutoolReferenceRenderer.RenderPage(WriteTemp(source), 1, Dpi))
@@ -92,7 +92,7 @@ public class RedactionWordDecorationTests : IDisposable
     [MemberData(nameof(EveryPolicy))]
     public void EveryPolicy_KeepsADecorationSpanningMoreThanTheWord(WidthPolicy policy)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // A highlight over the whole "Name: ALBERTINA" sentence and a rule
         // across the line: neither is sized to the word, so neither measures it.
@@ -114,7 +114,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void CollapsePreserveLayout_RemovesTheDecoration_TheBoxIsNotTheOnlyWidthSignal()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Before the owner's 2026-10 decision this test pinned the opposite:
         // the decoration stayed because the exact-width box already states the
@@ -135,7 +135,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void Default_RemovesTheUnderlineBelowTheBox_AndStillDrawsTheBox()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The owner's case: under the keep-layout default the box is widened
         // to blur the word's width, and an underline sized to the word below
@@ -163,7 +163,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void Default_KeepsDecorationsUnderTheNextWord_AcrossBothWords_AndAboveOrBelowTheLine()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Under Smith only; under ALBERTINA and Smith together; a word-sized
         // rule on the line above and one on the line below; a paragraph-wide
@@ -194,7 +194,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void Default_MovesNoSurvivingGlyph()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Fixture($"q 84.46 40 111.14 1.2 re f Q q 201.16 46.5 51.12 1.2 re f Q\n{LineWithNext}");
         var before = MutoolGlyphPositions.ExtractPage(WriteTemp(source), 1);
@@ -219,7 +219,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void Default_SequentialRedactions_EachTakeOnlyTheirOwnDecoration()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var nameUnderline = new PdfRectangle(20, 40, 73.34, 41.2);
         var secretUnderline = new PdfRectangle(84.46, 40, 195.6, 41.2);
@@ -288,7 +288,7 @@ public class RedactionWordDecorationTests : IDisposable
     [InlineData("Underline", "84.46 45.5 195.6 47.5")]
     public void Default_TaggedAnnotation_LeavesTheFile_StructureTreeItemCut(string subtype, string rect)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // #2045: the structure tree names the annotation (/OBJR) and its Popup
         // names it as /Parent. Off the page is not out of the file while either
@@ -341,7 +341,7 @@ public class RedactionWordDecorationTests : IDisposable
     [MemberData(nameof(WordSizedDecorationKinds))]
     public void TextSelection_RemovesTheDecorationSizedToTheSelectedWord(string kind, string decoration)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Fixture($"q {decoration} Q\n{Line}");
         using (var before = MutoolReferenceRenderer.RenderPage(WriteTemp(source), 1, Dpi))
@@ -362,7 +362,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void DraggedArea_OverTheSameWord_KeepsTheDecoration()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The anti-vacuity half: the identical rectangle as a dragged box is not
         // a word, so its underline stays (today's behaviour, kept on purpose).
@@ -382,7 +382,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void TextSelection_KeepsTheNextWordsDecoration_TheParagraphRule_AndAnotherOccurrencesDecoration()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // A second ALBERTINA on the line above, underlined: a selection is that
         // one run, not the text, so the other occurrence and its underline stay.
@@ -415,7 +415,7 @@ public class RedactionWordDecorationTests : IDisposable
     [Fact]
     public void TextSelection_Default_MovesNoSurvivingGlyph()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Fixture($"q 84.46 40 111.14 1.2 re f Q q 201.16 46.5 51.12 1.2 re f Q\n{LineWithNext}");
         var before = MutoolGlyphPositions.ExtractPage(WriteTemp(source), 1);

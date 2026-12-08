@@ -170,7 +170,7 @@ public class RedactionDefaultKeepsLayoutTests : IDisposable
     private (List<MutoolGlyphPositions.Glyph> Before, List<MutoolGlyphPositions.Glyph> After, byte[] Saved, List<string> Notes)
         Redact(string content, RedactionOptions options)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var original = Fixture(content);
         byte[] saved;
         List<string> notes;

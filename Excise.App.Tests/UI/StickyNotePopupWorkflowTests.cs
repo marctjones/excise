@@ -328,7 +328,7 @@ public class StickyNotePopupWorkflowTests
         // in-memory PdfCoreDocument — the same shape
         // PlaceAndSave_QpdfIndependentlySeesBothTheNoteAndItsPopup already
         // uses for note+popup existence.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
 
         var (sourcePath, outputPath, tempDir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Drag fixture");
@@ -523,7 +523,7 @@ public class StickyNotePopupWorkflowTests
         // the file (CLAUDE.md's no-self-oracle rule, same one #933 applies to
         // pixels). qpdf parses the saved bytes independently and has never
         // heard of PdfAnnotationAuthoring.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
 
         var (sourcePath, outputPath, tempDir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Qpdf independent check fixture");

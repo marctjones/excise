@@ -52,7 +52,7 @@ public class RtlType0RedactionDifferentialTests : IDisposable
     [InlineData("hebrew")]
     public void Type0Rtl_Redaction_LeavesNoTextForAnIndependentExtractor(string which)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (scalars, word) = which == "arabic"
             ? (ArabicScalars, ArabicWord) : (HebrewScalars, HebrewWord);
 
@@ -93,7 +93,7 @@ public class RtlType0RedactionDifferentialTests : IDisposable
     [InlineData("hebrew")]
     public void Type0Rtl_Redaction_RemovesInk_NotMerelyCoversIt(string which)
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
         var (scalars, word) = which == "arabic"
             ? (ArabicScalars, ArabicWord) : (HebrewScalars, HebrewWord);
 

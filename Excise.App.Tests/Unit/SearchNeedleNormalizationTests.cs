@@ -74,7 +74,7 @@ public sealed class SearchNeedleNormalizationTests : IDisposable
     [Fact]
     public void TrailingSpaceNeedle_SearchAndRedactionAgree_AndAnIndependentReaderConfirms()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var pdf = Fixture();
         var inputPath = Path.Combine(_tempDir, "input.pdf");
         File.WriteAllBytes(inputPath, pdf);

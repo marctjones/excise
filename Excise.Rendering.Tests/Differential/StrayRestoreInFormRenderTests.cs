@@ -31,7 +31,7 @@ public sealed class StrayRestoreInFormRenderTests : IDisposable
     [InlineData("/Matrix [1 0 0 1 100 0]", 100)]
     public void StrayQInForm_DrawsTheRestOfTheFormUnderThePageState(string formMatrix, int dx)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Page: q, shift down 60, invoke the form, Q, then a blue square that
         // must sit at y 150..180 (the page cm is undone by the page's Q).

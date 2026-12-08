@@ -91,7 +91,7 @@ public class AnnotationOpacityTests : IDisposable
     [InlineData("0.2")]
     public void OpacityMatchesIndependentRenderers(string ca)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(SquarePdf(ca));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);

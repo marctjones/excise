@@ -44,7 +44,7 @@ public sealed class ExtGStateFontRedactionTests : IDisposable
     [InlineData("")]
     public void RebuiltRun_DrawsInTheExtGStateFont(string prologue)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var original = Fixture(prologue);
         var redacted = Redact(original, "SECRET");
@@ -58,7 +58,7 @@ public sealed class ExtGStateFontRedactionTests : IDisposable
     [InlineData("")]
     public void SequentialRedaction_DrawsInTheExtGStateFont(string prologue)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Pass 2 re-parses pass 1's output, rebuilt block included, and
         // rebuilds the second run.

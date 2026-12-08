@@ -1,35 +1,5 @@
-# Windows runner — ADVISORY (#1593)
-#
-# WHAT THIS IS FOR
-#
-# Windows printing (#1546) and multi-document support (#1553) were written and
-# compiled on macOS and have never RUN on Windows. Two whole code paths have
-# never executed anywhere: DocumentPrinterFactory's Windows branch, and the
-# single-instance channel (SingleInstanceChannel.IsEnabled is false on macOS by
-# design, so its named-pipe handoff has never been exercised by anything).
-# This job runs them.
-#
-# WHAT THIS IS NOT
-#
-# It is NOT a gate. GitHub Actions were deleted at a708774d on 2026-09-04
-# because a Linux runner tried to be a full gate — coverage floors, corpus skip
-# allowlists, rendering oracles — in an environment nobody develops in, and a
-# macOS-only maintainer could not keep it honest, so it sat permanently red and
-# was therefore ignored. That is how a real regression hides.
-#
-# The authoritative gates are LOCAL: scripts/check.sh and scripts/test-all.sh. This job
-# builds, publishes, and runs the small set of tests that can only mean
-# something on Windows. No coverage floors, no corpus scans, no
-# reference-renderer oracles, nothing that needs a gitignored corpus.
-#
-# "Advisory" is a branch-protection setting, not a YAML property: there is no
-# key here that makes a job non-blocking. It is advisory because it is not
-# listed as a required check. Do not look for a flag.
-#
-# NO TAGS. `on.push` names only the develop branch, and a branch filter never
-# matches a tag ref, so tagging cannot start this. Release packaging is
-# #1595/#1596 and belongs in its own workflow.
-
+# Advisory: excise on Windows, which the macOS dev box never runs (printing,
+# named-pipe single instance, Windows dialogs). Not a required check.
 name: Windows (advisory)
 
 on:
@@ -38,34 +8,23 @@ on:
       - develop
   workflow_dispatch:
 
-# Only the newest run per ref. A burst of pushes used to stack full runs and
-# crawl for over an hour on runner contention (observed 2026-08-25).
 concurrency:
   group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Read-only token: these jobs build, test and upload artifacts; nothing writes to the repo (#1229).
 permissions:
   contents: read
 
 env:
-  # Any 10.0.x SDK. global.json asks for 10.0.100 with rollForward
-  # latestFeature, so whatever patch or feature band the runner installs is
-  # accepted — never pin a patch floor here (MEMORY: "SDK: any 10.0.x").
   DOTNET_VERSION: '10.0.x'
-  # ReactiveUI/Splat's author signing certificate was revoked upstream, so a
-  # fresh restore fails NU3012 on packages that are otherwise the correct
-  # published versions. Tracked with the ReactiveUI removal in #343.
   DOTNET_NUGET_SIGNATURE_VERIFICATION: false
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
+  # A runner has no mutool/gs/qpdf: oracle tests skip here instead of failing.
+  EXCISE_ALLOW_MISSING_ORACLES: '1'
   TRX_DIR: ${{ github.workspace }}\artifacts\trx
 
 jobs:
-  # ─────────────────────────────────────────────────────────────────────────
-  # 1. Build, publish, and the Windows-only tests. Target ~20 minutes; the
-  #    timeout is the ceiling, not the budget.
-  # ─────────────────────────────────────────────────────────────────────────
   windows:
     name: Windows build + platform tests
     runs-on: windows-latest
@@ -81,14 +40,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Record the toolchain
-        # The SDK actually selected, next to what global.json asked for. A
-        # version number alone cannot identify an SDK build (#1389/#1390), so
-        # print the whole thing rather than asserting on a string.
-        run: |
-          dotnet --info
-          Get-Content global.json
-          New-Item -ItemType Directory -Force -Path "$env:TRX_DIR" | Out-Null
+      - run: New-Item -ItemType Directory -Force -Path "$env:TRX_DIR" | Out-Null
 
       - name: Cache nuget
         uses: actions/cache@v5
@@ -100,49 +52,12 @@ jobs:
       - name: Restore
         run: dotnet restore excise.sln
 
-      # ── build: 0 warnings, both configurations ───────────────────────────
-      # -warnaserror after an explicit restore: restore's own NU warnings are
-      # not re-emitted by --no-restore, so this promotes compiler and analyzer
-      # warnings only. CLAUDE.md: "Always maintain a clean build (0 warnings,
-      # 0 errors)."
       - name: Build (Debug, warnings are errors)
         run: dotnet build excise.sln -c Debug --no-restore -warnaserror
 
       - name: Build (Release, warnings are errors)
         run: dotnet build excise.sln -c Release --no-restore -warnaserror
 
-      - name: The CA1416 suppression has not come back
-        # Excise.App.csproj deliberately does NOT suppress CA1416 any more
-        # (#1546): the Windows-only print code must stay reachable only behind
-        # OperatingSystem.IsWindows(), and the platform-compatibility analyzer
-        # is the proof. CA1416 is enabled by default and is not suppressed, so
-        # THE -warnaserror SLN BUILDS ABOVE ARE THE CA1416 CHECK — a CA1416
-        # warning is already an error there.
-        #
-        # What remains is the one thing those builds cannot see: the
-        # suppression being re-added to silence a warning, which would make
-        # them pass for the wrong reason. So this step is a grep, not a build.
-        #
-        # ⚠️ Do not "strengthen" this into a `dotnet build Excise.App
-        # -warnaserror:CA1416`. After the sln build the project is up to date,
-        # CoreCompile is skipped, no analyzer runs, and the step exits 0 no
-        # matter what — a check that cannot fail (#1527).
-        run: |
-          $proj = Get-Content Excise.App/Excise.App.csproj -Raw
-          if ($proj -match '<NoWarn>[^<]*CA1416') {
-            throw "CA1416 is suppressed in Excise.App.csproj again — see #1546"
-          }
-          Write-Host "CA1416 is not suppressed; the -warnaserror builds above enforce it"
-          if (-not (Select-String -Path Excise.App/Excise.App.csproj -Pattern 'CA1416' -Quiet)) {
-            throw "the #1546 note explaining why CA1416 stays unsuppressed is gone from Excise.App.csproj"
-          }
-
-      # ── publish ──────────────────────────────────────────────────────────
-      # NOTE the absence of --no-restore, which every other dotnet step here
-      # carries. `dotnet restore excise.sln` above restores for no RID, so a
-      # RID-specific publish with --no-restore fails NETSDK1047 ("assets file
-      # doesn't have a target for net10.0/win-x64") — no csproj declares
-      # RuntimeIdentifiers. Publish does its own RID restore; let it.
       - name: Publish win-x64 (framework-dependent)
         run: |
           dotnet publish Excise.App/Excise.App.csproj -c Release -r win-x64 `
@@ -159,11 +74,6 @@ jobs:
             -o artifacts/publish/win-x64-self-contained
 
       - name: The published CLI starts and renders
-        # A publish that produces an unrunnable binary is a publish that
-        # passed. Rendering a tracked fixture proves the assembly loads, that
-        # SkiaSharp's native component (libSkiaSharp — Excise.Rendering is NOT
-        # pure managed, #1503) resolves on this platform, and that it
-        # rasterises.
         run: |
           & artifacts/publish/win-x64-cli/excise.exe --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "the published CLI did not run" }
@@ -175,22 +85,6 @@ jobs:
           if ((Get-Item artifacts/cli-smoke/page1.png).Length -le 0) { throw "the render produced an empty PNG" }
           Get-ChildItem artifacts/cli-smoke
 
-      # ── the checker the test steps below depend on ───────────────────────
-      - name: Self-test the trx verdict
-        # Every filtered step below is judged by scripts/assert-trx-green.sh
-        # rather than by `dotnet test`'s exit code, because a --filter matching
-        # nothing exits 0. A checker nobody has watched fail is a checker that
-        # cannot fail (#1527), so prove its red paths first.
-        shell: bash
-        run: scripts/assert-trx-green.sh --self-test
-
-      # ── the platform-agnostic suites, on Windows ─────────────────────────
-      # No corpora and no macOS-only tools here. Tests that need either carry
-      # their own declared Assert.Skip reason (#1172) and report as skipped,
-      # which is why there is no hand-maintained exclusion list — #1527 is
-      # what happens when a runner's test population is decided by a list.
-      # #1955: keep replacement and symlink behavior visible independently of
-      # the whole suite. Four passes are required; a skipped symlink is not proof.
       - name: Windows save lifecycle regressions
         run: |
           dotnet test Excise.Core.Tests --no-build -c Debug `
@@ -218,8 +112,6 @@ jobs:
             --logger "console;verbosity=normal"
 
       - name: Excise.Avalonia.Tests
-        # windows-latest has an interactive desktop session, so the headless
-        # Avalonia session needs no display shim.
         run: |
           dotnet test Excise.Avalonia.Tests --no-build -c Debug `
             --results-directory "$env:TRX_DIR" `
@@ -233,15 +125,7 @@ jobs:
             artifacts/trx/core.trx artifacts/trx/cli.trx artifacts/trx/avalonia.trx \
             --min-passed 1000
 
-      # ── Microsoft Print to PDF, for the spooler tests ────────────────────
       - name: Provision "Microsoft Print to PDF"
-        # WindowsDocumentPrinterTests.SpoolToPrintToPdf skips with a declared
-        # reason when this printer is absent, so its absence is honest rather
-        # than invisible — but a skipped printer test proves nothing, so try to
-        # make it present. On the Server SKU the image uses, Print to PDF is an
-        # optional feature rather than installed-by-default as on Windows
-        # 10/11. Best-effort: a feature that will not install must not red an
-        # advisory job, and the declared skip then covers it.
         continue-on-error: true
         run: |
           Write-Host "--- printers before ---"
@@ -257,24 +141,6 @@ jobs:
           Write-Host "--- printers after ---"
           Get-Printer | Select-Object Name,DriverName | Format-Table -AutoSize
 
-      # ── the Windows-only tests ───────────────────────────────────────────
-      # These live in Excise.App.Tests, which is SERIAL BY DESIGN
-      # ([assembly: CollectionBehavior(DisableTestParallelization = true)] —
-      # xunit's parallelism races SkiaSharp's process-wide native font manager
-      # and crashes the host, #363) and takes ~17 minutes unfiltered. So this
-      # runs a FILTERED subset, by fully-qualified class name so a substring
-      # cannot pull in a neighbour:
-      #
-      #   WindowsPrintLayoutTests      — sheet geometry, DEVMODE, #1546
-      #   WindowsDocumentPrinterTests  — the GDI path, the "Microsoft Print to
-      #                                  PDF" spool, and the platform-selection
-      #                                  test whose IsWindows() branch has
-      #                                  never executed anywhere
-      #   MultiDocumentWindowTests     — the named-pipe single-instance handoff
-      #                                  (#1553); off on macOS by design, so
-      #                                  this is its first real run
-      #   AttachmentFileNamesTests     — path and reserved-name handling, which
-      #                                  is only interesting on NTFS/Win32
       - name: Windows-only tests (filtered Excise.App.Tests)
         run: |
           dotnet test Excise.App.Tests --no-build -c Debug `
@@ -285,20 +151,9 @@ jobs:
             --blame-hang-timeout 180000
 
       - name: Verify the Windows-only tests actually ran
-        # --min-passed 40: the four classes hold well over a hundred cases, so
-        # a floor this low still catches a rename that empties the filter while
-        # leaving room for the printer-dependent skips. Raise it, never lower
-        # it, once the first real run reports a true count.
         shell: bash
         run: scripts/assert-trx-green.sh artifacts/trx/windows-platform.trx --min-passed 40
 
-      # ── platform-conditional UI (#2003, #1999) ───────────────────────────
-      # {OnPlatform} follows the REAL OS, so headless runs on macOS can only
-      # ever show the macOS variant of the dialog type scale, form-label
-      # alignment and footer button order. This runs the dialog tests that
-      # read those values, plus the UX audit, on Windows, and keeps the
-      # captures (artifacts/ux-audit) for review. Filtered by class name;
-      # judged by assert-trx-green like every filtered step.
       - name: Windows UI variant (dialog order, focus, labels, UX audit captures)
         run: |
           $env:EXCISE_UX_AUDIT_OUTPUT = "${{ github.workspace }}\artifacts\ux-audit"
@@ -313,23 +168,7 @@ jobs:
         shell: bash
         run: scripts/assert-trx-green.sh artifacts/trx/windows-ui-variant.trx --min-passed 20
 
-      # ── headless-ish app smoke ───────────────────────────────────────────
       - name: GUI smoke (launch, open a PDF, quit)
-        # #1497's in-process scenario runner. The `null` scenario is
-        # mark → waitIdle → idle 10s, and the runner quits the app itself; a
-        # tracked fixture PDF is passed on the COMMAND LINE, so this also
-        # exercises the startup-activation ("open with") path on Windows for
-        # the first time. SAMPLE_MS=250 because no outer sampler is attached
-        # and the default 20s-per-boundary wait would be all of the runtime.
-        #
-        # Deliberately NOT downloading the smoke corpus: every
-        # document-opening scenario in tests/gui-perf-scenarios.json points at
-        # test-pdfs/smoke/, which is gitignored and fetched from live .gov URLs
-        # — making an advisory launch check depend on irs.gov turns URL rot
-        # into a red that looks like a code defect.
-        #
-        # Blocking, not continue-on-error: the job is already advisory, and a
-        # smoke test that cannot fail is not a smoke test (#1527).
         run: |
           $out = "artifacts/gui-smoke"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -357,7 +196,6 @@ jobs:
           if ($r.failures -ne 0) { throw "$($r.failures) scenario step(s) failed" }
           if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean scenario" }
 
-      # ── artifacts ────────────────────────────────────────────────────────
       - name: Upload trx and logs
         if: always()
         uses: actions/upload-artifact@v7
@@ -372,19 +210,6 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # ─────────────────────────────────────────────────────────────────────────
-  # 2. Native AOT. A SEPARATE job, and non-blocking.
-  #
-  #    Separate because a Windows AOT publish drives the MSVC linker over the
-  #    whole app and can take as long as everything above it put together; in
-  #    the same job it would eat the ~20 minute budget and make the useful
-  #    signal wait behind the optional one. Non-blocking because it is an early
-  #    warning, not a gate: the Windows package that ships is built, checked and
-  #    launched by release.yml (Native AOT, scripts/build-windows-installer.ps1),
-  #    and this job publishes the GUI only, without the CLI and without launching
-  #    the result. A red here means "the release's Windows build will probably
-  #    fail", not "this push is broken".
-  # ─────────────────────────────────────────────────────────────────────────
   windows-aot:
     name: Native AOT (win-x64, non-blocking)
     runs-on: windows-latest

@@ -577,7 +577,7 @@ public class PdfDocumentServiceTests : IDisposable
         using (var reopened = PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password }))
             reopened.IsEncrypted.Should().BeTrue();
 
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         QpdfReferenceTool.RequiresPassword(path).Should().Be(QpdfPasswordStatus.PasswordRequired,
             $"qpdf must refuse {Path.GetFileName(path)} without the source's password");
         QpdfReferenceTool.RequiresPassword(path, password).Should().Be(QpdfPasswordStatus.PasswordCorrect);
@@ -627,7 +627,7 @@ public class PdfDocumentServiceTests : IDisposable
             merged.IsEncrypted.Should().BeTrue("encrypted sources must not merge into a plaintext copy");
             merged.PageCount.Should().Be(2);
         }
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.PasswordCorrect,
             "qpdf must see an encrypted file that opens with the sources' empty user password");
     }

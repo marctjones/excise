@@ -117,7 +117,7 @@ public class AnnotationPrintIntentTests
     [Fact]
     public void Ghostscript_AgreesWithBothRules()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-printintent-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, Fixture());

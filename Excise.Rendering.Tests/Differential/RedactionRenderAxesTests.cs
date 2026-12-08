@@ -68,7 +68,7 @@ public class RedactionRenderAxesTests
     [Fact]
     public void SurvivingRenderDelta_MasksEveryOccurrence_NotJustTheFirst()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var input = Path.Combine(Path.GetTempPath(), $"rax-multi-in-{Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"rax-multi-out-{Guid.NewGuid():N}.pdf");
@@ -98,7 +98,7 @@ public class RedactionRenderAxesTests
     [Fact]
     public void CleanGlyphRemoval_LeavesSurvivingRenderIntact_AndTheSecretUnreadable()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var input = Path.Combine(Path.GetTempPath(), $"rax-in-{Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"rax-out-{Guid.NewGuid():N}.pdf");
@@ -135,8 +135,8 @@ public class RedactionRenderAxesTests
         // Whole-image removal cannot pass this test: every pixel outside the
         // matched term's boxes is compared by Ghostscript, an independent
         // renderer, before versus after the saved output.
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var root = LocateRepoRoot();
         Assert.SkipUnless(root != null, "repository root unavailable");
         var input = Path.Combine(root!, "test-pdfs", "pdfjs", "issue12963.pdf");
@@ -172,7 +172,7 @@ public class RedactionRenderAxesTests
     [Fact]
     public void VisualReadableAxis_DetectsATermStillLegibleInPixels()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         // A "redaction" that left the secret plainly rendered (output == input) is
         // the visual leak the text oracles would still flag here — but the point is

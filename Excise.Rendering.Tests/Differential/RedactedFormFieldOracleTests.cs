@@ -43,7 +43,7 @@ public sealed class RedactedFormFieldOracleTests
     [Fact]
     public void RedactedFormFieldValue_IsGoneFromAnIndependentExtractor_AndFromTheSavedBytes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var fontPath = Path.Combine(RepoRoot(), "Excise.Core.Tests", "Fixtures", "Fonts", "DejaVuSans.ttf");
         Assert.SkipWhen(!File.Exists(fontPath), "DejaVuSans.ttf fixture not present");
 

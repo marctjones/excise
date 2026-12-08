@@ -99,8 +99,8 @@ public class TypewriterWorkflowTests
     [FixedAvaloniaFact]
     public async Task SaveFileAsAsync_OverflowPreservesExistingOutput_ThenResizeSavesAllText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
         var (sourcePath, outputPath, _) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "PREEXISTING1978");
         TestPdfGenerator.CreateSimpleTextPdf(outputPath, "DONOTOVERWRITE1978");
@@ -214,7 +214,7 @@ public class TypewriterWorkflowTests
     [FixedAvaloniaFact]
     public async Task SaveFileAsAsync_TypedText_IsReadBackByAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var tempDir = Path.Combine(Path.GetTempPath(), "Excise.AppTypewriterTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);

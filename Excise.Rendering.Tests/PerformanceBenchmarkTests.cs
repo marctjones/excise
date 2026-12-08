@@ -248,7 +248,7 @@ public class PerformanceBenchmarkTests
 
         // Independent oracle (CLAUDE.md rule 4): MuPDF reads the saved bytes,
         // not excise's own extraction of the redacted document.
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var savedPath = Path.Combine(Path.GetTempPath(), $"excise-w9-the-{Guid.NewGuid():N}.pdf");
         try
         {

@@ -275,7 +275,7 @@ public class RedactionWidthClosureTests : IDisposable
     private (List<MutoolGlyphPositions.Glyph> Before, List<MutoolGlyphPositions.Glyph> After, string AfterPath)
         Redact(string content, WidthPolicy width)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var original = Fixture(content);
         var beforePath = WriteTemp(original);
         byte[] redacted;
@@ -291,7 +291,7 @@ public class RedactionWidthClosureTests : IDisposable
 
     private static List<MutoolGlyphPositions.Glyph> Glyphs(string path)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var glyphs = MutoolGlyphPositions.ExtractPage(path, 1);
         glyphs.Should().NotBeNull();
         return glyphs!.OrderByDescending(g => Math.Round(g.Y)).ThenBy(g => g.X).ToList();

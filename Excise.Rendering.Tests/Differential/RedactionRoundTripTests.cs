@@ -126,7 +126,7 @@ public sealed class RedactionRoundTripTests
         // tool:mutool with policy=fail (tests/gates.tsv), so a mutool-less box
         // already fails the row outright; there is no configuration where this
         // silently covers less than before.
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not installed — independent verification unavailable (NOT a pass)");
 
         var root = LocateRepoRoot()!;

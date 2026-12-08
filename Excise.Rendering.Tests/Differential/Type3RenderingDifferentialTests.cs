@@ -59,7 +59,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_PopplerFixture_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var pdf = FindRepoFile("test-pdfs", "poppler", "tests", "type3.pdf");
         Assert.SkipWhen(pdf == null, "poppler type3.pdf fixture is not present locally.");
 
@@ -192,7 +192,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_d1BBoxClip_MatchesPdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         AssertD1BBoxClipAgainstReference(
             path => PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi), "pdftocairo");
     }
@@ -200,7 +200,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_d1BBoxClip_MatchesGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
         AssertD1BBoxClipAgainstReference(
             path => GhostscriptReferenceRenderer.RenderPage(path, 1, Dpi), "Ghostscript");
     }
@@ -242,7 +242,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_MissingWidthsWxAdvance_MatchesGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
 
         // No /Widths: the advance comes from the CharProc's d0 wx (500 units
         // = 12pt at 24pt). Each glyph paints a 400-unit (9.6pt) rect, so two
@@ -296,7 +296,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_Tr7ClipOnly_MatchesPdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
 
         // 48pt Type 3 glyph at (100,400) under Tr 7 (clip-only): the CharProc
         // fills a 400x700-unit rect -> clip shape x [100..119.2],
@@ -335,8 +335,8 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_Tr4PaintsGlyphAndOverlay_MatchesPdftocairoAndMutool()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
 
         // Tr 4 = fill + clip. Both references corroborate the PAINT half:
         // the glyph keeps its own black fill left of the red rect
@@ -384,7 +384,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_d1InlineImageMaskPaintsInTextColor_MatchesPdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         AssertD1ImageMaskTextColorAgainstReference(
             path => PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi), "pdftocairo");
     }
@@ -392,7 +392,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_d1InlineImageMaskPaintsInTextColor_MatchesGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed.");
         AssertD1ImageMaskTextColorAgainstReference(
             path => GhostscriptReferenceRenderer.RenderPage(path, 1, Dpi), "Ghostscript");
     }
@@ -400,7 +400,7 @@ public class Type3RenderingDifferentialTests
     [Fact]
     public void Type3_d1InlineImageMaskPaintsInTextColor_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
         AssertD1ImageMaskTextColorAgainstReference(
             path => MutoolReferenceRenderer.RenderPage(path, 1, Dpi), "mutool");
     }

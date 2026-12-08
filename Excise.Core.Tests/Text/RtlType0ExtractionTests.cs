@@ -88,7 +88,7 @@ public class RtlType0ExtractionTests
 
         // Independent oracle: the CIDs are glyph ids, so only a real text
         // extractor (MuPDF, via the font's ToUnicode) can see the word.
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var letters = ArabicScalars.Select(s => char.ConvertFromUtf32(s)).ToArray();
         var before = MutoolTextOracle.ExtractAllPages(pdf);
         letters.Should().OnlyContain(l => before.Contains(l),

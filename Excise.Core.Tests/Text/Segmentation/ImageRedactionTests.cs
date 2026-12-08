@@ -33,7 +33,7 @@ public class ImageRedactionTests
 
         var before = Encoding.Latin1.GetString(page.GetContentStreamBytes());
         before.Should().Contain("/Im0 Do", "sanity: image is invoked in content stream");
-        Assert.SkipUnless(MutoolImageOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolImageOracle.IsAvailable, "mutool not installed");
         MutoolImageOracle.Images(pdfBytes, 1).Should().ContainSingle(
             i => i.Width == 2 && i.Height == 2, "control: MuPDF finds the image in the input");
         SavedPdfLeakScanner.FindTerm(pdfBytes, ImagePixels).Should().NotBeEmpty(
@@ -60,7 +60,7 @@ public class ImageRedactionTests
 
         using var doc = PdfDocument.Open(pdfBytes);
         var page = doc.GetPage(1);
-        Assert.SkipUnless(MutoolImageOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolImageOracle.IsAvailable, "mutool not installed");
         MutoolImageOracle.Images(pdfBytes, 1).Should().ContainSingle(
             i => i.Width == 2 && i.Height == 2, "control: MuPDF finds the image in the input");
         SavedPdfLeakScanner.FindTerm(pdfBytes, ImagePixels).Should().NotBeEmpty(
@@ -85,7 +85,7 @@ public class ImageRedactionTests
 
         using var doc = PdfDocument.Open(pdfBytes);
         var page = doc.GetPage(1);
-        Assert.SkipUnless(MutoolImageOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolImageOracle.IsAvailable, "mutool not installed");
         MutoolImageOracle.Images(pdfBytes, 1).Should().ContainSingle(
             i => i.Width == 2 && i.Height == 2, "control: MuPDF finds the image in the input");
         SavedPdfLeakScanner.FindTerm(pdfBytes, ImagePixels).Should().NotBeEmpty(
@@ -115,7 +115,7 @@ public class ImageRedactionTests
 
         using var doc = PdfDocument.Open(pdfBytes);
         var page = doc.GetPage(1);
-        Assert.SkipUnless(MutoolImageOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolImageOracle.IsAvailable, "mutool not installed");
         MutoolImageOracle.Images(pdfBytes, 1).Should().ContainSingle(
             i => i.Width == 2 && i.Height == 2, "control: MuPDF finds the image in the input");
         SavedPdfLeakScanner.FindTerm(pdfBytes, ImagePixels).Should().NotBeEmpty(

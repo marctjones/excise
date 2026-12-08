@@ -82,7 +82,7 @@ public class XfaLayoutRedactionTests : IDisposable
     [Fact]
     public void AreaRedaction_RemovesTheXfaForm()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var document = LaidOutForm(Secret);
 
@@ -98,7 +98,7 @@ public class XfaLayoutRedactionTests : IDisposable
     [Fact]
     public void TextRedaction_RemovesTheXfaForm_AndSaysSo()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var document = LaidOutForm($"Jane {Secret}");
 
@@ -113,7 +113,7 @@ public class XfaLayoutRedactionTests : IDisposable
     [Fact]
     public void TextRedaction_WithCarriersOff_StillRemovesTheXfaForm()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var document = LaidOutForm(Secret);
 
@@ -162,9 +162,9 @@ public class XfaLayoutRedactionTests : IDisposable
     [Fact]
     public void StaticXfaForm_AreaRedaction_RemovesTheDatasets_AndKeepsTheOtherField()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext (poppler) not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler) not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext (poppler) not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler) not installed");
 
         const string city = "Springfield";
         var input = XfaTestForms.BuildStaticPdf($"Zanzibar {Secret}", city, $"{Secret}-notes");

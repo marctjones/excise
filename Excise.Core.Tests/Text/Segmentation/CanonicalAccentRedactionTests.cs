@@ -69,7 +69,7 @@ public class CanonicalAccentRedactionTests
             "sanity: the glyph-code carrier must be present before redaction");
         // Independent control: MuPDF must see the word in the INPUT, or its
         // absence after redaction proves nothing.
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolNfc(pdf).Should().Contain(PrecomposedWord.Normalize(NormalizationForm.FormC),
             "control: the independent oracle must read the word in the input");
 
@@ -109,7 +109,7 @@ public class CanonicalAccentRedactionTests
         doc.GetPage(1).Text.Should().NotContain(DecomposedWord);
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(ABCD)",
             "sanity: the glyph-code carrier must be present before redaction");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolNfc(pdf).Should().Contain(PrecomposedWord.Normalize(NormalizationForm.FormC),
             "control: the independent oracle must read the word in the input");
 
@@ -140,7 +140,7 @@ public class CanonicalAccentRedactionTests
 
         var storedWord = string.Concat(decomposedScalars.Select(char.ConvertFromUtf32));
         doc.GetPage(1).Text.Should().Contain(storedWord, "sanity: raw decomposed text must extract");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolNfc(pdf).Should().Contain(precomposedNeedle.Normalize(NormalizationForm.FormC),
             "control: the independent oracle must read the word in the input");
 
@@ -166,7 +166,7 @@ public class CanonicalAccentRedactionTests
         var pdf = RtlPdfFixtures.SingleTj(scalars, visualOrder: false);
         using var doc = PdfDocument.Open(pdf);
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputText = MutoolNfc(pdf);
         inputText.Should().Contain(PrecomposedWord.Normalize(NormalizationForm.FormC),
             "control: the independent oracle must read the word in the input");

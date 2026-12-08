@@ -62,7 +62,7 @@ public class PdfBoxReferenceRedactorTests
     public void ExciseRemovesLessCollateralThanPdfBox_NeverMore()
     {
         Assert.SkipUnless(PdfBoxReferenceRedactor.IsAvailable, "java/pdfbox not available");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not available");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not available");
 
         var pdf = BuildFixture();
 

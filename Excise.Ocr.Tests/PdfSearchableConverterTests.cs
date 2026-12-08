@@ -178,7 +178,7 @@ public class PdfSearchableConverterTests
     [InlineData(270)]
     public void WriteInvisibleWords_RunsAlongTheDisplayedLine(int rotation)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = Path.Combine(Path.GetTempPath(), $"excise-1848-rotate-{Guid.NewGuid():N}.pdf");
         try
         {
@@ -214,7 +214,7 @@ public class PdfSearchableConverterTests
     public void MakeSearchable_ThenRedactText_RemovesBothTheInvisibleLayerAndTheRasterInk()
     {
         Assert.SkipUnless(TesseractAvailable, "tesseract CLI not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string secret = "REDACTME";
         const string keep = "KEEPME";

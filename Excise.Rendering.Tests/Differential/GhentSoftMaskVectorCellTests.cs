@@ -63,8 +63,8 @@ public class GhentSoftMaskVectorCellTests
         var path = FindGhentPatch(file);
         Assert.SkipWhen(path == null,
             $"Ghent {file} is not present locally (run scripts/download-test-pdfs.sh).");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var excise = Render("excise", path!);
         var mutool = Render("mutool", path!);

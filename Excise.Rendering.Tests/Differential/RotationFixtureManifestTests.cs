@@ -49,7 +49,7 @@ public class RotationFixtureManifestTests
     [MemberData(nameof(FixtureIds))]
     public void Fixture_GeometryAgreesWithQpdfPopplerAndMupdf(string id)
     {
-        Assert.SkipWhen(!QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
         Assert.SkipWhen(!PopplerGeometry.IsAvailable, "pdfinfo/pdftotext (Poppler) are not installed.");
         Assert.SkipWhen(!MutoolStextGeometry.IsAvailable, "mutool is not installed.");
 

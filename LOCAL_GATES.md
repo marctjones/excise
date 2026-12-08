@@ -24,14 +24,15 @@ and a `v*` tag whose version differs from the tree.
 
 A slow run is usually a busy machine. Check `uptime` before blaming the tests.
 
-## Why the redaction floors exist
+## Oracle tools and the redaction floors
 
-A test whose reference tool (mutool, Ghostscript, pdftotext, qpdf…) is missing
-skips, and `dotnet test` reports green. `test-all.sh` guards against that three ways:
-`check-oracle-tools.sh` fails when a tool is missing, `check-oracle-tool-skips.sh`
-fails when a Core oracle test skipped for a missing tool, and the floor scripts
-(`check-oracle-floor.sh`, `check-redaction-suite-floor.sh`) fail when the number of
-oracle or redaction results drops. Test corpora: `scripts/check-test-prereqs.sh`.
+An oracle test checks excise against an independent tool (mutool, Ghostscript,
+pdftocairo, pdftoppm, pdftotext, qpdf). If the tool is missing the test **fails**
+(`Excise.Core.Tests/TestSupport/OracleTools.cs`); the GitHub runners set
+`EXCISE_ALLOW_MISSING_ORACLES=1` to skip instead. A missing corpus still skips, so
+`test-all.sh` keeps two floors that fail when the number of oracle or redaction results
+drops: `check-oracle-floor.sh` and `check-redaction-suite-floor.sh`. Test corpora:
+`scripts/check-test-prereqs.sh`.
 
 ## Benchmarks
 

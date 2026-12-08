@@ -118,7 +118,7 @@ public class AnnotationContextMenuTests : IDisposable
         viewer.ContextMenu!.Items.OfType<MenuItem>()
             .Single(i => i.Header is string h && h.Contains(header, StringComparison.Ordinal));
 
-    private static void RequireQpdf() => Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+    private static void RequireQpdf() => Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task RightClickOnAHighlight_OffersDelete_ButNotEdit_AndOnBlankPageOffersNeither()

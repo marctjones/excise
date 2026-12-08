@@ -69,7 +69,7 @@ public class RedactionVisualGoldSetTests
     [Fact]
     public void VisualReadableAxis_RejectsVisibleShiftedAndTransparentCoverMutations()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var input = WriteTemp(BuildTextPdf(""));
         var plainLeak = WriteTemp(BuildTextPdf(""));
@@ -95,7 +95,7 @@ public class RedactionVisualGoldSetTests
     [Fact]
     public void SurvivingRenderAxis_RejectsDeletionOfAnUntargetedImageSizedRegion()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         // The black rectangle is an untargeted image-sized survivor.  The output
         // mutation deletes it while leaving the target present; the target box is

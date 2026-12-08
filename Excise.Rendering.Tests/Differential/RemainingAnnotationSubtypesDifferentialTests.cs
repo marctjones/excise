@@ -28,7 +28,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredTextMarkup_IsDrawnByMutool_AtDistinctHeights()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveMarkupPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -40,7 +40,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredTextMarkup_IsDrawnByPdftocairo_AtDistinctHeights()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveMarkupPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -52,7 +52,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredTextMarkupInk()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveMarkupPdf();
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -136,7 +136,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredLineAndArrow_IsDrawnByMutool_WithArrowheadOnlyOnTheArrow()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveLineArrowPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -148,7 +148,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredLineAndArrow_IsDrawnByPdftocairo_WithArrowheadOnlyOnTheArrow()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveLineArrowPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -160,7 +160,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredLineAndArrowInk()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveLineArrowPdf();
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -229,7 +229,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredPolygonAndPolyLine_IsDrawnByMutool_WithPolygonFilledAndPolyLineOpen()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SavePolyPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -241,7 +241,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredPolygonAndPolyLine_IsDrawnByPdftocairo_WithPolygonFilledAndPolyLineOpen()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SavePolyPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -253,7 +253,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredPolygonFill()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SavePolyPdf();
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -329,7 +329,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredStamps_AreDrawnByMutool_StandardNameAndImage()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveStampsPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -341,7 +341,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void AuthoredStamps_AreDrawnByPdftocairo_StandardNameAndImage()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveStampsPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -353,7 +353,7 @@ public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredStampInk()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveStampsPdf();
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);

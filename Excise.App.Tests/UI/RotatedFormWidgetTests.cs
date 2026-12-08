@@ -80,9 +80,9 @@ public sealed class RotatedFormWidgetTests : IDisposable
     [MemberData(nameof(Ids))]
     public async Task WidgetEditors_AlignWithRenderedWidgets_AndSavedValuesMatchTheFieldTree(string scenarioId)
     {
-        Assert.SkipWhen(!MutoolStextGeometry.IsAvailable || !MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the widget-region and value oracle.");
-        Assert.SkipWhen(!QpdfReferenceTool.IsAvailable, "qpdf is not installed; it reads the saved field tree.");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed; it reads the saved field tree.");
 
         var s = Scenarios[scenarioId];
         var source = System.IO.Path.Combine(_tempDir, "source.pdf");

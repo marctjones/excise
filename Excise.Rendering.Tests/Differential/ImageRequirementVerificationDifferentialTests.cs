@@ -44,7 +44,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void AsciiHexEncodedRedImage_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Encoding.ASCII.GetBytes("FF0000FF0000FF0000FF0000>");
         var pdf = BuildImagePdf(2, 2, "2 0 0 2 0 0",
             "/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode", data);
@@ -58,7 +58,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void Ascii85EncodedRedImage_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Encoding.ASCII.GetBytes("rr<'!!!*$!!<3$!~>");
         var pdf = BuildImagePdf(2, 2, "2 0 0 2 0 0",
             "/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCII85Decode", data);
@@ -78,7 +78,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void PlainFlateEncodedGradient_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         byte[] raw = { 0, 40, 80, 120, 160, 200 }; // 6x1 grayscale gradient
         var data = ZlibCompress(raw);
         var pdf = BuildImagePdf(6, 1, "6 0 0 1 0 0",
@@ -100,7 +100,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void TiffPredictorFlateGradient_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Convert.FromHexString("789c639004017e30290726010ea901a5");
         var pdf = BuildImagePdf(6, 3, "6 0 0 3 0 0",
             "/Width 6 /Height 3 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode " +
@@ -115,7 +115,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void PngPredictorFlateGradient_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Convert.FromHexString("789c6364d00001262e3080520010e40146");
         var pdf = BuildImagePdf(6, 3, "6 0 0 3 0 0",
             "/Width 6 /Height 3 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode " +
@@ -136,7 +136,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void PlainLzwEncodedGradient_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Convert.FromHexString("8000010100c08050301c10090502c180d0703c20111010");
         var pdf = BuildImagePdf(6, 3, "6 0 0 3 0 0",
             "/Width 6 /Height 3 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /LZWDecode", data);
@@ -150,7 +150,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void LzwWithTiffPredictorGradient_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Convert.FromHexString("800003d03820780b058202a110307c2c3d01");
         var pdf = BuildImagePdf(8, 4, "8 0 0 4 0 0",
             "/Width 8 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /LZWDecode " +
@@ -171,7 +171,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void RunLengthEncodedSolidGray_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = new byte[] { 0xF1, 0xC8, 0x80 };
         var pdf = BuildImagePdf(4, 4, "4 0 0 4 0 0",
             "/Width 4 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /RunLengthDecode", data);
@@ -197,7 +197,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void DctEncodedSolidColor_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var jpeg = Convert.FromHexString(
             "ffd8ffe000104a46494600010100000100010000ffdb0043000201010101010201010102020202020403020202020504" +
             "040304060506060605060606070908060709070606080b08090a0a0a0a0a06080b0c0b0a0c090a0a0affdb0043010202" +
@@ -235,7 +235,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void JpxEncodedSolidColor_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var jp2 = Convert.FromHexString(
             "0000000c6a5020200d0a870a00000014667479706a703220000000006a7032200000002d6a703268000000166" +
             "968647200000008000000080003070700000000000f636f6c7201000000000010000000a76a703263ff4fff5" +
@@ -255,7 +255,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void CryptIdentityFilteredImage_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = new byte[] { 0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 255 }; // 2x2 solid blue RGB
         var pdf = BuildImagePdf(2, 2, "2 0 0 2 0 0",
             "/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /Crypt " +
@@ -277,7 +277,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void Ascii85ThenFlateFilterChain_MatchesMutoolDecode()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Encoding.ASCII.GetBytes("GhW&@_!iG#!$1J0r;~>");
         var pdf = BuildImagePdf(2, 2, "2 0 0 2 0 0",
             "/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 " +
@@ -300,7 +300,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void StencilImageMask_PaintsSameRegionMutoolDoes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var maskData = new byte[] { 0x70, 0xF0, 0xF0, 0xF0 };
         var pdf = BuildStencilMaskPdf(40, 40, "1 0 0 rg", maskData);
 
@@ -342,7 +342,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void ExplicitMaskStream_PaintsSameRegionMutoolDoes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var baseData = Repeat(new byte[] { 0, 255, 0 }, 16); // 4x4 solid green
         var maskData = new byte[] { 0x70, 0xF0, 0xF0, 0xF0 };
         var pdf = BuildImageWithSecondaryPdf(40, 40,
@@ -386,7 +386,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void StencilImageMask_WithNoExplicitBitsPerComponent_StillPaintsSameRegionMutoolDoes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var maskData = new byte[] { 0x70, 0xF0, 0xF0, 0xF0 };
         var pdf = BuildStencilMaskPdf(40, 40, "1 0 0 rg", maskData, includeBitsPerComponent: false);
 
@@ -427,7 +427,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void SoftMaskAlphaRamp_CompositesSameAsMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var baseData = Repeat(new byte[] { 255, 0, 0 }, 16); // 4x4 solid red
         var smaskData = new byte[] { 255, 255, 255, 255, 170, 170, 170, 170, 85, 85, 85, 85, 0, 0, 0, 0 };
         var pdf = BuildImageWithSecondaryPdf(40, 40,
@@ -474,7 +474,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [Fact]
     public void ScaledAndTranslatedImage_BoundingBoxMatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var data = Repeat(new byte[] { 0, 0, 255 }, 16); // 4x4 solid blue
         var pdf = BuildImagePdf(100, 100, "40 0 0 40 20 30",
             "/Width 4 /Height 4 /ColorSpace /DeviceRGB /BitsPerComponent 8", data);

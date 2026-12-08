@@ -49,7 +49,7 @@ public sealed class CorpusFindVersusRedactTests : IDisposable
     [InlineData("state-ds11-passport.pdf", "Passport", false)]
     public void FindShowsWhatRedactionRemoves_AndTheSavedCopyIsClean(string file, string term, bool caseSensitive)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var input = TestRepoLayout.FindFile("test-pdfs", "smoke", file);
         Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(file, "test-pdfs/smoke/" + file));
 

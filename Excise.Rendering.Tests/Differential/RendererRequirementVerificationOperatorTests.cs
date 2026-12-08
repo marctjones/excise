@@ -55,7 +55,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void SaveRestore_RestoresFillColorAfterQ_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = @"
             1 0 0 rg
@@ -102,7 +102,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void Translation_cm_MovesRect_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = @"
             0 0 0 rg
@@ -141,7 +141,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void RoundLineCap_ExtendsInkPastEndpoints_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var buttPath = WriteTemp(CapLinePdf(cap: 0));
         var roundPath = WriteTemp(CapLinePdf(cap: 1));
@@ -188,7 +188,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void RoundLineJoin_StaysBoundedUnlikeAMiterSpike_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var miterPath = WriteTemp(JoinSpikePdf(join: 0, miterLimit: 10));
         var roundPath = WriteTemp(JoinSpikePdf(join: 1, miterLimit: 10));
@@ -228,7 +228,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void MiterLimit_ForcesBevelWhenRatioExceedsLimit_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var highLimitPath = WriteTemp(JoinSpikePdf(join: 0, miterLimit: 10));
         var lowLimitPath = WriteTemp(JoinSpikePdf(join: 0, miterLimit: 2));
@@ -275,7 +275,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void DashPattern_LeavesGapsInStroke_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var solidPath = WriteTemp(DashLinePdf(dashed: false));
         var dashedPath = WriteTemp(DashLinePdf(dashed: true));
@@ -320,7 +320,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void PathConstructionPrimitives_ClosedPathViaLVYH_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = @"
             0 0 0 rg
@@ -362,7 +362,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void StrokeOnly_S_LeavesInteriorUnpainted_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = "0 G\n10 w\n60 60 150 150 re\nS";
         var path = WriteTemp(Page(content));
@@ -394,7 +394,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void FillOnly_f_PaintsSolidInterior_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = "0 0 0 rg\n60 60 150 150 re\nf";
         var path = WriteTemp(Page(content));
@@ -428,7 +428,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void FillEvenOdd_StarFixture_LeavesCenterUnpaintedUnlikeNonzero_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var nonzeroPath = WriteTemp(Page(StarPath() + "f"));
         var evenOddPath = WriteTemp(Page(StarPath() + "f*"));
@@ -471,7 +471,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void ClipNonzero_W_ConfinesPaintToNonzeroStarRegion_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var clipPath = WriteTemp(Page(StarPath() + "W n\n0 0 0 rg\n0 0 300 300 re f"));
         var directFillPath = WriteTemp(Page(StarPath() + "f"));
@@ -509,7 +509,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void ClipEvenOdd_WStar_ExcludesCenterHoleUnlikeNonzeroClip_AgreesWithIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var nonzeroClipPath = WriteTemp(Page(StarPath() + "W n\n0 0 0 rg\n0 0 300 300 re f"));
         var evenOddClipPath = WriteTemp(Page(StarPath() + "W* n\n0 0 0 rg\n0 0 300 300 re f"));
@@ -563,7 +563,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void GrayscaleFillAndStroke_PixelValuesMatchIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = @"
             0.6 g
@@ -603,7 +603,7 @@ public sealed class RendererRequirementVerificationOperatorTests : IDisposable
     [Fact]
     public void RgbFillAndStroke_PixelValuesMatchIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = @"
             0.2 0.4 0.8 rg

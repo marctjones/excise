@@ -272,7 +272,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     [InlineData("/Filter /JPXDecode")]
     public void QpdfRefusesTheImageOnlyFilters_AndSaysSoRatherThanSkipping(string filterEntry)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var pdf = BuildImagePdf(8, 8, "8 0 0 8 0 0",
             $"/Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 1 {filterEntry}",
@@ -329,7 +329,7 @@ public partial class ImageRequirementVerificationDifferentialTests
     private static void AssertFilterDecodesTo(
         byte[] encoded, string imageDictExtra, byte[] expectedPlaintext, string because)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = WriteTempPdf(BuildImagePdf(8, 8, "8 0 0 8 0 0", imageDictExtra, encoded));
         try

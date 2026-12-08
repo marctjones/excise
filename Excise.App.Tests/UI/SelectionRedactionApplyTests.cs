@@ -98,7 +98,7 @@ public class SelectionRedactionApplyTests : IDisposable
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task SelectRedactApplySave_RemovesTheWordAndItsUnderline_KeepsEverythingElse()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (source, secretBox, secretUnderline, smithUnderline, approvedBox) = Fixture();
         using (var before = MutoolReferenceRenderer.RenderPage(source, 1, Dpi))
         {

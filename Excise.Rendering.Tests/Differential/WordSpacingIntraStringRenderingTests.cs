@@ -57,7 +57,7 @@ public class WordSpacingIntraStringRenderingTests : IDisposable
     [InlineData(true)]  // Bug 2's path: explicit /Widths array
     public void Tw_WidensAFourWordString_MatchesIndependentRenderer(bool withWidthsArray)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var narrowPath = WriteTemp(Fixture(tw: 0, withWidthsArray));
         var widePath = WriteTemp(Fixture(tw: 20, withWidthsArray));

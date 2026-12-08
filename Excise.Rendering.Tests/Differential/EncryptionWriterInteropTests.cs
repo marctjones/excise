@@ -45,7 +45,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_EmptyPasswords_ReportsR6AesV3AndBothPasswordsValidate()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions());
 
@@ -67,7 +67,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_Decrypt_WithEmptyPassword_ProducesAReadablePlaintextFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions());
         var outPath = Path.Combine(_tempDir, "decrypted.pdf");
@@ -82,7 +82,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_DifferentUserAndOwnerPasswords_BothIndependentlyOpenTheFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions
         {
@@ -106,7 +106,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_NonAsciiPassword_ValidatesAsUtf8()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         const string password = "pâsswörd-日本語-🔒";
 
         var path = SaveEncrypted(new PdfEncryptionOptions { UserPassword = password });
@@ -119,7 +119,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_ShowEncryption_ReportsPermissionsFromOptions()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         // Default Permissions (-4) grants everything while zeroing the two
         // reserved bits — structural plumbing only (#642 owns enforcement),
@@ -138,7 +138,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_EmptyPassword_ExtractsCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions());
 
@@ -151,7 +151,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_DifferentUserAndOwnerPasswords_BothExtractTheSameCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions
         {
@@ -171,7 +171,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_NonAsciiPassword_ExtractsCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
         const string password = "pâsswörd-日本語-🔒";
 
         var path = SaveEncrypted(new PdfEncryptionOptions { UserPassword = password });
@@ -185,7 +185,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_WrongPassword_FailsToExtract()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { UserPassword = "correct-password" });
 
@@ -205,7 +205,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Ghostscript_EmptyPassword_RendersIdenticallyToUnencryptedBaseline()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var plainPath = SavePlain();
         var encPath = SaveEncrypted(new PdfEncryptionOptions());
@@ -225,7 +225,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Ghostscript_OwnerPassword_RendersIdenticallyToUnencryptedBaseline()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var plainPath = SavePlain();
         var encPath = SaveEncrypted(new PdfEncryptionOptions
@@ -250,7 +250,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_R4_EmptyPasswords_ReportsR4AesV2AndBothPasswordsValidate()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 });
 
@@ -270,7 +270,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_R4_Decrypt_WithEmptyPassword_ProducesAReadablePlaintextFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 });
         var outPath = Path.Combine(_tempDir, "decrypted-r4.pdf");
@@ -285,7 +285,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_R4_DifferentUserAndOwnerPasswords_BothIndependentlyOpenTheFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions
         {
@@ -310,7 +310,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_R4_NonAsciiPassword_ValidatesAsPdfDocEncoding()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
         // Representable in PDFDocEncoding (unlike R6's emoji test password) —
         // R4 prefers PDFDocEncoding, a distinct code path from R6's UTF-8.
         const string password = "pâsswörd-café";
@@ -330,7 +330,7 @@ public class EncryptionWriterInteropTests : IDisposable
         // decrypt instead of excise's own: two objects sharing identical
         // plaintext must still both decrypt correctly via a reader excise
         // does not control.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         using var doc = PdfDocument.Open(BuildDocumentBytes());
         const string sharedSecret = "R4SharedSecretAcrossMultipleObjects";
@@ -353,7 +353,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Qpdf_R4_ShowEncryption_ReportsPermissionsFromOptions()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 });
 
@@ -372,7 +372,7 @@ public class EncryptionWriterInteropTests : IDisposable
         // evidence excise's shared KDF helpers (DeriveFileKey, ComputeObjectKey,
         // the R>=3 RC4 chain) are actually spec-correct, not just
         // self-consistent between excise's own encrypt and decrypt halves.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var plainPath = SavePlain();
         var qpdfEncryptedPath = Path.Combine(_tempDir, "qpdf-written-r4.pdf");
@@ -392,7 +392,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_R4_EmptyPassword_ExtractsCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 });
 
@@ -405,7 +405,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_R4_DifferentUserAndOwnerPasswords_BothExtractTheSameCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions
         {
@@ -426,7 +426,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_R4_NonAsciiPassword_ExtractsCorrectText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
         const string password = "pâsswörd-café";
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128, UserPassword = password });
@@ -440,7 +440,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Mutool_R4_WrongPassword_FailsToExtract()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var path = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128, UserPassword = "correct-password" });
 
@@ -457,7 +457,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Ghostscript_R4_EmptyPassword_RendersIdenticallyToUnencryptedBaseline()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var plainPath = SavePlain();
         var encPath = SaveEncrypted(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 });
@@ -477,7 +477,7 @@ public class EncryptionWriterInteropTests : IDisposable
     [Fact]
     public void Ghostscript_R4_OwnerPassword_RendersIdenticallyToUnencryptedBaseline()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var plainPath = SavePlain();
         var encPath = SaveEncrypted(new PdfEncryptionOptions

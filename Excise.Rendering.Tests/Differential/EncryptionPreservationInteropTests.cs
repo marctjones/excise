@@ -51,8 +51,8 @@ public class EncryptionPreservationInteropTests : IDisposable
     [Fact]
     public void Redact_R6Source_OutputSameR6AndPermissions_SecretUnrecoverableByQpdfAndMutool()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var sourcePath = SaveEncryptedSource(new PdfEncryptionOptions
         {
@@ -81,8 +81,8 @@ public class EncryptionPreservationInteropTests : IDisposable
     [Fact]
     public void Redact_R4AesSource_OutputSameR4_SecretUnrecoverableByQpdfAndMutool()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         var sourcePath = SaveEncryptedSource(new PdfEncryptionOptions
         {
@@ -107,8 +107,8 @@ public class EncryptionPreservationInteropTests : IDisposable
     [Fact]
     public void Redact_Rc4Fixture_UpgradesToR6_PermissionsSurvive_SecretUnrecoverable()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH");
 
         // Real-world RC4 R=3 fixture, user password "test", P = -3904
         // (qpdf-verified), page text contains "Issue 15893". excise's writer
@@ -143,7 +143,7 @@ public class EncryptionPreservationInteropTests : IDisposable
     [Fact]
     public void Preserve_EncryptMetadataFalse_SurvivesRoundTrip()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not on PATH");
 
         var sourcePath = SaveEncryptedSource(new PdfEncryptionOptions
         {

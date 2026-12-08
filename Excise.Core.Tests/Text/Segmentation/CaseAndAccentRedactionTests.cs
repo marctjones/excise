@@ -48,7 +48,7 @@ public class CaseAndAccentRedactionTests
     }
 
     private static void SkipWithoutMutool() =>
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable && MutoolStextOracle.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable && MutoolStextOracle.IsAvailable,
             "mutool not installed [requires: tool:mutool]");
 
     /// <summary>Every surviving MuPDF word of <paramref name="original"/> that <paramref name="keep"/> selects sits where it was.</summary>

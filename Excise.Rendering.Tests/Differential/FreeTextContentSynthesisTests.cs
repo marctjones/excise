@@ -81,7 +81,7 @@ public class FreeTextContentSynthesisTests : IDisposable
     [Fact]
     public void FreeTextWithDa_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(FreeTextPdf(withDa: true, withColor: true));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -115,7 +115,7 @@ public class FreeTextContentSynthesisTests : IDisposable
     [Fact]
     public void FreeTextWithoutDa_AgreesWithMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(FreeTextPdf(withDa: false, withColor: true));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -156,7 +156,7 @@ public class FreeTextContentSynthesisTests : IDisposable
     [Fact]
     public void FreeTextWithArabicContents_MutoolDrawsItToo()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(FreeTextPdf(withDa: true, withColor: false,
             contents: Arabic, border: "/Border [0 0 0]"));

@@ -82,6 +82,7 @@
          redaction gates at 2 of 195 assertions in every worktree session for
          a month; the bound differed per copy, so no single review caught it. -->
     <Compile Include="../Excise.Core.Tests/TestSupport/TestRepoLayout.cs" Link="TestSupport/TestRepoLayout.cs" />
+    <Compile Include="../Excise.Core.Tests/TestSupport/OracleTools.cs" Link="TestSupport/OracleTools.cs" />
     <!-- ONE reader of tests/corpus-passwords.tsv: a test that opens a corpus file asks it for the key. -->
     <Compile Include="../Excise.Core.Tests/TestSupport/CorpusPasswords.cs" Link="TestSupport/CorpusPasswords.cs" />
     <!-- #1982: the shared rotation fixtures, scenario table and raw stext/Poppler geometry readers. -->

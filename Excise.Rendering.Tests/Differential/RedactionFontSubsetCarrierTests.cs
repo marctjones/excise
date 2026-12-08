@@ -63,9 +63,9 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     [MemberData(nameof(Cases))]
     public void Term_IsGoneForIndependentExtractors_FontCarriersMeasured(string fixture, string profile, bool area)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var (before, term, keep) = Fixture(fixture);
         var beforePath = SaveTemp(before);
 
@@ -109,7 +109,7 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     [MemberData(nameof(Cases))]
     public void RemovedCharacters_LeaveNoTraceInAnyFontCarrier(string fixture, string profile, bool area)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var (before, term, _) = Fixture(fixture);
         var traces = FontCarrierProbe.Measure(SaveTemp(before), term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
         traces.Select(c => c.Character).Distinct().Should().HaveCount(term.Distinct().Count(),
@@ -141,7 +141,7 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     [MemberData(nameof(Cases))]
     public void WithoutTheFontEdit_TheProbeFindsTheRemovedCharacters(string fixture, string profile, bool area)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var (before, term, _) = Fixture(fixture);
         var traces = FontCarrierProbe.Measure(SaveTemp(before), term).Where(c => c.ToUnicodeCodes.Count > 0).ToList();
         var afterPath = SaveTemp(Redact(before, term, profile, scrubFonts: false, area: area));
@@ -172,9 +172,9 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     [MemberData(nameof(IdentityCases))]
     public void TheFontEdit_ChangesNoRenderedPixelAndNoExtractedCharacter(string fixture, string profile, bool area)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
         var (before, term, _) = Fixture(fixture);
         var scrubbed = Redact(before, term, profile, area: area);
         var plain = Redact(before, term, profile, scrubFonts: false, area: area);

@@ -75,7 +75,7 @@ public class HarakatNiqqudRedactionTests
             "sanity: the bare spelling must NOT be extractable, or matching would succeed without harakat folding");
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(FEDCBA)",
             "sanity: the glyph-code carrier must be present before redaction");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // MuPDF orders RTL runs its own way, so compare the base letters, not the sequence.
         MutoolTextOracle.ExtractFolded(pdf).Should().ContainAll(BareArabic.Select(c => c.ToString()),
             "control: the independent oracle must read the word in the input");
@@ -130,7 +130,7 @@ public class HarakatNiqqudRedactionTests
             "sanity: the bare spelling must NOT be extractable");
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(GFEDCBA)",
             "sanity: the glyph-code carrier must be present before redaction");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().ContainAll(BareHebrew.Select(c => c.ToString()),
             "control: the independent oracle must read the word in the input");
 
@@ -157,7 +157,7 @@ public class HarakatNiqqudRedactionTests
         // Tj — the common producer encoding.
         var pdf = RtlPdfFixtures.SingleTjWithLatinPrefix("xyz ", VocalizedArabicScalars);
         using var doc = PdfDocument.Open(pdf);
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputText = MutoolTextOracle.ExtractFolded(pdf);
         inputText.Should().ContainAll(BareArabic.Select(c => c.ToString()),
             "control: the independent oracle must read the word in the input");

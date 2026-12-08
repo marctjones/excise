@@ -73,7 +73,7 @@ public class EllipseAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             AssertFilledCircle(skia, "SkiaRenderer");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         AssertFilledCircle(mutool!, "mutool");
@@ -104,7 +104,7 @@ public class EllipseAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             AssertOnlyUpperRightQuarter(skia, "SkiaRenderer");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         AssertOnlyUpperRightQuarter(mutool!, "mutool");

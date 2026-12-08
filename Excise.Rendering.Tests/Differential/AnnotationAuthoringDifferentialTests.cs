@@ -25,7 +25,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredFilledSquare_IsDrawnByMutool_WithAuthoredFillColor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveShapesPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -37,7 +37,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredFilledSquare_IsDrawnByPdftocairo_WithAuthoredFillColor()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveShapesPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -49,7 +49,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredShapeInk()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveShapesPdf();
 
@@ -84,7 +84,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredFreeText_IsDrawnByMutool_WithTextInkInsideTheRect()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveFreeTextPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -96,7 +96,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredFreeText_IsDrawnByPdftocairo_WithTextInkInsideTheRect()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveFreeTextPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -108,7 +108,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredFreeTextInk()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveFreeTextPdf();
 
@@ -141,7 +141,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredInk_IsDrawnByMutool_WithStrokeInkAlongThePolyline()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveInkPdf();
         using var rendered = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -153,7 +153,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void AuthoredInk_IsDrawnByPdftocairo_WithStrokeInkAlongThePolyline()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = SaveInkPdf();
         using var rendered = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -165,7 +165,7 @@ public class AnnotationAuthoringDifferentialTests : IDisposable
     [Fact]
     public void ExciseAndReferenceRenderer_AgreeOnAuthoredInkStrokes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = SaveInkPdf();
 

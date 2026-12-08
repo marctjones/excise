@@ -50,7 +50,7 @@ public class ScannedRasterRedactionLeakTests : IDisposable
     [Fact]
     public void ScannedInk_IsDeletedFromTheRaster_NotCoveredByABox()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var pdf = PdfDocument.Open(ScannedPagePdf(withInvisibleTextLayer: false));
         var page = pdf.GetPage(1);
@@ -81,7 +81,7 @@ public class ScannedRasterRedactionLeakTests : IDisposable
     [Fact]
     public void SearchableScan_LosesBothTheRasterInkAndTheInvisibleTextLayer()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         // The shape OCR produces: the word exists TWICE. Removing one carrier and
         // not the other is a leak in either direction.

@@ -421,7 +421,7 @@ public class RedactionMouseDragBroadeningTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task DragAroundVisibleGlyphs_NearFarCornerOfLargePage_AtNonIntegerRenderScale_RemovesExactlyThem()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; the far-corner drag is verified with an independent extractor (#1489).");
 
         const double widthPt = 2000, heightPt = 1400;

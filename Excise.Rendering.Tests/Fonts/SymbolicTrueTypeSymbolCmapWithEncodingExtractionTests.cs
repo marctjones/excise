@@ -78,7 +78,7 @@ public sealed class SymbolicTrueTypeSymbolCmapWithEncodingExtractionTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             _out.WriteLine($"mutool (WinAnsi name) extracted: '{mutoolText!.Trim()}'");
@@ -109,7 +109,7 @@ public sealed class SymbolicTrueTypeSymbolCmapWithEncodingExtractionTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             _out.WriteLine($"mutool (Differences+WinAnsi base) extracted: '{mutoolText!.Trim()}'");
@@ -126,7 +126,7 @@ public sealed class SymbolicTrueTypeSymbolCmapWithEncodingExtractionTests
     [Fact]
     public void SymbolCmap_WinAnsiEncodingName_RedactsExtractedText_OracleConfirms()
     {
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
         var pdf = BuildFixture("/Encoding /WinAnsiEncoding");
 
         string extracted;
@@ -175,7 +175,7 @@ public sealed class SymbolicTrueTypeSymbolCmapWithEncodingExtractionTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             _out.WriteLine($"mutool (explicit Differences) extracted: '{mutoolText!.Trim()}'");

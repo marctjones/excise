@@ -60,7 +60,7 @@ public class ColorKeyMaskDifferentialTests
     [Fact]
     public void ColorKeyMaskedIndexedImage_LeavesNoBlackWhereMutoolLeavesNone()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = FindFixture("bug_343075986.pdf");
         Assert.SkipWhen(path == null,

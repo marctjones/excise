@@ -61,7 +61,7 @@ public class ShapeAnnotationSynthesisTests : IDisposable
     [InlineData("Ink",      "/InkList [[30 30 90 90 170 30]]")]
     public void ShapeWithColor_MatchesIndependentRenderer(string subtype, string geometry)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(ShapePdf(subtype, geometry, withColor: true));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -98,7 +98,7 @@ public class ShapeAnnotationSynthesisTests : IDisposable
     [Fact]
     public void ShapeWithoutColor_AgreesWithMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(ShapePdf("Line", "/L [30 30 170 170]", withColor: false));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);

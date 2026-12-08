@@ -43,7 +43,7 @@ public class RedactionBenchmarkInkAxisTests
     [Fact]
     public void InkAxis_SeesInkBefore_AndBlankAfterACleanTextRemoval()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = WriteTemp(PageWithSecret());
         try
@@ -63,7 +63,7 @@ public class RedactionBenchmarkInkAxisTests
     [Fact]
     public void InkAxis_IsNotMeasured_ForACompetitorOrAnAbsentTerm()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = WriteTemp(PageWithSecret());
         try

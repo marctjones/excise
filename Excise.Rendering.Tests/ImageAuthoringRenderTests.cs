@@ -99,7 +99,7 @@ public class ImageAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             assert(skia, "SkiaRenderer");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         assert(mutool!, "mutool");
@@ -148,7 +148,7 @@ public class ImageAuthoringRenderTests
 
         System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.Latin1.GetString(pdf), @"/Subtype\s*/Image\b")
             .Count.Should().Be(2, "one image and its soft mask, not one pair per page");
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         for (int page = 1; page <= 3; page++)
         {
             using var bmp = RenderWithMutool(pdf, page);

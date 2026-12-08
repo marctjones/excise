@@ -48,7 +48,7 @@ public sealed class AdvanceParityTests
     [Fact]
     public void PerGlyphAdvanceParity_AgainstMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "needs mutool [requires: tool:mutool]");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "needs mutool [requires: tool:mutool]");
 
         // #1706 — the shared locator, so a worktree's .git FILE does not stop
         // the search short of the main checkout, where these corpora live.

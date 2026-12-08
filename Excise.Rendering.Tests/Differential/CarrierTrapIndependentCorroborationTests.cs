@@ -59,7 +59,7 @@ public sealed class CarrierTrapIndependentCorroborationTests : IDisposable
     [MemberData(nameof(Traps))]
     public void ExciseFinding_IsCorroboratedByQpdfAndMutool(string id)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are both required to corroborate carrier findings (brew install qpdf mupdf-tools)");
 
         var trap = CarrierTrapFixtures.Get(id);
@@ -132,7 +132,7 @@ public sealed class CarrierTrapIndependentCorroborationTests : IDisposable
     [Fact]
     public void CleanControl_IsValidAndHasTheRevisionTheScanMustIgnore()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is required (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is required (brew install qpdf)");
         var path = Write("clean.pdf", CarrierTrapFixtures.Clean());
         QpdfReferenceTool.Check(path)!.Value.Success.Should().BeTrue();
         // qpdf reports the current /Info — the revision the scan compared against exists.

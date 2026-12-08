@@ -29,7 +29,7 @@ public sealed class LeakScannerTextStringOracleTests
     [Fact]
     public void TextStringsQpdfDecodes_AreFoundByTheScanner()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-1846-{Guid.NewGuid():N}.pdf");
         try
@@ -67,7 +67,7 @@ public sealed class LeakScannerTextStringOracleTests
     [Fact]
     public void PageTextMutoolReads_IsFound_BehindATitleHoldingTheWordStream()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string pageTerm = "SECRETNAME";
         const string title = "(Live stream notes)";
 

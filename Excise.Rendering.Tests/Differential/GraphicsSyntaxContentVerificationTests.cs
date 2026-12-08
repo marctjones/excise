@@ -45,7 +45,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfVersion(path!);
         Assert.SkipWhen(expected == null, "qpdf did not report a PDF version for this fixture");
@@ -64,7 +64,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfVersion(path!);
         Assert.SkipWhen(expected == null, "qpdf did not report a PDF version for this fixture");
@@ -90,7 +90,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfReferenceTool.PageCount(path!);
         Assert.SkipWhen(expected is null or <= 0, "qpdf could not read the fixture's page count");
@@ -111,7 +111,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfReferenceTool.PageCount(path!);
         Assert.SkipWhen(expected is null or <= 0, "qpdf could not read the fixture's page count");
@@ -135,7 +135,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf");
         Assert.SkipWhen(path == null, "fixture not present");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string marker = "Compensation";
 
         var independentlyDecompressed = QpdfUncompressedText(path!);
@@ -157,7 +157,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     {
         var path = Resolve("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf");
         Assert.SkipWhen(path == null, "fixture not present");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string marker = "Compensation";
 
         var output = TempPath();
@@ -186,7 +186,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
         // /Info's /Title, which the writer deliberately keeps OUT of object
         // streams so it stays greppable -- an outline item's /Title is a
         // different object with no such exemption).
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string marker = "FILTERQPDFCANARY9X3F";
 
         byte[] pdf;
@@ -219,7 +219,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [InlineData("q 1 1 1 rg Q ")]
     public void PathFillObstruction_IsGoneFromAnIndependentRender_TextElsewhereSurvives(string prelude)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var pdf = PdfDocument.Open(ObstructedPagePdf(prelude));
         var page = pdf.GetPage(1);
@@ -264,7 +264,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [InlineData("0 0 0 0.7 k")]
     public void CmykBarOverText_AuditVerdictsAgreeWithMutool(string fill)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var text = $"BT /F1 24 Tf {CmykBar.Left + 10} {CmykBar.Bottom + 12} Td (SECRET) Tj ET ";
         var barePath = TempPath();
@@ -299,7 +299,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [Fact]
     public void NoColourOperatorBarOverAPath_MutoolPaintsItBlack_AndTheAuditReportsThePathCovered()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // RG sets the STROKE colour, so the fill is still the initial one when the bar is painted.
         var path = $"q 2 w 0 0 1 RG {CmykBar.Left + 10} {CmykBar.Bottom + 5} m {CmykBar.Right - 10} {CmykBar.Top - 5} l S Q ";
@@ -335,7 +335,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [InlineData("8 0 R")]
     public void FormBarWithMatrix_MarkLandsWhereMutoolPaintsTheBar(string matrix)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var form = Encoding.ASCII.GetBytes("0 0 100 20 re f");
         var input = RecoveryFixtureBuilder.Build("q /Fx0 Do Q\n",

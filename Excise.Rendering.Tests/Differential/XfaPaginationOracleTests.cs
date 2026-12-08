@@ -61,7 +61,7 @@ public class XfaPaginationOracleTests : IDisposable
     [Fact]
     public void StyleSheetPrototype_ReferencedBySom_AppliesItsMargin()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var template = XfaTestForms.Template(
             "<proto><subform name=\"designer__stylesheet\"><subform name=\"Spaced\" w=\"8in\">"
             + "<margin topInset=\"1in\" bottomInset=\"0in\" leftInset=\"0in\" rightInset=\"0in\"/>"
@@ -87,7 +87,7 @@ public class XfaPaginationOracleTests : IDisposable
     [Fact]
     public void PaginatedPageSet_LaterPagesUseTheRestPageArea()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string medium = "<medium stock=\"letter\" short=\"8.5in\" long=\"11in\"/>";
         var pageSet = "<pageSet relation=\"simplexPaginated\">"
             + $"<pageArea name=\"First\" pagePosition=\"first\"><contentArea x=\"0.25in\" y=\"0.25in\" w=\"8in\" h=\"5in\"/>{medium}</pageArea>"
@@ -116,7 +116,7 @@ public class XfaPaginationOracleTests : IDisposable
     [InlineData("760pt", true)]
     public void FixedHeightSubform_TallerThanTheContentArea_IsReportedClippedOnlyBeyondPdfJsTolerance(string h, bool clipped)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var template = XfaTestForms.Template(
             $"<subform name=\"Tall\" w=\"8in\" h=\"{h}\">"
             + "<draw name=\"T\" x=\"0in\" y=\"0in\" w=\"8in\" h=\"1in\"><ui><textEdit/></ui>"
@@ -142,7 +142,7 @@ public class XfaPaginationOracleTests : IDisposable
     [Fact]
     public void OhioExpenseReport_EveryPageBreaksWherePdfJsBreaks()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string file = "ohio-expense-report.pdf";
         var source = TestRepoLayout.FindFile("test-pdfs", "xfa-real", file);
         Assert.SkipWhen(source == null, TestRepoLayout.AbsenceReason(
@@ -169,7 +169,7 @@ public class XfaPaginationOracleTests : IDisposable
     [Fact]
     public void HsbcClosureForm_Page3FitsItsPage_AsInPdfJs()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string file = "hsbc-cloture-compte.pdf";
         var source = TestRepoLayout.FindFile("test-pdfs", "xfa-real", file);
         Assert.SkipWhen(source == null, TestRepoLayout.AbsenceReason(

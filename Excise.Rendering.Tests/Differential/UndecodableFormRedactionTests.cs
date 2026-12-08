@@ -66,7 +66,7 @@ public sealed class UndecodableFormRedactionTests : IDisposable
     [MemberData(nameof(Cases))]
     public void RemovesTheReadableText_KeepsAndReportsTheForm(string filter, string entry)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
         var input = Fixture(filter);
         using var doc = PdfDocument.Open(input);
 
@@ -93,7 +93,7 @@ public sealed class UndecodableFormRedactionTests : IDisposable
     [Fact]
     public void RedactText_TermOnlyInTheUndecodableForm_IsReportedAndKept()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
         var input = Fixture("/Nonexistent");
         var output = Path.Combine(_dir, "form-only.pdf");
         using var doc = PdfDocument.Open(input);
@@ -112,7 +112,7 @@ public sealed class UndecodableFormRedactionTests : IDisposable
     [Fact]
     public void RedactText_UndecodableXmpPacket_IsReportedAndTheRedactionContinues()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
         var xmp = Encoding.ASCII.GetBytes("<x:xmpmeta xmlns:x='adobe:ns:meta/'/>");
         var output = Path.Combine(_dir, "xmp.pdf");
         var input = RecoveryFixtureBuilder.Build(
@@ -141,7 +141,7 @@ public sealed class UndecodableFormRedactionTests : IDisposable
     [Fact]
     public void Save_UndecodableCatalogXmp_WritesAFileQpdfAccepts()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
         var xmp = Encoding.ASCII.GetBytes("<x:xmpmeta xmlns:x='adobe:ns:meta/'/>");
         var output = Path.Combine(_dir, "catalog-xmp.pdf");
         var input = RecoveryFixtureBuilder.Build(
@@ -161,7 +161,7 @@ public sealed class UndecodableFormRedactionTests : IDisposable
     [Fact]
     public void RedactText_FontWithUndecodableEncodingCMap_DoesNotAbortTheRedaction()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the structure oracle (brew install qpdf)");
         const string formContent = "BT /F2 12 Tf 72 600 Td <0041> Tj ET";
         var output = Path.Combine(_dir, "font.pdf");
         var input = RecoveryFixtureBuilder.Build(

@@ -57,7 +57,7 @@ public class WidthGapLeakMeasurementTests
     [Fact]
     public void PreserveLayoutRedaction_LeavesAGapThatMatchesTheRemovedWidth()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var beforePath = Path.Combine(Path.GetTempPath(), $"gap-before-{System.Guid.NewGuid():N}.pdf");
         var afterPath = Path.Combine(Path.GetTempPath(), $"gap-after-{System.Guid.NewGuid():N}.pdf");
@@ -135,7 +135,7 @@ public class WidthGapLeakMeasurementTests
     [Fact]
     public void WidthClosingMode_DestroysTheResidueChannel()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var beforePath = Path.Combine(Path.GetTempPath(), $"wc-before-{System.Guid.NewGuid():N}.pdf");
         var afterPath = Path.Combine(Path.GetTempPath(), $"wc-after-{System.Guid.NewGuid():N}.pdf");

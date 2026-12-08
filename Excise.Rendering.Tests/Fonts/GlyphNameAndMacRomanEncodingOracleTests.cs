@@ -67,7 +67,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutool = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutool == null, "mutool declined to extract.");
             _out.WriteLine($"excise '{excise}' mutool '{mutool!.Trim()}'");
@@ -91,7 +91,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!PdftotextTextExtractor.IsAvailable, "pdftotext not installed.");
+            Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed.");
             var poppler = PdftotextTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(poppler == null, "pdftotext declined to extract.");
             _out.WriteLine($"excise '{excise}' pdftotext '{poppler!.Trim()}'");
@@ -118,8 +118,8 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
-            Assert.SkipWhen(!PdftotextTextExtractor.IsAvailable, "pdftotext not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed.");
             var mutool = MutoolTextExtractor.ExtractPage(path, 1);
             var poppler = PdftotextTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutool == null || poppler == null, "an oracle declined to extract.");
@@ -144,7 +144,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutool = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutool == null, "mutool declined to extract.");
             _out.WriteLine($"excise '{excise}'");

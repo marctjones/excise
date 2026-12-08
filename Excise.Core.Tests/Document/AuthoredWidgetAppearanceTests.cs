@@ -79,7 +79,7 @@ public class AuthoredWidgetAppearanceTests
     [Fact]
     public void AuthoredValues_AreDrawnByTheirAppearances_PerMutool()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
 
         byte[] helvetica;
         using (var doc = NewDocumentWithEveryFieldKind())
@@ -99,7 +99,7 @@ public class AuthoredWidgetAppearanceTests
     [Fact]
     public void SetValue_OnAFieldAuthoredInThisSession_RedrawsTheAppearance_WithoutNeedAppearances()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
 
         using var doc = NewDocumentWithEveryFieldKind();
         var form = doc.GetAcroForm()!;
@@ -122,7 +122,7 @@ public class AuthoredWidgetAppearanceTests
     [Fact]
     public void SetValue_AfterReopening_RedrawsFromDaAndDr_WithoutNeedAppearances()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
 
         byte[] saved;
         using (var authored = NewDocumentWithEveryFieldKind())

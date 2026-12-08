@@ -239,7 +239,7 @@ public sealed class SimpleEmbeddedFontDifferentialTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             var mutoolNorm = Normalize(mutoolText!);
@@ -267,7 +267,7 @@ public sealed class SimpleEmbeddedFontDifferentialTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             _out.WriteLine($"[{label}] mutool extracted raw: '{mutoolText!.Trim()}'");

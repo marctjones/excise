@@ -62,7 +62,7 @@ public class AnnotationStructuralOracleTests
     [MemberData(nameof(Subtypes))]
     public void AuthoredAnnotation_IsSeenByQpdfsOwnParser(string subtype)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var tmp = NewPath();
         try
@@ -129,7 +129,7 @@ public class AnnotationStructuralOracleTests
     [Fact]
     public void GeometryBearingAnnotations_HaveTheirGeometrySeenByQpdf()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var tmp = NewPath();
         try
@@ -173,7 +173,7 @@ public class AnnotationStructuralOracleTests
     [Fact]
     public void TheOracleDistinguishesNoAnnotationsFromNotBeingAsked()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var bare = NewPath();
         var annotated = NewPath();
@@ -221,7 +221,7 @@ public class AnnotationStructuralOracleTests
     [InlineData("Squiggly")]
     public void TextMarkup_QuadPointsAreSeenByQpdf_CoveringTheRequestedRegion(string subtype)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = Box.Normalize();
         var tmp = NewPath();
@@ -285,7 +285,7 @@ public class AnnotationStructuralOracleTests
     [MemberData(nameof(Subtypes))]
     public void AuthoredAnnotation_ContentsAreSeenByQpdf(string subtype)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         const string text = "structural oracle - keep me";
         var tmp = NewPath();
@@ -322,7 +322,7 @@ public class AnnotationStructuralOracleTests
     [MemberData(nameof(Subtypes))]
     public void AuthoredAnnotation_SurvivesAnExciseReopenAndResave_AsQpdfReadsBothFiles(string subtype)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var first = NewPath();
         var second = NewPath();
@@ -407,7 +407,7 @@ public class AnnotationStructuralOracleTests
     [MemberData(nameof(SubtypesWithBakedAppearance))]
     public void SynthesizedAppearance_HasABBoxSizedToItsRect_AsQpdfReadsIt(string subtype)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var tmp = NewPath();
         try
@@ -456,7 +456,7 @@ public class AnnotationStructuralOracleTests
     [Fact]
     public void GeometryBearingAnnotations_HaveTheirEveryPointSeenByQpdf()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var tmp = NewPath();
         try
@@ -513,7 +513,7 @@ public class AnnotationStructuralOracleTests
     [Fact]
     public void ImageStamp_IsSeenByQpdf_WithItsAppearanceSizedToTheRect()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         // 2x2 RGB, one byte per component — the smallest buffer the authoring
         // API accepts. What is under test is the annotation structure, not the

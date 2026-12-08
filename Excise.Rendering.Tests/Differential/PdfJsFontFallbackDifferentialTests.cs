@@ -14,7 +14,7 @@ public sealed class PdfJsFontFallbackDifferentialTests
     [Fact]
     public void HighlightsPage5_LoadsEmbeddedUrwType1FontFile()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH - install mupdf-tools to run this differential fixture.");
 
         var root = LocateRepoRoot();
@@ -43,7 +43,7 @@ public sealed class PdfJsFontFallbackDifferentialTests
     [Fact]
     public void Issue16316_LoadsEmbeddedRawType1FontFile()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH - install mupdf-tools to run this differential fixture.");
 
         var root = LocateRepoRoot();

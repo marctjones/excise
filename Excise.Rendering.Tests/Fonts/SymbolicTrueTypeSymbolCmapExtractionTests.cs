@@ -65,7 +65,7 @@ public sealed class SymbolicTrueTypeSymbolCmapExtractionTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             using var refBmp = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
             Assert.SkipWhen(refBmp == null, "mutool declined to render.");
             var refInk = InkFraction(refBmp!);
@@ -87,7 +87,7 @@ public sealed class SymbolicTrueTypeSymbolCmapExtractionTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             var mutoolText = MutoolTextExtractor.ExtractPage(path, 1);
             Assert.SkipWhen(mutoolText == null, "mutool declined to extract.");
             _out.WriteLine($"mutool extracted raw: '{mutoolText!.Trim()}'");
@@ -113,7 +113,7 @@ public sealed class SymbolicTrueTypeSymbolCmapExtractionTests
     [Fact]
     public void SymbolCmap_Redaction_RemovesText_OracleConfirms()
     {
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
         var pdf = BuildFixture();
 
         byte[] redacted;

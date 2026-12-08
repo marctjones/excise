@@ -79,7 +79,7 @@ public class XfaWidgetAppearanceTests : IDisposable
     [Fact]
     public void ExclGroupMember_IsACircle_AndALoneCheckBoxStaysSquare()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The shape of IRCC's IMM 5257e radio buttons: no shape attribute, a white-filled
         // border. Each 20pt box is centred in a 30pt-high widget: the radio's box is
@@ -106,7 +106,7 @@ public class XfaWidgetAppearanceTests : IDisposable
     [Fact]
     public void TextField_HasThePdfJsTint_AndARedOutlineWhenRequired()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Name: x 90-234, y 90-120, required. Note: x 306-450, y 90-120, readOnly.
         using var bitmap = LayOutAndRender(
@@ -134,7 +134,7 @@ public class XfaWidgetAppearanceTests : IDisposable
     [Fact]
     public void ClosedChoiceList_ShowsADropDownArrow_AndAListBoxDoesNot()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Country: x 90-234, y 90-110. Pick (open="always"): x 306-450, y 90-150.
         const string items = "<items><text>Canada</text><text>France</text></items>";
@@ -163,7 +163,7 @@ public class XfaWidgetAppearanceTests : IDisposable
     [Fact]
     public void ImageDraw_IsDrawn_FittedToItsBox_TopLeft()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // #1575. A 40 x 20 px JPEG (no JFIF density: 1 px = 1pt, as in pdf.js) in a 1in
         // square draw at (90, 90): aspect "fit" (the default) scales it to 72 x 36pt, and
@@ -180,7 +180,7 @@ public class XfaWidgetAppearanceTests : IDisposable
     [Fact]
     public void ImageField_ShowsItsBoundData_StretchedWhenAspectIsNone()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // An imageEdit field bound to base64 JPEG data, aspect "none": stretched over its
         // whole 1in x 0.5in box at (90, 90).

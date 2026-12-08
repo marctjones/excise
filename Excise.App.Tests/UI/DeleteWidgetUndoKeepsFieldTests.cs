@@ -73,7 +73,7 @@ public class DeleteWidgetUndoKeepsFieldTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task DeleteWidget_Save_Undo_KeepsTheFieldInTheFieldTree()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var path = Path.Combine(_dir, "form.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 1);
         using (var doc = PdfDocument.Open(File.ReadAllBytes(path)))

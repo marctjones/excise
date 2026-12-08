@@ -43,7 +43,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
     [MemberData(nameof(TextCarriers))]
     public void RedactText_CutsTheTermOutOfTheCarrierStream(string carrier, string term, string kind)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The term is also ordinary page text, so the page's glyph pass finds
         // and removes one occurrence: the case where a clean report is believed.
@@ -67,7 +67,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
     [MemberData(nameof(TextCarriers))]
     public void RedactText_TermOnlyInsideTheCarrier_IsRemoved(string carrier, string term, string kind)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Build(carrier, term, visibleCopy: false);
         var saved = Redact(source, d => d.RedactText(term, RedactionOptions.Default), out var report);
@@ -133,7 +133,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
     [MemberData(nameof(TextCarriers))]
     public void RedactArea_OverTheCarrier_ReportsItAndTheIndependentRendererAgrees(string carrier, string term, string kind)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Build(carrier, term, visibleCopy: false);
         double before;
@@ -212,7 +212,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
     [MemberData(nameof(WalkedCarriers))]
     public void WalkedCarrier_TextIsRemovedByBothEntryPoints(string carrier, string term)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Build(carrier, term, visibleCopy: false);
         MutoolTextExtractor.ExtractPage(WriteTemp(source), 1).Should().Contain(term, "fixture sanity");

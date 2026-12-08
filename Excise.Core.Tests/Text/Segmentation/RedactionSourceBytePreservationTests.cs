@@ -43,7 +43,7 @@ public class RedactionSourceBytePreservationTests
     {
         var inputBytes = BuildPdfWithContent(AwkwardContent);
         SavedPdfLeakScanner.FindTerm(inputBytes, "SECRET").Should().NotBeEmpty("control: the scanner sees the term in the input");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(inputBytes).Should().Contain("KEEPME").And.Contain("SECRET",
             "control: MuPDF reads both words in the input");
         using var doc = PdfDocument.Open(inputBytes);

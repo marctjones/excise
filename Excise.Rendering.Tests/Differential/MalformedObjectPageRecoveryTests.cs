@@ -66,8 +66,8 @@ public class MalformedObjectPageRecoveryTests : IDisposable
     [Fact]
     public void MalformedColorSpaceObject_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(MalformedHexColorSpacePdf());
 

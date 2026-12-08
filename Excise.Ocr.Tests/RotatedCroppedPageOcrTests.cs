@@ -88,7 +88,7 @@ public class RotatedCroppedPageOcrTests
     public void RedactToImageOnly_EmitsTheVisualPageAndBlacksOutTheWordWhereItIsSeen(int ocrDpi)
     {
         Assert.SkipUnless(TesseractAvailable, "tesseract CLI not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var input = Path.Combine(Path.GetTempPath(), $"excise-1832-in-{Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"excise-1832-out-{Guid.NewGuid():N}.pdf");
         try

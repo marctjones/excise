@@ -42,7 +42,7 @@ public sealed class NavigationCarrierOracleTests : IDisposable
     [InlineData("arabic", RedactionProfile.Maximum)]
     public void PageLabelPrefix_IsGoneToQpdf(string shape, RedactionProfile profile)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent reader (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent reader (brew install qpdf)");
         var (prefix, term) = shape == "arabic"
             ? (Utf16Hex("سلام chapter"), "سلام")
             : ("(KESTREL chapter)", "KESTREL");
@@ -101,7 +101,7 @@ public sealed class NavigationCarrierOracleTests : IDisposable
     [MemberData(nameof(DestinationCases))]
     public void NamedDestinationKey_IsGoneToQpdf_AndMutoolStillLandsOnTheSamePages(string shape, bool maximum)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "qpdf and mutool are the independent readers (brew install qpdf mupdf-tools)");
         var (key, term) = shape == "arabic" ? (Utf16Hex("سلام chapter"), "سلام") : ("(KESTREL chapter)", "KESTREL");
         var input = Path.Combine(_dir, $"dest-{shape}-in.pdf");

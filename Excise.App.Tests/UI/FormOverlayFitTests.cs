@@ -37,7 +37,7 @@ public class FormOverlayFitTests
         var path = TestRepoLayout.FindFile(Irs1040);
         Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason("smoke corpus", Irs1040));
 
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         // Ground truth is mutool's widget bounds (top-left origin, points), not excise's parse.
         var expectedFields = MutoolWidgetBounds(path!);
         var pageW = 612.0;

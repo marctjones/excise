@@ -23,8 +23,8 @@ public sealed class RedactionCanaryMutationOracleTests
     [Fact]
     public void IndependentOracles_RejectVisibleCanaryMutation_AndAcceptStructuralRemoval()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var input = TempPdf();
         var output = TempPdf();

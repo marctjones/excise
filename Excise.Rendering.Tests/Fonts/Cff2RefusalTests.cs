@@ -68,7 +68,7 @@ public class Cff2RefusalTests
     {
         var path = FindCorpusFile(corpus, name);
         Assert.SkipWhen(path == null, $"gitignored {corpus} corpus fixture not present."); // [requires: corpus:pdfjs]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var reference = MutoolReferenceRenderer.RenderPage(path!, 1, Dpi);
         reference.Should().NotBeNull();

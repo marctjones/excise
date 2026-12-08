@@ -88,11 +88,11 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
     public async Task SavedMarkup_LandsOnTheWord_ThroughSaveReopenEditUndoRedo(string scenarioId, string kindName)
     {
         var kind = Enum.Parse<MarkupAnnotationKind>(kindName);
-        Assert.SkipWhen(!MutoolStextGeometry.IsAvailable || !MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the glyph-region and render oracle.");
-        Assert.SkipWhen(!PopplerGeometry.IsAvailable || !PdftoppmReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftoppmReferenceRenderer.IsAvailable,
             "Poppler (pdfinfo, pdftotext, pdftoppm) is not installed.");
-        Assert.SkipWhen(!QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
 
         var s = Scenario(scenarioId);
         var bytes = RotationFixtures.TryLoad(s.Fixture, out var absence);
@@ -159,11 +159,11 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         string scenarioId, string kindName, string startWord, string endWord, string markedCsv, string clearCsv)
     {
         var kind = Enum.Parse<MarkupAnnotationKind>(kindName);
-        Assert.SkipWhen(!MutoolStextGeometry.IsAvailable || !MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the glyph-region and render oracle.");
-        Assert.SkipWhen(!PopplerGeometry.IsAvailable || !PdftoppmReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftoppmReferenceRenderer.IsAvailable,
             "Poppler (pdfinfo, pdftotext, pdftoppm) is not installed.");
-        Assert.SkipWhen(!QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
 
         var marked = markedCsv.Split(',', StringSplitOptions.RemoveEmptyEntries);
         var clear = clearCsv.Split(',', StringSplitOptions.RemoveEmptyEntries);

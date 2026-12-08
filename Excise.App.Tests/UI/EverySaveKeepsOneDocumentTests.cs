@@ -29,8 +29,8 @@ public class EverySaveKeepsOneDocumentTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task EverySave_LeavesTheAppOnTheInstanceItReopened_SoAnEditAfterItReachesTheNextSave()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var dir = Path.Combine(Path.GetTempPath(), $"excise-one-instance-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
         string source = Path.Combine(dir, "in.pdf"), output = Path.Combine(dir, "out.pdf"), other = Path.Combine(dir, "other.pdf");

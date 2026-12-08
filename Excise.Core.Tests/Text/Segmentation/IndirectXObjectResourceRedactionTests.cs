@@ -89,7 +89,7 @@ public class IndirectXObjectResourceRedactionTests
             "or this class proves nothing");
         SavedPdfLeakScanner.FindTerm(BuildPdfWithIndirectXObjectResource(), Secret).Should().NotBeEmpty(
             "the independent scanner must see the term in the fixture too");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(BuildPdfWithIndirectXObjectResource()).Should().Contain(Secret,
             "MuPDF must read the form's text through the indirect /XObject dictionary");
     }
@@ -132,7 +132,7 @@ public class IndirectXObjectResourceRedactionTests
         using var doc = PdfDocument.Open(saved);
         doc.GetPage(1).Text.Should().Contain("Louise",
             "redacting the surname must not take the rest of the form's text with it");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(BuildPdfWithIndirectXObjectResource()).Should().Contain("Louise").And.Contain(Secret,
             "control: MuPDF reads the whole line in the input");
         var mutoolAfter = MutoolTextOracle.ExtractFolded(saved);

@@ -59,7 +59,7 @@ public sealed class OperandSplitImprovementTests : IDisposable
     [MemberData(nameof(Shows))]
     public void TermInsideOneOperand_IsRemoved_AndTheNeighboursKeepTheirGlyphsAndPositions(string show, WidthPolicy width)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var input = RecoveryFixtureBuilder.Build($"BT /F1 24 Tf 72 700 Td {show} ET\n");
         var before = Path.Combine(_dir, "before.pdf");
         var after = Path.Combine(_dir, "after.pdf");
@@ -124,7 +124,7 @@ public sealed class OperandSplitImprovementTests : IDisposable
     [Fact]
     public void RealDocuments_TheTermGoes_AndNoOtherCharacterDoes()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // #1706 — the shared locator, so a worktree's .git FILE does not stop
         // the search short of the main checkout, where these corpora live.

@@ -89,7 +89,7 @@ public class OperatorParseRecognitionTests
     [MemberData(nameof(Operators))]
     public void EachAnnexAOperator_IsSeenByQpdf_AndRecognisedByExcisesParser(string op)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         // (1) the oracle first: the operator really is in the bytes.
         QpdfTokensOfInventory().Should().Contain(op,

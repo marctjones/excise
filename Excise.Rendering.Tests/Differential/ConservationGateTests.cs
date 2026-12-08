@@ -140,7 +140,7 @@ public class ConservationGateTests
 
     private static string RequireFixture(string fixtureName)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Assert.SkipWhen(fixtureName == "(no corpus)", "smoke corpus not present");
         var path = EnumerateFixtures().FirstOrDefault(f => Path.GetFileName(f) == fixtureName);
         Assert.SkipWhen(path == null, "fixture not found");

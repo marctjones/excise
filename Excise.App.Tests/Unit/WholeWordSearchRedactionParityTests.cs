@@ -55,8 +55,8 @@ public sealed class WholeWordSearchRedactionParityTests : IDisposable
     public void WholeWordSearch_FindsExactlyWhatWholeWordRedactionRemoves(
         string term, int whole, int substring)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var pdf = Fixture();
 
         // Search: both paths, both modes, one fixture.

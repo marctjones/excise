@@ -260,7 +260,7 @@ public class ScriptedGuiTests
     [Fact]
     public async Task Script_BirthCertificateRedaction_NotReadableByIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var viewModel = MainWindowViewModelTestFactory.Create();
         var birthCertPath = TestRepoLayout.FindFile(

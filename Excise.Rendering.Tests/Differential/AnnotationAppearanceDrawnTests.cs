@@ -64,7 +64,7 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     [Fact]
     public void IndirectBBox_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(IndirectBBoxPdf());
         using var excise = RenderWithExcise(path);
@@ -103,7 +103,7 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     [Fact]
     public void MissingBBox_IndependentRenderersRefuseTheFormItself()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(MissingBBoxSquarePdf());
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -143,7 +143,7 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     [Fact]
     public void UnbalancedCtmInPageContent_MatchesIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(UnbalancedCtmPdf());
         using var excise = RenderWithExcise(path);

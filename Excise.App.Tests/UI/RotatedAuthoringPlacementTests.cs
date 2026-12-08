@@ -72,7 +72,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
     [MemberData(nameof(Cases))]
     public async Task Placement_LandsWhereThePointerWas_ThroughSaveReopenEditUndoRedo(string scenarioId, string tool)
     {
-        Assert.SkipWhen(!MutoolStextGeometry.IsAvailable || !MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the glyph-region and render oracle.");
         Assert.SkipWhen(!PopplerGeometry.IsAvailable, "Poppler (pdfinfo, pdftotext) is not installed.");
 

@@ -25,8 +25,8 @@ public sealed class StickyNoteForeignRectOracleTests
     [Fact]
     public void PageSizedTextNoteWithNoAppearance_DoesNotPaintAPageSizedCard()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
         var pdf = BuildPdf();
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-note-{Guid.NewGuid():N}.pdf");

@@ -38,8 +38,8 @@ trx() { echo "--trx $out/$1.trx"; }
 
 step build dotnet build excise.sln -warnaserror
 if [ "${failed[*]:-}" = build ]; then echo "build failed; nothing else can run"; exit 1; fi
-# A missing reference tool turns the oracle tests into skips; fail here instead.
-step oracle-tools scripts/check-oracle-tools.sh
+# An oracle test whose reference tool is missing fails by itself
+# (Excise.Core.Tests/TestSupport/OracleTools.cs).
 
 t Excise.Core.Tests Excise.Core.Tests
 t core-oracles Excise.Core.Tests --filter 'FullyQualifiedName~_WhenAvailable'
@@ -58,7 +58,6 @@ t Excise.App.Tests Excise.App.Tests
 # rather than skipped, and the redaction suites kept their size.
 step redaction-architecture scripts/verify-true-redaction.sh
 step redaction-oracles scripts/check-redaction-oracles.sh
-step core-oracle-tool-skips scripts/check-oracle-tool-skips.sh --label Excise.Core.Tests $(trx Excise.Core.Tests)
 step rendering-oracles-floor scripts/check-oracle-floor.sh "$out/rendering-oracles.trx" 4000 "rendering Differential+Corpus"
 step app-oracles-floor scripts/check-oracle-floor.sh "$out/app-oracles.trx" 13 "App.Tests independent-oracle"
 step core-oracles-floor scripts/check-oracle-floor.sh "$out/core-oracles.trx" 14 "Core.Tests tool-gated"
@@ -72,7 +71,6 @@ step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "reda
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.
 step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
-step oracle-tool-skips-selftest scripts/test-check-oracle-tool-skips.sh
 step oracle-floor-selftest scripts/test-check-oracle-floor.sh
 step redaction-suites-floor-selftest scripts/test-check-redaction-suite-floor.sh
 step fixture-locators-selftest scripts/test-check-fixture-locators.sh
@@ -86,6 +84,8 @@ step pdf20-conformance scripts/run-pdf20-renderer-conformance.sh
 step xaml-resource-keys scripts/check-xaml-resource-keys.sh
 step chrome-color-literals scripts/check-chrome-color-literals.sh
 step font-width-sync scripts/check-font-width-sync.sh
+# The C API from outside .NET (docs/native-api.md); needs clang.
+if command -v clang >/dev/null; then step native-lib scripts/test-native-lib.sh; else echo "skip  native-lib (no clang)"; fi
 
 echo "finished in $(( ($(date +%s) - start) / 60 ))m, logs: $out"
 if [ "${#failed[@]}" -gt 0 ]; then

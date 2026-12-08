@@ -48,7 +48,7 @@ public class FreeTextComplexScriptDifferentialTests
     [Fact]
     public void ExciseDrawsTheArabicContents_InsideRect_WithinABandOfMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH.");
         var path = RequireFixture();
         RequireArabicSystemFont();
 
@@ -75,7 +75,7 @@ public class FreeTextComplexScriptDifferentialTests
     [Fact]
     public void ExciseDrawsEveryLine_NotJustTheFirst()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not on PATH.");
         var path = RequireFixture();
         RequireArabicSystemFont();
 

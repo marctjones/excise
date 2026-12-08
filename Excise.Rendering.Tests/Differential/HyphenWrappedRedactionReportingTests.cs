@@ -36,9 +36,9 @@ public class HyphenWrappedRedactionReportingTests
     [Fact]
     public void AHyphenWrappedTerm_SurvivesRedaction_AndIsReportedRatherThanCalledClean()
     {
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable,
             "pdftotext not installed [requires: tool:pdftotext]");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not installed [requires: tool:mutool]");
 
         // #1706 — the shared locator, not a hand-rolled walk to .git.

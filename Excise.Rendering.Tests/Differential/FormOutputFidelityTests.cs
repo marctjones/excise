@@ -37,7 +37,7 @@ public class FormOutputFidelityTests : IDisposable
     [Fact]
     public void FlattenedTextField_ValueIsBakedIntoPageContent()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var doc = AuthorForm();
         doc.GetAcroForm()!.FindField("applicant.name")!.SetValue("JANE EXAMPLE");
@@ -67,7 +67,7 @@ public class FormOutputFidelityTests : IDisposable
     [Fact]
     public void FlattenedTextField_RendersInGhostscriptToo()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var doc = AuthorForm();
         doc.GetAcroForm()!.FindField("applicant.name")!.SetValue("JANE EXAMPLE");
@@ -85,7 +85,7 @@ public class FormOutputFidelityTests : IDisposable
     [Fact]
     public void FlattenedCheckbox_CheckmarkIsVisible()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Unchecked, flattened: capture the region's baseline ink (border only).
         var uncheckedDoc = AuthorForm();
@@ -113,7 +113,7 @@ public class FormOutputFidelityTests : IDisposable
     [Fact]
     public void InteractiveFilledTextField_IsShownByViewersThatHonorNeedAppearances()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var doc = AuthorForm();
         doc.GetAcroForm()!.FindField("applicant.name")!.SetValue("JANE EXAMPLE");
@@ -139,7 +139,7 @@ public class FormOutputFidelityTests : IDisposable
     [Fact]
     public void FlattenedMultilineValue_StaysInsideItsFieldBox()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var box = new PdfRectangle(100, 300, 400, 420);
         var doc = NewBlankDoc();

@@ -39,12 +39,11 @@ test_project Excise.Avalonia.Tests
 if command -v tesseract >/dev/null; then test_project Excise.Ocr.Tests; else echo "skip  Excise.Ocr.Tests (no tesseract)"; fi
 
 # Redaction (CLAUDE.md "Redaction is security-critical"): the oracle and
-# architecture checks, the selftests that prove they can fail, and no oracle
-# test skipped for a missing tool.
+# architecture checks and the selftest that proves the oracle check can fail.
+# An oracle test whose tool is missing fails by itself (OracleTools.Require).
 step redaction-architecture scripts/verify-true-redaction.sh
 step redaction-oracles scripts/check-redaction-oracles.sh
 step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
-step oracle-tool-skips scripts/check-oracle-tool-skips.sh --label Excise.Core.Tests --trx "$out/Excise.Core.Tests.trx"
 step fixture-locators scripts/check-fixture-locators.sh
 step no-ignored-sources scripts/check-no-ignored-sources.sh
 

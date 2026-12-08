@@ -87,8 +87,8 @@ public class GraphicsStateTextParameterRenderingTests : IDisposable
     [Fact]
     public void PostQ_TextParameters_MatchIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(Fixture(PostQContent, 300, 240, ("F1", "Helvetica")));
 
@@ -141,8 +141,8 @@ public class GraphicsStateTextParameterRenderingTests : IDisposable
     [Fact]
     public void QQ_InsideATextObject_DoesNotRewindThePen()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         // The pen MUST advance between the q and the Q, or the snapshot and the
         // live matrix are equal and restoring the matrix is undetectable. The
@@ -205,8 +205,8 @@ public class GraphicsStateTextParameterRenderingTests : IDisposable
 
     private void AssertLastRunIsHelvetica(string path)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         // Device rows of the third run (baseline y=40 -> row 200) and of the
         // first (baseline y=180 -> row 60). Both draw the same string with the

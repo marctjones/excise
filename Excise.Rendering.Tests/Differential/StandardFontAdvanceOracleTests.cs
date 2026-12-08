@@ -34,7 +34,7 @@ public class StandardFontAdvanceOracleTests : IDisposable
     [InlineData("Courier-BoldOblique")]
     public void MeasureWidth_MatchesTheAdvanceMutoolPlacesEachGlyphAt(string baseFont)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Letters whose Times, Helvetica and Courier widths all differ, WinAnsi high, an em dash, and
         // codes 39 and 96: quotesingle and grave under WinAnsi, quoteright and quoteleft in the 32-126 AFM tables.

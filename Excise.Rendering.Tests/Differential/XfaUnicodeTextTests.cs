@@ -53,7 +53,7 @@ public class XfaUnicodeTextTests : IDisposable
     [Fact]
     public void NonWinAnsiValue_IsDrawnWithAnEmbeddedFont_AndMutoolReadsIt()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Assert.SkipUnless(HasSystemFont, "no wide-coverage Unicode font from XfaFallbackFont's list is installed");
 
         using var document = LaidOutForm($"{Chinese} Ivanova {Cyrillic}", out var result);
@@ -69,7 +69,7 @@ public class XfaUnicodeTextTests : IDisposable
     [Fact]
     public void NonWinAnsiValue_IsRemovedByTextRedaction()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Assert.SkipUnless(HasSystemFont, "no wide-coverage Unicode font from XfaFallbackFont's list is installed");
 
         using var document = LaidOutForm($"{Chinese} Ivanova", out _);

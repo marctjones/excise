@@ -82,7 +82,7 @@ public class RecoveryOracleTests
     [Fact]
     public void TheReportedLocation_MatchesWhereMuPdfSeesTheGlyphs()
     {
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.TextUnderBox("MANAFORT");
         using var doc = PdfDocument.Open(bytes);
@@ -143,7 +143,7 @@ public class RecoveryOracleTests
     [Fact]
     public void TheMarkRectangle_ContainsWhereMuPdfSeesTheGlyphs()
     {
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
 
         // The mark is read from the content stream's fill geometry, the glyph
         // positions from MuPDF's own layout. Nothing forces them to agree

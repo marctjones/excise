@@ -19,7 +19,7 @@ public class PdfStructTreePageNumberTests
     [Fact]
     public void Fixture_IndependentReaderShowsEachWordOnItsPage()
     {
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool not on PATH");
         var pdf = TaggedPdf();
         string[] words = { "ALPHA", "BRAVO", "CHARLIE" };
         for (int page = 1; page <= words.Length; page++)

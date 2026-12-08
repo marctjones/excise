@@ -160,7 +160,7 @@ public sealed class SymbolicByteCmapFallbackTests
 
         WithTempPdf(pdf, path =>
         {
-            Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+            Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
             using var refBmp = MutoolReferenceRenderer.RenderPage(path, 1, 150);
             Assert.SkipWhen(refBmp == null, "mutool declined to render.");
             var refInk = InkFraction(refBmp!);

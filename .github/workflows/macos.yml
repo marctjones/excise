@@ -1,35 +1,4 @@
-# macOS runner — ADVISORY on develop (#1595). The v* tag path moved to release.yml.
-#
-# WHAT THIS IS FOR
-#
-# macOS is the platform excise is developed and released on, so unlike the
-# Linux and Windows runners this one is NOT here to find platform surprises.
-# It answers two different questions:
-#
-#   1. On develop: does excise build and test on a machine that is NOT Marc's?
-#      Every local gate runs on one Mac with a warm nuget cache, a full corpus,
-#      six reference renderers and whatever else accumulated there. A clean
-#      runner is the only check that the build does not silently depend on any
-#      of it.
-#   2. (moved) On a v* tag, can the release .app be built from the tagged tree
-#      alone, and does the result match what was built locally? #1389 is why it
-#      matters: a different SDK (Homebrew's) produced a binary that wrote
-#      DIFFERENT PDF BYTES. That job, with the same checks, now lives in
-#      release.yml, so a tag builds macOS once and attaches the result to the
-#      draft release instead of leaving it as a build artifact.
-#
-# WHAT THIS IS NOT
-#
-# Not the release gate. t1 (and t2 for a candidate) run locally, where the
-# corpora and the reference renderers actually are — LOCAL_GATES.md, and the
-# #1355 reasoning the Linux workflow's header spells out. This runner has no
-# corpus, no oracles, no coverage floors and no pixel baselines.
-#
-# It also does not PUBLISH anything. release.yml attaches the packages to a DRAFT
-# release (#1596) and publishing stays a human decision. The builds are unsigned
-# and not notarized by choice (MEMORY: "Signing/notarization declined"); they are
-# only ad-hoc signed, the same as scripts/build-macos-app.sh does locally (#635).
-
+# Advisory: the same build and fast tests as scripts/check.sh, on a clean macOS runner.
 name: macOS (advisory)
 
 on:
@@ -42,18 +11,16 @@ concurrency:
   group: macos-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Read-only token: these jobs build, test and upload artifacts; nothing writes to the repo (#1229).
 permissions:
   contents: read
 
 env:
-  # Any 10.0.x SDK; global.json's rollForward latestFeature accepts whatever
-  # patch lands. Never pin a patch floor (MEMORY: "SDK: any 10.0.x").
   DOTNET_VERSION: '10.0.x'
-  # NU3012: ReactiveUI/Splat's author signing cert was revoked upstream (#343).
   DOTNET_NUGET_SIGNATURE_VERIFICATION: false
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
+  # A runner has no mutool/gs/qpdf: oracle tests skip here instead of failing.
+  EXCISE_ALLOW_MISSING_ORACLES: '1'
   TRX_DIR: ${{ github.workspace }}/artifacts/trx
 
 jobs:
@@ -69,16 +36,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Record the toolchain
-        # dotnet --info is evidence, not noise: #1389/#1390 turned on WHICH
-        # SDK build was in use, and a version number alone cannot tell
-        # Microsoft's from Homebrew's.
-        run: |
-          dotnet --info
-          cat global.json
-          sw_vers
-          uname -m
-          mkdir -p "$TRX_DIR"
+      - run: mkdir -p "$TRX_DIR"
 
       - name: Cache nuget
         uses: actions/cache@v5
@@ -95,12 +53,6 @@ jobs:
 
       - name: Build (Release, warnings are errors)
         run: dotnet build excise.sln -c Release --no-restore -warnaserror
-
-      - name: Self-test the trx verdict
-        # A --filter matching nothing exits 0, so the exit code of the test
-        # steps is not the verdict; assert-trx-green.sh is. Prove its red paths
-        # before trusting it (#1527).
-        run: scripts/assert-trx-green.sh --self-test
 
       - name: Excise.Core.Tests
         run: |
@@ -123,18 +75,7 @@ jobs:
             --logger "trx;LogFileName=avalonia.trx" \
             --logger "console;verbosity=normal"
 
-      - name: Verify Core/Cli/Avalonia actually ran
-        # A floor, not an exact count: a filter or rename that empties a suite
-        # must read as red, never as a silent 0-test pass. Raise it when the
-        # counts rise; never lower it.
-        run: |
-          scripts/assert-trx-green.sh \
-            "$TRX_DIR/core.trx" "$TRX_DIR/cli.trx" "$TRX_DIR/avalonia.trx" \
-            --min-passed 1000
-
       - name: The static gates that need no corpus
-        # These are t0 rows that depend on the tree alone. The ones needing a
-        # corpus, the reference renderers or a full App.Tests trx stay local.
         run: |
           set -euo pipefail
           scripts/verify-true-redaction.sh

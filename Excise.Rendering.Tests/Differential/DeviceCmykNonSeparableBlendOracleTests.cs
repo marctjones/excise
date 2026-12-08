@@ -81,8 +81,8 @@ public sealed class DeviceCmykNonSeparableBlendOracleTests
 
     private static (SKBitmap Mutool, SKBitmap Ghostscript) RenderOracles(byte[] pdf)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-nonsep-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, pdf);

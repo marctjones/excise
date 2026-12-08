@@ -242,8 +242,8 @@ public class AnnotationSynthesisPolicyGateTests
     [Fact]
     public void EveryRowsEvidence_StillHoldsAgainstTheOracles()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var policy = LoadPolicy();
         var failures = new List<string>();

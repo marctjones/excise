@@ -46,7 +46,7 @@ public class AreaRedactionDegenerateWidthTests : IDisposable
     [Fact]
     public void TopHalfArea_OverUnitTfGlyphs_RemovesThemForAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = UnitTfPdf();
 
@@ -91,7 +91,7 @@ public class AreaRedactionDegenerateWidthTests : IDisposable
     [Fact]
     public void TopHalfArea_OverUnitTfGlyphs_RemovesTheInk_NotJustCoversIt()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         var pdf = PdfDocument.Open(UnitTfPdf());
         var page = pdf.GetPage(1);

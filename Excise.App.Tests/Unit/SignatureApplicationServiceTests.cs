@@ -257,7 +257,7 @@ public class SignatureApplicationServiceTests : IDisposable
     [Fact]
     public void SignDocument_VisibleRect_IndependentRendererShowsInkInSignatureRect_AndStillVerifies()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // CreateSimpleTextPdf's own text sits near the top of the page
         // (pdfY ~= 692), so the widget goes in an otherwise-empty region

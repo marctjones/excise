@@ -35,7 +35,7 @@ public class XfaFormCalcLayoutTests : IDisposable
 
     private (string Text, XfaLayoutResult Result) LayOut(string body, string? data = null, XfaLayoutOptions? options = null)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         using var document = PdfDocument.Open(XfaTestForms.BuildPdf(XfaTestForms.Template(body), data));
         var result = document.ApplyXfaLayout(options, TestContext.Current.CancellationToken);
         result.Status.Should().Be(XfaLayoutStatus.LaidOut, result.FailureReason);
@@ -197,7 +197,7 @@ public class XfaFormCalcRedactionTests : IDisposable
 
     private void RedactAndAssertGone(string body, string? data)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         using var document = PdfDocument.Open(XfaTestForms.BuildPdf(XfaTestForms.Template(body), data));
         var laidOut = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
         laidOut.Status.Should().Be(XfaLayoutStatus.LaidOut);

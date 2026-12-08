@@ -63,7 +63,7 @@ public class TrailerEncryptReferenceQpdfTests
     }
 
     private static void RequireQpdf() =>
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable,
             "qpdf is the independent parser for this check and is not installed (brew install qpdf)");
 
     private static string TempPath(string suffix = "") =>

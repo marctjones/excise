@@ -58,7 +58,7 @@ FAIL: only $passed $LABEL test(s) passed; the floor is $MIN.
   these run; a number this low means the tools, the corpus, or the FILTER
   ITSELF did not resolve — so this green is a self-oracle, not real coverage.
 
-  Check scripts/check-oracle-tools.sh first, then whether a rename broke the
+  Check the oracle tools are installed, then whether a rename broke the
   filter. Do NOT lower the floor to make this pass.
 MSG
     exit 1

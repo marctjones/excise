@@ -84,7 +84,7 @@ public class ImageStampTransparencyTests : IDisposable
     [Fact]
     public void Mutool_ShowsThePageThroughTransparentPixels()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         using var bmp = MutoolReferenceRenderer.RenderPage(Build(withAlpha: true), 1, 72);
         bmp.Should().NotBeNull();
         AssertTransparencyShowsThePage(bmp!, "mutool");
@@ -101,7 +101,7 @@ public class ImageStampTransparencyTests : IDisposable
     [Fact]
     public void WithoutTheSMask_TheTransparentPixelsAreABlackBox_SoTheTestCanFail()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         using var bmp = MutoolReferenceRenderer.RenderPage(Build(withAlpha: false), 1, 72);
         var (bx, by) = Cell(4, 0);
         var c = bmp!.GetPixel(bx, by);

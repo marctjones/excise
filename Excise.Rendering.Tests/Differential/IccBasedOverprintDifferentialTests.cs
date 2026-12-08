@@ -27,7 +27,7 @@ public class IccBasedOverprintDifferentialTests
     [Fact(Timeout = 60000)]
     public void IccBasedCmykOverprint_LandsOnGhostscriptSimulateSideOfTheKnockout()
     {
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         var overprintPdf = WriteTempPdf(OverprintContent);

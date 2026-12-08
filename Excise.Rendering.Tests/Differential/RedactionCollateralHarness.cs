@@ -193,7 +193,7 @@ public class RedactionCollateralHarness
     [MemberData(nameof(Fixtures))]
     public void RedactingASampledTerm_RemovesTheTermAndLittleElse(string fixtureName)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Assert.SkipWhen(fixtureName == "(no corpus)", "smoke/federal corpus not present");
 
         // #1889: a pinned regression fixture always has a row (Fixtures), so its

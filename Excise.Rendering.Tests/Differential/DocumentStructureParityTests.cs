@@ -35,7 +35,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfReferenceTool.PageCount(path!);
         Assert.SkipWhen(expected is null or <= 0, "qpdf could not read the fixture's page count");
@@ -53,7 +53,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         // NOT a flat "objects with /Title" count: foss-primer.pdf measured 64
         // objects carrying /Title but only 63 reachable from /Outlines /First
@@ -86,7 +86,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfObjectCountWithKey(path!, "/Title");
         Assert.SkipWhen(expected < 0, "qpdf could not read the fixture");
@@ -117,7 +117,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfObjectCountWithTypeValue(path!, "/OCG");
         Assert.SkipWhen(expected < 0, "qpdf could not read the fixture");
@@ -137,7 +137,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfObjectCountWithTypeValue(path!, "/OCG");
         Assert.SkipWhen(expected < 0, "qpdf could not read the fixture");
@@ -167,7 +167,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         // /Type on a structure element is OPTIONAL per spec (defaults to
         // /StructElem) -- measured directly: tagged_table_bad_elem.pdf in
@@ -207,7 +207,7 @@ public class DocumentStructureParityTests
     {
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfObjectCountWithKeys(path!, "/S", "/P");
         Assert.SkipWhen(expected < 0, "qpdf could not read the fixture");
@@ -250,7 +250,7 @@ public class DocumentStructureParityTests
         // excise's own resolution logic.
         var path = Resolve(relativePath);
         Assert.SkipWhen(path == null, $"corpus fixture not present: {relativePath}");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var expected = QpdfFlatWidgetFieldCount(path!);
         Assert.SkipWhen(expected < 0, "qpdf could not read the fixture");
@@ -281,7 +281,7 @@ public class DocumentStructureParityTests
         // This asks qpdf to decode the saved file's object strings instead --
         // an independent reader, so a shared blind spot in excise's scanner
         // and excise's redactor can't both agree and both be wrong.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string canary = "OUTLINEQPDFCANARY7Q2K";
 
         byte[] pdf;
@@ -326,7 +326,7 @@ public class DocumentStructureParityTests
         // earlier this conversation. This asks qpdf, independently, whether
         // the authored item is reachable and carries the right title and
         // destination page.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         const string title = "AUTHOREDOUTLINEQPDFCANARY";
 
         byte[] pdf;

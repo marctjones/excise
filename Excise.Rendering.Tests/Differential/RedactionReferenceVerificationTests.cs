@@ -51,7 +51,7 @@ public class RedactionReferenceVerificationTests : IDisposable
     [Fact]
     public void RedactedText_IsNotRecoverableByAnIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = RedactAndSave(TaggedPdfWithSecret(), rotation: 0);
 
@@ -75,7 +75,7 @@ public class RedactionReferenceVerificationTests : IDisposable
     [InlineData(270)]
     public void RedactedGlyphs_AreNotDrawnByAnIndependentRenderer(int rotation)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = RedactAndSave(TaggedPdfWithSecret(), rotation);
 
@@ -104,7 +104,7 @@ public class RedactionReferenceVerificationTests : IDisposable
     [Fact]
     public void RedactedInk_IsGoneFromThePage_NotMerelyCoveredByABox()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
 
         // This is the project's central claim, stated as a pixel measurement and
         // checked by a renderer that is not ours:

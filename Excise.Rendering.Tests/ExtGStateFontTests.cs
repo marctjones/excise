@@ -52,7 +52,7 @@ public class ExtGStateFontTests : IDisposable
     [Fact]
     public void FontFromExtGState_MatchesAnIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(ExtGStateFontPdf());
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);

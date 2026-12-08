@@ -58,7 +58,7 @@ public class CompetitorAdapterTests
         var venv = TestRepoLayout.FindFile("tools", "vendor", "xray-venv", "bin", "python");
         Assert.SkipUnless(venv != null, TestRepoLayout.AbsenceReason(
             "PyMuPDF/x-ray venv", "tools/vendor/xray-venv/bin/python"));
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var input = Path.Combine(Path.GetTempPath(), $"ras-in-{Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"ras-out-{Guid.NewGuid():N}.pdf");
@@ -89,7 +89,7 @@ public class CompetitorAdapterTests
             TestRepoLayout.AbsenceReason("iText jars — run scripts/download-itext.sh", "tools/vendor/itext"));
         Assert.SkipUnless(driver != null, "scripts/ItextRedactor.java is checked into git");
         Assert.SkipUnless(PdfBoxReferenceRedactor.IsAvailable, "java (PdfBox reference redactor) not available");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var java = Environment.GetEnvironmentVariable("EXCISE_JAVA_COMMAND")
                    ?? (File.Exists("/opt/homebrew/opt/openjdk/bin/java") ? "/opt/homebrew/opt/openjdk/bin/java" : "java");

@@ -42,7 +42,7 @@ public class SharedImageRegionRedactionTests : IDisposable
     [Fact]
     public void RegionRedactingPageOne_DestroysOnlyThatArea_AndThePageTheViewerShowsIsThePageTheFileHolds()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.Open(SharedImageDocument());
         doc.GetPage(1).RedactArea(LowerLeftQuadrant, RedactionOptions.Default with { DrawBox = false });
@@ -73,7 +73,7 @@ public class SharedImageRegionRedactionTests : IDisposable
     [Fact]
     public void RegionRedactingBothPages_DestroysOnlyEachPagesOwnArea()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.Open(SharedImageDocument());
         doc.GetPage(1).RedactArea(LowerLeftQuadrant, RedactionOptions.Default with { DrawBox = false });

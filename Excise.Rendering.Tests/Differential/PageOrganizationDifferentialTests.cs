@@ -177,7 +177,7 @@ public class PageOrganizationDifferentialTests
         // Gated on qpdf ALONE: this test calls no renderer, so gating it on
         // mutool too would make the [requires: ...] allowlist marker disagree
         // with the real guard.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var path = BuildFixture(5, out var temp);
         try
@@ -250,8 +250,8 @@ public class PageOrganizationDifferentialTests
     /// </summary>
     private static void RequireRendererAndCounter()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
     }
 
     private static List<SKBitmap> RenderAll(string path, int expectedPageCount)

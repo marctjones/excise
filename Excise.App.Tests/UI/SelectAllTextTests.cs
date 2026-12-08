@@ -49,7 +49,7 @@ public class SelectAllTextTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task RightClickSelectAll_SelectsExactlyTheRightClickedPagesText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (vm, window, viewer, path) = await OpenAsync(PdfViewMode.Continuous);
         vm.ZoomLevel = 0.2;                                   // all three pages fully visible
         await Task.Delay(600);
@@ -87,7 +87,7 @@ public class SelectAllTextTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task CtrlA_InContinuousView_SelectsThePageFillingTheViewport()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (vm, window, _, path) = await OpenAsync(PdfViewMode.Continuous);
 
         await window.PressKeyAsync(Key.A, RawInputModifiers.Control);
@@ -116,7 +116,7 @@ public class SelectAllTextTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task CtrlA_InSinglePageView_SelectsTheDisplayedPage()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (vm, window, _, path) = await OpenAsync(PdfViewMode.SinglePage);
         vm.CurrentPageIndex = 2;
         await Task.Delay(500);

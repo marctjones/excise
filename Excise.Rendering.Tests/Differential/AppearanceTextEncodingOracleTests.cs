@@ -25,7 +25,7 @@ public class AppearanceTextEncodingOracleTests : IDisposable
     [Fact]
     public void FreeTextAppearance_WritesWinAnsiBytes_AndMutoolReadsTheText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         byte[] saved;
         using (var doc = PdfDocument.CreateNew())
@@ -46,7 +46,7 @@ public class AppearanceTextEncodingOracleTests : IDisposable
     [Fact]
     public void SignatureAppearance_WritesWinAnsiBytes_AndMutoolReadsTheText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         byte[] saved;
         using (var doc = PdfDocument.CreateNew())
@@ -84,7 +84,7 @@ public class AppearanceTextEncodingOracleTests : IDisposable
     [Fact]
     public void FlattenedFormField_WritesWinAnsiBytes_AndMutoolReadsTheText()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         byte[] saved;
         using (var doc = PdfDocument.CreateNew())
@@ -111,7 +111,7 @@ public class AppearanceTextEncodingOracleTests : IDisposable
     [Fact]
     public void FlattenedFormField_OnPageWhoseHelveticaDeclaresNoEncoding_StillReadsAsWinAnsi()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         byte[] saved;
         using (var doc = PdfDocument.CreateNew())

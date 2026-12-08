@@ -65,7 +65,7 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
     [MemberData(nameof(Cases))]
     public void ChangeOrClear_ThenSave_NoOldAppearanceInTheFile(OldAppearanceText form, SavePath path, bool clear)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var label = $"{form}/{path}/{(clear ? "clear" : "change")}";
         var source = F.Build(form, path == SavePath.Classic ? "1.4" : "1.7");
         var sourceDump = QpdfDump(source);
@@ -119,8 +119,8 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
     [Fact]
     public void Fixture_OldAppearanceDraws_WhenNeedAppearancesIsAbsent()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
         var path = Write(F.Build(OldAppearanceText.KernedTj));
         MutoolTextExtractor.ExtractPage(path, 1).Should().Contain(F.Name.OldValue,
             "fixture sanity: the kerned TJ appearance draws the old value");
@@ -140,7 +140,7 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
         var file = Environment.GetEnvironmentVariable("EXCISE_2017_ACROBAT_W9");
         Assert.SkipWhen(string.IsNullOrEmpty(file) || !File.Exists(file),
             "EXCISE_2017_ACROBAT_W9 does not name an Acrobat-filled W-9 (a private file, not in the repo)");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         const string field = "topmostSubform[0].Page1[0].f1_01[0]";
         var source = File.ReadAllBytes(file!);
         SavedPdfLeakScanner.FindTerm(source, "ALPHAOLD").Should().NotBeEmpty("the file was filled with ALPHAOLD");

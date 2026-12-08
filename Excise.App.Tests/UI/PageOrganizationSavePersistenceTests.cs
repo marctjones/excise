@@ -127,8 +127,8 @@ public class PageOrganizationSavePersistenceTests
         // Both tools, because this test uses both: qpdf for the page count and
         // mutool for the text. The guard must match the allowlist's
         // [requires: ...] marker exactly, or the marker is a lie.
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var (dir, src) = NewDir("remove-oracle");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
@@ -206,7 +206,7 @@ public class PageOrganizationSavePersistenceTests
     [InlineData(270)]
     public async Task InheritedRotation_FullTurnUndoRedoAndSave_PreserveExplicitZero(int inheritedRotation)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         Assert.SkipUnless(ReferenceProcess.IsLaunchable("pdfinfo", 5000, "-v"), "Poppler pdfinfo not installed");
         var (dir, src) = NewDir("inherited-rotate");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
@@ -277,7 +277,7 @@ public class PageOrganizationSavePersistenceTests
         var source = TestRepoLayout.FindFile("test-pdfs", "smoke", "irs-w9.pdf");
         Assert.SkipWhen(source == null,
             TestRepoLayout.AbsenceReason("smoke corpus (scripts/download-smoke-corpus.sh)", "test-pdfs/smoke/irs-w9.pdf"));
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var (dir, src) = NewDir("realworld-remove");
         File.Copy(source!, src, overwrite: true);

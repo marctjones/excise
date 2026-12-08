@@ -24,7 +24,7 @@ public sealed class RedactionVisualMutationAdequacyTests
     [Fact]
     public void SurvivingRenderAxis_RejectsUntargetedGlyphRemovalMutation()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
         var input = TempPdf();
         var output = TempPdf();
         try

@@ -207,7 +207,7 @@ public class RedactionFitAnalyzerTests
         // No-self-oracle. excise's character range rests on its own font
         // metrics; if those are wrong the range is confidently wrong. MuPDF
         // lays the same string out independently.
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool is not on PATH");
 
         const string secret = "MANAFORT";
         var bytes = RecoveryFixtureBuilder.TextUnderBox(secret, drawBox: false, fontSize: Size);

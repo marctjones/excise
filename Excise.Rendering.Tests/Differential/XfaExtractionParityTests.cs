@@ -67,7 +67,7 @@ public sealed class XfaExtractionParityTests
     [Fact]
     public void GenerateXfaExtractionParityReport()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH — install mupdf-tools to generate the XFA extraction parity report");
         var root = TestRepoLayout.MainCheckoutRoot;
         Assert.SkipWhen(root == null, "could not locate the main checkout");

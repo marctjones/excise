@@ -116,36 +116,24 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
 - **Pushing:** commit everything, run `scripts/check.sh` (a few minutes; slower when the
   machine is busy, so check `uptime` before blaming the tests), then
   `git push origin HEAD:develop`. Report the result in one line. After two failed attempts
-  stop and report.
-- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
+  stop and report.- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
   push steps. A new check must test the product and replace something, not add a layer.
   Ask Marc before adding any testing or automation infrastructure.
 
 - `Excise.App.Tests` is **serial by design** (`DisableTestParallelization`): parallelism races
   SkiaSharp's process-wide font manager and crashes the host (#363). Never re-enable it, and
   run it alone: CPU contention produces false reds.
-- A test step that matches zero tests is a failure. A skipped test carries its reason in code
-  (`Assert.SkipWhen(cond, "why")`, `[Fact(Skip = "why")]`), never in an external allowlist. A
-  reason claiming something is absent must be true: fixtures and corpora resolve only through
-  `Excise.Core.Tests/TestSupport/TestRepoLayout.cs`, never a bounded upward path walk (#1527).
+- An oracle test guards its tool with `OracleTools.Require(...)`, which fails when the tool is
+  missing; never `Assert.SkipUnless(tool.IsAvailable)`. Other skips carry their reason in code.
+  Fixtures and corpora resolve only through `Excise.Core.Tests/TestSupport/TestRepoLayout.cs`.
 - Never commit while `check.sh` or `test-all.sh` is running.
-- **A test-only static can pin memory for the process lifetime.** `GuiInteractionRecorder
-  .SeenSurfaces` was a strong `HashSet` nothing ever removed from; every window that got an
-  input event stayed reachable, tile caches and all. Fixed weak (#1772): App.Tests peak RSS
-  4869 → 1949 MB, wall 756 → 356 s. Sample the RSS shape before theorising about a peak — a
-  sawtooth on a rising floor is retention, a flat sawtooth is GC high-water. Full record:
-  `docs/performance-baselines/2026-09-21-app-testhost-memory/`.
 - Test PDF corpora are gitignored under `test-pdfs/`. `scripts/check-test-prereqs.sh` reports
   what is present; fetch with `download-test-pdfs.sh`, `download-pdfjs-corpus.sh`,
   `download-pdfium-corpus.sh`. Never pin a corpus-scan result without
   `scripts/triage-corpus-nonpass.sh` first: the manifests record what excise did, including
   its bugs.
-- **Encrypted corpus fixtures: the key is on file or the gap is.** Every password lives in
-  `tests/corpus-passwords.tsv`; a test gets it from `Excise.TestSupport.CorpusPasswords`, never
-  inline. `EncryptedCorpusPasswordCoverageTests` sweeps all of `test-pdfs/` and fails an encrypted
-  file with no key and no recorded reason; `CorpusPasswordUsageGateTests` fails a test that
-  enumerates such a corpus and neither uses the helper nor declares `// corpus-passwords: <why>`.
-  A harness that opens without the key reads a fixture as unopenable and baselines it as such.
+- **Encrypted corpus fixtures:** every password lives in `tests/corpus-passwords.tsv`; a test gets
+  it from `Excise.TestSupport.CorpusPasswords`, never inline.
 
 ## Build and run
 

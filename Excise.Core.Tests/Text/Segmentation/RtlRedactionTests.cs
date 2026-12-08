@@ -60,7 +60,7 @@ public class RtlRedactionTests
         // nothing. The fixture encodes the word as codes 'DCBA' (visual order).
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("DCBA",
             "sanity: the carrier must be present before redaction for its absence after to mean anything");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // MuPDF orders RTL runs its own way, so compare the letters, not the sequence.
         MutoolTextOracle.ExtractFolded(pdf).Should().ContainAll(ArabicWord.Select(c => c.ToString()),
             "control: the independent oracle must read the word in the input");
@@ -181,7 +181,7 @@ public class RtlDigitIslandRedactionTests
         // carrier must be present, or the absence assertions prove nothing.
         doc.GetPage(1).Text.Should().Contain(LogicalPhrase);
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("ABCDEFGHIJ");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().ContainAll(
             MutoolTextOracle.Fold(LogicalPhrase).Select(c => c.ToString()),
             "control: the independent oracle must read the line in the input");
@@ -217,7 +217,7 @@ public class RtlDigitIslandRedactionTests
 
         // The number's stream codes are 'E' ('3') and 'F' ('0').
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("DEF");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain("30",
             "control: the independent oracle must read the number in the input");
 

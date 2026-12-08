@@ -66,7 +66,7 @@ public sealed class CombinePasswordTests : IDisposable
         combined.GetPage(1).Text.Should().Contain("FIRST_PASSWORD_SOURCE");
         combined.GetPage(2).Text.Should().Contain("SECOND_PASSWORD_SOURCE");
 
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.PasswordRequired);
         QpdfReferenceTool.RequiresPassword(output, "first-password").Should().Be(QpdfPasswordStatus.PasswordCorrect);
     }

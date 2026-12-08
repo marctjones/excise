@@ -113,7 +113,7 @@ public class XfaImageDecoderTests : IDisposable
     [MemberData(nameof(Formats))]
     public void NonJpegImage_IsDrawn_FillingItsBox(string format, string contentType)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(ImageDraw(contentType, Sample(format)), layout: "position"));
         var path = LayOutAndSave(pdf, AppOptions(), out var result);
@@ -130,7 +130,7 @@ public class XfaImageDecoderTests : IDisposable
     [Fact]
     public void BmpDensity_SetsTheNaturalSize_ForAspectActual()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // 5669 pixels per metre is 144 dpi: the 8 px image is 4 x 4pt at the box's top-left
         // (90, 90). Read as 72 dpi it would be 8 x 8pt and reach (96, 96).
@@ -156,7 +156,7 @@ public class XfaImageDecoderTests : IDisposable
     [Fact]
     public void RealForm_Imm5257e_DrawsItsBmpWordmark()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var source = TestRepoLayout.FindFile("test-pdfs", "xfa-real", "imm5257e.pdf");
         Assert.SkipWhen(source == null, TestRepoLayout.AbsenceReason("imm5257e.pdf", "test-pdfs/xfa-real/imm5257e.pdf"));
 

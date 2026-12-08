@@ -51,7 +51,7 @@ public sealed class RedactionWidthClosureRatchetTests : IDisposable
     [Fact]
     public void RealDocuments_CloseTheGapOrReportIt_AndNoPinnedRowRegresses()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "needs mutool [requires: tool:mutool]");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "needs mutool [requires: tool:mutool]");
         var ratchet = TestRepoLayout.FindFileInLocalCheckout(RatchetPath)
             ?? throw new InvalidOperationException(RatchetPath + " is tracked and must exist");
         var rows = File.ReadAllLines(ratchet)

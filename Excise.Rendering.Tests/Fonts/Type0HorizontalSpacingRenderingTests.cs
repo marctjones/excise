@@ -130,7 +130,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTc_UnderHorizontalScaling_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -143,7 +143,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTc_UnderHorizontalScaling_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -175,7 +175,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTc_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -188,7 +188,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTc_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -201,7 +201,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTw_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -214,7 +214,7 @@ public class Type0HorizontalSpacingRenderingTests
     [Fact]
     public void HorizontalTw_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 

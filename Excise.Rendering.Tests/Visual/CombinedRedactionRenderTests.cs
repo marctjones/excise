@@ -75,7 +75,7 @@ public class CombinedRedactionRenderTests
         // MuPDF's text extractor reads the text, and the scanner finds the literal.
         SavedPdfLeakScanner.FindTerm(pdfBytes, "SECRET TEXT").Should().NotBeEmpty(
             "control: the scanner sees the text literal in the input");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         using (var mutoolBefore = RenderWithMutool(pdfBytes))
         {
             CountRedPixels(mutoolBefore, ImageRectInPixels()).Should().BeGreaterThan(0,

@@ -47,7 +47,7 @@ public class TextRasterInkParityTests : IDisposable
     [Fact]
     public void EmbeddedCffSmallText_InkMatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var pdfBytes = BuildSmallTextPdf(LoadInconsolataCff());
         var path = Path.Combine(Path.GetTempPath(), $"excise-ink-parity-{Guid.NewGuid():N}.pdf");

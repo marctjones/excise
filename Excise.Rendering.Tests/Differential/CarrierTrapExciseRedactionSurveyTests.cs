@@ -58,7 +58,7 @@ public sealed class CarrierTrapExciseRedactionSurveyTests
     {
         Assert.SkipUnless(Environment.GetEnvironmentVariable("CARRIER_TRAP_SURVEY") == "1",
             "set CARRIER_TRAP_SURVEY=1 to run the excise carrier-trap redaction survey");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent reader (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent reader (brew install qpdf)");
 
         // CARRIER_TRAP_SURVEY_KEEP=<dir> keeps each input and redacted output
         // there, for reproduction with independent tools.

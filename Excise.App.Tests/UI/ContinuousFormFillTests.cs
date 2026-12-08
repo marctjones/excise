@@ -79,7 +79,7 @@ public class ContinuousFormFillTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task TypingIntoAFieldInTheDefaultView_IsStored_AndSurvivesSave()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = WriteFormPdf(pages: 2);
         var saved = Path.Combine(Path.GetTempPath(), $"excise-contform-out-{Guid.NewGuid():N}.pdf");
         try
@@ -184,7 +184,7 @@ public class ContinuousFormFillTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task FillingAField_CanBeUndoneAndRedone_AndTheSavedFileFollows()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = WriteFormPdf(pages: 1);
         var undone = Path.Combine(Path.GetTempPath(), $"excise-contform-undo-{Guid.NewGuid():N}.pdf");
         var redone = Path.Combine(Path.GetTempPath(), $"excise-contform-redo-{Guid.NewGuid():N}.pdf");
@@ -339,7 +339,7 @@ public class ContinuousFormFillTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task FieldsANameCannotTellApart_EachKeepTheirOwnValue_InTheSavedFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var path = WriteFieldsANameCannotTellApartPdf();
         var saved = Path.Combine(Path.GetTempPath(), $"excise-contform-names-out-{Guid.NewGuid():N}.pdf");
         var window = new MainWindow { Width = 1280, Height = 900 };
@@ -381,7 +381,7 @@ public class ContinuousFormFillTests
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task FieldsANameCannotTellApart_UndoPutsBackEachOwnValue_InTheSavedFile()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var path = WriteFieldsANameCannotTellApartPdf();
         var saved = Path.Combine(Path.GetTempPath(), $"excise-contform-names-undo-{Guid.NewGuid():N}.pdf");
         var window = new MainWindow { Width = 1280, Height = 900 };

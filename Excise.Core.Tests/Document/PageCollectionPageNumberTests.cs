@@ -23,7 +23,7 @@ public class PageCollectionPageNumberTests
     [Fact]
     public void Fixture_IndependentReaderShowsTheTargetObjectAsPageThree()
     {
-        Assert.SkipUnless(MutoolStextOracle.IsAvailable, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool not on PATH");
         MutoolStextOracle.Words(WrongTypeLeafPdf(), TargetPage, 792).Select(w => w.Text)
             .Should().Contain("CHARLIE", "MuPDF numbers object 5, the only page drawing CHARLIE, as page 3");
     }

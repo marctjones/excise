@@ -47,7 +47,7 @@ public class OverprintDifferentialTests
         // #1932: the read window must contain caps, joins, and transformed
         // stroke width, not just the centerline's bounds. Probe solid interiors
         // so independent rasterizer AA and CMYK preview differences are irrelevant.
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
         const string background = "1 0 0 0 k 0 0 300 300 re f\n";
         var overprintPdf = WriteTempPdf(background + "/GSop gs 0 0 1 0 K " + stroke, deviceCmykGroup);
@@ -93,7 +93,7 @@ public class OverprintDifferentialTests
     [Fact(Timeout = 60000)]
     public void GeneratedOverprintFixture_LandsOnGhostscriptSimulateSideOfTheKnockout()
     {
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         var overprintPdf = WriteTempPdf(OverprintContent);
@@ -177,7 +177,7 @@ public class OverprintDifferentialTests
         var path = FindGhentPatch("GWG011_Overprint-Mode_x3.pdf");
         Assert.SkipWhen(path == null,
             "Ghent GWG011 overprint-mode fixture is not present locally (run scripts/download-test-pdfs.sh).");
-        Assert.SkipWhen(!GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "Ghostscript is not installed; the overprint-simulate oracle is unavailable.");
 
         using var reference = RenderWithSimulate(path!);

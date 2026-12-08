@@ -51,7 +51,7 @@ public sealed class BatesPlacementGeometryTests : IDisposable
     [MemberData(nameof(Cases))]
     public void TheStampLandsWhereTheReaderExpectsIt(string media, string crop, int rotate, BatesPosition position)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var source = Path.Combine(_tempDir, "in.pdf");
         File.WriteAllBytes(source, Fixture(media, crop.Length == 0 ? null : crop, rotate));

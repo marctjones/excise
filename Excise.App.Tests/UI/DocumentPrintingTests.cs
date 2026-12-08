@@ -330,7 +330,7 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_WithPendingRedaction_TheCopyHoldsNoRedactedText_IndependentExtractor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var bytes = await PrintCopyAsync(markSecret: true, "pending-mutool");
         var extracted = MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "pending-mutool-copy.pdf"), 1);

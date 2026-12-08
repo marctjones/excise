@@ -65,8 +65,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void NonzeroFill_F_DonutIsSolid_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(PageFixture(DonutPath + "f", 200, 200));
 
@@ -92,8 +92,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void EvenOddFill_FStar_DonutHasHole_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(PageFixture(DonutPath + "f*", 200, 200));
 
@@ -122,8 +122,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void Clip_W_NonzeroWindingConfinesSubsequentFill_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         const string content = "q 70 70 60 60 re W n 20 20 160 160 re f Q";
         var path = WriteTemp(PageFixture(content, 200, 200));
@@ -149,8 +149,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void Clip_WStar_EvenOddConfinesSubsequentFill_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         const string content = "q " + DonutPath + "W* n 20 20 160 160 re f Q";
         var path = WriteTemp(PageFixture(content, 200, 200));
@@ -194,7 +194,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void DashPattern_D_ReducesStrokeInkVsSolid_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var solidPath = WriteTemp(PageFixture("4 w 20 100 m 180 100 l S", 200, 200));
         var dashedPath = WriteTemp(PageFixture("[10 5] 0 d 4 w 20 100 m 180 100 l S", 200, 200));
@@ -238,7 +238,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void LineCap_J_RoundExtendsPastButt_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var buttPath = WriteTemp(PageFixture("0 J 8 w 20 100 m 100 100 l S", 200, 200));
         var roundPath = WriteTemp(PageFixture("1 J 8 w 20 100 m 100 100 l S", 200, 200));
@@ -281,8 +281,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void FillColorOperators_G_RG_Cs_Sc_Scn_MatchIndependentRendererPixelColor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         const string content =
             "0.25 g 0 0 50 100 re f "                    // patch 0: g (DeviceGray)
@@ -310,8 +310,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void StrokeColorOperators_G_RG_Cs_Sc_Scn_MatchIndependentRendererPixelColor()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         const string content =
             "6 w "
@@ -344,7 +344,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void TextRenderMode_Tr3Invisible_PaintsNoInk_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var visiblePath = WriteTemp(TextFixture("0 Tr (SECRET) Tj"));
         var invisiblePath = WriteTemp(TextFixture("3 Tr (SECRET) Tj"));
@@ -377,7 +377,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void HorizontalScaling_Tz_HalvesWidth_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var fullPath = WriteTemp(TextFixture("100 Tz (WWWWWWWW) Tj"));
         var halfPath = WriteTemp(TextFixture("50 Tz (WWWWWWWW) Tj"));
@@ -457,7 +457,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void Leading_TL_And_NextLine_TStar_ShiftsByLeadingAmount_MatchesMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         const string content = "BT /F1 24 Tf 30 TL 1 0 0 1 20 190 Tm (Line1) Tj T* (Line2) Tj ET";
         var path = WriteTemp(PageFixture(content, 200, 240, ("F1", "Helvetica")));
@@ -496,8 +496,8 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void AxialShading_Sh_GradientDirection_MatchesIndependentRenderers()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var path = WriteTemp(AxialShadingFixture());
 
@@ -600,7 +600,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     [Fact]
     public void AuthoritativeOperatorInventory_SurvivesRoundTrip_ConfirmedByQpdf()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
 
         var content = string.Join("\n", new[]
         {

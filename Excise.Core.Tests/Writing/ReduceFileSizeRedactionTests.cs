@@ -57,7 +57,7 @@ public sealed class ReduceFileSizeRedactionTests : IDisposable
         SavedPdfLeakScanner.FindTerm(reduced, Term).Should().BeEmpty(
             "Reduce File Size must not bring back anything the redaction removed");
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not on PATH — the saved-bytes scan above still ran");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH — the saved-bytes scan above still ran");
         var text = MutoolTextOracle.ExtractAllPages(reduced);
         text.Should().NotContain(Term);
         text.Should().Contain("the applicant", "the unredacted text must survive the optimizer");

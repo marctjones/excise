@@ -20,8 +20,8 @@ public sealed class FlattenOcrRedactionTests
     [Fact]
     public void FlattenOcr_RemovesImageBakedTerm_FromIndependentTextAndVisualOracles()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
         // ⚠️ #1702 — the SHARED locator, and a CHECKABLE absence claim.
         //
         // This used to walk upward to the first `.git` and join `test-pdfs`

@@ -75,7 +75,7 @@ public class Jbig2RetainedContextTests
     {
         var path = FindCorpusFile("bitmap-initially-unknown-size.pdf");
         Assert.SkipWhen(path == null, "gitignored pdf.js corpus fixture not present (scripts/download-pdfjs-corpus.sh)."); // [requires: corpus:pdfjs]
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var reference = MutoolReferenceRenderer.RenderPage(path!, 1, Dpi);
         reference.Should().NotBeNull();

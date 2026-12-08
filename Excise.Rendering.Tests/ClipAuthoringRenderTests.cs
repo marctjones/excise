@@ -67,7 +67,7 @@ public class ClipAuthoringRenderTests
         using (var skia = RenderWithSkia(pdf))
             assert(skia, "SkiaRenderer");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed.");
         using var mutool = RenderWithMutool(pdf);
         mutool.Should().NotBeNull();
         assert(mutool!, "mutool");

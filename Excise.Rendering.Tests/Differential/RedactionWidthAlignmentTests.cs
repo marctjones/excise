@@ -103,7 +103,7 @@ public class RedactionWidthAlignmentTests : IDisposable
     [Fact]
     public void FixedMarker_CentredLine_StaysBesideItsMarker_AndTheEdgeIsReported()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // The marker is drawn where the term began; re-centring would slide the
         // text before it out from beside the marker. The line keeps its start,
@@ -121,7 +121,7 @@ public class RedactionWidthAlignmentTests : IDisposable
     [Fact]
     public void JustifiedLineWhoseWordSpacingAlsoReachesTextInsideQ_IsReportedAndThatTextStays()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // q saves the Tw line 2 set and the text inside it still uses it, so
         // rewriting that Tw would widen the spaces of a line far below.
@@ -232,7 +232,7 @@ public class RedactionWidthAlignmentTests : IDisposable
     private (List<MutoolGlyphPositions.Glyph> Before, List<MutoolGlyphPositions.Glyph> After, double Closed, byte[] Saved)
         RedactWithFile(string content, int line = 1)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var original = Fixture(content);
         byte[] saved;
         using (var doc = PdfDocument.Open(original))

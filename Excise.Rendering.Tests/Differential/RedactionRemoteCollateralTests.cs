@@ -69,7 +69,7 @@ public class RedactionRemoteCollateralTests
     [MemberData(nameof(Cases))]
     public void RedactingATerm_DestroysNothingRemoteFromAnyMatch(string fixtureName)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Assert.SkipWhen(fixtureName == "(no corpus)", "corpus not present");
         var path = Fixtures().FirstOrDefault(f => Path.GetFileName(f) == fixtureName);
         Assert.SkipWhen(path == null, "fixture not found");

@@ -73,7 +73,7 @@ public class UnterminatedTextObjectRedactionTests
                 "guard: the fixture must actually contain the text this test claims to protect");
 
         SavedPdfLeakScanner.FindTerm(pdf, "world").Should().NotBeEmpty("control: the scanner sees the term in the input");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain("Greetings,world!", "control: MuPDF reads the unterminated block");
 
         var saved = RedactAndSave(pdf, "world", out _);
@@ -106,7 +106,7 @@ public class UnterminatedTextObjectRedactionTests
     {
         var saved = RedactAndSave(BuildPdfWithUnterminatedBlock(), "world", out _);
         SavedPdfLeakScanner.FindTerm(saved, "world").Should().BeEmpty();
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(saved).Should().NotContain("world", "MuPDF must not read the redacted word").And.Contain("Greetings");
 
         using var doc = PdfDocument.Open(saved);

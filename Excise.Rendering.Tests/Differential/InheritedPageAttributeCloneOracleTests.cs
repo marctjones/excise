@@ -25,7 +25,7 @@ public class InheritedPageAttributeCloneOracleTests : IDisposable
     [InlineData("split")]
     public void ClonedPage_KeepsInheritedGeometryAndFont_PerMutool(string operation)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var source = PdfDocument.Open(NestedTreeWithInheritedAttributes());
         var outputs = new List<PdfDocument>();

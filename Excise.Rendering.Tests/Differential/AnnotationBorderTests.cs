@@ -68,7 +68,7 @@ public class AnnotationBorderTests : IDisposable
     [InlineData(12)]
     public void TheBorderBoxMatchesIndependentRenderers(int borderWidth)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = WriteTemp(SquarePdf(borderWidth, dashed: false));
         using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
@@ -102,7 +102,7 @@ public class AnnotationBorderTests : IDisposable
     [Fact]
     public void ADashedBorderIsAlsoDashedForAnIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var solidPath = WriteTemp(SquarePdf(3, dashed: false));
         var dashedPath = WriteTemp(SquarePdf(3, dashed: true));

@@ -158,7 +158,7 @@ public class FormXObjectRedactionTests
                    "BT /F1 12 Tf 100 700 Td (FORMGONE) Tj ET " +
                    "BT /F1 12 Tf 100 600 Td (FORMKEEP) Tj ET"));
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var mutoolBefore = MutoolTextOracle.ExtractFolded(pdf);
         mutoolBefore.Should().Contain("FORMGONE").And.Contain("FORMKEEP").And.Contain("PAGEOWNTEXT",
             "control: MuPDF reads the form and page text in the input");
@@ -262,7 +262,7 @@ public class FormXObjectRedactionTests
                    "/Resources << /Font << /F1 5 0 R >> >>",
                    "BT /F1 12 Tf 100 700 Td (INHERITEDRES) Tj ET"));
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain("INHERITEDRES",
             "control: MuPDF reads the form text (inherited resources) in the input");
 
@@ -300,7 +300,7 @@ public class FormXObjectRedactionTests
             Obj("<< /Type /ExtGState /ca 1 >>"),    // page's GS0
             Obj("<< /Type /ExtGState /ca 0.5 >>")); // form's GS0 (different object)
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain("GSCOLLIDE",
             "control: MuPDF reads the form text in the input");
         SavedPdfLeakScanner.FindTerm(pdf, "GSCOLLIDE").Should().NotBeEmpty("control: the scanner sees the term in the input");

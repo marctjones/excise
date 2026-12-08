@@ -80,7 +80,7 @@ public class TiledDocumentRedactionCountTests
         }
 
         SavedPdfLeakScanner.FindTerm(pdf, Secret).Should().NotBeEmpty("control: the scanner sees the term in the input");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(Secret, "control: MuPDF reads the visible occurrence in the input");
 
         var saved = RedactAndSave(pdf, out var verified);

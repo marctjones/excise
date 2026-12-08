@@ -160,7 +160,7 @@ public class PageLetterCacheBoundTests
         SavedPdfLeakScanner.FindTerm(bytes, term).Should().BeEmpty(
             "the term must be absent from every carrier of the saved file, compressed streams included");
 
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var mutool = MutoolTextOracle.ExtractAllPages(bytes);
         mutool.Should().NotContain(term, "MuPDF must independently agree the term is gone");
         for (int p = 1; p <= pageCount; p++)

@@ -68,7 +68,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void BoundValue_Caption_AndDraw_SitWhereTheTemplatePutsThem()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = LayOutAndSave(
             XfaTestForms.PositionedTemplate(),
@@ -102,7 +102,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void RepeatingRows_FlowAcrossPages_InDataOrder()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // 60 rows of 0.5in in a 10.5in content area: 21 per page.
         var template = XfaTestForms.Template(
@@ -131,7 +131,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void TableCells_StartAtTheirColumnOffsets()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // columnWidths 2in 3in: column 2 starts at 18 + 144 = 162.
         // Row 2 starts one row (0.4in = 28.8pt) below row 1, at 18 + 28.8.
@@ -153,7 +153,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void ExclusiveGroup_MarksTheMemberTheDataSelects()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         // Yes at x = 18 + 1in = 90; No at x = 18 + 3in = 234. The check mark
         // (ZapfDingbats a20) is drawn inside the 10pt box at the
@@ -179,7 +179,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void PasswordField_ShowsMaskCharacters_NotTheValue()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var template = XfaTestForms.Template(
             "<field name=\"Pin\" w=\"3in\" h=\"0.3in\"><ui><passwordEdit/></ui><font typeface=\"Arial\"/></field>");
@@ -194,7 +194,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void RichText_KeepsParagraphs()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var template = XfaTestForms.Template(
             "<draw name=\"Intro\" w=\"6in\"><ui><textEdit/></ui><font typeface=\"Arial\" size=\"10pt\"/>"
@@ -210,7 +210,7 @@ public class XfaLayoutOracleTests : IDisposable
     [Fact]
     public void LaidOutPages_RenderWithInk_InAnIndependentRenderer()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var path = LayOutAndSave(
             XfaTestForms.PositionedTemplate(),

@@ -71,7 +71,7 @@ public class FreeTextNonLatin1VisibilityTests
     [Fact]
     public void FreeTextWithNonLatin1Contents_IsStillVisible()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH."); // [requires: tool:mutool]
 
         using var latin1 = new TempPdf(BuildFreeTextFixture("<FEFF006100E9006300E8>"));   // "aécè"
@@ -100,7 +100,7 @@ public class FreeTextNonLatin1VisibilityTests
     [Fact]
     public void Bug1865341_InksSomethingWhereMutoolDraws()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH."); // [requires: tool:mutool corpus:pdfjs]
 
         var path = FindPdfjsFixture("bug1865341.pdf");

@@ -121,25 +121,9 @@ The decisions no row can make:
   interactive evidence on this machine cover macOS. Hosted Windows/Linux
   package, payload, install and launch checks cover those packaging workflows,
   not the complete test suite or physical-platform manual workflows.
-- **Coverage is an OBSERVATION, not a gate**, and deliberately not a release
-  blocker: blocking a tag on a coverage number invites lowering the number to
-  ship. There is one profile, `full` (corpora and reference
-  tools present, unfiltered); the `ci` profile was deleted with GitHub Actions
-  on 2026-09-04, and the lesson it taught survives it: a filter is not an
-  environment, so never read a number for one environment while standing in
-  another. `scripts/check-coverage-floor.sh` is tooling
-  (`tests/gates-tooling.txt`), `coverage-floor-selftest` in `full` keeps the
-  never-lowers ratchet mechanism honest (#909), and wiring the floors into a
-  tier is #1359. To look:
-
-  ```
-  dotnet test Excise.Rendering.Tests -c Debug --collect:"XPlat Code Coverage" \
-      --results-directory cov/
-  scripts/check-coverage-floor.sh $(find cov -name coverage.cobertura.xml | head -1) \
-      full Excise.Rendering
-  ```
-- **Rendering quality is declared final only after `full`.** The four
-  `corpus-scan-*` rows are the conformance GRADE the report prints; review
+- **Coverage is an observation, not a gate**, and never a release blocker. To look:
+  `dotnet test Excise.Rendering.Tests --collect:"XPlat Code Coverage" --results-directory cov/`.
+- **Rendering quality is graded by the corpus benchmark** (`scripts/run-exploratory-corpus.sh`); review
   `PASS` / `PASS_ONE` / `DIFF` / classified non-fidelity counts and ensure the
   remaining blockers are fixed, issue-linked, or documented as accepted
   limitations. Never pin a scan result without

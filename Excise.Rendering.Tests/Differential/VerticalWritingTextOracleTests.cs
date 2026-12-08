@@ -20,7 +20,7 @@ public class VerticalWritingTextOracleTests
     [Fact]
     public void IdentityV_TwoColumns_PageTextLinesMatchPdftotext()
     {
-        Assert.SkipUnless(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not present");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-vertical-oracle-{Guid.NewGuid():N}.pdf");
         try

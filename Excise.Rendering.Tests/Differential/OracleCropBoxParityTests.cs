@@ -49,7 +49,7 @@ public class OracleCropBoxParityTests
     [Fact]
     public void Pdftocairo_RasterisesTheCropBox_NotTheMediaBox()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable,
             "pdftocairo not on PATH."); // [requires: tool:pdftocairo]
 
         using var path = new TempPdf(BuildCropBoxFixture());
@@ -61,7 +61,7 @@ public class OracleCropBoxParityTests
     [Fact]
     public void Ghostscript_RasterisesTheCropBox_NotTheMediaBox()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable,
             "ghostscript not on PATH."); // [requires: tool:gs]
 
         using var path = new TempPdf(BuildCropBoxFixture());
@@ -77,7 +77,7 @@ public class OracleCropBoxParityTests
     [Fact]
     public void Mutool_RasterisesTheCropBox_AndIsTheControlForThisFixture()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH."); // [requires: tool:mutool]
 
         using var path = new TempPdf(BuildCropBoxFixture());

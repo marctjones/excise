@@ -105,7 +105,7 @@ public sealed class MarkedContentActualTextOracleTests : IDisposable
     }
 
     private static void SkipUnlessTools() =>
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable && PdftotextTextExtractor.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable && PdftotextTextExtractor.IsAvailable,
             "mutool and pdftotext are the independent extractors (brew install mupdf-tools poppler)");
 
     private static byte[] Redacted(byte[] input, string term, RedactionOptions options)

@@ -147,7 +147,7 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
         var inputPath = Write(Fixture());
         var before = Pdfdetach(inputPath);
         Assert.SkipWhen(before == null, "pdfdetach (poppler) is not installed");
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
 
         // Guards: every oracle sees the leak before the redaction.
         before.Should().Contain("doc.txt").And.Contain("annot.txt");
@@ -288,8 +288,8 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
     [InlineData(true)]
     public void Issue1582_NameTreeKey_PageAf_AndNestedPdf_AreClean_AsQpdfAndMutoolSeeIt(bool keepAttachments)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool is not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is not installed");
 
         var inputPath = Write(Issue1582Fixture());
         QpdfObjectsHolding(inputPath, Token).Should().HaveCountGreaterThanOrEqualTo(3,

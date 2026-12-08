@@ -1,14 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
-using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI.InteractionCoverage;
 
@@ -32,30 +29,13 @@ namespace Excise.App.Tests.UI.InteractionCoverage;
 /// <c>continue</c>d past, silently). Those are exactly the defects a real
 /// pointer event catches and command execution cannot, so the two are counted
 /// separately rather than pooled.</para>
-///
-/// <para><b>Append-on-first-sight, not flush-on-exit.</b> A process-exit hook
-/// loses everything when the host dies, which this repo sees often enough to
-/// have a memory note about it. Each id is appended the first time it is seen,
-/// so a killed run still yields the partial truth — and a lost record reads as
-/// UNCOVERED, failing toward re-running rather than toward a vacuous green
-/// (<c>scripts/lib-runner.sh</c>'s checkpoint rule, applied to an artifact).</para>
+
 /// </summary>
 public static class GuiInteractionRecorder
 {
     private static readonly ConcurrentDictionary<string, byte> Observed = new(StringComparer.Ordinal);
-    private static readonly ConcurrentDictionary<string, byte> Inventoried = new(StringComparer.Ordinal);
-    private static readonly object FileLock = new();
+    private static readonly object InstallLock = new();
     private static bool _installed;
-    private static string? _artifactPath;
-
-    /// <summary>
-    /// Where observations are appended. Overridable so a chunked or sharded run
-    /// can point every process at one file; the format is append-only lines, so
-    /// concurrent writers merge without coordination.
-    /// </summary>
-    public static string ArtifactPath =>
-        _artifactPath ??= Environment.GetEnvironmentVariable("EXCISE_GUI_INTERACTION_ARTIFACT")
-            ?? Path.Combine(RepoArtifactsDirectory(), "gui-interaction-observed.tsv");
 
     /// <summary>
     /// Subscribe to the routed input events for the whole process. Called from
@@ -66,7 +46,7 @@ public static class GuiInteractionRecorder
     /// </summary>
     public static void Install()
     {
-        lock (FileLock)
+        lock (InstallLock)
         {
             if (_installed) return;
             _installed = true;
@@ -85,76 +65,6 @@ public static class GuiInteractionRecorder
     /// <summary>Ids observed so far in this process.</summary>
     public static IReadOnlyCollection<string> ObservedIds => Observed.Keys.ToList();
 
-    /// <summary>
-    /// Append a window's interactive elements to the inventory the first time
-    /// input reaches it, so the denominator covers the dialogs without this file
-    /// carrying five ViewModel construction recipes that would drift from the
-    /// real ones.
-    ///
-    /// <para><b>Why on first input and not on window open.</b> Subscribing to
-    /// <c>Control.LoadedEvent.Raised</c> covered strictly more — including a
-    /// dialog opened but never touched — and wedged the test host twice at
-    /// around the same point, 0% CPU and 33 MB RSS, against a 10m18s clean run
-    /// without it. Enumerating from inside layout is not worth a suite that does
-    /// not finish.</para>
-    ///
-    /// <para><b>What that costs, stated plainly.</b> A window no test ever
-    /// interacts with contributes neither numerator nor denominator, so it is
-    /// invisible here rather than reported as uncovered — the one place this
-    /// gate under-reports. MainWindow, which is nearly all of the surface, is anchored
-    /// deterministically by <c>GuiInteractionCoverageTests</c> instead.</para>
-    ///
-    /// <para>Once per window INSTANCE, keyed by reference; and ids are deduped
-    /// across instances, because the suite constructs MainWindow hundreds of
-    /// times and appending its ids each time produced a 30,000-line artifact
-    /// saying nothing a 300-line one does not.</para>
-    /// </summary>
-    private static void NoteSurface(TopLevel root)
-    {
-        try
-        {
-            lock (SurfaceLock)
-            {
-                if (!SeenSurfaces.TryAdd(root, null)) return;
-            }
-
-            // Dedupe across window INSTANCES too, not just within one. The suite
-            // constructs MainWindow hundreds of times; appending its ~148 ids
-            // each time produced a 30,000-line artifact saying nothing a
-            // 166-line one does not.
-            var ids = GuiInteractiveElementInventory.Enumerate(root)
-                .Select(e => e.Id)
-                .Where(id => Inventoried.TryAdd(id, 0))
-                .ToList();
-            if (ids.Count == 0) return;
-
-            lock (FileLock)
-            {
-                var path = Path.Combine(
-                    Path.GetDirectoryName(ArtifactPath)!, "gui-interaction-inventory.tsv");
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.AppendAllLines(path, ids);
-            }
-        }
-        catch (Exception)
-        {
-            // Same rule as Record: an instrument may not fail the run it watches.
-        }
-    }
-
-    private static readonly object SurfaceLock = new();
-
-    // ⚠️ WEAK on purpose (#1772). This set answers ONE question — "have I already
-    // enumerated this window instance?" — and a strong HashSet answering it kept
-    // every window that ever received a pointer or key event alive for the whole
-    // process, together with its visual tree, viewer controls, tile caches and
-    // composites. Nothing ever removed an entry, so the App testhost carried the
-    // whole suite's GUI at once. A ConditionalWeakTable answers the same question
-    // by reference identity and lets the window go; the ids it produced are
-    // deduped separately and permanently through Inventoried, so a window that is
-    // collected and re-created still appends nothing twice.
-    private static readonly ConditionalWeakTable<TopLevel, object?> SeenSurfaces = new();
-
     private static void Record(RoutedEventArgs args, string modality)
     {
         try
@@ -168,7 +78,6 @@ public static class GuiInteractionRecorder
             // can ever reach.
             if (root.GetType() == typeof(Window)) return;
             var surface = root.GetType().Name;
-            NoteSurface(root);
             var commandNames = GuiInteractionNaming.CommandNameMap(root.DataContext);
 
             // ⚠️ The event source on a Button click is the inner TextBlock or
@@ -225,49 +134,7 @@ public static class GuiInteractionRecorder
         }
     }
 
-    private static void Note(string id, string modality)
-    {
-        var line = $"{id}\t{modality}";
-        if (!Observed.TryAdd(line, 0)) return;
-
-        lock (FileLock)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(ArtifactPath)!);
-                File.AppendAllText(ArtifactPath, line + Environment.NewLine);
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-    }
-
-    /// <summary>
-    /// <c>artifacts/gui-coverage/</c> at the repository root, found by walking up
-    /// from the test binary — the test working directory is
-    /// <c>bin/Debug/net10.0</c> and a relative path there is not somewhere a
-    /// script would think to look.
-    /// </summary>
-    internal static string RepoArtifactsDirectory()
-    {
-        var root = FindRepoRoot(AppContext.BaseDirectory) ?? AppContext.BaseDirectory;
-        return Path.Combine(root, "artifacts", "gui-coverage");
-    }
-
-    /// <summary>
-    /// The nearest ancestor of <paramref name="start"/> holding a <c>.git</c>
-    /// entry, or null. In a git worktree <c>.git</c> is a FILE
-    /// (<c>gitdir: ...</c>), not a directory; a directory-only check walked past
-    /// the worktree to the parent checkout, so a t1 run from
-    /// <c>.claude/worktrees/*</c> wrote its coverage into the main checkout's
-    /// <c>artifacts/</c> and <c>check-gui-interaction-coverage.sh</c> found none.
-    /// </summary>
-    // #1706 — TestRepoLayout's own discovery, not a second hand-rolled walk to
-    // .git. LOCAL root, deliberately (a worktree's artifacts belong to that
-    // worktree); GuiInteractionRecorderRepoRootTests builds synthetic worktree
-    // and plain-checkout trees and pins that.
-    internal static string? FindRepoRoot(string start) =>
-        TestRepoLayout.DiscoverRoots(start).Local;
+    private static void Note(string id, string modality) => Observed.TryAdd($"{id}\t{modality}", 0);
 
     private sealed class AnonymousObserver<T>(Action<T> onNext) : IObserver<T>
     {

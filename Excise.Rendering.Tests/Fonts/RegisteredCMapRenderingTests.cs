@@ -136,7 +136,7 @@ public class RegisteredCMapRenderingTests
     [Fact]
     public void RegisteredCMap_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -165,7 +165,7 @@ public class RegisteredCMapRenderingTests
     [Fact]
     public void RegisteredCMap_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -228,7 +228,7 @@ public class RegisteredCMapRenderingTests
     [Fact]
     public void LegacyCMap_GbkEucH_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -258,7 +258,7 @@ public class RegisteredCMapRenderingTests
     [Fact]
     public void LegacyCMap_GbkEucH_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 

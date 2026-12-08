@@ -189,7 +189,7 @@ public class SecurityHandlerEdgeTests
     [Fact]
     public void Open_TrailerEncryptNull_IndependentReaderExtractsPlaintext()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var pdf = BuildPlaintextPdf("NULLENCRYPT", "/Encrypt null");
         MutoolTextOracle.ExtractAllPages(pdf).Should().Contain("NULLENCRYPT", "MuPDF reads the same file as plaintext");
     }

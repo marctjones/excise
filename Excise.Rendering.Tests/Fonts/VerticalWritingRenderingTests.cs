@@ -122,7 +122,7 @@ public class VerticalWritingRenderingTests
     [Fact]
     public void IdentityV_MatchesLivePdftocairo()
     {
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 
@@ -135,7 +135,7 @@ public class VerticalWritingRenderingTests
     [Fact]
     public void IdentityV_MatchesLiveGhostscript()
     {
-        Assert.SkipUnless(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed.");
         var ttf = LoadFixtureFont("DejaVuSans.ttf");
         Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
 

@@ -59,7 +59,7 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
     [MemberData(nameof(Cases))]
     public void RemovePage_ThenSave_RemovedPageIsNotInTheFile(Back back, SavePath path)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var source = F.Build(back, path == SavePath.Classic ? "1.4" : "1.7");
         foreach (var token in F.RemovedTokens(back))
             SavedPdfLeakScanner.FindTerm(source, token).Should().NotBeEmpty($"the fixture must carry {token}");
@@ -81,7 +81,7 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
     [MemberData(nameof(BackReferences))]
     public void ExtractPages_UnselectedPageIsNotInTheFile(Back back)
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         byte[] saved;
         using (var doc = PdfDocument.Open(F.Build(back, "1.7")))
         using (var extracted = PdfDocumentSplitter.ExtractPages(doc, [0, 2]))
@@ -94,7 +94,7 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
     [Fact]
     public void RemovePage_FieldWithAWidgetOnAKeptPage_KeepsTheField()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         byte[] saved;
         using (var doc = PdfDocument.Open(F.Build(Back.AcroFormFieldKids, "1.7", widgetOnPageOneToo: true)))
         {
@@ -116,7 +116,7 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
         // The cut resolves objects of an encrypted document inside the save: qpdf
         // encrypts the source (AES-128, R4), excise opens it with the password,
         // removes the page and saves re-encrypted; qpdf decrypts the result.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var encryptedSource = Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".pdf");
         QpdfReferenceTool.EncryptR4(Write(F.Build(back, "1.7")), encryptedSource, Password, Password)
             .Should().BeTrue("qpdf must encrypt the fixture");
@@ -141,7 +141,7 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
     {
         // RemoveAt flattens a nested tree first (EnsureFlatKids); the page an
         // outline points at sits under an intermediate /Pages node.
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
         var source = F.Build(Back.Outline, "1.4", nestPagesTwoAndThree: true);
         var sourceFile = Write(source);
         QpdfReferenceTool.Check(sourceFile)!.Value.Success.Should().BeTrue("the nested fixture must be valid");

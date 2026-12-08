@@ -134,7 +134,7 @@ public sealed class ExtractionParityTests
     [Fact]
     public void GenerateExtractionParityReport()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH — install mupdf-tools to generate the extraction parity report");
 
         var root = LocateRepoRoot();
@@ -276,7 +276,7 @@ public sealed class ExtractionParityTests
     [Fact]
     public void AdversarialCorpus_ExciseDoesNotCatastrophicallyUnderExtractRelativeToMutool()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable,
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable,
             "mutool not on PATH — install mupdf-tools to run the adversarial-corpus disagreement check");
 
         var root = LocateRepoRoot();

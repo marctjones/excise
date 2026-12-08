@@ -55,7 +55,7 @@ public class XfaFlowedMinHeightOracleTests : IDisposable
     [InlineData("<subform name=\"Middle\" layout=\"tb\" w=\"8in\" minH=\"11in\"><keep intact=\"contentArea\"/>", "keep intact")]
     public void ContainerMinH_UnderAFlowingParent_DoesNotPushLaterContentOffThePage(string open, string shape)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         string Draw(string name, string text, string h) =>
             $"<draw name=\"{name}\" w=\"8in\" h=\"{h}\"><ui><textEdit/></ui>"
@@ -83,7 +83,7 @@ public class XfaFlowedMinHeightOracleTests : IDisposable
     [InlineData("imm1295e.pdf", new[] { 333, 380, 283, 396, 697 })]
     public void ImmForms_FirstPageHoldsSection10_AndEveryPageMatchesPdfJs(string file, int[] pdfJsWords)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var source = TestRepoLayout.FindFile("test-pdfs", "xfa-real", file);
         Assert.SkipWhen(source == null, TestRepoLayout.AbsenceReason(
             "xfa-real corpus (scripts/download-xfa-real-corpus.sh)", $"test-pdfs/xfa-real/{file}"));
@@ -101,7 +101,7 @@ public class XfaFlowedMinHeightOracleTests : IDisposable
     [Fact]
     public void OhioExpenseReport_Page3_HoldsTheWholeBallotPrintingSection()
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         const string file = "ohio-expense-report.pdf";
         var source = TestRepoLayout.FindFile("test-pdfs", "xfa-real", file);
         Assert.SkipWhen(source == null, TestRepoLayout.AbsenceReason(

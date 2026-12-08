@@ -63,7 +63,7 @@ public sealed class Issue891SymbolicCmapCorpusTests
             $"{fileName}'s symbolic TrueType has a (1,0) format-6 / (3,0) format-4 cmap that " +
             "excise must now read via TrueTypeFontFile.GidForSymbolByte instead of drawing nothing");
 
-        Assert.SkipWhen(!MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed.");
         using var refBmp = MutoolReferenceRenderer.RenderPage(pdfPath, 1, Dpi);
         Assert.SkipWhen(refBmp == null, "mutool declined to render.");
         var refInk = InkFraction(refBmp!);

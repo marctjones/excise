@@ -147,8 +147,8 @@ public class AppearanceStreamDifferentialTests
     [MemberData(nameof(Cases))]
     public void ExciseDrawsTheAppearanceWhereTheIndependentRenderersDo(string id)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Assert.SkipUnless(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
 
         var c = AllCases.Single(x => x.Id == id);
         var path = WriteFixture(c);

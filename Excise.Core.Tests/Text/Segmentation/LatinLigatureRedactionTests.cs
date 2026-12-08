@@ -64,7 +64,7 @@ public class LatinLigatureRedactionTests
             "sanity: the plain spelling must NOT be extractable, or matching would succeed without folding");
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(ABCD)",
             "sanity: the glyph-code carrier must be present before redaction");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(PlainWord,
             "control: the independent oracle must read the word in the input");
 
@@ -127,7 +127,7 @@ public class LatinLigatureRedactionTests
 
         var storedWord = prefix + (char)ligature + suffix;
         doc.GetPage(1).Text.Should().Contain(storedWord, "sanity: raw ligature must extract");
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(MutoolTextOracle.Fold(plainWord),
             "control: the independent oracle must read the word in the input");
 
@@ -152,7 +152,7 @@ public class LatinLigatureRedactionTests
         var scalars = LigatedScalars.Append(' ').Concat("xyz".Select(c => (int)c)).ToArray();
         var pdf = RtlPdfFixtures.SingleTj(scalars, visualOrder: false);
         using var doc = PdfDocument.Open(pdf);
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var inputText = MutoolTextOracle.ExtractFolded(pdf);
         inputText.Should().Contain(PlainWord, "control: the independent oracle must read the word in the input");
         inputText.Should().Contain("xyz", "control: and the neighbour");

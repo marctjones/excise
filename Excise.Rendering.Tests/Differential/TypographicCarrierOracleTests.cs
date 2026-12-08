@@ -58,7 +58,7 @@ public sealed class TypographicCarrierOracleTests : IDisposable
     [MemberData(nameof(Cases))]
     public void MutoolReadsNoneOfTheTerm_WhenTheCarrierSpellsItTypographically(string carrier, RedactionProfile profile, int spelling)
     {
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool is the independent extractor (brew install mupdf-tools)");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool is the independent extractor (brew install mupdf-tools)");
         var (term, held, part) = Spellings[spelling];
         var input = Build(carrier, $"Wren {held} Heron");
         Read("input", input).Should().Contain(part, "input-side control: mutool reads the carrier as page text");

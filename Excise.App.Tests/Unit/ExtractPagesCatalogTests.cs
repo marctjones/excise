@@ -67,8 +67,8 @@ public sealed class ExtractPagesCatalogTests : IDisposable
     [Fact]
     public void Extract_IsReadableAndCarriesDecodedIdentityStreams_PerIndependentTools()
     {
-        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        Assert.SkipUnless(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var sourcePath = CreateSource(metadata: true, outputIntents: true);
         _service.LoadDocument(sourcePath);
         var outputPath = Path.Combine(_tempDir, "extracted.pdf");

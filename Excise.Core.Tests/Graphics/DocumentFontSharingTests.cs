@@ -105,7 +105,7 @@ public class DocumentFontSharingTests
     [Fact]
     public void ThreePages_OneTypefaceAtTwoSizes_EveryPageReadsBackInMutool()
     {
-        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
 
         var text = MutoolTextOracle.ExtractAllPages(ThreePagesOneTypefaceTwoSizes());
 
