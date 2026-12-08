@@ -27,16 +27,9 @@ step() {
         exit 1
     fi
 }
-test_project() {
-    local name="$1"; shift
-    step "$name" dotnet test "$name/$name.csproj" --no-build --logger "trx;LogFileName=$PWD/$out/$name.trx" "$@"
-}
-
 step build dotnet build excise.sln -warnaserror
-test_project Excise.Core.Tests
-test_project Excise.Cli.Tests --filter 'FullyQualifiedName!~RenderOutOfMemoryLadderTests'
-test_project Excise.Avalonia.Tests
-if command -v tesseract >/dev/null; then test_project Excise.Ocr.Tests; else echo "skip  Excise.Ocr.Tests (no tesseract)"; fi
+# excise.fast.slnf: Core, Cli, Avalonia and Ocr tests, run side by side.
+step tests dotnet test excise.fast.slnf --no-build
 
 # Redaction (CLAUDE.md "Redaction is security-critical"): the oracle and
 # architecture checks and the selftest that proves the oracle check can fail.
@@ -44,8 +37,6 @@ if command -v tesseract >/dev/null; then test_project Excise.Ocr.Tests; else ech
 step redaction-architecture scripts/verify-true-redaction.sh
 step redaction-oracles scripts/check-redaction-oracles.sh
 step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
-step fixture-locators scripts/check-fixture-locators.sh
-step no-ignored-sources scripts/check-no-ignored-sources.sh
 
 echo "passed in $(( $(date +%s) - start ))s"
 if [ "$key" = dirty ] || [ "$(scripts/tree-key.sh)" != "$key" ]; then

@@ -111,7 +111,7 @@ public class CorpusRowFloorGateTests
             "text destroyed REMOTE from any match — the #942/#944 defect inventory. " +
             "12 of 14 rows were unexercised."),
 
-        // Found by scripts/check-fixture-locators.sh, not by hand: the static
+        // Found by FixtureLocatorTests, not by hand: the static
         // census of "classes that enumerate a gitignored corpus into a
         // TheoryData" returned FOUR, and #1527's own list of affected gates
         // named three plus this one as a separate #1525 casualty. Deriving the

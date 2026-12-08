@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "excise.sln",
+    "projects": [
+      "Excise.Core.Tests\\Excise.Core.Tests.csproj",
+      "Excise.Cli.Tests\\Excise.Cli.Tests.csproj",
+      "Excise.Avalonia.Tests\\Excise.Avalonia.Tests.csproj",
+      "Excise.Ocr.Tests\\Excise.Ocr.Tests.csproj"
+    ]
+  }
+}

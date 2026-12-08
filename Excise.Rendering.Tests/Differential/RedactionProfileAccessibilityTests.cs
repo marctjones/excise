@@ -65,7 +65,7 @@ public class RedactionProfileAccessibilityTests
 
     /// <summary>
     /// The DejaVu fixture, resolved through the ONE locator (#1527). A
-    /// hand-rolled upward walk is what `check-fixture-locators.sh` fails on,
+    /// hand-rolled upward walk is what `FixtureLocatorTests` fails on,
     /// and for a reason: a bounded one silently found nothing and turned four
     /// corpus gates into skips that satisfied every skip check.
     /// </summary>

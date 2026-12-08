@@ -201,7 +201,7 @@ public class StructElementMcidTextMapTests
     {
         // t0-gates review (2026-09-21): this used to be a hand-rolled walk
         // anchored on "test-pdfs/sample-pdfs" -- one of #1527's locator
-        // shapes check-fixture-locators.sh does not detect (it enforces two
+        // shapes FixtureLocatorTests does not detect (it enforces two
         // specific anchor literals, and this anchor was not one of them).
         // Routed through the one shared locator; each subdirectory is looked
         // up independently because "smoke" typically exists only in the MAIN

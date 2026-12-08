@@ -41,7 +41,7 @@ Two files are **linked in from `Excise.Core.Tests`, not copied** (see the
   scan, including inside `/FlateDecode` streams (#1049).
 - `TestSupport/TestRepoLayout.cs` — the ONE fixture/corpus locator; it resolves
   the main checkout through git's worktree plumbing (#1527). Do not hand-roll
-  an upward `..` walk; `scripts/check-fixture-locators.sh` fails the build if
+  an upward `..` walk; `FixtureLocatorTests` fails the build if
   you do.
 
 ## Running tests

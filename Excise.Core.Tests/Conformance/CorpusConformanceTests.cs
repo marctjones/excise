@@ -34,7 +34,7 @@ public class CorpusConformanceTests
 {
     // t0-gates review (2026-09-21): this used to be a hard-coded relative
     // walk ("../../../../test-pdfs"), one of the hand-rolled locator shapes
-    // #1527/check-fixture-locators.sh exists to catch but this exact literal
+    // #1527/FixtureLocatorTests exists to catch but this exact literal
     // slipped past (it names no anchor the gate looks for). Routed through
     // the one shared locator instead, same as every other corpus lookup.
     private static string? CorpusRoot => TestRepoLayout.FindDirectory("test-pdfs");

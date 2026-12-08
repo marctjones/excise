@@ -4,8 +4,12 @@ Two scripts run the tests. Everything else in `scripts/` is a tool you run by na
 
 | Script | Runs | When |
 |---|---|---|
-| `scripts/check.sh` | build with `-warnaserror`; Core, Cli, Avalonia, Ocr tests; the redaction architecture and oracle checks | before every push |
-| `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance; XAML resource keys and colour literals | before merging a big change or a release |
+| `scripts/check.sh` | build with `-warnaserror`; `dotnet test excise.fast.slnf` (Core, Cli, Avalonia, Ocr); the redaction architecture and oracle checks | before every push |
+| `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance | before merging a big change or a release |
+
+Checks on the repository's own files (XAML resource keys, chrome colour literals, standard-14 width
+sync, gitignored sources, the shared fixture locator) are xunit tests in
+`Excise.Core.Tests/Repository/`, so they run with the fast set.
 
 Both write logs to `logs/check_*` or `logs/test-all_*` and print one line per step.
 `test-all.sh` keeps going after a failure and lists every failed step at the end.

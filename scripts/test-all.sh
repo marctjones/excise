@@ -73,7 +73,6 @@ step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "reda
 step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
 step oracle-floor-selftest scripts/test-check-oracle-floor.sh
 step redaction-suites-floor-selftest scripts/test-check-redaction-suite-floor.sh
-step fixture-locators-selftest scripts/test-check-fixture-locators.sh
 # Redaction cannot remove what extraction cannot read (CLAUDE.md rule 5).
 step extraction-parity scripts/check-extraction-parity.sh
 step extraction-parity-xfa scripts/check-extraction-parity.sh --xfa
@@ -81,9 +80,6 @@ step copy-whitespace-parity scripts/check-copy-whitespace-parity.sh
 step advance-parity scripts/check-advance-parity.sh
 
 step pdf20-conformance scripts/run-pdf20-renderer-conformance.sh
-step xaml-resource-keys scripts/check-xaml-resource-keys.sh
-step chrome-color-literals scripts/check-chrome-color-literals.sh
-step font-width-sync scripts/check-font-width-sync.sh
 # The C API from outside .NET (docs/native-api.md); needs clang.
 if command -v clang >/dev/null; then step native-lib scripts/test-native-lib.sh; else echo "skip  native-lib (no clang)"; fi
 

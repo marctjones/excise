@@ -1,4 +1,4 @@
-# Chrome colour literals allowed in Excise.App views (#1827): scripts/check-chrome-color-literals.sh.
+# Chrome colour literals allowed in Excise.App views (#1827): Excise.Core.Tests/Repository/ChromeColorLiteralTests.cs.
 # file	literal	count	reason
 Excise.App/Views/MainWindow.axaml	#000000	1	typewriter ink swatch: document data, shows the ink it applies
 Excise.App/Views/MainWindow.axaml	#555555	1	typewriter ink swatch: document data

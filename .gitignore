@@ -118,7 +118,7 @@ run_output.txt
 # was silently untracked, building fine locally and failing to compile in CI.
 # Anchor anything that names a build/output directory; only patterns that must
 # match per-project (bin/, obj/, TestResults/) stay unanchored.
-# Guarded by scripts/check-no-ignored-sources.sh.
+# Guarded by Excise.Core.Tests/Repository/NoIgnoredSourcesTests.cs.
 # Coverage reports and results (generated artifacts, not source)
 /coverage-report/
 /coverage-results/
