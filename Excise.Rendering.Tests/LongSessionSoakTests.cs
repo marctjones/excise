@@ -131,7 +131,7 @@ public class LongSessionSoakTests
                 redacted.Should().BeGreaterThan(0,
                     "each cycle must actually redact something; a soak over a no-op measures nothing");
 
-            managed[cycle] = GC.GetTotalMemory(forceFullCollection: true);
+            managed[cycle] = CompactedManagedBytes();
             process.Refresh();
             rss[cycle] = process.WorkingSet64;
         }
@@ -161,6 +161,25 @@ public class LongSessionSoakTests
             $"a steady-state cycle must retain nothing — {basis} was {growthBytes / 1024.0:F1} KB over " +
             $"{Cycles - WarmupCycles} identical cycles. See the per-cycle trajectory above for which " +
             "cycle grew; do not raise the threshold to make this pass.");
+    }
+
+    /// <summary>
+    /// Managed bytes after a full compacting collection that also compacts the large-object heap.
+    /// <para><c>GC.GetTotalMemory(true)</c> counts free space between objects. Each render churns
+    /// arrays above the 85 KB large-object threshold, and the large-object heap is not compacted by
+    /// default, so after the rest of the suite has run its fragmentation can climb ~300 KB a cycle
+    /// with no object retained: in 2026-12-08's failing runs, a heap snapshot showed live objects
+    /// up 211 KB while GetTotalMemory rose 5.8 MB, and 12.8 MB of the heap was fragmentation.
+    /// Compacting first measures what is held, which is what this gate is about.</para>
+    /// </summary>
+    private static long CompactedManagedBytes()
+    {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        return GC.GetTotalMemory(forceFullCollection: false);
     }
 
     /// <summary>A reading that falls this far below the one before it is a reset, not noise.</summary>
