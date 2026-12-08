@@ -147,6 +147,10 @@ public class AnnotationPlacementAccuracyTests
             }
 
             // ---- Output side: what changed on screen is where the user dragged. ----
+            // The save reopens the document and its render is still in flight here (IsLoading), so wait the same way
+            // as before the first capture: the full App.Tests run caught a frame in that window whose changed pixels
+            // spanned the viewer's top-left corner.
+            await WaitForFinalSinglePageRender(window, viewer);
             using var after = Capture(window, viewer);
             var changed = ChangedBounds(before, after);
             changed.Width.Should().BeGreaterThan(0, "placing a square must change the viewer's pixels");
