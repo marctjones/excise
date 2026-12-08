@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/build-pdf-evidence-maps.py",
   "policy": "All maps are deterministic discovery inventories. They establish traceability and review queues, never a support claim. Every discovered source file and xUnit Fact/Theory source method receives at least the explicit integration-general fallback.",
-  "sourceFingerprint": "94382e398497eed939b39efbb244375235337aa2761f695882f83d4312f24c63",
+  "sourceFingerprint": "5152d08249da3e42b3a9f0a88102b5f02b32ae89b1070310f3f8839801cf350c",
   "sources": [
     {
       "id": "Excise.Core/Authoring/FillableTableModels.cs",

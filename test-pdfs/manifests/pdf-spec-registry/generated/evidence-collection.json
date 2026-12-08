@@ -3,7 +3,7 @@
   "generatedBy": "scripts/collect-pdf-capability-evidence.py",
   "policy": "Collection is discovery, not proof. A candidate reference never changes a mode state or support level until a reviewer records its relevant assertion, fixture, and limitation in the leaf's explicit evidence and verification contract.",
   "indexedFileCount": 1705,
-  "indexedContentSha256": "0d43d5705f95a2859994620acc8483155c32df430e729b6fd07381c0cc293123",
+  "indexedContentSha256": "fe3821f63b181e01abf3a52207279dfd25f731b2778b32cf9f7582e5313f9edc",
   "capabilities": [
     {
       "id": "pdf.17.syntax.file",
@@ -13877,6 +13877,15 @@
           ]
         },
         {
+          "path": "Excise.Core.Tests/Parsing/HostileStructureTests.cs",
+          "kind": "test",
+          "matchedTerms": [
+            "content-stream",
+            "iso",
+            "contentstream"
+          ]
+        },
+        {
           "path": "Excise.Core.Tests/Parsing/ObjectStreamResolutionTests.cs",
           "kind": "test",
           "matchedTerms": [
@@ -13893,18 +13902,9 @@
             "operators",
             "contentstream"
           ]
-        },
-        {
-          "path": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs",
-          "kind": "test",
-          "matchedTerms": [
-            "content-stream",
-            "iso",
-            "contentstream"
-          ]
         }
       ],
-      "candidateReferenceCount": 163
+      "candidateReferenceCount": 164
     },
     {
       "id": "pdf.17.content.text-state",
@@ -23787,6 +23787,14 @@
       },
       "candidateReferences": [
         {
+          "path": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs",
+          "kind": "test",
+          "matchedTerms": [
+            "images",
+            "pdf20"
+          ]
+        },
+        {
           "path": "Excise.App.Tests/UI/PdfViewerHeadlessRenderTests.cs",
           "kind": "test",
           "matchedTerms": [
@@ -23818,7 +23826,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 3
+      "candidateReferenceCount": 4
     },
     {
       "id": "pdf.20.renderer.requirement-009",
@@ -24296,6 +24304,14 @@
       },
       "candidateReferences": [
         {
+          "path": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs",
+          "kind": "test",
+          "matchedTerms": [
+            "images",
+            "pdf20"
+          ]
+        },
+        {
           "path": "Excise.App.Tests/UI/PdfViewerHeadlessRenderTests.cs",
           "kind": "test",
           "matchedTerms": [
@@ -24327,7 +24343,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 3
+      "candidateReferenceCount": 4
     },
     {
       "id": "pdf.20.renderer.requirement-015",
@@ -40281,7 +40297,7 @@
           ]
         }
       ],
-      "candidateReferenceCount": 216
+      "candidateReferenceCount": 217
     },
     {
       "id": "pdf.20.image.requirement-024",
@@ -76349,6 +76365,15 @@
           ]
         },
         {
+          "path": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs",
+          "kind": "test",
+          "matchedTerms": [
+            "redaction",
+            "refusal",
+            "redaction"
+          ]
+        },
+        {
           "path": "Excise.Core.Tests/Redaction/Recovery/NeighbourGapWidthBudgetTests.cs",
           "kind": "test",
           "matchedTerms": [
@@ -76366,19 +76391,9 @@
             "safety",
             "redaction"
           ]
-        },
-        {
-          "path": "Excise.Core.Tests/Security/EncryptionPreservationTests.cs",
-          "kind": "test",
-          "matchedTerms": [
-            "pdfe",
-            "redaction",
-            "redaction",
-            "security"
-          ]
         }
       ],
-      "candidateReferenceCount": 180
+      "candidateReferenceCount": 181
     },
     {
       "id": "pdfe.product.redaction.review-panel",

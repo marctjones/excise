@@ -94479,6 +94479,13 @@
           "recordedOutcomes": []
         },
         {
+          "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.ContentsReferenceCycle_SurvivesAreaRedactionUnderMaximumAndSave",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
+        },
+        {
           "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.OutlineCycle_SurvivesRedactAndSave",
           "mappingSources": [
             "keyword-facet-candidate"
@@ -94504,6 +94511,13 @@
           "recordedOutcomes": [
             "Passed"
           ]
+        },
+        {
+          "test": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs::StructureAwareFuzzTests.RedactAndSave_RealFixtures_RoundTripUnmutated_FailGracefullyWhenMutated",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
         },
         {
           "test": "Excise.Core.Tests/PdfATests.cs::PdfATests.PdfA_WithARedactedFieldValue_StaysConformant_AndLeaksNothing",
@@ -94663,20 +94677,6 @@
         },
         {
           "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.Attachment_IsReportedAsAPresentOnlyLeak",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.ADocumentWithNoThumbnailOrAttachment_ReportsNeither",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.BoxInsideAFormXObject_IsAMarkAndItsTextIsRecovered",
           "mappingSources": [
             "keyword-facet-candidate"
           ],
@@ -95815,6 +95815,13 @@
           "recordedOutcomes": []
         },
         {
+          "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.ContentsReferenceCycle_SurvivesAreaRedactionUnderMaximumAndSave",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
+        },
+        {
           "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.OutlineCycle_SurvivesRedactAndSave",
           "mappingSources": [
             "keyword-facet-candidate"
@@ -95840,6 +95847,13 @@
           "recordedOutcomes": [
             "Passed"
           ]
+        },
+        {
+          "test": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs::StructureAwareFuzzTests.RedactAndSave_RealFixtures_RoundTripUnmutated_FailGracefullyWhenMutated",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
         },
         {
           "test": "Excise.Core.Tests/PdfATests.cs::PdfATests.PdfA_WithARedactedFieldValue_StaysConformant_AndLeaksNothing",
@@ -95999,20 +96013,6 @@
         },
         {
           "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.Attachment_IsReportedAsAPresentOnlyLeak",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.ADocumentWithNoThumbnailOrAttachment_ReportsNeither",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.BoxInsideAFormXObject_IsAMarkAndItsTextIsRecovered",
           "mappingSources": [
             "keyword-facet-candidate"
           ],
@@ -97165,6 +97165,13 @@
           "recordedOutcomes": []
         },
         {
+          "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.ContentsReferenceCycle_SurvivesAreaRedactionUnderMaximumAndSave",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
+        },
+        {
           "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.OutlineCycle_SurvivesRedactAndSave",
           "mappingSources": [
             "keyword-facet-candidate"
@@ -97190,6 +97197,13 @@
           "recordedOutcomes": [
             "Passed"
           ]
+        },
+        {
+          "test": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs::StructureAwareFuzzTests.RedactAndSave_RealFixtures_RoundTripUnmutated_FailGracefullyWhenMutated",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
         },
         {
           "test": "Excise.Core.Tests/PdfATests.cs::PdfATests.PdfA_WithARedactedFieldValue_StaysConformant_AndLeaksNothing",
@@ -97349,20 +97363,6 @@
         },
         {
           "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.Attachment_IsReportedAsAPresentOnlyLeak",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.ADocumentWithNoThumbnailOrAttachment_ReportsNeither",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.BoxInsideAFormXObject_IsAMarkAndItsTextIsRecovered",
           "mappingSources": [
             "keyword-facet-candidate"
           ],
@@ -98541,6 +98541,13 @@
           "recordedOutcomes": []
         },
         {
+          "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.ContentsReferenceCycle_SurvivesAreaRedactionUnderMaximumAndSave",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
+        },
+        {
           "test": "Excise.Core.Tests/Parsing/HostileStructureTests.cs::HostileStructureTests.OutlineCycle_SurvivesRedactAndSave",
           "mappingSources": [
             "keyword-facet-candidate"
@@ -98566,6 +98573,13 @@
           "recordedOutcomes": [
             "Passed"
           ]
+        },
+        {
+          "test": "Excise.Core.Tests/Parsing/StructureAwareFuzzTests.cs::StructureAwareFuzzTests.RedactAndSave_RealFixtures_RoundTripUnmutated_FailGracefullyWhenMutated",
+          "mappingSources": [
+            "keyword-facet-candidate"
+          ],
+          "recordedOutcomes": []
         },
         {
           "test": "Excise.Core.Tests/PdfATests.cs::PdfATests.PdfA_WithARedactedFieldValue_StaysConformant_AndLeaksNothing",
@@ -98725,20 +98739,6 @@
         },
         {
           "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.Attachment_IsReportedAsAPresentOnlyLeak",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.ADocumentWithNoThumbnailOrAttachment_ReportsNeither",
-          "mappingSources": [
-            "keyword-facet-candidate"
-          ],
-          "recordedOutcomes": []
-        },
-        {
-          "test": "Excise.Core.Tests/Redaction/Recovery/FailureModeChannelTests.cs::FailureModeChannelTests.BoxInsideAFormXObject_IsAMarkAndItsTextIsRecovered",
           "mappingSources": [
             "keyword-facet-candidate"
           ],
@@ -112520,8 +112520,8 @@
     "gradeImplemented": 213,
     "gradeVerified": 666,
     "gradeUnknown": 20,
-    "testMethods": 8967,
-    "testMethodsWithCapabilityCandidate": 5789,
+    "testMethods": 8971,
+    "testMethodsWithCapabilityCandidate": 5791,
     "benchmarkScenarios": 6,
     "benchmarkScenariosWithHarness": 6
   }

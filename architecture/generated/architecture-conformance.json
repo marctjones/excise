@@ -2,7 +2,7 @@
   "$schema": "../schemas/architecture-conformance.schema.json",
   "schemaVersion": 1,
   "generator": "scripts/check_architecture_registry.py",
-  "sourceRevision": "f172dc8c5379ccbd9f5d16ec4c6d93d6a118170d",
+  "sourceRevision": "236ffde2270b0c586fbe04c440994e1cec11f865",
   "inputs": {
     "designVersion": 2,
     "topologySchemaVersion": 5
@@ -506,7 +506,7 @@
     {
       "source": "core-document",
       "target": "core-primitives",
-      "references": 1727,
+      "references": 1730,
       "typeDependencyCount": 267,
       "classification": "declared",
       "evidence": [

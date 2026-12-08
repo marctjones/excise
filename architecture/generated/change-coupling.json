@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generator": "scripts/generate_change_coupling.py",
-  "sourceRevision": "f172dc8c5379ccbd9f5d16ec4c6d93d6a118170d",
+  "sourceRevision": "236ffde2270b0c586fbe04c440994e1cec11f865",
   "scope": {
     "inventory": "architecture/inventory.generated.json",
     "classifications": [
@@ -22,8 +22,8 @@
     "commitsRequested": 200,
     "commitsObserved": 199,
     "broadCommitsExcluded": 0,
-    "newestProductionCommit": "60cc812273fa3cae138acf0bb1d87fed1265142f",
-    "oldestProductionCommit": "9a8e45cee393c7ccb826c6d94f121afd6785ffa0"
+    "newestProductionCommit": "236ffde2270b0c586fbe04c440994e1cec11f865",
+    "oldestProductionCommit": "0d4acce46a369cfaa7f18d99c0070e3c7c522016"
   },
   "files": [
     {
@@ -559,6 +559,10 @@
       "commits": 2
     },
     {
+      "path": "Excise.Core/Document/PdfDocumentObjectStore.cs",
+      "commits": 2
+    },
+    {
       "path": "Excise.Core/Editing/PdfTypewriterTextApplier.cs",
       "commits": 2
     },
@@ -628,10 +632,6 @@
     },
     {
       "path": "Excise.Core/Xfa/XfaImage.cs",
-      "commits": 2
-    },
-    {
-      "path": "Excise.Core/Xfa/XfaLayout.cs",
       "commits": 2
     },
     {
@@ -919,10 +919,6 @@
       "commits": 1
     },
     {
-      "path": "Excise.Core/Document/PdfDocumentObjectStore.cs",
-      "commits": 1
-    },
-    {
       "path": "Excise.Core/Document/PdfLink.cs",
       "commits": 1
     },
@@ -1076,6 +1072,10 @@
     },
     {
       "path": "Excise.Core/Xfa/XfaBudget.cs",
+      "commits": 1
+    },
+    {
+      "path": "Excise.Core/Xfa/XfaLayout.cs",
       "commits": 1
     },
     {
