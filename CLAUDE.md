@@ -112,18 +112,20 @@ convenience:
 
 | Tier | What | When |
 |---|---|---|
-| `t0` | build, Core/Cli/Avalonia tests, static gates | before every push: `scripts/prepare-push.sh`; the hook only checks the recorded pass |
+| `t0` | build, Core/Cli/Avalonia/Ocr tests, redaction checks, cheap static checks | before every push; the hook only checks the recorded pass |
 | `t1` | t0 + redaction suites, rendering oracles, parity ratchets, App tests (chunked, #1767) | before merging to `develop` |
 | `full` | everything, resumable | weekly and before a release candidate |
 | `t2` / `t3` | release smoke | release candidate / before tagging |
 
 There is no CI gate on `develop`; running the tier is on you. Rules that keep the suite honest:
 
-- **Pushing (#2079):** run `scripts/prepare-push.sh` once, then push what it prints. Say
-  that t0 is running (~3 min) and report its result in one line. Never retry a refused push
-  unchanged: read `logs/t0-latest/summary.txt` or the prepare-push log first, and after two
-  refusals stop and report. Don't bundle unrelated work, and never mix perf-path changes
-  with release follow-ups.
+- **Pushing:** commit everything, run `scripts/test-tier.sh t0` (~2 min idle, more under
+  load; say so and report the result in one line), then `git push origin HEAD:develop`. A
+  pass is recorded only for a clean checkout and is keyed on the tree, so rewording a commit
+  is free. After two failed attempts stop and report. Don't bundle unrelated work.
+- **Keep t0 small.** A row belongs in t0 only if it tests the product and its failures have
+  been real defects. Checks of paperwork, generated files or the checker scripts themselves
+  go in `full`. Never add a step that writes or commits files as part of pushing.
 
 - `Excise.App.Tests` is **serial by design** (`DisableTestParallelization`): parallelism races
   SkiaSharp's process-wide font manager and crashes the host (#363). Never re-enable it, and

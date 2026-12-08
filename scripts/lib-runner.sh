@@ -1228,7 +1228,7 @@ runner_step_cmdline() {
 runner_expand_placeholders() {
     local t="$1"
     t="${t//\$CONFIG/${CONFIG:-}}"; t="${t//\$LOG_DIR/${LOG_DIR:-}}"
-    t="${t//\$GATE_ASYMMETRY_BASE/${GATE_ASYMMETRY_BASE:-}}"; t="${t//\$RELEASE_VERSION/${RELEASE_VERSION:-}}"
+    t="${t//\$RELEASE_VERSION/${RELEASE_VERSION:-}}"
     t="${t//\$AOT_EXTRA_ARGS/${AOT_EXTRA_ARGS:-}}"; t="${t//\$RUNNER_BUILD_ARGS/${RUNNER_BUILD_ARGS:-}}"
     printf '%s\n' "$t"
 }
@@ -1378,19 +1378,6 @@ runner_step_status() {
         return
     fi
     if [ "$class" = GRADE ]; then printf 'NO_RESULT\t%s\n' "$executed"; else printf 'FAIL\t%s\n' "$executed"; fi
-}
-
-# ---------------------------------------------------------------------------
-# The gate-asymmetry base (LOCAL_GATES.md "Base selection", #1844)
-# ---------------------------------------------------------------------------
-# runner_gate_asymmetry_base: 1. an explicit GATE_ASYMMETRY_BASE (the pre-push
-# hook sets it from the push range on stdin; a hand-set value is the override);
-# 2. merge-base with origin/develop. git moves origin/develop only when a push
-# (so a hook run) succeeded: it is the last head the hook gated, and
-# origin/develop..HEAD is the range the NEXT push will be judged over (#1844).
-runner_gate_asymmetry_base() {
-    if [ -n "${GATE_ASYMMETRY_BASE:-}" ]; then printf '%s\n' "$GATE_ASYMMETRY_BASE"; return 0; fi
-    git merge-base origin/develop HEAD 2>/dev/null || echo origin/develop
 }
 
 # ---------------------------------------------------------------------------

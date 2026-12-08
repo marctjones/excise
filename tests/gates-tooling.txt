@@ -82,14 +82,13 @@ scripts/generate-pdf20-image-fixtures.py   # fixture generation
 scripts/generate-rendering-regression-fixtures.py   # fixture generation
 scripts/generate_change_coupling.py   # architecture analysis helper
 scripts/lib-runner.sh   # library sourced by every runner
-scripts/lib-git-env.sh   # library sourced (never executed) by any script that builds a scratch git repo: scrub_inherited_git_env drops the GIT_* variables a hook exports (#1673); its use is enforced by scripts/test-check-gate-asymmetry.sh
+scripts/lib-git-env.sh   # library sourced (never executed) by any script that builds a scratch git repo: scrub_inherited_git_env drops the GIT_* variables a hook exports (#1673)
 scripts/make-reader-bench-plans.sh   # #1543 builds the reader benchmark's vector-density fixture (20 copies of a dense CAD drawing, so it stresses path rasterisation where the scan stresses image decode); a generator, not a check
 scripts/make-reader-bench-scan.py   # #1543 builds the reader benchmark's scanned-document fixture (no local corpus holds a real multi-page scan); a generator, not a check
 scripts/mine-hard-redaction-cases.py   # bench corpus mining
 scripts/monitor-exploratory-corpus.sh   # progress monitor for a running corpus scan
 scripts/observe-arlington-keys.sh   # regenerates the read-side Arlington observation (#1709); a recorder over a corpus, not a gate
-scripts/pre-push-hook.sh   # the pre-push hook BODY (#1600); installed as a stub by test-tier.sh --install-hook, pinned by the gate-asymmetry-selftest row
-scripts/prepare-push.sh   # the one command before a push (#2079): asymmetry split, evidence regen + commit, fast gates, then t0; a person runs it, it is not a row
+scripts/pre-push-hook.sh   # the pre-push hook BODY (#1600); installed as a stub by test-tier.sh --install-hook; checks the recorded t0 pass, main and release tags
 scripts/profile-render.sh   # dotnet-trace hotspot workflow for one CLI render (#1351); a diagnostic, not a gate
 scripts/profile_render_analyze.py   # body of profile-render.sh: self/inclusive time from an evented speedscope profile
 scripts/reader_bench.py   # #1543 live excise vs Preview vs Chrome vs Acrobat memory/CPU benchmark. NOT a gate: it drives four GUI apps by keystroke on ONE machine and absolute footprint moves with load (see run-gui-perf-scenarios.sh); it also needs a display, an unlocked screen, and Preview/Chrome/Acrobat installed
@@ -119,7 +118,7 @@ scripts/show-bench-history.sh   # prints the bench history for humans
 scripts/summarize-gui-perf.py   # body of run-gui-perf-scenarios.sh's summarising step (#1497); joins steps.jsonl + samples.tsv + metrics.jsonl into run.json/summary.md and derives the noise floor every delta is judged against
 scripts/t.sh   # ad-hoc single-project test runner (#950); replaces the deleted wrappers
 scripts/test-tier.sh   # RUNNER: front door, t0/t1
-scripts/tree-key.sh   # exact-tree key shared by test-tier.sh (records a t0 pass) and pre-push-hook.sh (requires it, #2079); pinned by the gate-asymmetry-selftest row
+scripts/tree-key.sh   # exact-tree key shared by test-tier.sh (records a t0 pass) and pre-push-hook.sh (requires it, #2079): HEAD's git tree id on a clean checkout, else 'dirty'
 scripts/triage-corpus-nonpass.sh   # triage before pinning a scan result (CLAUDE.md)
 scripts/update-corpus-expectations.sh   # writes the corpus expectation manifests after triage
 scripts/validate_json_schema.py   # helper invoked by registry scripts

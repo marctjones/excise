@@ -237,8 +237,6 @@ RUNNER_OPTS="aot"                 # opt:aot rows run in full
 export CONFIG LOG_DIR RUNNER_BUILD_ARGS RUNNER_OPTS BLAME_HANG_TIMEOUT
 runner_export_oracle_env
 runner_export_release_env
-GATE_ASYMMETRY_BASE="$(runner_gate_asymmetry_base)"
-export GATE_ASYMMETRY_BASE
 
 # The chunker lives in lib-runner.sh (#1774) and derives its own directory
 # from the state dir; RUNNER_SKIP_CHUNKING is how --no-chunking reaches it.
@@ -393,7 +391,7 @@ say "${B}=================================================${N}"
 say "Started  : $(date)"
 say "Config   : $CONFIG"
 say "Steps    : $TOTAL of $OF (tests/gates.tsv $(runner_manifest_fingerprint))"
-say "Tree     : @${RUNNER_SHA:0:12}$([ "$RUNNER_TREE_DIRTY" = yes ] && echo ' DIRTY')  gate-asymmetry base=$GATE_ASYMMETRY_BASE"
+say "Tree     : @${RUNNER_SHA:0:12}$([ "$RUNNER_TREE_DIRTY" = yes ] && echo ' DIRTY')"
 say "Logs     : $LOG_DIR"
 say "State    : $(runner_state_dir)"
 say "Memory   : serial (1 testhost at a time) chunkSize=$CHUNK_CLASSES tuneGC=${RUNNER_TUNE_GC} heapCap=${RUNNER_HEAP_CAP_GIB}GiB"

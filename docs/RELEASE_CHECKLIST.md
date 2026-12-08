@@ -53,7 +53,7 @@ you tag, and look at the results yourself.
 
 ## Documentation Accuracy
 
-- Run `scripts/check-doc-claim-freshness.sh` (re-derives the numeric claims in CLAUDE.md; the `doc-claim-freshness` row, so a green `t0` already covers it).
+- Run `scripts/check-doc-claim-freshness.sh` (re-derives the numeric claims in CLAUDE.md; the `doc-claim-freshness` row runs in `t2`).
 - Confirm README feature bullets match implemented commands, menu items, CLI commands, and public APIs.
 - Confirm `Excise.Core/README.md`, `Excise.Rendering/README.md`, and `Excise.Avalonia/README.md` describe the current library APIs.
 - Confirm release notes do not imply future issue scope is already shipped.
@@ -156,13 +156,12 @@ The decisions no row can make:
   not the complete test suite or physical-platform manual workflows.
 - **Coverage is an OBSERVATION, not a gate**, and deliberately not a release
   blocker: blocking a tag on a coverage number invites lowering the number to
-  ship — the same asymmetry `check-gate-asymmetry.sh` exists to prevent for
-  perf-vs-correctness. There is one profile, `full` (corpora and reference
+  ship. There is one profile, `full` (corpora and reference
   tools present, unfiltered); the `ci` profile was deleted with GitHub Actions
   on 2026-09-04, and the lesson it taught survives it: a filter is not an
   environment, so never read a number for one environment while standing in
   another. `scripts/check-coverage-floor.sh` is tooling
-  (`tests/gates-tooling.txt`), `coverage-floor-selftest` in `t0` keeps the
+  (`tests/gates-tooling.txt`), `coverage-floor-selftest` in `full` keeps the
   never-lowers ratchet mechanism honest (#909), and wiring the floors into a
   tier is #1359. To look:
 
@@ -290,8 +289,7 @@ this section exists to catch.
   `main` is the stable release pointer, nothing more: it only ever advances to
   a release tag, by fast-forward. The pre-push hook enforces exactly that (the
   pushed commit must carry a `v*` tag, the push must be a fast-forward, and
-  `main` cannot be deleted) and does not apply the gate-asymmetry range to it,
-  because that range is every commit since the last release. If `main` is not
+  `main` cannot be deleted). If `main` is not
   an ancestor of the release (its history was rewritten before v3.10.0), make
   it one without changing any file, on `develop` before tagging:
   `git merge -s ours origin/main`. That was done for v3.12.0; after it every

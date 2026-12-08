@@ -89,7 +89,7 @@ if violations:
 # A literal control byte (NUL, 0x01...) inside a string literal is valid C# and
 # compiles fine, but it makes `file` report the source as "data" — and grep
 # SKIPS binary files silently. Every grep-based gate then reads that file as
-# EMPTY: check-doc-claim-freshness.sh, check-gate-asymmetry.sh, the unwired-api
+# EMPTY: check-doc-claim-freshness.sh, the unwired-api
 # scan, verify-true-redaction.sh.
 #
 # Found by the #1029 audit: five files were in that state, one of them

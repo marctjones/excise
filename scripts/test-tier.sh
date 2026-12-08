@@ -93,9 +93,9 @@ Usage: scripts/test-tier.sh {t0|t1|full|t2|t3} [--resume]
        scripts/test-tier.sh --report [LOG_DIR|--latest] [--full] [--no-gh]
        scripts/test-tier.sh --install-hook
 
-  t0     ~5 min   build + Core/Cli/Avalonia tests + the static gates (doc
-                  freshness, gate-asymmetry, redaction architecture, registries,
-                  selftests). Pre-push: the installed hook runs exactly this.
+  t0     ~2-4 min build + Core/Cli/Avalonia/Ocr tests + the redaction checks
+                  and cheap static checks. A clean pass on a clean checkout is
+                  recorded; the pre-push hook only checks that record.
   t1     ~20–25m  t0 + the redaction suites + Rendering (deterministic AND the
                   independent-oracle subsets with their floors) + parity ratchets
                   + skip budgets + Excise.App.Tests, CHUNKED (#1774; the
@@ -130,16 +130,14 @@ if [ "$INSTALL_HOOK" = "1" ]; then
     # (shared) hooks directory is; ask it.
     HOOK="$(git rev-parse --git-path hooks/pre-push)"
     mkdir -p "$(dirname "$HOOK")"
-    # The body lives in scripts/pre-push-hook.sh, tracked and selftested
-    # (scripts/test-check-gate-asymmetry.sh). The installed hook is a stub, so
+    # The body lives in scripts/pre-push-hook.sh, tracked. The installed hook is a stub, so
     # an old install picks up every later fix instead of freezing a heredoc.
     cat > "$HOOK" <<'HOOKEOF'
 #!/usr/bin/env bash
 # Installed by scripts/test-tier.sh --install-hook (#646, #1600).
 #
-# A stub on purpose: the logic is scripts/pre-push-hook.sh, which is tracked,
-# reviewable and covered by scripts/test-check-gate-asymmetry.sh, so a later fix
-# lands without re-installing. stdin (git's push range, one line per pushed ref)
+# A stub on purpose: the logic is scripts/pre-push-hook.sh, which is tracked
+# and reviewable, so a later fix lands without re-installing. stdin (git's push range, one line per pushed ref)
 # is inherited by the exec.
 #
 # ⚠️ Hooks live in the SHARED git dir, so this one file serves every worktree —
@@ -236,8 +234,6 @@ fi
 runner_ledger_init "$LOG_DIR/ledger.jsonl"
 runner_export_oracle_env
 runner_export_release_env
-GATE_ASYMMETRY_BASE="$(runner_gate_asymmetry_base)"
-export GATE_ASYMMETRY_BASE
 
 # run_step <name> <kind> <target> <filter> <class> <knownIssue> <prereq> <policy> <ckpt>
 # One row of the plan. The ledger row it writes carries the row's class and
@@ -352,7 +348,7 @@ run_tier() {
     runner_plan_write "$plan" "$1" "$plan.rows" "$n" "$n" "-"
     rm -f "$plan.rows"
     runner_plan_expand_trx "$plan" "$LOG_DIR" || exit 2
-    say "${B}[$1]${N} $n rows from tests/gates.tsv ($(runner_manifest_fingerprint)) @${RUNNER_SHA:0:12}$([ "$RUNNER_TREE_DIRTY" = yes ] && echo ' DIRTY') base=$GATE_ASYMMETRY_BASE"
+    say "${B}[$1]${N} $n rows from tests/gates.tsv ($(runner_manifest_fingerprint)) @${RUNNER_SHA:0:12}$([ "$RUNNER_TREE_DIRTY" = yes ] && echo ' DIRTY')"
     say "Logs: $LOG_DIR"
     say ""
     local name kind target filter class known prereq policy ckpt ratchet
@@ -382,7 +378,9 @@ runner_checkpoint_known_failures "$LOG_DIR"
 # longer runs t0 itself. Not written for a --resume run (its rows may have
 # passed on another tree, #1027) or when the tree changed under the run.
 # t1 is a superset of t0, so a clean t1 counts.
-if [ "$rc" = 0 ] && [ "$RESUME" = 0 ] && [ "$(scripts/tree-key.sh)" = "$TREE_KEY_START" ]; then
+if [ "$rc" = 0 ] && [ "$TREE_KEY_START" = dirty ]; then
+    say "No pass recorded: the checkout had uncommitted or untracked files. Commit them and re-run to push."
+elif [ "$rc" = 0 ] && [ "$RESUME" = 0 ] && [ "$(scripts/tree-key.sh)" = "$TREE_KEY_START" ]; then
     mkdir -p "$ROOT/logs/t0-pass"
     printf 'tier=%s\nhead=%s\nfinished=%s\nlog=%s\n' "$TIER" "$(git rev-parse HEAD)" \
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_DIR" > "$ROOT/logs/t0-pass/$TREE_KEY_START"

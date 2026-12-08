@@ -44,9 +44,8 @@
 #                           stash is pruned with the run dir.
 #   --update                regenerates the derived files IN THE TREE (the same
 #                           builders the default mode runs in its snapshot), so the
-#                           default mode passes afterwards. For scripts/prepare-push.sh
-#                           (#2079): run it once, after the code commits it indexes,
-#                           and commit the result. Prints what changed.
+#                           default mode passes afterwards. Run it after the code
+#                           commits it indexes, and commit the result. Prints what changed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

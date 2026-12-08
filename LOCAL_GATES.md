@@ -9,8 +9,7 @@ macOS app.
 ## The front door
 
 ```bash
-scripts/prepare-push.sh            # before every push: asymmetry split, evidence regen + commit, fast gates, then t0 (#2079)
-scripts/test-tier.sh t0            # fast; a clean run records a pass for this exact tree, which the pre-push hook requires
+scripts/test-tier.sh t0            # before every push; a clean run on a clean checkout records the pass the pre-push hook requires
 scripts/test-tier.sh t1            # merge gate (before anything lands on develop)
 scripts/test-tier.sh full          # exec caffeinate -i scripts/run-full-suite.sh [--fresh|--only <re>|--allow-missing-corpora]; resume is the default there
 scripts/test-tier.sh full --suite verdict   # every gate that decides pass/fail, without the grading/sweep rows (~90 min less; a PARTIAL run in the report)
@@ -20,12 +19,12 @@ scripts/test-tier.sh t2            # release candidate: exec scripts/release-smo
 scripts/test-tier.sh t3            # t2 on this machine plus a printed reminder that Linux/Windows packaging is untested here
 scripts/test-tier.sh --report [LOG_DIR|--latest] [--full] [--no-gh]   # exec scripts/report-gates.sh — a reducer, never runs a test
 scripts/test-tier.sh --list [t0|t1|full|t2]                           # print the tier's rows from tests/gates.tsv, run nothing
-scripts/test-tier.sh --install-hook                                   # once per clone; a hook installed before 2026-09-05 read no stdin — re-install it ("Base selection")
+scripts/test-tier.sh --install-hook                                   # once per clone ("Pushing")
 ```
 
 | Tier | Cost (headline; "Timings" has the dates and the load caveat) | When |
 |------|------|------|
-| `t0` | 2–4 min warm, ~5 min cold; 2–3× that under load | Before every push, via `scripts/prepare-push.sh`. The hook (`--install-hook`) does not run it; it refuses a tree with no recorded pass. Result of the last run: `logs/t0-latest/summary.txt`. |
+| `t0` | ~1.5–2 min idle (estimate after the 2026-12-08 cut to 25 rows); 2–3× under load | Before every push. The hook (`--install-hook`) does not run it; it refuses a commit with no recorded pass. Result of the last run: `logs/t0-latest/summary.txt`. |
 | `t1` | 56–57 min measured 2026-09-10; ~44–47 min projected after that day's `skip-budget-rendering` dedup | Before merging anything to `develop`. |
 | `full` | ≈3 h (estimate) | Weekly, and before a release candidate. Chunked, memory-bounded, resumable. |
 | `t2` | ~30 min (pre-manifest budget) | Release candidate — `docs/RELEASE_CHECKLIST.md`. |
@@ -92,7 +91,7 @@ into a csproj path that matched zero tests and exited 0):
 | `class` | `BLOCK`, `IMPROVE`, `GRADE` or `SELFTEST` — see below. |
 | `tiers` | comma set of `t0,t1,full,t2` with the chain semantics above. |
 | `kind` | `script` (a command line run by `sh -c`), `test` (csproj/sln + `filter`), `project` (a whole csproj, unfiltered, trx emitted), `project-chunked` (whole csproj, split by class in `t1` and `full`; **`t0` never chunks** — the pre-push hook must stay cheap and nothing resumes a 3-minute run, #1774), `fn` (a `run_*_gate` function in `release-smoke.sh`; t2 only). |
-| `target` | the command line or the csproj/sln. Environment placeholders `$CONFIG $LOG_DIR $GATE_ASYMMETRY_BASE $RELEASE_VERSION $AOT_EXTRA_ARGS $RUNNER_BUILD_ARGS`; plan-time placeholders `{TRX:row}` (one unchunked trx), `{TRXARGS:row}` (`--trx …` or the chunk union), `{TRXARGS?:row}` (the same, or nothing when the producer is not in this plan). A cell is never `eval`ed. |
+| `target` | the command line or the csproj/sln. Environment placeholders `$CONFIG $LOG_DIR $RELEASE_VERSION $AOT_EXTRA_ARGS $RUNNER_BUILD_ARGS`; plan-time placeholders `{TRX:row}` (one unchunked trx), `{TRXARGS:row}` (`--trx …` or the chunk union), `{TRXARGS?:row}` (the same, or nothing when the producer is not in this plan). A cell is never `eval`ed. |
 | `filter` | `dotnet test --filter` for `kind=test`; `-` otherwise. |
 | `ratchet` | the checked-in floor an `IMPROVE` row compares against (must exist); the design/artifact a `GRADE` row grades from. |
 | `knownIssue` | `-`, `#N` (a FAIL is KNOWN while N is OPEN), or `#N/Substring` (KNOWN only when every failing test name — or, for a script row, the log — contains Substring; otherwise NEW naming the unmatched, so one issue cannot mask a second failing class). A CLOSED N makes the report fail STALE. **Never accept a red without one** — recipe under "Accepting a red". |
@@ -341,73 +340,26 @@ row is policy `skip`, so it reads SKIPPED), `check-perf-budgets.sh` (corpus or
 budgets file missing), `check-copy-whitespace-parity.sh` (tool or corpus
 missing, non-strict branch) and `verify-bench-tiers.sh` (zero files verified)
 — the last three are policy `fail` rows, so their 77 reads FAIL.
-`check-gate-asymmetry.sh`'s `GATE_ASYMMETRY_ALLOW_NO_BASE=1` escape hatch
-exits 77 too, and because `gate-asymmetry` is `prereqPolicy=fail` a run without
-a base reads as a FAIL row — never a green. The flag-gated release rows
+The flag-gated release rows
 (`tests`, `visual`, `package`, `packaged-gui`, `aot`) use `opt:NAME` with policy
 `skip`: a `t2` run without the flag shows them SKIPPED rather than silently
 omitting them.
 
-## Base selection
+## Pushing
 
-`gate-asymmetry` (#618: a perf-path change may not rewrite a correctness
-expectation in the same range) compares a head against a base. Its row is
-`scripts/check-gate-asymmetry.sh $GATE_ASYMMETRY_BASE`; every runner exports
-that variable from `runner_gate_asymmetry_base`, in this order:
+```bash
+scripts/test-tier.sh t0          # a few minutes; on a clean checkout a pass is recorded
+git push origin HEAD:develop
+```
 
-1. **The pre-push hook.** git feeds `<local ref> <local sha> <remote ref>
-   <remote sha>` per pushed ref on stdin; the hook exports the remote sha as
-   `GATE_ASYMMETRY_BASE` and the **local** sha as `GATE_ASYMMETRY_HEAD`. Those
-   two ARE the range the gate is defined over ("two pushes, not two commits").
-   An all-zero remote sha (a new remote branch) falls through to 2; an all-zero
-   local sha (a ref deletion) contributes neither. **A hook installed before
-   2026-09-17 has the pre-#1600 body inline — run
-   `scripts/test-tier.sh --install-hook` once in every clone.** After that the
-   installed hook is a stub that execs `scripts/pre-push-hook.sh`, so later
-   fixes land without re-installing.
-   **The hook does not run t0 (#2079).** A clean, complete `test-tier.sh t0` (or `t1`, its
-   superset; never a `--resume` run) writes `logs/t0-pass/<key>`, the key from
-   `scripts/tree-key.sh` (HEAD, the tracked diff and the content of every untracked file).
-   The hook accepts a push only when that record exists and is under 12 hours old, then runs
-   `gate-asymmetry` over the exact push range (seconds). Every t0 row, the redaction family
-   included, therefore ran on the bytes being pushed; the hook just no longer re-runs them
-   inside `git push`, which used to cost ~3 minutes per attempt, invisibly, and again for
-   each step of a stepped push. Without a record the push is refused at once with the command
-   to run. `scripts/prepare-push.sh` finds the split point when a range needs two pushes, and
-   both pushes are accepted against the one pass.
-2. **A manual tier run** (`t0`, `t1`, `t2`, `full`) uses `git merge-base origin/develop HEAD`
-   (#1844): the range the next push will be judged over. git moves `origin/develop` only when a
-   push, and so a hook run, succeeded, so it is the last head the hook gated; a batch pushed in
-   reviewable steps has already passed one range per step, and judging the batch again as a
-   whole fails for good as soon as one step holds a perf-path change and another an expectation
-   edit. Work not yet pushed is one range: a perf-path change and a rewritten expectation in it
-   fail, and go out as separate pushes. A clone that has not fetched judges a wider range:
-   `git fetch origin` first. A hand-set `GATE_ASYMMETRY_BASE=<sha>` overrides. A push made with
-   `--no-verify` was judged by nobody, and no later tier run goes back to it.
-
-### Head selection (#1600)
-
-The head defaults to `HEAD` and is overridden by `GATE_ASYMMETRY_HEAD` (or a
-second positional argument). It exists because `git push origin <sha>:develop`
-pushes a range that ENDS AT `<sha>`, and pushing in reviewable steps is what
-this gate's own failure message tells you to do. While the head was hard-coded,
-the hook read the remote sha and threw the local one away, so a stepped push
-evaluated `base...HEAD` — the wrong range, reported green, with only `base=` in
-the output to go on. A head that does not resolve is a hard failure:
-`GATE_ASYMMETRY_ALLOW_NO_BASE` is about an unfetchable *base* and does not
-launder it into a SKIP.
-
-⚠️ The head governs the RANGE only. Every test row still builds and runs the
-**working tree**, so on a stepped push the hook prints the pushed commit and the
-tested commit side by side. A pushed commit that is not an ancestor of HEAD is
-refused outright (`scripts/pre-push-hook.sh`), since neither the range nor the
-tests would describe it; the refusal prints the worktree route.
-
-The gate prints `base=<sha> head=<sha>` so an acceptance can be **scoped** to one range —
-the worked example for "Accepting a red": `#1358/base=a87dc32aa8c2` is KNOWN only for the
-range starting at `origin/develop` = `a87dc32a` (the acceptance is base-scoped, not
-count-scoped). Against any other base the same red reads NEW, and the acceptance retires
-itself when #1358 closes (STALE) or `origin/develop` moves (different token).
+`scripts/test-tier.sh t0` records a pass in `logs/t0-pass/<tree id>` when it
+passes on a checkout with no uncommitted changes and no untracked files
+(`scripts/tree-key.sh`); the key is the git tree id, the exact contents a push
+sends, so rewording a commit message keeps the pass. The pre-push hook
+(`scripts/pre-push-hook.sh`, installed as a stub by
+`scripts/test-tier.sh --install-hook`) runs no tests. It refuses a branch push
+whose commit has no recorded pass, a move of `main` that is not a fast-forward
+to a `v*` tag, and a `v*` tag whose version differs from the tree's (#1627).
 
 ## --resume
 

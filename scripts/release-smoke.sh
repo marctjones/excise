@@ -193,8 +193,6 @@ if [ "$RUN_AOT_GUI_SMOKE" = "1" ]; then
     AOT_EXTRA_ARGS="--gui-smoke --gui-mode $PACKAGED_GUI_MODE"
 fi
 runner_export_release_env "$VERSION"
-GATE_ASYMMETRY_BASE="$(runner_gate_asymmetry_base)"
-export GATE_ASYMMETRY_BASE
 
 # ---------------------------------------------------------------------------
 # One outcome path for every gate

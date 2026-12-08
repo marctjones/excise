@@ -14,9 +14,7 @@
 # wins for `init` and `config`. The variables have to be removed.
 #
 # USE. Source this file and call scrub_inherited_git_env BEFORE the first `git init`
-# in the script. scripts/test-check-gate-asymmetry.sh enforces that for every
-# script under scripts/ (the "#1673 sweep" case), including the ORDER, and plants
-# an offender of each shape to prove the enforcement can fail.
+# in the script.
 
 # Unset every GIT_* variable in the current shell. The whole family, not the
 # names that happened to bite: a synthetic repository has no use for any value
