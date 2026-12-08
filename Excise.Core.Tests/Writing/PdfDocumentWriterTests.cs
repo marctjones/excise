@@ -716,7 +716,7 @@ public class PdfDocumentWriterTests
     public void Pdf15Save_QpdfAcceptsCompressedOutput_WhenAvailable()
     {
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         using var doc = PdfDocument.Open(CreateSimplePdf("QPDF Compressed Check", version: "1.5"));
         var path = Path.Combine(Path.GetTempPath(), $"excise-compressed-{Guid.NewGuid():N}.pdf");
@@ -736,7 +736,7 @@ public class PdfDocumentWriterTests
     public void Pdf15Save_MutoolExtractsCompressedOutput_WhenAvailable()
     {
         var mutool = FindOnPath("mutool");
-        Assert.SkipWhen(mutool is null, "mutool not on PATH");
+        OracleTools.Require(mutool is not null, "mutool not on PATH");
 
         var path = WriteCompressedTempPdf("MuPDF compressed text");
         try
@@ -755,7 +755,7 @@ public class PdfDocumentWriterTests
     public void Pdf15Save_PdfinfoReadsCompressedOutput_WhenAvailable()
     {
         var pdfinfo = FindOnPath("pdfinfo");
-        Assert.SkipWhen(pdfinfo is null, "pdfinfo not on PATH");
+        OracleTools.Require(pdfinfo is not null, "pdfinfo not on PATH");
 
         var path = WriteCompressedTempPdf("Poppler compressed text");
         try
@@ -774,7 +774,7 @@ public class PdfDocumentWriterTests
     public void Pdf15Save_GhostscriptRendersCompressedOutput_WhenAvailable()
     {
         var gs = FindOnPath("gs");
-        Assert.SkipWhen(gs is null, "Ghostscript not on PATH");
+        OracleTools.Require(gs is not null, "Ghostscript not on PATH");
 
         var path = WriteCompressedTempPdf("Ghostscript compressed text");
         try
@@ -792,7 +792,7 @@ public class PdfDocumentWriterTests
     public void Pdf15Save_PdfcpuValidatesCompressedOutput_WhenAvailable()
     {
         var pdfcpu = FindOnPath("pdfcpu");
-        Assert.SkipWhen(pdfcpu is null, "pdfcpu not on PATH");
+        OracleTools.Require(pdfcpu is not null, "pdfcpu not on PATH");
 
         var path = WriteCompressedTempPdf("pdfcpu compressed text");
         try
@@ -819,7 +819,7 @@ public class PdfDocumentWriterTests
     public void VersionMatrix_QpdfAcceptsSavedOutput_WhenAvailable(string version)
     {
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         using var doc = PdfDocument.Open(CreateSimplePdf($"QPDF {version}", version));
         var path = Path.Combine(Path.GetTempPath(), $"excise-{version}-{Guid.NewGuid():N}.pdf");

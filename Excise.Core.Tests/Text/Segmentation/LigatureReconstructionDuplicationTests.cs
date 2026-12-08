@@ -68,7 +68,7 @@ public class LigatureReconstructionDuplicationTests
         // ..._MutoolOracle): the codes are font-encoded, so only a real
         // extractor reading /ToUnicode can see "XYZ" in the saved file.
         var mutool = FindOnPath("mutool");
-        Assert.SkipWhen(mutool is null, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(mutool is not null, "mutool not on PATH");
         var outPath = Path.Combine(Path.GetTempPath(), $"lig-{Guid.NewGuid():N}.pdf");
         try
         {
@@ -89,7 +89,7 @@ public class LigatureReconstructionDuplicationTests
     public void RedactingNeighbour_LeavesLigatureWordIntact_MutoolOracle()
     {
         var mutool = FindOnPath("mutool");
-        Assert.SkipWhen(mutool is null, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(mutool is not null, "mutool not on PATH");
 
         var pdf = BuildLigatureFixture();
         using var doc = PdfDocument.Open(pdf);

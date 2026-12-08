@@ -261,7 +261,7 @@ public class PdfAnnotationParserTests
     public void Parse_AllAnnotationSubtypes_ConfirmedByQpdf(string subtypeName)
     {
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         var annotsDef = $@"[<< /Type /Annot /Subtype /{subtypeName} /Rect [0 0 100 20] >>]";
         var pdf = MakePdfWithAnnots(annotsDef);

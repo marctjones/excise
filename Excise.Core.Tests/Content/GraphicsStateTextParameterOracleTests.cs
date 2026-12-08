@@ -65,7 +65,7 @@ public class GraphicsStateTextParameterOracleTests
     public void AfterQ_FontSizeAndAdvances_AgreeWithMutool()
     {
         var mutool = FindOnPath("mutool");
-        Assert.SkipWhen(mutool is null, "mutool not on PATH");
+        Excise.TestSupport.OracleTools.Require(mutool is not null, "mutool not on PATH");
 
         var pdf = ContentStreamFixture.Build(Content);
         var oracle = MutoolLine(mutool!, pdf, "After");

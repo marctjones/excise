@@ -279,7 +279,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
         }
 
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH — the encryption verdict must come from an independent reader");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH — the encryption verdict must come from an independent reader");
         var (exit, text) = Run(qpdf!, "--show-encryption", $"--password={password}", output);
         exit.Should().Be(0, text);
         text.Should().Contain("AESv2", "the source's AES-128 must be kept, not upgraded or dropped");
@@ -343,7 +343,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
 
         var qpdf = FindOnPath("qpdf");
         var mutool = FindOnPath("mutool");
-        Assert.SkipWhen(qpdf is null || mutool is null, "qpdf and mutool must be on PATH: the verdict comes from independent readers");
+        OracleTools.Require(qpdf is not null && mutool is not null, "qpdf and mutool must be on PATH: the verdict comes from independent readers");
         var (exit, text) = Run(qpdf!, "--show-encryption", $"--password={password}", encryptedOut);
         exit.Should().Be(0, text);
         text.Should().Contain(qpdfName, "the source's security handler must be kept");
@@ -445,7 +445,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
     public void OptimizedFiles_PassQpdfCheck(PdfOptimizationPreset preset)
     {
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         foreach (var (name, bytes) in new[]
                  {

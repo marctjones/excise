@@ -176,7 +176,7 @@ public class CanaryInjectionLeakTests
             return; // covered by the extractor-based assertion in the sibling test.
 
         var qpdf = FindQpdf();
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         var pdf = BuildCanaryPdf(carrier);
 

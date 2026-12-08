@@ -22,7 +22,7 @@ scripts/check.sh && git push origin HEAD:develop
 ```
 
 Running `check.sh` before a push is on whoever pushes; the macOS runner repeats it, with
-mutool and qpdf installed, on every push to `develop`. The pre-push hook
+the oracle tools installed, on every push to `develop`. The pre-push hook
 (`scripts/pre-push-hook.sh`, called by the stub in `.git/hooks/pre-push`) runs no tests:
 it refuses a push to `main` that is not a fast-forward to a `v*` tag, and a `v*` tag whose
 version differs from the tree.

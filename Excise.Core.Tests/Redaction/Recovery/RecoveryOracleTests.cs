@@ -37,7 +37,7 @@ public class RecoveryOracleTests
     [Fact]
     public void Fixtures_AreStructurallyValidPdfs()
     {
-        Assert.SkipUnless(ToolAvailable("qpdf"), "qpdf is not on PATH");
+        OracleTools.Require(ToolAvailable("qpdf"), "qpdf is not on PATH");
 
         // A hand-written fixture that only excise can parse would make every
         // other test in this folder meaningless.
@@ -62,8 +62,8 @@ public class RecoveryOracleTests
     [Fact]
     public void HiddenTextRecovery_IsCorroboratedByTwoIndependentExtractors()
     {
-        Assert.SkipUnless(ToolAvailable("mutool"), "mutool is not on PATH");
-        Assert.SkipUnless(ToolAvailable("pdftotext"), "pdftotext is not on PATH");
+        OracleTools.Require(ToolAvailable("mutool"), "mutool is not on PATH");
+        OracleTools.Require(ToolAvailable("pdftotext"), "pdftotext is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.TextUnderBox("MANAFORT");
         using var doc = PdfDocument.Open(bytes);
@@ -161,8 +161,8 @@ public class RecoveryOracleTests
     [Fact]
     public void CarrierRecovery_IsReadBackByIndependentEngines()
     {
-        Assert.SkipUnless(ToolAvailable("mutool"), "mutool is not on PATH");
-        Assert.SkipUnless(ToolAvailable("pdftotext"), "pdftotext is not on PATH");
+        OracleTools.Require(ToolAvailable("mutool"), "mutool is not on PATH");
+        OracleTools.Require(ToolAvailable("pdftotext"), "pdftotext is not on PATH");
 
         // The visible glyphs were removed, but /ActualText remains live carrier
         // data. Extractor support changes over time (current MuPDF and Poppler
@@ -189,7 +189,7 @@ public class RecoveryOracleTests
     [Fact]
     public void FormFieldRecovery_ReportsAValueAReaderWillRePaintOntoThePage()
     {
-        Assert.SkipUnless(ToolAvailable("mutool"), "mutool is not on PATH");
+        OracleTools.Require(ToolAvailable("mutool"), "mutool is not on PATH");
 
         // MEASURED, and worse than the docstring first assumed. The widget has
         // no appearance stream and the page content is a black box, so the
@@ -238,7 +238,7 @@ public class RecoveryOracleTests
     [Fact]
     public void ImageUnderBox_TheXObjectSurvives_ConfirmedByPdfimages()
     {
-        Assert.SkipUnless(ToolAvailable("pdfimages"), "pdfimages (Poppler) is not on PATH");
+        OracleTools.Require(ToolAvailable("pdfimages"), "pdfimages (Poppler) is not on PATH");
 
         var bytes = RecoveryFixtureBuilder.ImageUnderBox();
         var (exitCode, output) = Run("pdfimages", bytes, "-list", "{file}");

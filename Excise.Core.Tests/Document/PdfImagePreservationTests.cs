@@ -238,7 +238,7 @@ public class PdfImagePreservationTests
             "the CTM placing the image must survive unchanged (image-placement:CTM)");
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes -- " +
             "confirming the write-path guarantee is not merely excise's own reader agreeing with itself");
@@ -291,7 +291,7 @@ public class PdfImagePreservationTests
         smask.EncodedData.Should().Equal(maskData);
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0", "SMask").Should().Equal(maskData,
@@ -341,7 +341,7 @@ public class PdfImagePreservationTests
         mask.GetBool("ImageMask", false).Should().BeTrue();
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0", "Mask").Should().Equal(stencilData,
@@ -382,7 +382,7 @@ public class PdfImagePreservationTests
         image.GetArray("Mask").Select(v => ((PdfInteger)v).Value).Should().Equal(0, 10, 0, 10, 0, 10, 0, 10);
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes");
     }
@@ -443,7 +443,7 @@ public class PdfImagePreservationTests
         crypt.GetArray("Filter").Select(f => ((PdfName)f).Value).Should().Equal("Crypt", "FlateDecode");
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(jbig2Data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0", "DecodeParms", "JBIG2Globals").Should().Equal(globalsData,
@@ -485,7 +485,7 @@ public class PdfImagePreservationTests
         icc.GetInt("N").Should().Be(3);
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0").Should().Equal(data,
             "qpdf's own independent decode of the saved file must show the exact same encoded stream bytes");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Im0", "ColorSpace", "[1]").Should().Equal(iccData,
@@ -548,7 +548,7 @@ public class PdfImagePreservationTests
         ((PdfArray)devNCs[1]).Select(v => ((PdfName)v).Value).Should().Equal("Cyan", "Magenta");
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfColorSpaceForNamedXObject(qpdf!, savedBytes, "Lab")[0].GetString().Should().Be("/Lab",
             "qpdf's own independent parse of the saved /ColorSpace array must agree it is Lab");
         QpdfColorSpaceForNamedXObject(qpdf!, savedBytes, "Sep")[0].GetString().Should().Be("/Separation",
@@ -617,7 +617,7 @@ public class PdfImagePreservationTests
         tiff.GetDictionary("DecodeParms").GetInt("Predictor").Should().Be(2);
 
         var qpdf = FindQpdf();
-        Assert.SkipUnless(qpdf is not null, "qpdf not on PATH");
+        Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Hex").Should().Equal(hexData,
             "qpdf's own independent decode of the saved ASCIIHexDecode stream must match");
         QpdfIndependentStreamBytes(qpdf!, savedBytes, "Rle").Should().Equal(rleData,

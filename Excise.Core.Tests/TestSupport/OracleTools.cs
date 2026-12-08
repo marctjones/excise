@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Xunit;
 
 namespace Excise.TestSupport;
@@ -13,7 +14,7 @@ public static class OracleTools
 {
     public const string AllowMissingVariable = "EXCISE_ALLOW_MISSING_ORACLES";
 
-    public static void Require(bool available, string reason)
+    public static void Require([DoesNotReturnIf(false)] bool available, string reason)
     {
         if (available) return;
         if (Environment.GetEnvironmentVariable(AllowMissingVariable) == "1") Assert.Skip(reason);

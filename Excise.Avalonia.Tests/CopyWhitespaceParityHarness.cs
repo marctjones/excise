@@ -50,11 +50,7 @@ public class CopyWhitespaceParityHarness
     [Fact]
     public void MeasureParity_AgainstPdftotext()
     {
-        if (!PdftotextAvailable())
-        {
-            Assert.Skip("pdftotext (poppler) not found on PATH.");
-            return;
-        }
+        Excise.TestSupport.OracleTools.Require(PdftotextAvailable(), "pdftotext (poppler) not found on PATH");
         var testPdfs = FindTestPdfsDir();
         if (testPdfs == null)
         {

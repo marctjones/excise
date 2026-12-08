@@ -59,7 +59,7 @@ public class UnredactRestoreTests
     [Fact]
     public void TheRestoredCopyIsStructurallyValid()
     {
-        Assert.SkipUnless(ToolAvailable("qpdf"), "qpdf is not on PATH");
+        Excise.TestSupport.OracleTools.Require(ToolAvailable("qpdf"), "qpdf is not on PATH");
 
         var path = WriteBoxOverText("MANAFORT");
         var restored = Path.Combine(Path.GetTempPath(), $"excise-restored-{Guid.NewGuid():N}.pdf");
@@ -79,7 +79,7 @@ public class UnredactRestoreTests
     [Fact]
     public void TheRecoveredTextIsReadableInTheRestoredCopyByAnIndependentExtractor()
     {
-        Assert.SkipUnless(ToolAvailable("mutool"), "mutool is not on PATH");
+        Excise.TestSupport.OracleTools.Require(ToolAvailable("mutool"), "mutool is not on PATH");
 
         var path = WriteBoxOverText("MANAFORT");
         var restored = Path.Combine(Path.GetTempPath(), $"excise-restored-{Guid.NewGuid():N}.pdf");
@@ -103,7 +103,7 @@ public class UnredactRestoreTests
     [Fact]
     public void TheRestoredCopyRenders()
     {
-        Assert.SkipUnless(ToolAvailable("pdftocairo"), "pdftocairo is not on PATH");
+        Excise.TestSupport.OracleTools.Require(ToolAvailable("pdftocairo"), "pdftocairo is not on PATH");
 
         var path = WriteBoxOverText("MANAFORT");
         var restored = Path.Combine(Path.GetTempPath(), $"excise-restored-{Guid.NewGuid():N}.pdf");

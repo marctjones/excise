@@ -127,7 +127,7 @@ public class EditedStreamCompressionTests
     public void RedactedFile_PassesQpdfCheck()
     {
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
 
         using var doc = PdfDocument.Open(CompressedTextPagePdf());
         doc.RedactText(Term, RedactionOptions.Default).VerifiedRemovals.Should().Be(12);

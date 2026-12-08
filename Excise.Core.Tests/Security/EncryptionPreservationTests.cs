@@ -191,7 +191,7 @@ public sealed class EncryptionPreservationTests
         // then the inflating scanner reads the plaintext. The control proves the
         // chain can see the term in the encrypted input.
         var qpdf = FindOnPath("qpdf");
-        Assert.SkipWhen(qpdf is null, "qpdf not on PATH");
+        OracleTools.Require(qpdf is not null, "qpdf not on PATH");
         SavedPdfLeakScanner.FindTerm(QpdfDecrypt(qpdf!, encrypted), "REDACTME").Should().NotBeEmpty(
             "control: the decrypt+scan chain must see the term in the input");
         SavedPdfLeakScanner.FindTerm(QpdfDecrypt(qpdf!, outBytes), "REDACTME").Should().BeEmpty(

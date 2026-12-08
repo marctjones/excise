@@ -1,5 +1,6 @@
 # Advisory: the same build and fast tests as scripts/check.sh, on a clean macOS runner,
-# with the oracle tools those tests check excise against (mutool, qpdf).
+# with the oracle tools those tests check excise against (mutool, qpdf, Poppler,
+# Ghostscript, pdfcpu).
 name: macOS (advisory)
 
 on:
@@ -44,9 +45,12 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
-          brew install mupdf qpdf
+          brew install mupdf qpdf poppler ghostscript pdfcpu
           mutool -v
           qpdf --version | head -1
+          pdftotext -v 2>&1 | head -1
+          gs --version
+          pdfcpu version | head -1
 
       - name: Cache nuget
         uses: actions/cache@v5
