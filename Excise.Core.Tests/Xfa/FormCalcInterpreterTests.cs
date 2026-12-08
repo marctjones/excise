@@ -384,7 +384,8 @@ public class FormCalcInterpreterTests
     public void Search_DoesNotCapHostInputOrSpendStepsPerCharacter()
     {
         var interpreter = new FormCalcInterpreter(Sample().Host,
-            new FcLimits { MaxSteps = 5, MaxStringLength = 8 });
+            // Asserts step accounting, not speed: the 2 s default deadline failed this under a loaded machine.
+            new FcLimits { MaxSteps = 5, MaxStringLength = 8, TimeLimit = TimeSpan.FromMinutes(1) });
         FormCalcBuiltins.TryGet("At", out var at).Should().BeTrue();
         FormCalcBuiltins.TryGet("Replace", out var replace).Should().BeTrue();
         var text = new string('a', 2_000_000);
