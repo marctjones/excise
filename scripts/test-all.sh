@@ -55,9 +55,8 @@ t app-oracles Excise.App.Tests --filter 'FullyQualifiedName~IndependentExtractor
 t Excise.App.Tests Excise.App.Tests
 
 # Redaction (CLAUDE.md "Redaction is security-critical"): the oracle tests ran
-# rather than skipped, and the redaction suites kept their size.
-step redaction-architecture scripts/verify-true-redaction.sh
-step redaction-oracles scripts/check-redaction-oracles.sh
+# rather than skipped, and the redaction suites kept their size. The architecture
+# and oracle checks are tests in Excise.Core.Tests/Repository/.
 step rendering-oracles-floor scripts/check-oracle-floor.sh "$out/rendering-oracles.trx" 4000 "rendering Differential+Corpus"
 step app-oracles-floor scripts/check-oracle-floor.sh "$out/app-oracles.trx" 13 "App.Tests independent-oracle"
 step core-oracles-floor scripts/check-oracle-floor.sh "$out/core-oracles.trx" 14 "Core.Tests tool-gated"
@@ -70,7 +69,6 @@ step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "reda
     --class-floor RedactionCollateralHarness=900:90 --class-floor RedactionRemoteCollateralTests=12:12 \
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.
-step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
 step oracle-floor-selftest scripts/test-check-oracle-floor.sh
 step redaction-suites-floor-selftest scripts/test-check-redaction-suite-floor.sh
 # Redaction cannot remove what extraction cannot read (CLAUDE.md rule 5).

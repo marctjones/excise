@@ -31,12 +31,9 @@ step build dotnet build excise.sln -warnaserror
 # excise.fast.slnf: Core, Cli, Avalonia and Ocr tests, run side by side.
 step tests dotnet test excise.fast.slnf --no-build
 
-# Redaction (CLAUDE.md "Redaction is security-critical"): the oracle and
-# architecture checks and the selftest that proves the oracle check can fail.
-# An oracle test whose tool is missing fails by itself (OracleTools.Require).
-step redaction-architecture scripts/verify-true-redaction.sh
-step redaction-oracles scripts/check-redaction-oracles.sh
-step redaction-oracles-selftest scripts/test-check-redaction-oracles.sh
+# The redaction architecture and oracle checks are tests in that set
+# (Excise.Core.Tests/Repository/), and an oracle test whose tool is missing
+# fails by itself (OracleTools.Require).
 
 echo "passed in $(( $(date +%s) - start ))s"
 if [ "$key" = dirty ] || [ "$(scripts/tree-key.sh)" != "$key" ]; then

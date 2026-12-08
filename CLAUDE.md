@@ -31,8 +31,9 @@ visual confirmation.
 2. Engine lives in `Excise.Core/Redaction/` (`GlyphRemover`, `LetterFinder`,
    `OperationReconstructor`) and `Excise.Core/Content/` (`ContentStreamParser`,
    `ContentStreamWriter`). `Excise.App/Services/RedactionService.cs` only orchestrates.
-3. The redaction gates (`verify-true-redaction.sh`, `check-redaction-oracles.sh`, the
-   `Redaction` test suites) run in `check.sh` and `test-all.sh` and have no skip flag. A local build you redact
+3. The redaction gates (`RedactionArchitectureTests` and `RedactionOracleTests` in
+   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run in `check.sh` and
+   `test-all.sh` and have no skip flag. A local build you redact
    a real document with is a binary whose failure hurts someone, silently.
 4. **A tool must not be its own oracle.** `ExtractAllText` reads only the content stream and
    has passed on leaking files three times (structure-tree `/ActualText`, XMP and outlines,

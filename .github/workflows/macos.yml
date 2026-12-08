@@ -75,12 +75,6 @@ jobs:
             --logger "trx;LogFileName=avalonia.trx" \
             --logger "console;verbosity=normal"
 
-      - name: The static gates that need no corpus
-        run: |
-          set -euo pipefail
-          scripts/verify-true-redaction.sh
-          scripts/check-redaction-oracles.sh
-
       - name: Upload trx
         if: always()
         uses: actions/upload-artifact@v7

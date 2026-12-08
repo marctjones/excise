@@ -4,10 +4,11 @@ Two scripts run the tests. Everything else in `scripts/` is a tool you run by na
 
 | Script | Runs | When |
 |---|---|---|
-| `scripts/check.sh` | build with `-warnaserror`; `dotnet test excise.fast.slnf` (Core, Cli, Avalonia, Ocr); the redaction architecture and oracle checks | before every push |
+| `scripts/check.sh` | build with `-warnaserror`; `dotnet test excise.fast.slnf` (Core, Cli, Avalonia, Ocr) | before every push |
 | `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance | before merging a big change or a release |
 
-Checks on the repository's own files (XAML resource keys, chrome colour literals, standard-14 width
+Checks on the repository's own files (the redaction pipeline's architecture, an independent oracle
+for every redaction leak assertion, XAML resource keys, chrome colour literals, standard-14 width
 sync, gitignored sources, the shared fixture locator) are xunit tests in
 `Excise.Core.Tests/Repository/`, so they run with the fast set.
 

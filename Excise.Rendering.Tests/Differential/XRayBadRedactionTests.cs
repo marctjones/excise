@@ -23,7 +23,7 @@ namespace Excise.Rendering.Tests.Differential;
 ///
 /// <para>It is also an independent IMPLEMENTATION of what excise's own
 /// <c>HiddenTextDetector</c> claims, which was previously verified only by
-/// excise — and invisibly so, because <c>check-redaction-oracles.sh</c> scans
+/// excise — and invisibly so, because <c>RedactionOracleTests</c> scans
 /// <c>*Redaction*Tests.cs</c> and <c>HiddenTextDetectorTests.cs</c> does not
 /// match that pattern.</para>
 /// </summary>

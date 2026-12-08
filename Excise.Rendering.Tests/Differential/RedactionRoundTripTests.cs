@@ -104,7 +104,7 @@ public sealed class RedactionRoundTripTests
     /// sibling asking mutool. Merging them is the fix, not a cleanup: the
     /// self-oracle assertion lived on a LOCAL variable (<c>remaining</c> →
     /// <c>stillContainsTarget</c>), which is exactly the shape
-    /// <c>check-redaction-oracles.sh</c>'s method-level gate could not see —
+    /// <c>RedactionOracleTests</c>'s method-level gate could not see —
     /// same failure class as #636 and #608, one level down in the tooling that
     /// is supposed to catch it (see #1786's repro).
     ///
