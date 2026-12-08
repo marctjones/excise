@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# TOOLING — not a gate (tests/gates-tooling.txt).
+# TOOLING — not a gate.
 #
 # Archive a completed GUI performance run into a datestamped, committed history
 # so footprint and latency can be tracked over time. Modelled deliberately on
-# scripts/archive-bench-run.sh, which does the same job for the redaction bench:
+# bench/archive-bench-run.sh, which does the same job for the redaction bench:
 # one compact JSON line per run in a COMMITTED .jsonl, so the trend survives
 # even though the run directories under logs/ are gitignored and transient.
 #
@@ -29,11 +29,11 @@
 # floor from a run whose first reps are cold.
 #
 # ⚠️ These are ABSOLUTE numbers from ONE machine under whatever load it had.
-# They are not a gate and must never become one — scripts/run-gui-perf-scenarios.sh
+# They are not a gate and must never become one — bench/run-gui-perf-scenarios.sh
 # explains why at length (a gate on absolute footprint fails on load, not on
 # code). This history answers "did it move, and when", not "is it fast enough".
 #
-# Usage: scripts/archive-gui-perf-run.sh [logs/gui-perf_<stamp>] [label]
+# Usage: bench/archive-gui-perf-run.sh [logs/gui-perf_<stamp>] [label]
 #   default: the most recent logs/gui-perf_* directory
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -10,7 +10,7 @@ So this makes one the way a scanner does, reproducibly: rasterise pages 1-20
 of the IRS 1040 instructions at 200 dpi with Poppler, and wrap each page as a
 single JPEG (DCTDecode) image with no text layer.
 
-    scripts/make-reader-bench-scan.py            # writes test-pdfs/reader-bench/
+    bench/make-reader-bench-scan.py            # writes test-pdfs/reader-bench/
 """
 import pathlib, subprocess, sys, tempfile
 from PIL import Image

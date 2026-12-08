@@ -10,13 +10,13 @@
 #   - macOS `sample` cannot resolve JIT frames (a wall of `??? (in <unknown binary>)`).
 #   - dotnet-trace's speedscope export is an EVENTED profile (open/close
 #     events), not sampled; self/inclusive time needs a walk of
-#     profiles[*].events, which lives in scripts/profile_render_analyze.py
+#     profiles[*].events, which lives in bench/profile_render_analyze.py
 #     so it is not rediscovered per investigation.
 #
 # Usage:
-#   scripts/profile-render.sh <pdf> [page=1] [dpi=150] [-- extra analyzer args]
-#     e.g. scripts/profile-render.sh test-pdfs/sample-pdfs/acc-global-compensation-report.pdf 1 150
-#          scripts/profile-render.sh file.pdf 1 72 -- --top 25 --chains 'Lattice4DToRgb'
+#   bench/profile-render.sh <pdf> [page=1] [dpi=150] [-- extra analyzer args]
+#     e.g. bench/profile-render.sh test-pdfs/sample-pdfs/acc-global-compensation-report.pdf 1 150
+#          bench/profile-render.sh file.pdf 1 72 -- --top 25 --chains 'Lattice4DToRgb'
 #
 # Environment:
 #   PROFILE_OUT_DIR   output directory (default logs/profile-render/<timestamp>)
@@ -98,7 +98,7 @@ SPEEDSCOPE="$OUT/render.speedscope.json"
 grep -E '"(openMs|renderMs|writeMs|runtimeMode)"' "$OUT/collect.log" | sed 's/^ */  /' | tee -a "$OUT/report.txt" || true
 echo | tee -a "$OUT/report.txt"
 
-python3 "$ROOT/scripts/profile_render_analyze.py" "$SPEEDSCOPE" \
+python3 "$ROOT/bench/profile_render_analyze.py" "$SPEEDSCOPE" \
     --dump-stacks "$OUT/stacks.collapsed.txt" \
     ${ANALYZER_ARGS[@]+"${ANALYZER_ARGS[@]}"} | tee -a "$OUT/report.txt"
 

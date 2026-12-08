@@ -21,8 +21,7 @@ namespace Excise.App.Tests.Automation;
 /// does a bad one fail loudly, do steps run in order, does a wedged step become
 /// a reported failure instead of a hang. They assert <b>nothing</b> about
 /// timings or memory: absolute numbers from one machine must never fail a
-/// build, and the live measurement is deliberately not a gate row
-/// (see <c>tests/gates-tooling.txt</c>).</para>
+/// build, and the live measurement is a benchmark, not a test.</para>
 ///
 /// <para>What they exist to stop: a scenario file that silently does nothing.
 /// A typo'd op, a missing document, a scenario with no steps and a mis-named id
@@ -360,7 +359,7 @@ public class PerfScenarioTests
                 AckPollInterval = TimeSpan.FromMilliseconds(20),
             };
 
-            // Stand in for scripts/run-gui-perf-scenarios.sh's ack_loop: read
+            // Stand in for bench/run-gui-perf-scenarios.sh's ack_loop: read
             // the marker, then write it back as the ack.
             var acker = Task.Run(async () =>
             {

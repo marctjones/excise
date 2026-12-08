@@ -11,7 +11,7 @@ Categories mined here (see the manifest header for the full curated set):
   actualtext, cid-type0, acroform-value, freetext-annotation, outline-title,
   invisible-text, tj-kerning-heavy.
 
-Requires: qpdf, mutool. Usage: python3 scripts/mine-hard-redaction-cases.py [corpus...]
+Requires: qpdf, mutool. Usage: python3 bench/mine-hard-redaction-cases.py [corpus...]
 """
 import os, re, subprocess, sys, glob
 

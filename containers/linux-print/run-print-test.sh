@@ -12,8 +12,8 @@
 #
 # ⚠️ The exit code of the test executable is NOT the verdict. The host script
 # reads /out/results.xml, because an Avalonia-referencing host can exit
-# non-zero on native teardown AFTER every test passed (see the
-# scripts/assert-trx-green.sh entry in tests/gates-tooling.txt).
+# non-zero on native teardown AFTER every test passed (see
+# scripts/assert-trx-green.sh).
 set -uo pipefail
 
 # Two names, deliberately. CREATE_QUEUE is what lpadmin makes; TEST_QUEUE is

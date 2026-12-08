@@ -6,7 +6,7 @@ lower and uses 55-70% less CPU than ReadyToRun on the same commit (2026-10-15), 
 shape beside it cannot be compared with another. The reader, speed and scenario harnesses call this
 for the bundle they measure, print the answer and write it into their summaries.
 
-    scripts/bench_build_shape.py logs/reader-bench-bundle-aot/excise.app
+    bench/bench_build_shape.py logs/reader-bench-bundle-aot/excise.app
     from bench_build_shape import detect, banner
 
 Detection, from the bundle alone (no running it):
@@ -87,7 +87,7 @@ def banner(app_path, label="excise") -> str:
     line = f"{label} build shape: {r['shape']} ({r['evidence']}{size}) [{app_path}]"
     if r["shape"] != AOT:
         line += (f"\n  WARNING: this is not the NativeAOT shape. Numbers from it are not comparable with NativeAOT numbers "
-                 f"(see scripts/bench_build_shape.py); build one with scripts/build-macos-app.sh --aot "
+                 f"(see bench/bench_build_shape.py); build one with scripts/build-macos-app.sh --aot "
                  f"--output logs/reader-bench-bundle-aot")
     return line
 

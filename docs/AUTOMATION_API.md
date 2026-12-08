@@ -321,9 +321,9 @@ The GUI can drive a scripted interaction sequence against itself and quit,
 so a live memory or CPU measurement needs nobody sitting in front of the app.
 
 ```bash
-scripts/run-gui-perf-scenarios.sh --scenario altona-close --repeats 5
-scripts/run-gui-perf-scenarios.sh --calibrate     # measure this machine's noise floor first
-scripts/run-gui-perf-scenarios.sh --list          # the plan, runs nothing
+bench/run-gui-perf-scenarios.sh --scenario altona-close --repeats 5
+bench/run-gui-perf-scenarios.sh --calibrate     # measure this machine's noise floor first
+bench/run-gui-perf-scenarios.sh --list          # the plan, runs nothing
 ```
 
 Scenarios are declared in `tests/gui-perf-scenarios.json`
@@ -383,7 +383,7 @@ after the same paging. Each launch uses single-page mode and fresh settings
 and caches, then requests two 45-second idle intervals after settling.
 
 ```bash
-scripts/run-gui-perf-scenarios.sh --scenarios-file tests/gui-perf-resting-memory.json --repeats 3 --vmmap
+bench/run-gui-perf-scenarios.sh --scenarios-file tests/gui-perf-resting-memory.json --repeats 3 --vmmap
 ```
 
 Use journal `monotonicMs` for actual elapsed time: settling and boundary
@@ -404,9 +404,9 @@ The book remains an optional local corpus; it is not part of the default run.
 An optional set, never part of the default run:
 
 ```bash
-scripts/run-gui-perf-scenarios.sh --set multi-document --list
-scripts/run-gui-perf-scenarios.sh --set multi-document --repeats 5
-scripts/run-gui-perf-scenarios.sh --scenario multi-tabs-switch
+bench/run-gui-perf-scenarios.sh --set multi-document --list
+bench/run-gui-perf-scenarios.sh --set multi-document --repeats 5
+bench/run-gui-perf-scenarios.sh --scenario multi-tabs-switch
 ```
 
 A scenario with a `"set"` runs only under `--set` or when named with
@@ -456,9 +456,9 @@ outside the apps, with the same `--multi` flag on both reader benches (#1543,
 #1544). Each bench's docstring describes its set.
 
 ```bash
-scripts/reader_bench.py --multi --list          # 4 configs: excise windows/tabs, Preview, Acrobat
-scripts/reader_bench.py --multi --repeats 1     # estimated ~3 min per config
-scripts/reader_speed_bench.py --multi --repeats 1   # estimated ~2 min per config
+bench/reader_bench.py --multi --list          # 4 configs: excise windows/tabs, Preview, Acrobat
+bench/reader_bench.py --multi --repeats 1     # estimated ~3 min per config
+bench/reader_speed_bench.py --multi --repeats 1   # estimated ~2 min per config
 ```
 
 ## Platform Examples

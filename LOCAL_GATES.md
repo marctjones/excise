@@ -42,15 +42,13 @@ drops: `check-oracle-floor.sh` and `check-redaction-suite-floor.sh`. Test corpor
 ## Benchmarks
 
 Benchmarks measure quality and speed. They are not tests and nothing runs them
-automatically. Run one by name when wanted, for example:
+automatically. They live in `bench/`; [`bench/README.md`](bench/README.md) lists each one
+and how to run it, including the two in-test benchmarks (`REDACTION_BENCH=1`,
+`EXCISE_BENCH=1`).
 
-- `scripts/run-benchmarks.sh suite` — rendering against reference renderers
-- `scripts/run-reference-performance-bench.sh` — speed and memory against mutool and others
-- `REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner` — redaction security grade
-- `EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests` — open, render, extract and save wall clock on the smoke corpus
-- `scripts/run-annotation-bench.sh`, `scripts/run-image-conformance-suite.sh`, `scripts/run-render-quality-scan.sh`
-- `scripts/reader_bench.py` — reader workflow grade against other PDF readers
-- `scripts/run-exploratory-corpus.sh --corpus test-pdfs/pdfjs …` and `scripts/run-deep-fuzz-sweep.sh` — crash and conformance hunting on real PDFs
+Corpus scans that hunt crashes and conformance gaps on real PDFs are also run on request:
+`scripts/run-exploratory-corpus.sh --corpus test-pdfs/pdfjs …`, `scripts/run-deep-fuzz-sweep.sh`
+and `scripts/run-image-conformance-suite.sh`.
 
 GUI benchmarks and GUI smokes take the screen; ask before running them.
 

@@ -20,8 +20,8 @@ Three questions, each measured rather than asserted:
                true answer is among the words that fit. Synthetic cases only: real
                documents have no planted answer, so they report estimate-vs-truth error.
 
-  scripts/bench-width-policy.py synthetic --corpus test-pdfs/redaction-weird
-  scripts/bench-width-policy.py real --n-per-class 10
+  bench/bench-width-policy.py synthetic --corpus test-pdfs/redaction-weird
+  bench/bench-width-policy.py real --n-per-class 10
 
 The dictionary is /usr/share/dict/propernames plus the corpus names when present
 (1,312 first names on macOS). A different list changes the recovery numbers and

@@ -8,7 +8,7 @@
 # copies the full rows to a local archive (logs/redaction-benchmark/history/,
 # gitignored — the committed index is the durable trend record).
 #
-# Usage: scripts/archive-bench-run.sh [results.jsonl] [corpus-label]
+# Usage: bench/archive-bench-run.sh [results.jsonl] [corpus-label]
 #   defaults: logs/redaction-benchmark/results.jsonl, "redaction-hard"
 set -euo pipefail
 cd "$(dirname "$0")/.."

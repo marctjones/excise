@@ -26,7 +26,7 @@ every place the layout could restate its width:
 Nothing here is a claim about what a redactor SHOULD do; it is a set of
 situations with known ground truth so the behaviour can be measured.
 
-  scripts/gen-redaction-weird-corpus.py --out test-pdfs/redaction-weird
+  bench/gen-redaction-weird-corpus.py --out test-pdfs/redaction-weird
 """
 import argparse
 import json

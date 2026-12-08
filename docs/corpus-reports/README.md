@@ -7,7 +7,7 @@ where configured), then evaluates the result against per-PDF JSON contracts in
 `test-pdfs/rendering-contracts/`.
 
 ```bash
-./scripts/run-render-quality-scan.sh --page-mode all --oracles all
+./bench/run-render-quality-scan.sh --page-mode all --oracles all
 ```
 
 The quality report deliberately separates raw pixel comparison from the release
@@ -89,13 +89,13 @@ For the newest local raw scan and GUI display reports, use the benchmark
 wrapper:
 
 ```bash
-scripts/run-benchmarks.sh
+bench/run-benchmarks.sh
 ```
 
 To run only the release-grade benchmark report:
 
 ```bash
-scripts/run-benchmarks.sh suite \
+bench/run-benchmarks.sh suite \
     --output-dir logs/benchmarks/latest-suite \
     --page-limit 8 \
     --oracles all \
@@ -159,10 +159,10 @@ The rendering harness deliberately has separate layers:
 | Layer | Command | What it answers |
 |---|---|---|
 | Fast raw trend scan | `./scripts/run-exploratory-corpus.sh --page-mode first` | Broad raw oracle signal, one page per PDF |
-| Contract smoke scan | `./scripts/run-render-quality-scan.sh --page-mode first --oracles ghostscript` | Quality/report vocabulary over the contracted PDFs without full corpus cost |
-| Focused contract scan | `./scripts/run-render-quality-scan.sh --contract-root-cause ALTONA_P7 --page-mode all --oracles all` | Re-run one root-cause cluster through the normal contract/password/oracle/report pipeline |
-| Sampled quality scan | `./scripts/run-render-quality-scan.sh --page-mode sample --oracles all` | Common later-page regressions with target renderer/root-cause classification |
-| Exhaustive release scan | `./scripts/run-render-quality-scan.sh --page-mode all --oracles all --strict-contracts` | Every page of every contracted corpus PDF with release, quality, pixel-agreement, reference-situation, and root-cause summaries |
+| Contract smoke scan | `./bench/run-render-quality-scan.sh --page-mode first --oracles ghostscript` | Quality/report vocabulary over the contracted PDFs without full corpus cost |
+| Focused contract scan | `./bench/run-render-quality-scan.sh --contract-root-cause ALTONA_P7 --page-mode all --oracles all` | Re-run one root-cause cluster through the normal contract/password/oracle/report pipeline |
+| Sampled quality scan | `./bench/run-render-quality-scan.sh --page-mode sample --oracles all` | Common later-page regressions with target renderer/root-cause classification |
+| Exhaustive release scan | `./bench/run-render-quality-scan.sh --page-mode all --oracles all --strict-contracts` | Every page of every contracted corpus PDF with release, quality, pixel-agreement, reference-situation, and root-cause summaries |
 
 Release validation should use `sample` while investigating and `all` before
 declaring rendering quality final.
@@ -254,7 +254,7 @@ Run its focused every-page renderer-quality scan without kicking off the full
 corpus:
 
 ```bash
-./scripts/run-render-quality-scan.sh \
+./bench/run-render-quality-scan.sh \
     --corpus test-pdfs \
     --contract-root-cause LOCAL_REAL_WORLD_BOOK_BASELINE \
     --page-mode all \

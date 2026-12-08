@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# TOOLING — not a gate (tests/gates-tooling.txt): the body of
-# scripts/run-gui-perf-scenarios.sh's summarising step (#1497).
+# TOOLING — not a gate: the body of
+# bench/run-gui-perf-scenarios.sh's summarising step (#1497).
 #
 # Joins three sources into one run manifest and one human summary:
 #   steps.jsonl   the in-app journal, one row per step boundary (managed heap,
@@ -873,7 +873,7 @@ def main():
                 "`bandRenderP50Ms`/`P99` and peak `footprintMB`:",
                 "",
                 "```bash",
-                "scripts/run-gui-perf-scenarios.sh --scenario irs-page30 --repeats 1",
+                "bench/run-gui-perf-scenarios.sh --scenario irs-page30 --repeats 1",
                 "# then, with the app launched by hand and EXCISE_TRACE_VIEWER set,",
                 "# send 30 Page Down keystrokes and compare the same three numbers.",
                 "```",

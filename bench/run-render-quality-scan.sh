@@ -6,10 +6,10 @@
 # instead of TSV expectation/password manifests.
 #
 # Usage:
-#   scripts/run-render-quality-scan.sh
-#   scripts/run-render-quality-scan.sh --page-mode first --oracles ghostscript
-#   scripts/run-render-quality-scan.sh --contract-root-cause ALTONA_P7 --page-mode all --oracles all
-#   scripts/run-render-quality-scan.sh --corpus test-pdfs --output logs/render-quality/all.json
+#   bench/run-render-quality-scan.sh
+#   bench/run-render-quality-scan.sh --page-mode first --oracles ghostscript
+#   bench/run-render-quality-scan.sh --contract-root-cause ALTONA_P7 --page-mode all --oracles all
+#   bench/run-render-quality-scan.sh --corpus test-pdfs --output logs/render-quality/all.json
 
 set -euo pipefail
 

@@ -3,7 +3,7 @@
 # makes CORRECT redaction hard — likely to leak in a carrier a tool doesn't
 # scrub, or to corrupt/destabilise output. Unlike a corpus scan the term is
 # CHOSEN, not sampled. Referenced PDFs are the gitignored corpora; absent files
-# skip. Regenerate/extend candidates with scripts/mine-hard-redaction-cases.py.
+# skip. Regenerate/extend candidates with bench/mine-hard-redaction-cases.py.
 #
 # path <TAB> term <TAB> difficulty(hard|medium) <TAB> category <TAB> note
 #
@@ -12,7 +12,7 @@ test-pdfs/pdfua/7.2-t21-fail-a.pdf	Replacement	hard	actualtext-struct	tagged PDF
 test-pdfs/pdfua/7.2-t30-pass-b.pdf	actualText	hard	actualtext-inline	tagged PDF/UA; /ActualText restates visible text
 test-pdfs/poppler/unittestcases/pdf20-utf8-test.pdf	Association	hard	actualtext-struct	PDF 2.0; Figure /ActualText object (UTF-8 BOM) + visible
 #
-# --- mined from the corpus (scripts/mine-hard-redaction-cases.py); mutool/qpdf-verified ---
+# --- mined from the corpus (bench/mine-hard-redaction-cases.py); mutool/qpdf-verified ---
 test-pdfs/federal/cms-40b-medicare-part-b.pdf	Administration	hard	cid-type0	Type0+CIDFont fonts; mutool draw -F txt yields 'Administration' (x2) but it is NOT a literal in the decoded content stream (CID 2-byte hex shows) so byte-offset != char-index
 test-pdfs/federal/cdc-vis-covid-19.pdf	hospitalization	hard	cid-type0	Type0+CIDFont; mutool extracts 'hospitalization', absent as literal in content stream (CID-encoded show strings)
 test-pdfs/federal/state-ds82-passport-renewal.pdf	counterterrorism	hard	cid-type0	Type0+CIDFont; mutool extracts 'counterterrorism', not present literally in content stream (CID-encoded)

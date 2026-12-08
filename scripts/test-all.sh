@@ -5,7 +5,7 @@
 # lists every failed step at the end.
 #
 # Benchmarks are not tests and are not run here. Run them by name when wanted,
-# e.g. scripts/run-benchmarks.sh, scripts/run-annotation-bench.sh,
+# e.g. bench/run-benchmarks.sh, bench/run-annotation-bench.sh,
 # REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner,
 # EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests.
 set -uo pipefail

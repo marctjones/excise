@@ -15,7 +15,7 @@ Corpora are gitignored and fetched on demand; run this with them present. The
 manifests it writes ARE checked in. Re-running with the same corpora is
 deterministic (sorted, capped, seeded by content).
 
-Usage: scripts/build-bench-tiers.py [--tier b|c|d|all]
+Usage: bench/build-bench-tiers.py [--tier b|c|d|all]
 """
 import argparse, hashlib, os, re, subprocess, sys
 from pathlib import Path

@@ -27,10 +27,10 @@ benchmark whose input set drifts cannot be compared across runs. The corpora
 themselves are gitignored and fetched on demand (`scripts/corpus.sh fetch …`);
 the manifests are tracked.
 
-- **Build/refresh:** `scripts/build-bench-tiers.py [--tier b|c|d|all]` — runs the
+- **Build/refresh:** `bench/build-bench-tiers.py [--tier b|c|d|all]` — runs the
   selection over whatever corpora are present and rewrites the manifests
   deterministically (sorted, capped, content-seeded).
-- **Verify:** `scripts/verify-bench-tiers.sh` (in t0) — every named file, *if its
+- **Verify:** `bench/verify-bench-tiers.sh` — every named file, *if its
   corpus is present*, must exist and its sha256 must match. A file whose corpus
   is absent is skipped, so this runs without the gitignored data and still
   catches a manifest that drifted from the bytes it claims.

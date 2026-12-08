@@ -111,7 +111,7 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 | `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
 
 Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks
-(`scripts/run-benchmarks.sh`, `scripts/run-annotation-bench.sh`, `scripts/reader_bench.py`, …).
+(`bench/run-benchmarks.sh`, `bench/run-annotation-bench.sh`, `bench/reader_bench.py`, …).
 There is no CI gate on `develop`; running the checks is on you. Rules that keep the suite honest:
 
 - **Pushing:** commit everything, run `scripts/check.sh` (a few minutes; slower when the

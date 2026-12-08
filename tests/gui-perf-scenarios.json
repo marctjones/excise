@@ -3,7 +3,7 @@
   "_comment": [
     "Live GUI performance scenarios (#1497), from the #1483 runbook.",
     "Each is driven IN PROCESS by Excise.App/Automation/PerfScenarioRunner.cs and",
-    "sampled from outside by scripts/run-gui-perf-scenarios.sh.",
+    "sampled from outside by bench/run-gui-perf-scenarios.sh.",
     "",
     "Every scenario carries a 'why'. A scenario nobody can explain is a scenario",
     "nobody will maintain, and the same rule already applies to",

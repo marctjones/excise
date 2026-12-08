@@ -12,10 +12,10 @@
 # differ, and Xvfb has no compositor. Reading a Linux row against a macOS row
 # is how a platform difference gets misreported as a regression.
 #
-#   scripts/run-gui-perf-linux.sh                          # altona-scroll, 3 reps
-#   scripts/run-gui-perf-linux.sh --scenario w9-launch-idle --repeats 5
-#   scripts/run-gui-perf-linux.sh --cpus 4 --memory 8g
-#   scripts/run-gui-perf-linux.sh --shell                  # poke around inside
+#   bench/run-gui-perf-linux.sh                          # altona-scroll, 3 reps
+#   bench/run-gui-perf-linux.sh --scenario w9-launch-idle --repeats 5
+#   bench/run-gui-perf-linux.sh --cpus 4 --memory 8g
+#   bench/run-gui-perf-linux.sh --shell                  # poke around inside
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

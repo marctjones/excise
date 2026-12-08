@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TOOLING — not a gate (tests/gates-tooling.txt): the trx verdict the two advisory GitHub runners (#1593/#1594) apply to their own runs; locally the same two hazards are covered by lib-runner's zero-test guard and report-gates.sh
+# TOOLING — not a gate: the trx verdict the two advisory GitHub runners (#1593/#1594) apply to their own runs; locally the same two hazards are covered by lib-runner's zero-test guard and report-gates.sh
 #
 # WHY THIS EXISTS
 #

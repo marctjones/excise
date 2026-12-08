@@ -114,7 +114,7 @@ elif [[ -x "$HOME/.dotnet/tools/dotnet-trace" ]]; then
     ok=$((ok+1))
 else
     printf "  %s✗%s %-12s %sinstall: dotnet tool install -g dotnet-trace%s\n" "$RED" "$RESET" "dotnet-trace" "$YELLOW" "$RESET"
-    printf "                 unlocks: scripts/profile-render.sh (method-level render hotspots)\n"
+    printf "                 unlocks: bench/profile-render.sh (method-level render hotspots)\n"
     missing=$((missing+1))
 fi
 

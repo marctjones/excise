@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 H="tests/redaction-bench-history.jsonl"
-[ -s "$H" ] || { echo "no history yet ($H) — run a bench + scripts/archive-bench-run.sh"; exit 0; }
+[ -s "$H" ] || { echo "no history yet ($H) — run a bench + bench/archive-bench-run.sh"; exit 0; }
 python3 - "$H" <<'PY'
 import json,sys
 rows=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]

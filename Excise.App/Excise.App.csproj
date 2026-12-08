@@ -51,7 +51,7 @@
     #1207 / #1461: the GUI's memory at the altona-scroll peak is mostly GC
     slack, not live data — gcdump 2026-09-19: 330 MB live against 767 MB
     committed. ConserveMemory=5 makes the GC decommit what it would otherwise
-    keep. Measured on the Release bundle with scripts/run-gui-perf-scenarios.sh
+    keep. Measured on the Release bundle with bench/run-gui-perf-scenarios.sh
     (altona-scroll, 3 repeats per arm, mean, 2026-09-19):
 
                           committed@scroll-17   RSS@scroll-17   band p99   CPU

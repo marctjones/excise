@@ -21,23 +21,23 @@ usage() {
 Run excise performance/hotspot benchmark reports.
 
 Usage:
-  scripts/run-benchmarks.sh
+  bench/run-benchmarks.sh
       Run the speed/quality benchmark suite with deterministic regression
       gates, then aggregate any available corpus/GUI hotspot reports and
       write latest-performance-baseline.{json,md}.
 
-  scripts/run-benchmarks.sh suite <benchmark-suite args...>
+  bench/run-benchmarks.sh suite <benchmark-suite args...>
       Run Excise.RenderTools benchmark-suite directly.
 
-  scripts/run-benchmarks.sh corpus-hotspots <corpus-scan.json>... [--output out.json]
-  scripts/run-benchmarks.sh gui-display-hotspots <gui-display.json>... [--output out.json]
-  scripts/run-benchmarks.sh gui-display-hotspots <gui-workflow.json>... [--output out.json]
+  bench/run-benchmarks.sh corpus-hotspots <corpus-scan.json>... [--output out.json]
+  bench/run-benchmarks.sh gui-display-hotspots <gui-display.json>... [--output out.json]
+  bench/run-benchmarks.sh gui-display-hotspots <gui-workflow.json>... [--output out.json]
       Pass explicit hotspot inputs through to Excise.RenderTools.
 
-  scripts/run-benchmarks.sh benchmarkdotnet <BenchmarkDotNet args...>
+  bench/run-benchmarks.sh benchmarkdotnet <BenchmarkDotNet args...>
       Run the isolated Excise.Benchmarks project for excise-vs-excise microbenchmarks.
 
-  scripts/run-benchmarks.sh render-tools <Excise.RenderTools args...>
+  bench/run-benchmarks.sh render-tools <Excise.RenderTools args...>
       Run any Excise.RenderTools command directly.
 
 Environment:
@@ -53,7 +53,7 @@ Environment:
 Notes:
   - Copyleft/AGPL renderers remain external subprocesses; no reference
     renderer libraries are added to the shippable dependency graph.
-  - Use scripts/run-render-quality-scan.sh or scripts/run-local-real-world-gui-display.sh
+  - Use bench/run-render-quality-scan.sh or scripts/run-local-real-world-gui-display.sh
     to produce fresh raw reports, then run this wrapper to aggregate hotspots.
 EOF
 }

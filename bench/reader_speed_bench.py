@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Responsiveness benchmark: excise vs Preview vs Chrome vs Adobe Acrobat (#1544).
 
-TOOLING, not a gate (tests/gates-tooling.txt). The companion of
+TOOLING, not a gate. The companion of
 reader_bench.py (#1543, memory/CPU), sharing its launch, window and
 verification machinery, and its fairness rules: same inputs, same window, a
 fresh copy of each document, every app launched with `open -n -F`.
@@ -19,11 +19,11 @@ Acrobat page box are outside it):
 Per scroll: frames delivered per second, frame-gap p95, hitches (gaps longer
 than two 60 Hz frames while input is still arriving), and the settle tail.
 
-    scripts/reader_speed_bench.py --list
-    scripts/reader_speed_bench.py --apps excise --docs irs --repeats 1
-    scripts/reader_speed_bench.py                  # all apps, bench.json docs
-    scripts/reader_speed_bench.py --calibrate      # probe cost + probe/internal agreement
-    scripts/reader_speed_bench.py --analyze logs/reader-speed_<stamp>
+    bench/reader_speed_bench.py --list
+    bench/reader_speed_bench.py --apps excise --docs irs --repeats 1
+    bench/reader_speed_bench.py                  # all apps, bench.json docs
+    bench/reader_speed_bench.py --calibrate      # probe cost + probe/internal agreement
+    bench/reader_speed_bench.py --analyze logs/reader-speed_<stamp>
 
 MULTI-DOCUMENT SET (#1551-#1554), OPTIONAL: `--multi` runs it INSTEAD of the
 single-document runs. Per config in bench.json `multiDocument.configs`, the
@@ -39,9 +39,9 @@ A window switch changes which window is in front, not any window's content, so
 these runs record a fixed screen region (the bench frame) through
 `screen-probe --region` instead of one window.
 
-    scripts/reader_speed_bench.py --multi --list
-    scripts/reader_speed_bench.py --multi --repeats 1              # 4 runs, ~8 min (estimate)
-    scripts/reader_speed_bench.py --multi --configs excise-tabs --repeats 1
+    bench/reader_speed_bench.py --multi --list
+    bench/reader_speed_bench.py --multi --repeats 1              # 4 runs, ~8 min (estimate)
+    bench/reader_speed_bench.py --multi --configs excise-tabs --repeats 1
 
 Estimate ~2 min per run: launch and two settles, a verified switch pair,
 10 switches x 2 s, 20 turns x 1.5 s, quit. excise's tab strip moves its page
@@ -179,7 +179,7 @@ class Probe:
         """`region`: a window dict (x, y, width, height) to record as a fixed
         screen rectangle instead of the app's largest window."""
         if not PROBE.exists():
-            raise rb.RunFailed(f"no probe at {PROBE}; run scripts/build-screen-probe.sh")
+            raise rb.RunFailed(f"no probe at {PROBE}; run bench/build-screen-probe.sh")
         self.out = out
         args = [str(PROBE), "--pid", str(pid), "--out", str(out)]
         if region:

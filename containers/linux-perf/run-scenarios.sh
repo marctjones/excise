@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # In-container scenario runner (#1720). Mirrors what
-# scripts/run-gui-perf-scenarios.sh does on macOS, but samples through /proc.
+# bench/run-gui-perf-scenarios.sh does on macOS, but samples through /proc.
 #
 # THE CONTRACT IT RELIES ON. The app is driven entirely by environment
 # variables and, in runner mode, QUITS ITSELF when the scenario ends. So none

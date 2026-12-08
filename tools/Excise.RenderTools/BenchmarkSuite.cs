@@ -193,7 +193,7 @@ partial class Program
             licenseIsolation = new BenchmarkLicenseIsolation
             {
                 policy = "Copyleft or AGPL/GPL reference renderers are invoked only as external CLI subprocesses; no MuPDF, Poppler, Ghostscript, or PDFBox libraries are referenced by excise.",
-                shippableGraph = "The benchmark suite lives under tools/Excise.RenderTools and scripts/run-benchmarks.sh, outside the desktop app dependency graph.",
+                shippableGraph = "The benchmark suite lives under tools/Excise.RenderTools and bench/run-benchmarks.sh, outside the desktop app dependency graph.",
                 permissiveInProcess = "excise's own parser/renderer run in-process. Optional permissive library benchmarks remain isolated to dev tooling.",
             },
             configuration = new BenchmarkSuiteConfiguration

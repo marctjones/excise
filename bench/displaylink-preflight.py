@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# TOOLING — not a gate (tests/gates-tooling.txt).
+# TOOLING — not a gate.
 #
 # Preflight for the Avalonia -6661 launch failure (#1497, tracked upstream as
 # AvaloniaUI/Avalonia#18895): can CVDisplayLinkCreateWithActiveCGDisplays

@@ -6,9 +6,9 @@
 # This is a BENCH, not a gate. It reports; it never fails a build. The gates are
 # AppearanceStreamDifferentialTests and CorpusAppearanceStreamTests.
 #
-#   scripts/run-annotation-bench.sh                       # pdf.js corpus
-#   scripts/run-annotation-bench.sh --corpus test-pdfs/pdfium
-#   scripts/run-annotation-bench.sh --oracles primaries    # drop pdfium/pdfbox
+#   bench/run-annotation-bench.sh                       # pdf.js corpus
+#   bench/run-annotation-bench.sh --corpus test-pdfs/pdfium
+#   bench/run-annotation-bench.sh --oracles primaries    # drop pdfium/pdfbox
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

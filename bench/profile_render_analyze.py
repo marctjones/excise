@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self / inclusive time per frame from an EVENTED speedscope profile (dotnet-trace).
 
-Body of scripts/profile-render.sh (#1351); usable on any dotnet-trace speedscope file.
+Body of bench/profile-render.sh (#1351); usable on any dotnet-trace speedscope file.
 Usage: profile_render_analyze.py <speedscope.json> [--profile N|all] [--top 15]
        [--chains REGEX] [--dump-stacks FILE]
 dotnet-trace emits CPU_TIME / UNMANAGED_CODE_TIME as pseudo-leaf frames; self

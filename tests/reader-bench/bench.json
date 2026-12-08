@@ -16,12 +16,12 @@
       "endLabelLag": { "chrome": 1 },
       "why": "17 pages, 122 MB, image-heavy with transparency and CMYK: the worst case for image decode" },
     { "id": "scan",   "path": "test-pdfs/reader-bench/scan-irs-20p-200dpi.pdf",
-      "make": "scripts/make-reader-bench-scan.py",
+      "make": "bench/make-reader-bench-scan.py",
       "why": "20 pages, one 200 dpi JPEG each, no text: the common real-world scanned document" },
     { "id": "business", "path": "test-pdfs/local-real-world/business-success-with-open-source_P1.0.pdf",
       "why": "455 pages, 7 MB: the long-document regime (page index, thumbnails, text index) that 126 pages does not reach" },
     { "id": "plans",  "path": "test-pdfs/reader-bench/plans-x20.pdf",
-      "make": "scripts/make-reader-bench-plans.sh",
+      "make": "bench/make-reader-bench-plans.sh",
       "why": "20 copies of a dense CAD drawing: thousands of vector paths per page, so this stresses the path rasteriser where altona and scan stress image decode. Caveat: the 20 pages share ONE content stream, so an app that caches by object may render pages 2-20 cheaper than a real 20-page drawing" },
     { "id": "ds11",   "path": "test-pdfs/smoke/state-ds11-passport.pdf",
       "why": "6 pages of a real AcroForm (state-ds11 passport application): widget and appearance-stream rendering" }
@@ -74,7 +74,7 @@
       "nextPage": { "keyCode": 124, "modifiers": [] },
       "nextPageByDoc": { "ds11": { "keyCode": 121, "modifiers": [] } },
       "settleByDoc": { "scan": { "timeoutSeconds": 240 } },
-      "why": "Acrobat 26 in Reader mode. Its page box shows the PAGE LABEL from /PageLabels, not the physical page (the 455-page book reads i / 7 / 446 for physical 1 / 31 / 455), so expected values come from the PDF (shown_page). Its left/right arrows are consumed by a focused AcroForm field (nextPageByDoc: Page Down on ds11, confirmed by a passing retry). The first open of a heavy document can be slow and ignore keys (settleByDoc on scan). Its UI is an embedded browser (AcroCEF) plus system WebKit processes, so the per-app process sum matters more here than anywhere. See DRIVING NOTES in scripts/reader_bench.py before changing any of it."
+      "why": "Acrobat 26 in Reader mode. Its page box shows the PAGE LABEL from /PageLabels, not the physical page (the 455-page book reads i / 7 / 446 for physical 1 / 31 / 455), so expected values come from the PDF (shown_page). Its left/right arrows are consumed by a focused AcroForm field (nextPageByDoc: Page Down on ds11, confirmed by a passing retry). The first open of a heavy document can be slow and ignore keys (settleByDoc on scan). Its UI is an embedded browser (AcroCEF) plus system WebKit processes, so the per-app process sum matters more here than anywhere. See DRIVING NOTES in bench/reader_bench.py before changing any of it."
     }
   },
   "multiDocument": {

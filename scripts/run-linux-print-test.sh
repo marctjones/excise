@@ -10,7 +10,7 @@
 #
 # WHY NOT A GATE ROW. It needs podman, a container build and a self-contained
 # publish, which is minutes, not seconds — the same reason
-# scripts/run-gui-perf-linux.sh is tooling rather than a row in
+# bench/run-gui-perf-linux.sh is tooling rather than a row in
 # tests/gates.tsv. The part that IS gated is everything short of the
 # scheduler: the unit tests run in Excise.App.Tests on every platform, in t1.
 #

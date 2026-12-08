@@ -10,7 +10,7 @@
 # response to a confirmed excise leak — if it ever actually fires, that IS new
 # evidence worth investigating as a real excise bug.
 #
-# Usage: scripts/watch-excise-memory.sh [threshold_gb] [poll_seconds]
+# Usage: bench/watch-excise-memory.sh [threshold_gb] [poll_seconds]
 set -uo pipefail
 
 THRESHOLD_GB="${1:-20}"

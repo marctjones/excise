@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Like-for-like memory/CPU benchmark: excise vs Preview vs Chrome vs Adobe Acrobat (#1543).
 
-TOOLING, not a gate (tests/gates-tooling.txt): it drives three GUI apps on one
+TOOLING, not a gate: it drives three GUI apps on one
 machine, and absolute footprint is a property of that machine and its load.
 
 HOW IT STAYS FAIR
@@ -31,10 +31,10 @@ HOW IT STAYS FAIR
   * Apps are interleaved within each repeat so slow drift in machine state
     lands on all of them, and the run refuses to start beside a test host.
 
-    scripts/reader_bench.py --list
-    scripts/reader_bench.py --apps excise,preview --docs w9 --repeats 1
-    scripts/reader_bench.py                       # everything, bench.json repeats
-    scripts/reader_bench.py --summarize logs/reader-bench_<stamp>
+    bench/reader_bench.py --list
+    bench/reader_bench.py --apps excise,preview --docs w9 --repeats 1
+    bench/reader_bench.py                       # everything, bench.json repeats
+    bench/reader_bench.py --summarize logs/reader-bench_<stamp>
 
 MULTI-DOCUMENT SET (#1551-#1554), OPTIONAL: `--multi` runs it INSTEAD of the
 single-document rows, which stay the primary comparison and are unchanged.
@@ -49,10 +49,10 @@ system tabbing preference is read, never changed. The observed window count
 must match the expected layout, so "windows" and "tabs" cannot silently
 measure the same thing.
 
-    scripts/reader_bench.py --multi --list
-    scripts/reader_bench.py --multi --repeats 1                   # 4 runs, ~12 min (estimate)
-    scripts/reader_bench.py --multi --configs excise-windows,excise-tabs
-    scripts/reader_bench.py --multi                                # bench.json repeats: 20 runs, ~60 min (estimate)
+    bench/reader_bench.py --multi --list
+    bench/reader_bench.py --multi --repeats 1                   # 4 runs, ~12 min (estimate)
+    bench/reader_bench.py --multi --configs excise-windows,excise-tabs
+    bench/reader_bench.py --multi                                # bench.json repeats: 20 runs, ~60 min (estimate)
 
 The estimate is ~3 min per run: launch and three settles (up to 60 s each,
 usually 5-15 s), 30 s idle, 45 s after the close, quit.
@@ -1558,7 +1558,7 @@ def main():
     ap.add_argument("--repeats", type=int)
     ap.add_argument("--excise-app", default=str(ROOT / "logs/reader-bench-bundle-aot/excise.app"),
                     help="the excise bundle to measure; default is the NativeAOT bundle. Its build shape is printed and "
-                         "recorded in run-meta.json and the summary (scripts/bench_build_shape.py).")
+                         "recorded in run-meta.json and the summary (bench/bench_build_shape.py).")
     ap.add_argument("--out")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--summarize")

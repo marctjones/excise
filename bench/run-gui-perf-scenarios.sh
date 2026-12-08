@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TOOLING — not a gate (tests/gates-tooling.txt): drives the live GUI, and its
+# TOOLING — not a gate: drives the live GUI, and its
 # numbers are absolute footprint on ONE machine. A gate on those would fail on
 # load, not on code — the lesson tests/reference-performance already encodes
 # (two identical 3-run passes minutes apart moved every fixture 1.27-2.24x in
@@ -31,12 +31,12 @@
 #   file the summary says the floor is UNKNOWN rather than assuming it is zero.
 #
 # USAGE
-#   scripts/run-gui-perf-scenarios.sh                       # every scenario, 1 repeat
-#   scripts/run-gui-perf-scenarios.sh --scenario altona-close --repeats 5
-#   scripts/run-gui-perf-scenarios.sh --calibrate           # runner + sampler overhead, noise floor
-#   scripts/run-gui-perf-scenarios.sh --list                # print the plan, run nothing
-#   scripts/run-gui-perf-scenarios.sh --baseline logs/gui-perf_OLD/run.json
-#   scripts/run-gui-perf-scenarios.sh --set multi-document  # the optional multi-document set
+#   bench/run-gui-perf-scenarios.sh                       # every scenario, 1 repeat
+#   bench/run-gui-perf-scenarios.sh --scenario altona-close --repeats 5
+#   bench/run-gui-perf-scenarios.sh --calibrate           # runner + sampler overhead, noise floor
+#   bench/run-gui-perf-scenarios.sh --list                # print the plan, run nothing
+#   bench/run-gui-perf-scenarios.sh --baseline logs/gui-perf_OLD/run.json
+#   bench/run-gui-perf-scenarios.sh --set multi-document  # the optional multi-document set
 #
 # THE MULTI-DOCUMENT SET (#1551-#1554) is opt-in: a scenario with a "set" runs
 # only under --set NAME (or when named with --scenario). Its "settings" are
@@ -353,8 +353,8 @@ fi
 # Absolute: `open -a` starts the app from "/", and pgrep matches the executable by its full path.
 case "$EXE" in /*) ;; *) EXE="$PWD/$EXE" ;; esac
 APP_DIR="${EXE%/Contents/MacOS/Excise.App}"
-BUILD_SHAPE="$(python3 "$ROOT/scripts/bench_build_shape.py" --shape "$APP_DIR" || true)"
-python3 "$ROOT/scripts/bench_build_shape.py" "$APP_DIR" || true   # the banner, with a warning when it is not NativeAOT
+BUILD_SHAPE="$(python3 "$ROOT/bench/bench_build_shape.py" --shape "$APP_DIR" || true)"
+python3 "$ROOT/bench/bench_build_shape.py" "$APP_DIR" || true   # the banner, with a warning when it is not NativeAOT
 GIT_SHA="$(git rev-parse --short HEAD)"
 GIT_DIRTY="clean"
 git diff --quiet || GIT_DIRTY="dirty"
@@ -482,7 +482,7 @@ launch_one() {
   mkdir -p "$dir"
   printf 'time\tseq\tstep\tkind\trssMB\tfootprintMB\tcpuSec\tload1\n' > "$dir/samples.tsv"
 
-  if ! python3 "$ROOT/scripts/displaylink-preflight.py" > "$dir/preflight.txt" 2>&1 \
+  if ! python3 "$ROOT/bench/displaylink-preflight.py" > "$dir/preflight.txt" 2>&1 \
      && grep -q 'CGMainDisplayID=[1-9].*activeDisplays=0 ' "$dir/preflight.txt"; then
     # A display that is merely ASLEEP (a main display exists, none active) is
     # not the #18895 wedge (CGMainDisplayID=0). `-d` stops idle sleep but does
@@ -491,7 +491,7 @@ launch_one() {
     echo "    display asleep (activeDisplays=0); waking it once"
     caffeinate -u -t 2; sleep 3
   fi
-  if ! python3 "$ROOT/scripts/displaylink-preflight.py" > "$dir/preflight.txt" 2>&1; then
+  if ! python3 "$ROOT/bench/displaylink-preflight.py" > "$dir/preflight.txt" 2>&1; then
     cat "$dir/preflight.txt"
     echo "ABORTING: -6661 display state. Do not retry in a loop; log out and back in." >&2
     return 66
@@ -761,7 +761,7 @@ fi
 
 echo ""
 echo "==> summarising"
-python3 "$ROOT/scripts/summarize-gui-perf.py" \
+python3 "$ROOT/bench/summarize-gui-perf.py" \
   --run-dir "$OUT" \
   --scenario-file "$SCENARIO_FILE" \
   ${BASELINE:+--baseline "$BASELINE"} \

@@ -1,0 +1,60 @@
+# Benchmarks
+
+Benchmarks grade quality and speed. They are not tests: `check.sh` and `test-all.sh` never
+run them, and a number from one machine never fails a build. Run one by name when you want
+the grade. Benchmark runs use the NativeAOT bundle unless a run says otherwise, and every
+reported number names its build shape (`bench_build_shape.py`).
+
+**Ask before running the ones marked *screen*:** they drive live GUI apps and take the
+keyboard, mouse and display.
+
+## Speed and memory
+
+| Run | Measures |
+|---|---|
+| `run-benchmarks.sh` | BenchmarkDotNet hot paths (`Excise.Benchmarks`) and the RenderTools benchmark suite; `--help` lists the modes |
+| `run-reference-performance-bench.sh` | excise-cli against mutool and other renderers, a fresh process per timing |
+| `profile-render.sh <pdf> [page] [dpi]` | where one page's render time goes (dotnet-trace, analysed by `profile_render_analyze.py`) |
+| `reader_bench.py` *screen* | memory and CPU against Preview, Chrome and Acrobat on the same documents |
+| `reader_speed_bench.py` *screen* | what the user sees: input to first and last changed frame, scroll smoothness, against the same readers |
+| `run-gui-perf-scenarios.sh` *screen* | scripted GUI scenarios (launch, scroll, close) sampled from outside the app |
+| `run-gui-perf-linux.sh` | the same scenarios on Linux, in a podman container |
+
+In-test benchmarks, gated by an environment variable:
+
+```bash
+EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests
+```
+
+## Rendering quality
+
+| Run | Measures |
+|---|---|
+| `run-render-quality-scan.sh` | rendering against the reference renderers over the contracted corpus |
+| `run-annotation-bench.sh` | annotation rendering against every available reference renderer |
+
+## Redaction
+
+| Run | Measures |
+|---|---|
+| `REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner` | the redaction security grade, with the competitor redactors |
+| `bench-width-policy.py` | what a redaction's width policy does to the page and what it leaves behind |
+| `archive-bench-run.sh`, `show-bench-history.sh` | keep and show the history of redaction bench runs |
+
+## Inputs and helpers
+
+| File | Does |
+|---|---|
+| `build-bench-tiers.py`, `verify-bench-tiers.sh` | build and check the tier manifests in `tests/bench-tiers/` (see `docs/BENCH_TIERS.md`) |
+| `gen-redaction-weird-corpus.py` | the layout corpus `bench-width-policy.py` reads |
+| `mine-hard-redaction-cases.py` | candidate rows for `tests/redaction-hard-cases.tsv` |
+| `make-reader-bench-plans.sh`, `make-reader-bench-scan.py` | the reader bench's generated documents (`tests/reader-bench/bench.json`) |
+| `build-screen-probe.sh` | builds the screen probe `reader_speed_bench.py` uses |
+| `bench_build_shape.py` | reports whether a bundle is NativeAOT, ReadyToRun or JIT |
+| `summarize-gui-perf.py`, `archive-gui-perf-run.sh` | summarise and keep GUI perf runs |
+| `displaylink-preflight.py` | checks a display is available before a GUI run (Avalonia -6661) |
+| `watch-excise-memory.sh` | kills an excise process whose memory crosses a threshold during a long run |
+
+Corpus scans that hunt crashes rather than grade (`run-exploratory-corpus.sh`,
+`run-deep-fuzz-sweep.sh`, `run-image-conformance-suite.sh`) stay in `scripts/` with the
+corpus downloads they need.

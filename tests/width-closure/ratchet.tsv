@@ -1,6 +1,6 @@
 # #1751 width-closing ratchet, read by RedactionWidthClosureRatchetTests: one term per real
 # document, redacted with WidthPolicy.CloseGap, its page measured with mutool -F stext against
-# the original. Terms are words unique on the page, mid-line, as scripts/bench-width-policy.py
+# the original. Terms are words unique on the page, mid-line, as bench/bench-width-policy.py
 # picks them. outcome, best first:
 #   closed       the text before and after the term each moved as one, and the gap closed
 #   rejustified  the line kept both edges; the text after the term moved a share per word space
