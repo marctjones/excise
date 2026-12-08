@@ -20,7 +20,7 @@ namespace Excise.Core.Tests.Repository;
 public class RedactionOracleTests
 {
     private static readonly Regex Independent = new(
-        "Mutool|Qpdf|Ghostscript|Pdftocairo|Pdftoppm|Pdftotext|PdfBox|PdfiumNative|SavedPdfLeakScanner|InkFraction|ReferenceRedactor|VeraPdf");
+        "Mutool|Qpdf|Ghostscript|Pdftocairo|Pdftotext|PdfBox|PdfiumNative|SavedPdfLeakScanner|InkFraction|ReferenceRedactor|VeraPdf");
     // A self-oracle read chained onto the assertion.
     private static readonly Regex Self = new(@"\.Text\.Should|ExtractAllText|\.Letters|GetLetters|GetContentStream");
     // A self-oracle read anywhere (#1786), and a leak-shaped assertion anywhere: together they are the same defect.

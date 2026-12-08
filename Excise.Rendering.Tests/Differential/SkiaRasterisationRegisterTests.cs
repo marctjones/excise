@@ -274,8 +274,6 @@ public class SkiaRasterisationRegisterTests
             ? MutoolReferenceRenderer.RenderPage(path, 1, dpi) : null,
         "pdftocairo" => PdftocairoReferenceRenderer.IsAvailable
             ? PdftocairoReferenceRenderer.RenderPage(path, 1, dpi) : null,
-        "pdftoppm" => PdftoppmReferenceRenderer.IsAvailable
-            ? PdftoppmReferenceRenderer.RenderPage(path, 1, dpi) : null,
         "ghostscript" => GhostscriptReferenceRenderer.IsAvailable
             ? GhostscriptReferenceRenderer.RenderPage(path, 1, dpi) : null,
         _ => null,

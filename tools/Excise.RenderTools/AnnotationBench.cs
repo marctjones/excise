@@ -155,7 +155,7 @@ partial class Program
             // than print zeros.
             Console.Error.WriteLine(
                 $"FAIL: need at least 3 annotation-capable renderers, found {available.Count}. " +
-                "Install mutool/pdftocairo/ghostscript, or set EXCISE_PDFIUM_TEST / EXCISE_PDFBOX_JAR.");
+                "Install mutool/pdftocairo/ghostscript, or run scripts/download-pdfium.sh / set EXCISE_PDFBOX_JAR.");
             return 2;
         }
 

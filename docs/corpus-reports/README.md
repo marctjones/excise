@@ -2,7 +2,7 @@
 
 The preferred rendering gate is the contract-driven quality scanner. It runs
 real-world corpus PDFs through excise plus reference oracles (`mutool draw`,
-`pdftocairo`, Ghostscript/GhostPDF, Apache PDFBox, and PDFium's `pdfium_test`
+`pdftocairo`, Ghostscript/GhostPDF, Apache PDFBox, and PDFium
 where configured), then evaluates the result against per-PDF JSON contracts in
 `test-pdfs/rendering-contracts/`.
 
@@ -212,7 +212,7 @@ quality classifications, and reference-target metadata.
 reproduce the older MuPDF+Poppler-only reports, or `--extra-oracles all` to add
 Ghostscript, PDFBox, and PDFium where locally configured. PDFBox can be enabled
 with `EXCISE_PDFBOX_JAR=/path/to/pdfbox-app.jar`; PDFium can be enabled with
-`EXCISE_PDFIUM_TEST=/path/to/pdfium_test`.
+`./scripts/download-pdfium.sh` (or `EXCISE_PDFIUM_LIB=/path/to/libpdfium`).
 
 ## Corpus Tiers
 

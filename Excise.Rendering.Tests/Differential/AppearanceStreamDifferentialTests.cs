@@ -196,8 +196,8 @@ public class AppearanceStreamDifferentialTests
             // makes a real majority possible and keeps the diagnosis honest.
             //
             // mutool, pdftocairo and Ghostscript answer on any fully
-            // provisioned box; pdfium and PDFBox join when EXCISE_PDFIUM_TEST
-            // and EXCISE_PDFBOX_JAR are set, taking the pool to five.
+            // provisioned box; pdfium and PDFBox join when scripts/download-pdfium.sh
+            // and scripts/download-pdfbox.sh have run, taking the pool to five.
             Assert.SkipWhen(voters.Count < 3,
                 $"only {voters.Count} reference renderer(s) available; a majority needs three");
 

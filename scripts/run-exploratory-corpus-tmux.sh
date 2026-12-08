@@ -66,7 +66,7 @@ mkdir -p "$LOG_DIR"
 printf '%s\n' "${RUN_ARGS[@]}" > "$LOG_DIR/args.txt"
 
 RUN_ENV=()
-for name in EXCISE_PDFBOX_JAR EXCISE_PDFBOX_COMMAND EXCISE_PDFIUM_TEST EXCISE_JAVA_COMMAND; do
+for name in EXCISE_PDFBOX_JAR EXCISE_PDFBOX_COMMAND EXCISE_PDFIUM_LIB EXCISE_JAVA_COMMAND; do
     if [[ -n "${!name:-}" ]]; then
         RUN_ENV+=("$name=${!name}")
     fi

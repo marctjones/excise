@@ -91,8 +91,7 @@ Excise.Rendering/Differential/
     MutoolReferenceRenderer.cs
     GhostscriptReferenceRenderer.cs
     PdftocairoReferenceRenderer.cs
-    PdftoppmReferenceRenderer.cs
-    PdfiumReferenceRenderer.cs
+    PdfiumNativeReferenceRenderer.cs  # library, run out of process
     PdfBoxReferenceRenderer.cs
     MutoolTextExtractor.cs            # independent text oracle (MuPDF)
     PdftotextTextExtractor.cs         # second text oracle (Poppler)

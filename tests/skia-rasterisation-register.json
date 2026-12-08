@@ -31,7 +31,6 @@
       "oracles": [
         { "oracle": "mutool", "engine": "mupdf", "inkedPixels": 100, "bbox": [20, 179, 120, 180] },
         { "oracle": "pdftocairo", "engine": "poppler", "inkedPixels": 100, "bbox": [20, 179, 120, 180] },
-        { "oracle": "pdftoppm", "engine": "poppler", "inkedPixels": 100, "bbox": [20, 180, 120, 181] },
         { "oracle": "ghostscript", "engine": "ghostscript", "inkedPixels": 100, "bbox": [20, 179, 120, 180] }
       ],
       "evidenceInputToSkiaCorrect": "The SAME renderer, the SAME page, the SAME path, with antialiasing turned ON, inks 100 px at [20,179,120,180] - the oracles' count and the oracles' bbox, exactly. Nothing about excise's geometry differs between the two runs; only Skia's scan conversion does. A wrong rectangle would be wrong in both modes.",
@@ -55,7 +54,6 @@
       "oracles": [
         { "oracle": "mutool", "engine": "mupdf", "inkedPixels": 800, "bbox": [19, 79, 121, 181] },
         { "oracle": "pdftocairo", "engine": "poppler", "inkedPixels": 400, "bbox": [20, 80, 121, 181] },
-        { "oracle": "pdftoppm", "engine": "poppler", "inkedPixels": 400, "bbox": [20, 80, 121, 181] },
         { "oracle": "ghostscript", "engine": "ghostscript", "inkedPixels": 800, "bbox": [19, 79, 121, 181] }
       ],
       "evidenceInputToSkiaCorrect": "Move the identical path half a pixel off the grid - '1 w 20.5 20.5 100 100 re S' - and excise inks 400 px at [20,79,121,180] in BOTH antialias modes, which is mutool's 400 at [20,79,121,180], pdftocairo's and pdftoppm's, to the pixel. excise's stroke is therefore the right width in the right place; only its resolution against the pixel grid differs, and only where the path sits exactly on that grid. (Ghostscript inks 800 in the off-grid case too, so its doubling is a Ghostscript trait rather than evidence about the grid.)",
@@ -70,7 +68,6 @@
         "oracles": [
           { "oracle": "mutool", "engine": "mupdf", "inkedPixels": 400, "bbox": [20, 79, 121, 180] },
           { "oracle": "pdftocairo", "engine": "poppler", "inkedPixels": 400, "bbox": [20, 79, 121, 180] },
-          { "oracle": "pdftoppm", "engine": "poppler", "inkedPixels": 400, "bbox": [20, 79, 121, 180] },
           { "oracle": "ghostscript", "engine": "ghostscript", "inkedPixels": 800, "bbox": [20, 79, 122, 181] }
         ]
       },

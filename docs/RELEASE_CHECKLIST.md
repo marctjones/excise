@@ -182,7 +182,7 @@ the "protected" file without a password) is the catastrophic failure mode
 this section exists to catch.
 
 - Run the automated gate on a machine with the reference tools installed
-  (mutool, qpdf, ghostscript, pdftoppm). It is the `encryption-interop-gate`
+  (mutool, qpdf, ghostscript, pdftocairo). It is the `encryption-interop-gate`
   row in `t1`, so a green `t1` on the candidate commit already covers it; by
   hand:
 
@@ -193,9 +193,9 @@ this section exists to catch.
 
   `EncryptionInteropGateTests` covers, for BOTH AES-256 (R6) and AES-128
   (R4): correct user password opens (mutool extraction, qpdf `--check`,
-  Ghostscript and pdftoppm pixel-identical renders vs. the plain baseline);
+  Ghostscript and pdftocairo pixel-identical renders vs. the plain baseline);
   the distinct owner password opens with full authority (qpdf reports
-  "owner password", pdftoppm `-opw` renders); the wrong password and the
+  "owner password", pdftocairo `-opw` renders); the wrong password and the
   ABSENT password are rejected by every tool; and qpdf's independent
   `--show-encryption` decode reports the `/P` mask semantically exactly as
   set. Unavailable tools skip loudly by name; the
@@ -206,7 +206,7 @@ this section exists to catch.
   sample and open each in Acrobat by hand. Dropped 2026-09-17 (Marc's call),
   because the gate above already covers the catastrophic direction — the wrong
   password AND the absent password are rejected by mutool, qpdf, Ghostscript
-  and pdftoppm, and qpdf decodes the `/P` mask independently — so Acrobat added
+  and pdftocairo, and qpdf decodes the `/P` mask independently — so Acrobat added
   a fifth opinion on a property four independent readers already agree on, at
   the cost of the release's only manual step. Spot-check in Acrobat if a user
   ever reports that a protected file opens without its password; do not gate

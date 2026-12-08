@@ -22,7 +22,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// against every scriptable independent reader on the reference-tool bench:
 ///
 /// <code>
-///                       mutool   qpdf   Ghostscript   pdftoppm
+///                       mutool   qpdf   Ghostscript   pdftocairo
 ///  correct user pw        ✓       ✓         ✓            ✓
 ///  owner pw (full auth)   ✓       ✓         —            ✓
 ///  wrong pw REJECTED      ✓       ✓         ✓            ✓
@@ -51,7 +51,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// warning-tolerant success heuristic looks for, so rejection assertions go
 /// through <c>--requires-password</c>'s documented exit codes
 /// (<see cref="QpdfReferenceTool.RequiresPassword"/>) instead.</item>
-/// <item>mutool and pdftoppm exit non-zero and produce no output on a
+/// <item>mutool and pdftocairo exit non-zero and produce no output on a
 /// wrong/missing password; their wrappers surface that as null.</item>
 /// </list>
 ///
@@ -100,7 +100,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
         if (MutoolReferenceRenderer.IsAvailable) available.Add("mutool");
         if (QpdfReferenceTool.IsAvailable) available.Add("qpdf");
         if (GhostscriptReferenceRenderer.IsAvailable) available.Add("ghostscript");
-        if (PdftoppmReferenceRenderer.IsAvailable) available.Add("pdftoppm");
+        if (PdftocairoReferenceRenderer.IsAvailable) available.Add("pdftocairo");
 
         // On a machine with zero independent readers, every other test in
         // this class skips and "the gate is green" would mean NOTHING was
@@ -112,7 +112,7 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
         var strict = Environment.GetEnvironmentVariable("EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS") == "1";
         if (!strict)
             Assert.SkipUnless(available.Count > 0,
-                "NO independent PDF reader (mutool, qpdf, ghostscript, pdftoppm) is available — every " +
+                "NO independent PDF reader (mutool, qpdf, ghostscript, pdftocairo) is available — every " +
                 "EncryptionInteropGateTests test skipped, so the encryption interop gate verified NOTHING " +
                 "on this machine. Install at least one tool, or treat this run as no evidence at all.");
 
@@ -272,21 +272,21 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
 
     [Theory]
     [MemberData(nameof(BothAlgorithms))]
-    public void Pdftoppm_UserPasswordOnly_NoPasswordProducesNoRendering(PdfEncryptionAlgorithm algorithm)
+    public void Pdftocairo_UserPasswordOnly_NoPasswordProducesNoRendering(PdfEncryptionAlgorithm algorithm)
     {
         // Renderer-side pin of the empty-owner bypass (see
         // Qpdf_UserPasswordOnly_NoPasswordIsStillRejected): pdftoppm
-        // rendered the user-password-only fixture passwordless before the
+        // (Poppler, as pdftocairo is) rendered the user-password-only fixture passwordless before the
         // CreateR6 fallback landed.
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not on PATH");
         var path = _fx.UserOnlyEncryptedPath(algorithm);
 
-        var noPassword = PdftoppmReferenceRenderer.TryRenderPage(path, 1, 72);
+        var noPassword = PdftocairoReferenceRenderer.TryRenderPage(path, 1, 72);
         noPassword.Bitmap.Should().BeNull(
             "a user-password-only file must not render without a password " +
             $"(status: {noPassword.Status})");
 
-        var withPassword = PdftoppmReferenceRenderer.TryRenderPage(path, 1, 72, 30_000, userPassword: User);
+        var withPassword = PdftocairoReferenceRenderer.TryRenderPage(path, 1, 72, 30_000, userPassword: User);
         withPassword.Bitmap.Should().NotBeNull("the user password must still render its own file");
     }
 
@@ -379,33 +379,33 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
 
     #endregion
 
-    #region pdftoppm (Poppler)
+    #region pdftocairo (Poppler)
 
     [Theory]
     [MemberData(nameof(BothAlgorithms))]
-    public void Pdftoppm_CorrectUserPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
+    public void Pdftocairo_CorrectUserPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
     {
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler-utils) not on PATH");
 
-        using var baseline = PdftoppmReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
-        using var encrypted = PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, User);
+        using var baseline = PdftocairoReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
+        using var encrypted = PdftocairoReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, User);
 
         baseline.Should().NotBeNull();
         InkFraction(baseline!).Should().BeGreaterThan(0.001,
             "the plain baseline must actually contain the marker's ink — a blank-vs-blank match proves nothing");
-        encrypted.Should().NotBeNull("pdftoppm must open a excise-encrypted file with the correct user password");
+        encrypted.Should().NotBeNull("pdftocairo must open a excise-encrypted file with the correct user password");
         MaxChannelDiff(baseline!, encrypted!).Should().BeLessThanOrEqualTo(2,
             "Poppler's independent decryption + rendering must match the unencrypted baseline");
     }
 
     [Theory]
     [MemberData(nameof(BothAlgorithms))]
-    public void Pdftoppm_OwnerPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
+    public void Pdftocairo_OwnerPassword_RendersIdenticallyToPlainBaseline(PdfEncryptionAlgorithm algorithm)
     {
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler-utils) not on PATH");
 
-        using var baseline = PdftoppmReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
-        using var viaOwner = PdftoppmReferenceRenderer.RenderPage(
+        using var baseline = PdftocairoReferenceRenderer.RenderPage(_fx.PlainPath, 1, 150);
+        using var viaOwner = PdftocairoReferenceRenderer.RenderPage(
             _fx.EncryptedPath(algorithm), 1, 150, 30_000, userPassword: null, ownerPassword: Owner);
 
         baseline.Should().NotBeNull();
@@ -416,21 +416,21 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
 
     [Theory]
     [MemberData(nameof(BothAlgorithms))]
-    public void Pdftoppm_WrongPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
+    public void Pdftocairo_WrongPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
     {
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler-utils) not on PATH");
 
-        PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, Wrong)
-            .Should().BeNull("pdftoppm must reject the wrong password (exit 1, 'Incorrect password')");
+        PdftocairoReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150, 30_000, Wrong)
+            .Should().BeNull("pdftocairo must reject the wrong password (exit 1, 'Incorrect password')");
     }
 
     [Theory]
     [MemberData(nameof(BothAlgorithms))]
-    public void Pdftoppm_NoPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
+    public void Pdftocairo_NoPassword_RefusesToRender(PdfEncryptionAlgorithm algorithm)
     {
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm (poppler-utils) not on PATH");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo (poppler-utils) not on PATH");
 
-        PdftoppmReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150)
+        PdftocairoReferenceRenderer.RenderPage(_fx.EncryptedPath(algorithm), 1, 150)
             .Should().BeNull(
                 "a file with a non-empty user password must not render with NO password — " +
                 "if it does, Poppler ignored the /Encrypt dictionary excise wrote");

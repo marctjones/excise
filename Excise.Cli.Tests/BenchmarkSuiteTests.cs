@@ -12,7 +12,7 @@ public class BenchmarkSuiteTests
     public void TryParseBenchmarkOracles_AcceptsAliasesAndRejectsUnknownTools()
     {
         RenderProgram.TryParseBenchmarkOracles(
-                "mutool,poppler,gs,pdfbox,pdfium_test",
+                "mutool,poppler,gs,pdfbox,pdfium",
                 out var selection,
                 out var error)
             .Should().BeTrue();

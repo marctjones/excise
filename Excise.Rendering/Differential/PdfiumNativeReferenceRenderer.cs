@@ -11,22 +11,17 @@ namespace Excise.Rendering.Differential;
 /// <summary>
 /// PDFium reference oracle, driven through the shared library directly.
 ///
-/// WHY NOT <see cref="PdfiumReferenceRenderer"/>
-/// ---------------------------------------------
-/// That one shells out to <c>pdfium_test</c>, Chromium's sample renderer — and
-/// that binary is not distributed anywhere. It is built from the pdfium source
-/// tree with depot_tools/gn/ninja; no package manager ships it, and
-/// bblanchon/pdfium-binaries (the canonical prebuilt distribution) ships
-/// <c>lib/libpdfium.*</c> and headers only. Verified by listing the release
-/// tarball. So the shell-out renderer could never be provisioned, which is why
-/// pdfium sat unusable while appearing in the oracle list (#857).
-///
-/// This calls the library instead, which scripts/download-pdfium.sh can fetch.
+/// WHY THE LIBRARY, NOT <c>pdfium_test</c>
+/// ---------------------------------------
+/// <c>pdfium_test</c>, Chromium's sample renderer, is not distributed anywhere:
+/// bblanchon/pdfium-binaries ships <c>lib/libpdfium.*</c> and headers only, and
+/// no package manager ships the binary (#857). scripts/download-pdfium.sh can
+/// fetch the library.
 ///
 /// WHY PDFIUM IS WORTH THE INTEROP
 /// -------------------------------
 /// It is the Chrome/Foxit lineage — independent of MuPDF (mutool), Poppler
-/// (pdftocairo/pdftoppm), Ghostscript and PDFBox. It is also the most widely
+/// (pdftocairo), Ghostscript and PDFBox. It is also the most widely
 /// deployed PDF renderer in existence, so "excise disagrees with pdfium" says
 /// something about what most people will actually see, not just what one more
 /// library thinks.

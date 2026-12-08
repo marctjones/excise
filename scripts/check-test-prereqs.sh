@@ -84,9 +84,6 @@ else
     printf "                 unlocks: Optional Apache PDFBox diagnostic oracle for corpus DIFF triage\n"
     missing=$((missing+1))
 fi
-# PdfiumNativeReferenceRenderer drives libpdfium directly; pdfium_test is not
-# distributed anywhere (it needs a Chromium build), so the LIBRARY is what
-# actually enables the oracle.
 VENDORED_PDFIUM="$(ls "$PROJECT_ROOT"/tools/vendor/pdfium/lib/libpdfium.* 2>/dev/null | tail -1)"
 if [[ -n "$VENDORED_PDFIUM" ]]; then
     printf "  %s✓%s %-12s %s(vendored: %s)%s\n" "$GREEN" "$RESET" "pdfium" "$DIM" "$(basename "$VENDORED_PDFIUM")" "$RESET"
@@ -94,15 +91,8 @@ if [[ -n "$VENDORED_PDFIUM" ]]; then
 elif [[ -n "${EXCISE_PDFIUM_LIB:-}" && -f "${EXCISE_PDFIUM_LIB:-}" ]]; then
     printf "  %s✓%s %-12s %s(found: %s)%s\n" "$GREEN" "$RESET" "pdfium" "$DIM" "$EXCISE_PDFIUM_LIB" "$RESET"
     ok=$((ok+1))
-elif [[ -n "${EXCISE_PDFIUM_TEST:-}" && -x "${EXCISE_PDFIUM_TEST:-}" ]]; then
-    printf "  %s✓%s %-12s %s(found: %s)%s\n" "$GREEN" "$RESET" "pdfium_test" "$DIM" "$EXCISE_PDFIUM_TEST" "$RESET"
-    ok=$((ok+1))
-elif command -v pdfium_test >/dev/null 2>&1; then
-    printf "  %s✓%s %-12s %s(found: %s)%s\n" "$GREEN" "$RESET" "pdfium_test" "$DIM" "$(command -v pdfium_test)" "$RESET"
-    ok=$((ok+1))
 else
-    printf "  %s✗%s %-12s %sset EXCISE_PDFIUM_TEST=/path/to/pdfium_test%s\n" "$RED" "$RESET" "pdfium_test" "$YELLOW" "$RESET"
-    printf "                 run ./scripts/download-pdfium.sh (pdfium_test itself is not distributed)\n"
+    printf "  %s✗%s %-12s %srun ./scripts/download-pdfium.sh or set EXCISE_PDFIUM_LIB%s\n" "$RED" "$RESET" "pdfium" "$YELLOW" "$RESET"
     missing=$((missing+1))
 fi
 # #1351 — dotnet global tools land in ~/.dotnet/tools, which is often not on PATH.

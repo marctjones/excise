@@ -88,8 +88,7 @@ public class AnnotationSynthesisPolicyGateTests
 
             // The majority is recomputed from the evidence rather than trusted.
             // Only entries marked counts:true vote, and `counts` is per ENTRY,
-            // not per oracle: pdftocairo and pdftoppm are one engine anywhere,
-            // and pdfbox and pdfium abstain on the Widget rows specifically —
+            // not per oracle: pdfbox and pdfium abstain on the Widget rows specifically —
             // neither synthesizes a widget appearance in its rendering path
             // (measured: pdfium draws nothing for a widget even when the /AP is
             // present; pdfbox draws the text-field value only after an explicit
@@ -609,8 +608,6 @@ public class AnnotationSynthesisPolicyGateTests
             ? MutoolReferenceRenderer.RenderPage(path, 1, dpi) : null,
         "pdftocairo" => PdftocairoReferenceRenderer.IsAvailable
             ? PdftocairoReferenceRenderer.RenderPage(path, 1, dpi) : null,
-        "pdftoppm" => PdftoppmReferenceRenderer.IsAvailable
-            ? PdftoppmReferenceRenderer.RenderPage(path, 1, dpi) : null,
         "ghostscript" => GhostscriptReferenceRenderer.IsAvailable
             ? GhostscriptReferenceRenderer.RenderPage(path, 1, dpi) : null,
         "pdfbox" => PdfBoxReferenceRenderer.IsAvailable

@@ -90,8 +90,8 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var kind = Enum.Parse<MarkupAnnotationKind>(kindName);
         Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the glyph-region and render oracle.");
-        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftoppmReferenceRenderer.IsAvailable,
-            "Poppler (pdfinfo, pdftotext, pdftoppm) is not installed.");
+        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftocairoReferenceRenderer.IsAvailable,
+            "Poppler (pdfinfo, pdftotext, pdftocairo) is not installed.");
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
 
         var s = Scenario(scenarioId);
@@ -161,8 +161,8 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var kind = Enum.Parse<MarkupAnnotationKind>(kindName);
         Excise.TestSupport.OracleTools.Require(MutoolStextGeometry.IsAvailable && MutoolReferenceRenderer.IsAvailable,
             "mutool is not installed; it is the glyph-region and render oracle.");
-        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftoppmReferenceRenderer.IsAvailable,
-            "Poppler (pdfinfo, pdftotext, pdftoppm) is not installed.");
+        Excise.TestSupport.OracleTools.Require(PopplerGeometry.IsAvailable && PdftocairoReferenceRenderer.IsAvailable,
+            "Poppler (pdfinfo, pdftotext, pdftocairo) is not installed.");
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed.");
 
         var marked = markedCsv.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -207,9 +207,9 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         }
 
         // Pixels (Poppler), likewise in its own frame.
-        var poppler = PopplerGeometry.Words(saved, 1, cropBox: false);
-        using (var before = PdftoppmReferenceRenderer.RenderPage(source, 1, Dpi))
-        using (var after = PdftoppmReferenceRenderer.RenderPage(saved, 1, Dpi))
+        var poppler = PopplerGeometry.Words(saved, 1, cropBox: true);
+        using (var before = PdftocairoReferenceRenderer.RenderPage(source, 1, Dpi))
+        using (var after = PdftocairoReferenceRenderer.RenderPage(saved, 1, Dpi))
         {
             AssertMarkedRuns(before!, after!, after!.Width * 72.0 / Dpi,
                 w => poppler.Words.First(p => p.Word == w).Box, marked, clear, kind, "Poppler");
@@ -326,11 +326,11 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
                 AssertMarkupOn(mupdf!, stext.Width, stext.Find(w)[0], stext.DirectionOf(w), kind, $"MuPDF '{w}'");
         }
 
-        // Placement, Poppler: its render (MediaBox frame) against its own -bbox words.
-        var poppler = PopplerGeometry.Words(path, 1, cropBox: false);
-        using (var render = PdftoppmReferenceRenderer.RenderPage(path, 1, Dpi))
+        // Placement, Poppler: its render (CropBox frame, as pdftocairo draws it) against its own -bbox words.
+        var poppler = PopplerGeometry.Words(path, 1, cropBox: true);
+        using (var render = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi))
         {
-            render.Should().NotBeNull("pdftoppm renders the saved file");
+            render.Should().NotBeNull("pdftocairo renders the saved file");
             double pageWidthPt = render!.Width * 72.0 / Dpi;
             foreach (var w in words)
             {

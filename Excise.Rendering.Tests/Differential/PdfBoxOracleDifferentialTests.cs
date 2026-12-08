@@ -18,13 +18,9 @@ namespace Excise.Rendering.Tests.Differential;
 /// returned page 6. Nothing noticed, because nothing ran it.
 ///
 /// PDFBox is worth wiring up specifically because it is the only oracle here
-/// that is NOT a C/C++ rasteriser: mutool, pdftocairo, pdftoppm and Ghostscript
+/// that is NOT a C/C++ rasteriser: mutool, pdftocairo, Ghostscript and PDFium
 /// all descend from that lineage, while PDFBox is independent Java. A bug the C
 /// family shares is exactly what a fourth cousin cannot catch.
-///
-/// pdfium is still not covered: pdfium_test has no Homebrew formula and needs a
-/// Chromium-side build, so it cannot be provisioned the way
-/// scripts/download-pdfbox.sh provisions this.
 ///
 /// METRIC CHOICE — measured, not assumed. At 150 DPI on these forms, PDFBox and
 /// mutool (no shared code) differ on 14-19% of PIXELS purely from text

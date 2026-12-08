@@ -32,7 +32,7 @@ A slow run is usually a busy machine. Check `uptime` before blaming the tests.
 ## Oracle tools and the redaction floors
 
 An oracle test checks excise against an independent tool (mutool, Ghostscript,
-pdftocairo, pdftoppm, pdftotext, qpdf). If the tool is missing the test **fails**
+pdftocairo, pdftotext, qpdf). If the tool is missing the test **fails**
 (`Excise.Core.Tests/TestSupport/OracleTools.cs`). The macOS runner installs the tools the
 fast set needs; the Linux and Windows runners set `EXCISE_ALLOW_MISSING_ORACLES=1` to
 skip instead. A missing corpus still skips, so

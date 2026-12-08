@@ -979,8 +979,9 @@ partial class Program
         {
             oracles.Add(new BenchmarkOracle(
                 "pdfium",
-                () => PdfiumReferenceRenderer.IsAvailable,
-                (path, page, dpi, timeout) => PdfiumReferenceRenderer.TryRenderPage(path, page, dpi, timeout)));
+                () => PdfiumNativeReferenceRenderer.IsAvailable,
+                // renderAnnotations: true, as the corpus scan renders it (#1020).
+                (path, page, dpi, _) => PdfiumNativeReferenceRenderer.TryRenderPage(path, page, dpi, renderAnnotations: true)));
         }
 
         return oracles.Where(o => o.IsAvailable()).ToArray();
@@ -999,7 +1000,7 @@ partial class Program
             Tool("pdftocairo", "external-cli", PdftocairoReferenceRenderer.IsAvailable, selected.Contains("pdftocairo"), "GPL Poppler renderer invoked only as subprocess"),
             Tool("ghostscript", "external-cli", GhostscriptReferenceRenderer.IsAvailable, selected.Contains("ghostscript"), "AGPL Ghostscript renderer invoked only as subprocess"),
             Tool("pdfbox", "external-cli", PdfBoxReferenceRenderer.IsAvailable, selected.Contains("pdfbox"), "Apache PDFBox command invoked only as subprocess"),
-            Tool("pdfium", "external-cli", PdfiumReferenceRenderer.IsAvailable, selected.Contains("pdfium"), "BSD PDFium pdfium_test invoked only as subprocess"),
+            Tool("pdfium", "external-library", PdfiumNativeReferenceRenderer.IsAvailable, selected.Contains("pdfium"), "BSD PDFium library, loaded in a separate Excise.RenderTools process"),
         };
     }
 
@@ -1262,7 +1263,6 @@ partial class Program
                     selection |= BenchmarkOracleSelection.PdfBox;
                     break;
                 case "pdfium":
-                case "pdfium_test":
                     selection |= BenchmarkOracleSelection.Pdfium;
                     break;
                 default:

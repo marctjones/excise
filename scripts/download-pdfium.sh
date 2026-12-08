@@ -3,17 +3,9 @@
 # Fetch a prebuilt PDFium shared library so it can act as a reference oracle
 # (#857).
 #
-# WHY NOT pdfium_test
-# -------------------
-# PdfiumReferenceRenderer shells out to `pdfium_test`, Chromium's sample
-# renderer. That binary is not distributed anywhere: it is built from the
-# pdfium source tree with depot_tools/gn/ninja, and no package manager ships
-# it (`brew search pdfium` finds nothing). bblanchon/pdfium-binaries — the
-# canonical prebuilt distribution — ships `lib/libpdfium.<ext>` and headers
-# only, verified by listing the release tarball.
-#
-# So the shell-out renderer cannot be provisioned. PdfiumNativeReferenceRenderer
-# calls the library directly instead, and this script fetches it.
+# PdfiumNativeReferenceRenderer calls the library directly: Chromium's
+# `pdfium_test` sample binary is not distributed anywhere, while
+# bblanchon/pdfium-binaries ships `lib/libpdfium.<ext>`.
 #
 # Why bother: PDFium is the Chrome/Foxit lineage, independent of MuPDF,
 # Poppler, Ghostscript and PDFBox. It is also the most widely deployed PDF

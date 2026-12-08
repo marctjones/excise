@@ -58,15 +58,14 @@ public sealed class MarkedContentAcrossFormXObjectTests
         (Ink(skia, 600) > 50).Should().Be(formPainted, $"{name}: form text");
 
         // Independent reading: Poppler scopes spans per content stream, as §14.6 does.
-        if (!PdftoppmReferenceRenderer.IsAvailable)
-            return;
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
         var path = Path.Combine(Path.GetTempPath(), $"mc1899-{name}-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, bytes);
         try
         {
-            using var reference = PdftoppmReferenceRenderer.RenderPage(path, 1, Dpi)!;
-            (Ink(reference, 700) > 50).Should().Be(pagePainted, $"{name}: pdftoppm page text");
-            (Ink(reference, 600) > 50).Should().Be(formPainted, $"{name}: pdftoppm form text");
+            using var reference = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi)!;
+            (Ink(reference, 700) > 50).Should().Be(pagePainted, $"{name}: pdftocairo page text");
+            (Ink(reference, 600) > 50).Should().Be(formPainted, $"{name}: pdftocairo form text");
         }
         finally { File.Delete(path); }
     }

@@ -44,7 +44,7 @@ obligations, leaving 400, all of which are in the table below (331 + 6 + 21 +
 | Syntax, xref, object streams | 6 | none deterministic; `qpdf --check`, corpora | isartor 205, pdfium 331, pdf.js 685 | hand-authored fixtures for Tables 1–4 and the xref-stream layout |
 | Content-stream operators | 21 | mutool and other renderers | `OperatorParseRecognitionTests` (70 operators), renderer differentials | none structural |
 | Filters and image decode | (in Table 6, 8–13) | decoded bytes from an independent decoder | 25 tracked `pdf20/` image fixtures | JBIG2/JPX/CCITT have no free decoder oracle here |
-| Rendering | — | mutool, pdftocairo, Ghostscript, pdftoppm, PDFium, PDFBox | six reference renderers; pdfium, pdf.js, poppler, altona, ghent corpora | — |
+| Rendering | — | mutool, pdftocairo, Ghostscript, PDFium, PDFBox | five reference renderers, one per engine; pdfium, pdf.js, poppler, altona, ghent corpora | — |
 | Text extraction | — | mutool, pdftotext | `scripts/check-extraction-parity.sh` | — |
 | Profiles (PDF/A, UA, X) | — | veraPDF; Matterhorn | verapdf 2,694, pdfua 428, ghent | — |
 | Encryption | — | qpdf | iText fixtures 29 | — |

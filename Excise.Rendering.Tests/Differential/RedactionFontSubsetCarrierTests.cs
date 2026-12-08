@@ -173,7 +173,7 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     public void TheFontEdit_ChangesNoRenderedPixelAndNoExtractedCharacter(string fixture, string profile, bool area)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
         Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
         var (before, term, _) = Fixture(fixture);
         var scrubbed = Redact(before, term, profile, area: area);
@@ -194,8 +194,8 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
                 $"pdftotext reads page {page} the same");
             AssertSamePixels(MutoolReferenceRenderer.RenderPage(scrubbedPath, page, 110), MutoolReferenceRenderer.RenderPage(plainPath, page, 110),
                 $"mutool, page {page}");
-            AssertSamePixels(PdftoppmReferenceRenderer.RenderPage(scrubbedPath, page, 110), PdftoppmReferenceRenderer.RenderPage(plainPath, page, 110),
-                $"pdftoppm, page {page}");
+            AssertSamePixels(PdftocairoReferenceRenderer.RenderPage(scrubbedPath, page, 110), PdftocairoReferenceRenderer.RenderPage(plainPath, page, 110),
+                $"pdftocairo, page {page}");
         }
     }
 

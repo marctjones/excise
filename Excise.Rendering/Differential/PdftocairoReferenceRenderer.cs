@@ -42,8 +42,15 @@ internal static class PdftocairoReferenceRenderer
     public static SKBitmap? RenderPage(string pdfPath, int pageNumber, int dpi, int timeoutMs = 30_000)
         => TryRenderPage(pdfPath, pageNumber, dpi, timeoutMs).Bitmap;
 
-    public static SKBitmap? RenderPage(string pdfPath, int pageNumber, int dpi, int timeoutMs, string? userPassword)
-        => TryRenderPage(pdfPath, pageNumber, dpi, timeoutMs, userPassword).Bitmap;
+    /// <summary>
+    /// Render with explicit password authority: <paramref name="userPassword"/>
+    /// maps to <c>-upw</c>, <paramref name="ownerPassword"/> to <c>-opw</c>.
+    /// Either may be null to omit that flag. Returns null on any failure,
+    /// including password rejection.
+    /// </summary>
+    public static SKBitmap? RenderPage(
+        string pdfPath, int pageNumber, int dpi, int timeoutMs, string? userPassword, string? ownerPassword = null)
+        => TryRenderPage(pdfPath, pageNumber, dpi, timeoutMs, userPassword, ownerPassword).Bitmap;
 
     public static ReferenceRenderResult TryRenderPage(string pdfPath, int pageNumber, int dpi, int timeoutMs = 30_000)
         => TryRenderPage(pdfPath, pageNumber, dpi, timeoutMs, userPassword: null);
@@ -53,7 +60,8 @@ internal static class PdftocairoReferenceRenderer
         int pageNumber,
         int dpi,
         int timeoutMs,
-        string? userPassword)
+        string? userPassword,
+        string? ownerPassword = null)
     {
         var sw = Stopwatch.StartNew();
         if (!IsAvailable)
@@ -94,6 +102,11 @@ internal static class PdftocairoReferenceRenderer
             {
                 args.Add("-upw");
                 args.Add(userPassword);
+            }
+            if (ownerPassword != null)
+            {
+                args.Add("-opw");
+                args.Add(ownerPassword);
             }
             args.Add(pdfPath);
             args.Add(outPrefix);

@@ -120,11 +120,11 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
     public void Fixture_OldAppearanceDraws_WhenNeedAppearancesIsAbsent()
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Excise.TestSupport.OracleTools.Require(PdftoppmReferenceRenderer.IsAvailable, "pdftoppm not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
         var path = Write(F.Build(OldAppearanceText.KernedTj));
         MutoolTextExtractor.ExtractPage(path, 1).Should().Contain(F.Name.OldValue,
             "fixture sanity: the kerned TJ appearance draws the old value");
-        using var poppler = PdftoppmReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var poppler = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
         InkFractionIn(poppler!, F.Name.Rect).Should().BeGreaterThan(0.005, "fixture sanity: Poppler draws the old appearance");
     }
 
@@ -268,8 +268,8 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
         using var mupdf = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
         mupdf.Should().NotBeNull();
         InkFractionIn(mupdf!, rect).Should().BeLessThan(0.001, $"{because} (mutool)");
-        if (!PdftoppmReferenceRenderer.IsAvailable) return;
-        using var poppler = PdftoppmReferenceRenderer.RenderPage(path, 1, Dpi);
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        using var poppler = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
         poppler.Should().NotBeNull();
         InkFractionIn(poppler!, rect).Should().BeLessThan(0.001, $"{because} (Poppler)");
     }
