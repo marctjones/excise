@@ -23,13 +23,14 @@ step() {
         echo "ok    $name ($(( $(date +%s) - t ))s)"
     else
         echo "FAIL  $name ($(( $(date +%s) - t ))s), log: $out/$name.log"
-        tail -30 "$out/$name.log"
+        # The log lists every test; show the failures first.
+        { grep -E -A12 '^ +Failed |: error ' "$out/$name.log" || tail -30 "$out/$name.log"; } | head -80
         exit 1
     fi
 }
 step build dotnet build excise.sln -warnaserror
 # excise.fast.slnf: Core, Cli, Avalonia and Ocr tests, run side by side.
-step tests dotnet test excise.fast.slnf --no-build
+step tests dotnet test excise.fast.slnf --no-build --logger "console;verbosity=normal"
 
 # The redaction architecture and oracle checks are tests in that set
 # (Excise.Core.Tests/Repository/), and an oracle test whose tool is missing

@@ -24,7 +24,7 @@ step() {
         echo "ok    $name ($(( $(date +%s) - t ))s)"
     else
         echo "FAIL  $name ($(( $(date +%s) - t ))s), log: $out/$name.log"
-        tail -15 "$out/$name.log"
+        { grep -E -A12 '^ +Failed |: error ' "$out/$name.log" || tail -15 "$out/$name.log"; } | head -80
         failed+=("$name")
     fi
 }
@@ -32,7 +32,7 @@ step() {
 t() {
     local name="$1" proj="$2"; shift 2
     step "$name" dotnet test "$proj/$proj.csproj" --no-build --blame-hang-timeout 10m \
-        --logger "trx;LogFileName=$out/$name.trx" "$@"
+        --logger "trx;LogFileName=$out/$name.trx" --logger "console;verbosity=normal" "$@"
 }
 trx() { echo "--trx $out/$1.trx"; }
 
