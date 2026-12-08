@@ -3,25 +3,21 @@ using System.Diagnostics;
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
-using Excise.Rendering.Differential;
 using Xunit;
 namespace Excise.Rendering.Tests;
 
 /// <summary>
-/// Performance baselines for the Skia render pipeline against real-world PDFs.
-///
-/// These run in the normal test suite (not a separate benchmark project) so
-/// every CI run captures the timing trend. Thresholds are loose enough to
-/// avoid CI flakiness (machines are noisy) but tight enough that a 2-3×
-/// regression fails the build.
-///
-/// All baselines were calibrated against an Ubuntu 26.04 / .NET 10 / Skia
-/// 2.88.9 reference machine. Adjust thresholds if the test agent runs on
-/// significantly slower hardware.
+/// Wall-clock and working-set measurements of open, render, extract and save on the smoke corpus.
+/// A benchmark, not a test: both numbers move with machine load (identical runs minutes apart have
+/// differed by 1.3-2.2x), so a budget on them fails on load, not on code. Run them by name:
+/// <c>EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests</c>.
+/// The load-independent allocation budgets are tests, in <see cref="RenderAllocationTests"/>.
 /// </summary>
 public class PerformanceBenchmarkTests
 {
+    private const string NotRequested = "benchmark: set EXCISE_BENCH=1 to run it";
+    public static bool Requested => Environment.GetEnvironmentVariable("EXCISE_BENCH") == "1";
+
     private readonly ITestOutputHelper _out;
     public PerformanceBenchmarkTests(ITestOutputHelper o) { _out = o; }
 
@@ -42,7 +38,7 @@ public class PerformanceBenchmarkTests
         return Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "test-pdfs", "smoke");
     }
 
-    [Theory]
+    [Theory(Skip = NotRequested, SkipUnless = nameof(Requested))]
     [InlineData("irs-w9.pdf",                          1, 800)]   // small form
     [InlineData("irs-1040.pdf",                        1, 800)]   // small form
     [InlineData("scotus-trump-v-us.pdf",               1, 800)]   // judgment
@@ -85,7 +81,7 @@ public class PerformanceBenchmarkTests
             $"{fileName} render at 150 DPI should stay under {maxMs}ms");
     }
 
-    [Fact]
+    [Fact(Skip = NotRequested, SkipUnless = nameof(Requested))]
     public void OpenDocument_StaysUnder_300ms_ForSmallForm()
     {
         var path = Path.Combine(CorpusDir, "irs-w9.pdf");
@@ -103,7 +99,7 @@ public class PerformanceBenchmarkTests
             "small form open should be near-instant after warmup");
     }
 
-    [Fact]
+    [Fact(Skip = NotRequested, SkipUnless = nameof(Requested))]
     public void TextExtraction_StaysUnder_500ms_PerSmallPage()
     {
         var path = Path.Combine(CorpusDir, "irs-w9.pdf");
@@ -124,7 +120,7 @@ public class PerformanceBenchmarkTests
             "small-page letter extraction should be sub-half-second");
     }
 
-    [Fact]
+    [Fact(Skip = NotRequested, SkipUnless = nameof(Requested))]
     public void SaveRoundTrip_StaysUnder_OneSecond_ForSmallForm()
     {
         var path = Path.Combine(CorpusDir, "irs-w9.pdf");
@@ -147,7 +143,7 @@ public class PerformanceBenchmarkTests
             "a warmed save of the small office-form fixture should remain interactive");
     }
 
-    [Fact]
+    [Fact(Skip = NotRequested, SkipUnless = nameof(Requested))]
     public void AcroFormFillAndSave_StaysUnder_OneSecond_ForSmallForm()
     {
         var path = Path.Combine(CorpusDir, "irs-w9.pdf");
@@ -178,94 +174,65 @@ public class PerformanceBenchmarkTests
     }
 
     /// <summary>
-    /// #919 guard: a common term on irs-w9.pdf (391 matches) is removed through
-    /// one batched content-stream rewrite per pass, not one rewrite per match.
+    /// Working set after document close: open a document, render all pages,
+    /// dispose, force full GC, and assert WorkingSet returns to baseline
+    /// within 50 MB.
     /// </summary>
-    /// <remarks>
-    /// <para><b>Why allocation, not wall clock (#1475).</b> This used to assert a
-    /// 5 s wall-clock budget. The Debug test host measures 3.7-7.4 s for the
-    /// current code on an idle-ish machine and 13.0 s while a full suite runs
-    /// alongside, so the budget went red on develop 3 times in 4 and could not
-    /// tell the regression from load. The per-match path re-parses and
-    /// re-serialises the page's content stream once per match, so what it
-    /// multiplies is work per match — and allocation on the calling thread
-    /// tracks that work without depending on how busy the machine is.</para>
-    ///
-    /// <para><b>Measured 2026-09-15</b> (Debug, M5 MacBook, a 3-hour full suite
-    /// running in another checkout): current code allocates 865 MiB on this
-    /// thread (13.0 s wall); with the batched <c>RedactAreasInternal</c> call
-    /// reverted to one call per match — the #919 shape — it allocates
-    /// 5,915 MiB (49.3 s wall). The 2 GiB ceiling is 2.4x above the current
-    /// code and 2.9x below the regression. The redaction path starts no
-    /// threads (no Parallel/Task.Run/ThreadPool in Excise.Core/Redaction or
-    /// Text), so this thread sees all of its allocation; the floor fails if
-    /// that ever stops being true, because the ceiling would then pass
-    /// vacuously.</para>
-    ///
-    /// <para>Wall time is still printed as a diagnostic, but it is not asserted.</para>
-    /// </remarks>
-    [Fact]
-    public void RedactText_CommonTermOnW9_StaysOnTheBatchedRewritePath()
+    [Fact(Skip = NotRequested, SkipUnless = nameof(Requested))]
+    public void WorkingSet_ReturnsToBaseline_AfterDocumentClose()
     {
         var path = Path.Combine(CorpusDir, "irs-w9.pdf");
         Assert.SkipUnless(File.Exists(path),
-            "irs-w9.pdf is required for the #919 common-term redaction budget");
+            $"{path} missing — smoke corpus not downloaded (scripts/download-smoke-corpus.sh)");
 
-        // Warm parser, text extraction, and redaction JIT without mutating the
-        // measured document, so one-time JIT and static-table allocation does
-        // not count against the budget.
-        using (var warm = PdfDocument.Open(path))
-            warm.RedactText("ZzzzNoSuchStringZzzz", RedactionOptions.Default with { DrawBox = false });
+        // Warmup to stabilize WorkingSet.
+        using (var warmDoc = PdfDocument.Open(path))
+        {
+            var warmRenderer = new SkiaRenderer();
+            for (int i = 1; i <= warmDoc.PageCount; i++)
+            {
+                using var _ = warmRenderer.RenderPage(warmDoc.GetPage(i),
+                    new RenderOptions { Dpi = 150 });
+            }
+        }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
 
-        const double CeilingMiB = 2048;
-        const double FloorMiB = 100;
+        // Baseline WorkingSet.
+        var proc = Process.GetCurrentProcess();
+        proc.Refresh();
+        long workingSetBefore = proc.WorkingSet64;
 
-        using var document = PdfDocument.Open(path);
-        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        var sw = Stopwatch.StartNew();
-        var matches = document.RedactText("the", RedactionOptions.Default).VerifiedRemovals;
-        sw.Stop();
-        var allocatedMiB = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / (1024.0 * 1024.0);
+        // Open, render all, close, and measure cleanup.
+        using (var doc = PdfDocument.Open(path))
+        {
+            var renderer = new SkiaRenderer();
+            for (int i = 1; i <= doc.PageCount; i++)
+            {
+                using var bitmap = renderer.RenderPage(doc.GetPage(i),
+                    new RenderOptions { Dpi = 150 });
+            }
+        }
 
-        var survivingText = string.Join('\n', Enumerable.Range(1, document.PageCount)
-            .Select(pageNumber => document.GetPage(pageNumber).Text));
+        // Full GC.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        proc.Refresh();
+        long workingSetAfter = proc.WorkingSet64;
+        long workingSetDelta = workingSetAfter - workingSetBefore;
+        double workingSetDeltaMb = workingSetDelta / (1024.0 * 1024.0);
 
         _out.WriteLine(
-            $"RedactText(irs-w9.pdf, 'the'): {matches} matches, {allocatedMiB:F1} MiB allocated on the calling thread, {sw.ElapsedMilliseconds}ms wall (diagnostic)");
-        matches.Should().BeGreaterThan(200,
-            "the common-term fixture must exercise batching rather than pass vacuously");
-        allocatedMiB.Should().BeLessThan(CeilingMiB,
-            "#919: common-term redaction must not return to the per-match rewrite path " +
-            "(measured 865 MiB batched vs 5,915 MiB per-match)");
-        allocatedMiB.Should().BeGreaterThan(FloorMiB,
-            "the redaction must run on the calling thread for the allocation ceiling to mean anything; " +
-            "if this fails, the work moved to other threads or got far leaner, so re-measure both numbers in the remarks");
-        survivingText.Contains("the", StringComparison.OrdinalIgnoreCase).Should().BeFalse(
-            "the timed operation must still complete the requested redaction");
-        survivingText.Should().Contain("1099-INT").And.Contain("1099-DIV")
-            .And.Contain("1099-S").And.Contain("1099-B",
-                "the latency fix must not restore the stale-letter collateral regression");
+            $"WorkingSet before: {workingSetBefore / (1024.0 * 1024.0):F1} MB, " +
+            $"after: {workingSetAfter / (1024.0 * 1024.0):F1} MB, " +
+            $"delta: {workingSetDeltaMb:F2} MB");
 
-        // Independent oracle (CLAUDE.md rule 4): MuPDF reads the saved bytes,
-        // not excise's own extraction of the redacted document.
-        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        var savedPath = Path.Combine(Path.GetTempPath(), $"excise-w9-the-{Guid.NewGuid():N}.pdf");
-        try
-        {
-            var inputText = string.Concat(MutoolTextExtractor.ExtractAllPages(path, document.PageCount)
-                ?? throw new InvalidOperationException("mutool refused the input W-9"));
-            inputText.Contains("the", StringComparison.OrdinalIgnoreCase).Should().BeTrue(
-                "control: mutool must read the term in the input, or its silence after proves nothing");
-
-            File.WriteAllBytes(savedPath, document.SaveToBytes());
-            var savedText = string.Concat(MutoolTextExtractor.ExtractAllPages(savedPath, document.PageCount)
-                ?? throw new InvalidOperationException("mutool refused the redacted W-9"));
-            savedText.Contains("the", StringComparison.OrdinalIgnoreCase).Should().BeFalse(
-                "MuPDF must independently agree the common term is gone from the saved file");
-        }
-        finally
-        {
-            if (File.Exists(savedPath)) File.Delete(savedPath);
-        }
+        // Threshold: 50 MB. After full GC, unreferenced pages and bitmaps should
+        // be released. A leak would grow linearly with repeats; this catches that.
+        workingSetDelta.Should().BeLessThan(50 * 1024 * 1024,
+            $"WorkingSet delta should be < 50 MB; got {workingSetDeltaMb:F2} MB (possible leak)");
     }
 }

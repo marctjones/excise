@@ -51,7 +51,7 @@ TRACKED = [
 
 
 def median(values):
-    """Mean-of-middle-two, NaN-filtering. Matches EditModeSwitchReportTests."""
+    """Mean-of-middle-two, NaN-filtering."""
     clean = sorted(v for v in values if v is not None and v == v)
     if not clean:
         return None

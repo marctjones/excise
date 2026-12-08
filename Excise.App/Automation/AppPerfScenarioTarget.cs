@@ -43,9 +43,8 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
     /// reading taken between batches reads as idle in the middle of a burst.
     /// Requiring several consecutive quiet polls, an unchanged
     /// <c>RenderVersion</c>, and a low process CPU share closes that. The CPU
-    /// share test is lifted from <c>EditModeSwitchReportTests</c>, which uses
-    /// it so background work left by a previous window (text indexing, #1469)
-    /// is not billed to the next interaction.
+    /// share test keeps background work left by a previous window (text indexing,
+    /// #1469) from being billed to the next interaction.
     /// </remarks>
     private const int QuietPollsRequired = 3;
 

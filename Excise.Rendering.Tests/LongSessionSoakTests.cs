@@ -17,7 +17,7 @@ namespace Excise.Rendering.Tests;
 /// process and assert nothing grows per cycle.
 ///
 /// <para><b>Why this is not covered by
-/// <c>MemoryBenchmarkTests.WorkingSet_ReturnsToBaseline_AfterDocumentClose</c>.</b>
+/// <c>PerformanceBenchmarkTests.WorkingSet_ReturnsToBaseline_AfterDocumentClose</c>.</b>
 /// That test runs ONE cycle and allows a 50 MB band. A leak of a few hundred
 /// KB per document sits inside that band forever and is invisible to it —
 /// while over a real editing session it is exactly what turns into #861's
@@ -212,7 +212,7 @@ public class LongSessionSoakTests
             var page = doc.GetPage(p);
             // 72 DPI keeps the bitmap small: this test is about what SURVIVES
             // a cycle, not about how much a render costs at full size, which
-            // MemoryBenchmarkTests already budgets.
+            // RenderAllocationTests already budgets.
             using var bitmap = renderer.RenderPage(page, new RenderOptions { Dpi = 72 });
             _ = bitmap.Width;
             _ = page.Text?.Length;

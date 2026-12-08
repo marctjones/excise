@@ -42,6 +42,7 @@ automatically. Run one by name when wanted, for example:
 - `scripts/run-benchmarks.sh suite` — rendering against reference renderers
 - `scripts/run-reference-performance-bench.sh` — speed and memory against mutool and others
 - `REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner` — redaction security grade
+- `EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests` — open, render, extract and save wall clock on the smoke corpus
 - `scripts/run-annotation-bench.sh`, `scripts/run-image-conformance-suite.sh`, `scripts/run-render-quality-scan.sh`
 - `scripts/reader_bench.py` — reader workflow grade against other PDF readers
 - `scripts/run-exploratory-corpus.sh --corpus test-pdfs/pdfjs …` and `scripts/run-deep-fuzz-sweep.sh` — crash and conformance hunting on real PDFs

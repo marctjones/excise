@@ -9,8 +9,8 @@ namespace Excise.Cli;
 /// What one CLI process cost, as the process itself saw it: set <c>EXCISE_PERF_REPORT=&lt;file&gt;</c> and the CLI
 /// writes one JSON object there when the command finishes. It exists because managed allocation, GC count and GC
 /// pause cannot be read from outside a process, and the engine workflow budgets that read them run only on the
-/// JIT (<c>Excise.RenderTools</c> is not Native AOT). <c>scripts/aot-perf-harness.py</c> reads it for every build
-/// shape. Peak RSS is not reported here (Process.PeakWorkingSet64 reads 0 on macOS); the harness takes it from `/usr/bin/time -l`.
+/// JIT (<c>Excise.RenderTools</c> is not Native AOT).
+/// Peak RSS is not reported here (Process.PeakWorkingSet64 reads 0 on macOS); take it from `/usr/bin/time -l`.
 /// Hand-written JSON so it adds no serializer to the Native AOT binary.
 /// </summary>
 internal static class ProcessPerfReport

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Excise.Cli.Tests;
 
-/// <summary>The per-process cost report (<c>EXCISE_PERF_REPORT</c>) that the Native AOT performance harness reads.</summary>
+/// <summary>The per-process cost report (<c>EXCISE_PERF_REPORT</c>) that a performance measurement reads.</summary>
 public class ProcessPerfReportTests
 {
     [Fact]

@@ -7,7 +7,7 @@
 # Benchmarks are not tests and are not run here. Run them by name when wanted,
 # e.g. scripts/run-benchmarks.sh, scripts/run-annotation-bench.sh,
 # REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner,
-# dotnet test Excise.Rendering.Tests --filter 'FullyQualifiedName~PerformanceBenchmarkTests|FullyQualifiedName~MemoryBenchmarkTests'.
+# EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.dotnet" ] && export PATH="$HOME/.dotnet:$PATH"
