@@ -53,7 +53,6 @@ you tag, and look at the results yourself.
 
 ## Documentation Accuracy
 
-- Run `scripts/check-doc-claim-freshness.sh` (re-derives the numeric claims in CLAUDE.md; the `doc-claim-freshness` row runs in `t2`).
 - Confirm README feature bullets match implemented commands, menu items, CLI commands, and public APIs.
 - Confirm `Excise.Core/README.md`, `Excise.Rendering/README.md`, and `Excise.Avalonia/README.md` describe the current library APIs.
 - Confirm release notes do not imply future issue scope is already shipped.

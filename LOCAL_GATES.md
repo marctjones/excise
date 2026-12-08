@@ -9,7 +9,7 @@ macOS app.
 ## The front door
 
 ```bash
-scripts/test-tier.sh t0            # before every push; a clean run on a clean checkout records the pass the pre-push hook requires
+scripts/check.sh                   # before every push ("Pushing")
 scripts/test-tier.sh t1            # merge gate (before anything lands on develop)
 scripts/test-tier.sh full          # exec caffeinate -i scripts/run-full-suite.sh [--fresh|--only <re>|--allow-missing-corpora]; resume is the default there
 scripts/test-tier.sh full --suite verdict   # every gate that decides pass/fail, without the grading/sweep rows (~90 min less; a PARTIAL run in the report)
@@ -348,18 +348,15 @@ omitting them.
 ## Pushing
 
 ```bash
-scripts/test-tier.sh t0          # a few minutes; on a clean checkout a pass is recorded
-git push origin HEAD:develop
+scripts/check.sh && git push origin HEAD:develop
 ```
 
-`scripts/test-tier.sh t0` records a pass in `logs/t0-pass/<tree id>` when it
-passes on a checkout with no uncommitted changes and no untracked files
-(`scripts/tree-key.sh`); the key is the git tree id, the exact contents a push
-sends, so rewording a commit message keeps the pass. The pre-push hook
-(`scripts/pre-push-hook.sh`, installed as a stub by
-`scripts/test-tier.sh --install-hook`) runs no tests. It refuses a branch push
-whose commit has no recorded pass, a move of `main` that is not a fast-forward
-to a `v*` tag, and a `v*` tag whose version differs from the tree's (#1627).
+`scripts/check.sh` builds, runs the Core, Cli, Avalonia and Ocr tests and the
+redaction checks. On a checkout with nothing uncommitted it records the tree
+in `logs/check-pass/`; the pre-push hook (`scripts/pre-push-hook.sh`) accepts a
+push only of a recorded tree, and refuses a `main` move that is not a
+fast-forward to a `v*` tag or a tag whose version differs from the tree's.
+The tiers below are for the slow suites and are run by hand.
 
 ## --resume
 

@@ -3,8 +3,8 @@
 # (installed by scripts/test-tier.sh --install-hook). It runs no tests. It
 # refuses three things:
 #
-#   1. A branch push whose commit has no recorded t0 pass for its exact
-#      contents. scripts/test-tier.sh t0 records one in logs/t0-pass/<tree id>
+#   1. A branch push whose commit has no recorded pass for its exact
+#      contents. scripts/check.sh records one in logs/check-pass/<tree id>
 #      when it passes on a clean checkout (scripts/tree-key.sh).
 #   2. A push to main that is not a fast-forward to a v* release tag, or that
 #      deletes main.
@@ -50,11 +50,10 @@ while read -r _lref lsha rref rsha; do
     esac
 
     tree="$(git rev-parse "${commit}^{tree}")"
-    if [ ! -f "logs/t0-pass/$tree" ]; then
-        refuse "no t0 pass is recorded for the contents of $(git log -1 --format='%h %s' "$commit").
-  Commit everything, run scripts/test-tier.sh t0 (a few minutes), then push again.
-  Last result: logs/t0-latest/summary.txt"
+    if [ ! -f "logs/check-pass/$tree" ]; then
+        refuse "scripts/check.sh has not passed for the contents of $(git log -1 --format='%h %s' "$commit").
+  Commit everything, run scripts/check.sh, then push again."
     fi
-    echo "pre-push: $(git log -1 --format=%h "$commit") passed $(sed -n 's/^tier=//p' "logs/t0-pass/$tree") at $(sed -n 's/^finished=//p' "logs/t0-pass/$tree")"
+    echo "pre-push: $(git log -1 --format=%h "$commit") passed scripts/check.sh at $(sed -n 's/^finished=//p' "logs/check-pass/$tree")"
 done
 exit 0

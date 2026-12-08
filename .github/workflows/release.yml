@@ -123,9 +123,6 @@ jobs:
           echo "changelog lines for $v: $n"
           test "$n" -gt 0 || { echo "CHANGELOG.md has no section for [$v]"; exit 1; }
 
-      - name: Documentation claims are current
-        run: scripts/check-doc-claim-freshness.sh
-
       # VERIFY, do not regenerate (#1082): the attribution users see must be the
       # attribution that was reviewed, not whatever the NuGet cache produced today.
       - name: The license manifest matches the dependencies

@@ -139,7 +139,6 @@ jobs:
           set -euo pipefail
           scripts/verify-true-redaction.sh
           scripts/check-fixture-locators.sh
-          scripts/check-doc-claim-freshness.sh
           scripts/check-redaction-oracles.sh
 
       - name: Skips carry a reason (#1172, on this runner's trx)

@@ -1,23 +1,18 @@
 #!/usr/bin/env bash
-# Fetch the Arlington PDF Model at the revision pinned in the capability
-# registry (#1709).
+# Fetch the Arlington PDF Model at its pinned revision (#1709).
 #
 # WHY THIS IS A DOWNLOAD AND NOT A VENDORED COPY: the model is 36 MB and
 # regenerating the inventory from it is deterministic, so the repo tracks the
 # small generated inventory and this script, not the source. Same pattern as
 # the twenty other download-*.sh corpora scripts.
 #
-# The git revision comes from test-pdfs/manifests/pdf-spec-registry/registry.json
-# so there is ONE pin, not two that can drift. The tarball digest is checked
-# because a git SHA names a tree, not the bytes GitHub happens to serve.
+# The tarball digest is checked because a git SHA names a tree, not the bytes
+# GitHub happens to serve.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-REV="$(python3 -c "
-import json
-d=json.load(open('test-pdfs/manifests/pdf-spec-registry/registry.json'))
-print(next(s['revision'] for s in d['sources'] if s['id']=='arlington-pdf-model'))")"
+REV=fe4a1a8897ec07f674c73160c35d748b29052f8f
 SHA256=587265b2af48561079147da04868ed5cd7f9753d1fa339c0ffb8cbf12cc6abc4
 DEST=test-pdfs/arlington
 TARBALL="$DEST/arlington-$REV.tar.gz"

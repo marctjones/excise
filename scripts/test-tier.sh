@@ -358,7 +358,6 @@ run_tier() {
     done < "$plan"
 }
 
-TREE_KEY_START="$(scripts/tree-key.sh)"
 run_tier "$TIER"
 
 # The report is the summary, and its exit code is this script's exit code:
@@ -373,17 +372,4 @@ ln -sfn "$LOG_DIR" "$ROOT/logs/$TIER-latest"
 # skips an accepted failure instead of re-running it (#1371).
 runner_checkpoint_known_failures "$LOG_DIR"
 
-# #2079: record a clean, complete run for the exact tree it tested. The
-# pre-push hook accepts a push only against this record, so `git push` no
-# longer runs t0 itself. Not written for a --resume run (its rows may have
-# passed on another tree, #1027) or when the tree changed under the run.
-# t1 is a superset of t0, so a clean t1 counts.
-if [ "$rc" = 0 ] && [ "$TREE_KEY_START" = dirty ]; then
-    say "No pass recorded: the checkout had uncommitted or untracked files. Commit them and re-run to push."
-elif [ "$rc" = 0 ] && [ "$RESUME" = 0 ] && [ "$(scripts/tree-key.sh)" = "$TREE_KEY_START" ]; then
-    mkdir -p "$ROOT/logs/t0-pass"
-    printf 'tier=%s\nhead=%s\nfinished=%s\nlog=%s\n' "$TIER" "$(git rev-parse HEAD)" \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_DIR" > "$ROOT/logs/t0-pass/$TREE_KEY_START"
-    say "${G}Recorded${N} a $TIER pass for tree $TREE_KEY_START: git push will accept this tree."
-fi
 exit $rc

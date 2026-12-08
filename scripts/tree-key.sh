@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The key a t0 pass is recorded under (logs/t0-pass/<key>), read by
-# scripts/pre-push-hook.sh.
+# The key scripts/check.sh records a pass under (logs/check-pass/<key>), read
+# by scripts/pre-push-hook.sh.
 #
 # It is the git tree id of HEAD, i.e. the exact file contents a push sends, but
 # only when the checkout has no uncommitted changes and no untracked files:

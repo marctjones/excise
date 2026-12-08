@@ -83,17 +83,16 @@ against the spec or an independent tool.
 ## File Locations Quick Reference
 
 The redaction engine is in `Excise.Core`, not the GUI project. Independent reference oracles
-live in `Excise.Rendering/Differential/`; use them and do not build new ones. The counts are
-re-derived by `scripts/check-doc-claim-freshness.sh`:
+live in `Excise.Rendering/Differential/`; use them and do not build new ones:
 
 ```
 Excise.Rendering/Differential/
-    MutoolReferenceRenderer.cs        # 576 uses in Differential tests
-    GhostscriptReferenceRenderer.cs   # 121 uses in Differential tests
-    PdftocairoReferenceRenderer.cs    # 83 uses in Differential tests
-    PdftoppmReferenceRenderer.cs      # 25 uses in Differential tests
-    PdfiumReferenceRenderer.cs        # 2 uses in Differential tests
-    PdfBoxReferenceRenderer.cs        # 16 uses in Differential tests
+    MutoolReferenceRenderer.cs
+    GhostscriptReferenceRenderer.cs
+    PdftocairoReferenceRenderer.cs
+    PdftoppmReferenceRenderer.cs
+    PdfiumReferenceRenderer.cs
+    PdfBoxReferenceRenderer.cs
     MutoolTextExtractor.cs            # independent text oracle (MuPDF)
     PdftotextTextExtractor.cs         # second text oracle (Poppler)
     QpdfReferenceTool.cs              # structure: --check, --show-npages
@@ -112,20 +111,20 @@ convenience:
 
 | Tier | What | When |
 |---|---|---|
-| `t0` | build, Core/Cli/Avalonia/Ocr tests, redaction checks, cheap static checks | before every push; the hook only checks the recorded pass |
+| push | `scripts/check.sh`: build, Core/Cli/Avalonia/Ocr tests, redaction checks | before every push; the hook only checks its recorded pass |
 | `t1` | t0 + redaction suites, rendering oracles, parity ratchets, App tests (chunked, #1767) | before merging to `develop` |
 | `full` | everything, resumable | weekly and before a release candidate |
 | `t2` / `t3` | release smoke | release candidate / before tagging |
 
 There is no CI gate on `develop`; running the tier is on you. Rules that keep the suite honest:
 
-- **Pushing:** commit everything, run `scripts/test-tier.sh t0` (~2 min idle, more under
-  load; say so and report the result in one line), then `git push origin HEAD:develop`. A
-  pass is recorded only for a clean checkout and is keyed on the tree, so rewording a commit
-  is free. After two failed attempts stop and report. Don't bundle unrelated work.
-- **Keep t0 small.** A row belongs in t0 only if it tests the product and its failures have
-  been real defects. Checks of paperwork, generated files or the checker scripts themselves
-  go in `full`. Never add a step that writes or commits files as part of pushing.
+- **Pushing:** commit everything, run `scripts/check.sh` (a few minutes; slower when the
+  machine is busy, so check `uptime` before blaming the tests), then
+  `git push origin HEAD:develop`. Report the result in one line. After two failed attempts
+  stop and report.
+- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
+  push steps. A new check must test the product and replace something, not add a layer.
+  Ask Marc before adding any testing or automation infrastructure.
 
 - `Excise.App.Tests` is **serial by design** (`DisableTestParallelization`): parallelism races
   SkiaSharp's process-wide font manager and crashes the host (#363). Never re-enable it, and
@@ -209,6 +208,5 @@ gh issue list --label "priority: critical,priority: high" --state open
 gh api repos/marctjones/excise/milestones --jq '.[] | "\(.number)\t\(.title)"'
 ```
 
-- Before tagging or describing a release, run `scripts/check-doc-claim-freshness.sh` and
-  follow `docs/RELEASE_CHECKLIST.md`. Feature, security and workflow changes update the
+- Before tagging or describing a release, follow `docs/RELEASE_CHECKLIST.md`. Feature, security and workflow changes update the
   implementation, tests, UI text, release notes, issues and user docs in the same pass.
