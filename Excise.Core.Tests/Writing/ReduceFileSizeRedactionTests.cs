@@ -12,7 +12,7 @@ namespace Excise.Core.Tests.Writing;
 
 /// <summary>
 /// #1550 — Reduce File Size must never undo a redaction. Named to sit inside
-/// the <c>FullyQualifiedName~Redaction</c> gate.
+/// the <c>*Redaction*</c> gate.
 /// </summary>
 /// <remarks>
 /// Every verdict comes from <see cref="SavedPdfLeakScanner"/> (which inflates

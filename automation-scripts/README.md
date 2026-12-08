@@ -35,7 +35,7 @@ Tests that documents can be loaded via the GUI.
 **Usage:**
 ```bash
 # From xUnit tests
-dotnet test --filter "AutomationScript_LoadDocument"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_LoadDocument*"
 
 # Manually (future - after GUI integration)
 ./Excise.App --script automation-scripts/test-load-document.csx
@@ -83,7 +83,7 @@ Tests redaction of the real-world birth certificate request form PDF.
 **Usage:**
 ```bash
 # From xUnit tests (validates v1.3.0)
-dotnet test --filter "AutomationScript_BirthCertificate"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_BirthCertificate*"
 
 # Manually
 ./Excise.App --script automation-scripts/test-birth-certificate.csx
@@ -114,7 +114,7 @@ Tests GUI redaction against a diverse sample of PDFs from the veraPDF corpus.
 ./scripts/download-test-pdfs.sh
 
 # Run from xUnit
-dotnet test --filter "AutomationScript_VeraPdfCorpusSample"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_VeraPdfCorpusSample*"
 
 # Manually
 ./Excise.App --script automation-scripts/test-verapdf-corpus-sample.csx
@@ -140,7 +140,7 @@ Stress test: Processes 100 diverse PDFs sequentially.
 **Usage:**
 ```bash
 # Run from xUnit
-dotnet test --filter "AutomationScript_StressDiversePdfs"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_StressDiversePdfs*"
 
 # Manually
 ./Excise.App --script automation-scripts/test-stress-diverse-pdfs.csx
@@ -175,7 +175,7 @@ Tests realistic batch processing workflow for production use.
   --script-arg maxFiles=50
 
 # Run from xUnit
-dotnet test --filter "AutomationScript_BatchProcessing"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_BatchProcessing*"
 ```
 
 **Expected result:** ≥80% success rate, all outputs created
@@ -273,13 +273,13 @@ public async Task AutomationScript_BirthCertificate_ExecutesSuccessfully()
 Run via command line:
 ```bash
 # Run all automation script tests
-dotnet test --filter "FullyQualifiedName~AutomationScriptTests"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScriptTests*"
 
 # Run specific script test
-dotnet test --filter "AutomationScript_BirthCertificate"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_BirthCertificate*"
 
 # Run with verbose output
-dotnet test --filter "AutomationScript" --logger "console;verbosity=detailed"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript*" --output Detailed
 ```
 
 ## Script Validation
@@ -288,7 +288,7 @@ Before running, scripts are validated for syntax errors:
 
 ```bash
 # Validate all scripts without executing
-dotnet test --filter "AutomationScripts_ValidateAllScriptSyntax"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScripts_ValidateAllScriptSyntax*"
 ```
 
 This catches compilation errors before execution.
@@ -413,7 +413,7 @@ error CS0103: The name 'LoadDocumentCommand' does not exist
 To validate v1.3.0 milestone is complete, run:
 
 ```bash
-dotnet test --filter "AutomationScript_BirthCertificate"
+dotnet test --project Excise.App.Tests --filter-method "*AutomationScript_BirthCertificate*"
 ```
 
 If this test passes (exit code 0), v1.3.0 is complete.

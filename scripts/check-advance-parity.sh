@@ -22,6 +22,5 @@ MODE="${1:-}"
 if [[ "$MODE" == "--update" ]]; then export ADVANCE_PARITY_UPDATE=1; fi
 
 echo "==> advance-parity ratchet (excise vs mutool glyph positions)"
-dotnet test Excise.Rendering.Tests --no-build -c Debug \
-  --filter "FullyQualifiedName~AdvanceParityTests" \
-  --logger "console;verbosity=normal"
+dotnet test --project Excise.Rendering.Tests --no-build -c Debug \
+  --filter-class "*AdvanceParityTests" --output Detailed

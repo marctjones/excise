@@ -66,32 +66,34 @@ json_escape() {
 run_test() {
     local label="$1"
     local project="$2"
-    local filter="$3"
+    shift 2
+    local filters=()
+    for f in "$@"; do filters+=(--filter-class "$f"); done
 
     {
         echo "================================================="
         echo "$label"
         echo "================================================="
     } >> "$LOG"
-    dotnet test "$project" -c "$CONFIG" --filter "$filter" --logger "console;verbosity=minimal" >> "$LOG" 2>&1
+    dotnet test --project "$project" -c "$CONFIG" "${filters[@]}" >> "$LOG" 2>&1
 }
 
 overall="PASS"
 if ! run_test "Core semantic command registry" \
     "Excise.Core.Tests/Excise.Core.Tests.csproj" \
-    "FullyQualifiedName~PdfCommandRegistryTests"; then
+    "*PdfCommandRegistryTests"; then
     overall="FAIL"
 fi
 
 if ! run_test "CLI command metadata" \
     "Excise.Cli.Tests/Excise.Cli.Tests.csproj" \
-    "FullyQualifiedName~CommandMetadataCommandTests"; then
+    "*CommandMetadataCommandTests"; then
     overall="FAIL"
 fi
 
 if ! run_test "GUI accessibility regression checks" \
     "Excise.App.Tests/Excise.App.Tests.csproj" \
-    "FullyQualifiedName~AccessibilityRegressionTests|FullyQualifiedName~GuiWorkflowCoverageMatrixTests"; then
+    "*AccessibilityRegressionTests" "*GuiWorkflowCoverageMatrixTests"; then
     overall="FAIL"
 fi
 

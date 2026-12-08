@@ -28,7 +28,7 @@ namespace Excise.Core.Tests.Conformance;
 /// outcome; a raw unhandled exception, a hang, or unbounded memory growth
 /// is not.
 ///
-/// Run: dotnet test --filter "FullyQualifiedName~Corpus"
+/// Run: dotnet test --project Excise.Core.Tests --filter-method "*Corpus*"
 /// </summary>
 public class CorpusConformanceTests
 {

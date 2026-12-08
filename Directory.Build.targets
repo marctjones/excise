@@ -5,4 +5,9 @@
     package target with an intentional no-op after NuGet imports are loaded.
   -->
   <Target Name="AvaloniaStats" />
+
+  <!-- Microsoft.Testing.Platform's usage telemetry: drop its registration for the same reason. -->
+  <ItemGroup>
+    <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
+  </ItemGroup>
 </Project>

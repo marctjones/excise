@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Every test project, plus the redaction floors and parity checks. Run it before
-# merging a big change and before a release; scripts/check.sh is the push check.
+# merging a big change and before a release. The push check is two commands:
+#   dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build
 # Expect 20-30 minutes on an idle machine. It keeps going after a failure and
 # lists every failed step at the end.
 #
 # Benchmarks are not tests and are not run here. Run them by name when wanted,
 # e.g. bench/run-benchmarks.sh, bench/run-annotation-bench.sh,
-# REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner,
-# EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests.
+# REDACTION_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*RedactionBenchmarkRunner',
+# EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*PerformanceBenchmarkTests'.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.dotnet" ] && export PATH="$HOME/.dotnet:$PATH"
@@ -24,34 +25,40 @@ step() {
         echo "ok    $name ($(( $(date +%s) - t ))s)"
     else
         echo "FAIL  $name ($(( $(date +%s) - t ))s), log: $out/$name.log"
-        { grep -E -A12 '^ +Failed |: error ' "$out/$name.log" || tail -15 "$out/$name.log"; } | head -80
+        { grep -E -A12 '^failed |: error ' "$out/$name.log" || tail -15 "$out/$name.log"; } | head -80
         failed+=("$name")
     fi
 }
-# t <name> <project> [dotnet test args]: one test run, its trx at $out/<name>.trx.
+# t <name> <project> [filters]: one test run, its trx at $out/<name>.trx. --timeout
+# ends a hung run; a filter that matches nothing exits 8, a failure.
 t() {
     local name="$1" proj="$2"; shift 2
-    step "$name" dotnet test "$proj/$proj.csproj" --no-build --blame-hang-timeout 10m \
-        --logger "trx;LogFileName=$out/$name.trx" --logger "console;verbosity=normal" "$@"
+    step "$name" dotnet test --project "$proj/$proj.csproj" --no-build --timeout 60m --output Detailed \
+        --results-directory "$out" --report-xunit-trx --report-xunit-trx-filename "$name.trx" "$@"
 }
 trx() { echo "--trx $out/$1.trx"; }
 
-step build dotnet build excise.sln -warnaserror
+step build dotnet build excise.sln
 if [ "${failed[*]:-}" = build ]; then echo "build failed; nothing else can run"; exit 1; fi
 # An oracle test whose reference tool is missing fails by itself
 # (Excise.Core.Tests/TestSupport/OracleTools.cs).
 
 t Excise.Core.Tests Excise.Core.Tests
-t core-oracles Excise.Core.Tests --filter 'FullyQualifiedName~_WhenAvailable'
+t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Ocr.Tests Excise.Ocr.Tests
 # Rendering in two halves that leave out only the benchmark classes.
 t rendering-deterministic Excise.Rendering.Tests \
-    --filter 'FullyQualifiedName!~Corpus&FullyQualifiedName!~Differential&FullyQualifiedName!~Benchmark'
-t rendering-oracles Excise.Rendering.Tests --filter 'FullyQualifiedName~Differential|FullyQualifiedName~Corpus'
+    --filter-not-method '*Corpus*' --filter-not-method '*Differential*' --filter-not-method '*Benchmark*'
+t rendering-oracles Excise.Rendering.Tests --filter-method '*Differential*' --filter-method '*Corpus*'
 # App.Tests is serial by design (#363): nothing else may run beside it.
-t app-oracles Excise.App.Tests --filter 'FullyQualifiedName~IndependentExtractor|FullyQualifiedName~IndependentRenderer|FullyQualifiedName~IndependentTools|FullyQualifiedName~IndependentPdftotextOracle|FullyQualifiedName~PdfsigReportsValidUntrustedSignature|FullyQualifiedName~RevealRasterizedHidden_FindsTextHiddenByOverlayInsideImage|FullyQualifiedName~RunMakeSearchable_ThenOnCompleted_MakesScanSearchable|FullyQualifiedName~RealWorldForm_RemoveThenSaveAs_DropsThePageAndKeepsTheAcroFormIntact'
+t app-oracles Excise.App.Tests --filter-method '*IndependentExtractor*' --filter-method '*IndependentRenderer*' \
+    --filter-method '*IndependentTools*' --filter-method '*IndependentPdftotextOracle*' \
+    --filter-method '*PdfsigReportsValidUntrustedSignature*' \
+    --filter-method '*RevealRasterizedHidden_FindsTextHiddenByOverlayInsideImage*' \
+    --filter-method '*RunMakeSearchable_ThenOnCompleted_MakesScanSearchable*' \
+    --filter-method '*RealWorldForm_RemoveThenSaveAs_DropsThePageAndKeepsTheAcroFormIntact*'
 t Excise.App.Tests Excise.App.Tests
 
 # Redaction (CLAUDE.md "Redaction is security-critical"): the oracle tests ran

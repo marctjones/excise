@@ -1485,7 +1485,7 @@ def summarize(out):
 # ----------------------------------------------------------------- main
 
 def preflight(apps, multi=False):
-    busy = sh(["pgrep", "-fl", r"dotnet (test|build)|run-full-suite|testhost"]).stdout.strip()
+    busy = sh(["pgrep", "-fl", r"dotnet (test|build)|run-full-suite|Excise\.[A-Za-z]+\.Tests"]).stdout.strip()
     if busy:
         sys.exit(f"refusing to run beside test/build processes:\n{busy}")
     table = ps_table()

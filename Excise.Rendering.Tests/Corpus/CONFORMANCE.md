@@ -104,29 +104,28 @@ This is the integration layer that proves the previous 14 phases (PDF parsing, r
 
 ```bash
 # Run just the 8 smoke corpus files (~10 seconds)
-dotnet test Excise.Rendering.Tests \
-  --filter "FullyQualifiedName~ConformanceTests_SmokeCorpus"
+dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*ConformanceTests_SmokeCorpus*"
 
 # Or specific harness
-dotnet test Excise.Rendering.Tests \
-  --filter "FullyQualifiedName~RoundTrip_LoadSaveReload"
+dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*RoundTrip_LoadSaveReload*"
 
-dotnet test Excise.Rendering.Tests \
-  --filter "FullyQualifiedName~RedactionRegression"
+dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*RedactionRegression*"
 ```
 
 ### Full Conformance Suite (Nightly)
 
 ```bash
 # All three test classes, smoke corpus only
-dotnet test Excise.Rendering.Tests \
-  --filter "FullyQualifiedName~ConformanceTests or FullyQualifiedName~RoundTrip or FullyQualifiedName~RedactionRegression"
+dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*ConformanceTests*" --filter-method "*RoundTrip*" --filter-method "*RedactionRegression*"
 
 # Include veraPDF corpus (requires download)
 ./scripts/download-test-pdfs.sh  # Downloads ~150 MB, ~2 min
-SKIP_LARGE_CORPUS=0 dotnet test Excise.Rendering.Tests \
-  --filter "FullyQualifiedName~VeraPdfCorpus" \
-  --logger "console;verbosity=minimal"
+SKIP_LARGE_CORPUS=0 dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*VeraPdfCorpus*"
 ```
 
 ### Via Script
@@ -278,7 +277,7 @@ The test is being run from a binary directory that can't find the repo root.
 cd /home/marc/Projects/excise
 
 # Run tests from there
-dotnet test Excise.Rendering.Tests
+dotnet test --project Excise.Rendering.Tests
 ```
 
 ### "No veraPDF corpus found"
@@ -293,8 +292,8 @@ Likely a malformed PDF that triggers infinite loop in parser. Set timeout:
 
 ```bash
 # Kill after 30 seconds
-timeout 30 dotnet test Excise.Rendering.Tests \
-  --filter "ConformanceTests_VeraPdfCorpus"
+timeout 30 dotnet test --project Excise.Rendering.Tests \
+  --filter-method "*ConformanceTests_VeraPdfCorpus*"
 ```
 
 If it happens consistently:

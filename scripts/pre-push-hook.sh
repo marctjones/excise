@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The pre-push hook body; .git/hooks/pre-push is a stub that execs this file.
-# It runs no tests; scripts/check.sh before a push is on whoever pushes. It
+# It runs no tests; the push gate (LOCAL_GATES.md) is on whoever pushes. It
 # guards releases, refusing:
 #
 #   1. A push to main that is not a fast-forward to a v* release tag, or that

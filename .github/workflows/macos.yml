@@ -1,4 +1,4 @@
-# Advisory: the same build and fast tests as scripts/check.sh, on a clean macOS runner,
+# Advisory: the same build and fast tests as the push gate (LOCAL_GATES.md), on a clean macOS runner,
 # with the oracle tools those tests check excise against (mutool, qpdf, Poppler,
 # Ghostscript, pdfcpu).
 name: macOS (advisory)
@@ -63,17 +63,17 @@ jobs:
         run: dotnet restore excise.sln
 
       - name: Build (Debug, warnings are errors)
-        run: dotnet build excise.sln -c Debug --no-restore -warnaserror
+        run: dotnet build excise.sln -c Debug --no-restore
 
       - name: Build (Release, warnings are errors)
-        run: dotnet build excise.sln -c Release --no-restore -warnaserror
+        run: dotnet build excise.sln -c Release --no-restore
 
-      - name: Fast tests (excise.fast.slnf, as scripts/check.sh)
+      - name: Fast tests (excise.fast.slnf)
         run: |
-          dotnet test excise.fast.slnf --no-build -c Debug \
+          dotnet test --solution excise.fast.slnf --no-build -c Debug \
             --results-directory "$TRX_DIR" \
-            --logger trx \
-            --logger "console;verbosity=normal"
+            --report-xunit-trx \
+            --output Detailed
 
       - name: Upload trx
         if: always()

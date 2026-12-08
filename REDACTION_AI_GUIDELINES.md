@@ -303,10 +303,10 @@ Excise.Rendering.Tests/Differential/   <- tests against independent renderers an
 
 ```bash
 # Run ALL redaction tests (must all pass)
-dotnet test --filter "FullyQualifiedName~Redaction"
+dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
 
 # Run with verbose output to see glyph removal logs
-dotnet test --filter "FullyQualifiedName~Redaction" --logger "console;verbosity=detailed"
+dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8 --output Detailed
 ```
 
 ---
@@ -378,7 +378,7 @@ public void RedactArea(PdfPage page, Rect area)
 ### Method 1: Run the Test Suite
 ```bash
 cd Excise.App.Tests
-dotnet test --filter "FullyQualifiedName~Redaction"
+dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
 ```
 
 All tests MUST pass. If any fail, glyph removal is broken.
@@ -409,7 +409,7 @@ Assert.DoesNotContain("REDACTED_TEXT", text);
 
 Before committing ANY changes to redaction code:
 
-- [ ] **Run all redaction tests**: `dotnet test --filter "FullyQualifiedName~Redaction"`
+- [ ] **Run all redaction tests**: `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8`
 - [ ] **Verify text extraction fails for redacted content**
 - [ ] **Confirm content stream is modified (not just black box added)**
 - [ ] **Check that unredacted content is preserved**
@@ -503,7 +503,7 @@ Excise.Rendering.Tests/Differential/
 dotnet build
 
 # Run tests
-dotnet test --filter "FullyQualifiedName~Redaction"
+dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
 
 # Run demo
 dotnet run --project Excise.App.Demo

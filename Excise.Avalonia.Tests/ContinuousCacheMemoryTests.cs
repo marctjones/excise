@@ -63,7 +63,7 @@ public class ContinuousCacheMemoryTests
     /// full-quantum interior cell at device resolution. Sweeps zoom x dpr, finds
     /// that tile, and confirms the byte budget holds it many times over (uniform
     /// tiles ⇒ generous scroll-back buffer). Run with
-    /// <c>dotnet test --filter ContinuousCacheMemory --logger "console;verbosity=detailed"</c>
+    /// <c>dotnet test --project Excise.Avalonia.Tests --filter-class '*ContinuousCacheMemoryTests' --output Detailed</c>
     /// to see the table.
     /// </summary>
     [Fact]

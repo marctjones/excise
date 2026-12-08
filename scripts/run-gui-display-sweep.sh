@@ -23,7 +23,7 @@ SHARDS="${1:-4}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-FILTER="FullyQualifiedName~PdfViewer_RenderingQualitySuite_DisplayBitmapsMatchRenderer"
+FILTER="*PdfViewer_RenderingQualitySuite_DisplayBitmapsMatchRenderer"
 LOGDIR="$ROOT/logs/gui-display-sweep"
 mkdir -p "$LOGDIR"
 
@@ -41,13 +41,13 @@ for ((i = 0; i < SHARDS; i++)); do
   # native font manager; see #363 / CLAUDE.md).
   if EXCISE_GUI_DISPLAY_SHARD_COUNT="$SHARDS" \
      EXCISE_GUI_DISPLAY_SHARD_INDEX="$i" \
-     dotnet test Excise.App.Tests/Excise.App.Tests.csproj \
-       --no-build --nologo --filter "$FILTER" >"$LOG" 2>&1
+     dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj \
+       --no-build --filter-method "$FILTER" --output Detailed >"$LOG" 2>&1
   then
     echo "    PASS  ($(grep -oE 'elapsed [0-9:]+' "$LOG" | tail -1 || echo 'n/a'))"
   else
     echo "    FAIL  -> $LOG"
-    grep -E "DEADLINE|failure\(s\)|Error Message" "$LOG" | head -3 | sed 's/^/          /'
+    grep -E "DEADLINE|^failed |error message" "$LOG" | head -3 | sed 's/^/          /'
     FAILED=1
   fi
 done

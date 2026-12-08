@@ -107,9 +107,8 @@ echo "auditing PDF 2.0 renderer coverage"
 
 if [[ "$RUN_TESTS" == "1" ]]; then
     echo "running focused PDF 2.0 matrix tests"
-    dotnet test Excise.Core.Tests/Excise.Core.Tests.csproj \
-        --filter "FullyQualifiedName~Pdf20RendererRequirementMatrixTests" \
-        --logger "console;verbosity=minimal"
+    dotnet test --project Excise.Core.Tests/Excise.Core.Tests.csproj \
+        --filter-class "*Pdf20RendererRequirementMatrixTests"
 fi
 
 echo

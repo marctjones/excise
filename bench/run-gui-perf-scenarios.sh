@@ -327,7 +327,7 @@ if pgrep -fl "(excise\.app/Contents/MacOS/Excise\.App|bin/(Debug|Release)/net10\
   pgrep -fl "Excise\.App" >&2
   exit 1
 fi
-if pgrep -fl "testhost|vstest.console|dotnet test" >/dev/null 2>&1; then
+if pgrep -fl "Excise\.[A-Za-z]+\.Tests|dotnet test" >/dev/null 2>&1; then
   echo "A test host is running — its CPU and memory would move every number here." >&2
   echo "Wait for the run to finish, then retry." >&2
   exit 1

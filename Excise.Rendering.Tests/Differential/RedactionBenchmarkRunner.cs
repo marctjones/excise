@@ -41,8 +41,8 @@ namespace Excise.Rendering.Tests.Differential;
 ///
 /// <example>
 /// <code>
-/// REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests \
-///   --filter FullyQualifiedName~RedactionBenchmarkRunner
+/// REDACTION_BENCH=1 dotnet test --project Excise.Rendering.Tests \
+///   --filter-method '*RedactionBenchmarkRunner*'
 /// # → logs/redaction-benchmark/results.jsonl
 /// </code>
 /// </example>

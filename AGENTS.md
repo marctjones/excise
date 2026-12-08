@@ -33,5 +33,5 @@ Four tiers (see CLAUDE.md for the decision matrix):
 ## Redaction is security-critical
 
 Never replace glyph-level removal with visual-only redaction. Always run
-`dotnet test --filter "FullyQualifiedName~Redaction"` after touching redaction code.
+`dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8` after touching redaction code.
 See [`REDACTION_AI_GUIDELINES.md`](REDACTION_AI_GUIDELINES.md).

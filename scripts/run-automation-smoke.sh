@@ -81,9 +81,8 @@ if [ "$NO_BUILD" != "1" ]; then
     run_step "build" dotnet build Excise.Cli.Tests/Excise.Cli.Tests.csproj -c "$CONFIG"
 fi
 
-run_step "cli-tests" dotnet test Excise.Cli.Tests/Excise.Cli.Tests.csproj --no-build -c "$CONFIG" \
-    --filter "FullyQualifiedName~BatchAutomationCommandTests|FullyQualifiedName~CommandMetadataCommandTests" \
-    --logger "console;verbosity=minimal"
+run_step "cli-tests" dotnet test --project Excise.Cli.Tests/Excise.Cli.Tests.csproj --no-build -c "$CONFIG" \
+    --filter-class "*BatchAutomationCommandTests" --filter-class "*CommandMetadataCommandTests"
 
 SAMPLE_PDF="$ROOT/test-pdfs/smoke/irs-w9.pdf"
 WORK_DIR="$OUTPUT/sample-workflow"

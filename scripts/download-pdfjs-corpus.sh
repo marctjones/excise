@@ -121,4 +121,4 @@ mv "$STAGE/tree" "$OUT"
 echo "✓ $OUT ($pinned_count PDFs, pdf.js@${PDFJS_COMMIT:0:12})"
 echo
 echo "Run the differential harness over them with:"
-echo "  dotnet test Excise.Rendering.Tests --filter \"FullyQualifiedName~Differential\""
+echo "  dotnet test --project Excise.Rendering.Tests --filter-namespace '*Differential'"

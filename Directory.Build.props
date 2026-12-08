@@ -27,6 +27,15 @@
     <!-- A plain `dotnet build` fails on any warning. Not on publish: the Native AOT
          publish reports its trim/AOT warnings against a budget instead. -->
     <TreatWarningsAsErrors Condition="'$(_IsPublishing)' != 'true'">true</TreatWarningsAsErrors>
+    <!-- MSBuild's own warnings (MSB*) too, so `dotnet build` needs no -warnaserror. -->
+    <MSBuildTreatWarningsAsErrors Condition="'$(_IsPublishing)' != 'true'">true</MSBuildTreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Test projects are Microsoft.Testing.Platform executables (global.json opts dotnet test in). -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
   </PropertyGroup>
 
   <PropertyGroup>

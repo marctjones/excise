@@ -16,8 +16,9 @@ namespace Excise.TestSupport;
 /// <c>Console.Out</c>.
 /// </para>
 /// <para>
-/// Under <c>dotnet test</c> the xunit v3 VSTest adapter runs the test assembly
-/// out of process and reads one JSON message per stdout line. The BOM lands in
+/// Under the VSTest runner (the tests now run on Microsoft.Testing.Platform, which
+/// reports results over a pipe rather than stdout) the xunit v3 adapter ran the test
+/// assembly out of process and read one JSON message per stdout line. The BOM lands in
 /// front of the next message, which is normally the decoding test's own
 /// <c>test-passed</c>; the adapter logs "Received unparseable output from test
 /// process" (visible only with <c>xUnit.InternalDiagnosticMessages=true</c>) and

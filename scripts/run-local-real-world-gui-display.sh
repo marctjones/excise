@@ -54,12 +54,12 @@ for ((offset = 0; offset < TOTAL; offset += CHUNK_SIZE)); do
 
     echo
     echo "Chunk offset=$offset limit=$limit"
-    args=(test Excise.App.Tests -c "$CONFIG")
+    args=(test --project Excise.App.Tests -c "$CONFIG")
     if [ "$NO_BUILD" = "1" ]; then
         args+=(--no-build)
     fi
-    args+=(--filter "FullyQualifiedName~PdfViewerHeadlessRenderTests.PdfViewer_RenderingQualitySuite_DisplayBitmapsMatchRenderer")
-    args+=(--logger "console;verbosity=normal")
+    args+=(--filter-method "*PdfViewerHeadlessRenderTests.PdfViewer_RenderingQualitySuite_DisplayBitmapsMatchRenderer")
+    args+=(--output Detailed)
 
     EXCISE_GUI_DISPLAY_CONTRACT_GROUPS=local-real-world \
     EXCISE_GUI_DISPLAY_FULL_CONTRACTS=1 \

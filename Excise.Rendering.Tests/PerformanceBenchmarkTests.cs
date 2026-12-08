@@ -10,7 +10,7 @@ namespace Excise.Rendering.Tests;
 /// Wall-clock and working-set measurements of open, render, extract and save on the smoke corpus.
 /// A benchmark, not a test: both numbers move with machine load (identical runs minutes apart have
 /// differed by 1.3-2.2x), so a budget on them fails on load, not on code. Run them by name:
-/// <c>EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests</c>.
+/// <c>EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-method '*PerformanceBenchmarkTests*'</c>.
 /// The load-independent allocation budgets are tests, in <see cref="RenderAllocationTests"/>.
 /// </summary>
 public class PerformanceBenchmarkTests

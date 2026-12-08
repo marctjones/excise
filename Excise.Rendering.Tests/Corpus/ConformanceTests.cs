@@ -25,7 +25,7 @@ namespace Excise.Rendering.Tests.Corpus;
 ///
 /// The full veraPDF corpus (2,694 files) takes ~15-30 minutes. For rapid
 /// iteration, run the smoke tests (8 files, ~10 seconds) via:
-///   dotnet test --filter "FullyQualifiedName~ConformanceTests_SmokeCorpus"
+///   dotnet test --project Excise.Rendering.Tests --filter-method "*ConformanceTests_SmokeCorpus*"
 ///
 /// To skip the veraPDF corpus in CI, set environment variable:
 ///   SKIP_LARGE_CORPUS=1

@@ -109,30 +109,18 @@ echo "==> generating extraction parity report (mutool + excise over $CORPUS_LABE
 # leans on, reported green over an empty run.
 rm -f "$REPORT"
 
-# `dotnet test --filter` EXITS 0 WHEN IT MATCHES NOTHING. A renamed or moved
-# test would therefore sail through — same vacuous-green trap scripts/
-# lib-runner.sh guards for, and the same reason this file refuses to skip on a
-# missing corpus. Capture the output and refuse it explicitly.
+# A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so a renamed or
+# moved generator fails below instead of passing over an empty run.
 # `tee` rather than capture-and-echo: this generator runs over 332 pages and a
 # gate that prints nothing for minutes looks hung, which is how a gate gets
 # Ctrl-C'd instead of read.
 RUN_LOG="$(mktemp)"
 trap 'rm -f "$RUN_LOG"' EXIT
 set +e
-dotnet test Excise.Rendering.Tests -c Debug \
-  --filter "FullyQualifiedName~$GENERATOR" \
-  --logger "console;verbosity=normal" 2>&1 | tee "$RUN_LOG"
+dotnet test --project Excise.Rendering.Tests -c Debug \
+  --filter-method "*$GENERATOR*" --output Detailed 2>&1 | tee "$RUN_LOG"
 run_status=${PIPESTATUS[0]}
 set -e
-run_output="$(cat "$RUN_LOG")"
-
-if grep -q "No test matches the given testcase filter" <<<"$run_output"; then
-  echo
-  echo "FAIL: the filter matched NO tests — $GENERATOR"
-  echo "      was renamed, moved, or removed. dotnet test exits 0 in that case, so this"
-  echo "      would otherwise be a green gate that measured nothing."
-  exit 1
-fi
 
 if [[ $run_status -ne 0 ]]; then
   echo "FAIL: the parity report generator did not complete (exit $run_status)."

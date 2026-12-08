@@ -32,7 +32,7 @@ visual confirmation.
    `OperationReconstructor`) and `Excise.Core/Content/` (`ContentStreamParser`,
    `ContentStreamWriter`). `Excise.App/Services/RedactionService.cs` only orchestrates.
 3. The redaction gates (`RedactionArchitectureTests` and `RedactionOracleTests` in
-   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run in `check.sh` and
+   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run in the push gate and
    `test-all.sh` and have no skip flag. A local build you redact
    a real document with is a binary whose failure hurts someone, silently.
 4. **A tool must not be its own oracle.** `ExtractAllText` reads only the content stream and
@@ -104,16 +104,21 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 
 ## Tests
 
-| Script | What | When |
+| Command | What | When |
 |---|---|---|
-| `scripts/check.sh` | build, Core/Cli/Avalonia/Ocr tests, redaction checks (~3 min) | before every push |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build` | build (warnings are errors), Core/Cli/Avalonia/Ocr tests, redaction checks (~3 min) | before every push |
 | `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
+
+Tests run on Microsoft.Testing.Platform (`global.json`). Select tests with xunit's options:
+`dotnet test --project Excise.Core.Tests --filter-class '*GlyphRemoverTests'` or
+`--filter-method '*Redaction*'` (case-insensitive; repeat an option to OR it). A filter that
+matches nothing exits 8, a failure. `--output Detailed` prints a line per test.
 
 Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks
 (`bench/run-benchmarks.sh`, `bench/run-annotation-bench.sh`, `bench/reader_bench.py`, …).
 There is no CI gate on `develop`; running the checks is on you. Rules that keep the suite honest:
 
-- **Pushing:** commit everything, run `scripts/check.sh` (a few minutes; slower when the
+- **Pushing:** commit everything, run the push gate above (a few minutes; slower when the
   machine is busy, so check `uptime` before blaming the tests), then
   `git push origin HEAD:develop`. Report the result in one line. After two failed attempts
   stop and report.- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
@@ -126,7 +131,7 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
 - An oracle test guards its tool with `OracleTools.Require(...)`, which fails when the tool is
   missing; never `Assert.SkipUnless(tool.IsAvailable)`. Other skips carry their reason in code.
   Fixtures and corpora resolve only through `Excise.Core.Tests/TestSupport/TestRepoLayout.cs`.
-- Never commit while `check.sh` or `test-all.sh` is running.
+- Never commit while the push gate or `test-all.sh` is running.
 - Test PDF corpora are gitignored under `test-pdfs/`. `scripts/check-test-prereqs.sh` reports
   what is present; fetch with `download-test-pdfs.sh`, `download-pdfjs-corpus.sh`,
   `download-pdfium-corpus.sh`. Never pin a corpus-scan result without

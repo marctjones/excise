@@ -54,7 +54,7 @@ machine produces false reds (#619). Run it alone.
 
 ```bash
 # Targeted, with a freshness check on the binary (preferred)
-dotnet test Excise.App.Tests/Excise.App.Tests.csproj --filter "FullyQualifiedName~RedactionServiceTests"
+dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj --filter-method "*RedactionServiceTests*"
 
 # The whole project — see CLAUDE.md's tier table before reaching for this
 scripts/test-all.sh
@@ -62,10 +62,10 @@ scripts/test-all.sh
 
 ## Dependencies
 
-From the `.csproj`: xUnit v3 3.2.2, `xunit.runner.visualstudio`,
+From the `.csproj`: xUnit v3 3.2.2 on Microsoft.Testing.Platform (`xunit.v3.mtp-v2`),
 AwesomeAssertions 9.6.0 (the OSS fork of FluentAssertions 7.x), Moq,
 Avalonia.Headless(.XUnit) 12.1.2, SkiaSharp, SixLabors.ImageSharp, Serilog,
-coverlet, PublicApiGenerator. The PDF stack under test is excise's own
+PublicApiGenerator. The PDF stack under test is excise's own
 (`Excise.App` → `Excise.Core` / `Excise.Rendering` / `Excise.Ocr`).
 
 Reference oracles live in `Excise.Rendering/Differential/` and are used from

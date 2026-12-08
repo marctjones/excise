@@ -1,10 +1,11 @@
 # Local tests
 
-Two scripts run the tests. Everything else in `scripts/` is a tool you run by name.
+Two commands and one script run the tests. Everything else in `scripts/` is a tool you run
+by name.
 
-| Script | Runs | When |
+| Command | Runs | When |
 |---|---|---|
-| `scripts/check.sh` | build with `-warnaserror`; `dotnet test excise.fast.slnf` (Core, Cli, Avalonia, Ocr) | before every push |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia and Ocr tests | before every push |
 | `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance | before merging a big change or a release |
 
 Checks on the repository's own files (the redaction pipeline's architecture, an independent oracle
@@ -12,16 +13,22 @@ for every redaction leak assertion, XAML resource keys, chrome colour literals, 
 sync, gitignored sources, the shared fixture locator) are xunit tests in
 `Excise.Core.Tests/Repository/`, so they run with the fast set.
 
-Both write logs to `logs/check_*` or `logs/test-all_*` and print one line per step.
-`test-all.sh` keeps going after a failure and lists every failed step at the end.
+Tests run on Microsoft.Testing.Platform, opted in by `global.json`; each test project is an
+executable. `dotnet test` shows live progress and ends with the failures and a summary.
+Select tests with `--filter-class`, `--filter-method` or `--filter-namespace` (wildcard `*`,
+case-insensitive, repeat to OR; `--filter-not-*` excludes). A filter that matches nothing
+exits 8. `--output Detailed` prints a line per test; `--report-xunit-trx` writes a trx.
+
+`test-all.sh` logs to `logs/test-all_*`, prints one line per step, keeps going after a
+failure and lists every failed step at the end.
 
 ## Pushing
 
 ```bash
-scripts/check.sh && git push origin HEAD:develop
+dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && git push origin HEAD:develop
 ```
 
-Running `check.sh` before a push is on whoever pushes; the macOS runner repeats it, with
+Running the push gate is on whoever pushes; the macOS runner repeats it, with
 the oracle tools installed, on every push to `develop`. The pre-push hook
 (`scripts/pre-push-hook.sh`, called by the stub in `.git/hooks/pre-push`) runs no tests:
 it refuses a push to `main` that is not a fast-forward to a `v*` tag, and a `v*` tag whose

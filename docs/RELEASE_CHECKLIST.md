@@ -81,7 +81,7 @@ Record minor issues in GitHub Issues and proceed once the agreed checks pass.
 Choose checks based on the candidate's changed behavior and the major user
 workflows at risk; the existence of a check does not make it a release blocker.
 
-1. **Check candidate regressions.** Run `scripts/check.sh` on the clean
+1. **Check candidate regressions.** Run the push gate (`LOCAL_GATES.md`) on the clean
    candidate, plus focused tests for the changed critical workflows. Run
    `scripts/test-all.sh` when the candidate changes rendering, the App, or
    redaction, or when a concrete major-risk question needs it. Redaction
@@ -121,8 +121,6 @@ The decisions no row can make:
   interactive evidence on this machine cover macOS. Hosted Windows/Linux
   package, payload, install and launch checks cover those packaging workflows,
   not the complete test suite or physical-platform manual workflows.
-- **Coverage is an observation, not a gate**, and never a release blocker. To look:
-  `dotnet test Excise.Rendering.Tests --collect:"XPlat Code Coverage" --results-directory cov/`.
 - **Rendering quality is graded by the corpus benchmark** (`scripts/run-exploratory-corpus.sh`); review
   `PASS` / `PASS_ONE` / `DIFF` / classified non-fidelity counts and ensure the
   remaining blockers are fixed, issue-linked, or documented as accepted
@@ -136,7 +134,7 @@ The decisions no row can make:
   the delta or it is rejected. `--update` on either parity script rewrites its
   baseline from the current measurement; review the diff before committing.
 - **The focused tests for the changed area**, ad hoc:
-  `dotnet test <project> --filter …`.
+  `dotnet test --project <project> --filter-class '*Name'` (see `LOCAL_GATES.md`).
 
 ## Everyday PDF Workbench RC Matrix
 
@@ -156,7 +154,7 @@ limitation before tagging.
 | Add typewriter text to flat PDF, save copy, reopen | `TypewriterWorkflowTests`; typewriter service tests; `GoldenPathTests` save workflow coverage | Packaged app: open `test-pdfs/smoke/scotus-trump-v-anderson.pdf`, add typewriter text on page 1, Save Copy, reopen, verify text is visible and extractable. |
 | Highlight selected text and add sticky notes, save, reopen | `AnnotationAuthoringWorkflowTests`; `AnnotationWorkflowServiceTests`; annotation default-appearance rendering tests | Packaged app: open `test-pdfs/smoke/scotus-trump-v-us.pdf`, select text and highlight it, add a sticky note, Save Copy, reopen, verify highlight and note persist. |
 | Reorder, rotate, extract, remove, and combine pages | `PageOrganizationWorkflowTests`; `PageOrganizationWorkflowServiceTests`; `PdfDocumentServiceTests` page operations | Packaged app: use `test-pdfs/smoke/scotus-trump-v-us.pdf` plus `test-pdfs/smoke/irs-w4.pdf`, rotate page 1, reorder pages, extract a page, remove a page, combine another PDF, save and reopen. |
-| Redact text/area, save redacted copy, verify text removal plus metadata/attachment scrub status | `RedactionMouseWorkflowTests`; `RedactionServiceTests`; `RedactedCopySafetyPolicyTests`; `dotnet test --filter "FullyQualifiedName~Redaction"` | Packaged app: open `test-pdfs/smoke/irs-w9.pdf`, redact a visible phrase and an area, save redacted copy, reopen, verify copied/extracted text no longer contains the phrase and safety summary reports metadata/attachment scrub status. |
+| Redact text/area, save redacted copy, verify text removal plus metadata/attachment scrub status | `RedactionMouseWorkflowTests`; `RedactionServiceTests`; `RedactedCopySafetyPolicyTests`; `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8` | Packaged app: open `test-pdfs/smoke/irs-w9.pdf`, redact a visible phrase and an area, save redacted copy, reopen, verify copied/extracted text no longer contains the phrase and safety summary reports metadata/attachment scrub status. |
 | Audit hidden text and signatures with clear user-facing states | `RevealHiddenTextTests`; `HiddenTextDetectorTests`; `SignatureVerificationServiceTests`; `SignatureVerificationWorkflowServiceTests` | Packaged app: run hidden-text reveal on a generated black-box-redaction fixture; open a signed fixture when available or a generated invalid-signature fixture, verify the signature panel clearly distinguishes valid/invalid/unsupported trust states. |
 | Accessibility names, command metadata, keyboard-only reachability, and status announcements | `AccessibilityRegressionTests`; `PdfCommandRegistryTests`; `CommandMetadataCommandTests`; `scripts/run-accessibility-smoke.sh` | Platform review: follow `docs/ACCESSIBILITY_RELEASE_CHECKLIST.md` for macOS AX/VoiceOver on this machine (macOS only; other platforms untested this release). |
 | CLI automation, batch JSON, progress events, and platform wrappers | `BatchAutomationCommandTests`; `CommandMetadataCommandTests`; `scripts/run-automation-smoke.sh` | Platform review: follow `docs/AUTOMATION_API.md` examples for AppleScript/Shortcuts on this machine (macOS only; other platforms untested this release). |
@@ -170,7 +168,7 @@ cross-test-contamination evidence. Neither replaces the packaged-app review
 column. Ad hoc:
 
 ```bash
-dotnet test Excise.App.Tests/Excise.App.Tests.csproj --filter "FullyQualifiedName~GuiWorkflowCoverageMatrix|FullyQualifiedName~GoldenPath|FullyQualifiedName~Workflow|FullyQualifiedName~RevealHiddenText|FullyQualifiedName~SignatureVerification"
+dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj --filter-method "*GuiWorkflowCoverageMatrix*" --filter-method "*GoldenPath*" --filter-method "*Workflow*" --filter-method "*RevealHiddenText*" --filter-method "*SignatureVerification*"
 ```
 
 ## Encryption Evidence (#644)
@@ -188,7 +186,7 @@ this section exists to catch.
 
   ```bash
   EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 \
-    dotnet test Excise.Rendering.Tests --filter "FullyQualifiedName~EncryptionInteropGateTests"
+    dotnet test --project Excise.Rendering.Tests --filter-method "*EncryptionInteropGateTests*"
   ```
 
   `EncryptionInteropGateTests` covers, for BOTH AES-256 (R6) and AES-128
@@ -213,8 +211,8 @@ this section exists to catch.
   the release on it.
 - Also relevant: `EncryptionWriterInteropTests` (per-writer-issue coverage,
   #639/#640) and `EncryptionPreservationInteropTests` (#643 round-trips);
-  both run under `dotnet test Excise.Rendering.Tests --filter
-  "FullyQualifiedName~Encryption"`.
+  both run under `dotnet test --project Excise.Rendering.Tests --filter-method
+  "*Encryption*"`.
 
 ## Issue Hygiene
 

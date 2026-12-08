@@ -52,36 +52,25 @@ if find "$PUBLISH_DIR" \( -path '*/tessdata/*' -o -name '*.traineddata' \) -prin
 fi
 
 echo "==> Checking startup and the structural reveal do not load Excise.Ocr, and the rasterized scan does"
-# `dotnet test --filter` EXITS 0 WHEN IT MATCHES NOTHING, and when the test
-# skips. Renaming this one test would print "OK: lazy-startup verification
-# passed" having asserted nothing about OCR assembly loading (#941). The test
+# A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so renaming
+# this test fails here instead of passing having asserted nothing (#941). The test
 # skips when Excise.Ocr is already loaded in its process, which alone in a fresh
-# process means startup itself loaded it: a skip is red here, not a pass.
+# process means startup itself loaded it: --fail-skips makes that skip red.
 # `tee`, not capture-and-echo: Excise.App.Tests is serial and slow to start, so
 # a silent gate reads as a hung one.
 RUN_LOG="$(mktemp)"
 trap 'rm -f "$RUN_LOG"' EXIT
 set +e
-dotnet test Excise.App.Tests/Excise.App.Tests.csproj \
-    --filter "FullyQualifiedName~OcrStack_IsNotLoadedByStartupOrStructuralReveal_ButIsByTheRasterizedScan" \
-    --logger "console;verbosity=minimal" 2>&1 | tee "$RUN_LOG"
+dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj \
+    --filter-method "*OcrStack_IsNotLoadedByStartupOrStructuralReveal_ButIsByTheRasterizedScan" \
+    --fail-skips on --minimum-expected-tests 1 2>&1 | tee "$RUN_LOG"
 run_status=${PIPESTATUS[0]}
 set -e
-run_output="$(cat "$RUN_LOG")"
-
-if grep -q "No test matches the given testcase filter" <<<"$run_output"; then
+if [[ $run_status -ne 0 ]]; then
     echo
-    echo "ERROR: the filter matched NO tests — OcrStack_IsNotLoadedByStartupOrStructuralReveal_" >&2
-    echo "       ButIsByTheRasterizedScan was renamed, moved, or removed (#1780). This" >&2
-    echo "       gate would otherwise report green having verified nothing." >&2
-    exit 1
-fi
-[[ $run_status -eq 0 ]] || exit $run_status
-if ! grep -Eq "Passed: +1, Skipped: +0, Total: +1" <<<"$run_output"; then
-    echo
-    echo "ERROR: the OCR lazy-load test did not run and pass exactly once (skipped, or the" >&2
-    echo "       summary format changed). Alone in a fresh process a skip means Excise.Ocr was" >&2
-    echo "       already loaded before the test began (#1780)." >&2
+    echo "ERROR: the OCR lazy-load test failed, skipped or did not run (exit $run_status)." >&2
+    echo "       Alone in a fresh process a skip means Excise.Ocr was already loaded" >&2
+    echo "       before the test began (#1780)." >&2
     exit 1
 fi
 

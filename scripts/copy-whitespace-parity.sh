@@ -20,9 +20,8 @@ if ! command -v pdftotext >/dev/null 2>&1; then
   exit 1
 fi
 
-COPY_WHITESPACE_PARITY=1 dotnet test Excise.Avalonia.Tests/Excise.Avalonia.Tests.csproj \
-  --filter "FullyQualifiedName~CopyWhitespaceParityHarness" \
-  --logger "console;verbosity=detailed" "$@"
+COPY_WHITESPACE_PARITY=1 dotnet test --project Excise.Avalonia.Tests/Excise.Avalonia.Tests.csproj \
+  --filter-class "*CopyWhitespaceParityHarness" --output Detailed --show-live-output on "$@"
 
 echo
 echo "Results written to tests/copy-whitespace/parity-results.md"

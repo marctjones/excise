@@ -1,6 +1,6 @@
 # Benchmarks
 
-Benchmarks grade quality and speed. They are not tests: `check.sh` and `test-all.sh` never
+Benchmarks grade quality and speed. They are not tests: the push gate and `test-all.sh` never
 run them, and a number from one machine never fails a build. Run one by name when you want
 the grade. Benchmark runs use the NativeAOT bundle unless a run says otherwise, and every
 reported number names its build shape (`bench_build_shape.py`).
@@ -23,7 +23,7 @@ keyboard, mouse and display.
 In-test benchmarks, gated by an environment variable:
 
 ```bash
-EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~PerformanceBenchmarkTests
+EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*PerformanceBenchmarkTests'
 ```
 
 ## Rendering quality
@@ -37,7 +37,7 @@ EXCISE_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~Pe
 
 | Run | Measures |
 |---|---|
-| `REDACTION_BENCH=1 dotnet test Excise.Rendering.Tests --filter FullyQualifiedName~RedactionBenchmarkRunner` | the redaction security grade, with the competitor redactors |
+| `REDACTION_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*RedactionBenchmarkRunner'` | the redaction security grade, with the competitor redactors |
 | `bench-width-policy.py` | what a redaction's width policy does to the page and what it leaves behind |
 | `archive-bench-run.sh`, `show-bench-history.sh` | keep and show the history of redaction bench runs |
 

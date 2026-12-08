@@ -59,8 +59,8 @@ public class StructureAwareFuzzTests
     ///
     /// <para><b>How to hunt with this (#984).</b> Set the
     /// <c>EXCISE_FUZZ_ITERATIONS</c> environment variable — e.g.
-    /// <c>EXCISE_FUZZ_ITERATIONS=20000 dotnet test Excise.Core.Tests --filter
-    /// FullyQualifiedName~StructureAwareFuzzTests</c>, or just run
+    /// <c>EXCISE_FUZZ_ITERATIONS=20000 dotnet test --project Excise.Core.Tests
+    /// --filter-class '*StructureAwareFuzzTests'</c>, or just run
     /// <c>scripts/run-deep-fuzz-sweep.sh</c>, which sets it for you. Because
     /// the seeds are fixed and mutation N depends only on how many prior
     /// mutations were drawn from the same <c>Random(seed)</c> — never on the

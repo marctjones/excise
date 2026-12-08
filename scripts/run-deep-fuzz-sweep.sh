@@ -74,29 +74,19 @@ fi
 echo "==> deep fuzz sweep: StructureAwareFuzzTests at EXCISE_FUZZ_ITERATIONS=$DEPTH"
 echo "    (redact-and-save row: $((DEPTH / 10 > 0 ? DEPTH / 10 : 1)) mutated documents)"
 
-# `dotnet test --filter` EXITS 0 WHEN IT MATCHES NOTHING (the same trap
-# scripts/check-extraction-parity.sh guards against, #941) — a renamed or
-# moved StructureAwareFuzzTests would otherwise leave this "sweep" green
-# having swept nothing. Capture output and refuse that explicitly.
+# A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so a
+# renamed or moved StructureAwareFuzzTests fails below instead of sweeping
+# nothing green (#941).
 # `tee`, not capture-and-echo: a 20000-deep sweep runs for a while and a gate
 # that prints nothing while it works looks hung.
 RUN_LOG="$(mktemp)"
 trap 'rm -f "$RUN_LOG"' EXIT
 set +e
-EXCISE_FUZZ_ITERATIONS="$DEPTH" dotnet test Excise.Core.Tests -c Debug \
-  --filter "FullyQualifiedName~StructureAwareFuzzTests" \
-  --logger "console;verbosity=normal" 2>&1 | tee "$RUN_LOG"
+EXCISE_FUZZ_ITERATIONS="$DEPTH" dotnet test --project Excise.Core.Tests -c Debug \
+  --filter-class "*StructureAwareFuzzTests" --output Detailed 2>&1 | tee "$RUN_LOG"
 run_status=${PIPESTATUS[0]}
 set -e
-run_output="$(cat "$RUN_LOG")"
 
-if grep -q "No test matches the given testcase filter" <<<"$run_output"; then
-  echo
-  echo "FAIL: the filter matched NO tests — StructureAwareFuzzTests was renamed,"
-  echo "      moved, or removed. dotnet test exits 0 in that case, so this would"
-  echo "      otherwise be a green sweep that swept nothing."
-  exit 1
-fi
 
 if [ "$run_status" -ne 0 ]; then
   echo

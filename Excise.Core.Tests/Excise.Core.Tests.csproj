@@ -2,8 +2,6 @@
 
   <PropertyGroup>
 
-    <IsTestProject>true</IsTestProject>
-
     <!-- xUnit1051 asks every call to a CancellationToken-accepting method (e.g.
          the new ContentStreamParser.Parse(ct), #346) to thread
          TestContext.Current.CancellationToken. That's noise for unit tests that
@@ -16,17 +14,8 @@
          pre-license-change (Apache-2.0). FluentAssertions 8+ moved to
          the Xceed Community License (non-commercial only). -->
     <PackageReference Include="AwesomeAssertions" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="PublicApiGenerator" />
-    <PackageReference Include="xunit.v3" />
-    <PackageReference Include="xunit.runner.visualstudio">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="coverlet.collector">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
+    <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>
 
   <ItemGroup>

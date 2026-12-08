@@ -100,7 +100,8 @@ setpriv --reuid=1000 --regid=1000 --init-groups \
       EXCISE_CUPS_TEST_QUEUE="$QUEUE" \
       EXCISE_CUPS_TEST_OUTPUT_DIR="$OUT_PDF" \
       DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-  "$TESTS" -class "$TEST_CLASS" -xml "$RESULTS" -parallel none -noColor
+  "$TESTS" --filter-class "$TEST_CLASS" --parallel none --no-ansi \
+    --results-directory "$(dirname "$RESULTS")" --report-xunit --report-xunit-filename "$(basename "$RESULTS")"
 status=$?
 say "test executable exited $status (the verdict is $RESULTS, not this number)"
 

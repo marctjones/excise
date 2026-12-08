@@ -38,7 +38,7 @@
 #
 # THE UNION MODE, AND WHY IT IS NOT A SHORTCUT
 #
-# The solution-wide `FullyQualifiedName~Redaction` pass costs ~435 s and
+# The solution-wide `*Redaction*` pass costs ~435 s and
 # executes no unique test: its five assemblies each run unfiltered (or under
 # filters that partition them) elsewhere in the same tier. --select reads those
 # runs instead. The containment argument has to be airtight or the redesign
@@ -52,7 +52,7 @@
 #              least one result. This is the containment proof and it needs no
 #              filter semantics at all: producers that run every test of every
 #              test project are a superset of any filter over them.
-#   --discover `dotnet test <sln> --list-tests --filter FullyQualifiedName~Redaction`
+#   --discover `dotnet test --solution <sln> --list-tests --filter-method '*Redaction*'`
 #              is the AUTHORITATIVE population (3.3 s, discovery only), and every
 #              class it names must have a result here.
 #
@@ -137,18 +137,18 @@ if [ "$DISCOVER" = "1" ]; then
     # --no-build: scripts/test-all.sh builds before it calls this.
     DISCOVERED="$(mktemp)"
     trap 'rm -f "$DISCOVERED"' EXIT
-    if ! dotnet test "$SLN" -c "${CONFIG:-Debug}" --no-build --list-tests \
-            --filter "FullyQualifiedName~Redaction" 2>/dev/null \
-            | sed -n 's/^    \(.*\)$/\1/p' | sed 's/[[:space:]]*$//' | grep -v '^$' \
-            > "$DISCOVERED"; then
-        : # a filter that selects nothing exits 0 too; the emptiness check is below
-    fi
+    # A project with no match exits 8, so the exit code says nothing here; the
+    # emptiness check below is the guard.
+    dotnet test --solution "$SLN" -c "${CONFIG:-Debug}" --no-build --list-tests \
+            --filter-method '*Redaction*' 2>/dev/null \
+            | sed -n 's/^  \(Excise\..*\)$/\1/p' | sed 's/[[:space:]]*$//' \
+            > "$DISCOVERED"
 fi
 
 if [ -n "$DISCOVERED" ] && [ ! -s "$DISCOVERED" ]; then
     # A proof against an empty population proves nothing, and that is exactly
     # how a renamed filter or an unbuilt solution would read.
-    echo "FAIL: $LABEL — the FullyQualifiedName~Redaction population is EMPTY." >&2
+    echo "FAIL: $LABEL — the *Redaction* test population is EMPTY." >&2
     echo "      Discovery named zero tests (broken discovery, an unbuilt solution," >&2
     echo "      or a renamed filter). A union cannot be proven complete against" >&2
     echo "      nothing, so this is a failure, not a pass." >&2
@@ -308,7 +308,7 @@ if discovered:
     print("  discovery: %d case(s) in %d class(es); classes with no result here: %d"
           % (n, len(disc_classes), len(orphans)))
     for cls in orphans[:10]:
-        fail.append("class %s is collected by FullyQualifiedName~Redaction and has NO "
+        fail.append("class %s is collected by the *Redaction* filter and has NO "
                     "result in the union" % cls)
     if len(orphans) > 10:
         fail.append("...and %d more class(es) collected by the filter with no result"

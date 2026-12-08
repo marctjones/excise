@@ -67,10 +67,9 @@ if [ "$NO_BUILD" != "1" ]; then
 fi
 
 echo "[ux-icon-audit] VisualPolishAuditTests"
-EXCISE_UX_AUDIT_OUTPUT="$OUTPUT" dotnet test Excise.App.Tests/Excise.App.Tests.csproj \
+EXCISE_UX_AUDIT_OUTPUT="$OUTPUT" dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj \
     --no-build -c "$CONFIG" \
-    --filter "FullyQualifiedName~VisualPolishAuditTests" \
-    --logger "console;verbosity=normal" \
+    --filter-class "*VisualPolishAuditTests" --output Detailed \
     > "$OUTPUT/ux-icon-audit-tests.log" 2>&1
 rc=$?
 if [ "$rc" != "0" ]; then
