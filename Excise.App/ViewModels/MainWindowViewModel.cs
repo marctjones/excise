@@ -88,7 +88,7 @@ internal partial class MainWindowViewModel : ViewModelBase
     // Text selection is the resting affordance of the reading view (#831):
     // like every PDF reader, a drag selects text by default — no mode toggle
     // needed. Editing modes turn it off on entry and restore it on exit.
-    private bool _isTextSelectionMode = true;
+    private bool _isTextSelectionMode;
     // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
     // owns no reference to the focused control, only whether cutting from it is possible.
     private bool _canCutFocusedText;
@@ -811,7 +811,6 @@ internal partial class MainWindowViewModel : ViewModelBase
                 // switching INTO another editing mode (which sets its flag first,
                 // then turns this one off). Restoring then would cascade through
                 // the selection setter and disable the mode being entered.
-                if (!IsEditingModeActive) IsTextSelectionMode = true;
             }
             this.RaisePropertyChanged(nameof(CurrentModeText));
             this.RaisePropertyChanged(nameof(InteractionMode));

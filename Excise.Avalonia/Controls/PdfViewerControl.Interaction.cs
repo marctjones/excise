@@ -202,6 +202,20 @@ public partial class PdfViewerControl
         if (IsOwnOverlayEvent(e))
             return;
 
+        // The pan gesture owns the cursor while it runs.
+        if (_isPanning)
+            return;
+
+        // Scrollbars are chrome, not page: a normal arrow, no hover feedback.
+        // Without this they inherit the I-beam set for text selection.
+        if (!_isDragging && IsFromScrollBar(e))
+        {
+            UpdateLinkHoverState(null);
+            UpdateAnnotationHoverState(null);
+            Cursor = Cursor.Default;
+            return;
+        }
+
         // #1794: a sticky-note click/drag candidate is staged on the press
         // (see OnInteractionLayerPointerPressed) and resolved on the release
         // — the design is "apply on release", not a live drag-follow, so

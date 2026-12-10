@@ -42,29 +42,28 @@ public class DefaultTextSelectionTests
     public DefaultTextSelectionTests(ITestOutputHelper o) { _out = o; }
 
     [FixedAvaloniaFact]
-    public async Task NewDocument_IsInTextSelectionMode_ByDefault_WithoutAnyToggle()
+    public async Task NewDocument_StartsWithNoTool_SoDraggingPansThePage()
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.IsTextSelectionMode.Should().BeTrue(
-            "#831: selection is the resting affordance — on by default, no toggle needed");
-        vm.InteractionMode.Should().Be(InteractionMode.TextSelection,
-            "the resting interaction mode is text selection, not None");
+        vm.IsTextSelectionMode.Should().BeFalse(
+            "the resting mode is plain reading: a click or drag must not select a letter");
+        vm.InteractionMode.Should().Be(InteractionMode.None,
+            "InteractionMode.None is where left-drag pans the page");
     }
 
     [FixedAvaloniaFact]
-    public async Task ExitingRedactionMode_RestoresTextSelectionAsRestingMode()
+    public async Task ExitingRedactionMode_ReturnsToPlainReading_NotTextSelection()
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
         vm.IsRedactionMode = true;
         vm.InteractionMode.Should().Be(InteractionMode.Redaction);
-        vm.IsTextSelectionMode.Should().BeFalse("an editing mode suspends selection while active");
 
         vm.IsRedactionMode = false;
-        vm.IsTextSelectionMode.Should().BeTrue(
-            "#831: leaving an editing mode returns to selection, not to a dead no-interaction state");
-        vm.InteractionMode.Should().Be(InteractionMode.TextSelection);
+        vm.IsTextSelectionMode.Should().BeFalse(
+            "leaving a tool must not switch text selection back on behind the user's back");
+        vm.InteractionMode.Should().Be(InteractionMode.None);
     }
 
     [FixedAvaloniaFact(Timeout = 120000)]
@@ -86,12 +85,12 @@ public class DefaultTextSelectionTests
 
             await vm.LoadDocumentAsync(path);
 
-            // The whole point of #831: NO mode is toggled here. A user opens a
-            // document and drags. The default resting mode must already be
-            // selection, and it must reach the control THROUGH THE BINDING.
+            // Text selection is opt-in: the user turns it on, and the mode must
+            // reach the control THROUGH THE BINDING.
+            vm.IsTextSelectionMode = true;
             vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous is the app default view");
             vm.InteractionMode.Should().Be(InteractionMode.TextSelection,
-                "selection is the default resting mode (#831)");
+                "text selection was switched on");
 
             PdfViewerControl viewer = null!;
             ItemsControl items = null!;

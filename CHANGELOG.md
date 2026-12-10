@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **The viewer starts in plain reading mode: text selection is opt-in, and dragging pans the page.** A click or drag no longer selects a letter until you turn on Select Text, and closing another tool no longer turns it back on. With no tool active, dragging with the left button scrolls the page (the middle button still pans in every mode). The mouse pointer is a normal arrow over the scroll bars, even in text-selection mode.
+
 ### Fixed
 
 - **A chain of references that loops back on itself no longer hangs** (#2140). An object whose value was a reference to itself (`4 0 obj 4 0 R endobj`), or a longer loop such as 4 → 5 → 4, made reference resolution spin forever at 100% of one core, and cancelling did not stop it. Area redaction under the Maximum profile reached it while collecting the page's fonts, so the redaction never returned. A looping chain now resolves to null, and the page reads as having no content, which is also how MuPDF draws it. Found by the new redact-and-save fuzz test (#984).

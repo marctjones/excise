@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace Excise.Avalonia.Controls;
 
@@ -42,7 +45,16 @@ public partial class PdfViewerControl
 
     private void OnPanPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
+        var props = e.GetCurrentPoint(this).Properties;
+
+        // Middle button pans in every mode. The left button pans too, but only
+        // when no tool is active (InteractionMode.None): dragging the page is
+        // then the whole gesture. A press on a scrollbar belongs to the
+        // scrollbar, so it never starts a pan.
+        bool leftPan = props.IsLeftButtonPressed &&
+                       InteractionMode == InteractionMode.None &&
+                       !IsFromScrollBar(e);
+        if (!props.IsMiddleButtonPressed && !leftPan)
             return;
 
         var scroller = ActiveViewportScrollViewer();
@@ -54,8 +66,14 @@ public partial class PdfViewerControl
         _panStartOffset = scroller.Offset;
         e.Pointer.Capture(this);
         Cursor = new Cursor(StandardCursorType.SizeAll);
-        e.Handled = true;
+        // A left press is also a click on a link or note, so leave it unhandled
+        // for the interaction handler; a middle press has no other meaning.
+        e.Handled = props.IsMiddleButtonPressed;
     }
+
+    /// <summary>True when the event came from a scrollbar (or a part of one).</summary>
+    private static bool IsFromScrollBar(RoutedEventArgs e) =>
+        e.Source is Visual v && (v is ScrollBar || v.FindAncestorOfType<ScrollBar>() != null);
 
     private void OnPanPointerMoved(object? sender, PointerEventArgs e)
     {
@@ -82,7 +100,7 @@ public partial class PdfViewerControl
         _isPanning = false;
         e.Pointer.Capture(null);
         Cursor = Cursor.Default;
-        e.Handled = true;
+        e.Handled = e.InitialPressMouseButton == MouseButton.Middle;
     }
 
     #endregion

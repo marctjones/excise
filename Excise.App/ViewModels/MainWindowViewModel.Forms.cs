@@ -67,7 +67,6 @@ internal partial class MainWindowViewModel
             else
             {
                 RestoreViewModeFromPreference();
-                if (!IsEditingModeActive) IsTextSelectionMode = true;
             }
 
             this.RaisePropertyChanged(nameof(InteractionMode));
@@ -108,7 +107,6 @@ internal partial class MainWindowViewModel
             else
             {
                 RestoreViewModeFromPreference();
-                if (!IsEditingModeActive) IsTextSelectionMode = true;
             }
 
             this.RaisePropertyChanged(nameof(InteractionMode));
@@ -208,7 +206,6 @@ internal partial class MainWindowViewModel
             else
             {
                 RestoreViewModeFromPreference();
-                if (!IsEditingModeActive) IsTextSelectionMode = true;
             }
 
             this.RaisePropertyChanged(nameof(InteractionMode));
@@ -424,7 +421,6 @@ internal partial class MainWindowViewModel
                 RestoreViewModeFromPreference();
                 // #831: restore selection only when returning to reading, not
                 // when switching into another editing mode (see IsRedactionMode).
-                if (!IsEditingModeActive) IsTextSelectionMode = true;
             }
 
             this.RaisePropertyChanged(nameof(InteractionMode));
