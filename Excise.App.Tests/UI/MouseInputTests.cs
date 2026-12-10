@@ -6,6 +6,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -434,6 +437,86 @@ public class MouseInputTests : IDisposable
         _out.WriteLine($"MiddleDrag offset {before} -> {sv.Offset}");
         sv.Offset.Y.Should().BeGreaterThan(before.Y,
             "a middle-button drag upward must pan the ScrollViewer offset down");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task LeftButtonDrag_WithNoTool_PansScrollOffset()
+    {
+        var (vm, window, viewer) = await OpenBookAsync();
+        var sv = await WaitForContinuousLaidOutAsync(window, viewer);
+
+        vm.InteractionMode.Should().Be(InteractionMode.None, "the app starts with no tool active");
+        var before = sv.Offset;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            window.MouseDown(ViewerCenter, MouseButton.Left);
+            window.MouseMove(new Point(ViewerCenter.X, ViewerCenter.Y - 120),
+                RawInputModifiers.LeftMouseButton);
+            window.MouseMove(new Point(ViewerCenter.X, ViewerCenter.Y - 250),
+                RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(ViewerCenter.X, ViewerCenter.Y - 250), MouseButton.Left);
+        });
+        await Task.Delay(150);
+        window.UpdateLayout();
+
+        _out.WriteLine($"LeftDrag offset {before} -> {sv.Offset}");
+        sv.Offset.Y.Should().BeGreaterThan(before.Y,
+            "dragging the page upward with the left button must scroll it down when no tool is active");
+        vm.SelectedText.Should().BeNullOrEmpty("a plain drag must not select text");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task LeftButtonDrag_InTextSelectionMode_DoesNotPan()
+    {
+        var (vm, window, viewer) = await OpenBookAsync();
+        var sv = await WaitForContinuousLaidOutAsync(window, viewer);
+
+        await Dispatcher.UIThread.InvokeAsync(() => vm.IsTextSelectionMode = true);
+        var before = sv.Offset;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            window.MouseDown(ViewerCenter, MouseButton.Left);
+            window.MouseMove(new Point(ViewerCenter.X, ViewerCenter.Y - 120),
+                RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(ViewerCenter.X, ViewerCenter.Y - 120), MouseButton.Left);
+        });
+        await Task.Delay(150);
+        window.UpdateLayout();
+
+        sv.Offset.Y.Should().Be(before.Y,
+            "with text selection on, a left drag selects text; it must not also scroll the page");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task TextSelectionMode_ScrollBarShowsArrowCursor_PageShowsIBeam()
+    {
+        var (vm, window, viewer) = await OpenBookAsync();
+        await WaitForContinuousLaidOutAsync(window, viewer);
+        await Dispatcher.UIThread.InvokeAsync(() => vm.IsTextSelectionMode = true);
+
+        // Over the page surface: the I-beam.
+        await Dispatcher.UIThread.InvokeAsync(() =>
+            window.MouseMove(ViewerCenter, RawInputModifiers.None));
+        await Task.Delay(100);
+        viewer.Cursor?.ToString().Should().Contain("Ibeam", "the page surface shows the I-beam in text-selection mode");
+
+        // Over the vertical scroll bar: the normal arrow.
+        Point barPoint = default;
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            window.UpdateLayout();
+            var bar = viewer.GetVisualDescendants().OfType<ScrollBar>()
+                .First(b => b.Orientation == Orientation.Vertical && b.IsVisible && b.Bounds.Width > 0);
+            barPoint = bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(barPoint, RawInputModifiers.None);
+        });
+        await Task.Delay(100);
+
+        _out.WriteLine($"cursor over scroll bar at {barPoint}: {viewer.Cursor}");
+        viewer.Cursor?.ToString().Should().Contain("Arrow",
+            "the scroll bar must not inherit the text-selection I-beam");
     }
 
     [FixedAvaloniaFact]
