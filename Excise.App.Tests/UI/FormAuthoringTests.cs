@@ -82,8 +82,8 @@ public class FormAuthoringTests
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
 
-            // #831: a freshly-loaded document rests in text-selection mode.
-            vm.InteractionMode.Should().Be(InteractionMode.TextSelection);
+            // A freshly-loaded document rests in plain reading: no tool is active.
+            vm.InteractionMode.Should().Be(InteractionMode.None);
 
             vm.ToggleFormAuthoringModeCommand.Execute().Subscribe();
             await Task.Delay(50);

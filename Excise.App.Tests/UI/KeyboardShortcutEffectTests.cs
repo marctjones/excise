@@ -581,11 +581,10 @@ public class KeyboardShortcutEffectTests
     // ==============================================================
 
     [FixedAvaloniaFact(Timeout = 20000)]
-    public async Task CtrlA_IsNoOp_NoSelectAllShortcut()
+    public async Task CtrlA_SelectsAllText_TurnsOnTextSelection_AndChangesNothingElse()
     {
-        // There is no "select all" command in the app; Ctrl+A is intentionally
-        // unhandled at the window level. Assert it neither crashes nor mutates
-        // document/mode state. (Tracked with the other unhandled keys in #827.)
+        // Select All Text (#1814) is bound to Ctrl+A. With no tool active it turns text selection
+        // on so Copy works on the result; it must not crash or touch the page or redaction mode.
         var path = Temp("ctrla_noop.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 2);
 
@@ -602,7 +601,8 @@ public class KeyboardShortcutEffectTests
 
         vm.CurrentPageIndex.Should().Be(page);
         vm.IsRedactionMode.Should().Be(redaction);
-        vm.IsTextSelectionMode.Should().Be(selection);
+        selection.Should().BeFalse("the app starts in plain reading");
+        vm.IsTextSelectionMode.Should().BeTrue("Select All Text turns text selection on so Copy works");
 
         window.Close();
     }

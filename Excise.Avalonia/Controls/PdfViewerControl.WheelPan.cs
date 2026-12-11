@@ -43,57 +43,109 @@ public partial class PdfViewerControl
         e.Handled = true;
     }
 
+    // A left press only ARMS a pan; the pan starts once the pointer has moved this far. Capturing on
+    // the press itself would steal the release from a form field, checkbox or link that the press
+    // meant to click.
+    private const double LeftPanStartDistance = 4;
+    private bool _leftPanArmed;
+
     private void OnPanPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         var props = e.GetCurrentPoint(this).Properties;
 
-        // Middle button pans in every mode. The left button pans too, but only
-        // when no tool is active (InteractionMode.None): dragging the page is
-        // then the whole gesture. A press on a scrollbar belongs to the
-        // scrollbar, so it never starts a pan.
-        bool leftPan = props.IsLeftButtonPressed &&
-                       InteractionMode == InteractionMode.None &&
-                       !IsFromScrollBar(e);
-        if (!props.IsMiddleButtonPressed && !leftPan)
+        if (props.IsMiddleButtonPressed)
+        {
+            // Middle button pans in every mode, at once: it has no other meaning.
+            if (BeginPan(e))
+                e.Handled = true;
             return;
+        }
 
+        // The left button pans too, but only when no tool is active (InteractionMode.None), and never
+        // from a press on a scrollbar or an interactive control inside the page.
+        if (props.IsLeftButtonPressed &&
+            InteractionMode == InteractionMode.None &&
+            !IsFromScrollBar(e) && !IsFromInteractiveControl(e))
+        {
+            var scroller = ActiveViewportScrollViewer();
+            if (scroller == null)
+                return;
+
+            _leftPanArmed = true;
+            _panStartPointer = e.GetPosition(this);
+            _panStartOffset = scroller.Offset;
+        }
+    }
+
+    private bool BeginPan(PointerEventArgs e)
+    {
         var scroller = ActiveViewportScrollViewer();
         if (scroller == null)
-            return;
+            return false;
 
         _isPanning = true;
         _panStartPointer = e.GetPosition(this);
         _panStartOffset = scroller.Offset;
         e.Pointer.Capture(this);
         Cursor = new Cursor(StandardCursorType.SizeAll);
-        // A left press is also a click on a link or note, so leave it unhandled
-        // for the interaction handler; a middle press has no other meaning.
-        e.Handled = props.IsMiddleButtonPressed;
+        return true;
     }
 
     /// <summary>True when the event came from a scrollbar (or a part of one).</summary>
     private static bool IsFromScrollBar(RoutedEventArgs e) =>
         e.Source is Visual v && (v is ScrollBar || v.FindAncestorOfType<ScrollBar>() != null);
 
+    /// <summary>True when the event came from a control that handles its own press: a text box, button, check box or combo box.</summary>
+    private static bool IsFromInteractiveControl(RoutedEventArgs e) =>
+        e.Source is Visual v &&
+        (v is TextBox or Button or ToggleButton or ComboBox ||
+         v.FindAncestorOfType<TextBox>() != null || v.FindAncestorOfType<Button>() != null ||
+         v.FindAncestorOfType<ToggleButton>() != null || v.FindAncestorOfType<ComboBox>() != null);
+
     private void OnPanPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_leftPanArmed && !_isPanning)
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            {
+                _leftPanArmed = false;
+            }
+            else if (Math.Abs((e.GetPosition(this) - _panStartPointer).X) + Math.Abs((e.GetPosition(this) - _panStartPointer).Y) >= LeftPanStartDistance)
+            {
+                _leftPanArmed = false;
+                var scroller = ActiveViewportScrollViewer();
+                if (scroller != null)
+                {
+                    // Keep the offset and start point from the press, so the page does not jump.
+                    var startPointer = _panStartPointer;
+                    var startOffset = _panStartOffset;
+                    if (BeginPan(e))
+                    {
+                        _panStartPointer = startPointer;
+                        _panStartOffset = startOffset;
+                    }
+                }
+            }
+        }
+
         if (!_isPanning)
             return;
 
-        var scroller = ActiveViewportScrollViewer();
-        if (scroller == null)
+        var panScroller = ActiveViewportScrollViewer();
+        if (panScroller == null)
             return;
 
         // Content follows the pointer: dragging down reveals content above, so
         // the offset moves opposite to the pointer delta.
         var current = e.GetPosition(this);
         var delta = current - _panStartPointer;
-        scroller.Offset = _panStartOffset - delta;
+        panScroller.Offset = _panStartOffset - delta;
         e.Handled = true;
     }
 
     private void OnPanPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        _leftPanArmed = false;
         if (!_isPanning)
             return;
 

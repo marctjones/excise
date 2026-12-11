@@ -14,41 +14,12 @@ namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel
 {
-    private bool _isTypewriterMode;
-
     public ObservableCollection<PdfTypewriterTextOperation> TypewriterTextOperations { get; } = new();
 
     public bool IsTypewriterMode
     {
-        get => _isTypewriterMode;
-        set
-        {
-            if (_isTypewriterMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isTypewriterMode, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (IsRedactionMode) IsRedactionMode = false;
-                if (IsTextSelectionMode) IsTextSelectionMode = false;
-                if (IsFormAuthoringMode) IsFormAuthoringMode = false;
-                if (IsStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (IsShapeAnnotationMode) IsShapeAnnotationMode = false;
-                if (IsMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-                ClearActiveTypewriterOperation(); // #781: hide the style inspector on exit
-                // #831: restore selection only when returning to reading, not
-                // when switching into another editing mode (see IsRedactionMode).
-            }
-
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
-        }
+        get => _activeTool == ActiveTool.Typewriter;
+        set => SetTool(ActiveTool.Typewriter, value);
     }
 
     private void ToggleTypewriterMode()

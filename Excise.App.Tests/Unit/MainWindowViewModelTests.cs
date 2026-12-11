@@ -69,11 +69,54 @@ public class MainWindowViewModelTests
     #region Property Tests
 
     [Fact]
-    public void IsTextSelectionMode_InitiallyTrue()
+    public void IsTextSelectionMode_InitiallyFalse_AndNoToolIsActive()
     {
-        // #831: text selection is the resting affordance — on by default so a
-        // drag selects text like every other PDF reader, no mode toggle needed.
-        _viewModel.IsTextSelectionMode.Should().BeTrue();
+        // The app rests in plain reading: a click or drag does not select text, and a drag pans
+        // the page. Text selection is turned on explicitly.
+        _viewModel.IsTextSelectionMode.Should().BeFalse();
+        _viewModel.ActiveTool.Should().Be(ActiveTool.None);
+    }
+
+    [Fact]
+    public void ActivatingATool_DeactivatesTheOneBefore_ByConstruction()
+    {
+        _viewModel.IsTextSelectionMode = true;
+        _viewModel.IsRedactionMode = true;
+
+        _viewModel.ActiveTool.Should().Be(ActiveTool.Redaction);
+        _viewModel.IsTextSelectionMode.Should().BeFalse("only one tool is active at a time");
+
+        _viewModel.IsRedactionMode = false;
+        _viewModel.ActiveTool.Should().Be(ActiveTool.None,
+            "leaving a tool must not switch text selection back on");
+        _viewModel.IsTextSelectionMode.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TurningOffAToolThatIsNotActive_ChangesNothing()
+    {
+        _viewModel.IsTextSelectionMode = true;
+
+        _viewModel.IsRedactionMode = false;
+
+        _viewModel.ActiveTool.Should().Be(ActiveTool.TextSelection);
+    }
+
+    [Fact]
+    public void MarkupIsArmedOnTextSelection_AndAnyOtherToolDisarmsIt()
+    {
+        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.ActiveTool.Should().Be(ActiveTool.TextSelection, "markup is text selection with a kind armed");
+
+        _viewModel.IsTypewriterMode = true;
+
+        _viewModel.IsMarkupAnnotationMode.Should().BeFalse();
+        _viewModel.ActiveTool.Should().Be(ActiveTool.Typewriter);
+
+        _viewModel.IsTextSelectionMode = true;
+        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.IsTextSelectionMode = false;
+        _viewModel.IsMarkupAnnotationMode.Should().BeFalse("markup cannot stay armed without text selection");
     }
 
     [Fact]

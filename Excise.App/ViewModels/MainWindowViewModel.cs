@@ -78,17 +78,12 @@ internal partial class MainWindowViewModel : ViewModelBase
     private Excise.Core.Text.WhitespaceMode _whitespaceMode =
         Excise.Core.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
-    private bool _isRedactionMode;
     private PdfPageRect? _currentRedactionPageArea;
     // Whether the user has already confirmed editing a signed document this
     // document-session (#1415). Reset in PrepareDocumentOpen for each newly
     // opened document; there's no "remember across documents" -- each signed
     // document gets its own one-time warning.
     private bool _hasWarnedAboutSignedDocumentThisSession;
-    // Text selection is the resting affordance of the reading view (#831):
-    // like every PDF reader, a drag selects text by default — no mode toggle
-    // needed. Editing modes turn it off on entry and restore it on exit.
-    private bool _isTextSelectionMode;
     // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
     // owns no reference to the focused control, only whether cutting from it is possible.
     private bool _canCutFocusedText;
@@ -255,12 +250,9 @@ internal partial class MainWindowViewModel : ViewModelBase
             if (value == PdfViewMode.Continuous)
             {
                 // Text selection survives the switch to continuous (#815): it now
-                // works in the reading view. The draw/edit modes still do not.
-                if (_isRedactionMode) IsRedactionMode = false;
-                if (_isFormAuthoringMode) IsFormAuthoringMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (_isShapeAnnotationMode) IsShapeAnnotationMode = false;
+                // works in the reading view. The draw/edit tools, and an armed
+                // markup, still do not.
+                if (IsEditingTool(_activeTool)) SetActiveTool(ActiveTool.None);
                 if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
             }
 
@@ -338,9 +330,7 @@ internal partial class MainWindowViewModel : ViewModelBase
     /// Text selection is excluded (#815): it now works in the continuous reading
     /// view, so it neither forces single-page nor blocks restoring continuous.
     /// </summary>
-    private bool IsEditingModeActive =>
-        _isRedactionMode || _isFormAuthoringMode || _isTypewriterMode || _isPathAnnotationMode
-        || _isStickyNoteToolActive;
+    private bool IsEditingModeActive => IsEditingTool(_activeTool);
 
     /// <summary>
     /// Re-applies the saved continuous-scroll preference once the last editing mode
@@ -786,41 +776,8 @@ internal partial class MainWindowViewModel : ViewModelBase
 
     public bool IsRedactionMode
     {
-        get => _isRedactionMode;
-        set
-        {
-            if (_isRedactionMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isRedactionMode, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (_isTextSelectionMode) IsTextSelectionMode = false;
-                if (_isFormAuthoringMode) IsFormAuthoringMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (_isShapeAnnotationMode) IsShapeAnnotationMode = false;
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-                // #831: selection is the resting mode — but only restore it when
-                // we're truly returning to reading, NOT when this exit is part of
-                // switching INTO another editing mode (which sets its flag first,
-                // then turns this one off). Restoring then would cascade through
-                // the selection setter and disable the mode being entered.
-            }
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            // The right sidebar's panel selector depends on this flag, and so
-            // does whether the host shows at all (#1654).
-            this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));
-            this.RaisePropertyChanged(nameof(ShowClipboardHistoryPanel));
-            this.RaisePropertyChanged(nameof(ShowRightModePanel));
-            this.RaisePropertyChanged(nameof(IsRightSidebarVisible));
-        }
+        get => _activeTool == ActiveTool.Redaction;
+        set => SetTool(ActiveTool.Redaction, value);
     }
 
     public Rect CurrentRedactionArea
@@ -907,39 +864,8 @@ internal partial class MainWindowViewModel : ViewModelBase
 
     public bool IsTextSelectionMode
     {
-        get => _isTextSelectionMode;
-        set
-        {
-            if (_isTextSelectionMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isTextSelectionMode, value);
-            // Text selection does NOT change the view mode (#815): it works in
-            // both single-page and the continuous reading view. Turning off the
-            // draw/edit modes below may restore continuous via their own setters.
-            // Turn off the draw/edit modes when entering text selection mode.
-            if (value && _isRedactionMode)
-                IsRedactionMode = false;
-            if (value && _isFormAuthoringMode)
-                IsFormAuthoringMode = false;
-            if (value && _isTypewriterMode)
-                IsTypewriterMode = false;
-            if (value && _isStickyNoteToolActive)
-                IsStickyNoteToolActive = false;
-            if (value && _isShapeAnnotationMode)
-                IsShapeAnnotationMode = false;
-            // Plain "Select Text Mode" (edit.selectTextMode) sets this directly,
-            // bypassing IsMarkupAnnotationMode's own arm-then-select flow —
-            // without this, leaving markup mode this way would silently keep
-            // auto-applying a markup to the next ordinary selection. Reads
-            // false during IsMarkupAnnotationMode's OWN arming call, which sets
-            // this property before flipping its own backing field, so arming
-            // never immediately un-arms itself here.
-            if (value && _isMarkupAnnotationMode)
-                IsMarkupAnnotationMode = false;
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(InteractionMode));
-        }
+        get => _activeTool == ActiveTool.TextSelection;
+        set => SetTool(ActiveTool.TextSelection, value);
     }
 
     public PdfPageRect? CurrentTextSelectionPageArea

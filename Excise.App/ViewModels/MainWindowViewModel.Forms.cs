@@ -14,22 +14,17 @@ namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel
 {
-    public InteractionMode InteractionMode
+    public InteractionMode InteractionMode => _activeTool switch
     {
-        get
-        {
-            if (IsRedactionMode) return InteractionMode.Redaction;
-            if (IsTextSelectionMode) return InteractionMode.TextSelection;
-            if (IsFormAuthoringMode) return InteractionMode.FormAuthoring;
-            if (IsTypewriterMode) return InteractionMode.Typewriter;
-            if (IsPathAnnotationMode) return InteractionMode.PathAnnotation;
-            if (IsStickyNoteToolActive) return InteractionMode.StickyNote;
-            if (IsShapeAnnotationMode) return InteractionMode.ShapeAnnotation;
-            return InteractionMode.None;
-        }
-    }
-
-    private bool _isStickyNoteToolActive;
+        ActiveTool.Redaction => InteractionMode.Redaction,
+        ActiveTool.TextSelection => InteractionMode.TextSelection,
+        ActiveTool.FormAuthoring => InteractionMode.FormAuthoring,
+        ActiveTool.Typewriter => InteractionMode.Typewriter,
+        ActiveTool.PathAnnotation => InteractionMode.PathAnnotation,
+        ActiveTool.StickyNote => InteractionMode.StickyNote,
+        ActiveTool.ShapeAnnotation => InteractionMode.ShapeAnnotation,
+        _ => InteractionMode.None,
+    };
 
     /// <summary>
     /// When true, clicking the page places a sticky note at that exact point
@@ -40,42 +35,19 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsStickyNoteToolActive
     {
-        get => _isStickyNoteToolActive;
+        get => _activeTool == ActiveTool.StickyNote;
         set
         {
-            if (_isStickyNoteToolActive == value)
-                return;
-
             // #642: placing a sticky note is annotating — /P bit 6.
-            if (value && !EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
+            if (value && _activeTool != ActiveTool.StickyNote &&
+                !EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
             {
                 return;
             }
 
-            this.RaiseAndSetIfChanged(ref _isStickyNoteToolActive, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (_isRedactionMode) IsRedactionMode = false;
-                if (_isTextSelectionMode) IsTextSelectionMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isFormAuthoringMode) IsFormAuthoringMode = false;
-                if (_isPathAnnotationMode) IsPathAnnotationMode = false;
-                if (_isShapeAnnotationMode) IsShapeAnnotationMode = false;
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-            }
-
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
+            SetTool(ActiveTool.StickyNote, value);
         }
     }
-
-    private bool _isPathAnnotationMode;
 
     /// <summary>
     /// When true, dragging on the page draws a path that becomes an annotation
@@ -86,33 +58,8 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsPathAnnotationMode
     {
-        get => _isPathAnnotationMode;
-        set
-        {
-            if (_isPathAnnotationMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isPathAnnotationMode, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (_isRedactionMode) IsRedactionMode = false;
-                if (_isTextSelectionMode) IsTextSelectionMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isFormAuthoringMode) IsFormAuthoringMode = false;
-                if (_isStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (_isShapeAnnotationMode) IsShapeAnnotationMode = false;
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-            }
-
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
-        }
+        get => _activeTool == ActiveTool.PathAnnotation;
+        set => SetTool(ActiveTool.PathAnnotation, value);
     }
 
     private PathAnnotationKind _pathAnnotationKind = PathAnnotationKind.Ink;
@@ -173,8 +120,6 @@ internal partial class MainWindowViewModel
         IsPathAnnotationMode = true;
     }
 
-    private bool _isShapeAnnotationMode;
-
     /// <summary>
     /// When true, dragging a rectangle on the page becomes an annotation —
     /// which one is <see cref="ShapeAnnotationKind"/> (#1792 follow-up: gives
@@ -185,33 +130,8 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsShapeAnnotationMode
     {
-        get => _isShapeAnnotationMode;
-        set
-        {
-            if (_isShapeAnnotationMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isShapeAnnotationMode, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (_isRedactionMode) IsRedactionMode = false;
-                if (_isTextSelectionMode) IsTextSelectionMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isFormAuthoringMode) IsFormAuthoringMode = false;
-                if (_isPathAnnotationMode) IsPathAnnotationMode = false;
-                if (_isStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-            }
-
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
-        }
+        get => _activeTool == ActiveTool.ShapeAnnotation;
+        set => SetTool(ActiveTool.ShapeAnnotation, value);
     }
 
     private ShapeAnnotationKind _shapeAnnotationKind = ShapeAnnotationKind.Square;
@@ -277,7 +197,7 @@ internal partial class MainWindowViewModel
         IsShapeAnnotationMode = true;
     }
 
-    private bool _isMarkupAnnotationMode;
+    private bool _isMarkupAnnotationMode;   // a modifier of ActiveTool.TextSelection, not a tool
 
     /// <summary>
     /// When true, finishing an ordinary text selection (the ONLY gesture
@@ -301,14 +221,11 @@ internal partial class MainWindowViewModel
             if (_isMarkupAnnotationMode == value)
                 return;
 
+            // Markup is the plain text-selection gesture with a kind armed, so
+            // arming it first makes text selection the active tool. Switching
+            // tools away from text selection disarms it (SetActiveTool).
             if (value)
-            {
-                // Arms the real gesture FIRST, while this property's own
-                // backing field is still false — see IsTextSelectionMode's
-                // setter for why that ordering matters.
-                IsTextSelectionMode = true;
-                if (_isPathAnnotationMode) IsPathAnnotationMode = false;
-            }
+                SetActiveTool(ActiveTool.TextSelection);
 
             this.RaiseAndSetIfChanged(ref _isMarkupAnnotationMode, value);
             this.RaisePropertyChanged(nameof(CurrentModeText));
@@ -391,41 +308,14 @@ internal partial class MainWindowViewModel
         }
     }
 
-    private bool _isFormAuthoringMode;
-
     /// <summary>
     /// When true, dragging on the page draws a new AcroForm field rect of
     /// type <see cref="FormAuthoringFieldType"/>.
     /// </summary>
     public bool IsFormAuthoringMode
     {
-        get => _isFormAuthoringMode;
-        set
-        {
-            if (_isFormAuthoringMode == value)
-                return;
-
-            this.RaiseAndSetIfChanged(ref _isFormAuthoringMode, value);
-            if (value)
-            {
-                ViewMode = PdfViewMode.SinglePage;
-                if (_isRedactionMode) IsRedactionMode = false;
-                if (_isTextSelectionMode) IsTextSelectionMode = false;
-                if (_isTypewriterMode) IsTypewriterMode = false;
-                if (_isStickyNoteToolActive) IsStickyNoteToolActive = false;
-                if (_isShapeAnnotationMode) IsShapeAnnotationMode = false;
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-            else
-            {
-                RestoreViewModeFromPreference();
-                // #831: restore selection only when returning to reading, not
-                // when switching into another editing mode (see IsRedactionMode).
-            }
-
-            this.RaisePropertyChanged(nameof(InteractionMode));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-        }
+        get => _activeTool == ActiveTool.FormAuthoring;
+        set => SetTool(ActiveTool.FormAuthoring, value);
     }
 
     private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;

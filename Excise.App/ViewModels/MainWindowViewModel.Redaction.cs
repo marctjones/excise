@@ -13,8 +13,6 @@ internal partial class MainWindowViewModel
     private void ToggleRedactionMode()
     {
         IsRedactionMode = !IsRedactionMode;
-        if (IsRedactionMode && _isTextSelectionMode)
-            IsTextSelectionMode = false;
     }
 
     /// <summary>
