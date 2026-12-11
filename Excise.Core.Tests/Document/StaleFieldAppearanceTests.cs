@@ -25,7 +25,7 @@ namespace Excise.Core.Tests.Document;
 /// kerned <c>TJ</c> array never holds the value contiguously (see
 /// <see cref="Scanner_KernedTjValue_IsFoundByFindTerm"/>). The
 /// qpdf, mutool and Poppler twins are
-/// <c>Excise.Rendering.Tests.Differential.StaleFieldAppearanceOracleTests</c>.</para>
+/// <c>Excise.Rendering.Tests.Differential.Markup.StaleFieldAppearanceOracleTests</c>.</para>
 /// </summary>
 public sealed class StaleFieldAppearanceTests
 {

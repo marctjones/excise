@@ -64,7 +64,7 @@
     {
       "id": "transparency",
       "carrier": "transparent or opacity-controlled cover",
-      "evidence": "Excise.Rendering.Tests/Differential/AnnotationOpacityTests.cs",
+      "evidence": "Excise.Rendering.Tests/Differential/Markup/AnnotationOpacityTests.cs",
       "independentRenderer": "Ghostscript and MuPDF",
       "adjudication": "Opacity is geometry and content evidence, not a tone threshold: a translucent cover that leaves a word OCR-readable is a visible-secret failure.",
       "mutations": ["transparent-cover", "leave-target-visible"]
