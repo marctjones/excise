@@ -11,7 +11,7 @@ using Excise.TestSupport;
 using Xunit;
 using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #1091: a term inside one Tj/TJ operand is cut out of that operand and

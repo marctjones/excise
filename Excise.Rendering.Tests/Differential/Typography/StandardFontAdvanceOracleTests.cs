@@ -4,7 +4,7 @@ using Excise.Core.Graphics;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// <see cref="PdfFont.MeasureWidth"/> is what authoring wraps, centres and

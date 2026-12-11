@@ -6,7 +6,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// RTL extraction and redaction verified against an INDEPENDENT extractor

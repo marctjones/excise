@@ -9,7 +9,7 @@ using Xunit;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// Layer 4 of the differential testing stack — extract text from each

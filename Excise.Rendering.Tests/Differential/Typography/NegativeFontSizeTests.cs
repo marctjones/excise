@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #970 — a NEGATIVE <c>Tf</c> size is legal and mirrors the text.

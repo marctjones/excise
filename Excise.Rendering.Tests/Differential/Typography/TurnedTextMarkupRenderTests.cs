@@ -8,7 +8,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #1984 at the authoring layer: Underline / StrikeOut / Squiggly on text whose baseline

@@ -10,7 +10,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #1830 item 1: a font selected by an ExtGState <c>/Font</c> entry (§8.4.5

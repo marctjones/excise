@@ -8,7 +8,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #1502 — the substitute-glyph horizontal squeeze (<c>SkiaRenderer.Text.cs</c>'s

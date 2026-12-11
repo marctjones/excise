@@ -9,7 +9,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// RTL redaction in <b>Type0 / Identity-H</b> (CID) Arabic/Hebrew fonts,

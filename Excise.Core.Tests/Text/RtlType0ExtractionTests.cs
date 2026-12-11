@@ -21,7 +21,7 @@ namespace Excise.Core.Tests.Text;
 /// search — even UTF-16BE — is BLIND to the Arabic string, because the string
 /// never appears in the file as Unicode; only CIDs do. Correctness here can
 /// therefore only be asserted by an extractor (excise's, cross-checked against
-/// mutool in <c>Excise.Rendering.Tests.Differential.RtlType0RedactionDifferentialTests</c>)
+/// mutool in <c>Excise.Rendering.Tests.Differential.Typography.RtlType0RedactionDifferentialTests</c>)
 /// and by the glyph-removal render — never by grepping the bytes.
 ///
 /// The fixtures embed the real, checked-in DejaVu Sans TTF (which covers both
