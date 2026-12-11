@@ -1063,65 +1063,14 @@ internal partial class MainWindowViewModel : ViewModelBase
 
     private async Task ShowErrorDialogAsync(string title, string message)
     {
-        // #1551: a workspace session reports through its own dialog service,
-        // whose owner is the session's window rather than the desktop's first
-        // window. A stand-alone view model keeps the desktop lookup below:
-        // headless tests steer MainWindowResolver and must not get a modal.
-        if (SessionHost != null)
-        {
-            await _dialogService.ShowMessageAsync(title, message);
-            return;
-        }
-
+        // #2159: one dialog path. This used to rebuild a second, plainer message
+        // window from Application.Current.ApplicationLifetime; the injected
+        // dialog service already shows the same message (and logs when there is
+        // no window to own it), so a stand-alone view model no longer reaches
+        // through the application singleton.
         try
         {
-            var mainWindow = global::Avalonia.Application.Current?.ApplicationLifetime is
-                global::Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-                ? desktop.MainWindow
-                : null;
-
-            if (mainWindow != null)
-            {
-                var dialog = new global::Avalonia.Controls.Window
-                {
-                    Title = title,
-                    Width = 450,
-                    Height = 200,
-                    WindowStartupLocation = global::Avalonia.Controls.WindowStartupLocation.CenterOwner,
-                    CanResize = false,
-                    Content = new global::Avalonia.Controls.StackPanel
-                    {
-                        Margin = new global::Avalonia.Thickness(20),
-                        Spacing = 15,
-                        Children =
-                        {
-                            new global::Avalonia.Controls.TextBlock
-                            {
-                                Text = message,
-                                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap
-                            },
-                            new global::Avalonia.Controls.Button
-                            {
-                                Content = "OK",
-                                HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center,
-                                Width = 80
-                            }
-                        }
-                    }
-                };
-
-                // Wire up the OK button to close the dialog
-                if (dialog.Content is global::Avalonia.Controls.StackPanel panel)
-                {
-                    var button = panel.Children.OfType<global::Avalonia.Controls.Button>().FirstOrDefault();
-                    if (button != null)
-                    {
-                        button.Click += (s, e) => dialog.Close();
-                    }
-                }
-
-                await dialog.ShowDialog(mainWindow);
-            }
+            await _dialogService.ShowMessageAsync(title, message);
         }
         catch (Exception dialogEx)
         {
