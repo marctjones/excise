@@ -8,7 +8,7 @@ using Excise.Core.Document;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1533's acceptance, checked against tools that are not excise: the version a

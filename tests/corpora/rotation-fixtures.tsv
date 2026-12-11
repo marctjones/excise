@@ -1,7 +1,7 @@
 # Rotated-page geometry fixtures for the D18 rotation work (#1980, #1982).
 # Read by Excise.Core.Tests/TestSupport/RotationFixtures.cs; verified against qpdf, Poppler
 # (pdfinfo, pdftotext -bbox) and MuPDF (mutool draw -F stext) by
-# Excise.Rendering.Tests/Differential/RotationFixtureManifestTests.cs.
+# Excise.Rendering.Tests/Differential/Conformance/RotationFixtureManifestTests.cs.
 #
 # Columns (tab-separated):
 #   id                 stable id used by RotationScenarioTable

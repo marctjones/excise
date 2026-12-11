@@ -14,7 +14,7 @@ using Xunit;
 using Excise.TestSupport;
 using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// Independent-oracle evidence for registry capabilities <c>pdf.17.syntax.file</c>,

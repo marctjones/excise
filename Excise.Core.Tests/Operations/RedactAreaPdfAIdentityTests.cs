@@ -27,7 +27,7 @@ namespace Excise.Core.Tests.Operations;
 /// what survives the strip, what does not, and that the reinstated packet cannot
 /// carry text out of the old one. The CONFORMANCE VERDICT is veraPDF's and lives
 /// in <c>PdfATests</c> and
-/// <c>Excise.Rendering.Tests/Differential/PdfAConformanceConservationTests</c> —
+/// <c>Excise.Rendering.Tests/Differential/Conformance/PdfAConformanceConservationTests</c> —
 /// a writer must not grade its own output. The fixtures here are hand-built PDFs
 /// that no one claims conform (no OutputIntent, base-14 font); they exist so the
 /// behaviour is readable without a JVM on the machine.</para>

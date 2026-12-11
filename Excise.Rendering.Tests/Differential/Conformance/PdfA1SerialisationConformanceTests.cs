@@ -10,7 +10,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1524, judged by the only authority for a conformance claim: <b>veraPDF</b>,

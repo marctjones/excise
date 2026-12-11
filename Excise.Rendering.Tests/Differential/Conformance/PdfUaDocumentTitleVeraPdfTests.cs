@@ -12,7 +12,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1532's acceptance, checked against veraPDF: PDF/UA-1's document-title rule

@@ -351,7 +351,7 @@ public class PdfATests
     /// <para>⚠️ The scanner cannot see the PAGE glyphs here — the builder embeds
     /// the font as Identity-H, so the word is a run of two-byte GIDs, not text.
     /// That half is mutool's job, in
-    /// <c>Excise.Rendering.Tests/Differential/PdfAConformanceConservationTests</c>.
+    /// <c>Excise.Rendering.Tests/Differential/Conformance/PdfAConformanceConservationTests</c>.
     /// What the scanner covers here is the carriers the strip owns.</para>
     /// </summary>
     [Theory]

@@ -11,7 +11,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// Independent-oracle verification for a batch of small, previously

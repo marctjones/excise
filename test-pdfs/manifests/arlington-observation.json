@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedBy": "Excise.Rendering.Tests/Differential/ArlingtonKeyObservationTests.cs",
+  "generatedBy": "Excise.Rendering.Tests/Differential/Conformance/ArlingtonKeyObservationTests.cs",
   "policy": "Observed exposure of ISO 32000-2 object-model keys by excise\u0027s own parser over a real-document corpus. Parse-level exposure only; not evidence of correct handling.",
   "corpus": {
     "directory": "test-pdfs/smoke",

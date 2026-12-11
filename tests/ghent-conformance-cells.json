@@ -1,6 +1,6 @@
 {
   "Description": "Per-CELL conformance expectations for Ghent Output Suite patch pages (#1515). Every number a Ghent patch page was previously gated on was an AGGREGATE OVER AREA (page diffFraction/MAE, cell mean RGB, cell luminance/chroma), and the failure these pages announce in their own caption is STRUCTURAL: an X appears inside an otherwise flat cell. A mean absorbs an X in a cell exactly as it absorbs a cell in a page, so no threshold on a mean can see it. Measured on #1514's defect: the Opacity (0%) cell read luminance 109.3 / chroma 160.3 against an oracle consensus of 108.4 / 193.5 -- INSIDE GhentSoftMaskVectorCellTests' own +/-40 and +/-60 tolerances. Hence two measures per cell, not a wider or narrower one.",
-  "Gate": "Excise.Rendering.Tests/Differential/GhentConformanceCellTests.cs",
+  "Gate": "Excise.Rendering.Tests/Differential/Conformance/GhentConformanceCellTests.cs",
   "Issue": 1515,
   "Dpi": 144,
   "CellInsetPt": 1.5,

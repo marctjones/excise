@@ -10,7 +10,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// Independent-oracle evidence for document-navigation structures (outlines,

@@ -8,7 +8,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1982: every row of <c>tests/corpora/rotation-fixtures.tsv</c> is checked against

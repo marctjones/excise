@@ -8,7 +8,7 @@ using Excise.Core.Primitives;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// PARSE-mode independent-oracle evidence for the image-requirements.json

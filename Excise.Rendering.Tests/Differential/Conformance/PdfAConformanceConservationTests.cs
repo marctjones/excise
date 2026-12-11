@@ -11,7 +11,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// A document that arrives claiming PDF/A conformance must not lose it by

@@ -6,7 +6,7 @@ using Excise.Core.Document;
 using Excise.Core.Text.Segmentation;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1117 — collateral the TEXT delta cannot see. RedactionCollateralHarness

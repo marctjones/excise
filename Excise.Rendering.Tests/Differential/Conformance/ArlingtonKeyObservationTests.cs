@@ -7,7 +7,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// RECORDS what excise's own object API exposes for every ISO 32000-2 key the
@@ -112,7 +112,7 @@ public class ArlingtonKeyObservationTests
         File.WriteAllText(outPath, JsonSerializer.Serialize(new
         {
             schemaVersion = 1,
-            generatedBy = "Excise.Rendering.Tests/Differential/ArlingtonKeyObservationTests.cs",
+            generatedBy = "Excise.Rendering.Tests/Differential/Conformance/ArlingtonKeyObservationTests.cs",
             policy = "Observed exposure of ISO 32000-2 object-model keys by excise's own " +
                      "parser over a real-document corpus. Parse-level exposure only; not " +
                      "evidence of correct handling.",

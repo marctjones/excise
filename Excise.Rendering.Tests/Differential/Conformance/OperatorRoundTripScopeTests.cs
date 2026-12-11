@@ -5,7 +5,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// WHAT AN OPEN-SAVE ROUND TRIP DOES AND DOES NOT PROVE ABOUT AN OPERATOR.

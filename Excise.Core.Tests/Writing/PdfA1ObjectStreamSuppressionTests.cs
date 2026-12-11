@@ -31,7 +31,7 @@ namespace Excise.Core.Tests.Writing;
 /// header a PDF/A file coming out of the builder has.</para>
 ///
 /// <para>The conformance VERDICT belongs to veraPDF, not to these assertions —
-/// see <c>Excise.Rendering.Tests/Differential/PdfA1SerialisationConformanceTests</c>.
+/// see <c>Excise.Rendering.Tests/Differential/Conformance/PdfA1SerialisationConformanceTests</c>.
 /// What is asserted here is the byte-level property excise controls, on every
 /// combination of serialisation and header version, deterministically and with
 /// no external tool.</para>

@@ -6,7 +6,7 @@ using Excise.Core.Content;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// PARSE-mode evidence for the Annex A content-stream operators: excise's

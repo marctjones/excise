@@ -4,7 +4,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// #1395 — Ghent GWG168/GWG169 (vector soft masks on a DeviceCMYK page),
