@@ -10,7 +10,7 @@ using Excise.TestSupport;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Leaks;
 
 /// <summary>
 /// #2058: Remove Page, undo (re-insert the captured page), save. Everything that

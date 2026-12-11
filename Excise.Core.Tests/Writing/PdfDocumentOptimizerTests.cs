@@ -16,7 +16,7 @@ namespace Excise.Core.Tests.Writing;
 /// <summary>
 /// #1550 — Reduce File Size. What each pass changes, and what it must leave
 /// alone. Renders are compared against independent renderers in
-/// <c>Excise.Rendering.Tests/Differential/ReduceFileSizeOracleTests</c>; the
+/// <c>Excise.Rendering.Tests/Differential/Leaks/ReduceFileSizeOracleTests</c>; the
 /// redaction safety tests are <see cref="ReduceFileSizeRedactionTests"/>.
 /// </summary>
 public sealed class PdfDocumentOptimizerTests : IDisposable

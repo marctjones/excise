@@ -7,7 +7,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Leaks;
 
 /// <summary>
 /// A fast, excise-only slice of the redaction bench over the carrier traps:

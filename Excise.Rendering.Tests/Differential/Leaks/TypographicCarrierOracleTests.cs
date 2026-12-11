@@ -7,7 +7,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Leaks;
 
 /// <summary>
 /// #1871 against mutool: the carriers a reader shows as page text, a span's

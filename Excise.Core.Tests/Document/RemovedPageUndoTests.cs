@@ -18,7 +18,7 @@ namespace Excise.Core.Tests.Document;
 /// Oracles: the saved bytes through <see cref="SavedPdfLeakScanner"/> (presence
 /// of the restored page's tokens) and the reopened file's object graph read
 /// entry by entry; the qpdf twin is
-/// <c>Excise.Rendering.Tests.Differential.RemovedPageUndoOracleTests</c>.
+/// <c>Excise.Rendering.Tests.Differential.Leaks.RemovedPageUndoOracleTests</c>.
 /// </summary>
 public sealed class RemovedPageUndoTests
 {

@@ -16,7 +16,7 @@ namespace Excise.Core.Tests.Document;
 /// Oracle: the saved bytes through <see cref="SavedPdfLeakScanner"/> (every
 /// stream inflated, not excise's reader). The structural assertions walk the
 /// saved file's objects. The qpdf-backed twin of the base case (and its
-/// encrypted save) is <c>Excise.Rendering.Tests.Differential.RemovedPageLeakOracleTests</c>,
+/// encrypted save) is <c>Excise.Rendering.Tests.Differential.Leaks.RemovedPageLeakOracleTests</c>,
 /// which builds the same <see cref="Back.StructureElement"/> fixture.
 /// </summary>
 public sealed class RemovedPageStructureLeakTests

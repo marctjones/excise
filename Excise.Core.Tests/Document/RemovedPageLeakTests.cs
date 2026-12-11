@@ -15,7 +15,7 @@ namespace Excise.Core.Tests.Document;
 /// structure element or the form's field tree. Oracle: the saved bytes, every
 /// stream inflated by <see cref="SavedPdfLeakScanner"/> (not excise's reader).
 /// The qpdf-backed twin, with an encrypted save, is
-/// <c>Excise.Rendering.Tests.Differential.RemovedPageLeakOracleTests</c>.
+/// <c>Excise.Rendering.Tests.Differential.Leaks.RemovedPageLeakOracleTests</c>.
 /// </summary>
 public sealed class RemovedPageLeakTests
 {

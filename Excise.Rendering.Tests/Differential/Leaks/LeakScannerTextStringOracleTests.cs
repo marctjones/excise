@@ -9,7 +9,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Leaks;
 
 /// <summary>
 /// <see cref="SavedPdfLeakScanner"/> against independent readers of the same

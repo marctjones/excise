@@ -9,7 +9,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Leaks;
 
 /// <summary>
 /// #1861 read back by qpdf and mutool, not by excise: after Maximum, the catalog
