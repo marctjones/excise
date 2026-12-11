@@ -47,4 +47,31 @@ public sealed class FieldTreeLinkSnapshotTests
         var other = doc.GetPage(2).GetAnnotations().First(a => a.RawDictionary.GetOptional("Subtype") is not PdfName { Value: "Widget" });
         FieldTreeLinkSnapshot.Capture(doc, other.RawDictionary).ListCount.Should().Be(0);
     }
+
+    [Fact]
+    public void PageAnnotationsSnapshot_RestoresTheAnnotsArrayAndTheFieldTree_InOrder()
+    {
+        using var doc = PdfDocument.Open(F.Build(Back.AcroFormFieldKids, "1.7"));
+        var before = doc.GetPage(2).GetAnnotations().Select(a => a.RawDictionary).ToList();
+        var widget = doc.GetPage(2).GetAnnotations().Single(a => a.RawDictionary.GetOptional("Subtype") is PdfName { Value: "Widget" });
+
+        var snapshot = PageAnnotationsSnapshot.Capture(doc, 2, widget);
+        snapshot.Should().NotBeNull();
+        doc.RemoveAnnotation(2, widget).Should().BeTrue();
+        doc.GetPage(2).GetAnnotations().Should().HaveCount(before.Count - 1, "control: the delete took effect");
+
+        snapshot!.Restore(doc);
+
+        doc.GetPage(2).GetAnnotations().Select(a => a.RawDictionary).Should().Equal(before, "same entries, same order");
+        using var reopened = PdfDocument.Open(doc.SaveToBytes());
+        reopened.GetAcroForm()!.Fields.Select(f => f.FullName).Should().Equal("parent");
+    }
+
+    [Fact]
+    public void PageAnnotationsSnapshot_Capture_ReturnsNull_WhenThePageHasNoAnnots()
+    {
+        using var doc = PdfDocument.Open(F.Build(Back.AcroFormFieldKids, "1.7"));
+        var widget = doc.GetPage(2).GetAnnotations().First();
+        PageAnnotationsSnapshot.Capture(doc, 1, widget).Should().BeNull();
+    }
 }

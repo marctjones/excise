@@ -370,6 +370,11 @@ namespace Excise.Core.Document
         public double? Y { get; init; }
         public double? Zoom { get; init; }
     }
+    public sealed class PageAnnotationsSnapshot
+    {
+        public void Restore(Excise.Core.Document.PdfDocument? current) { }
+        public static Excise.Core.Document.PageAnnotationsSnapshot? Capture(Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
+    }
     public class PageCollection : System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfPage>, System.Collections.Generic.IReadOnlyCollection<Excise.Core.Document.PdfPage>, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPage>, System.Collections.IEnumerable
     {
         public int Count { get; }

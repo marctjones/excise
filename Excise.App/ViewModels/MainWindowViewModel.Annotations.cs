@@ -1098,20 +1098,18 @@ internal partial class MainWindowViewModel
 
         try
         {
-            var annots = document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) as PdfArray;
-            if (annots == null)
+            // #2015: captured before the delete, so undo also re-links a widget into the field tree.
+            var snapshot = PageAnnotationsSnapshot.Capture(document, pageNumber, annotation);
+            if (snapshot == null)
                 return;
-            var snapshot = annots.ToList();
             var dictionary = annotation.RawDictionary;
-            // #2015: a save between the delete and its undo cuts the widget out of the field tree.
-            var fieldTree = FieldTreeLinkSnapshot.Capture(document, dictionary);
 
             if (!document.RemoveAnnotation(pageNumber, annotation))
                 return;
 
             AdjustAnnotationBookkeeping(+1);
             _history.Push("Delete annotation",
-                () => RestorePageAnnotationsAsync(pageNumber, snapshot, dirtyDelta: -1, fieldTree),
+                () => RestorePageAnnotationsAsync(snapshot, dirtyDelta: -1),
                 () => RemoveAnnotationByDictionaryAsync(pageNumber, dictionary));
             await RefreshAfterDocumentMutationAsync();
             RefreshRedactAnnotationCount();
@@ -1124,15 +1122,9 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Undo of a delete: put the page's /Annots, and a widget's place in the field tree, back exactly as they were.</summary>
-    private async Task RestorePageAnnotationsAsync(int pageNumber, IReadOnlyList<PdfObject> snapshot, int dirtyDelta, FieldTreeLinkSnapshot? fieldTree = null)
+    private async Task RestorePageAnnotationsAsync(PageAnnotationsSnapshot snapshot, int dirtyDelta)
     {
-        var document = _documentService.GetCurrentDocument();
-        if (document?.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
-        {
-            while (annots.Count > 0) annots.RemoveAt(annots.Count - 1);
-            foreach (var item in snapshot) annots.Add(item);
-        }
-        fieldTree?.Restore();
+        snapshot.Restore(_documentService.GetCurrentDocument());
 
         AdjustAnnotationBookkeeping(dirtyDelta);
         await RefreshAfterDocumentMutationAsync();

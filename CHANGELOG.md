@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Changed
 
+- **Undoing an annotation delete is one Core call** (#2158). `PageAnnotationsSnapshot.Capture` and `Restore` (new public API in `Excise.Core`) save and put back a page's `/Annots` array and a widget's place in the form's field tree, replacing code that edited those PDF objects directly inside the main view-model. Nothing changes for users.
 - **`Excise.Core` publishes the command metadata and the XFA image-decoder interface** (#2156). `PdfCommandRegistry`, `PdfCommandMetadata` and `PdfCommandParameterMetadata` (the command list the GUI, CLI and accessibility layer share) and `IXfaImageDecoder`, `XfaDecodedImage` and `XfaLayoutOptions.ImageDecoder` (so a host can supply PNG and BMP decoding for XFA forms) were internal and reached through `InternalsVisibleTo`. They are now public API. Nothing changes for users.
 - **The viewer starts in plain reading mode: text selection is opt-in, and dragging pans the page.** A click or drag no longer selects a letter until you turn on Select Text, and closing another tool no longer turns it back on. With no tool active, dragging with the left button scrolls the page (the middle button still pans in every mode). The mouse pointer is a normal arrow over the scroll bars, even in text-selection mode.
 
