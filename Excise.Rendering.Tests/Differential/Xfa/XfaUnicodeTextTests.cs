@@ -7,7 +7,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #1577: XFA text outside WinAnsi is drawn with an installed Unicode font, embedded as a

@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #1824: a container's <c>minH</c> under a flowing parent does not reserve space, as in pdf.js.

@@ -6,7 +6,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #1547 phase 2: what a laid-out XFA form SHOWS, read back by mutool (not

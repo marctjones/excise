@@ -14,7 +14,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using F = Excise.TestSupport.XfaStaticFillFixtures;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #2013: a fill of a STATIC XFA form keeps the datasets packet consistent with

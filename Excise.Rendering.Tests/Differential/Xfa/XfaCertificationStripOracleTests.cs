@@ -6,7 +6,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #2024 (decisions 12 and 19 of docs/architecture/xfa-rendering.md), read by tools that are not

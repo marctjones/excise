@@ -11,7 +11,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #2028 (XFA Phase 3 S1): the AcroForm widgets the layout generates for a dynamic form, read by tools

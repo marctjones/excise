@@ -6,7 +6,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #1825: how a laid-out XFA form's widgets LOOK, judged against pdf.js (5.x

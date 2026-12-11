@@ -7,7 +7,7 @@ using Excise.Core.Xfa;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #2027 (XFA Phase 3 S0): the field map against pdf.js. The oracle files under

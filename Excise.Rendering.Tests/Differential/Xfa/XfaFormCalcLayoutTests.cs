@@ -7,7 +7,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Xfa;
 
 /// <summary>
 /// #1570: what a dynamic form SHOWS after its FormCalc scripts ran, read back by mutool from the saved
