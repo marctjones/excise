@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// An image whose sample data cannot possibly be the declared image must not be

@@ -4,7 +4,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// #633: ShadingType 5 and 7 used as PatternType 2 shading-pattern fills

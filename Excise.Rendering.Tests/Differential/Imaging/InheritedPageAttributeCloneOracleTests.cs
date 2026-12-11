@@ -5,7 +5,7 @@ using Excise.Core.Operations;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// #1833 item 3 — a page cloned out of a nested page tree keeps the

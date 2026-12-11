@@ -5,7 +5,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// Two PDFium corpus pages that rendered COMPLETELY BLANK in excise while

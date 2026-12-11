@@ -10,7 +10,7 @@ using Xunit;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// For every PDF in a configured corpus directory, render page 1 with

@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using SkiaSharp;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 public class DifferentialMetricsTests
 {

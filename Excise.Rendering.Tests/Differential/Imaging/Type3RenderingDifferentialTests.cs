@@ -10,7 +10,7 @@ using SkiaSharp;
 using Xunit;
 using Excise.Rendering.Tests.Renderer;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// Independent-oracle verification for Type 3 (CharProc) font rendering

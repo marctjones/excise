@@ -6,7 +6,7 @@ using Excise.Core.Primitives;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// Sibling of <see cref="RefusedImageDiagnosticTests"/> for #1468, which moved

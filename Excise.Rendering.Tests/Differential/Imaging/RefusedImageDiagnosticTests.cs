@@ -3,7 +3,7 @@ using Excise.Core.Document;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 /// <summary>
 /// Regression cover for the two image-refusal diagnostics (#878, and the

@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Imaging;
 
 public class DeferredOracleDisagreementTests
 {
