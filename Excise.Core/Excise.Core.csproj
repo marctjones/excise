@@ -37,6 +37,20 @@
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
+  <!--
+    The friend list (#2156, decided 2026-12-10: keep the grants). These assemblies are trusted with
+    Core's internals on purpose; the list is not a to-do. What each one needs, measured by removing its
+    grant and reading the compiler errors:
+      Excise.Rendering   font and image decoders (CidCMap, CffParser, JpxImage, ...), PdfFunctionEvaluator
+      Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
+      Excise.App         SeparatorMatching and a few view helpers
+      Excise.Ocr, excise the shared redact-a-file workflow (TermRedactionRunner), which composes the
+                         mutool/tesseract confidence gate and so stays above Core: PdfDocumentLifetime,
+                         RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
+      Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
+    Types that are real extension points are public instead (PdfCommandMetadata, IXfaImageDecoder,
+    PageAnnotationsSnapshot). Adding a project to this list needs the reason added here.
+  -->
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Core.Tests" />
     <InternalsVisibleTo Include="excise" />
