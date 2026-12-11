@@ -1237,7 +1237,24 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     #region Property reactions and the single-page render plan
 
-    private async void OnDocumentChanged()
+    // An exception escaping an async void handler is unhandled and ends the process,
+    // so each one reports through the viewer's own error state instead (#2151).
+    private async void OnDocumentChanged() => await RunGuardedAsync(OnDocumentChangedCoreAsync);
+
+    private async Task RunGuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            HasError = true;
+            ErrorMessage = $"Failed to update the view: {ex.Message}";
+        }
+    }
+
+    private async Task OnDocumentChangedCoreAsync()
     {
         // Drop cached bitmaps from the prior document (would render at wrong
         // pages otherwise) and cancel any render that was still finishing
@@ -1288,7 +1305,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         UpdateViewerAutomationProperties();
     }
 
-    private async void OnCurrentPageChanged()
+    private async void OnCurrentPageChanged() => await RunGuardedAsync(OnCurrentPageChangedCoreAsync);
+
+    private async Task OnCurrentPageChangedCoreAsync()
     {
         if (Document != null && CurrentPage >= 1 && CurrentPage <= Document.PageCount)
         {
