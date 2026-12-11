@@ -18,7 +18,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// nothing to do with the shape's visual size — so only the wide-sidebearing
 /// glyphs got squeezed. Fixed to measure the glyph's own INK bounds instead.
 ///
-/// <para>The pre-existing <c>SkiaRendererTests.RenderPage_PdfjsIssue15716_…</c>
+/// <para>The pre-existing <c>RenderPageTests.RenderPage_PdfjsIssue15716_…</c>
 /// only checked the page was not blank — exactly what the issue says is not
 /// enough ("the acceptance check is an ink/shape differential against mutool
 /// and Ghostscript on the pattern cell, not a blank-page check"). This test

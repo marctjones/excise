@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
 using Xunit;
+using Excise.Rendering.Tests.Renderer;
 
 namespace Excise.Rendering.Tests.Images;
 
@@ -193,7 +194,7 @@ public class ImageFilterRenderTests
         var segments = subdir == null
             ? new[] { "test-pdfs", "pdfium", fixtureName }
             : new[] { "test-pdfs", "pdfium", subdir, fixtureName };
-        var path = SkiaRendererTests.FindRepoFile(segments);
+        var path = RendererTestHelpers.FindRepoFile(segments);
         Assert.SkipWhen(path == null, $"No pdfium fixture at {string.Join('/', segments)}.");
 
         using var doc = PdfDocument.Open(path!);
@@ -217,7 +218,7 @@ public class ImageFilterRenderTests
     [Fact]
     public void LzwEarlyChangeImage_RendersNotBlank()
     {
-        var path = SkiaRendererTests.FindRepoFile(
+        var path = RendererTestHelpers.FindRepoFile(
             "test-pdfs", "isartor", "Isartor testsuite", "PDFA-1b", "6.1 File structure",
             "6.1.10 Filters", "isartor-6-1-10-t01-fail-a.pdf");
         Assert.SkipWhen(path == null, "No Isartor corpus fixture (scripts/download-test-pdfs.sh).");

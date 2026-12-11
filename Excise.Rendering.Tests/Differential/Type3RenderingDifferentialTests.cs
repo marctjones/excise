@@ -8,6 +8,7 @@ using Excise.Rendering.Differential;
 using Excise.Rendering.Tests.Visual;
 using SkiaSharp;
 using Xunit;
+using Excise.Rendering.Tests.Renderer;
 
 namespace Excise.Rendering.Tests.Differential;
 
@@ -102,7 +103,7 @@ public class Type3RenderingDifferentialTests
     }
 
     // ---- #514 d0/d1 metrics + d1 bbox clipping: generated spec fixtures ----
-    // Spec fixtures are PRIMARY evidence (unit tests in SkiaRendererTests);
+    // Spec fixtures are PRIMARY evidence (unit tests in Type3FontOperatorRenderTests);
     // the tests below CORROBORATE the same generated fixtures against
     // reference renderers that are not excise. Reference agreement, probed
     // before implementation:
@@ -139,7 +140,7 @@ public class Type3RenderingDifferentialTests
 
         // 24 pt glyph at (100,120) whose CharProc strokes one diagonal across
         // its 750-unit (18 pt) cell at the default 1-unit line width.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "0 0 0 rg 0 0 0 RG BT /F1 24 Tf 100 120 Td <41> Tj ET",
             new[] { ("A", "1000 0 0 0 750 750 d1 0 0 m 750 750 l S") },
             encodingDifferences: "65 /A",
@@ -211,7 +212,7 @@ public class Type3RenderingDifferentialTests
         // 24pt Type 3 glyph at (100,120): d1 declares a 300x300-unit bbox
         // (7.2pt) but the CharProc paints a 500x700-unit rect (12 x 16.8pt).
         // Everything outside the declared box must be clipped away.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "0 0 0 rg BT /F1 24 Tf 100 120 Td <41> Tj ET",
             new[] { ("A", "500 0 0 0 300 300 d1 0 0 500 700 re f") },
             encodingDifferences: "65 /A",
@@ -247,7 +248,7 @@ public class Type3RenderingDifferentialTests
         // No /Widths: the advance comes from the CharProc's d0 wx (500 units
         // = 12pt at 24pt). Each glyph paints a 400-unit (9.6pt) rect, so two
         // 'A's span x [100..109.6] and [112..121.6] with a gap between.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "0 0 0 rg BT /F1 24 Tf 100 120 Td <4141> Tj ET",
             new[] { ("A", "500 0 d0 0 0 400 700 re f") },
             encodingDifferences: "65 /A",
@@ -276,7 +277,7 @@ public class Type3RenderingDifferentialTests
     }
 
     // ---- #514 Tr 4-7 text clipping: generated spec fixtures ----
-    // Primary evidence is the spec-fixture unit tests in SkiaRendererTests
+    // Primary evidence is the spec-fixture unit tests in Type3FontOperatorRenderTests
     // (RenderPage_Type3Font_Tr*); the tests below corroborate the same
     // fixtures against reference renderers that are not excise.
     //
@@ -302,7 +303,7 @@ public class Type3RenderingDifferentialTests
         // fills a 400x700-unit rect -> clip shape x [100..119.2],
         // y [400..433.6]. The red rect painted after the text object covers
         // 90..230 x 380..470 and must survive ONLY inside the glyph shape.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "0 0 0 rg BT /F1 48 Tf 7 Tr 100 400 Td <41> Tj ET 1 0 0 rg 90 380 140 90 re f",
             new[] { ("A", "500 0 d0 0 0 400 700 re f") },
             encodingDifferences: "65 /A",
@@ -343,7 +344,7 @@ public class Type3RenderingDifferentialTests
         // ([100..110]) and the later red fill covers the overlap
         // ([110..119.2]). The clip-away half is excise-vs-spec only (see the
         // probe notes above) and lives in the unit tests.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "0 0 0 rg BT /F1 48 Tf 4 Tr 100 400 Td <41> Tj ET 1 0 0 rg 110 380 120 90 re f",
             new[] { ("A", "500 0 d0 0 0 400 700 re f") },
             encodingDifferences: "65 /A",
@@ -373,7 +374,7 @@ public class Type3RenderingDifferentialTests
     }
 
     // ---- #514 d1 uncolored ImageMask glyphs: generated spec fixtures ----
-    // Primary evidence is the spec-fixture unit tests in SkiaRendererTests
+    // Primary evidence is the spec-fixture unit tests in Type3FontOperatorRenderTests
     // (RenderPage_Type3Font_d1ImageMask* / d0ImageMask*); the tests below
     // corroborate the same behaviour against reference renderers that are
     // not excise. Reference agreement, probed before writing the asserts:
@@ -414,7 +415,7 @@ public class Type3RenderingDifferentialTests
         // under the default /Decode [0 1]) over 500x700 glyph units
         // -> x [100..124], y [400..433.6]. ISO 32000-1 §9.6.5: the mask
         // must paint RED (text fill colour), never the CharProc's blue.
-        var pdfData = SkiaRendererTests.CreateType3FixturePdf(
+        var pdfData = RendererTestHelpers.CreateType3FixturePdf(
             "1 0 0 rg BT /F1 48 Tf 100 400 Td <41> Tj ET",
             new[] { ("A",
                 "500 0 0 0 500 700 d1 0 0 1 rg q 500 0 0 700 0 0 cm BI /IM true /W 1 /H 1 /BPC 1 ID \0 EI Q") },

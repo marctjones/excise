@@ -23,7 +23,7 @@ namespace Excise.Rendering.Tests.Differential;
 ///     contract pins 1.27% differing pixels, and a 22.7 x 22.7 pt cell is 0.7%
 ///     of a 255 x 142 pt page, so a fully painted cell fits inside the budget
 ///     whole;</item>
-///   <item><c>SkiaRendererTests</c>'s cell MEAN RGB;</item>
+///   <item><c>RenderPageTests</c>'s cell MEAN RGB;</item>
 ///   <item><see cref="GhentSoftMaskVectorCellTests"/>'s per-block luminance and
 ///     chroma.</item>
 /// </list>
@@ -65,7 +65,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// <para><b>No hand-picked floors.</b> Both measures are judged against the
 /// oracle consensus, and a block or cell the oracles do not agree on is not
 /// judged at all. That is deliberate: the sibling assertions in
-/// <c>SkiaRendererTests.RenderPage_GhentDeviceCmyk{Knockout,Isolated}Group_*</c>
+/// <c>RenderPageTests.RenderPage_GhentDeviceCmyk{Knockout,Isolated}Group_*</c>
 /// are uncorroborated magic numbers (<c>Blue &gt; 185</c>,
 /// <c>CountRedPixels &gt; 120</c>) — the #1512 failure class, a floor no
 /// reference renderer vouches for.</para>

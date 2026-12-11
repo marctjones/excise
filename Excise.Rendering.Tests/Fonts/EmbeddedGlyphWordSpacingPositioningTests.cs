@@ -144,7 +144,7 @@ public class EmbeddedGlyphWordSpacingPositioningTests
     /// Builds a minimal from-scratch PDF: one page, one embedded Type1C font
     /// (raw CFF bytes, uncompressed), drawing "A A" once at 40pt with the
     /// given Tw. Font-object boilerplate follows the same raw-byte-offset
-    /// pattern used throughout SkiaRendererTests.cs's CreatePdfWithContent*
+    /// pattern used throughout the Renderer tests' CreatePdfWithContent*
     /// helpers, extended with a real embedded /FontFile3 stream.
     /// </summary>
     private static byte[] BuildTwoWordPdf(byte[] cffBytes, double tw)

@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
+using Excise.Rendering.Tests.Renderer;
 
 namespace Excise.Rendering.Tests.Images;
 
@@ -45,7 +46,7 @@ public class JpxSoftMaskRenderTests
     [Fact]
     public void JpxSoftMasks_ClearImageBackgrounds_RenderedOutOfProcess()
     {
-        var fixture = SkiaRendererTests.FindRepoFile("test-pdfs", "pdfjs", "S2.pdf");
+        var fixture = RendererTestHelpers.FindRepoFile("test-pdfs", "pdfjs", "S2.pdf");
         Assert.SkipWhen(fixture == null,
             "No pdf.js S2 fixture at test-pdfs/pdfjs/S2.pdf.");
 
@@ -83,7 +84,7 @@ public class JpxSoftMaskRenderTests
             using var bitmap = SKBitmap.Decode(output);
             bitmap.Should().NotBeNull("the produced PNG must be decodable");
 
-            var (whiteFraction, darkFraction) = SkiaRendererTests.MeasureWhiteAndDarkPixels(bitmap!);
+            var (whiteFraction, darkFraction) = RendererTestHelpers.MeasureWhiteAndDarkPixels(bitmap!);
             whiteFraction.Should().BeGreaterThan(0.30,
                 "JPX soft masks should preserve the white page background around transparent image regions");
             darkFraction.Should().BeLessThan(0.18,
@@ -106,7 +107,7 @@ public class JpxSoftMaskRenderTests
     [Fact]
     public void JpxImageInFilterChain_Decodes_NotBlank()
     {
-        var fixture = SkiaRendererTests.FindRepoFile("test-pdfs", "pdfium", "jpx_lzw.pdf");
+        var fixture = RendererTestHelpers.FindRepoFile("test-pdfs", "pdfium", "jpx_lzw.pdf");
         Assert.SkipWhen(fixture == null,
             "No pdfium jpx_lzw fixture at test-pdfs/pdfium/jpx_lzw.pdf [requires: corpus:pdfium].");
 
@@ -138,7 +139,7 @@ public class JpxSoftMaskRenderTests
             // The flat value-76 fill is neither "white" (>245) nor "dark" (<32),
             // so the regression signal is the WHITE fraction: a blank page (the
             // pre-fix bug) is ~all white; a decoded page is ~all filled gray.
-            var (whiteFraction, _) = SkiaRendererTests.MeasureWhiteAndDarkPixels(bitmap!);
+            var (whiteFraction, _) = RendererTestHelpers.MeasureWhiteAndDarkPixels(bitmap!);
             whiteFraction.Should().BeLessThan(0.5,
                 "the chained JPX image must decode and fill the page, not render blank white (#1196)");
         }
