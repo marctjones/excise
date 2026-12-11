@@ -57,7 +57,7 @@ internal static class ReferenceProcess
         var exited = ReferenceProcessResources.WaitForExitAndCapture(p, timeoutMs, out var resources);
         if (!exited)
         {
-            try { p.Kill(entireProcessTree: true); } catch { }
+            try { p.Kill(entireProcessTree: true); } catch { /* already exited */ }
         }
         return new ReferenceProcessRun(true, !exited, exited ? p.ExitCode : -1,
             Drained(stdout), Drained(stderr), resources);
@@ -110,7 +110,7 @@ internal static class ReferenceProcess
         }
         finally
         {
-            try { File.Delete(outPath); } catch { }
+            try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
         }
     }
 

@@ -2553,6 +2553,7 @@ partial class Program
         }
         catch
         {
+            // Best-effort cleanup of a scratch file.
         }
     }
 
@@ -3005,6 +3006,7 @@ partial class Program
             }
             catch
             {
+                // Best-effort cleanup of a scratch file.
             }
         }
 

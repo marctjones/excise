@@ -585,7 +585,7 @@ partial class Program
         if (!ReferenceProcessResources.WaitForExitAndCapture(process, timeoutMs, out var resources))
         {
             try { process.Kill(entireProcessTree: true); }
-            catch { }
+            catch { /* already exited; the result below reports the timeout */ }
             return new ProcessResult(-1, stdout.ToString(), stderr.ToString(), TimedOut: true);
         }
 

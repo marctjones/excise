@@ -488,7 +488,7 @@ internal partial class MainWindowViewModel
                     {
                         if (System.IO.File.Exists(intermediatePath))
                         {
-                            try { System.IO.File.Delete(intermediatePath); } catch { }
+                            try { System.IO.File.Delete(intermediatePath); } catch { /* best-effort cleanup */ }
                         }
                     }
                 }

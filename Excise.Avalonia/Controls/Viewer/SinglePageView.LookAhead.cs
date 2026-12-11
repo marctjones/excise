@@ -122,7 +122,7 @@ internal sealed partial class SinglePageView
         Dispatcher.UIThread.Post(() =>
         {
             _singlePageLookAheadScheduled = false;
-            try { RunSinglePageLookAheadStep(); } catch { }
+            try { RunSinglePageLookAheadStep(); } catch { /* look-ahead is an optimisation; a Dispatcher.Post callback must not throw */ }
         }, DispatcherPriority.Background);
     }
 
@@ -250,7 +250,7 @@ internal sealed partial class SinglePageView
 
         SinglePageLookAheadJoinCount++;
         IsLoading = true;
-        try { await lookAhead.Task; } catch { }
+        try { await lookAhead.Task; } catch { /* the look-ahead's own failure or cancel is not the caller's; it renders for itself next */ }
         return requestSequence == _singlePageRequestSequence && ReferenceEquals(Document, doc);
     }
 
@@ -258,7 +258,7 @@ internal sealed partial class SinglePageView
     {
         if (_singlePageLookAhead is { } lookAhead)
         {
-            try { lookAhead.Source.Cancel(); } catch (ObjectDisposedException) { }
+            try { lookAhead.Source.Cancel(); } catch (ObjectDisposedException) { /* already disposed */ }
             Trace($"SinglePageLookAhead cancel page={lookAhead.Page}");
         }
     }

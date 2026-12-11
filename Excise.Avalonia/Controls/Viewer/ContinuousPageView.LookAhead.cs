@@ -80,7 +80,7 @@ internal sealed partial class ContinuousPageView
 
         internal void Cancel()
         {
-            try { Source.Cancel(); } catch (ObjectDisposedException) { }
+            try { Source.Cancel(); } catch (ObjectDisposedException) { /* already disposed */ }
         }
 
         public void Dispose() => Source.Dispose();
@@ -142,7 +142,7 @@ internal sealed partial class ContinuousPageView
         Dispatcher.UIThread.Post(() =>
         {
             _continuousLookAheadScheduled = false;
-            try { RunContinuousLookAheadStep(); } catch { }
+            try { RunContinuousLookAheadStep(); } catch { /* look-ahead is an optimisation; a Dispatcher.Post callback must not throw */ }
         }, DispatcherPriority.Background);
     }
 

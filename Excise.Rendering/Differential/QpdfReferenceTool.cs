@@ -949,7 +949,7 @@ internal static class QpdfReferenceTool
         }
         finally
         {
-            try { File.Delete(output); } catch (IOException) { }
+            try { File.Delete(output); } catch (IOException) { /* best-effort cleanup */ }
         }
     }
 
@@ -983,7 +983,7 @@ internal static class QpdfReferenceTool
 
             if (!p.WaitForExit(timeoutMs))
             {
-                try { p.Kill(entireProcessTree: true); } catch { }
+                try { p.Kill(entireProcessTree: true); } catch { /* already exited */ }
                 return null;
             }
 

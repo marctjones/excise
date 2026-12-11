@@ -124,7 +124,7 @@ internal static class PdfBoxReferenceRenderer
         {
             foreach (var path in Directory.EnumerateFiles(outDir, outName + "*.png", SearchOption.TopDirectoryOnly))
             {
-                try { File.Delete(path); } catch { }
+                try { File.Delete(path); } catch { /* best-effort cleanup */ }
             }
         }
     }

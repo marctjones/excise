@@ -136,7 +136,7 @@ public sealed class PdfOcrService
         }
         finally
         {
-            try { if (File.Exists(pngPath)) File.Delete(pngPath); } catch { }
+            try { if (File.Exists(pngPath)) File.Delete(pngPath); } catch { /* scratch PNG in the private temp root; cleanup is best effort */ }
         }
     }
 

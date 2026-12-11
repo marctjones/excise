@@ -264,7 +264,7 @@ internal static class PerfScenarioRunner
                 }
                 finally
                 {
-                    try { File.Delete(scratch); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { File.Delete(scratch); } catch (IOException) { /* best-effort cleanup */ } catch (UnauthorizedAccessException) { /* best-effort cleanup */ }
                 }
 
                 return null;

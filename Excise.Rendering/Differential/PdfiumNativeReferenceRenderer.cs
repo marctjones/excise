@@ -284,7 +284,7 @@ internal static class PdfiumNativeReferenceRenderer
         }
         finally
         {
-            try { File.Delete(png); } catch { }
+            try { File.Delete(png); } catch { /* best-effort cleanup */ }
         }
     }
 

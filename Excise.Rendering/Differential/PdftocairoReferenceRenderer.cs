@@ -116,7 +116,7 @@ internal static class PdftocairoReferenceRenderer
         }
         finally
         {
-            try { File.Delete(outPath); } catch { }
+            try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
         }
     }
 }

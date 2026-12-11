@@ -364,16 +364,16 @@ internal partial class RenderContext
         bool isCff = false;
         if (ff1 != null && _page.Document.Resolve(ff1) is Excise.Core.Primitives.PdfStream s1)
         {
-            try { fontBytes = s1.DecodedData; } catch { }
+            try { fontBytes = s1.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
             isType1 = fontBytes != null;
         }
         else if (ff2 != null && _page.Document.Resolve(ff2) is Excise.Core.Primitives.PdfStream s2)
         {
-            try { fontBytes = s2.DecodedData; } catch { }
+            try { fontBytes = s2.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
         }
         else if (ff3 != null && _page.Document.Resolve(ff3) is Excise.Core.Primitives.PdfStream s3)
         {
-            try { fontBytes = s3.DecodedData; } catch { }
+            try { fontBytes = s3.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
             var subtype = s3.GetNameOrNull("Subtype");
             // Type1C and CIDFontType0C are raw CFF without SFNT wrapper; OpenType
             // is already SFNT-wrapped and passes through.

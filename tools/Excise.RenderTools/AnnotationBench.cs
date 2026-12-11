@@ -240,7 +240,11 @@ partial class Program
         {
             SKBitmap? b = null;
             try { b = RenderAnnotationOracle(name, path, pageNo, dpi); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // A silent drop would shrink the oracle set (and the page count) behind the totals.
+                Console.Error.WriteLine($"  oracle {name} failed on {Path.GetFileName(path)} p{pageNo}: {ex.GetType().Name}");
+            }
             if (b != null) oracleBitmaps.Add(b);
         }
 
@@ -257,13 +261,19 @@ partial class Program
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            Console.Error.WriteLine($"  excise failed on {Path.GetFileName(path)} p{pageNo}, page not scored: {ex.GetType().Name}");
             foreach (var b in oracleBitmaps) b.Dispose();
             return rows;
         }
 
         try
         {
-            if (ours == null || oracleBitmaps.Count < 3) return rows;
+            if (ours == null || oracleBitmaps.Count < 3)
+            {
+                Console.Error.WriteLine(
+                    $"  {Path.GetFileName(path)} p{pageNo} not scored: {oracleBitmaps.Count} of {oracleNames.Count} oracles rendered (3 needed for a majority)");
+                return rows;
+            }
 
             var scale = dpi / 72.0;
             for (var i = 0; i < annots.Count; i++)

@@ -385,6 +385,7 @@ internal static unsafe class MacPdfKitInterop
         }
         catch
         {
+            // Stated above: an exception must never unwind into AppKit.
         }
     }
 

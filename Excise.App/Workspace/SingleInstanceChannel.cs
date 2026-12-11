@@ -271,6 +271,7 @@ internal static class SingleInstanceChannel
             }
             catch (AggregateException)
             {
+                // The loop faulted or was cancelled while we waited; it is shutting down either way.
             }
             // The token source is not disposed: a loop that outlived the wait
             // above still reads its token.

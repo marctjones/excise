@@ -178,6 +178,7 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
         }
         catch
         {
+            // A native callback must never throw into libdispatch; a missed pressure notice only delays eviction.
         }
     }
 
@@ -190,6 +191,7 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
         }
         catch
         {
+            // A native callback must never throw into libdispatch; the handle is released at most once.
         }
     }
 

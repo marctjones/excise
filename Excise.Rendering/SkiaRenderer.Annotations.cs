@@ -1824,7 +1824,10 @@ internal partial class RenderContext
                         arr.GetNumber(2), arr.GetNumber(3));
             }
         }
-        catch { }
+        catch
+        {
+            // A malformed colour array means "no colour", the same as an absent one.
+        }
         return null;
     }
 

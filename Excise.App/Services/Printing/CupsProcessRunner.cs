@@ -132,11 +132,11 @@ internal sealed class CupsProcessRunner : ICupsProcessRunner
             process.BeginErrorReadLine();
             // Nothing is piped in; close the pipe so a tool that reads stdin
             // (lp with no file argument would) sees EOF instead of blocking.
-            try { process.StandardInput.Close(); } catch (System.IO.IOException) { }
+            try { process.StandardInput.Close(); } catch (System.IO.IOException) { /* the child already closed its stdin */ }
 
             if (!process.WaitForExit((int)Math.Clamp(timeout.TotalMilliseconds, 1, int.MaxValue)))
             {
-                try { process.Kill(entireProcessTree: true); } catch (SystemException) { }
+                try { process.Kill(entireProcessTree: true); } catch (SystemException) { /* already exited; the timeout is reported below */ }
                 return CupsProcessResult.NotRun(
                     $"{fileName} did not finish within {timeout.TotalSeconds:0.#} seconds.");
             }

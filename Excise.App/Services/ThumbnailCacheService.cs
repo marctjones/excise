@@ -220,7 +220,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             // The LRU trim keys off the access time, exactly as the decode path
             // does when it serves a hit.
-            try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { }
+            try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { /* LRU hint only: a stale access time evicts this entry sooner */ }
             return;
         }
 
@@ -406,14 +406,14 @@ internal sealed class ThumbnailCacheService : IDisposable
                     {
                         // Touch the file's mtime so a future LRU eviction
                         // sees it as recently used.
-                        try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { }
+                        try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { /* LRU hint only: a stale access time evicts this entry sooner */ }
                         return loaded;
                     }
                 }
                 catch (Exception ex)
                 {
                     _logger.LogDebug(ex, "Cache decode failed for page {Page}; will re-render", pageIndex);
-                    try { File.Delete(cachePath); } catch { }
+                    try { File.Delete(cachePath); } catch { /* best-effort cleanup */ }
                 }
             }
 
@@ -502,7 +502,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             if (tempPath != null)
             {
-                try { File.Delete(tempPath); } catch { }
+                try { File.Delete(tempPath); } catch { /* best-effort cleanup */ }
             }
         }
     }

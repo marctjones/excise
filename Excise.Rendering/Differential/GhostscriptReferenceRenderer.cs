@@ -170,7 +170,7 @@ internal static class GhostscriptReferenceRenderer
         }
         finally
         {
-            try { File.Delete(outPath); } catch { }
+            try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
         }
     }
 }

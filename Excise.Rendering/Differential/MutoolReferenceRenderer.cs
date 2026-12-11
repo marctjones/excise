@@ -84,7 +84,7 @@ internal static class MutoolReferenceRenderer
         }
         finally
         {
-            try { File.Delete(outPath); } catch { }
+            try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
         }
     }
 }

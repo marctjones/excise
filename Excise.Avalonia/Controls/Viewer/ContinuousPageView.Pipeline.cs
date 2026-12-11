@@ -336,8 +336,8 @@ internal sealed partial class ContinuousPageView
     // render observes the cancelled token and bails.
     private void CancelContinuousCellRenders()
     {
-        try { _continuousDocCts.Cancel(); } catch (ObjectDisposedException) { }
-        try { _continuousDocCts.Dispose(); } catch (ObjectDisposedException) { }
+        try { _continuousDocCts.Cancel(); } catch (ObjectDisposedException) { /* already torn down */ }
+        try { _continuousDocCts.Dispose(); } catch (ObjectDisposedException) { /* already torn down */ }
         _continuousDocCts = new CancellationTokenSource();
         _continuousInFlight.Clear();
         _continuousRequiredKeys = new HashSet<ContinuousTileKey>();
@@ -926,7 +926,7 @@ internal sealed partial class ContinuousPageView
         // Runs from a Dispatcher.Post callback — an exception here (e.g. the
         // document being torn down mid-pass) is unhandled and destabilises the
         // dispatcher, so the whole pass is guarded.
-        try { RenderVisibleContinuousTilesNowCore(); } catch { }
+        try { RenderVisibleContinuousTilesNowCore(); } catch { /* guarded as above; a lost pass leaves tiles blank until the next one */ }
     }
 
     private void RenderVisibleContinuousTilesNowCore()
@@ -1314,13 +1314,13 @@ internal sealed partial class ContinuousPageView
             foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
             if (current)
             {
-                try { ReleaseImageSamplesOfUnrealizedPages(); } catch { }
+                try { ReleaseImageSamplesOfUnrealizedPages(); } catch { /* memory trim only; the next pass retries */ }
             }
             // #1564: continue render-ahead (or start it, once the last visible
             // band has landed). A cancelled look-ahead still reports in, so a
             // visible pass that coalesced onto it gets its cells back.
             bool live = !documentToken.IsCancellationRequested && !_continuousDetached;
-            try { OnContinuousBandRenderFinished(lookAhead, live, claimed); } catch { }
+            try { OnContinuousBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
         }
     }
 
@@ -1442,7 +1442,7 @@ internal sealed partial class ContinuousPageView
     {
         // Called from fire-and-forget cell renders too; must never throw (a
         // disposed document during teardown would otherwise surface unobserved).
-        try { RecomposeSlotCore(slot); } catch { }
+        try { RecomposeSlotCore(slot); } catch { /* reason above: must never throw */ }
     }
 
     private void RecomposeSlotCore(PdfPageSlot slot)

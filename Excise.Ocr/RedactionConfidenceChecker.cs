@@ -168,7 +168,7 @@ public sealed class RedactionConfidenceChecker
         {
             if (tempPdfPath != null)
             {
-                try { File.Delete(tempPdfPath); } catch { }
+                try { File.Delete(tempPdfPath); } catch { /* scratch copy in the private temp root */ }
             }
         }
 
