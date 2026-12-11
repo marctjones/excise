@@ -13,7 +13,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// (<c>pdf.20.renderer.requirement-*</c>, one row per <c>Annex A</c> operator).
 ///
 /// Every one of these capabilities was previously "verified" only by a
-/// <c>SkiaRendererTests</c>/<c>SkiaRendererCoverageTests</c> fact that renders
+/// <c>Renderer/</c> unit-test fact that renders
 /// with excise and asserts <c>bitmap.Width.Should().BeGreaterThan(0)</c> — excise
 /// checking that excise didn't throw, which is <c>implemented</c>, not
 /// <c>verified</c> (see CLAUDE.md's no-self-oracle rule). Each test here instead
