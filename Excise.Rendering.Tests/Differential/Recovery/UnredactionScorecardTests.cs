@@ -12,7 +12,7 @@ using Excise.TestSupport;
 using Xunit;
 using Row = Excise.Rendering.Tests.Differential.UnredactionScorecard.Row;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// #1181 — the consolidated unredaction scorecard. A unit test pins the grading

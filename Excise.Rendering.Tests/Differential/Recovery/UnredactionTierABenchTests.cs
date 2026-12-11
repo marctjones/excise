@@ -2,7 +2,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// #1590/#1592 — runs the tier-A bench and holds it to the failure-mode

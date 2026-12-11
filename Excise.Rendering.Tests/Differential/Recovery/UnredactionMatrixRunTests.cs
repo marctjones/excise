@@ -2,7 +2,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// #1645 — the matrix, run for real over the fixture corpus and the

@@ -7,7 +7,7 @@ using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// Compares excise's residue recovery against the published reference methods,

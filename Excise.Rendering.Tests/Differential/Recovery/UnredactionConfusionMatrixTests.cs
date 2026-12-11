@@ -6,7 +6,7 @@ using Excise.TestSupport;
 using Xunit;
 using static Excise.Rendering.Tests.Differential.UnredactionConfusionMatrix;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// #1645 — the matrix is pure aggregation over typed rows, so its grading is

@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using RRE = Excise.Rendering.Differential.ResidueRecoveryEngine;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Recovery;
 
 /// <summary>
 /// #1137 Use B — the OCR-context prior re-weights the width-admissible
