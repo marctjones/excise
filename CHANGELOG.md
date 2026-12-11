@@ -15,6 +15,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Recovery scans no longer read a failed scan as "nothing found" (#2151).** A page of an earlier revision that would not lay out, a page whose thumbnail would not resolve, and an image-layer walk that threw each produced an empty result with no note. They now appear in the report as a partial channel with the reason, the way an unreadable revision already did. The remaining swallowed exceptions in `Excise.Core` carry a one-line reason.
 - **A chain of references that loops back on itself no longer hangs** (#2140). An object whose value was a reference to itself (`4 0 obj 4 0 R endobj`), or a longer loop such as 4 → 5 → 4, made reference resolution spin forever at 100% of one core, and cancelling did not stop it. Area redaction under the Maximum profile reached it while collecting the page's fonts, so the redaction never returned. A looping chain now resolves to null, and the page reads as having no content, which is also how MuPDF draws it. Found by the new redact-and-save fuzz test (#984).
 
 ## [3.19.0] - 2026-11-29

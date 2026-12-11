@@ -70,8 +70,14 @@ internal static class PriorRevisionRecovery
     /// the count is reported rather than swallowed.
     /// </param>
     /// <param name="PagesRemoved">Pages present in an earlier revision and gone now.</param>
+    /// <param name="PagesUnreadable">
+    /// Pages of an earlier revision that opened but would not lay out. Their
+    /// words were not compared, so silence about them is NOT proof they are
+    /// clean; reported, like an unreadable revision.
+    /// </param>
     public readonly record struct PriorRevisionSummary(
-        int RevisionCount, int RevisionsParsed, int RevisionsUnreadable, int PagesRemoved);
+        int RevisionCount, int RevisionsParsed, int RevisionsUnreadable, int PagesRemoved,
+        int PagesUnreadable = 0);
 
     /// <summary>
     /// Scan <paramref name="pdfBytes"/> for text earlier revisions still hold.
@@ -110,6 +116,7 @@ internal static class PriorRevisionRecovery
         var parsed = 0;
         var unreadable = 0;
         var pagesRemoved = 0;
+        var pagesUnreadable = 0;
 
         // Newest-first: the revision immediately before the current one is the
         // one a redaction most likely replaced, and the budget should be spent
@@ -132,7 +139,7 @@ internal static class PriorRevisionRecovery
                 if (prior.PageCount > currentPageCount)
                     pagesRemoved += prior.PageCount - currentPageCount;
 
-                foreach (var (pageNumber, words) in WordsWithBoxes(prior, cancellationToken))
+                foreach (var (pageNumber, words) in WordsWithBoxes(prior, () => pagesUnreadable++, cancellationToken))
                 {
                     currentWords.TryGetValue(pageNumber, out var nowOnPage);
                     foreach (var (text, rect) in words)
@@ -145,7 +152,7 @@ internal static class PriorRevisionRecovery
         }
 
         return (findings,
-            new PriorRevisionSummary(boundaries.Count, parsed, unreadable, pagesRemoved));
+            new PriorRevisionSummary(boundaries.Count, parsed, unreadable, pagesRemoved, pagesUnreadable));
     }
 
     /// <summary>
@@ -192,14 +199,19 @@ internal static class PriorRevisionRecovery
                 foreach (var word in document.GetPage(p).GetWords())
                     if (IsReportable(word.Text)) set.Add(word.Text);
             }
-            catch { /* a page that will not lay out contributes nothing to the diff */ }
+            catch
+            {
+                // The CURRENT revision's page: with no words here every earlier
+                // word on it looks removed, so the failure over-reports (never
+                // hides a leak) and needs no separate count.
+            }
             byPage[p] = set;
         }
         return byPage;
     }
 
     private static IEnumerable<(int PageNumber, List<(string Text, PdfRectangle Rect)> Words)>
-        WordsWithBoxes(PdfDocument document, CancellationToken cancellationToken)
+        WordsWithBoxes(PdfDocument document, Action onPageUnreadable, CancellationToken cancellationToken)
     {
         for (var p = 1; p <= document.PageCount; p++)
         {
@@ -219,7 +231,13 @@ internal static class PriorRevisionRecovery
                     words.Add((word.Text, box));
                 }
             }
-            catch { continue; }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            {
+                // Counted, not swallowed: a page that will not lay out hides its
+                // words from the diff, which must never read as "clean".
+                onPageUnreadable();
+                continue;
+            }
             yield return (p, words);
         }
     }

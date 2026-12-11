@@ -178,7 +178,7 @@ internal static class JpxDecoder
 
             if (!process.WaitForExit(10_000))
             {
-                try { process.Kill(entireProcessTree: true); } catch { }
+                try { process.Kill(entireProcessTree: true); } catch { /* already exited */ }
                 return null;
             }
 
@@ -209,7 +209,7 @@ internal static class JpxDecoder
         }
         finally
         {
-            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { }
+            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { /* private temp dir; cleanup is best effort */ }
         }
     }
 
@@ -262,6 +262,7 @@ internal static class JpxDecoder
             }
             catch
             {
+                // A malformed PATH entry is skipped; the next one is tried.
             }
         }
 

@@ -41,7 +41,11 @@ internal static class ImageLayerRecovery
     public readonly record struct ImageLayerLeak(
         string Kind, int ObjectNumber, int Width, int Height, string Description);
 
-    public static IReadOnlyList<ImageLayerLeak> Scan(PdfDocument document)
+    /// <param name="onIncomplete">
+    /// Called when the object graph would not walk, with why. An empty result
+    /// after that is "not scanned", not "nothing found", so the caller reports it.
+    /// </param>
+    public static IReadOnlyList<ImageLayerLeak> Scan(PdfDocument document, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<ImageLayerLeak>();
@@ -50,7 +54,10 @@ internal static class ImageLayerRecovery
             ScanOrphans(document, found);
             ScanFullyMasked(document, found);
         }
-        catch { /* a document whose object graph will not walk reports nothing */ }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            onIncomplete?.Invoke($"the object graph would not walk ({ex.GetType().Name}); orphaned and fully-masked images were not looked for");
+        }
         return found;
     }
 

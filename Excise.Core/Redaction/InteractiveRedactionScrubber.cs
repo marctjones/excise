@@ -931,6 +931,10 @@ internal static class InteractiveRedactionScrubber
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
+                    // An object that will not load cannot be walked further. The
+                    // candidates only decide what the in-memory store drops
+                    // early: the writer ships what is reachable from the trailer,
+                    // so a candidate missed here is still unreachable in the file.
                 }
                 break;
 
@@ -955,7 +959,12 @@ internal static class InteractiveRedactionScrubber
     {
         HashSet<int> reachable;
         try { reachable = document.ComputeReachableObjects(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return; }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Pruning is a tidy-up of the in-memory store; the save path computes
+            // its own reachability, so an orphan left here is not written.
+            return;
+        }
 
         foreach (var objectNumber in candidates)
         {

@@ -168,7 +168,12 @@ public static partial class CarrierTextRecovery
                 foreach (var child in item.Children) stack.Push(child);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Visible text only ever DEMOTES a finding to "visible elsewhere". A
+            // missing outline title can therefore make a finding look hidden
+            // (an over-report), never hide a leak.
+        }
 
         // The page-number box shows the page-label prefixes, the layers panel the
         // layer names and /Order labels (#1862).
@@ -179,7 +184,11 @@ public static partial class CarrierTextRecovery
             parts.AddRange(Excise.Core.Operations.PdfDocumentSanitizer.OptionalContentStrings(doc)
                 .Where(s => s.Key is "Name" or "Order").Select(s => s.Text));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Same direction as the outline walk above: missing page labels or
+            // layer names over-report, they cannot hide a finding.
+        }
 
         // NUL separates the parts: normalisation strips control characters
         // from every needle, so no match can span two parts.

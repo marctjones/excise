@@ -64,6 +64,8 @@ internal static class AtomicFileReplace
                 File.Replace(temporary, fullPath, destinationBackupFileName: null);
                 return;
             }
+            // ReplaceFile is the Windows-only improvement; refusing it falls back to
+            // the rename below, which is what every other platform uses.
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
@@ -115,6 +117,7 @@ internal static class AtomicFileReplace
                 if (File.Exists(temporary))
                     File.Delete(temporary);
             }
+            // Cleanup must not mask the failure being rethrown below.
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             throw;
@@ -133,6 +136,8 @@ internal static class AtomicFileReplace
         {
             File.SetUnixFileMode(temporary, File.GetUnixFileMode(target));
         }
+        // Best effort (#1802): when the mode cannot be read or set, the saved file
+        // keeps the umask default rather than the save failing.
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }

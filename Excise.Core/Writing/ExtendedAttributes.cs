@@ -36,6 +36,7 @@ internal static partial class ExtendedAttributes
                     Set(temporary, name, value);
             }
         }
+        // No xattr entry points in this libc: there is nothing to carry over.
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
     }
 

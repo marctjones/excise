@@ -164,12 +164,16 @@ public static class RecoveryScanner
         // An earlier revision excise cannot open is NOT evidence that it is
         // clean -- another tool may well read it -- so the shortfall is
         // reported rather than swallowed.
-        if (summary.RevisionsUnreadable > 0)
+        if (summary.RevisionsUnreadable > 0 || summary.PagesUnreadable > 0)
         {
-            builder.ChannelSkipped(
-                Channels.PriorRevision + " (partial)",
-                $"{summary.RevisionsUnreadable} of {summary.RevisionCount} revision(s) would not parse; " +
-                $"{summary.RevisionsParsed} read, {summary.PagesRemoved} page(s) gone since the earliest");
+            var shortfall = new List<string>();
+            if (summary.RevisionsUnreadable > 0)
+                shortfall.Add($"{summary.RevisionsUnreadable} of {summary.RevisionCount} revision(s) would not parse; " +
+                    $"{summary.RevisionsParsed} read, {summary.PagesRemoved} page(s) gone since the earliest");
+            if (summary.PagesUnreadable > 0)
+                shortfall.Add($"{summary.PagesUnreadable} page(s) of an earlier revision would not lay out, " +
+                    "so their words were not compared");
+            builder.ChannelSkipped(Channels.PriorRevision + " (partial)", string.Join("; ", shortfall));
         }
 
         foreach (var finding in findings)
@@ -335,7 +339,8 @@ public static class RecoveryScanner
     {
         builder.ChannelRan(Channels.Thumbnail);
         builder.ChannelRan(Channels.Attachment);
-        foreach (var artefact in ResidualArtefactRecovery.Scan(document))
+        foreach (var artefact in ResidualArtefactRecovery.Scan(
+                     document, reason => builder.ChannelSkipped(Channels.Thumbnail + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var channel = artefact.Kind == "thumbnail" ? Channels.Thumbnail : Channels.Attachment;
@@ -559,7 +564,8 @@ public static class RecoveryScanner
         }
 
         builder.ChannelRan(Channels.ImageLayer);
-        foreach (var leak in ImageLayerRecovery.Scan(document))
+        foreach (var leak in ImageLayerRecovery.Scan(
+                     document, reason => builder.ChannelSkipped(Channels.ImageLayer + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             // No page location: an orphan is referenced by no page, and a
