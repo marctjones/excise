@@ -40,7 +40,7 @@ public sealed class XfaLayoutOptions
     /// Decodes the image formats Core does not (#1575): PNG, BMP and the like. Null (the
     /// default) draws JPEG only and reports the rest. Excise.App supplies one.
     /// </summary>
-    internal IXfaImageDecoder? ImageDecoder { get; init; }
+    public IXfaImageDecoder? ImageDecoder { get; init; }
 
     /// <summary>
     /// Generate the AcroForm fields ISO 32000-2 Annex K.2 asks for (#2028): field values move from the

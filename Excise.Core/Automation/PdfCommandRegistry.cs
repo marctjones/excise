@@ -5,7 +5,7 @@ namespace Excise.Core.Automation;
 /// <summary>
 /// Central metadata registry for excise semantic commands.
 /// </summary>
-internal static class PdfCommandRegistry
+public static class PdfCommandRegistry
 {
     private static readonly IReadOnlyList<PdfCommandMetadata> Commands =
     [

@@ -10,7 +10,7 @@ namespace Excise.Core.Xfa;
 /// Decodes the image formats Excise.Core does not (#1575), for <see cref="XfaLayoutOptions.ImageDecoder"/>.
 /// Core decodes no image format itself, so the caller that already ships a codec supplies one.
 /// </summary>
-internal interface IXfaImageDecoder
+public interface IXfaImageDecoder
 {
     /// <summary>The pixel size the encoded header states, without decoding pixels; null when it cannot be read.</summary>
     (int Width, int Height)? ReadSize(byte[] bytes);
@@ -22,7 +22,7 @@ internal interface IXfaImageDecoder
 /// <summary>Decoded pixels for <see cref="IXfaImageDecoder"/>.</summary>
 /// <param name="Rgb">Top-down, row-major RGB24, width * height * 3 bytes.</param>
 /// <param name="Alpha">Top-down, row-major opacity, width * height bytes; null when every pixel is opaque.</param>
-internal sealed record XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha);
+public sealed record XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha);
 
 /// <summary>
 /// The picture a draw's <c>&lt;value&gt;&lt;image&gt;</c> or an <c>imageEdit</c> field shows
