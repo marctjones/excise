@@ -18,7 +18,7 @@ namespace Excise.Core.Tests.Document;
 /// before the guard: an image dictionary edited in place, rendered once with
 /// releasing options and saved, came back unedited. These pin the contract
 /// case by case; the renderer-level version is
-/// Excise.Rendering.Tests.EvictionEditSafetyTests.
+/// Excise.Rendering.Tests.Memory.EvictionEditSafetyTests.
 /// </summary>
 public class ObjectCacheEvictionTests
 {
