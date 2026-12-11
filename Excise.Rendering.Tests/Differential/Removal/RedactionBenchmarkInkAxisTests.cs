@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1141 — the benchmark's VISUAL axis: ink an independent renderer draws in the

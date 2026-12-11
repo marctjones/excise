@@ -11,7 +11,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1752 — closing the gap moves the text after it, not where the line is

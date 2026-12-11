@@ -11,7 +11,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1751 — a width-closing policy closes the gap on the whole LINE, not only

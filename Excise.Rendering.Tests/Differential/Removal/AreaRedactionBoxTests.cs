@@ -6,7 +6,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1834: <c>page.RedactArea(area, options)</c> draws the covering box that

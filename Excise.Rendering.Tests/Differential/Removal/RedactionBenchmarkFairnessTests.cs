@@ -4,7 +4,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using BR = Excise.Rendering.Differential.XRayBadRedactionDetector.BadRedaction;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1176 — the redaction benchmark must grade the DELTA, not the OUTPUT STATE.

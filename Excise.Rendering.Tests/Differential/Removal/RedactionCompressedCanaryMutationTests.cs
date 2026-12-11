@@ -6,7 +6,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1199: a saved-file leak can be hidden in a Flate-compressed object stream.

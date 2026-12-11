@@ -2,7 +2,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1123 — the scorecard/taxonomy logic, pinned on synthetic result rows so it

@@ -8,7 +8,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1122 — the Free Law Project's <c>x-ray</c> as an independent oracle for

@@ -8,7 +8,7 @@
     {
       "id": "page-text",
       "carrier": "page text",
-      "evidence": "Excise.Rendering.Tests/Differential/RedactionRenderAxesTests.cs",
+      "evidence": "Excise.Rendering.Tests/Differential/Removal/RedactionRenderAxesTests.cs",
       "independentRenderer": "Ghostscript",
       "adjudication": "Text must disappear from the target rectangle while surrounding text remains; OCR is used only to decide whether the target is still readable in rendered pixels.",
       "mutations": ["leave-target-visible", "shift-redaction-box", "transparent-cover", "delete-untargeted-image"]
@@ -32,7 +32,7 @@
     {
       "id": "raster-ocr-overlay",
       "carrier": "raster scan with invisible OCR overlay",
-      "evidence": "Excise.Rendering.Tests/Differential/ScannedRasterRedactionLeakTests.cs",
+      "evidence": "Excise.Rendering.Tests/Differential/Removal/ScannedRasterRedactionLeakTests.cs",
       "independentRenderer": "Ghostscript",
       "adjudication": "The image ink and invisible searchable layer are distinct carriers; deleting either alone is insufficient and the untouched raster block must remain inked.",
       "mutations": ["leave-target-visible", "delete-untargeted-image"]
@@ -72,7 +72,7 @@
     {
       "id": "vector-text-baseline",
       "carrier": "ordinary vector text",
-      "evidence": "Excise.Rendering.Tests/Differential/RedactionReferenceVerificationTests.cs",
+      "evidence": "Excise.Rendering.Tests/Differential/Removal/RedactionReferenceVerificationTests.cs",
       "independentRenderer": "Ghostscript and MuPDF",
       "adjudication": "The baseline proves that a genuine glyph removal is blank in the region and preserves independent-renderer ink outside it; this separates removal from cosmetic coverage.",
       "mutations": ["leave-target-visible", "delete-untargeted-glyph"]

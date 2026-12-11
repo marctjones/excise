@@ -8,7 +8,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// Layer 6 — for every PDF in the corpus, run the redaction round-trip:

@@ -7,7 +7,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1201 adequacy check: the visual evidence must catch both a target left

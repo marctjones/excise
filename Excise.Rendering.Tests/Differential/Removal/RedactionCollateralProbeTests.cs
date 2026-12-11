@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>#1178 coverage pins for terms whose collateral was independently measured as worst-case.</summary>
 public sealed class RedactionCollateralProbeTests

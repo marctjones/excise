@@ -12,7 +12,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1920, the edges of the font edit that <see cref="RedactionFontSubsetCarrierTests"/>

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// The collateral ratchet's ceiling rule (#1530), including the case the corpus

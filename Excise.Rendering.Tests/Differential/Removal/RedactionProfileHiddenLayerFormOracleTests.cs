@@ -8,7 +8,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1868, #1872, #1873: an XObject no content stream draws (a form or an image

@@ -11,7 +11,7 @@ using Excise.TestSupport;
 using Obj = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
 using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1863: a page that draws a form excise cannot decode. Redaction must not

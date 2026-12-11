@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1201: a small, reviewed release-quality visual-redaction set.  The broad

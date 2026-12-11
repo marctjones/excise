@@ -10,7 +10,7 @@ using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
 /// #1857: Maximum's form flatten, read back by tools that are not excise.
