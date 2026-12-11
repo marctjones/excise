@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
 /// Colour-key masking (#873): /Mask as an ARRAY of integer ranges makes source

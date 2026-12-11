@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
 /// #1510 and #1511 — the pre-#1395 <c>UnmaskedDeviceCmykGroup</c> entry, i.e. an

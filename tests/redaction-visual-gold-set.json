@@ -48,7 +48,7 @@
     {
       "id": "masks-and-clipping",
       "carrier": "masked or clipped rendered content",
-      "evidence": "Excise.Rendering.Tests/Differential/ColorKeyMaskDifferentialTests.cs",
+      "evidence": "Excise.Rendering.Tests/Differential/Overprint/ColorKeyMaskDifferentialTests.cs",
       "independentRenderer": "MuPDF and pdftocairo",
       "adjudication": "Mask and clipping differences are judged as content/geometry evidence, not raw pixel tone; two non-Excise renderers prevent electing a single outlier.",
       "mutations": ["leave-target-visible", "shift-redaction-box"]

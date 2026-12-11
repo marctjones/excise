@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
 /// #1395 — a transparency group invoked under a soft mask, a constant alpha or

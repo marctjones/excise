@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
 /// #1504 — ISO 32000-1/-2 §11.4.4: a NON-isolated transparency group's initial

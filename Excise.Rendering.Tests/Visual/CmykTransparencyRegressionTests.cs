@@ -18,7 +18,7 @@ public sealed class CmykTransparencyRegressionTests
     /// child-in-child, where the pre-seed sync wiped the enclosing child's own
     /// seeded backdrop and the Screen blend short-circuited to its raw source —
     /// 439 dark pixels against this 25-pixel gate.
-    /// <see cref="Excise.Rendering.Tests.Differential.DeviceCmykNestedNonIsolatedGroupBlendTests"/>
+    /// <see cref="Excise.Rendering.Tests.Differential.Overprint.DeviceCmykNestedNonIsolatedGroupBlendTests"/>
     /// isolates the mechanism; this row is the acceptance on the document that
     /// found it.</para>
     /// </summary>

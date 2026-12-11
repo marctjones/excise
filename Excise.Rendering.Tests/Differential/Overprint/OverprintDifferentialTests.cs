@@ -8,7 +8,7 @@ using Excise.Rendering.Tests.Visual;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
 /// Independent-oracle verification for DeviceCMYK overprint (#634).
