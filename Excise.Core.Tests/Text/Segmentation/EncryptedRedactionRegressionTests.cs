@@ -57,7 +57,7 @@ public sealed class EncryptedRedactionRegressionTests
         // The saved bytes are ciphertext, so a raw byte-scan of them proves
         // nothing about the secret. Scan the DECRYPTED serialization instead
         // (carrier-agnostic; the independent qpdf/mutool equivalent lives in
-        // Excise.Rendering.Tests/Differential/EncryptionPreservationInteropTests.cs).
+        // Excise.Rendering.Tests/Differential/Encryption/EncryptionPreservationInteropTests.cs).
         //
         // #1049: through the decompressing scanner. The decrypted re-save is
         // still a normal excise save, so it is FLATE-COMPRESSED — the raw

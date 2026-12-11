@@ -9,7 +9,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Encryption;
 
 /// <summary>
 /// #1095 — redacting an encrypted document must produce a file that is

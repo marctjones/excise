@@ -23,7 +23,7 @@ namespace Excise.Core.Tests.Security;
 /// These are excise-internal round-trip checks. The independent-oracle
 /// verification (qpdf structure/permissions, qpdf-decrypt byte scan, mutool
 /// extraction) lives in
-/// Excise.Rendering.Tests/Differential/EncryptionPreservationInteropTests.cs —
+/// Excise.Rendering.Tests/Differential/Encryption/EncryptionPreservationInteropTests.cs —
 /// per CLAUDE.md, excise reopening its own output proves only self-consistency.
 /// </summary>
 public sealed class EncryptionPreservationTests

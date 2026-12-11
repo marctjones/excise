@@ -15,7 +15,7 @@ namespace Excise.Cli.Tests;
 /// <see cref="RedactCommandTests"/>' pattern. The Standard Security
 /// Handler writer itself is already independently verified against
 /// qpdf/mutool/Ghostscript by
-/// <c>Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.cs</c>
+/// <c>Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs</c>
 /// — these tests cover the CLI layer's guards and round-trip wiring, plus
 /// saved-bytes checks that the plaintext genuinely leaves the file.
 /// </summary>

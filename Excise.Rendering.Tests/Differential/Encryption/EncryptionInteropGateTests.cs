@@ -10,7 +10,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Encryption;
 
 /// <summary>
 /// THE encryption interop gate (#644, closing the #624 epic): the encryption

@@ -9,7 +9,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Encryption;
 
 /// <summary>
 /// Independent-oracle verification for the PDF Standard Security Handler

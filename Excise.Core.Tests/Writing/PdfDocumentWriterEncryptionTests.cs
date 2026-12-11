@@ -18,7 +18,7 @@ namespace Excise.Core.Tests.Writing;
 /// <see cref="PdfStandardSecurityHandler"/> (read) would pass every test in
 /// this file while still being wrong. The independent-oracle checks that
 /// actually matter (qpdf/mutool/Ghostscript) live in
-/// Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.cs.
+/// Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
 /// </summary>
 public class PdfDocumentWriterEncryptionTests
 {
@@ -207,7 +207,7 @@ public class PdfDocumentWriterEncryptionTests
         // 12 (owner-password recovery) — see BuildR6's thrown message
         // referencing #324. The owner-password-unlocks-the-file property is
         // verified independently via qpdf in
-        // Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.cs.
+        // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
     }
 
     [Fact]
@@ -253,7 +253,7 @@ public class PdfDocumentWriterEncryptionTests
     // the class remarks: these confirm the encrypt and decrypt halves agree
     // with each other, NOT that either is spec-correct. The independent
     // oracles (qpdf/mutool/Ghostscript) live in
-    // Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.cs.
+    // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
 
     [Fact]
     public void Write_WithAes128Options_EmitsR4EncryptDictionaryWithoutR6OnlyFields()
@@ -394,7 +394,7 @@ public class PdfDocumentWriterEncryptionTests
         // As with R6: excise's own decrypt handler doesn't implement owner-
         // password recovery (#324), so the owner-password-also-opens-the-file
         // property is verified independently via qpdf in
-        // Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.cs.
+        // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
     }
 
     [Fact]

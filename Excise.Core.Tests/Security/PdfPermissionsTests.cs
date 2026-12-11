@@ -227,7 +227,7 @@ public class PdfPermissionsTests
         // Encrypt with a restrictive mask via excise's own writer (#641),
         // reopen, and check /P surfaces decoded. The writer side is
         // independently interop-verified against qpdf in
-        // Excise.Rendering.Tests/Differential/EncryptionWriterInteropTests.
+        // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.
         const long denyCopyMask = -4 & ~16; // clear bit 5 only
         using var doc = PdfDocument.CreateNew();
         doc.Pages.AddBlank();

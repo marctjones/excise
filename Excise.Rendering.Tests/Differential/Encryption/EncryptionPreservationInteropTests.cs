@@ -11,7 +11,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Encryption;
 
 /// <summary>
 /// Independent-oracle verification for #643: redacting/editing an encrypted

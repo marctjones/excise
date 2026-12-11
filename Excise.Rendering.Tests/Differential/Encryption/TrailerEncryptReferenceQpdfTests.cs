@@ -7,7 +7,7 @@ using Excise.Core.Parsing;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Encryption;
 
 /// <summary>
 /// #1850: a trailer <c>/Encrypt N 0 R</c> whose object N is the literal
