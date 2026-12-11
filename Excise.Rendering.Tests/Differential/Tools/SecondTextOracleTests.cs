@@ -5,7 +5,7 @@ using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// #1372 — the redaction bench's security verdict is "can any independent tool

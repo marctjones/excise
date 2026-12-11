@@ -6,7 +6,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// Makes Apache PDFBox an actual oracle (#857), and pins the page-selection bug

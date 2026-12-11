@@ -6,7 +6,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// PDFium as a real oracle (#857). See PdfiumNativeReferenceRenderer for why

@@ -5,7 +5,7 @@ using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// #2034 — the qpdf object dump is the second oracle for carrier traps and

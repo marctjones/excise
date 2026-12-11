@@ -3,7 +3,7 @@ using Excise.Core.Document;
 using Excise.Rendering.Differential;
 using Xunit;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// #1839: a document <see cref="PdfDocument.CreateNew"/> hands out, saved,

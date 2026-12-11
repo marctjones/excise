@@ -8,7 +8,7 @@ using Excise.Rendering.Differential;
 using Xunit;
 using Excise.TestSupport;
 
-namespace Excise.Rendering.Tests.Differential;
+namespace Excise.Rendering.Tests.Differential.Tools;
 
 /// <summary>
 /// #1121 — the two open-source competitor adapters the benchmark gained (Adobe,
