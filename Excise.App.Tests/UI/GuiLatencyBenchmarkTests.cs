@@ -180,13 +180,8 @@ public class GuiLatencyBenchmarkTests
 
     private static async Task WaitForAsync(Func<bool> predicate, TimeSpan timeout)
     {
-        var deadline = Stopwatch.StartNew();
-        while (!predicate())
-        {
-            if (deadline.Elapsed > timeout)
-                throw new TimeoutException($"Condition was not met within {timeout.TotalSeconds:0.0}s.");
-            await Task.Delay(25);
-        }
+        if (!await UiWait.UntilAsync(predicate, timeout: timeout))
+            throw new TimeoutException($"Condition was not met within {timeout.TotalSeconds:0.0}s.");
     }
 
     private static void WriteReport(IReadOnlyList<BenchResult> results, int matchCount)

@@ -136,7 +136,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(outlined);
         await Task.Delay(300);
@@ -152,7 +152,7 @@ public class MouseInputTests : IDisposable
         // Direct VM manipulation verifies the binding path exists; the real
         // click path is exercised by OutlineTreeNavigationTests.
         vm.SelectedOutlineNode = targetNode;
-        await Task.Delay(150);
+        await UiWait.UntilAsync(() => vm.CurrentPageIndex == targetNode.PageNumber!.Value - 1, window);
 
         vm.CurrentPageIndex.Should().Be(targetNode.PageNumber!.Value - 1,
             "selecting outline node must navigate to its page");
@@ -198,7 +198,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
         vm.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
@@ -298,7 +298,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
         await vm.LoadDocumentAsync(path);
         await Task.Delay(300);
         window.UpdateLayout();
@@ -499,7 +499,7 @@ public class MouseInputTests : IDisposable
         // Over the page surface: the I-beam.
         await Dispatcher.UIThread.InvokeAsync(() =>
             window.MouseMove(ViewerCenter, RawInputModifiers.None));
-        await Task.Delay(100);
+        await UiWait.UntilAsync(() => viewer.Cursor?.ToString()?.Contains("Ibeam") == true, window);
         viewer.Cursor?.ToString().Should().Contain("Ibeam", "the page surface shows the I-beam in text-selection mode");
 
         // Over the vertical scroll bar: the normal arrow.
@@ -512,7 +512,7 @@ public class MouseInputTests : IDisposable
             barPoint = bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height / 2), window)!.Value;
             window.MouseMove(barPoint, RawInputModifiers.None);
         });
-        await Task.Delay(100);
+        await UiWait.UntilAsync(() => viewer.Cursor?.ToString()?.Contains("Arrow") == true, window);
 
         _out.WriteLine($"cursor over scroll bar at {barPoint}: {viewer.Cursor}");
         viewer.Cursor?.ToString().Should().Contain("Arrow",
@@ -566,7 +566,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -626,7 +626,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(pdfPath);
         await Task.Delay(300);
@@ -678,7 +678,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -749,7 +749,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -799,7 +799,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -871,7 +871,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
         vm.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
@@ -957,7 +957,7 @@ public class MouseInputTests : IDisposable
         var vm = CreateViewModel();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
-        await Task.Delay(200);
+        await UiWait.WindowReadyAsync(window);
 
         // Step 1: Load document
         await vm.LoadDocumentAsync(PragmaticBook);
