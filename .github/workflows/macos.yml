@@ -74,6 +74,11 @@ jobs:
             --results-directory "$TRX_DIR" \
             --report-xunit-trx \
             --output Detailed
+          dotnet test --project Excise.Rendering.Tests --no-build -c Debug \
+            --filter-trait "Kind=Unit" \
+            --results-directory "$TRX_DIR" \
+            --report-xunit-trx \
+            --output Detailed
 
       - name: Upload trx
         if: always()

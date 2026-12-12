@@ -5,7 +5,7 @@ by name.
 
 | Command | Runs | When |
 |---|---|---|
-| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia and Ocr tests | before every push |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia and Ocr tests; the Rendering tests tagged `Kind=Unit` (no external tool or corpus, ~20 s) | before every push |
 | `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance | before merging a big change or a release |
 
 Checks on the repository's own files (the redaction pipeline's architecture, an independent oracle
@@ -25,7 +25,7 @@ failure and lists every failed step at the end.
 ## Pushing
 
 ```bash
-dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && git push origin HEAD:develop
+dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit" && git push origin HEAD:develop
 ```
 
 Running the push gate is on whoever pushes; the macOS runner repeats it, with
