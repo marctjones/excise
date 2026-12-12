@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// Glyph List names. There is no /ToUnicode map for the body font, so the
 /// renderer must route the PDF byte codes directly to CFF glyph IDs.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class TamReviewCffSubsetTests
 {
     private const int RenderDpi = 150;

@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Tools;
 
+[Trait("Kind", "Oracle")]
 public class QpdfReferenceToolTests
 {
     private static string? EncryptedFixture =>

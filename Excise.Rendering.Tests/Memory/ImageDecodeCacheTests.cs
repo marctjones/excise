@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// cross-context sharing into transparency groups / tiling patterns / soft
 /// masks and would fault on a mis-scoped dispose).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ImageDecodeCacheTests
 {
     [Fact]

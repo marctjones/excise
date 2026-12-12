@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// off (the planted failure) each tool that read it before must still read it,
 /// or this test could not see the leak it guards.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class MarkedContentActualTextOracleTests : IDisposable
 {
     private const string Term = "KESTREL";

@@ -3,6 +3,7 @@ using Excise.Core.Primitives;
 
 namespace Excise.Rendering.Tests.Annotations;
 
+[Trait("Kind", "Unit")]
 public sealed class AnnotationAppearanceExecutionTests
 {
     [Fact]

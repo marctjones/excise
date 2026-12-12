@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// dump, the inflating byte scanner and mutool's pixels must all find it gone. The planted run (the
 /// fixture saved unredacted) shows each oracle sees the text when it is there.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class WidgetAppearanceTextOracleTests : IDisposable
 {
     private const int Dpi = 72;

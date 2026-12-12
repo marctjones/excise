@@ -52,6 +52,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// because mupdf 1.27 builds can lack CMap resources — its out-of-range
 /// behavior agrees with the other two).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CidGlyphSelectionMatrixTests
 {
     private const int Dpi = 150;

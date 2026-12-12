@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// — the claim 'our certain channel is complete' is worthless without an
 /// independent tool to hold it against.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CertainChannelReferenceComparisonTests
 {
     private readonly ITestOutputHelper _out;

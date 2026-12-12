@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// inflated (<see cref="SavedPdfLeakScanner"/>), mutool's text, and mutool's
 /// own reading of the catalog (<c>mutool show</c>).</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaLayoutRedactionTests : IDisposable
 {
     private const string Secret = "Quillfeather";

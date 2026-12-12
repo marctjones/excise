@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// to take in shadows and glows and stops below the "Actual test objects"
 /// label.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GhentSoftMaskVectorCellTests
 {
     private const int Dpi = 144;

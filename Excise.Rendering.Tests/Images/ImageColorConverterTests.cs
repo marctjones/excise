@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
 
+[Trait("Kind", "Unit")]
 public sealed class ImageColorConverterTests
 {
     [Fact]

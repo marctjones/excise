@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// If a SkiaSharp upgrade ever changes either contract, these tests fail
 /// before the visual suite has to notice.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class DeviceCmykBlendPixelContractTests
 {
     [Fact]

@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// Japanese + Korean) and asserts each line of text has visible ink in the
 /// row it should occupy.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class CjkRenderingTests
 {
     private const string CjkFixture = "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf";

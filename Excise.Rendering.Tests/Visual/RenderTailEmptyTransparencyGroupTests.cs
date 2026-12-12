@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// verified byte-identical against develop and against mutool/pdftocairo
 /// before this landed; these are the synthetic unit-level pins.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class RenderTailEmptyTransparencyGroupTests
 {
     [Fact]

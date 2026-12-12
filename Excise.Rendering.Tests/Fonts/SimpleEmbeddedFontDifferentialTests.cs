@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// assert the reference actually produced output before comparing, so a
 /// missing tool cannot masquerade as a pass (#619).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class SimpleEmbeddedFontDifferentialTests
 {
     private const int Dpi = 150;

@@ -50,6 +50,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// fixture in the corpus exercises it and no oracle comparison was made, so it
 /// is left as a known gap rather than guessed at.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UncolouredTilingPatternColourTests : IDisposable
 {
     private const int Dpi = 72;

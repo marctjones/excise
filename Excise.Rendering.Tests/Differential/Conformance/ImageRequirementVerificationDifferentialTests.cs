@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// the .FilterByteOracle.cs partial beside it, and shares these fixtures
 /// rather than re-deriving them.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public partial class ImageRequirementVerificationDifferentialTests
 {
     private const int Dpi = 72;

@@ -12,6 +12,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// pdf.js 6.3.289 (<c>enableXfa</c>, headless Chrome), never with excise. The synthetic forms were
 /// laid out by pdf.js too; each comment gives what pdf.js drew.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaPaginationOracleTests : IDisposable
 {
     private readonly List<string> _temp = new();

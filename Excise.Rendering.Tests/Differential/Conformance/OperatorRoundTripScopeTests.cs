@@ -40,6 +40,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// what stops an editor from silently destroying content it failed to model.
 /// The defect was in what the evidence was cited FOR, not in the behaviour.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class OperatorRoundTripScopeTests
 {
     /// <summary>

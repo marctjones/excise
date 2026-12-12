@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// macOS native backend reject this embedded CFF. This verifies the observable
 /// fallback diagnostic, not a rendering fix. The disagreement remains deferred.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class Type1COutlineTests(ITestOutputHelper output)
 {
     [Fact]

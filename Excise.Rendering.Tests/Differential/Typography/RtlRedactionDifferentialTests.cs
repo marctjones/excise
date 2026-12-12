@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// the redaction underlying (2) silently removed nothing — RedactText
 /// returned 0 while mutool read the full word out of the "redacted" output.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RtlRedactionDifferentialTests : IDisposable
 {
     private const string ArabicWord = "سلام"; // logical order

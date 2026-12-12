@@ -75,6 +75,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// rather than reporting green — <see cref="GhentSoftMaskVectorCellTests"/>'s
 /// rule, kept.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GhentConformanceCellTests
 {
     private const string ManifestRelativePath = "tests/ghent-conformance-cells.json";

@@ -11,6 +11,7 @@ namespace Excise.Rendering.Tests.Images;
 /// behaviour, pinned here so a SkiaSharp upgrade that changes it fails loudly
 /// instead of silently bringing the 17-24 MB per-draw copy back.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ImageDrawPixelShareTests
 {
     [Fact]

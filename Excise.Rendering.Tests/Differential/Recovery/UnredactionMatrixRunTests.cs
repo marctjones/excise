@@ -8,6 +8,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// #1645 — the matrix, run for real over the fixture corpus and the
 /// real-world negatives. This is where the per-tool numbers come from.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UnredactionMatrixRunTests
 {
     private readonly Xunit.ITestOutputHelper _out;

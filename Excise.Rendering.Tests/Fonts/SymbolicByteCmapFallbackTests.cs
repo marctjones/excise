@@ -39,6 +39,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// non-symbolic font would silently draw the wrong glyph (regular caps instead of
 /// small caps) — worse than the blank #891 fixes, because it looks plausible.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class SymbolicByteCmapFallbackTests
 {
     private readonly ITestOutputHelper _out;

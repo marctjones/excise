@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// <c>None</c> shipped the removed page's text on every save path; Extract
 /// Pages never did (it builds a new document from the kept pages).
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public sealed class RemovedPageLeakOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"removed-page-leak-{Guid.NewGuid():N}");

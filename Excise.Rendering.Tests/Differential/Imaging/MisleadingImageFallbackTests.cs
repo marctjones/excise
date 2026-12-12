@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// dictionary declares DeviceCMYK" is established from the file rather than
 /// from the code under test.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class MisleadingImageFallbackTests
 {
     [Fact]

@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Rectangles, path painting operators, lines and line styles.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PathAndLineRenderTests
 {
     #region Rectangle Rendering Tests

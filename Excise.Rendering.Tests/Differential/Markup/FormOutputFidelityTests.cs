@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// Fields are authored with excise's own AcroFormAuthoring, so the gate covers
 /// the full author → fill → save/flatten → external-tool pipeline.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class FormOutputFidelityTests : IDisposable
 {
     private const int Dpi = 150;

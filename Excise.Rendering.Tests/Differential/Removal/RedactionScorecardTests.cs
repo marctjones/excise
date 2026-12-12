@@ -11,6 +11,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// produces exactly those named strings from known inputs, and that it obeys the
 /// design rules (never one number, per-stratum, record what was not run).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RedactionScorecardTests
 {
     // Two corpora, two tools. excise leaks /ActualText on 1 of 2 tagged docs and

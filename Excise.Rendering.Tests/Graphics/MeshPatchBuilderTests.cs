@@ -4,6 +4,7 @@ using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Graphics;
 
+[Trait("Kind", "Unit")]
 public sealed class MeshPatchBuilderTests
 {
     [Fact]

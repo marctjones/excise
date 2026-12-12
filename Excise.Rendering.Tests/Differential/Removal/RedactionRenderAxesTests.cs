@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// secret still READABLE IN PIXELS (the visual leak the text oracles miss). Both
 /// run per-tool on the tool's output.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionRenderAxesTests
 {
     private const string Secret = "SECRETWORD";

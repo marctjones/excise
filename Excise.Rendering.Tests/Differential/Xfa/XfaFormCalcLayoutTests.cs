@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// #1570: what a dynamic form SHOWS after its FormCalc scripts ran, read back by mutool from the saved
 /// file (not by excise). The expected text is the arithmetic the scripts state.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaFormCalcLayoutTests : IDisposable
 {
     private readonly List<string> _temp = new();
@@ -179,6 +180,7 @@ public class XfaFormCalcLayoutTests : IDisposable
 /// XFA packet (template scripts included). Checked with tools that are not excise: the saved bytes
 /// with streams inflated, and mutool's text and catalog.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaFormCalcRedactionTests : IDisposable
 {
     private const string Secret = "Quillfeather";

@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// extraction code. It proves that the image-only escape hatch removes the
 /// scanned secret from the saved file and from an independently rasterised view.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class FlattenOcrRedactionTests
 {
     private const string Term = "IMAGEBAKEDSECRET";

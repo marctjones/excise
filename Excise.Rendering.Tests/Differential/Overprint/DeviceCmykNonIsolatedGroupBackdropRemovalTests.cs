@@ -56,6 +56,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// The isolated-vs-non-isolated row needs no oracle at all; it is §11.4.4
 /// NOTE 5 as a property.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DeviceCmykNonIsolatedGroupBackdropRemovalTests : IDisposable
 {
     private const int Dpi = 72;

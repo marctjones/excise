@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// composites stroke over fill inside the group and darkens their overlap,
 /// which neither oracle does.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationOpacityTests : IDisposable
 {
     private const int Dpi = 150;

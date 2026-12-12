@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Authoring;
 /// #1910 render-back: circles and arcs authored through <see cref="PdfGraphics"/> land where
 /// the analytic shape is, in <see cref="SkiaRenderer"/> and in MuPDF.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class EllipseAuthoringRenderTests
 {
     // 72 dpi: one device pixel per point. The page is square, so device y = Size - pdf y.

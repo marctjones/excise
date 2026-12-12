@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// reads yellow; the two OPM variants must match each other) so the assertions
 /// do not depend on the CMYK→RGB preview formula.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class SeparationOverprintRenderingTests
 {
     // Device coordinates at 72 DPI on the 300x300 page (deviceY = 300 - pdfY).

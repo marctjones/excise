@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// saved file: a term they read that the scanner reports clean is the
 /// scanner's blindness, not an absent term.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class LeakScannerTextStringOracleTests
 {
     private const string TitleTerm = "سلام";

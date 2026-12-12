@@ -32,6 +32,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// graph (<c>--json=1 --json-key=objects</c>). Agreement here is evidence about
 /// the FILE.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationStructuralOracleTests
 {
     /// <summary>

@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// renderer; the independent-viewer corroboration lives in
 /// Differential/AnnotationAuthoringDifferentialTests.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AuthoredFreeTextAnnotationRenderingTests
 {
     // Page is 612x792; render at 72 dpi so 1 PDF point == 1 pixel,

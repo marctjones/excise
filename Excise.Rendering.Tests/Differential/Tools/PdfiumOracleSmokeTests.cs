@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// PdfBoxOracleDifferentialTests: independent rasterisers disagree heavily on
 /// text antialiasing while agreeing closely on how much ink lands on the page.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdfiumOracleSmokeTests
 {
     private const double MaxInkCoverageDelta = 0.02;

@@ -42,6 +42,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// and that is #874. It asserts that failing to decode produces an honest
 /// omission rather than invented ink.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UndecodableImageFabricationTests
 {
     private const int Dpi = 150;

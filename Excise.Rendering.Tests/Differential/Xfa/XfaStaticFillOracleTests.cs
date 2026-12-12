@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// holds for a filled form: the value survives in neither /V, the datasets,
 /// nor drawn glyphs (mutool text, mutool pixels).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class XfaStaticFillOracleTests : IDisposable
 {
     private const string W9Name = "topmostSubform[0].Page1[0].f1_01[0]";

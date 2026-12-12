@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Fonts;
 
+[Trait("Kind", "Unit")]
 public class PdfFontResolverTests
 {
     [Fact]

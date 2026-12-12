@@ -60,6 +60,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// unbalanced CTM in page content. That file answers "did we re-break these
 /// three?"; this one answers "is the mapping right in general?".</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AppearanceStreamDifferentialTests
 {
     private const int Dpi = 72;        // 1 PDF point == 1 pixel

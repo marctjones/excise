@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Images;
 /// The fixture is built here rather than taken from the gitignored corpus, and
 /// the JPEG is encoded at runtime by Skia so the test carries no binary blob.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class InlineImageCrLfSeparatorTests
 {
     private const int Dpi = 72;

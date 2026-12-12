@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// claims only what it can show. The extraction assertion is kept as a
 /// non-regression guard and is explicitly NOT the discriminating one.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CffAccentedExtractionTests
 {
     [Fact]

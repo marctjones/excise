@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// implementation); the second measures how close the ACTUAL fix's
 /// unpremultiply comes to Skia's own.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
 {
     [Fact]

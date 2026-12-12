@@ -48,6 +48,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// covers: two synthetic fixtures differing by ONE character, which isolates the code
 /// point as the cause rather than anything else about the corpus page.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class FreeTextNonLatin1VisibilityTests
 {
     private const int Dpi = 150;

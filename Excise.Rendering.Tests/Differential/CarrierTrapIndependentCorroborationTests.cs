@@ -35,6 +35,7 @@ namespace Excise.Rendering.Tests.Differential;
 ///     must not show the token, which is what makes that carrier a leak.</item>
 /// </list>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public sealed class CarrierTrapIndependentCorroborationTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carrier-traps-{Guid.NewGuid():N}");

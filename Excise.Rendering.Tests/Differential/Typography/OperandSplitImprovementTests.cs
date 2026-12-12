@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// bytes decompressed by <see cref="SavedPdfLeakScanner"/>, and mutool's text
 /// and per-glyph positions.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class OperandSplitImprovementTests : IDisposable
 {
     private readonly ITestOutputHelper _out;

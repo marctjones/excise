@@ -65,6 +65,7 @@ public sealed class LongSessionSoakCollection
 }
 
 [Collection(LongSessionSoakTests.NonParallelCollection)]
+[Trait("Kind", "Soak")]
 public class LongSessionSoakTests
 {
     internal const string NonParallelCollection = "long-session-soak (non-parallel, #953-class)";

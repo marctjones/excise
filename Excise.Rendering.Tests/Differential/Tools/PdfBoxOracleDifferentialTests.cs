@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// missing text, wrong scale, wrong page. The 0.02 threshold is 2x the worst
 /// observed cross-renderer delta, not a number tuned until this went green.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdfBoxOracleDifferentialTests
 {
     private const double MaxInkCoverageDelta = 0.02;

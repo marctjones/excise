@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// <see cref="UnredactionScorecard"/>: if the arithmetic needs a corpus to
 /// exercise, it cannot be checked on a machine that lacks one.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class UnredactionConfusionMatrixTests
 {
     private static readonly ToolScope ExciseScope = new("excise", "recoverer", null, AllModes: true);

@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// in the comment next to it: the content area starts at (0.25in, 0.25in) =
 /// (18pt, 18pt), and mutool reports glyph quads with a top-left origin.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaLayoutOracleTests : IDisposable
 {
     private const double Tolerance = 1.0;

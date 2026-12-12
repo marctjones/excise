@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// the flags and the encryption; the redaction checks use the inflating byte scanner, mutool text,
 /// mutool pixels and qpdf's decoded object dump. Each check has a planted failure that turns it red.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaGeneratedWidgetOracleTests : IDisposable
 {
     private const int Dpi = 72;

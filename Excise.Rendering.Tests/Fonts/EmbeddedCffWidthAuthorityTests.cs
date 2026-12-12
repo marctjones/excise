@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// so /MissingWidth (a deliberately huge, easy-to-distinguish value) must
 /// govern the advance.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class EmbeddedCffWidthAuthorityTests
 {
     [Fact]

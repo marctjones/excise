@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// and extracts, qpdf checks structure. Lossless must be pixel-identical; the
 /// lossy presets must stay close; a redacted file must stay redacted.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ReduceFileSizeOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"excise-1550-oracle-{Guid.NewGuid():N}");

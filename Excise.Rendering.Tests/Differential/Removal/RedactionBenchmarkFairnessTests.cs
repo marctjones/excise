@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// (The scenario that motivated this: TAMReview.pdf ships 22 image-over-
 /// whitespace regions, which mis-graded excise 97% when its redaction was clean.)
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionBenchmarkFairnessTests
 {
     private static BR Bad(int page, string text) => new(page, 0, 0, 10, 10, text);

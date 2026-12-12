@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// same shading dictionary used under two different resource contexts is NOT
 /// served a colour resolved in the other context.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class GradientColorsMemoTests
 {
     private const int StripCount = 60;

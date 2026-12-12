@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// test runs a real excise redaction through the independent extractor to pin
 /// the #1156 class against regression.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SurvivingContentConservationTests
 {
     // ── The pure oracle: (before, after, term) → (checked, damaged) ──────────

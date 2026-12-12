@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// appearance was still in the file and drawn by readers that ignore the
 /// flag.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class StaleFieldAppearanceOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"stale-ap-oracle-{Guid.NewGuid():N}");

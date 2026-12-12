@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// on the page (CLAUDE.md rules 5 and 6). Form XObjects nested three deep and annotation
 /// appearances are walked and removed; those rows pin that.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class NestedContentTextCarrierRedactionTests : IDisposable
 {
     private const int Dpi = 100;

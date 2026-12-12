@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// pair) could never match and was drawn unshaped, which renders plausible but
 /// WRONG text. The gate now walks Unicode scalar values.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ComplexShapingGateTests
 {
     private const string StickyNoteDiagnostic = "Sticky note /Contents not drawn";

@@ -34,6 +34,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// right on <c>issue15629.pdf</c> (#1040) and on <c>bug900822.pdf</c> (#1047),
 /// and wrong on the CDC sheet.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ReferenceRedactorComparisonTests
 {
     public static TheoryData<string> Fixtures()

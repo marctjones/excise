@@ -6,6 +6,7 @@ using Xunit;
 // ReferenceProcessResourcesTests in the deterministic suite: it needs only a POSIX shell.
 namespace Excise.Rendering.Tests.Performance;
 
+[Trait("Kind", "Unit")]
 public sealed class ReferenceProcessTests
 {
     private const int Megabyte = 1_000_000;

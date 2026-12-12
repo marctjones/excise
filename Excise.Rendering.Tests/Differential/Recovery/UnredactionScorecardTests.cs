@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// and recorded in Coverage as not-yet-aggregated here, so the scorecard cannot
 /// read as covering more than it does.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UnredactionScorecardTests
 {
     private readonly Xunit.ITestOutputHelper _out;

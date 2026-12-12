@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// whitespace by design — only that both read the same words, which is what a
 /// leak check asks.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SecondTextOracleTests
 {
     [Fact]

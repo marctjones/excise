@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// nothing for an image that cannot be decoded" must survive. A decoder that
 /// refuses is a note and a blank, not a crash — pdf.js issue18042 relies on it.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class OutOfMemoryPropagationTests
 {
     [Fact]

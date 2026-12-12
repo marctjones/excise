@@ -36,6 +36,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// <c>Excise.Core.Tests/PdfATests</c>; this test asserts nothing about
 /// conformance.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactedFormFieldOracleTests
 {
     private const string Term = "Lovelace";

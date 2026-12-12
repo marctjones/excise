@@ -37,6 +37,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// no marked content at all.</item>
 /// </list>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public partial class OperatorVerificationParityTests
 {
     // ── w — operator-004 / renderer.requirement-026 ─────────────────────────

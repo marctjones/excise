@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Inline images: BI, ID and EI.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class InlineImageOperatorRenderTests
 {
     #region Inline Image Operators (BI/ID/EI)

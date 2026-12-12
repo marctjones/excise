@@ -40,6 +40,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// asserted here on purpose: if a future veraPDF stopped flagging the xref
 /// stream, the byte assertion still holds excise to ISO 19005-1.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdfA1SerialisationConformanceTests
 {
     [Fact]

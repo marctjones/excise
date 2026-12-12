@@ -37,6 +37,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// output would let a shared error pass — the failure mode the no-self-oracle rule
 /// exists to prevent.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class OracleCropBoxParityTests
 {
     private const int Dpi = 150;

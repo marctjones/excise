@@ -51,6 +51,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// (#1373/#1394). Agreeing with it would have been a warning, not a
 /// result.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DeviceCmykNestedNonIsolatedGroupBlendTests : IDisposable
 {
     private const int Dpi = 72;

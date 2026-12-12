@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Memory;
 
+[Trait("Kind", "Unit")]
 public sealed class RenderResourceScopeTests
 {
     private static readonly ImageBitmapCacheKey CacheKey = new(

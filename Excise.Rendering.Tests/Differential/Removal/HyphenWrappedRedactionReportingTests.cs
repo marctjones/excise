@@ -31,6 +31,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// must SAY the occurrence is still there rather than report success over
 /// it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class HyphenWrappedRedactionReportingTests
 {
     [Fact]

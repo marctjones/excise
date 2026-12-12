@@ -25,6 +25,8 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// content-stream codes resolve to non-.notdef, outline-bearing glyph ids via
 /// EITHER subtable.
 /// </summary>
+[Trait("Kind", "Oracle")]
+[Trait("Kind", "Corpus")]
 public sealed class Issue891SymbolicCmapCorpusTests
 {
     private const int Dpi = 150;

@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
 
+[Trait("Kind", "Unit")]
 public class ImageTargetSizeTests
 {
     [Theory]

@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// the four suits render at consistent width to each other, and that excise's
 /// widths track mutool's independent render.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ZapfDingbatsSubstituteGlyphWidthTests
 {
     private readonly ITestOutputHelper _out;

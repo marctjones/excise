@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Authoring;
 /// and saved land on their box, in <see cref="SkiaRenderer"/> and in MuPDF, and the pixels'
 /// transparent half stays unpainted. The JPEG is encoded by SkiaSharp, not by Excise.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ImageAuthoringRenderTests
 {
     // 72 dpi: one device pixel per point. The page is square, so device y = Size - pdf y.

@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// area can only be the zeroed samples. The redaction box a GUI draws is not
 /// involved: <c>RedactArea</c> does not draw one.</para>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class SharedImageRegionRedactionTests : IDisposable
 {
     private const int Dpi = 150;

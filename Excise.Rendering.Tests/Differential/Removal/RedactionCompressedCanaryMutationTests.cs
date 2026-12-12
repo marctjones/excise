@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// oracle must reject it even when no PDF extractor has a reachable reference
 /// to the injected object.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class RedactionCompressedCanaryMutationTests
 {
     private const string Canary = "COMPRESSEDCANARYV9";

@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Fonts;
 ///   2. <c>/gNNNN</c> names, a subsetting-tool convention meaning "glyph index
 ///      NNNN". Added as a LAST-RESORT route (see the ordering test below).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GlyphNameToGidRouteTests
 {
     private const int Dpi = 150;

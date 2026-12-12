@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Corpus;
 
+[Trait("Kind", "Unit")]
 public class RecoverablePdfRenderingTests
 {
     private const string Issue19484_1 = "test-pdfs/pdfjs/issue19484_1.pdf";

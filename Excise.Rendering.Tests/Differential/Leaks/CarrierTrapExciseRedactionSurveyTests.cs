@@ -46,6 +46,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// <c>CarrierTrapIndependentCorroborationTests</c>, so a leak that reappears
 /// here is a diagnosis aid, not the gate.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class CarrierTrapExciseRedactionSurveyTests
 {
     private readonly ITestOutputHelper _out;

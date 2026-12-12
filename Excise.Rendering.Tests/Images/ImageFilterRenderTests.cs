@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Images;
 /// independent evidence (see LzwEarlyChangeTests.cs's docstring for why that
 /// approach was tried and discarded elsewhere in this codebase).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ImageFilterRenderTests
 {
     private static SKBitmap Render(byte[] pdfBytes, int dpi = 72)

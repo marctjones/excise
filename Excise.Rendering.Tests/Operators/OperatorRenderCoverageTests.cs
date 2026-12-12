@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Operators;
 /// (previously parsed but ignored by the renderer). These tests assert actual
 /// pixels, not just "renders without error".
 /// </summary>
+[Trait("Kind", "Unit")]
 public class OperatorRenderCoverageTests
 {
     private const double Scale = 150.0 / 72.0;   // default render DPI is 150

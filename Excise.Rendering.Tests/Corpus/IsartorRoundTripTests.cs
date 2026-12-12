@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Corpus;
 /// The corpus is downloaded by scripts/download-test-pdfs.sh. If it's
 /// missing the entire suite is skipped (one Skip per case).
 /// </summary>
+[Trait("Kind", "Corpus")]
 public sealed class IsartorRoundTripTests
 {
     private readonly ITestOutputHelper _output;

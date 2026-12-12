@@ -39,6 +39,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// the reviewer never sees is content they cannot decide about, and it still
 /// reaches the recipient.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationAppearanceDrawnTests : IDisposable
 {
     private const int Dpi = 72;   // 1 PDF point == 1 pixel

@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// Page coordinates: the content area starts at (18pt, 18pt); rendering at
 /// 144 dpi puts 2 px on every point.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaWidgetAppearanceTests : IDisposable
 {
     private const int Dpi = 144;

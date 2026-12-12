@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// checked int multiplication throws <see cref="OverflowException"/> instead,
 /// which is an ordinary decode failure and is correctly still recoverable.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ImageCodecOutOfMemoryTests
 {
     // 53,687,091 x 40 = 2,147,483,640 samples: > Array.MaxLength, < int.MaxValue.

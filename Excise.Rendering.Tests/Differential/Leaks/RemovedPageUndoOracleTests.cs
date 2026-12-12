@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// link, destination and open action, dropped the page's structure elements and
 /// took its form field out of <c>/Fields</c>.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RemovedPageUndoOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"removed-page-undo-{Guid.NewGuid():N}");

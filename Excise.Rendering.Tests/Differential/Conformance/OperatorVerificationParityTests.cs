@@ -47,6 +47,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// <c>OperatorVerificationParityTests.PaintingAndText.cs</c> and share these
 /// fixtures and helpers rather than re-deriving their own.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public partial class OperatorVerificationParityTests : IDisposable
 {
     private const int Dpi = 72;

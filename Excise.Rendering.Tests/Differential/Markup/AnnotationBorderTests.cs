@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// the drawn ink lands inside <c>/Rect</c>, which is what makes <c>/Rect</c>-based
 /// intersection sufficient rather than approximate.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationBorderTests : IDisposable
 {
     private const int Dpi = 150;

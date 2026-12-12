@@ -48,6 +48,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// comparable, and pretending otherwise would be a fixture that measures
 /// nothing.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public partial class ImageRequirementVerificationDifferentialTests
 {
     // ── stream-filter:ASCIIHexDecode (pdf.20.image.requirement-001) ────────

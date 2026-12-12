@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// claim. The tool redacts; the manifest says what was there; the residue
 /// engine tries to get it back; ground truth says whether it succeeded.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ToolResistanceComparisonTests
 {
     private readonly ITestOutputHelper _out;

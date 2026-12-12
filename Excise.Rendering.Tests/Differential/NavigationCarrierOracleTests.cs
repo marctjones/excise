@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// <c>--check</c>; mutool must resolve every bookmark and link to the page it
 /// resolved to before.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class NavigationCarrierOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"navigation-carriers-{Guid.NewGuid():N}");

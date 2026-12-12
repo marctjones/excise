@@ -37,6 +37,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// through this. Ink-fraction and "did it draw something" assertions cannot tell
 /// a tick from an empty box, because both are ink. A human looked at a picture.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CheckboxAppearanceStateTests
 {
     private const int Dpi = 100;

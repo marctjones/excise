@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Imaging;
 
+[Trait("Kind", "Unit")]
 public class DeferredOracleDisagreementTests
 {
     [Fact]

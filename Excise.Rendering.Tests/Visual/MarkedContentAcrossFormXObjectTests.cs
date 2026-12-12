@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// stray   - skia 0/0, pdftoppm 0/0, mutool 833/961, gs 833/965;
 /// unclosed - skia 827/0 (after the fix; was 0/0), pdftoppm 827/0, mutool 0/0, gs 0/0.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class MarkedContentAcrossFormXObjectTests
 {
     private const int Dpi = 72;

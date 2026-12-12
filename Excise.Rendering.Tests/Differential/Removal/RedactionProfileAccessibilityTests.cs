@@ -43,6 +43,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// fixture has, not for every tagged document. Do not widen the sentence
 /// without widening the fixture.</para>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class RedactionProfileAccessibilityTests
 {
     private const string Secret = "QUILLFEATHER";

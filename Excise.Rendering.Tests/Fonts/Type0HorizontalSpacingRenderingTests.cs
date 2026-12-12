@@ -41,6 +41,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// what excise's own renderer draws — see CLAUDE.md's "never let excise
 /// verify excise").
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class Type0HorizontalSpacingRenderingTests
 {
     private const int Dpi = 150;

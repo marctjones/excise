@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// <see cref="RedactionCanaryMutationOracleTests"/>; this adds the distinct
 /// collateral/geometry failure mode.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionVisualMutationAdequacyTests
 {
     private const string Secret = "VISUALGOLDSECRET";

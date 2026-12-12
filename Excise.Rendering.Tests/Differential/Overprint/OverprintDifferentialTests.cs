@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// patches). Excise must move TOWARD the simulate oracle on overprint
 /// content while staying put everywhere else.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class OverprintDifferentialTests
 {
     private const int Dpi = 72;

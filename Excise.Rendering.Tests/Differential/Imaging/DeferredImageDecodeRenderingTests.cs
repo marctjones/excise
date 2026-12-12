@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// the exact failure #1396 was filed to end. These fixtures are synthetic, so
 /// unlike the corpus-backed siblings they never skip.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class DeferredImageDecodeRenderingTests
 {
     [Fact]

@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// fresh copy to its own cursor/scale, which is what keeps the raster
 /// byte-identical (see the pixel-identity Visual/Differential suites).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class GlyphOutlineCacheTests
 {
     [Fact]

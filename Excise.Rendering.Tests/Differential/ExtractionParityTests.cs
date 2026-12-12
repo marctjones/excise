@@ -43,6 +43,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// docs/RELEASE_CHECKLIST.md and fails LOUDLY — not silently skips — when
 /// mutool or the corpus is unavailable.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ExtractionParityTests
 {
     private readonly ITestOutputHelper _output;

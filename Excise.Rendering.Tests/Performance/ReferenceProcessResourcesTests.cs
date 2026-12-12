@@ -7,6 +7,7 @@ using Xunit;
 // deliberately excludes the expensive external-oracle Differential namespace.
 namespace Excise.Rendering.Tests.Performance;
 
+[Trait("Kind", "Oracle")]
 public sealed class ReferenceProcessResourcesTests
 {
     [Fact]

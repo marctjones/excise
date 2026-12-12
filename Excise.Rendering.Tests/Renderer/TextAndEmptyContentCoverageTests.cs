@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Text rendering, and empty or minimal page content.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class TextAndEmptyContentCoverageTests
 {
     #region Text Rendering Tests

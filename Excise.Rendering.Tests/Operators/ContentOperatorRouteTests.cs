@@ -1,5 +1,6 @@
 namespace Excise.Rendering.Tests.Operators;
 
+[Trait("Kind", "Unit")]
 public sealed class ContentOperatorRouteTests
 {
     private static readonly IReadOnlyDictionary<ContentOperatorFamily, string[]> OperatorsByFamily =

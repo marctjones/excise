@@ -34,6 +34,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// The renderer (glyph selection) and the extractor (code→Unicode) are asserted
 /// SEPARATELY because they fail independently.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class SymbolicTrueTypeSymbolCmapExtractionTests
 {
     private const int Dpi = 150;

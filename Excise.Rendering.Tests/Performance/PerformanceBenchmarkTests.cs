@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Performance;
 /// <c>EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-method '*PerformanceBenchmarkTests*'</c>.
 /// The load-independent allocation budgets are tests, in <see cref="RenderAllocationTests"/>.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PerformanceBenchmarkTests
 {
     private const string NotRequested = "benchmark: set EXCISE_BENCH=1 to run it";

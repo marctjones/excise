@@ -42,6 +42,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// The file still opened, rendered identically, and passed
 /// <c>qpdf --check</c> — no existing gate saw it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdfAConformanceConservationTests
 {
     private const string CorpusRoot =

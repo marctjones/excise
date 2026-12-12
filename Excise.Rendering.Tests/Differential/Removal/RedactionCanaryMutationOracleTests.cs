@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// that leaves a unique, visible canary in place. A green structural-redaction
 /// test alone cannot demonstrate this property.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionCanaryMutationOracleTests
 {
     private const string Canary = "VISIBLECANARYX";

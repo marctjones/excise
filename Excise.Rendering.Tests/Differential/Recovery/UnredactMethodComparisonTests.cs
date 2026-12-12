@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// detection, so it is a strict superset there; this test is about the residue
 /// axis, where precision is the differentiator.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class UnredactMethodComparisonTests
 {
     private readonly ITestOutputHelper _out;

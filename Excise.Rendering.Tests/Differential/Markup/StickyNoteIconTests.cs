@@ -36,6 +36,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// something, an unknown name doesn't erase it, a degenerate rect still gets
 /// a box.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class StickyNoteIconTests : IDisposable
 {
     private const int Dpi = 288;          // 4x nominal: the marker is only ~17pt

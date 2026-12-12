@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Images;
 /// sets <c>imagePaint.BlendMode = _state.BlendMode</c> when drawing an image
 /// Do, so this is a real, distinct code path, not a decorative dictionary key.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ImageCompositingBlendModeTests
 {
     private const int PageSize = 40;

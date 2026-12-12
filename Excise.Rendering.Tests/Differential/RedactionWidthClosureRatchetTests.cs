@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// #1751 exists to prevent, one that looks closed and is not: a row may be
 /// pinned there only with the open issue that tracks it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionWidthClosureRatchetTests : IDisposable
 {
     private const string RatchetPath = "tests/width-closure/ratchet.tsv";

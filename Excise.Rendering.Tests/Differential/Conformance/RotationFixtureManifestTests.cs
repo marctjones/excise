@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// The interaction tests (#1983-#1986) take their expected geometry from the same
 /// readers, so a wrong row here would mislead all of them.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RotationFixtureManifestTests
 {
     private readonly ITestOutputHelper _out;

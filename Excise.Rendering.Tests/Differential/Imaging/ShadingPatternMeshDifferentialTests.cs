@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// pass green when mutool is unavailable, matching every other differential
 /// test in this directory.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ShadingPatternMeshDifferentialTests
 {
     private const int Dpi = 72;

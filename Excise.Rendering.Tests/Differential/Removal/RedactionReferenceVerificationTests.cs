@@ -41,6 +41,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// Renderers that are not installed are skipped, loudly, rather than silently
 /// passing.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionReferenceVerificationTests : IDisposable
 {
     private const string Secret = "CONFIDENTIAL";

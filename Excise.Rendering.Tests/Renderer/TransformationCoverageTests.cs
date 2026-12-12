@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// The cm operator and the current transformation matrix.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class TransformationCoverageTests
 {
     #region CTM and Transformation Tests

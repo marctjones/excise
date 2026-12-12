@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// wrapped font is used for rendering, without having to go through the
 /// full page-render pipeline.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class CffWrapperTests
 {
     private readonly ITestOutputHelper _output;

@@ -32,6 +32,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// (test-pdfs/sample-pdfs, test-pdfs/pdf20) or synthesized in-test, not the
 /// gitignored downloaded corpora -- so these tests run (not skip) on any clone.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GraphicsSyntaxContentVerificationTests : IDisposable
 {
     private readonly List<string> _temp = new();

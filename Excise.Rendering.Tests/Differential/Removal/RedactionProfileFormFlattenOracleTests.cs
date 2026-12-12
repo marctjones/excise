@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// <c>RedactionProfileTests</c> holds the same two-sided assertion with
 /// <c>SavedPdfLeakScanner</c>; this is where qpdf and mutool are.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionProfileFormFlattenOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"form-flatten-oracle-{Guid.NewGuid():N}");

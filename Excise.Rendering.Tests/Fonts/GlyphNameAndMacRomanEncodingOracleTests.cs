@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// the answer comes from the encoding alone, and excise's extraction is checked
 /// against an independent tool, not against itself.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class GlyphNameAndMacRomanEncodingOracleTests
 {
     private readonly ITestOutputHelper _out;

@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// these — Skia's text shaper can't read them, so excise parses the table
 /// itself and dispatches via SKTextEncoding.GlyphId.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class CmapFormat0TableTests
 {
     /// <summary>

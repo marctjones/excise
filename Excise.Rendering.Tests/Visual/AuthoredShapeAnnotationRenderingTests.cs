@@ -12,6 +12,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// right colors. Rendering here is excise's own renderer; the independent-viewer
 /// corroboration lives in Differential/AnnotationAuthoringDifferentialTests.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AuthoredShapeAnnotationRenderingTests
 {
     // Page is 612x792; render at 72 dpi so 1 PDF point == 1 pixel,

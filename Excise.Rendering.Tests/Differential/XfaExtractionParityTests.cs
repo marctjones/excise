@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// field. Without it a regression that stopped reading the widgets' drawn text would move no
 /// number.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class XfaExtractionParityTests
 {
     private readonly ITestOutputHelper _output;

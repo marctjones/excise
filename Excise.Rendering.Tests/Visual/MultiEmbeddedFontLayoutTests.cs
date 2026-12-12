@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// The "Business Success with Open Source" book (XEP-produced) exposed
 /// this on every page after the cover.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class MultiEmbeddedFontLayoutTests
 {
     // The fixture lives outside the repo (large file, not redistributable;

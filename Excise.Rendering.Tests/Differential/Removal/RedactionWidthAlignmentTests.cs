@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// Positions are read with <c>mutool -F stext</c>, and mutool must not extract
 /// the term.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionWidthAlignmentTests : IDisposable
 {
     private const string Term = "SECRET";

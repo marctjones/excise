@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// <para>This pins the shape on a synthetic page so it holds without the veraPDF corpus. The oracles are
 /// asserted first, so the premise (a note with no /AP draws nothing there) is checked, not assumed.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class StickyNoteForeignRectOracleTests
 {
     private const int Dpi = 36;

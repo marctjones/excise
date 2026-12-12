@@ -47,6 +47,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// <para>Every assertion here is against mutool, independent of both fixed
 /// code paths -- matching this project's no-self-oracle rule.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class WordSpacingIntraStringRenderingTests : IDisposable
 {
     private const int Dpi = 72;

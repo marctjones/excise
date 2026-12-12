@@ -65,6 +65,8 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// its own inputs and runs everywhere, including CI. This file is the wider net,
 /// not the safety net.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
+[Trait("Kind", "Corpus")]
 public class CorpusAppearanceStreamTests
 {
     private const int Dpi = 72;

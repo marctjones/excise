@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// renderer, never with excise's own geometry; mutool must not extract the
 /// term and the saved bytes must not hold it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionDefaultKeepsLayoutTests : IDisposable
 {
     private const string Term = "SECRET";

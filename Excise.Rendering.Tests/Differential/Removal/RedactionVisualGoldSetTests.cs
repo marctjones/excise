@@ -12,6 +12,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// intentional and which visual mutations the independent renderer/OCR gates
 /// are required to reject.  It is deliberately not an Excise-rendered oracle.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionVisualGoldSetTests
 {
     private const string GoldSetRelativePath = "tests/redaction-visual-gold-set.json";

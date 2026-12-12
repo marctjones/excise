@@ -40,6 +40,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// in-occurrence first, then boundary, then remote, so a moved neighbour
 /// cannot masquerade as a remote defect.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionRemoteCollateralTests
 {
     /// <summary>

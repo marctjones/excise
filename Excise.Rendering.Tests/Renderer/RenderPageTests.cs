@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Basic page rendering: output size, cancellation, malformed content, backgrounds, DPI and page boxes.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RenderPageTests
 {
     #region Basic Rendering Tests

@@ -11,6 +11,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// inflated content once it is drawn; one that keeps its pages warm (the
 /// viewer) keeps it. A second render of a released page draws the same pixels.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ContentStreamReleaseRenderTests
 {
     [Theory]

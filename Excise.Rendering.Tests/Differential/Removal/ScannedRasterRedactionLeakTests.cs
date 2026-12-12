@@ -38,6 +38,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// the redacted region: ink present before, gone after, and the untargeted
 /// content still there.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ScannedRasterRedactionLeakTests : IDisposable
 {
     private readonly List<string> _temp = new();

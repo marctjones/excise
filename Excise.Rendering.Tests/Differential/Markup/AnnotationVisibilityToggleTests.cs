@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// #1010's question and the spec declines to answer it; whether excise draws
 /// one at all when asked is checkable from excise's own output.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AnnotationVisibilityToggleTests
 {
     private static byte[] PageWithASquareAnnotation()

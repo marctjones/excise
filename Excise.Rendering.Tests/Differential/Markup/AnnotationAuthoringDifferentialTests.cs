@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// outside the rect. If a reference viewer shows nothing where excise shows a
 /// shape, the appearance stream is wrong no matter what our renderer says.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationAuthoringDifferentialTests : IDisposable
 {
     private const int Dpi = 72; // 1 PDF point == 1 pixel on a 612x792 page

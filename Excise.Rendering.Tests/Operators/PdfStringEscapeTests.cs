@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Operators;
 /// decoder mis-handled and produced visible placeholder squares in rendered
 /// Word-derived forms.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PdfStringEscapeTests
 {
     // Latin1 maps char to byte one to one, so `body` is the exact literal-string

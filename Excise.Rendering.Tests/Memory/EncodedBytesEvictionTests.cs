@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// file), and a second render is byte-identical — the re-parse is exact. With
 /// releasing off (the viewer), the SAME instance: its pages stay warm.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class EncodedBytesEvictionTests
 {
     [Fact]

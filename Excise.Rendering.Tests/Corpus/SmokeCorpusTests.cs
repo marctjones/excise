@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Corpus;
 /// corpus directory is empty or missing, the test degenerates to a single
 /// skipped case rather than failing.
 /// </summary>
+[Trait("Kind", "Corpus")]
 public class SmokeCorpusTests
 {
     private readonly ITestOutputHelper _output;

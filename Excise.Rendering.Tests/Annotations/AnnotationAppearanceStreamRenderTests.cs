@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Annotations;
 /// specific subtype tags, not just for the subtypes SelectSynthesis knows by
 /// name.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AnnotationAppearanceStreamRenderTests
 {
     private const int PageSize = 100;

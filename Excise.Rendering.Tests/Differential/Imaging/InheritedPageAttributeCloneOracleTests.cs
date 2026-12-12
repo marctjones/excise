@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// page must be 300x400 on screen (400x300 rotated 90) and must still show
 /// the text that needs the inherited font.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class InheritedPageAttributeCloneOracleTests : IDisposable
 {
     private readonly List<string> _temp = new();

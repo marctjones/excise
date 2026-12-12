@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// advance it places each glyph at is the independent measure of the width the
 /// same string is drawn with.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class StandardFontAdvanceOracleTests : IDisposable
 {
     private const double Size = 20;

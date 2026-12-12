@@ -51,6 +51,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// from luminosity; no fixture here exercises the alpha subtype and this change
 /// does not add it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SoftMaskIndependenceTests : IDisposable
 {
     private const int Dpi = 72;

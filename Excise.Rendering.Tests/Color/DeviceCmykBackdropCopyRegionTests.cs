@@ -5,6 +5,7 @@ namespace Excise.Rendering.Tests.Color;
 // The doc comment on DeviceCmykBackdrop.CopyRegionFrom (#1402) cites this test by name as
 // the thing that verifies its row-wise Array.Copy fast path is byte-identical to the
 // per-pixel Get/Set loop it replaces. Keep the name in sync with that citation.
+[Trait("Kind", "Unit")]
 public sealed class DeviceCmykBackdropCopyRegionTests
 {
     [Fact]

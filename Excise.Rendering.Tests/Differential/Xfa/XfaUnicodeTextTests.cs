@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// subset, instead of '?'. Read back by mutool (not excise), and redacted by the ordinary
 /// text redaction, which must still find and remove it.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaUnicodeTextTests : IDisposable
 {
     private const string Chinese = "王小明";     // a Chinese name

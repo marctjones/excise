@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// INDEPENDENT extractor (mutool) plus an INDEPENDENT renderer (ghostscript)
 /// both report the leak — per the no-self-oracle rule.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AreaRedactionDegenerateWidthTests : IDisposable
 {
     private const string Secret = "SECRET";

@@ -45,6 +45,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 ///
 /// Same gating model: smoke gates the build, pdf.js is best-effort.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionRoundTripTests
 {
     private readonly ITestOutputHelper _output;

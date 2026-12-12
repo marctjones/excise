@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// The cm operator and the q/Q graphics state stack.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class TransformAndStateRenderTests
 {
     #region Transformation Tests

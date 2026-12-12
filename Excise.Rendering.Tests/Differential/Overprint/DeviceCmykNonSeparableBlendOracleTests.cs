@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// two oracles instead. pdftocairo is deliberately not a judge: it fails the Ghent knockout page
 /// outright.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class DeviceCmykNonSeparableBlendOracleTests
 {
     private const int Dpi = 72;

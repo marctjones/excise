@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// saved bytes of every carrier are in <c>TypographicCarrierRedactionTests</c>
 /// (Excise.Core.Tests).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class TypographicCarrierOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"excise-1871-{Guid.NewGuid():N}");

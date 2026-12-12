@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// 4. Rename from test-output/ to baselines/
 /// 5. Commit new baselines
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RenderingVisualTests : IDisposable
 {
     private readonly string _testOutputDir;

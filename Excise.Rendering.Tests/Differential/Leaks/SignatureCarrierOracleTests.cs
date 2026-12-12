@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// one, veraPDF's DocMDP test file, whose signer's e-mail address is only in the
 /// certificate inside <c>/Contents</c>.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class SignatureCarrierOracleTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"signature-carriers-{Guid.NewGuid():N}");

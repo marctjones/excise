@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// exercises is indistinguishable from one that does not work, so it is
 /// exercised here directly rather than left to the corpus to reach some day.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionCollateralCeilingTests
 {
     private static readonly IReadOnlyDictionary<string, int> Baseline = new Dictionary<string, int>

@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Text state and text showing operators.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class TextStateOperatorRenderTests
 {
     #region Text State Operator Tests

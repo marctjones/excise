@@ -39,6 +39,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// content-stream fixtures rather than corpus pages, so that consult would be
 /// unreachable code with nothing to exercise it; see the report on #1011.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SkiaRasterisationRegisterTests
 {
     private const string RegisterRelativePath = "tests/skia-rasterisation-register.json";

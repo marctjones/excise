@@ -44,6 +44,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// that any key is handled CORRECTLY -- that needs an oracle, and belongs in
 /// the targeted differentials.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ArlingtonKeyObservationTests
 {
     private const string EnableVar = "EXCISE_OBSERVE_ARLINGTON";

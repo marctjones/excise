@@ -44,6 +44,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// needed — nothing outside the revealed half changes at all when the group
 /// invocation is removed from the page.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DeviceCmykSoftMaskedGroupTests : IDisposable
 {
     private const int Dpi = 72;

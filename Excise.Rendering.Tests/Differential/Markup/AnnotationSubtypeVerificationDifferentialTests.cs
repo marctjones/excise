@@ -57,6 +57,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// established two-oracle pattern is mutool + pdftocairo — but its agreement
 /// was confirmed manually and is worth recording here).</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationSubtypeVerificationDifferentialTests : IDisposable
 {
     private const int Dpi = 72; // 1 PDF point == 1 pixel on a 200x200 page

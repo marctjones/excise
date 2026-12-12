@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// registered, is the #2024 defect itself: qpdf sees <c>/Perms</c> still naming signatures there, which
 /// is the planted failure every absence check below is measured against.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaCertificationStripOracleTests : IDisposable
 {
     private readonly ITestOutputHelper _out;

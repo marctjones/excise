@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// lists annotation attachments), qpdf (its own object graph) and the
 /// decompressing saved-byte scanner.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class AttachmentRemovalOracleTests : IDisposable
 {
     private const string PagePayload = "PAGEATTACH-9Z4";

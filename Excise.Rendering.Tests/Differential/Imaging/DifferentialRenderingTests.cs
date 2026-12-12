@@ -42,6 +42,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// "wrong font, wide spacing" failure produces a 30%+ diff and trips the
 /// gate every time.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class DifferentialRenderingTests
 {
     private readonly ITestOutputHelper _output;

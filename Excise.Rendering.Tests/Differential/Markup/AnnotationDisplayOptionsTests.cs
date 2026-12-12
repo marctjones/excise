@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// the file asks for — and a redaction tool that bakes either into a shared file
 /// has invented ink in someone's document. That is what #1005 removed.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AnnotationDisplayOptionsTests
 {
     private const int Dpi = 150;

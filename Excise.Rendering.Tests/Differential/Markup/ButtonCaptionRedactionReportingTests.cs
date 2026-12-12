@@ -32,6 +32,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// button, while "This Button can be toggled" sat fully intact and rendered
 /// plainly by mutool and pdftotext.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ButtonCaptionRedactionReportingTests
 {
     [Fact]

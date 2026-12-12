@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Images;
 /// byte-aligned row strides carry padding, and targets that shrink one axis, both,
 /// or neither-but-one.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class StreamedSubsampledDecodeTests
 {
     public static IEnumerable<object[]> Matrix()

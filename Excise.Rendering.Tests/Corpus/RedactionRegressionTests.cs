@@ -36,6 +36,7 @@ namespace Excise.Rendering.Tests.Corpus;
 /// For reference: Issue #95 (Text leak) is a real example of what these
 /// tests are designed to catch.
 /// </summary>
+[Trait("Kind", "Corpus")]
 public class RedactionRegressionTests
 {
     private readonly ITestOutputHelper _output;

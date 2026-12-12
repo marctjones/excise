@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// an in-memory view can be clean while the written file is wrong (#608).
 /// Renderers that are not installed skip loudly rather than pass silently.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class TypewriterOutputFidelityTests : IDisposable
 {
     private const string Existing = "EXISTINGCONTENT";

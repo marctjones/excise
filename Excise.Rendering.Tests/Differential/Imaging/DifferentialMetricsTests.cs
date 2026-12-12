@@ -4,6 +4,7 @@ using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Differential.Imaging;
 
+[Trait("Kind", "Unit")]
 public class DifferentialMetricsTests
 {
     [Theory]

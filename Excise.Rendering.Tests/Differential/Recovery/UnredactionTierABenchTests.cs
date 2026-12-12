@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// gap rather than skipped. A survey whose coverage is unverified reports a
 /// score over an unknown subset.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class UnredactionTierABenchTests
 {
     private readonly ITestOutputHelper _out;

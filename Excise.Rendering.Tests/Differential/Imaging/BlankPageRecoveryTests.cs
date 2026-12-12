@@ -39,6 +39,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// defect excise holds consistently. The band is wide on purpose — the point is
 /// "draws the content" versus "draws nothing", not rasteriser parity.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class BlankPageRecoveryTests
 {
     public static TheoryData<string, double, double> BlankPageCases() => new()

@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// for the same point), so these gates are geometric self-checks against a
 /// known glyph shape and known source order, not against an oracle.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class StickyNoteTextOrientationTests : IDisposable
 {
     private const int Dpi = 288;

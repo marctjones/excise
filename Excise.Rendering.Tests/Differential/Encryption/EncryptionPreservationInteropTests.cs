@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 /// them proves nothing — the leak scan runs over qpdf's independently
 /// DECRYPTED (and uncompressed) serialization.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class EncryptionPreservationInteropTests : IDisposable
 {
     private const string Secret = "TOPSECRETWORD";

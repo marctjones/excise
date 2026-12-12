@@ -34,6 +34,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 ///
 /// This test is the part that would notice if the reasoning were wrong.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CcittEndOfBlockTests
 {
     private const int Dpi = 150;

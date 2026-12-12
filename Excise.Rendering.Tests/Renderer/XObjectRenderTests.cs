@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Form and image XObject rendering through Do (issue #299).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class XObjectRenderTests
 {
     #region XObject Rendering Tests (Issue #299)

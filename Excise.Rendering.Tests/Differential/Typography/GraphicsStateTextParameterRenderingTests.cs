@@ -63,6 +63,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// <see cref="NegativeFontSizeTests"/>). <c>Tr</c> (render mode) is restored by
 /// the fix but is not oracled here — no fixture below sets it.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GraphicsStateTextParameterRenderingTests : IDisposable
 {
     private const int Dpi = 72;

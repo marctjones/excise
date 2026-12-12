@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Graphics;
 /// <para><c>RenderContext.RemoveNonIsolatedGroupInitialBackdrop</c>'s doc
 /// comment cites this file by name. Keep the name in sync.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class NonIsolatedGroupBackdropRemovalTests
 {
     /// <summary>

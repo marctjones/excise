@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// pdftocairo have no print mode at all, which is why this file uses one
 /// reference renderer rather than the usual several.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationPrintIntentTests
 {
     private const int Dpi = 150;

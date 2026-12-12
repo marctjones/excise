@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Graphics;
 
+[Trait("Kind", "Unit")]
 public class PdfFunctionEvaluatorTests
 {
     [Fact]

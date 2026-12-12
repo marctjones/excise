@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// opened a single document it names. Two vetted PDFs sat in the corpus
 /// directory scored by nothing.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RealWorldLeakSurveyTests
 {
     private readonly Xunit.ITestOutputHelper _out;

@@ -43,6 +43,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// majority draws and the drawers disagree with each other, copying any of them
 /// elects a renderer.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GroupBAnnotationMeaningTests
 {
     private const int Dpi = 150;

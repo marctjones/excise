@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// The gs operator and ExtGState (issue #294), plus the i and ri operators.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class GraphicsStateOperatorRenderTests
 {
     #region ExtGState (gs operator) Tests (Issue #294)

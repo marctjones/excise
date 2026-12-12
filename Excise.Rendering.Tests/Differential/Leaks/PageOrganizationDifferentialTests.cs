@@ -51,6 +51,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// tight ramp, so a real ordering bug fails loudly instead of turning into an
 /// ambiguous float comparison under antialiasing and DPI rounding.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PageOrganizationDifferentialTests
 {
     private const double PageHeightPoints = 400;

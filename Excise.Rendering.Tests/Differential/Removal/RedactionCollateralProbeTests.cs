@@ -4,6 +4,7 @@ using Xunit;
 namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>#1178 coverage pins for terms whose collateral was independently measured as worst-case.</summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionCollateralProbeTests
 {
     [Fact]

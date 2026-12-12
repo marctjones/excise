@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// The fixture is authored in this file, so this runs on CI without the
 /// gitignored corpora.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ExtGStateFontTests : IDisposable
 {
     private const int Dpi = 72;

@@ -18,6 +18,7 @@ namespace Excise.Rendering.Tests.Images;
 /// transparent content is asserted equal to what the previous default encoder
 /// produced. Nothing here is evidence that a render is opaque.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class PngEncodingRoundTripTests
 {
     [Fact]

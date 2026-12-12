@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 /// as absent by qpdf with a warning; excise refuses it on purpose
 /// (<see cref="AMissingEncryptObject_ExciseRefuses_QpdfReadsItAsAbsent_RegisteredDivergence"/>).</para>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class TrailerEncryptReferenceQpdfTests
 {
     private const string Text = "NULLREF";

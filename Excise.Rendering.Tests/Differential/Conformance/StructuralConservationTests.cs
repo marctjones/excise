@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// little) but that the inventory DETECTS a deliberately dropped bookmark — a
 /// measurement that cannot see the damage it exists to catch is worthless.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class StructuralConservationTests
 {
     // ── the measurement must be able to SEE a dropped structure ──────────────

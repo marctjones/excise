@@ -39,6 +39,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// regression risk of the fix and is pinned precisely BECAUSE it is the case
 /// that must NOT change.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class FreeTextContentSynthesisTests : IDisposable
 {
     private const int Dpi = 144;

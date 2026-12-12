@@ -40,6 +40,8 @@ namespace Excise.Rendering.Tests.Differential;
 /// binary anyone could redact with."</i> There was no flag. There was a path
 /// depth.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
+[Trait("Kind", "Corpus")]
 public class CorpusRowFloorGateTests
 {
     /// <summary>

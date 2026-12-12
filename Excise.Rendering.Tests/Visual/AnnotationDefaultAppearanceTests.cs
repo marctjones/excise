@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Visual;
 
+[Trait("Kind", "Unit")]
 public class AnnotationDefaultAppearanceTests
 {
     [Fact]

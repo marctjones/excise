@@ -44,6 +44,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// (Tw only moved the tracked cursor, not the pixels). After the fix, the
 /// Tw=20 line's gap must be visibly wider.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class EmbeddedGlyphWordSpacingPositioningTests
 {
     [Fact]

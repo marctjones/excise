@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// immutability contract, both load-bearing for the save/restore sites this
 /// refactor collapsed to plain reference assignment.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ResolvedRenderFontTests
 {
     private static ResolvedPdfFont MakePdfFont(

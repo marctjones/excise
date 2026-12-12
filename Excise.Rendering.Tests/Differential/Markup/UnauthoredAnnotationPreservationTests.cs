@@ -37,6 +37,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// PLAY a Sound annotation and declining to KEEP it are different things: the
 /// first is a scope decision, the second is data loss.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UnauthoredAnnotationPreservationTests
 {
     /// <summary>

@@ -4,6 +4,7 @@ using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Color;
 
+[Trait("Kind", "Oracle")]
 public sealed class DeviceCmykExecutionStateTests
 {
     [Fact]

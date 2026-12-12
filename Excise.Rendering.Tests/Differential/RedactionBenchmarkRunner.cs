@@ -47,6 +47,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// </code>
 /// </example>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionBenchmarkRunner
 {
     private readonly ITestOutputHelper _out;

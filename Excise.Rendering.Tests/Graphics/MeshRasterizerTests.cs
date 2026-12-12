@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Graphics;
 /// bytes over seeded random geometry, including triangles and patches that
 /// hang off every edge of the bitmap.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class MeshRasterizerTests
 {
     private const double MinX = -3.25;

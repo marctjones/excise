@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Opacity and blending, and clipping paths.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class TransparencyAndClippingCoverageTests
 {
     #region Transparency and Opacity Tests

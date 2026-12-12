@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// so it is the independent reader of these shapes; mutool reads the shape where
 /// the form is also drawn visibly, and its render shows the page did not change.
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionProfileHiddenLayerFormOracleTests : IDisposable
 {
     private const string Token = "HIDDENONLYFORMTRAP";

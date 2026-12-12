@@ -36,6 +36,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// can confirm: it is left in place and reported, never removed silently and
 /// never passed off as clean.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class WordWrapRedactionTests
 {
     private const string Lead = "This agreement was signed by";

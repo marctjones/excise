@@ -30,6 +30,8 @@ namespace Excise.Rendering.Tests.Corpus;
 /// To skip the veraPDF corpus in CI, set environment variable:
 ///   SKIP_LARGE_CORPUS=1
 /// </summary>
+[Trait("Kind", "Oracle")]
+[Trait("Kind", "Corpus")]
 public class ConformanceTests
 {
     private readonly ITestOutputHelper _output;

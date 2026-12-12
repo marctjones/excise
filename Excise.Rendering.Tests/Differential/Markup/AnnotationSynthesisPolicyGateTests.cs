@@ -54,6 +54,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// people stop reading. Votes and bbox classes are asserted exactly; counts are
 /// held to a factor of two.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AnnotationSynthesisPolicyGateTests
 {
     private const string PolicyRelativePath = "tests/annotation-synthesis-policy.json";

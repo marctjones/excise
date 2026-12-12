@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// installed) a live pdftocairo render. The pdf.js Type 3 fixtures, which
 /// had no assertions at all, are wired in as non-blank render smoke.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class Type3RenderingDifferentialTests
 {
     private const int Dpi = 150;

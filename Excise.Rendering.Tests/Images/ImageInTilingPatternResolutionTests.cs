@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Images;
 /// invisible while every JPEG fell back to a full-size decode; once JPEGs really decode reduced it
 /// showed as a blurred logo. The reference is the SAME image drawn directly at the same device size.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class ImageInTilingPatternResolutionTests
 {
     private const int Source = 800;

@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// Mirrors OverprintDifferentialTests' generated-fixture shape, swapping only
 /// the overprinting fill's colour space to ICCBased CMYK.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class IccBasedOverprintDifferentialTests
 {
     private const int Dpi = 72;

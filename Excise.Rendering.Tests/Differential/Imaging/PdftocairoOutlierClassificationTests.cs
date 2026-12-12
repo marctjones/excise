@@ -75,6 +75,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// tracked. freeculture.pdf moved from "confirmed correct" to "unprovable
 /// either way" — not a regression finding, a measurement-honesty one.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdftocairoOutlierClassificationTests
 {
     private const int Dpi = 72;

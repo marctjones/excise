@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// proprietary, is deliberately out). Each pins the adapter's DEFINING property,
 /// gated on the tool being present.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CompetitorAdapterTests
 {
     private const string Secret = "Farrar";

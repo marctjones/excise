@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// Same gating model as the pixel differential: smoke corpus gates
 /// the build; pdf.js corpus is best-effort (Skipped on disagreement).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class TextExtractionDifferentialTests
 {
     private readonly ITestOutputHelper _output;

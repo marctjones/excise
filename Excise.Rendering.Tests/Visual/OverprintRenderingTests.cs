@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// (Ghostscript -dOverprint=/simulate) in
 /// Differential/OverprintDifferentialTests.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class OverprintRenderingTests
 {
     // Device coordinates at 72 DPI on the 300x300 page (deviceY = 300 - pdfY):

@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// own paint-bounds-derived window, so the mask never needed to be larger
 /// than that window for any paint style.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class DeviceCmykOverprintMaskSizeTests
 {
     // The shared 300x300 fixture from OverprintRenderingTests, rendered at

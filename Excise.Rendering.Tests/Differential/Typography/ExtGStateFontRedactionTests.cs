@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// ExtGState font is Courier, so mutool, an independent renderer, sees a wrong
 /// font as different glyph advances inside each surviving word.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ExtGStateFontRedactionTests : IDisposable
 {
     private const string Body =

@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Marked content operators (MP, DP, BMC, BDC, EMC) and the compatibility operators BX and EX.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class MarkedContentAndCompatibilityRenderTests
 {
     #region Marked Content Operators (MP, DP, BMC, BDC, EMC)

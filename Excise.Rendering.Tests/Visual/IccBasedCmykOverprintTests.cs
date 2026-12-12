@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// exercise the pre-existing DeviceCMYK path instead of #803's new branch,
 /// making these tests vacuous.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class IccBasedCmykOverprintTests
 {
     // Device coordinates at 72 DPI on the 300x300 page (deviceY = 300 - pdfY).

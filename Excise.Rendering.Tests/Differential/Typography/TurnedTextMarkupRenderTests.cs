@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// line across the end of the word, not along it. MuPDF renders the saved bytes and its
 /// own stext says where the word is and which way it reads.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class TurnedTextMarkupRenderTests
 {
     private const int Dpi = 144;

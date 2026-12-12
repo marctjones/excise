@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// section 10 onto an extra page and clipped Ohio's section B2 away. Pages are read back by mutool
 /// and compared with pdf.js 6.3.289 (<c>enableXfa</c>, headless Chrome), never with excise.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaFlowedMinHeightOracleTests : IDisposable
 {
     private readonly List<string> _temp = new();

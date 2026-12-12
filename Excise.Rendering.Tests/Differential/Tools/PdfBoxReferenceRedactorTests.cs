@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// asymmetric: excise may remove LESS collateral than PDFBox, never more.
 /// "excise must match PDFBox" would elect a renderer (#1015/#932).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PdfBoxReferenceRedactorTests
 {
     private const string Secret = "Farrar";

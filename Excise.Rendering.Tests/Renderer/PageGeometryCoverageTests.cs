@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Output scaling at various DPIs, and page sizes and boxes.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PageGeometryCoverageTests
 {
     #region DPI Scaling Tests

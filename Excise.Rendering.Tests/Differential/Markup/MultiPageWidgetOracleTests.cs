@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// none of them, nor the inflating byte scanner, may find it. The planted run shows each oracle
 /// sees the text when it is there.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class MultiPageWidgetOracleTests : IDisposable
 {
     private const string Shared = "CASE4471";

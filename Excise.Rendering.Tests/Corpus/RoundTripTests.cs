@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Corpus;
 /// These tests verify that the full parsing pipeline is robust and
 /// that modifications (save operations) preserve document integrity.
 /// </summary>
+[Trait("Kind", "Corpus")]
 public class RoundTripTests
 {
     private readonly ITestOutputHelper _output;

@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// <para>Each test edits, renders with the DEFAULT options (releasing, so F3
 /// is live), saves, reopens, and asserts the edit is in the saved file.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class EvictionEditSafetyTests
 {
     [Fact]

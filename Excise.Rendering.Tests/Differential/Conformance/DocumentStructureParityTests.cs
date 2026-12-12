@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// a fixture that happens to have none of the target construct would let a
 /// broken parser return zero and still "pass".
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DocumentStructureParityTests
 {
     [Theory]

@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Recovery;
 /// a SEPARATE ContextAdjustedBits a reviewer can discount. These pin the
 /// architecture, no OCR needed (the context tokens are the input).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ResidueContextPriorTests
 {
     private static RRE.Recovery MakeRecovery(params string[] candidates)

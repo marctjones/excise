@@ -50,6 +50,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// (where current behaviour has known cost), a rotate or an annotation add
 /// that loses a letter is a defect with no legitimate version.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ConservationGateTests
 {
     /// <summary>

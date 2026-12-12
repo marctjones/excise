@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Graphics;
 /// The page count understated it badly, which is why this file tests the
 /// MODES rather than the page.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PageGroupBackdropTests
 {
     private const int Dpi = 72;

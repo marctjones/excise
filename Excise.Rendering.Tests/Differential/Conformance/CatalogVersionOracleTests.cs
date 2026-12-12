@@ -48,6 +48,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// version, and a raised version really does unlock object streams — read back
 /// by qpdf (<c>--show-xref</c> lists compressed entries), never by excise.</para>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class CatalogVersionOracleTests
 {
     /// <summary>

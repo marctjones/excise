@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// contiguous <c>AAA&lt;term&gt;ZZZ</c> fixture makes every number a difference
 /// of glyph origins, so even the one anchor advance is measured, not looked up.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class WidthGapLeakMeasurementTests
 {
     private readonly ITestOutputHelper _out;

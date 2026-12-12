@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// byte counts — not its prose. A string-equality test on the sentence would
 /// break on any rewording while catching nothing extra.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RefusedImageDiagnosticTests
 {
     /// <summary>

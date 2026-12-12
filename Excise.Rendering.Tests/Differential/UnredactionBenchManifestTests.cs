@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// was actually assessed, and a row nobody has looked at cannot be mistaken for
 /// one that was cleared.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class UnredactionBenchManifestTests
 {
     private const int Columns = 9;

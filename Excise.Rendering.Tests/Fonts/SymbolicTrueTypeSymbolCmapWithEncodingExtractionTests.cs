@@ -45,6 +45,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// §9.6.6.4 says a symbolic TrueType ignores /Encoding, so the oracles are
 /// arguably non-compliant; that override is a human call, not a unilateral one.)
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class SymbolicTrueTypeSymbolCmapWithEncodingExtractionTests
 {
     private readonly ITestOutputHelper _out;

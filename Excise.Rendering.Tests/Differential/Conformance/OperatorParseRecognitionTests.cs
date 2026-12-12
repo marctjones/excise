@@ -46,6 +46,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// operator is implemented CORRECTLY. The render-mode differentials in
 /// <c>OperatorVerificationParityTests</c> are what carry that.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class OperatorParseRecognitionTests
 {
     /// <summary>

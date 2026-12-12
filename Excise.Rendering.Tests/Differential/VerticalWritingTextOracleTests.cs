@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// line per glyph. pdftotext is the oracle: mutool (1.2x) places every
 /// vertical glyph on its own stext line, which is the defect this pins.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class VerticalWritingTextOracleTests
 {
     [Fact]

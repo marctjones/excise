@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Performance;
 /// thread do not depend on machine load, so these are tests and run with the suite. Wall-clock and
 /// working-set numbers do depend on load; they are benchmarks, in <see cref="PerformanceBenchmarkTests"/>.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RenderAllocationTests
 {
     private const long DefaultSingleRenderBudgetBytes = 30L * 1024 * 1024;

@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// value drawn as a kerned <c>TJ</c> or one glyph per <c>Tj</c> was in no
 /// string of the dump. It now carries what each stream draws.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class QpdfDumpShownTextTests
 {
     private static string Dump(string content)

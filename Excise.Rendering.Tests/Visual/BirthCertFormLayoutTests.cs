@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// be flaky across machines with different fallback fonts; the gap-
 /// width property survives small metric variations between fallbacks.
 /// </remarks>
+[Trait("Kind", "Unit")]
 public class BirthCertFormLayoutTests
 {
     private const string BirthCertPath =

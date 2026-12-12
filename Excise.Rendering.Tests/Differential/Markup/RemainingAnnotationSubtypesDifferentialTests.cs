@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// pattern established in <see cref="AnnotationAuthoringDifferentialTests"/>
 /// for the earlier #626 subtypes (Square/Circle/FreeText/Ink).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RemainingAnnotationSubtypesDifferentialTests : IDisposable
 {
     private const int Dpi = 72; // 1 PDF point == 1 pixel on a 612x792 page

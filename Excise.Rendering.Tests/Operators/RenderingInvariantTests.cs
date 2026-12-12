@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Operators;
 /// These tests assert that mathematical invariants of the renderer hold across random inputs,
 /// catching subtle correctness regressions (CTM math, color conversion, sampling, AA).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RenderingInvariantTests
 {
     #region Determinism Tests

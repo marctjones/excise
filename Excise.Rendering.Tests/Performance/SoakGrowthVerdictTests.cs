@@ -11,6 +11,7 @@ namespace Excise.Rendering.Tests.Performance;
 /// the verdict must accept (the saw-tooth seen once in a whole-project run of the 2026-10-17 full tier) and the
 /// shapes it must reject (the same run with a 64 KB-per-cycle leak, a runaway heap, a flat run that grows).
 /// </summary>
+[Trait("Kind", "Soak")]
 public class SoakGrowthVerdictTests
 {
     // The trajectory of the one failing run (cycle 0..23, bytes of managed heap), the shape the verdict must accept.

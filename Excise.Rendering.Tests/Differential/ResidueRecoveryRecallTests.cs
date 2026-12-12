@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// bands stay near zero. A change that lifts real recall AND lifts B8/B6 did
 /// not improve the tool; it taught the gap detector to invent gaps.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class ResidueRecoveryRecallTests
 {
     private readonly ITestOutputHelper _out;

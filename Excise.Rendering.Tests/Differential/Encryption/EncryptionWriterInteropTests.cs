@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 /// mutool, and Ghostscript — to independently parse, decrypt, and/or
 /// render what <see cref="PdfDocumentWriter"/> produced.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class EncryptionWriterInteropTests : IDisposable
 {
     private const string MarkerText = "Hello Encrypted World Verification Marker";

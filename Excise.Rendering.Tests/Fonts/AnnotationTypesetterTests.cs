@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// Every call that touches SkiaSharp's font manager holds
 /// <see cref="FontManagerLock.Instance"/>, as the renderer does.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class AnnotationTypesetterTests
 {
     private const float Size = 20f;

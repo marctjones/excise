@@ -44,6 +44,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// excise synthesizes (#889) and the oracles here do not; that is a separate
 /// form-synthesis policy question and does not affect this page's gate status.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class NegativeFontSizeTests : IDisposable
 {
     private const int Dpi = 72;

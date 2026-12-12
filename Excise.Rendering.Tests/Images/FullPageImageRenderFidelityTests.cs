@@ -56,6 +56,7 @@ namespace Excise.Rendering.Tests.Images;
 /// unmeasured -- no JPEG 2000 encoder here -- and is labelled so rather than
 /// asserted from its source.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class FullPageImageRenderFidelityTests
 {
     private readonly ITestOutputHelper _output;

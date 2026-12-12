@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// state (CTM, fill colour, ...) — the cache holds the PARSE, never the
 /// drawn result.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class FormXObjectParseCacheTests
 {
     [Fact]

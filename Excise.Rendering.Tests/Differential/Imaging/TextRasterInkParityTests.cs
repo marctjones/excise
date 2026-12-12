@@ -40,6 +40,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// through the byte→glyph-ID SKTextBlob branch (the one real-world embedded
 /// CFF subsets hit, e.g. #584's page 36), not the plain-Unicode fallback.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class TextRasterInkParityTests : IDisposable
 {
     private readonly List<string> _temp = new();

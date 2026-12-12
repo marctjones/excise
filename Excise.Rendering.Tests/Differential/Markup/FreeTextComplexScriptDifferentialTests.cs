@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// across many lines and at a comparable amount of ink, and none of it escapes
 /// <c>/Rect</c>, which is Ghostscript's behaviour and not the model.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class FreeTextComplexScriptDifferentialTests
 {
     private const int Dpi = 150;

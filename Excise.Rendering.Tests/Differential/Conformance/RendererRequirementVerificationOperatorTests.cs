@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// render of the identical fixture ("fixture sanity") — if mutool didn't show
 /// the property either, the fixture would prove nothing about the operator.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RendererRequirementVerificationOperatorTests : IDisposable
 {
     private const int Dpi = 150;

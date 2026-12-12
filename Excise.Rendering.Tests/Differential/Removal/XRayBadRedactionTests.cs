@@ -27,6 +27,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// <c>*Redaction*Tests.cs</c> and <c>HiddenTextDetectorTests.cs</c> does not
 /// match that pattern.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XRayBadRedactionTests
 {
     private const string Secret = "Louise Anne Farrar";

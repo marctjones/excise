@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// box, and the text ran down the screen out of it. MuPDF stext of the saved file is the
 /// oracle for both the region and the reading direction.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RotatedTypewriterPlacementTests
 {
     [Theory]

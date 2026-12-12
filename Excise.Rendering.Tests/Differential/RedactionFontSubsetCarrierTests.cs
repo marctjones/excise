@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// The font carriers are read through qpdf (structure and stream decoding) and a
 /// test-side sfnt / CFF / CMap reader, never through excise's parser or font code.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionFontSubsetCarrierTests : IDisposable
 {
     private readonly ITestOutputHelper _out;

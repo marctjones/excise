@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Color operators: g, G, rg, RG, k, K, and cs/CS with scn/SCN.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ColorOperatorCoverageTests
 {
     #region Color Operator Tests (g, G, rg, RG, k, K, cs/CS + scn/SCN)

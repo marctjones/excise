@@ -50,6 +50,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// both render 0 (#1505). Agreeing with it would be a warning, not a result. On
 /// every fixture here mutool and Ghostscript agree to within 3 RGB levels.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
 {
     private const int Dpi = 72;

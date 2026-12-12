@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// re-parsed by qpdf's own independent implementation rather than by excise
 /// re-opening its own output.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SmallSectionsVerificationTests
 {
     // ───────────────────────── embedded files (attachments) ─────────────────

@@ -61,6 +61,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// the failure class that matters, since a wrong glyph looks exactly as
 /// convincing as a right one. Refusing precisely beats guessing.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class Jbig2RetainedContextTests
 {
     private const int Dpi = 150;

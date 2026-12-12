@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Clipping path operators (issue #295).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ClippingRenderTests
 {
     #region Clipping Path Tests (Issue #295)

@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Gray, RGB and CMYK color operators.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ColorRenderTests
 {
     #region Color Tests

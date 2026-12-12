@@ -45,6 +45,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// makes it a MEASURED limitation instead of an assumed one, and will fail if
 /// the fallback ever starts fabricating glyphs.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class Cff2RefusalTests
 {
     private const int Dpi = 100;

@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Images;
 /// Every test here compares two routes through the production decoder that
 /// must agree byte for byte; none of them reads a test-only hook.
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class RawSampleImageDecoderIccAndParallelTests
 {
     // No 8-bit sample can fall inside [256, 256], so this colour-key mask

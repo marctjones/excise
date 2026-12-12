@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// The fixtures are Helvetica 20 pt, where "Name: SECRET" is 145.58 pt, so a
 /// run placed 145.58 pt from the line start abuts the term.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionWidthClosureTests : IDisposable
 {
     private const string Term = "SECRET";

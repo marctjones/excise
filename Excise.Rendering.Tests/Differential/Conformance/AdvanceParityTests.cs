@@ -26,6 +26,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// <para>Ratchets against a per-page baseline, like extraction-parity. A
 /// green run means "no worse than the checked-in drift", never "aligned".</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class AdvanceParityTests
 {
     private readonly ITestOutputHelper _out;

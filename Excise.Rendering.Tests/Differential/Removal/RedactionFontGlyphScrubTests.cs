@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// are read through qpdf and the test-side readers of <see cref="FontCarrierProbe"/>;
 /// what stays is checked with mutool.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class RedactionFontGlyphScrubTests : IDisposable
 {
     private const string Term = "Жуков";

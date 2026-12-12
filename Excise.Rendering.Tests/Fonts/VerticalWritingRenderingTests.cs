@@ -34,6 +34,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// (no-self-oracle; reference-renderer agreement corroborates, the spec
 /// fixture is the primary evidence).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class VerticalWritingRenderingTests
 {
     private const int Dpi = 150;

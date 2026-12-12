@@ -40,6 +40,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// live. (mutool is deliberately NOT used as the oracle here — mutool 1.27
 /// builds can lack CJK CMap resources.)
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RegisteredCMapRenderingTests
 {
     private const int Dpi = 150;

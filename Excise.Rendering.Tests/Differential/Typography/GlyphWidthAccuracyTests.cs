@@ -30,6 +30,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 ///     catches #843, where flattening every width to one value collapses the
 ///     spread even if the median happens to land right.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class GlyphWidthAccuracyTests
 {
     public static IEnumerable<object[]> Cases() => new[]

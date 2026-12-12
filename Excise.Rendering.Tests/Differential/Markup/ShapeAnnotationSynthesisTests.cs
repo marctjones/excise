@@ -25,6 +25,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// <see cref="ShapeWithoutColor_DrawsNothing"/> is what stops it happening
 /// quietly.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ShapeAnnotationSynthesisTests : IDisposable
 {
     private const int Dpi = 72;

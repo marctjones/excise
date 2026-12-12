@@ -57,6 +57,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// The oracle is mutool, never excise: page.Text is what a broken redaction
 /// would also corrupt, so it cannot referee its own output.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionCollateralHarness
 {
     private readonly ITestOutputHelper _output;

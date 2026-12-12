@@ -16,6 +16,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Path operators: fill rules and no-op paint operators.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PathOperatorCoverageTests
 {
     #region Path Operator Tests (fill rules, no-op)

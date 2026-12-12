@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// Separation fill — the "unnamed colorants stay put" rule is independent of
 /// overprint mode — so excise must overprint under /OPM 0 too.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class SeparationOverprintDifferentialTests
 {
     private const int Dpi = 72;

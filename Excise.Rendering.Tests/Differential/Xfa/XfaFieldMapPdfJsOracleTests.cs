@@ -22,6 +22,7 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// pdf.js's issue14130) except <c>xfa/xfa_break_before_after</c> and <c>bug_1301</c>, which pdf.js
 /// cannot open: no oracle, so no row. <c>bug_306123</c> is a known divergence (below).</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class XfaFieldMapPdfJsOracleTests
 {
     private const double Tolerance = 4.0;

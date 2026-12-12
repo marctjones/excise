@@ -48,6 +48,7 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 /// tagged one, or <c>xml:lang=""</c>, passes. So <c>UA-Title</c> ignores untagged
 /// entries and requires nothing more.</para>
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class PdfUaDocumentTitleVeraPdfTests
 {
     private const string Title = "Accessible Sample";

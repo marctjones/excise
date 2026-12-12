@@ -48,6 +48,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// differential between excise's box geometry and excise's own rasteriser could
 /// not see a defect they shared.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionWidthPolicyTests : IDisposable
 {
     // Two names of SIMILAR but unequal rendered width — the case a

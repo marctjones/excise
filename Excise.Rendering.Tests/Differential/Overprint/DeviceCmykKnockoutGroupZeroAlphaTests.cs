@@ -46,6 +46,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// both render the <c>/ca 0</c> sample identical to the backdrop and the
 /// <c>/ca 1</c> sample as the second element's blue.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class DeviceCmykKnockoutGroupZeroAlphaTests : IDisposable
 {
     private const int Dpi = 72;

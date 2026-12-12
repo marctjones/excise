@@ -20,6 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// writer's PDF/A-1 check (#1867) is pinned here too. qpdf is the structure
 /// oracle for the saved file.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class UndecodableFormRedactionTests : IDisposable
 {
     private const string Term = "READABLESECRET";

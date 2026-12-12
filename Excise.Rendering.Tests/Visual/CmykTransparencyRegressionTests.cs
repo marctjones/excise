@@ -5,6 +5,7 @@ using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Visual;
 
+[Trait("Kind", "Oracle")]
 public sealed class CmykTransparencyRegressionTests
 {
     /// <summary>

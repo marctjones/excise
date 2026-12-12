@@ -34,6 +34,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// pdftoppm's 10201 px / (100,192)-(200,292) — the same rectangle, one pixel
 /// wider because the content stream paints it with <c>b</c> (fill AND stroke).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class MalformedObjectPageRecoveryTests : IDisposable
 {
     private const int Dpi = 72;

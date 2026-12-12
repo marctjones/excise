@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// the render, or rewritten by someone other than the decoder, is left alone;
 /// and not one output pixel changes. Synthetic fixtures, so they never skip.</para>
 /// </summary>
+[Trait("Kind", "Unit")]
 public class DecodedImageSampleReleaseTests
 {
     private const int Size = 8;

@@ -41,6 +41,7 @@ namespace Excise.Rendering.Tests.Images;
 /// process, assert on the bytes it produced. A child that dies takes nothing
 /// with it, and its death is then observable.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class JpxSoftMaskRenderTests
 {
     [Fact]

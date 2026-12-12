@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Corpus;
 /// dictionary's /Differences array. Without the fix those bytes decode as
 /// control characters and draw nothing; with it they draw 'A'.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class EncodingDifferencesTests
 {
     [Fact]

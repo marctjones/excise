@@ -74,6 +74,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 /// The gate does not merely pass; it has been shown to fail when the
 /// property it guards is broken.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
 {
     private readonly EncryptionGateFixtures _fx;

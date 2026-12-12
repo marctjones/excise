@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// Type 3 font glyph procedures: d0 and d1.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class Type3FontOperatorRenderTests
 {
     #region Type 3 Font Operators (d0, d1)

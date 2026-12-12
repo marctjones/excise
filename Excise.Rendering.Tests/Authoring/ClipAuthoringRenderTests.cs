@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Authoring;
 /// region, and <see cref="PdfGraphics.RestoreState"/> releases it, in <see cref="SkiaRenderer"/>
 /// and in MuPDF.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ClipAuthoringRenderTests
 {
     // 72 dpi: one device pixel per point. The page is square, so device y = Size - pdf y.

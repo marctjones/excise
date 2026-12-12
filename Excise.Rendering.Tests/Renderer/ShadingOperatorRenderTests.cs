@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Renderer;
 /// <summary>
 /// The sh operator and shading types 5 and 7 as pattern fills (issue #633).
 /// </summary>
+[Trait("Kind", "Unit")]
 public class ShadingOperatorRenderTests
 {
     #region Shading Pattern Operator (sh)

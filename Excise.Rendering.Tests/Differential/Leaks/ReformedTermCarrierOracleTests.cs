@@ -17,6 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Leaks;
 /// <c>kestrel</c>. The saved bytes are in <c>ReformedTermCarrierRedactionTests</c>
 /// (Excise.Core.Tests) for every carrier.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class ReformedTermCarrierOracleTests : IDisposable
 {
     private const string Reformed = "KESTREL";

@@ -19,6 +19,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// mutool checks the collateral: the text the page does show is still there. The expected count is
 /// read from the input by qpdf, not from excise.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class WidgetOverflowRedactionOracleTests : IDisposable
 {
     private const string Password = "overflow-2041";

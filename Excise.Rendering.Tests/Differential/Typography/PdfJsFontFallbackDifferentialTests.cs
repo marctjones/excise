@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Typography;
 
+[Trait("Kind", "Oracle")]
 public sealed class PdfJsFontFallbackDifferentialTests
 {
     private const int RenderDpi = 72;

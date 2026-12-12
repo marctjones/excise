@@ -29,6 +29,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// The assertion is against mutool, an independent renderer. excise agreeing
 /// with excise about masking would prove only that its bugs are consistent.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ColorKeyMaskDifferentialTests
 {
     private const int Dpi = 150;

@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// path or raster pixel. This gate pins the axis's wiring — before/after sanity
 /// and the "not measured" sentinels — with no gitignored corpus.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RedactionBenchmarkInkAxisTests
 {
     private static string WriteTemp(byte[] pdf)

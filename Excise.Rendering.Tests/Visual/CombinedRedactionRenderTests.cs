@@ -23,6 +23,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// PDF, the image is actually gone from the pixels" — the property
 /// end users care about.
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class CombinedRedactionRenderTests
 {
     private const int DpiRender = 100;

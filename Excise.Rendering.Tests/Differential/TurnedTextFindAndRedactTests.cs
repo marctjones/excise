@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// placed them in the input. Extraction: excise's page text reads the turned
 /// line in order, as both independent readers do.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class TurnedTextFindAndRedactTests
 {
     private const string Term = "Parklands";

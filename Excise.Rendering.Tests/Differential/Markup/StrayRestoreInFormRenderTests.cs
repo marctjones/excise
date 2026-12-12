@@ -21,6 +21,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// ignores the stray <c>Q</c>; filled rectangles keep the comparison free of
 /// glyph rasterisation differences.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class StrayRestoreInFormRenderTests : IDisposable
 {
     private const int PageSize = 200;

@@ -12,6 +12,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// by mutool (not excise) at 72 dpi over a coloured page, and also by excise's own renderer so the viewer
 /// cannot draw a box where every other reader draws none.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class ImageStampTransparencyTests : IDisposable
 {
     private const int Size = 200;

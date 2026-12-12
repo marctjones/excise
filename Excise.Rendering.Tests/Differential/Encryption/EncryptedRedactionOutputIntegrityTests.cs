@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 /// whose values are published by mozilla/pdf.js and were verified against
 /// excise when that file was written.</para>
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class EncryptedRedactionOutputIntegrityTests
 {
     private static readonly string[] Corpora =

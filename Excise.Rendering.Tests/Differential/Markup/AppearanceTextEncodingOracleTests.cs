@@ -14,6 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// for the octal escapes, and mutool, which shares no code with excise, must
 /// read the accented text back: a tool must not be its own oracle.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AppearanceTextEncodingOracleTests : IDisposable
 {
     // "José Ñandú €" in WinAnsi: é=0xE9, Ñ=0xD1, ú=0xFA, €=0x80.

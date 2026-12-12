@@ -36,6 +36,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// Fixtures embed the checked-in DejaVu Sans TTF (covers Hebrew + Arabic base
 /// letters) and paint the word's GIDs in visual (reversed) order.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class RtlType0RedactionDifferentialTests : IDisposable
 {
     private const string ArabicWord = "سلام"; // logical

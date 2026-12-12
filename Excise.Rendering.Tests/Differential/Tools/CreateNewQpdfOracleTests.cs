@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Differential.Tools;
 /// #1839: a document <see cref="PdfDocument.CreateNew"/> hands out, saved,
 /// read by qpdf's own parser rather than excise's.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class CreateNewQpdfOracleTests
 {
     [Theory]

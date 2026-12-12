@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// byte-identical against it (A/B PNG comparison over synthetic fixtures at
 /// 96/150 DPI and 6 pages each of the DS-11/DS-82 passport forms).
 /// </summary>
+[Trait("Kind", "Unit")]
 public sealed class DeviceCmykBlendPathRenderTests
 {
     [Fact]

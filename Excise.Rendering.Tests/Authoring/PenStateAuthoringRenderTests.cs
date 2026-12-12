@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Authoring;
 /// paints what its operators say, in <see cref="SkiaRenderer"/> and in MuPDF (so the
 /// authoring side is not checked only by the renderer written alongside it).
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class PenStateAuthoringRenderTests
 {
     // 72 dpi: one device pixel per point, so user-space dash lengths are pixel lengths.

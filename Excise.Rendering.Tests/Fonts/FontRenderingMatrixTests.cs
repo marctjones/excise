@@ -28,6 +28,7 @@ namespace Excise.Rendering.Tests.Fonts;
 ///   bigger? is it red? is it heavier?), which is robust to antialiasing/gamma
 ///   differences and does not make excise its own oracle for glyph shape.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class FontRenderingMatrixTests
 {
     private const int Dpi = 150;

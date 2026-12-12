@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// every case the removed text is checked with mutool's extractor and the
 /// saved-bytes scanner: the box is cosmetic and removal must not depend on it.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public class AreaRedactionBoxTests : IDisposable
 {
     private const string Secret = "SECRET";

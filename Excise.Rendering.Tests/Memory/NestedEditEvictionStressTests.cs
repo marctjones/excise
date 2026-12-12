@@ -33,6 +33,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// Each edit is checked on the saved bytes (<see cref="SavedPdfLeakScanner"/>)
 /// and, where a term is drawn, by mutool.
 /// </summary>
+[Trait("Kind", "Oracle")]
 public sealed class NestedEditEvictionStressTests : IDisposable
 {
     private const string Term = "EVICTIONSTRESSSECRET";

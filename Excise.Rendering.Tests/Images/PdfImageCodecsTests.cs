@@ -9,6 +9,7 @@ namespace Excise.Rendering.Tests.Images;
 /// #1550 — the JPEG codec Reduce File Size uses. Its output is decoded by
 /// SkiaSharp (libjpeg-turbo), not by the codec that wrote it.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class PdfImageCodecsTests
 {
     private static byte[] Gradient(int width, int height, int components)

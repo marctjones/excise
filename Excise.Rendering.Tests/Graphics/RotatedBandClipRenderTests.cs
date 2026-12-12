@@ -15,6 +15,7 @@ namespace Excise.Rendering.Tests.Graphics;
 /// <see cref="PdfCoordinateMapper"/>) against real pixels; the per-rotation
 /// numbers are pinned in Excise.Core.Tests.
 /// </summary>
+[Trait("Kind", "Unit")]
 public class RotatedBandClipRenderTests
 {
     [Fact]

@@ -24,6 +24,7 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// word's old extent; with no box drawn, whatever ink mutool renders there
 /// afterwards is the decoration.
 /// </remarks>
+[Trait("Kind", "Oracle")]
 public class RedactionWordDecorationTests : IDisposable
 {
     private const string Secret = "ALBERTINA";
