@@ -75,7 +75,7 @@ public class PointerInteractionTests : IDisposable
             dialog.ConfirmResult = false; // decline — never reaches a real browser open
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
             vm.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
@@ -107,7 +107,7 @@ public class PointerInteractionTests : IDisposable
             var (vm, dialog) = CreateViewModelWithDialog();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
             vm.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
@@ -141,7 +141,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -206,7 +206,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -277,7 +277,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -324,7 +324,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -405,7 +405,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
@@ -465,7 +465,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -526,7 +526,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -586,7 +586,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
@@ -658,7 +658,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
             // Single-page so the form-field overlay (single-page FormFieldsLayer)
             // is the laid-out surface and its inputs get real, clickable bounds.
             vm.ViewMode = PdfViewMode.SinglePage;
@@ -712,7 +712,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1400 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             var thumbs = await SettleThumbs(window, vm, 0, 1);
@@ -754,7 +754,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1400 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             var thumbs = await SettleThumbs(window, vm, 1);
@@ -785,7 +785,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1400 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
             var thumbs = await SettleThumbs(window, vm, 1);
@@ -815,7 +815,7 @@ public class PointerInteractionTests : IDisposable
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1400 };
             _windows.Show(window);
-            await Task.Delay(150);
+            await UiWait.WindowReadyAsync(window);
 
             await vm.LoadDocumentAsync(path);
 
