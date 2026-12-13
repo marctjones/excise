@@ -48,10 +48,12 @@ t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Ocr.Tests Excise.Ocr.Tests
-# Rendering in two halves that leave out only the benchmark classes.
-t rendering-deterministic Excise.Rendering.Tests \
-    --filter-not-method '*Corpus*' --filter-not-method '*Differential*' --filter-not-method '*Benchmark*'
-t rendering-oracles Excise.Rendering.Tests --filter-method '*Differential*' --filter-method '*Corpus*'
+# Rendering in two halves, split by the Kind trait every test class carries (#2162): the unit half
+# needs no external tool; the oracle half needs mutool, Ghostscript and the corpora. Soak joins the
+# unit half. The three groups add up to the project (1,270 Unit + 6,552 Oracle|Corpus + 5 Soak = 7,827
+# tests), so the halves cover it without a name glob that a rename can empty.
+t rendering-deterministic Excise.Rendering.Tests --filter-trait "Kind=Unit" --filter-trait "Kind=Soak"
+t rendering-oracles Excise.Rendering.Tests --filter-trait "Kind=Oracle" --filter-trait "Kind=Corpus"
 # App.Tests is serial by design (#363): nothing else may run beside it.
 t app-oracles Excise.App.Tests --filter-method '*IndependentExtractor*' --filter-method '*IndependentRenderer*' \
     --filter-method '*IndependentTools*' --filter-method '*IndependentPdftotextOracle*' \
