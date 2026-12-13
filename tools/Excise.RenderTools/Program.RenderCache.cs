@@ -244,7 +244,7 @@ partial class Program
                 info.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 dpi.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                userPassword == null ? "<none>" : HashCacheText(userPassword));
+                string.IsNullOrEmpty(userPassword) ? "<none>" : HashCacheText(userPassword)); // #2174: null and "" both mean no password
             var key = HashCacheText(material);
             return Path.Combine(CacheDirectory, key[..2], key + ".png");
         }
@@ -474,7 +474,7 @@ partial class Program
                 info.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 dpi.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                userPassword == null ? "<none>" : HashText(userPassword),
+                string.IsNullOrEmpty(userPassword) ? "<none>" : HashText(userPassword), // #2174: null and "" both mean no password
                 // #1385: the flags the oracle is actually invoked with. Without
                 // this, changing a renderer's ArgumentList (#1380 added
                 // -cropbox to pdftocairo) left every pre-change cached render

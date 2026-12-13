@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The render caches key "no password" as one value** (#2174). The oracle and excise render caches hashed a missing password as `""` or `null` depending on whether the scan had a password manifest, so a scan over a subset of contracts missed every entry a full scan wrote. Both now key `null` and `""` the same. Entries written with the `""` key are orphaned, so the first scan after this re-renders what it needs.
+
 ### Changed
 
 - **`scripts/test-all.sh` runs the strict render-quality scan over the smoke and federal corpora** (619 pages, about 6.5 minutes with warm render caches). `RenderQualityStrictScanTests` runs `render-quality-scan --strict-contracts` in process with the same settings as `bench/run-render-quality-scan.sh` and fails with one line per page that departs from its contract. It is not part of the push check; the full contract set stays on demand through the bench script.

@@ -91,4 +91,36 @@ public class OracleRenderCacheKeyTests
             File.Delete(pdfPath);
         }
     }
+
+    [Fact]
+    public void GetOrRender_NullAndEmptyPassword_ShareOneCacheEntry()
+    {
+        // #2174: a scan given a password manifest passes "" for an unlisted PDF, a scan without one passes null.
+        // Same render, so the second scan must hit what the first wrote.
+        var cacheDir = NewCacheDir();
+        var pdfPath = NewFakePdf();
+        try
+        {
+            var cache = new RenderProgram.OracleRenderCache(cacheDir);
+            var renderCalls = 0;
+            ReferenceRenderResult Render()
+            {
+                renderCalls++;
+                using var bmp = new SkiaSharp.SKBitmap(4, 4);
+                using var img = SkiaSharp.SKImage.FromBitmap(bmp);
+                return new ReferenceRenderResult(SkiaSharp.SKBitmap.Decode(img.Encode()), "OK", null, 1);
+            }
+
+            cache.GetOrRender("mutool", pdfPath, 1, 150, "", "draw -F png", Render);
+            var second = cache.GetOrRender("mutool", pdfPath, 1, 150, null, "draw -F png", Render);
+
+            renderCalls.Should().Be(1, "null and \"\" both mean no password");
+            second.CacheHit.Should().BeTrue();
+        }
+        finally
+        {
+            Directory.Delete(cacheDir, recursive: true);
+            File.Delete(pdfPath);
+        }
+    }
 }
