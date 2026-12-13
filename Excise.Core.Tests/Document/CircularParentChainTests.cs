@@ -149,13 +149,6 @@ public class CircularParentChainTests
 
     private static string? FindFixture(string fileName)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", "pdfium", fileName);
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
+        return TestRepoLayout.FindFile("test-pdfs", "pdfium", fileName);
     }
 }

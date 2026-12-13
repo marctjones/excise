@@ -164,21 +164,13 @@ public class CidKeyedCffParserTests
         // Find a fixture from the verapdf corpus that embeds a
         // CIDFontType0C font; pull /FontFile3 out of its first
         // descendant font.
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(
-            Path.Combine(dir.FullName, "test-pdfs", "verapdf-corpus")))
-        {
-            dir = dir.Parent;
-        }
-        if (dir == null) return null;
-
-        var pdfPath = Path.Combine(dir.FullName,
+        var pdfPath = TestRepoLayout.FindFile(
             "test-pdfs", "verapdf-corpus", "veraPDF-corpus-master",
             "PDF_A-2b", "6.2 Graphics", "6.2.11 Use of standard structure types",
             "6.2.11.4 List Standard Structure Types",
             "6.2.11.4.2 List_The Continued attribute",
             "veraPDF test suite 6-2-11-4-2-t02-pass-a.pdf");
-        if (!File.Exists(pdfPath)) return null;
+        if (pdfPath == null) return null;
 
         try
         {
@@ -215,13 +207,8 @@ public class CidKeyedCffParserTests
 
     private static byte[]? TryLoadSimpleCff()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "test-pdfs", "smoke")))
-            dir = dir.Parent;
-        if (dir == null) return null;
-
-        var pdfPath = Path.Combine(dir.FullName, "test-pdfs", "smoke", "cdc-vis-covid-19.pdf");
-        if (!File.Exists(pdfPath)) return null;
+        var pdfPath = TestRepoLayout.FindFile("test-pdfs", "smoke", "cdc-vis-covid-19.pdf");
+        if (pdfPath == null) return null;
 
         try
         {

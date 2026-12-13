@@ -121,26 +121,11 @@ public class HybridReferenceXRefTests
 
     private static string? FindGeneratedFixture(string fileName)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", "generated-regressions", fileName);
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
+        return TestRepoLayout.FindFile("test-pdfs", "generated-regressions", fileName);
     }
 
     private static string? FindFixture(string relative)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", "pdfium",
-                                         relative.Replace('/', Path.DirectorySeparatorChar));
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
+        return TestRepoLayout.FindFile("test-pdfs", "pdfium", relative);
     }
 }

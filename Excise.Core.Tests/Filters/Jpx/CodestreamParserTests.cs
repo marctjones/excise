@@ -105,7 +105,7 @@ public class CodestreamParserTests
     [Fact]
     public void ReadInfo_Jp2ContainerWithJp2cBox_ExtractsMetadata()
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", "issue19517.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19517.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19517 fixture found at test-pdfs/pdfjs/issue19517.pdf.");
 
@@ -123,7 +123,7 @@ public class CodestreamParserTests
     [Fact]
     public void TryDecodeManaged_Jp2ContainerFallbackExtractsCodestream()
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", "issue19517.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19517.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19517 fixture found at test-pdfs/pdfjs/issue19517.pdf.");
 
@@ -151,7 +151,7 @@ public class CodestreamParserTests
     {
         Assert.SkipWhen(!IsOpenJpegDecompressAvailable(),
             "opj_decompress is not available; the OpenJPEG PAM parser regression only runs when the optional fallback can execute.");
-        var path = FindRepoFile("test-pdfs", "pdfjs", "issue19517.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19517.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19517 fixture found at test-pdfs/pdfjs/issue19517.pdf.");
 
@@ -173,7 +173,7 @@ public class CodestreamParserTests
     [Fact]
     public void TryDecodeManaged_Jp2GrayWithOpacityCanDecodeFirstColorComponent()
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", "issue19326.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19326.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19326 fixture found at test-pdfs/pdfjs/issue19326.pdf.");
 
@@ -290,17 +290,4 @@ public class CodestreamParserTests
         return false;
     }
 
-    internal static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
 }

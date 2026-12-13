@@ -37,7 +37,7 @@ public class AltonaJpxTests
     [Fact]
     public void TryDecodeManaged_AltonaIndexedJpxDecodesSingleIndexPlane()
     {
-        var path = CodestreamParserTests.FindRepoFile(
+        var path = TestRepoLayout.FindFile(
             "test-pdfs",
             "altona",
             "eci_altona-test-suite-v2_technical2_one-patch-per-page_x4.pdf");
@@ -85,7 +85,7 @@ public class AltonaJpxTests
 
     private static void AssertAltonaGrayJpxDecodesSingleColorPlane(int objectNumber, int bitsPerComponent)
     {
-        var path = CodestreamParserTests.FindRepoFile(
+        var path = TestRepoLayout.FindFile(
             "test-pdfs",
             "altona",
             "eci_altona-test-suite-v2_technical2_one-patch-per-page_x4.pdf");

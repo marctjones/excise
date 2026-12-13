@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -21,16 +22,8 @@ public class PdfOcrServiceTests
 
     private static string ResolveRepoTessdata()
     {
-        // Walk up from the test bin/ directory until we find tessdata/.
-        var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var probe = System.IO.Path.Combine(dir.FullName, "tessdata", "eng.traineddata");
-            if (System.IO.File.Exists(probe))
-                return System.IO.Path.Combine(dir.FullName, "tessdata");
-            dir = dir.Parent;
-        }
-        return string.Empty;
+        var model = TestRepoLayout.FindFile("tessdata", "eng.traineddata");
+        return model == null ? string.Empty : Path.GetDirectoryName(model)!;
     }
 
     private static bool TesseractAvailable => new PdfOcrService().IsAvailable();

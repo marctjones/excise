@@ -77,8 +77,8 @@ public class LzwEarlyChangeTests
 
     private static string? FindCorpusFile(string relative)
     {
-        var root = Path.GetFullPath(Path.Combine("..", "..", "..", "..", "test-pdfs", "isartor"));
-        if (!Directory.Exists(root)) return null;
+        var root = TestRepoLayout.FindDirectory("test-pdfs", "isartor");
+        if (root == null) return null;
         var full = Path.Combine(root, relative);
         return File.Exists(full) ? full : null;
     }

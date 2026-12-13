@@ -178,7 +178,7 @@ public class LatinLigatureRedactionTests
         // "abcdefﬀﬁﬂﬃﬄﬅﬆghijklmno". A plain-letter needle spelled over the
         // ligature run ("flffiffl" = ﬂ+ﬃ+ﬄ folded) matched nothing before
         // the fix.
-        var path = FindRepoFile("test-pdfs", "pdfjs", "copy_paste_ligatures.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "copy_paste_ligatures.pdf");
         Assert.SkipWhen(path == null,
             "gitignored pdf.js corpus fixture copy_paste_ligatures.pdf not present (scripts/download-pdfjs-corpus.sh).");
 
@@ -216,15 +216,4 @@ public class LatinLigatureRedactionTests
         // output clean. SavedPdfLeakScannerTests proves it.
         SavedPdfLeakScanner.AllCarriersText(saved);
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
 }

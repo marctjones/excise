@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -392,15 +393,12 @@ public class CopyWhitespaceParityHarness
         var env = Environment.GetEnvironmentVariable("EXCISE_TEST_PDFS");
         if (!string.IsNullOrEmpty(env) && Directory.Exists(env)) return env;
 
-        var candidate = Path.Combine(FindRepoRoot(), "test-pdfs");
-        return Directory.Exists(candidate) ? candidate : null;
+        return TestRepoLayout.FindDirectory("test-pdfs");
     }
 
     private static string FindRepoRoot()
     {
-        var dir = AppContext.BaseDirectory;
-        while (dir != null && !File.Exists(Path.Combine(dir, "CLAUDE.md")))
-            dir = Directory.GetParent(dir)?.FullName;
-        return dir ?? AppContext.BaseDirectory;
+        return TestRepoLayout.LocalCheckoutRoot
+            ?? throw new InvalidOperationException("no repository checkout above " + AppContext.BaseDirectory);
     }
 }
