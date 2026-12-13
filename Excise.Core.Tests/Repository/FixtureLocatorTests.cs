@@ -17,7 +17,7 @@ namespace Excise.Core.Tests.Repository;
 /// </summary>
 public class FixtureLocatorTests
 {
-    private const string LayoutPath = "Excise.Core.Tests/TestSupport/TestRepoLayout.cs";
+    private const string LayoutPath = "Excise.TestSupport/TestSupport/TestRepoLayout.cs";
     private const string RegistryPath = "Excise.Rendering.Tests/Differential/CorpusRowFloorGateTests.cs";
     // This file holds the planted defects below; it is the checker, not a locator.
     private const string SelfPath = "Excise.Core.Tests/Repository/FixtureLocatorTests.cs";
@@ -98,7 +98,9 @@ public class FixtureLocatorTests
     [Fact]
     public void TestCode_UsesTheSharedLocator_AndEveryCorpusGatedTheoryHasAFloor()
     {
+        // Excise.TestSupport holds the shared locator itself (#2163), so it is scanned too.
         var files = Directory.EnumerateDirectories(RepoText.Root, "Excise.*.Tests")
+            .Append(Path.Combine(RepoText.Root, "Excise.TestSupport"))
             .SelectMany(d => RepoText.Files(Path.GetFileName(d), "*.cs"))
             .ToList();
         files.Should().Contain(f => f.Path == RegistryPath);

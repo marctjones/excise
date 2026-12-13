@@ -33,9 +33,8 @@ Excise.App.Tests/
 (#337). A parameterized UI test must use the Theory one — a plain `[Theory]`
 does not run on the headless dispatcher.
 
-Two files are **linked in from `Excise.Core.Tests`, not copied** (see the
-`<Compile Include="../Excise.Core.Tests/TestSupport/...">` items in the
-`.csproj`):
+Two files come from the shared `Excise.TestSupport` project (referenced in the
+`.csproj`, not copied):
 
 - `TestSupport/SavedPdfLeakScanner.cs` — the carrier-agnostic saved-bytes leak
   scan, including inside `/FlateDecode` streams (#1049).

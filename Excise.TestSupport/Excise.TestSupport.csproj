@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fixtures and locators shared by the test projects (#2163). They used to be
+       compiled into each test assembly from Excise.Core.Tests/TestSupport by link;
+       one project, referenced, keeps one copy. Not a test project: no tests live here. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Linked/ holds files that must be compiled INTO each test assembly rather than
+       referenced: Csj2kStdoutBomGuard is a [ModuleInitializer] that has to run in the test
+       host before xunit opens its result channel (#1701), and a referenced assembly's
+       initializer would not run until a type from it was first touched. -->
+  <ItemGroup>
+    <Compile Remove="Linked/**" />
+  </ItemGroup>
+
+  <!-- The fixtures were internal while compiled into each test assembly; the same assemblies
+       keep seeing them rather than every helper becoming public API. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Cli.Tests" />
+    <InternalsVisibleTo Include="Excise.Avalonia.Tests" />
+    <InternalsVisibleTo Include="Excise.Ocr.Tests" />
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="xunit.v3.assert" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -48,10 +48,15 @@
                          mutool/tesseract confidence gate and so stays above Core: PdfDocumentLifetime,
                          RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
       Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
+      Excise.TestSupport  the shared test fixtures (see the grant below)
     Types that are real extension points are public instead (PdfCommandMetadata, IXfaImageDecoder,
     PageAnnotationsSnapshot). Adding a project to this list needs the reason added here.
   -->
   <ItemGroup>
+    <!-- #2163: the shared test fixtures (CertifiedFormFixtures, XfaTestForms) build PDFs through
+         PdfDocument.AddIndirectObject, PdfPage.Reference and PdfStream.CreateCompressed. They were
+         compiled into test assemblies that already had a grant; as a project they need their own. -->
+    <InternalsVisibleTo Include="Excise.TestSupport" />
     <InternalsVisibleTo Include="Excise.Core.Tests" />
     <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="Excise.RenderTools" />

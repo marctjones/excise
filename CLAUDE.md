@@ -130,7 +130,7 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
   run it alone: CPU contention produces false reds.
 - An oracle test guards its tool with `OracleTools.Require(...)`, which fails when the tool is
   missing; never `Assert.SkipUnless(tool.IsAvailable)`. Other skips carry their reason in code.
-  Fixtures and corpora resolve only through `Excise.Core.Tests/TestSupport/TestRepoLayout.cs`.
+  Fixtures and corpora resolve only through `Excise.TestSupport/TestSupport/TestRepoLayout.cs`.
 - Never commit while the push gate or `test-all.sh` is running.
 - Test PDF corpora are gitignored under `test-pdfs/`. `scripts/check-test-prereqs.sh` reports
   what is present; fetch with `download-test-pdfs.sh`, `download-pdfjs-corpus.sh`,

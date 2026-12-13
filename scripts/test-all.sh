@@ -41,7 +41,7 @@ trx() { echo "--trx $out/$1.trx"; }
 step build dotnet build excise.sln
 if [ "${failed[*]:-}" = build ]; then echo "build failed; nothing else can run"; exit 1; fi
 # An oracle test whose reference tool is missing fails by itself
-# (Excise.Core.Tests/TestSupport/OracleTools.cs).
+# (Excise.TestSupport/TestSupport/OracleTools.cs).
 
 t Excise.Core.Tests Excise.Core.Tests
 t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
