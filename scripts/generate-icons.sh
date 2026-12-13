@@ -4,9 +4,10 @@
 #
 # Masters: Excise.App/Assets/excise_logo.svg (48 px and up, Windows/Linux/README)
 # and the pixel-snapped Excise.App/Assets/icon-src/excise_logo_{16,24,32}.svg,
-# which are drawn for their size, not downscaled. The macOS master
-# (icon-src/excise_logo_macos.svg) is rendered by build-macos-app.sh. This
-# script rebuilds the PNG set + multi-size .ico from them.
+# which are drawn for their size, not downscaled. The macOS sources, the
+# layered Icon Composer document icon-src/excise.icon (macOS 26+) and the
+# classic icon-src/excise_logo_macos.svg, are compiled by build-macos-app.sh.
+# This script rebuilds the PNG set + multi-size .ico from the others.
 #
 # Rasterizer: prefers a real SVG rasterizer (rsvg-convert / resvg / inkscape /
 # ImageMagick) and falls back to headless Chrome, which every CI runner has.

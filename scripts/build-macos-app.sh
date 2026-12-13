@@ -169,6 +169,24 @@ else
     echo "::warning::no SVG rasterizer (rsvg-convert/ImageMagick) or PNG fallback — building .app without a custom icon"
 fi
 
+# ── Layered icon (macOS 26+): Icon Composer document -> Assets.car ──────────
+# excise.icon holds the glyph as two glass layers on a gradient fill; macOS 26
+# draws the glass and derives the dark, clear and tinted looks from it. actool
+# (Xcode 26+) compiles it to Assets.car plus an excise.icns for older macOS,
+# replacing the one above. Without Xcode the classic .icns stays.
+ICON_DOC="$ROOT/Excise.App/Assets/icon-src/excise.icon"
+if [[ -d "$ICON_DOC" ]] && xcrun --find actool >/dev/null 2>&1; then
+    if xcrun actool "$ICON_DOC" --compile "$BUNDLE/Contents/Resources" \
+            --platform macosx --minimum-deployment-target 11.0 --app-icon excise \
+            --output-partial-info-plist "$PUBLISH_DIR/icon-partial.plist" \
+            --output-format human-readable-text --errors >/dev/null \
+        && [[ -f "$BUNDLE/Contents/Resources/Assets.car" ]]; then
+        ICON_PLIST=$'    <key>CFBundleIconFile</key>\n    <string>excise</string>\n    <key>CFBundleIconName</key>\n    <string>excise</string>'
+    else
+        echo "::warning::actool could not compile excise.icon — keeping the classic .icns"
+    fi
+fi
+
 echo "▶ Writing Info.plist"
 cat > "$BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

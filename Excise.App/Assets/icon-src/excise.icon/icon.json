@@ -1,0 +1,47 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.23137,0.70196,0.64706,1.00000",
+      "extended-srgb:0.09020,0.38824,0.36078,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "e-tail.svg",
+          "name": "e-tail"
+        },
+        {
+          "glass": true,
+          "image-name": "e-bowl.svg",
+          "name": "e-bowl"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
