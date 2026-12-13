@@ -139,6 +139,10 @@ public class RedactionCollateralHarness
         // reports 9 = mutool 9. Confirmed at the content-stream level, not
         // hypothesised (#1038's lesson).
         "issue14821.pdf",     // 'text': excise 97, mutool 96 — off-by-one, distinct mechanism
+        // #2164: the 60x9 pt CropBox shows almost nothing, so the count (visible matches only, #1101)
+        // is 0 while pdftotext, which does not clip, sees 14 'that', 2 'bytecode', 2 'will' before and 0
+        // after. The text outside the window IS removed; only the reported number is the visible count.
+        "issue16316.pdf",
         "ZapfDingbats.pdf",   // 'document': excise 4, mutool 3 — #1099
         // #2039: a multiline field (Tekstveld7, 401 chars) holds 'consectetur' three times in
         // its /V but its appearance paints one of them. mutool counts the paint (4 on the page);
@@ -242,6 +246,25 @@ public class RedactionCollateralHarness
         // to be reported as "too little text": of the 874 such skips measured
         // 2026-09-27, 39 were mutool exiting non-zero or timing out.
         Assert.SkipWhen(before == null, $"mutool could not extract text from {fixtureName} (the oracle failed, not excise)");
+        // #2164: mutool drops text outside the CropBox and text clipped by a widget, so a document whose
+        // VISIBLE page is small reads as "too little text" though the file holds plenty (issue16316.pdf:
+        // 15 alphanumerics from mutool, 4,093 from pdftotext, because its CropBox is 60x9 points). Text
+        // the page does not show is still text redaction must remove. When mutool reads under the gate,
+        // pdftotext (Poppler, which does not clip) decides, and the WHOLE fixture is then measured with
+        // it, before and after, so both sides come from the same tool.
+        var oracleName = "mutool";
+        var usePoppler = false;
+        if (pinnedRel == null && before!.Length < 200)
+        {
+            Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+            var poppler = ExtractAll(path!, poppler: true);
+            if (poppler != null && poppler.Length >= 200)
+            {
+                before = poppler;
+                oracleName = "pdftotext";
+                usePoppler = true;
+            }
+        }
         // #1889: the length gate is for SAMPLED documents. A pinned regression
         // fixture is pinned for what it holds, however little, so it is measured.
         if (pinnedRel == null)
@@ -297,10 +320,10 @@ public class RedactionCollateralHarness
                     continue;
                 }
 
-                var after = ExtractAll(output, CorpusPasswords.For(path!));
+                var after = ExtractAll(output, CorpusPasswords.For(path!), usePoppler);
                 if (after == null)
                 {
-                    failures.Add($"'{term}': mutool read the original but cannot read excise's redacted output");
+                    failures.Add($"'{term}': {oracleName} read the original but cannot read excise's redacted output");
                     continue;
                 }
 
@@ -342,7 +365,7 @@ public class RedactionCollateralHarness
                 if (reported != oracleRemoved && !corroborated) countMismatches++;
                 if (reported != oracleRemoved && !corroborated && !CountDisagreesWithOracle.Contains(fixtureName))
                     failures.Add(
-                        $"'{term}': excise reported {reported} removed, mutool says " +
+                        $"'{term}': excise reported {reported} removed, {oracleName} says " +
                         $"{oracleRemoved} ({CountOccurrences(before, term)} before, " +
                         $"{CountOccurrences(after, term)} after). The count is the one " +
                         "number a user reads and acts on (#1043, #1094).");
@@ -603,10 +626,11 @@ public class RedactionCollateralHarness
         TestRepoLayout.FindDirectory(rel) ?? TestRepoLayout.FindFile(rel);
 
     /// <summary>
-    /// All pages' text as mutool reads them, or null when mutool fails. Throws
-    /// when excise cannot open the document.
+    /// All pages' text as mutool reads them (or pdftotext, when <paramref name="poppler"/>),
+    /// or null when the tool fails. Throws when excise cannot open the document. pdftotext
+    /// has no password path here, so an encrypted document reads as null under it (#2164).
     /// </summary>
-    internal static string? ExtractAll(string pdfPath, string? password = null)
+    internal static string? ExtractAll(string pdfPath, string? password = null, bool poppler = false)
     {
         // The password of a corpus fixture is on file (tests/corpus-passwords.tsv), so a caller reading
         // the fixture itself passes nothing; one reading a temp OUTPUT, whose name is not on file,
@@ -615,7 +639,10 @@ public class RedactionCollateralHarness
         using var doc = PdfDocument.Open(
             File.ReadAllBytes(pdfPath),
             password == null ? new PdfOpenOptions() : new PdfOpenOptions { UserPassword = password });
-        var pages = MutoolTextExtractor.ExtractAllPages(pdfPath, doc.PageCount, password);
+        if (poppler && password != null) return null;
+        var pages = poppler
+            ? PdftotextTextExtractor.ExtractAllPages(pdfPath, doc.PageCount)
+            : MutoolTextExtractor.ExtractAllPages(pdfPath, doc.PageCount, password);
         return pages == null ? null : string.Join("\n", pages);
     }
 
