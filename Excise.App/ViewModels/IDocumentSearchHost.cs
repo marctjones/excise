@@ -1,0 +1,22 @@
+using System.Collections.ObjectModel;
+using Excise.App.Services;
+using Excise.Core.Document;
+using PdfCoreDocument = Excise.Core.Document.PdfDocument;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// What <see cref="DocumentSearchViewModel"/> needs from the window's view-model: the open
+/// document and its text index, where to publish status text and highlights, and the current
+/// page it navigates. Kept this small so the search is testable without the rest of the window.
+/// </summary>
+internal interface IDocumentSearchHost
+{
+    string OperationStatus { get; set; }
+    int CurrentPageIndex { get; set; }
+    DocumentTextIndex? TextIndex { get; }
+    PdfCoreDocument? PdfCoreDocument { get; }
+    string CurrentFilePath { get; }
+    bool HasDocumentService { get; }
+    ObservableCollection<PdfPageRect> CurrentPageSearchHighlights { get; }
+}

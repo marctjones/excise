@@ -139,7 +139,8 @@ internal partial class MainWindowViewModel : ViewModelBase
         _redactedCopyDialogFormatter = redactedCopyDialogFormatter;
         _redactionWorkflowService = redactionWorkflowService;
         _textExtractionService = textExtractionService;
-        _searchSession = searchSession;
+        Search = new DocumentSearchViewModel(searchSession, _logger, this);
+        Search.PropertyChanged += OnSearchPropertyChanged;
         _textIndexSession = textIndexSession;
         _filenameSuggestionService = filenameSuggestionService;
         _toastService = toastService;
@@ -2259,7 +2260,7 @@ internal partial class MainWindowViewModel : ViewModelBase
     {
         _logger.LogInformation("Close document command triggered");
         _textIndexSession.Cancel();
-        _searchSession.Cancel();
+        Search.Cancel();
 
         if (!_documentService.IsDocumentLoaded)
         {
@@ -2299,7 +2300,7 @@ internal partial class MainWindowViewModel : ViewModelBase
         // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match
         // index is emptied too, and drop the current page's highlight rects —
         // nothing else clears them when the page index is already 0.
-        ClearSearch();
+        Search.ClearSearch();
         CurrentPageSearchHighlights.Clear();
         IsSearchVisible = false;
 
