@@ -68,7 +68,7 @@ internal partial class MainWindowViewModel
             RestoreViewModeFromPreference();
 
         if (previous == ActiveTool.Typewriter)
-            ClearActiveTypewriterOperation(); // #781: hide the style inspector on exit
+            TypewriterStyle.ClearActiveTypewriterOperation(); // #781: hide the style inspector on exit
 
         RaiseToolChanged(previous);
         RaiseToolChanged(next);

@@ -143,6 +143,8 @@ internal partial class MainWindowViewModel : ViewModelBase
         Search.PropertyChanged += OnSearchPropertyChanged;
         HiddenText = new HiddenTextRevealViewModel(_logger, this);
         HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
+        TypewriterStyle = new TypewriterStyleInspector(this);
+        TypewriterStyle.PropertyChanged += OnTypewriterStylePropertyChanged;
         Scripting = new DocumentScriptingApi(
             _logger, _documentService, _redactionWorkflowService, _textExtractionService,
             FileState, RedactionWorkflow, this);
