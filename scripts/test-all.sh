@@ -2,7 +2,7 @@
 # Every test project, plus the redaction floors and parity checks. Run it before
 # merging a big change and before a release. The push check is one line:
 #   dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"
-# Expect 20-30 minutes on an idle machine. It keeps going after a failure and
+# Expect 30-40 minutes on an idle machine. It keeps going after a failure and
 # lists every failed step at the end.
 #
 # Benchmarks are not tests and are not run here. Run them by name when wanted,
@@ -48,12 +48,15 @@ t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Ocr.Tests Excise.Ocr.Tests
-# Rendering in two halves, split by the Kind trait every test class carries (#2162): the unit half
+# Rendering in three parts, split by the Kind trait every test class carries (#2162): the unit half
 # needs no external tool; the oracle half needs mutool, Ghostscript and the corpora. Soak joins the
-# unit half. The three groups add up to the project (1,270 Unit + 6,552 Oracle|Corpus + 5 Soak = 7,827
-# tests), so the halves cover it without a name glob that a rename can empty.
+# unit half. The strict render-quality scan (smoke + federal pages against their rendering contracts,
+# about 6.5 min with warm render caches, 10 min cold) runs alone. The four groups add up to the project
+# (1,270 Unit + 6,552 Oracle|Corpus + 5 Soak + 1 RenderQualityScan = 7,828 tests), so the parts cover
+# it without a name glob that a rename can empty.
 t rendering-deterministic Excise.Rendering.Tests --filter-trait "Kind=Unit" --filter-trait "Kind=Soak"
 t rendering-oracles Excise.Rendering.Tests --filter-trait "Kind=Oracle" --filter-trait "Kind=Corpus"
+t render-quality-strict Excise.Rendering.Tests --filter-trait "Kind=RenderQualityScan"
 # App.Tests is serial by design (#363): nothing else may run beside it.
 t app-oracles Excise.App.Tests --filter-method '*IndependentExtractor*' --filter-method '*IndependentRenderer*' \
     --filter-method '*IndependentTools*' --filter-method '*IndependentPdftotextOracle*' \

@@ -13,6 +13,7 @@ using Excise.Rendering.Differential;
 using SkiaSharp;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Excise.Cli.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Excise.Rendering.Tests")]
 
 namespace Excise.RenderTools;
 
