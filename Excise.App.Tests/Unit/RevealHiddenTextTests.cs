@@ -261,7 +261,7 @@ public class RevealHiddenTextTests : IDisposable
     /// on top covering the text bbox. Serves as a deterministic bad-
     /// redaction fixture for the reveal test.
     /// </summary>
-    private static byte[] BuildBadRedactionPdf(string secretText)
+    internal static byte[] BuildBadRedactionPdf(string secretText)
     {
         using var ms = new MemoryStream();
         using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };

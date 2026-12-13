@@ -21,7 +21,7 @@ internal partial class MainWindowViewModel
     /// <summary>
     /// Opens the "Make Searchable" dialog. Instantiates
     /// <see cref="PdfOcrService"/> directly here (mirrors
-    /// <c>MainWindowViewModel.HiddenText.cs</c>'s
+    /// <c>HiddenTextRevealViewModel</c>'s
     /// <c>AddRasterizedHiddenTextHighlights</c>, which does the same rather
     /// than threading an OCR service through the constructor) rather than
     /// adding a new constructor-injected service just for a one-shot
