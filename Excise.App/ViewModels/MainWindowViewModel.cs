@@ -141,6 +141,9 @@ internal partial class MainWindowViewModel : ViewModelBase
         _textExtractionService = textExtractionService;
         Search = new DocumentSearchViewModel(searchSession, _logger, this);
         Search.PropertyChanged += OnSearchPropertyChanged;
+        Scripting = new DocumentScriptingApi(
+            _logger, _documentService, _redactionWorkflowService, _textExtractionService,
+            FileState, RedactionWorkflow, this);
         _textIndexSession = textIndexSession;
         _filenameSuggestionService = filenameSuggestionService;
         _toastService = toastService;

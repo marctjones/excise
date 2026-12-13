@@ -222,7 +222,6 @@ internal partial class MainWindowViewModel
         InitializeDocumentUtilityCommands();
         InitializeHelpCommands();
 
-        InitializeScriptingCommands();
         InitializeHistory();
     }
 
