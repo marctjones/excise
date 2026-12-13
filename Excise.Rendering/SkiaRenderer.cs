@@ -118,15 +118,13 @@ public class SkiaRenderer
         // There, excise emulates group compositing itself, and
         // SyncDeviceCmykBackdropFromRootBitmap reads _rootBitmap.GetPixel AS
         // THE BACKDROP — so it needs the paper actually present in the bitmap.
-        // With a transparent clear it read (0,0,0,0) instead of white and
-        // half-alpha fills stopped resolving: DeviceCmykBlendPathRenderTests
-        // caught pixel (267,293) turning from opaque yellow #fffff200 into
-        // #fffff87f, i.e. half-alpha yellow left to be composited over the
-        // paper afterwards rather than resolved inside the group.
-        //
-        // Those pages already get a correct non-white backdrop from the CMYK
-        // emulation, so they are not what #890 is about, and they keep the old
-        // behaviour exactly.
+        // The retained CMYK backdrop still starts TRANSPARENT (α0 = 0, as
+        // §11.4.7 requires, so blend modes see no white); the paper is applied
+        // where the CMYK paths write the page bitmap, per pixel, by
+        // DeviceCmykBackdropToBitmapRgb. Until #2172 those writes dropped the
+        // group alpha, so half-alpha yellow on white was drawn solid
+        // (DeviceCmykBlendPathRenderTests pinned (255,242,0) at (267,293);
+        // mutool and pdftocairo draw about (255,248,127)).
         bool startsInDeviceCmykGroup =
             IsDeviceCmykTransparencyGroup(page.Dictionary.GetOptional("Group"), page.Document);
         canvas.Clear(startsInDeviceCmykGroup ? options.BackgroundColor : SKColors.Transparent);
@@ -1142,6 +1140,34 @@ internal partial class RenderContext
         return _deviceCmyk.PreviewColorSpace.ToRgb(new[] { color.C, color.M, color.Y, color.K });
     }
 
+    /// <summary>
+    /// The colour a retained DeviceCMYK backdrop pixel shows in THIS context's
+    /// bitmap. A group bitmap stores the group's own colour and alpha, so the
+    /// colour is written as it is and the alpha travels in the pixel (the
+    /// enclosing composite applies it). The page bitmap is opaque paper, so
+    /// there the page group's result has to be composited with the paper here,
+    /// in the group's blending space (ISO 32000-2 §11.4.7):
+    /// <c>C = (1 - αg) × W + αg × Cg</c>, where the page group itself starts
+    /// from a TRANSPARENT backdrop (α0 = 0), which is why an unpainted backdrop
+    /// pixel has alpha 0. Writing <c>Cg</c> without <c>αg</c> drew a
+    /// <c>/ca 0.5</c> black fill as solid black on every DeviceCMYK page group
+    /// (#2172).
+    /// </summary>
+    private (double R, double G, double B) DeviceCmykBackdropToBitmapRgb(DeviceCmykColor color, double alpha)
+    {
+        if (_isDeviceCmykGroupBitmap || alpha >= 1)
+            return DeviceCmykToRgb(color);
+
+        var a = Math.Clamp(alpha, 0, 1);
+        var paper = _options.BackgroundColor;
+        var w = RgbToDeviceCmyk(paper.Red / 255.0, paper.Green / 255.0, paper.Blue / 255.0);
+        return DeviceCmykToRgb(new DeviceCmykColor(
+            (a * color.C) + ((1 - a) * w.C),
+            (a * color.M) + ((1 - a) * w.M),
+            (a * color.Y) + ((1 - a) * w.Y),
+            (a * color.K) + ((1 - a) * w.K)));
+    }
+
     private static SKColor CmykToColor(double c, double m, double y, double k)
     {
         var (r, g, b) = PdfColorSpace.ConvertDeviceCmykToRgb(c, m, y, k);
@@ -1265,9 +1291,9 @@ internal partial class RenderContext
             {
                 _state.SoftMask = smaskObj;
                 // §11.6.5.1: a soft mask is defined in the CTM in force at gs
-                // time, not when something is later painted through it. Only
-                // the DeviceCMYK group path reads this so far (#1395); the Skia
-                // layer path still uses the paint-time CTM.
+                // time, not when something is later painted through it. Read by
+                // the DeviceCMYK group path (#1395) and the Skia layer path
+                // (RenderFormSoftMaskBitmap, #2172).
                 _state.SoftMaskDeviceMatrix = _canvas.TotalMatrix;
                 _state.SoftMaskOwner = this;
             }
@@ -1415,20 +1441,26 @@ internal partial class RenderContext
             if (seedBackdrop)
                 SeedNonIsolatedGroupBackdrop();
             drawAction();
-            using var lumaFilter = SKColorFilter.CreateLumaColor();
+            // An /Alpha mask is the group's own alpha, already in the bitmap's
+            // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
+            // transparent backdrop); only a /Luminosity mask needs the luma
+            // conversion (#2172).
+            var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
+                string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
+            using var lumaFilter = isAlphaMask ? null : SKColorFilter.CreateLumaColor();
             // §11.6.5.2 /TR: a function mapping the mask's computed value to
             // the actual mask value. CreateLumaColor has already turned
             // luminosity into alpha, so the transfer acts on the ALPHA channel
             // (identity tables for R/G/B). /Identity, and an absent /TR, leave
             // this null and the composite unchanged.
             using var transferFilter = CreateSoftMaskTransferFilter(maskDictionary);
-            using var maskColorFilter = transferFilter == null
+            using var maskColorFilter = transferFilter == null || lumaFilter == null
                 ? null
                 : SKColorFilter.CreateCompose(transferFilter, lumaFilter);
             using var maskPaint = new SKPaint
             {
                 BlendMode = SKBlendMode.DstIn,
-                ColorFilter = maskColorFilter ?? lumaFilter,
+                ColorFilter = maskColorFilter ?? transferFilter ?? lumaFilter,
                 IsAntialias = _options.AntiAlias
             };
             _canvas.DrawBitmap(maskBitmap, maskBounds, maskPaint);

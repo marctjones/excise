@@ -30,8 +30,23 @@ public sealed class DeviceCmykBlendPathRenderTests
         // Interior probes (no antialiasing involvement), pre-change values.
         AssertPixel(bitmap, 67, 333, new SKColor(0, 174, 239), "pure cyan fill");
         AssertPixel(bitmap, 133, 267, new SKColor(236, 0, 140), "magenta painted over cyan");
-        AssertPixel(bitmap, 267, 293, new SKColor(255, 242, 0), "half-alpha yellow via CMYK backdrop compositing");
-        AssertPixel(bitmap, 200, 133, new SKColor(189, 0, 137), "Multiply blend fill");
+        // #2172: half-alpha yellow on white paper. This was pinned as SOLID
+        // yellow (255,242,0), the bug itself: the page group's alpha was never
+        // composited with the paper (§11.4.7). mutool draws (255,249,129) and
+        // pdftocairo (255,248,127) for this same page.
+        AssertPixel(bitmap, 267, 293, new SKColor(255, 248, 127), "half-alpha yellow composited with the paper");
+        // #2172: /GA's ca 0.5 is still in force (no q/Q), so the Multiply fill
+        // is half transparent too. The old probe (200,133) sat on the magenta
+        // rectangle's antialiased top edge; these two are interior.
+        // Over magenta (backdrop alpha 1, unchanged by #2172): mutool
+        // (198,13,134), pdftocairo (194,0,116).
+        AssertPixel(bitmap, 200, 147, new SKColor(194, 0, 131), "half-alpha Multiply over magenta");
+        // Over bare paper the backdrop alpha is 0, so Multiply reduces to the
+        // source (§11.3.6) and the page composite gives the opaque half ink
+        // 0.15 0.3 0 0.05 k, which excise also draws as (202,155,208). mutool
+        // (211,185,211) and pdftocairo (209,173,211) differ by their own
+        // CMYK-to-RGB conversion (mutool's opaque half ink is (201,174,206)).
+        AssertPixel(bitmap, 200, 120, new SKColor(202, 155, 208), "half-alpha Multiply over paper");
         AssertPixel(bitmap, 253, 147, new SKColor(213, 38, 158), "Screen blend triangle interior");
         AssertPixel(bitmap, 67, 67, new SKColor(255, 255, 255), "untouched background");
 

@@ -919,7 +919,8 @@ internal partial class RenderContext
                 var straightB = UnpremultiplyChannel(rootPixels[offset + 2], rawAlpha);
 
                 var retained = _deviceCmyk.Backdrop.Get(parentX, parentY);
-                var (retainedR, retainedG, retainedB) = DeviceCmykToRgb(retained);
+                var (retainedR, retainedG, retainedB) = DeviceCmykBackdropToBitmapRgb(
+                    retained, _deviceCmyk.Backdrop.GetAlpha(parentX, parentY));
                 if (Math.Abs(straightR - ToByte(retainedR)) +
                     Math.Abs(straightG - ToByte(retainedG)) +
                     Math.Abs(straightB - ToByte(retainedB)) <= 12)
@@ -1205,7 +1206,7 @@ internal partial class RenderContext
                         _deviceCmyk.Backdrop.GetAlpha(parentX, parentY));
                 _deviceCmyk.Backdrop.CompositeSourceOver(parentX, parentY, blended, alpha);
                 var output = _deviceCmyk.Backdrop.Get(parentX, parentY);
-                var (r, g, b) = DeviceCmykToRgb(output);
+                var (r, g, b) = DeviceCmykBackdropToBitmapRgb(output, _deviceCmyk.Backdrop.GetAlpha(parentX, parentY));
                 var dstAlpha = dstAlphaByte / 255.0;
                 var outAlpha = alpha + (dstAlpha * (1 - alpha));
                 if (isContainedEntry && alpha < 1)
@@ -1213,9 +1214,9 @@ internal partial class RenderContext
                     // The retained CMYK backdrop carries INK, not paper: where nothing
                     // has painted yet its alpha is 0, so Get() returns the group's own
                     // colour at FULL strength and a partial group alpha never lightens
-                    // toward the page. Painting straight onto the page that is harmless
-                    // — the page IS the backdrop, and DeviceCmykBlendPathRenderTests
-                    // pins it — but compositing a GROUP it is not. Measured on Ghent
+                    // toward the page. (Painting straight onto the page has the same
+                    // problem; DeviceCmykBackdropToBitmapRgb composites with the paper
+                    // there, #2172.) For a GROUP the alpha is applied here. Measured on Ghent
                     // GWG168's drop shadow: group alpha 0.75 x mask 0.45 produced solid
                     // black where mutool and Ghostscript both draw light grey.
                     var dstR = UnpremultiplyChannel(rootPixels[rootOffset], dstAlphaByte) / 255.0;
