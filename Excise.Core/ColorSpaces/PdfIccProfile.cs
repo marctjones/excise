@@ -90,6 +90,13 @@ internal sealed class PdfIccProfile
         return null;
     }
 
+    /// <summary>
+    /// True when the profile's data colour space (header bytes 16-19) is CMYK, that is,
+    /// when it can interpret four DeviceCMYK numbers. An RGB or gray profile reads the
+    /// same numbers as something else entirely.
+    /// </summary>
+    public bool IsCmyk => _colorSpace == "CMYK";
+
     public (double R, double G, double B)? ToRgb(double[] values)
     {
         if (values.Length == 0)

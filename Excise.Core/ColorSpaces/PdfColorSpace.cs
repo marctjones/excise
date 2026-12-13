@@ -79,8 +79,13 @@ public sealed class PdfColorSpace
 
     internal static PdfColorSpace FromName(string name, PdfDocument doc)
     {
+        // The OutputIntent describes the device the document was prepared for, and PDF/A-1b
+        // requires one even for RGB documents. Only a CMYK profile can interpret DeviceCMYK
+        // numbers: an sRGB intent would read (C, M, Y) as (R, G, B), turning the peach
+        // 0.01 0.2 0.3 0 k into a near-black blue. Any other intent falls through to the
+        // default conversion.
         if (name is "DeviceCMYK" or "CMYK" &&
-            GetOutputIntentProfile(doc) is { } outputIntentProfile)
+            GetOutputIntentProfile(doc) is { IsCmyk: true } outputIntentProfile)
         {
             // #1425: one shared instance per document, not a fresh wrapper on
             // every call. This is called once per RenderContext construction

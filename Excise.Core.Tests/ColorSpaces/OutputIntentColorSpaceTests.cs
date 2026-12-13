@@ -141,6 +141,26 @@ public class OutputIntentColorSpaceTests
     }
 
     [Fact]
+    public void FromName_DeviceCmykWithAnRgbOutputIntent_IgnoresTheProfile()
+    {
+        // PDF/A-1b requires an OutputIntent even on an RGB document, and an sRGB one is
+        // the common choice. It cannot interpret four DeviceCMYK numbers: used anyway, it
+        // read (C, M, Y) as (R, G, B), so 0.01 0.2 0.3 0 k (a pale peach) rendered as a
+        // near-black blue (#2171; veraPDF and Isartor PDF/A fixtures on every reference).
+        var rgbProfile = PdfIccProfileTests.BuildMatrixRgbProfile(
+            PdfIccProfileTests.CurveKind.Gamma,
+            PdfIccProfileTests.CurveKind.Gamma,
+            PdfIccProfileTests.CurveKind.Gamma);
+        using var doc = WithOutputIntent(rgbProfile);
+
+        var cs = PdfColorSpace.FromName("DeviceCMYK", doc);
+        double[] peach = [0.01, 0.2, 0.3, 0];
+        cs.ToRgb(peach).Should().Be(PdfColorSpace.DeviceCMYK.ToRgb(peach),
+            "an RGB OutputIntent profile must not be used to convert DeviceCMYK");
+        cs.ToRgb(peach).R.Should().BeGreaterThan(0.9, "0.01 0.2 0.3 0 k is a light colour, not near-black");
+    }
+
+    [Fact]
     public void FromName_NoOutputIntents_UsesPlainDeviceCmyk()
     {
         using var doc = PdfDocument.CreateNew();

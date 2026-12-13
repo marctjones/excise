@@ -28,7 +28,7 @@ public class PdfIccProfileTests
     /// tests, only that the structure is valid enough for excise's evaluator
     /// to parse and evaluate it.
     /// </summary>
-    private static byte[] BuildMatrixRgbProfile(CurveKind rCurve, CurveKind gCurve, CurveKind bCurve)
+    internal static byte[] BuildMatrixRgbProfile(CurveKind rCurve, CurveKind gCurve, CurveKind bCurve)
     {
         var tags = new List<(string Sig, byte[] Data)>
         {
