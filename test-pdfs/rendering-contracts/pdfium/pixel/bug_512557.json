@@ -1,0 +1,26 @@
+{
+  "Path": "pdfium/pixel/bug_512557.pdf",
+  "Source": "pdfium corpus",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Pages": {
+    "1": {
+      "ExpectedRawStatus": "DIFF",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "QualityStatus": "NEEDS_REVIEW",
+      "PixelAgreement": "MATCHES_NONE",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNRESOLVED_DISAGREEMENT",
+      "Target": {
+        "Mode": "REFERENCE_DISAGREEMENT",
+        "Reason": "Excise differs from every reference; which renderer is right is not yet established against the spec."
+      },
+      "ImprovementPriority": "P2",
+      "Confidence": "MEDIUM",
+      "QualityReason": "Unresolved: excise disagrees with all references on this page and nobody has checked which is correct. Reported, not gated, until triaged."
+    }
+  }
+}

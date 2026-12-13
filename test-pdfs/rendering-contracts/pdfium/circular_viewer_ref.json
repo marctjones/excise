@@ -1,0 +1,26 @@
+{
+  "Path": "pdfium/circular_viewer_ref.pdf",
+  "Source": "pdfium corpus",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Pages": {
+    "0": {
+      "ExpectedRawStatus": "MALFORMED_PDF",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "NON_RENDERABLE_ACCEPTED",
+      "PixelAgreement": "NOT_COMPARABLE",
+      "ReferenceSituation": "REFS_INCOMPLETE",
+      "RootCause": "DEGENERATE_INPUT",
+      "Target": {
+        "Mode": "MALFORMED_INPUT_POLICY",
+        "Reason": "Correct behavior is bounded refusal or documented non-renderable handling."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "MEDIUM",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    }
+  }
+}

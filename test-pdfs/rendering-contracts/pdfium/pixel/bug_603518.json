@@ -1,0 +1,26 @@
+{
+  "Path": "pdfium/pixel/bug_603518.pdf",
+  "Source": "pdfium corpus",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Pages": {
+    "1": {
+      "ExpectedRawStatus": "PASS_ONE",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "QualityStatus": "NEEDS_REVIEW",
+      "PixelAgreement": "MATCHES_ONE_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_DISAGREEMENT",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "P2",
+      "Confidence": "MEDIUM",
+      "QualityReason": "Raw PASS_ONE matches only a non-consensus or outlier reference renderer; choose the target by visual/spec review before accepting."
+    }
+  }
+}

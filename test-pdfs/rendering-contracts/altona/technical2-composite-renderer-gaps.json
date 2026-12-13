@@ -9,6 +9,81 @@
   "QualityReason": "Composite Altona patch pages combine print color management, overprint, transparency, mesh shadings, and advanced color spaces. Fresh 2026-07-03 verification shows page 7 as a low-impact reference colorimetry disagreement that matches the accepted Poppler target threshold; page 8 raw-passes the accepted target.",
   "Notes": "Do not hide true prepress mismatches as accepted limitations. Page 7 remains visible as PASS_ONE reference disagreement evidence, but current verified output is not a release-blocking renderer defect.",
   "Pages": {
+    "1": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "2-3": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "4": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "5": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "6": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
     "7": {
       "ExpectedRawStatus": "PASS_ONE",
       "ReleaseStatus": "PASS",
@@ -42,6 +117,66 @@
         "Reason": "Poppler/pdftocairo remains the accepted screen/prepress reference for this page; current pdfe raw-passes that target while MuPDF and Ghostscript disagree more visibly."
       }
     },
+    "9": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "10": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "11": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
+    "12": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
     "13": {
       "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "PASS",
@@ -58,6 +193,21 @@
         "Reason": "Available references agree and current pdfe output satisfies the consensus screen-render target."
       }
     },
+    "14": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    },
     "15": {
       "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "PASS",
@@ -72,6 +222,21 @@
         "Primary": "pdftocairo",
         "Reason": "Direct axial/radial shadings are clipped to their transformed BBox before painting; this fixes the page 15 transparency-color smear while preserving the reference consensus target."
       }
+    },
+    "16-17": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
     }
   }
 }

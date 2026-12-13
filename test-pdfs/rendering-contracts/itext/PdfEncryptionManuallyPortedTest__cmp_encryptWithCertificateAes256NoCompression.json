@@ -1,0 +1,26 @@
+{
+  "Path": "itext/PdfEncryptionManuallyPortedTest__cmp_encryptWithCertificateAes256NoCompression.pdf",
+  "Source": "itext corpus",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Pages": {
+    "0": {
+      "ExpectedRawStatus": "UNSUPPORTED_ENCRYPTED",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "ACCEPTED_LIMITATION",
+      "PixelAgreement": "NOT_COMPARABLE",
+      "ReferenceSituation": "REFS_INCOMPLETE",
+      "RootCause": "UNSUPPORTED_CERTIFICATE_ENCRYPTION",
+      "Target": {
+        "Mode": "MALFORMED_INPUT_POLICY",
+        "Reason": "Certificate (public-key) encryption handlers are not supported; refusing to open is the correct bounded behaviour."
+      },
+      "ImprovementPriority": "NONE",
+      "Confidence": "MEDIUM",
+      "QualityReason": "Failing closed is correct: excise has no certificate security handler, and treating encrypted bytes as plaintext would render or save ciphertext as if it were content."
+    }
+  }
+}
