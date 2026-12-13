@@ -119,11 +119,12 @@ if [ "$AOT" = "1" ]; then
 fi
 
 # ── Icon (best-effort): SVG/PNG -> 1024 PNG -> .iconset/.icns ───────────────
-# Render the master PNG with rsvg-convert (librsvg) if present — it's the most
-# reliable SVG rasterizer on macOS — else ImageMagick. If no SVG rasterizer is
-# available, upscale the checked-in PNG fallback so local builds still produce a
-# normal macOS Dock icon.
-ICON_SVG="$ROOT/Excise.App/Assets/excise_logo.svg"
+# The macOS master is drawn on Apple's icon grid (an 824 px body inset in a
+# 1024 canvas, with its own shadow), unlike the Windows/Linux master. Render it
+# with rsvg-convert (librsvg) if present — the most reliable SVG rasterizer on
+# macOS — else ImageMagick. If no SVG rasterizer is available, upscale the
+# checked-in PNG fallback so local builds still produce a Dock icon.
+ICON_SVG="$ROOT/Excise.App/Assets/icon-src/excise_logo_macos.svg"
 ICON_PNG="$ROOT/Excise.App/Assets/excise_logo_256.png"
 ICON_PLIST=""
 MASTER_PNG="$PUBLISH_DIR/icon_1024.png"

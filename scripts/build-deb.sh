@@ -11,6 +11,7 @@
 #   /usr/share/applications/excise.desktop
 #   /usr/share/icons/hicolor/<size>/apps/excise.png
 #   /usr/share/icons/hicolor/scalable/apps/excise.svg
+#   /usr/share/icons/hicolor/symbolic/apps/excise-symbolic.svg
 #   /usr/share/doc/excise/{README.md,CHANGELOG.md,copyright}
 #
 # Usage:
@@ -154,10 +155,11 @@ mkdir -p "$STAGE/usr/lib/excise"
 mkdir -p "$STAGE/usr/bin"
 mkdir -p "$STAGE/usr/share/applications"
 mkdir -p "$STAGE/usr/share/doc/excise"
-for s in 16 32 64 128 256; do
+for s in 16 24 32 48 64 128 256; do
     mkdir -p "$STAGE/usr/share/icons/hicolor/${s}x${s}/apps"
 done
 mkdir -p "$STAGE/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "$STAGE/usr/share/icons/hicolor/symbolic/apps"
 
 # Binaries: copy the entire publish output (single-file extracts native
 # libs at runtime into ~/.cache, and a few .pak/.so files still ship as
@@ -173,7 +175,9 @@ install -m 0644 "$ROOT/packaging/deb/excise.desktop" \
     "$STAGE/usr/share/applications/excise.desktop"
 install -m 0644 "$ROOT/Excise.App/Assets/excise_logo.svg" \
     "$STAGE/usr/share/icons/hicolor/scalable/apps/excise.svg"
-for s in 16 32 64 128 256; do
+install -m 0644 "$ROOT/Excise.App/Assets/icon-src/excise-symbolic.svg" \
+    "$STAGE/usr/share/icons/hicolor/symbolic/apps/excise-symbolic.svg"
+for s in 16 24 32 48 64 128 256; do
     install -m 0644 "$ROOT/Excise.App/Assets/excise_logo_${s}.png" \
         "$STAGE/usr/share/icons/hicolor/${s}x${s}/apps/excise.png"
 done

@@ -2,10 +2,11 @@
 #
 # Regenerate the app icon raster set from the vector master (#679).
 #
-# The user-facing icon lives as one SVG (Excise.App/Assets/excise_logo.svg);
-# the shipped app needs a PNG set + a multi-size .ico. This script rebuilds
-# them reproducibly so an icon change is a one-command regeneration instead of
-# an ad-hoc manual export.
+# Masters: Excise.App/Assets/excise_logo.svg (48 px and up, Windows/Linux/README)
+# and the pixel-snapped Excise.App/Assets/icon-src/excise_logo_{16,24,32}.svg,
+# which are drawn for their size, not downscaled. The macOS master
+# (icon-src/excise_logo_macos.svg) is rendered by build-macos-app.sh. This
+# script rebuilds the PNG set + multi-size .ico from them.
 #
 # Rasterizer: prefers a real SVG rasterizer (rsvg-convert / resvg / inkscape /
 # ImageMagick) and falls back to headless Chrome, which every CI runner has.
@@ -20,7 +21,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SVG="$ROOT/Excise.App/Assets/excise_logo.svg"
-SIZES=(16 32 64 128 256)
+SMALL_DIR="$ROOT/Excise.App/Assets/icon-src"
+SMALL_SIZES=(16 24 32)
+SIZES=(16 24 32 48 64 128 256)
 CHECK=0
 [[ "${1:-}" == "--check" ]] && CHECK=1
 
@@ -33,8 +36,9 @@ else
 fi
 
 # ── pick a rasterizer ────────────────────────────────────────────────────────
-render_png() {  # render_png <size> <out.png>
-  local size="$1" out="$2"
+render_png() {  # render_png <size> <out.png>  (small sizes use their own master)
+  local size="$1" out="$2" SVG="$SVG"
+  if [[ " ${SMALL_SIZES[*]} " == *" $size "* ]]; then SVG="$SMALL_DIR/excise_logo_${size}.svg"; fi
   if command -v rsvg-convert >/dev/null 2>&1; then
     rsvg-convert -w "$size" -h "$size" "$SVG" -o "$out"
   elif command -v resvg >/dev/null 2>&1; then
@@ -96,8 +100,8 @@ for s, data in imgs:
 open(os.path.join(out, "excise_logo.ico"), "wb").write(hdr + entries + blobs)
 PY
 elif command -v magick >/dev/null 2>&1; then
-  magick "$OUT/excise_logo_16.png" "$OUT/excise_logo_32.png" "$OUT/excise_logo_64.png" \
-         "$OUT/excise_logo_128.png" "$OUT/excise_logo_256.png" "$OUT/excise_logo.ico"
+  pngs=(); for s in "${SIZES[@]}"; do pngs+=("$OUT/excise_logo_${s}.png"); done
+  magick "${pngs[@]}" "$OUT/excise_logo.ico"
 else
   echo "error: need python3 (stdlib) or ImageMagick to pack the .ico" >&2
   exit 1
@@ -117,5 +121,5 @@ if [[ "$CHECK" == 1 ]]; then
   [[ -s "$OUT/excise_logo.ico" ]] || { echo "MISSING: excise_logo.ico"; fail=1; }
   [[ "$fail" == 0 ]] && echo "==> check OK: all sizes render cleanly from the SVG" || exit 1
 else
-  echo "==> done: $OUT/excise_logo_{16,32,64,128,256}.png + excise_logo.ico"
+  echo "==> done: $OUT/excise_logo_{$(IFS=,; echo "${SIZES[*]}")}.png + excise_logo.ico"
 fi
