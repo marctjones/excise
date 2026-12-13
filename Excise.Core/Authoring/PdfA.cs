@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -245,23 +246,23 @@ internal static class PdfAWriter
         sb.Append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n");
         sb.Append(" <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
         sb.Append("  <rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\">\n");
-        sb.Append($"   <pdfaid:part>{part}</pdfaid:part>\n");
+        sb.Append(CultureInfo.InvariantCulture, $"   <pdfaid:part>{part}</pdfaid:part>\n");
         sb.Append("   <pdfaid:conformance>B</pdfaid:conformance>\n");
         sb.Append("  </rdf:Description>\n");
         sb.Append("  <rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n");
         sb.Append("   <dc:format>application/pdf</dc:format>\n");
         if (title.Length > 0)
         {
-            sb.Append($"   <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">{title}</rdf:li></rdf:Alt></dc:title>\n");
+            sb.Append(CultureInfo.InvariantCulture, $"   <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">{title}</rdf:li></rdf:Alt></dc:title>\n");
         }
         sb.Append("  </rdf:Description>\n");
         sb.Append("  <rdf:Description rdf:about=\"\" xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\">\n");
-        sb.Append($"   <pdf:Producer>{producer}</pdf:Producer>\n");
+        sb.Append(CultureInfo.InvariantCulture, $"   <pdf:Producer>{producer}</pdf:Producer>\n");
         sb.Append("  </rdf:Description>\n");
         if (creator.Length > 0)
         {
             sb.Append("  <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\">\n");
-            sb.Append($"   <xmp:CreatorTool>{creator}</xmp:CreatorTool>\n");
+            sb.Append(CultureInfo.InvariantCulture, $"   <xmp:CreatorTool>{creator}</xmp:CreatorTool>\n");
             sb.Append("  </rdf:Description>\n");
         }
         sb.Append(" </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");

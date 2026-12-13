@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Excise.Core.Primitives;
 
@@ -510,7 +511,7 @@ internal class ContentStreamWriter
             {
                 // Write as hex escape
                 _sb.Append('#');
-                _sb.Append(((int)c).ToString("X2"));
+                _sb.Append(((int)c).ToString("X2", CultureInfo.InvariantCulture));
             }
             else
             {

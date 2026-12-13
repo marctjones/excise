@@ -28,7 +28,7 @@ internal partial class RenderContext
     private void SetFont(string fontName, double fontSize)
     {
         // Remove leading / if present
-        if (fontName.StartsWith("/"))
+        if (fontName.StartsWith('/'))
             fontName = fontName.Substring(1);
 
         _textState.FontName = fontName;

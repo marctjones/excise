@@ -235,7 +235,7 @@ public static class RecoveryScanner
     {
         var visible = new HashSet<string>(StringComparer.Ordinal);
         builder.ChannelRan(Channels.Carrier);
-        foreach (var carrier in CarrierTextRecovery.Scan(document))
+        foreach (var carrier in CarrierTextRecovery.Scan(document, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Its own channel reports it, with the enclosed glyphs' location.

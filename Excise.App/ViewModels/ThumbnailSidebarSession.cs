@@ -544,7 +544,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
                 }
 
                 item.ThumbnailImage = Excise.Avalonia.Imaging.SkiaInterop.ToAvaloniaBitmap(skBitmap);
-            }, DispatcherPriority.Background);
+            }, DispatcherPriority.Background, cancellationToken);
         }
         catch (OperationCanceledException)
         {

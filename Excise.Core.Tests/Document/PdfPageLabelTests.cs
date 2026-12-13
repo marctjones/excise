@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -51,6 +52,24 @@ public class PdfPageLabelTests
         label.Format(4).Should().Be("V");
         label.Format(8).Should().Be("IX");
         label.Format(9).Should().Be("X");
+    }
+
+    [Fact]
+    public void PdfPageLabel_LowercaseRoman_IsTheSameInTurkishCulture()
+    {
+        // #2153: string.ToLower() maps "I" to a dotless i under tr-TR, so the roman
+        // numeral "III" became "\u0131\u0131\u0131" in a page label.
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+            new PdfPageLabel(null, PdfPageLabelStyle.LowercaseRoman, 1).Format(2).Should().Be("iii");
+            new PdfPageLabel(null, PdfPageLabelStyle.LowercaseRoman, 1).Format(8).Should().Be("ix");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = saved;
+        }
     }
 
     [Fact]

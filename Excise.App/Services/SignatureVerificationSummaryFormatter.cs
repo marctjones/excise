@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Signatures;
 using System.Collections.Generic;
 using System.Text;
@@ -22,10 +23,10 @@ internal sealed class SignatureVerificationSummaryFormatter
             // document-supplied identity claims, and this summary is where a
             // user decides whether to trust the signature. A bidi override in a
             // Subject DN can make an untrusted signer read as a trusted one.
-            summary.AppendLine($"Signature: {Safe(ValueOrUnknown(result.SignatureName))}");
-            summary.AppendLine($"Overall: {FormatOverallState(result.State)}");
-            summary.AppendLine($"CMS signature check: {(result.IsValid ? "passed" : "failed")} (CMS bytes and ByteRange digest only)");
-            summary.AppendLine($"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Signature: {Safe(ValueOrUnknown(result.SignatureName))}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {FormatOverallState(result.State)}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} (CMS bytes and ByteRange digest only)");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
             if (Excise.Core.Text.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
             {
                 summary.AppendLine(
@@ -38,7 +39,7 @@ internal sealed class SignatureVerificationSummaryFormatter
 
             if (!string.IsNullOrWhiteSpace(result.StatusMessage))
             {
-                summary.AppendLine($"Details: {Safe(result.StatusMessage)}");
+                summary.AppendLine(CultureInfo.InvariantCulture, $"Details: {Safe(result.StatusMessage)}");
             }
 
             if (result.UnsignedTrailingContentBytes > 0)
@@ -52,10 +53,10 @@ internal sealed class SignatureVerificationSummaryFormatter
                     "signature object inside /Contents. They are not covered by the signature.");
             }
 
-            summary.AppendLine($"ByteRange structure: {FormatByteRangeStructureStatus(result)}");
-            summary.AppendLine($"Signed byte-range digest: {FormatByteRangeDigestStatus(result)}");
-            summary.AppendLine($"Covers whole document: {(result.CoversWholeDocument ? "yes" : "no")}");
-            summary.AppendLine($"Certificate trust chain: {FormatTrustStatus(result)}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"ByteRange structure: {FormatByteRangeStructureStatus(result)}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Signed byte-range digest: {FormatByteRangeDigestStatus(result)}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Covers whole document: {(result.CoversWholeDocument ? "yes" : "no")}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Certificate trust chain: {FormatTrustStatus(result)}");
         }
 
         if (results.Count > 0)

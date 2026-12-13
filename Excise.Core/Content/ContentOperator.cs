@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
@@ -549,7 +550,7 @@ public class ContentOperator
     {
         return obj switch
         {
-            PdfInteger i => i.Value.ToString(),
+            PdfInteger i => i.Value.ToString(CultureInfo.InvariantCulture),
             PdfReal r => PdfNumberFormatter.Format(r.Value),
             PdfName n => "/" + n.Value,
             PdfString s => "(" + EscapeString(s.Value) + ")",

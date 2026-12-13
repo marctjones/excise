@@ -276,7 +276,7 @@ internal partial class MainWindowViewModel
             firstReport = false;
             lastReport.Restart();
 
-            if (string.IsNullOrEmpty(OperationStatus) || OperationStatus.StartsWith("Indexing"))
+            if (string.IsNullOrEmpty(OperationStatus) || OperationStatus.StartsWith("Indexing", StringComparison.Ordinal))
             {
                 OperationStatus = isFinal
                     ? string.Empty

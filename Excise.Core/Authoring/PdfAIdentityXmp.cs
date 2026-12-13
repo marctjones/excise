@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
@@ -288,11 +289,11 @@ internal static class PdfAIdentityXmp
         if (pdfA is { } identity)
         {
             sb.Append("  <rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\">\n");
-            sb.Append($"   <pdfaid:part>{identity.Part}</pdfaid:part>\n");
+            sb.Append(CultureInfo.InvariantCulture, $"   <pdfaid:part>{identity.Part}</pdfaid:part>\n");
             if (identity.Conformance != null)
-                sb.Append($"   <pdfaid:conformance>{identity.Conformance}</pdfaid:conformance>\n");
+                sb.Append(CultureInfo.InvariantCulture, $"   <pdfaid:conformance>{identity.Conformance}</pdfaid:conformance>\n");
             if (identity.Rev != null)
-                sb.Append($"   <pdfaid:rev>{identity.Rev}</pdfaid:rev>\n");
+                sb.Append(CultureInfo.InvariantCulture, $"   <pdfaid:rev>{identity.Rev}</pdfaid:rev>\n");
             sb.Append("  </rdf:Description>\n");
         }
         // #1586: PDF/UA-1 clause 7.1 needs BOTH the claim and a non-empty
@@ -302,9 +303,9 @@ internal static class PdfAIdentityXmp
         if (pdfUa is { } ua)
         {
             sb.Append("  <rdf:Description rdf:about=\"\" xmlns:pdfuaid=\"http://www.aiim.org/pdfua/ns/id/\">\n");
-            sb.Append($"   <pdfuaid:part>{ua.Part}</pdfuaid:part>\n");
+            sb.Append(CultureInfo.InvariantCulture, $"   <pdfuaid:part>{ua.Part}</pdfuaid:part>\n");
             if (ua.Rev != null)
-                sb.Append($"   <pdfuaid:rev>{ua.Rev}</pdfuaid:rev>\n");
+                sb.Append(CultureInfo.InvariantCulture, $"   <pdfuaid:rev>{ua.Rev}</pdfuaid:rev>\n");
             sb.Append("  </rdf:Description>\n");
         }
         sb.Append("  <rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n");

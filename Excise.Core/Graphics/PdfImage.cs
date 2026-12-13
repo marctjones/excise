@@ -107,7 +107,7 @@ public sealed class PdfImage
         throw Refuse("is a JPEG with no frame header");
     }
 
-    private static ArgumentException Refuse(string why) => new($"The image {why}.", "jpeg");
+    private static ArgumentException Refuse(string why) => new($"The image {why}.");
 
     /// <summary>Add this image to <paramref name="document"/> as a new image XObject.</summary>
     internal PdfReference AddTo(PdfDocument document)

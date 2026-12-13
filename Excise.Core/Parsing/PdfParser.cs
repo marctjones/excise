@@ -470,7 +470,7 @@ internal class PdfParser : IDisposable
         if (!token.IsKeyword("endstream"))
         {
             // Some PDFs have off-by-one length, try to recover
-            if (token.Type == PdfTokenType.Keyword && token.Value.StartsWith("endstream"))
+            if (token.Type == PdfTokenType.Keyword && token.Value.StartsWith("endstream", StringComparison.Ordinal))
             {
                 // Close enough
             }

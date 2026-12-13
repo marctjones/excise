@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -80,8 +81,8 @@ public static class SignatureAppearanceAuthoring
 
         double inset = Math.Min(BorderWidth / 2, Math.Min(w, h) / 2 * 0.999);
         sb.Append("0 0 0 RG\n");
-        sb.Append($"{Num(BorderWidth)} w\n");
-        sb.Append($"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(BorderWidth)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
 
         double pad = BorderWidth + 2;
         double availableWidth = Math.Max(1, w - 2 * pad);
@@ -91,7 +92,7 @@ public static class SignatureAppearanceAuthoring
         double leading = fontSize * 1.2;
 
         sb.Append("BT\n");
-        sb.Append($"/Helv {Num(fontSize)} Tf\n");
+        sb.Append(CultureInfo.InvariantCulture, $"/Helv {Num(fontSize)} Tf\n");
         sb.Append("0 0 0 rg\n");
 
         double prevX = 0, prevY = 0;
@@ -102,7 +103,7 @@ public static class SignatureAppearanceAuthoring
                 break; // fully below the BBox — clipped anyway, stop emitting
 
             var line = TruncateToWidth(rawLine, font, availableWidth);
-            sb.Append($"{Num(pad - prevX)} {Num(baseline - prevY)} Td\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(pad - prevX)} {Num(baseline - prevY)} Td\n");
             sb.Append(font.EncodeString(line)).Append(" Tj\n");
             prevX = pad;
             prevY = baseline;

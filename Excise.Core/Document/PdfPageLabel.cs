@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
@@ -63,7 +64,7 @@ public sealed record PdfPageLabel(
         var number = StartNumber + pageOffset;
         var numericPart = Style switch
         {
-            PdfPageLabelStyle.Decimal => number.ToString(),
+            PdfPageLabelStyle.Decimal => number.ToString(CultureInfo.InvariantCulture),
             PdfPageLabelStyle.UppercaseRoman => ToRomanNumeral(number, uppercase: true),
             PdfPageLabelStyle.LowercaseRoman => ToRomanNumeral(number, uppercase: false),
             PdfPageLabelStyle.UppercaseLetters => ToLetterSequence(number, uppercase: true),
@@ -97,7 +98,7 @@ public sealed record PdfPageLabel(
         }
 
         var roman = sb.ToString();
-        return uppercase ? roman : roman.ToLower();
+        return uppercase ? roman : roman.ToLowerInvariant();
     }
 
     /// <summary>

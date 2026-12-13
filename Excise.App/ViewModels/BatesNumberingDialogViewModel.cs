@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Editing;
 using System;
 using System.Collections.Generic;
@@ -88,7 +89,7 @@ internal sealed class BatesNumberingDialogViewModel : ReactiveObject
         get
         {
             var digits = Math.Clamp(NumberOfDigits, 1, 12);
-            return $"{Prefix}{Math.Max(StartNumber, 0).ToString(new string('0', digits))}{Suffix}";
+            return $"{Prefix}{Math.Max(StartNumber, 0).ToString(new string('0', digits), CultureInfo.InvariantCulture)}{Suffix}";
         }
     }
 

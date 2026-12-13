@@ -189,7 +189,7 @@ public static class TermRedactionRunner
                     "--ocr-image-text requires the tesseract CLI. Install tesseract or redact the image area manually.");
             }
 
-            ocrResult = new PdfSearchableConverter(ocr).MakeSearchable(document, force: true);
+            ocrResult = new PdfSearchableConverter(ocr).MakeSearchable(document, force: true, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
         }
 

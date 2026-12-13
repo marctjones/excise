@@ -34,7 +34,7 @@ internal static class AdobeGlyphList
         }
 
         // Uniform naming convention (AGL §D.1): /uniXXXX for BMP codepoints.
-        if (glyphName.Length == 7 && glyphName.StartsWith("uni"))
+        if (glyphName.Length == 7 && glyphName.StartsWith("uni", StringComparison.Ordinal))
         {
             if (int.TryParse(glyphName.Substring(3), NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture, out var code))

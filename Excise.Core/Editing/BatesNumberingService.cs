@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -244,7 +245,7 @@ public class BatesNumberingService
 
     private string FormatBatesNumber(int number, BatesOptions options)
     {
-        var numberPart = number.ToString().PadLeft(options.NumberOfDigits, '0');
+        var numberPart = number.ToString(CultureInfo.InvariantCulture).PadLeft(options.NumberOfDigits, '0');
         return $"{options.Prefix}{numberPart}{options.Suffix}";
     }
 

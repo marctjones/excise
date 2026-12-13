@@ -844,5 +844,7 @@ public class PdfGraphics : IDisposable
                 Flush();
             _disposed = true;
         }
+
+        GC.SuppressFinalize(this);
     }
 }

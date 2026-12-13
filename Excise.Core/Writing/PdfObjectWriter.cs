@@ -86,7 +86,7 @@ internal static class PdfObjectWriter
                 break;
 
             case PdfReference r:
-                sb.Append($"{r.ObjectNum} {r.Generation} R");
+                sb.Append(CultureInfo.InvariantCulture, $"{r.ObjectNum} {r.Generation} R");
                 break;
 
             default:
@@ -130,7 +130,7 @@ internal static class PdfObjectWriter
                 c == '[' || c == ']' || c == '{' || c == '}')
             {
                 sb.Append('#');
-                sb.Append(((int)c).ToString("X2"));
+                sb.Append(((int)c).ToString("X2", CultureInfo.InvariantCulture));
             }
             else
             {
@@ -151,7 +151,7 @@ internal static class PdfObjectWriter
             var cipher = encryptString(str.Bytes);
             sb.Append('<');
             foreach (byte b in cipher)
-                sb.Append(b.ToString("X2"));
+                sb.Append(b.ToString("X2", CultureInfo.InvariantCulture));
             sb.Append('>');
             return;
         }
@@ -160,7 +160,7 @@ internal static class PdfObjectWriter
         {
             sb.Append('<');
             foreach (byte b in str.Bytes)
-                sb.Append(b.ToString("X2"));
+                sb.Append(b.ToString("X2", CultureInfo.InvariantCulture));
             sb.Append('>');
         }
         else
@@ -191,7 +191,7 @@ internal static class PdfObjectWriter
                         break;
                     default:
                         if (b < 32 || b > 126)
-                            sb.Append($"\\{Convert.ToString(b, 8).PadLeft(3, '0')}");
+                            sb.Append(CultureInfo.InvariantCulture, $"\\{Convert.ToString(b, 8).PadLeft(3, '0')}");
                         else
                             sb.Append(c);
                         break;

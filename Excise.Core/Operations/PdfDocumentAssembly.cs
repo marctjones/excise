@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Document;
 using Excise.Core.Security;
 
@@ -126,7 +127,7 @@ public static class PdfDocumentAssembly
             _ => throw new ArgumentOutOfRangeException(nameof(specification)),
         };
 
-        var digits = fragments.Count.ToString().Length;
+        var digits = fragments.Count.ToString(CultureInfo.InvariantCulture).Length;
         var paths = new List<string>();
         try
         {
@@ -134,7 +135,7 @@ public static class PdfDocumentAssembly
             for (var index = 0; index < fragments.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var suffix = (index + 1).ToString().PadLeft(digits, '0');
+                var suffix = (index + 1).ToString(CultureInfo.InvariantCulture).PadLeft(digits, '0');
                 var path = Path.Combine(outputFolder, $"{baseName}_{suffix}.pdf");
                 fragments[index].Save(path, encryption);
                 paths.Add(path);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -609,15 +610,15 @@ public static class PdfAnnotationAuthoring
         double oy = rect.Bottom;
 
         var sb = new StringBuilder();
-        sb.Append($"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
-        sb.Append($"{Num(borderWidth)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
         sb.Append("1 J\n1 j\n"); // round caps and joins — freehand pen look
 
         foreach (var polyline in strokes)
         {
-            sb.Append($"{Num(polyline[0].X - ox)} {Num(polyline[0].Y - oy)} m\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(polyline[0].X - ox)} {Num(polyline[0].Y - oy)} m\n");
             for (int i = 1; i < polyline.Count; i++)
-                sb.Append($"{Num(polyline[i].X - ox)} {Num(polyline[i].Y - oy)} l\n");
+                sb.Append(CultureInfo.InvariantCulture, $"{Num(polyline[i].X - ox)} {Num(polyline[i].Y - oy)} l\n");
             sb.Append("S\n");
         }
 
@@ -656,8 +657,8 @@ public static class PdfAnnotationAuthoring
 
         if (background is { } bg)
         {
-            sb.Append($"{Num(bg.R)} {Num(bg.G)} {Num(bg.B)} rg\n");
-            sb.Append($"0 0 {Num(w)} {Num(h)} re f\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(bg.R)} {Num(bg.G)} {Num(bg.B)} rg\n");
+            sb.Append(CultureInfo.InvariantCulture, $"0 0 {Num(w)} {Num(h)} re f\n");
         }
 
         if (borderWidth > 0)
@@ -665,9 +666,9 @@ public static class PdfAnnotationAuthoring
             // Inset by half the stroke width so the border lies fully inside
             // the BBox; never so far that the rectangle inverts.
             double inset = Math.Min(borderWidth / 2, Math.Min(w, h) / 2 * 0.999);
-            sb.Append($"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} RG\n");
-            sb.Append($"{Num(borderWidth)} w\n");
-            sb.Append($"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} RG\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
         }
 
         // Text area inset: border plus a 2pt padding, matching what common
@@ -680,8 +681,8 @@ public static class PdfAnnotationAuthoring
         double leading = fontSize * 1.2;
 
         sb.Append("BT\n");
-        sb.Append($"/Helv {Num(fontSize)} Tf\n");
-        sb.Append($"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
+        sb.Append(CultureInfo.InvariantCulture, $"/Helv {Num(fontSize)} Tf\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
 
         // First baseline sits one ascender below the top padding edge.
         double prevX = 0, prevY = 0;
@@ -698,7 +699,7 @@ public static class PdfAnnotationAuthoring
                 PdfFreeTextQuadding.RightJustified => w - pad - lineWidth,
                 _ => pad
             };
-            sb.Append($"{Num(x - prevX)} {Num(baseline - prevY)} Td\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(x - prevX)} {Num(baseline - prevY)} Td\n");
             sb.Append(font.EncodeString(line)).Append(" Tj\n");
             prevX = x;
             prevY = baseline;
@@ -1035,7 +1036,7 @@ public static class PdfAnnotationAuthoring
             }
 
             var p0 = At(0, offset);
-            path.Append($"{Num(p0.X)} {Num(p0.Y)} m\n");
+            path.Append(CultureInfo.InvariantCulture, $"{Num(p0.X)} {Num(p0.Y)} m\n");
             if (subtype == "Squiggly")
             {
                 double amplitude = Math.Max(1, cross * 0.06);
@@ -1045,19 +1046,19 @@ public static class PdfAnnotationAuthoring
                 for (double t = period; t <= along + period && emitted < 200; t += period, emitted++)
                 {
                     var p = At(Math.Min(t, along), offset + (up ? amplitude : -amplitude));
-                    path.Append($"{Num(p.X)} {Num(p.Y)} l\n");
+                    path.Append(CultureInfo.InvariantCulture, $"{Num(p.X)} {Num(p.Y)} l\n");
                     up = !up;
                 }
                 if (emitted == 0)
                 {
                     var p = At(along, offset);
-                    path.Append($"{Num(p.X)} {Num(p.Y)} l\n");
+                    path.Append(CultureInfo.InvariantCulture, $"{Num(p.X)} {Num(p.Y)} l\n");
                 }
             }
             else
             {
                 var p1 = At(along, offset);
-                path.Append($"{Num(p1.X)} {Num(p1.Y)} l\n");
+                path.Append(CultureInfo.InvariantCulture, $"{Num(p1.X)} {Num(p1.Y)} l\n");
             }
             path.Append("S\n");
 
@@ -1071,9 +1072,9 @@ public static class PdfAnnotationAuthoring
 
         var apRect = new PdfRectangle(minX, minY, maxX, maxY);
         var sb = new StringBuilder();
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
         // A single line keeps its own width; several share the widest, so the lines match.
-        sb.Append($"{Num(lineWidthMax)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidthMax)} w\n");
         sb.Append(path);
 
         var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
@@ -1126,8 +1127,8 @@ public static class PdfAnnotationAuthoring
         double lineWidth = Math.Max(0.5, rect.Height * 0.06);
 
         var sb = new StringBuilder();
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        sb.Append($"{Num(lineWidth)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n");
 
         // Below-baseline placement, measured from the padded band (0 at
         // apRect.Bottom = rect.Bottom - pad); through-the-cell placement is
@@ -1142,22 +1143,22 @@ public static class PdfAnnotationAuthoring
         {
             double amplitude = Math.Max(1, rect.Height * 0.06);
             double period = Math.Max(2, rect.Height * 0.18);
-            sb.Append($"0 {Num(y)} m\n");
+            sb.Append(CultureInfo.InvariantCulture, $"0 {Num(y)} m\n");
             bool up = true;
             int emitted = 0;
             for (double x = period; x <= w + period && emitted < 200; x += period, emitted++)
             {
                 double sy = y + (up ? amplitude : -amplitude);
-                sb.Append($"{Num(Math.Min(x, w))} {Num(sy)} l\n");
+                sb.Append(CultureInfo.InvariantCulture, $"{Num(Math.Min(x, w))} {Num(sy)} l\n");
                 up = !up;
             }
             if (emitted == 0)
-                sb.Append($"{Num(w)} {Num(y)} l\n");
+                sb.Append(CultureInfo.InvariantCulture, $"{Num(w)} {Num(y)} l\n");
             sb.Append("S\n");
         }
         else
         {
-            sb.Append($"0 {Num(y)} m\n{Num(w)} {Num(y)} l\nS\n");
+            sb.Append(CultureInfo.InvariantCulture, $"0 {Num(y)} m\n{Num(w)} {Num(y)} l\nS\n");
         }
 
         var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
@@ -1316,10 +1317,10 @@ public static class PdfAnnotationAuthoring
         double lx1 = x1 - ox, ly1 = y1 - oy, lx2 = x2 - ox, ly2 = y2 - oy;
 
         var sb = new StringBuilder();
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
-        sb.Append($"{Num(lineWidth)} w\n1 J\n");
-        sb.Append($"{Num(lx1)} {Num(ly1)} m\n{Num(lx2)} {Num(ly2)} l\nS\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n1 J\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lx1)} {Num(ly1)} m\n{Num(lx2)} {Num(ly2)} l\nS\n");
 
         double dx = lx2 - lx1, dy = ly2 - ly1;
         double len = Math.Sqrt(dx * dx + dy * dy);
@@ -1358,16 +1359,16 @@ public static class PdfAnnotationAuthoring
 
         if (style == "ClosedArrow")
         {
-            sb.Append($"{Num(tipX)} {Num(tipY)} m\n");
-            sb.Append($"{Num(leftX)} {Num(leftY)} l\n");
-            sb.Append($"{Num(rightX)} {Num(rightY)} l\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(tipX)} {Num(tipY)} m\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(leftX)} {Num(leftY)} l\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(rightX)} {Num(rightY)} l\n");
             sb.Append("h\nB\n");
         }
         else // OpenArrow
         {
-            sb.Append($"{Num(leftX)} {Num(leftY)} m\n");
-            sb.Append($"{Num(tipX)} {Num(tipY)} l\n");
-            sb.Append($"{Num(rightX)} {Num(rightY)} l\nS\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(leftX)} {Num(leftY)} m\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(tipX)} {Num(tipY)} l\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(rightX)} {Num(rightY)} l\nS\n");
         }
     }
 
@@ -1526,16 +1527,16 @@ public static class PdfAnnotationAuthoring
         double ox = rect.Left, oy = rect.Bottom;
         var sb = new StringBuilder();
         if (interior is { } ic)
-            sb.Append($"{Num(ic.R)} {Num(ic.G)} {Num(ic.B)} rg\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(ic.R)} {Num(ic.G)} {Num(ic.B)} rg\n");
         if (borderWidth > 0)
         {
-            sb.Append($"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
-            sb.Append($"{Num(borderWidth)} w\n1 j\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n1 j\n");
         }
 
-        sb.Append($"{Num(vertices[0].X - ox)} {Num(vertices[0].Y - oy)} m\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(vertices[0].X - ox)} {Num(vertices[0].Y - oy)} m\n");
         for (int i = 1; i < vertices.Count; i++)
-            sb.Append($"{Num(vertices[i].X - ox)} {Num(vertices[i].Y - oy)} l\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(vertices[i].X - ox)} {Num(vertices[i].Y - oy)} l\n");
         if (isClosed)
             sb.Append("h\n");
 
@@ -1647,9 +1648,9 @@ public static class PdfAnnotationAuthoring
         double inset = borderWidth / 2;
 
         var sb = new StringBuilder();
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        sb.Append($"{Num(borderWidth)} w\n");
-        sb.Append($"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
 
         var unitFont = PdfFont.HelveticaBold(1);
         double widthAt1 = Math.Max(0.001, unitFont.MeasureWidth(label));
@@ -1662,9 +1663,9 @@ public static class PdfAnnotationAuthoring
         double y = h / 2 - fontSize * 0.35;
 
         sb.Append("BT\n");
-        sb.Append($"/HelvB {Num(fontSize)} Tf\n");
-        sb.Append($"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
-        sb.Append($"{Num(x)} {Num(y)} Td\n");
+        sb.Append(CultureInfo.InvariantCulture, $"/HelvB {Num(fontSize)} Tf\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(x)} {Num(y)} Td\n");
         sb.Append(sized.EncodeString(label)).Append(" Tj\n");
         sb.Append("ET\n");
 
@@ -1780,7 +1781,7 @@ public static class PdfAnnotationAuthoring
 
         var sb = new StringBuilder();
         sb.Append("q\n");
-        sb.Append($"{Num(w)} 0 0 {Num(h)} 0 0 cm\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(w)} 0 0 {Num(h)} 0 0 cm\n");
         sb.Append("/Im0 Do\n");
         sb.Append("Q\n");
 
@@ -2039,17 +2040,17 @@ public static class PdfAnnotationAuthoring
 
         var sb = new StringBuilder();
         if (interior is { } ic)
-            sb.Append($"{Num(ic.R)} {Num(ic.G)} {Num(ic.B)} rg\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(ic.R)} {Num(ic.G)} {Num(ic.B)} rg\n");
         if (borderWidth > 0)
         {
-            sb.Append($"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
-            sb.Append($"{Num(borderWidth)} w\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
         }
 
         if (isEllipse)
             AppendEllipsePath(sb, inset, inset, w - inset, h - inset);
         else
-            sb.Append($"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re\n");
 
         // Paint operator: fill+stroke, fill only, or stroke only.
         sb.Append(interior != null
@@ -2082,11 +2083,11 @@ public static class PdfAnnotationAuthoring
         double ox = rx * Kappa;
         double oy = ry * Kappa;
 
-        sb.Append($"{Num(cx + rx)} {Num(cy)} m\n");
-        sb.Append($"{Num(cx + rx)} {Num(cy + oy)} {Num(cx + ox)} {Num(cy + ry)} {Num(cx)} {Num(cy + ry)} c\n");
-        sb.Append($"{Num(cx - ox)} {Num(cy + ry)} {Num(cx - rx)} {Num(cy + oy)} {Num(cx - rx)} {Num(cy)} c\n");
-        sb.Append($"{Num(cx - rx)} {Num(cy - oy)} {Num(cx - ox)} {Num(cy - ry)} {Num(cx)} {Num(cy - ry)} c\n");
-        sb.Append($"{Num(cx + ox)} {Num(cy - ry)} {Num(cx + rx)} {Num(cy - oy)} {Num(cx + rx)} {Num(cy)} c\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(cx + rx)} {Num(cy)} m\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(cx + rx)} {Num(cy + oy)} {Num(cx + ox)} {Num(cy + ry)} {Num(cx)} {Num(cy + ry)} c\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(cx - ox)} {Num(cy + ry)} {Num(cx - rx)} {Num(cy + oy)} {Num(cx - rx)} {Num(cy)} c\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(cx - rx)} {Num(cy - oy)} {Num(cx - ox)} {Num(cy - ry)} {Num(cx)} {Num(cy - ry)} c\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(cx + ox)} {Num(cy - ry)} {Num(cx + rx)} {Num(cy - oy)} {Num(cx + rx)} {Num(cy)} c\n");
         sb.Append("h\n");
     }
 

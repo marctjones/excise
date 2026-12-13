@@ -98,7 +98,7 @@ internal sealed class CodestreamParser
         // Expect SOC marker (0xFF4F).
         var marker = ReadMarker();
         if (marker != 0xFF4F)
-            throw new ArgumentException($"Expected SOC marker (0xFF4F), got 0x{marker:X4}", nameof(marker));
+            throw new ArgumentException($"Expected SOC marker (0xFF4F), got 0x{marker:X4}");
 
         // Parse markers until EOC (0xFFD9).
         while (_pos < _data.Length - 1)

@@ -248,7 +248,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                 var page = _doc.GetPage(pageIndex + 1);
                 Interlocked.Increment(ref _renderCount);
                 using var bmp = _renderer.RenderPage(page,
-                    new RenderOptions { Dpi = _thumbnailDpi, ReleaseDecodedImageSamples = true });
+                    new RenderOptions { Dpi = _thumbnailDpi, ReleaseDecodedImageSamples = true }, cancellationToken);
                 if (bmp == null)
                     return;
                 // Encoded inside the gate, unlike QueueCacheWrite: a warm has
@@ -433,7 +433,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                 // close — the main GUI retention driver after #1468's first
                 // increment. The viewer's own renders keep them.
                 var bmp = _renderer.RenderPage(page,
-                    new RenderOptions { Dpi = _thumbnailDpi, ReleaseDecodedImageSamples = true });
+                    new RenderOptions { Dpi = _thumbnailDpi, ReleaseDecodedImageSamples = true }, ct);
                 if (bmp == null) return null;
 
                 // 3) Best-effort write to disk after returning the pixels to

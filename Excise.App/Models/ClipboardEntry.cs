@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using Excise.App.Services;
 using ReactiveUI;
@@ -70,7 +71,7 @@ internal class ClipboardEntry : ReactiveObject
             if (diff.TotalDays < 7)
                 return $"{(int)diff.TotalDays}d ago";
 
-            return Timestamp.ToString("MMM d, h:mm tt");
+            return Timestamp.ToString("MMM d, h:mm tt", CultureInfo.CurrentCulture);
         }
     }
 

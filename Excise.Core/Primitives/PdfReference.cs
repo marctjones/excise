@@ -1,3 +1,4 @@
+using System.Globalization;
 namespace Excise.Core.Primitives;
 
 /// <summary>
@@ -48,7 +49,7 @@ public sealed class PdfReference : PdfObject, IEquatable<PdfReference>
         if (parts.Length != 3 || parts[2] != "R")
             throw new FormatException($"Invalid reference format: {s}");
 
-        return new PdfReference(int.Parse(parts[0]), int.Parse(parts[1]));
+        return new PdfReference(int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture));
     }
 
     /// <inheritdoc />

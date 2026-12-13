@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -442,8 +443,8 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
         if ((documents == null || documents == open) && (windows == null || windows == shown))
             return null;
 
-        return $"expected {documents?.ToString() ?? "any number of"} document(s) in " +
-               $"{windows?.ToString() ?? "any number of"} window(s); found {open} in {shown}";
+        return $"expected {documents?.ToString(CultureInfo.InvariantCulture) ?? "any number of"} document(s) in " +
+               $"{windows?.ToString(CultureInfo.InvariantCulture) ?? "any number of"} window(s); found {open} in {shown}";
     }
 
     public async Task<int> ReviewUnsavedChangesForQuitAsync(CancellationToken cancellationToken)

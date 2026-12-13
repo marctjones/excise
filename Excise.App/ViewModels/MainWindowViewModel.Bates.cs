@@ -1,3 +1,4 @@
+using System.Globalization;
 using Excise.Core.Editing;
 using System;
 using System.Threading.Tasks;
@@ -162,8 +163,8 @@ internal partial class MainWindowViewModel
             var last = options.StartNumber + document.Pages.Count - 1;
             _toastService.ShowSuccess(
                 $"Bates numbers applied ({document.Pages.Count} page(s)) — save to persist",
-                $"{options.Prefix}{options.StartNumber.ToString(new string('0', options.NumberOfDigits))}{options.Suffix}" +
-                $" … {options.Prefix}{last.ToString(new string('0', options.NumberOfDigits))}{options.Suffix}");
+                $"{options.Prefix}{options.StartNumber.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}" +
+                $" … {options.Prefix}{last.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}");
 
             _logger.LogInformation(
                 "Applied Bates numbers to {Count} page(s) starting at {Start}",

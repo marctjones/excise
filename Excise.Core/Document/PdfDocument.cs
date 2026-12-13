@@ -1237,5 +1237,9 @@ public partial class PdfDocument : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _objectStore.Dispose();
+    public void Dispose()
+    {
+        _objectStore.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }
