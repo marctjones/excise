@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="Excise.App/Assets/excise_logo.svg" alt="excise logo" width="128" height="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Excise.App/Assets/icon-src/excise-lockup-dark.svg">
+    <img src="Excise.App/Assets/icon-src/excise-lockup-light.svg" alt="excise" width="344" height="75">
+  </picture>
 </p>
 
 # excise
