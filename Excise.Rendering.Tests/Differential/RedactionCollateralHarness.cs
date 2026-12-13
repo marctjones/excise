@@ -172,6 +172,22 @@ public class RedactionCollateralHarness
     private const int CannotOpenSentinel = -2;
 
     /// <summary>
+    /// Baseline entry <c>{fixture}|(no-text)</c> = <see cref="NoTextSentinel"/> means "this document has
+    /// no text a collateral test can sample": both mutool and pdftotext read under the 200-character
+    /// gate, and a structural check (qpdf, pdfimages) found either only page images or nothing drawn at
+    /// all. Such a fixture gets no theory row, so the run does not report it as a skip. Ratcheted both
+    /// ways like <see cref="CannotOpenSentinel"/>: <see cref="ANoTextFixture_StillHasNoTextToSample"/>
+    /// fails a listed fixture that starts reading enough text, until its entry is deleted.
+    ///
+    /// <para>Only these two classes are listed. A document with a little text, text operators that
+    /// extraction cannot read, form-field or annotation text, or XFA data stays a visible skip: the
+    /// text oracles cannot see those carriers, so skipping them is a coverage gap, not a fixture that
+    /// does not fit the test.</para>
+    /// </summary>
+    private const string NoTextTerm = "(no-text)";
+    private const int NoTextSentinel = -3;
+
+    /// <summary>
     /// <c>REDACTION_COLLATERAL_UPDATE=1</c> rewrites the baseline and reports
     /// every row SKIPPED, never passed (#1787): a run in this mode has no verdict,
     /// and the per-class pass floor in check-redaction-suite-floor.sh turns a
@@ -184,14 +200,62 @@ public class RedactionCollateralHarness
     {
         var data = new TheoryData<string>();
         var names = new HashSet<string>(StringComparer.Ordinal);
+        var noText = NoTextFixtureNames();
         foreach (var f in EnumerateFixtures())
-            if (names.Add(Path.GetFileName(f))) data.Add(Path.GetFileName(f));
+        {
+            var name = Path.GetFileName(f);
+            // A pinned regression fixture is measured however little it holds (#1889).
+            if (noText.Contains(name) && PinnedRegressionPath(name) == null) { names.Add(name); continue; }
+            if (names.Add(name)) data.Add(name);
+        }
         if (data.Count == 0) data.Add("(no corpus)");
         // #1889: pinned regression fixtures always get a row; an absent one
         // skips with a checkable reason instead of vanishing from the theory.
         foreach (var rel in RegressionFixtures)
             if (names.Add(Path.GetFileName(rel))) data.Add(Path.GetFileName(rel));
         return data;
+    }
+
+    private static HashSet<string> NoTextFixtureNames() =>
+        LoadBaseline()
+            .Where(kv => kv.Value == NoTextSentinel && kv.Key.EndsWith("|" + NoTextTerm, StringComparison.Ordinal))
+            .Select(kv => kv.Key[..^(NoTextTerm.Length + 1)])
+            .ToHashSet(StringComparer.Ordinal);
+
+    public static TheoryData<string> NoTextFixtures()
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in NoTextFixtureNames().OrderBy(n => n, StringComparer.Ordinal)) data.Add(name);
+        if (data.Count == 0) data.Add("(none listed)");
+        return data;
+    }
+
+    /// <summary>
+    /// The other half of the <c>(no-text)</c> ratchet: a fixture excluded from
+    /// <see cref="RedactingASampledTerm_RemovesTheTermAndLittleElse"/> because it has nothing to
+    /// sample must still have nothing to sample. Uses the same gate as that test (mutool, then
+    /// pdftotext when mutool reads little), so a fixture that gains text, or whose oracle starts
+    /// reading it, goes back to being measured instead of being excluded by a stale entry.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(NoTextFixtures))]
+    public void ANoTextFixture_StillHasNoTextToSample(string fixtureName)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+        Assert.SkipWhen(fixtureName == "(none listed)", "no fixture is listed as having no text");
+
+        var path = EnumerateFixtures().FirstOrDefault(f => Path.GetFileName(f) == fixtureName);
+        Assert.SkipWhen(path == null, "fixture not found (its corpus is not present)");
+
+        // excise failing to open it is not "no text": it opened when the entry was written.
+        var mutool = ExtractAll(path!) ?? string.Empty;
+        var poppler = ExtractAll(path!, poppler: true) ?? string.Empty;
+        var read = Math.Max(mutool.Length, poppler.Length);
+        read.Should().BeLessThan(200,
+            $"{fixtureName} is listed as having no text to sample, but mutool reads {mutool.Length} and " +
+            $"pdftotext {poppler.Length} characters. It can be measured now: delete " +
+            $"'{fixtureName}|{NoTextTerm}' from {BaselinePath} and it gets a collateral row again.");
     }
 
     [Theory]
