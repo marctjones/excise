@@ -54,14 +54,14 @@ internal partial class MainWindowViewModel
             pageNumber,
             rect,
             string.Empty,
-            BuildInspectorStyle());
+            TypewriterStyle.BuildInspectorStyle());
 
         RecordTypewriterEdit("Add text box", () =>
         {
             TypewriterTextOperations.Add(created);
             RefreshTypewriterEditState();
         });
-        SetActiveTypewriterOperation(created.Id);
+        TypewriterStyle.SetActiveTypewriterOperation(created.Id);
         _logger.LogInformation("Added typewriter text box on page {Page}", pageNumber);
     }
 
@@ -81,7 +81,7 @@ internal partial class MainWindowViewModel
             TypewriterTextOperations[index] = TypewriterTextOperations[index].WithText(text);
             RefreshTypewriterEditState();
         });
-        SetActiveTypewriterOperation(operationId); // #781: typing targets the inspector
+        TypewriterStyle.SetActiveTypewriterOperation(operationId); // #781: typing targets the inspector
         WarnIfTypewriterTextUnencodable(operationId);
         _logger.LogDebug("Edited typewriter text on page {Page}", pageNumber);
     }
@@ -132,7 +132,7 @@ internal partial class MainWindowViewModel
             TypewriterTextOperations[index] = TypewriterTextOperations[index].WithPageAndBounds(pageNumber, rect);
             RefreshTypewriterEditState();
         });
-        SetActiveTypewriterOperation(operationId); // #781: moving targets the inspector
+        TypewriterStyle.SetActiveTypewriterOperation(operationId); // #781: moving targets the inspector
         _logger.LogDebug("Moved/resized typewriter text on page {Page}", pageNumber);
     }
 
@@ -149,8 +149,8 @@ internal partial class MainWindowViewModel
             TypewriterTextOperations.RemoveAt(index);
             RefreshTypewriterEditState();
         });
-        if (_activeTypewriterOperationId == operationId)
-            ClearActiveTypewriterOperation(); // #781: don't point the inspector at a dead box
+        if (TypewriterStyle.ActiveTypewriterOperationId == operationId)
+            TypewriterStyle.ClearActiveTypewriterOperation(); // #781: don't point the inspector at a dead box
         _logger.LogInformation("Deleted pending typewriter text");
     }
 
@@ -209,7 +209,7 @@ internal partial class MainWindowViewModel
         if (TypewriterTextOperations.Count > 0)
             TypewriterTextOperations.Clear();
         _typewriterUnencodableWarned.Clear();
-        ClearActiveTypewriterOperation(); // #781
+        TypewriterStyle.ClearActiveTypewriterOperation(); // #781
         RefreshTypewriterEditState();
     }
 

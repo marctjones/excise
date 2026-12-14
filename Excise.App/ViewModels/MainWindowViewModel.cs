@@ -141,6 +141,10 @@ internal partial class MainWindowViewModel : ViewModelBase
         _textExtractionService = textExtractionService;
         Search = new DocumentSearchViewModel(searchSession, _logger, this);
         Search.PropertyChanged += OnSearchPropertyChanged;
+        HiddenText = new HiddenTextRevealViewModel(_logger, this);
+        HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
+        TypewriterStyle = new TypewriterStyleInspector(this);
+        TypewriterStyle.PropertyChanged += OnTypewriterStylePropertyChanged;
         Scripting = new DocumentScriptingApi(
             _logger, _documentService, _redactionWorkflowService, _textExtractionService,
             FileState, RedactionWorkflow, this);
@@ -395,7 +399,7 @@ internal partial class MainWindowViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(CurrentPageFormFields));
         UpdateThumbnailSelection();
         UpdateSearchHighlights(); // Update highlights when page changes (fixes #310)
-        RefreshHiddenTextHighlights();
+        HiddenText.RefreshHiddenTextHighlights();
         ClearCurrentTextSelection();
     }
 
@@ -2314,7 +2318,7 @@ internal partial class MainWindowViewModel : ViewModelBase
         RefreshAttachments(); // no document loaded -> empties the list
         ClearAttachmentsNotice(); // #1619
         ClearXfaNotice(); // #1547
-        RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
+        HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 
         IsRedactionMode = false;
