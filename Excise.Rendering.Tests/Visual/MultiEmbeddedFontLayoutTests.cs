@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using AwesomeAssertions;
@@ -97,19 +98,8 @@ public class MultiEmbeddedFontLayoutTests
             $"got {inkCount} ink pixels — see commit-message context for the wrap-fallback path.");
     }
 
-    private static string? FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
+    private static string? FindRepoFile(params string[] parts) =>
+        TestRepoLayout.FindFile(parts);
 
     /// <summary>
     /// Largest run of all-white pixel columns lying *between* two ink columns

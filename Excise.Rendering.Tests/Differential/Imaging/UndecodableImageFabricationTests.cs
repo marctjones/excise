@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using AwesomeAssertions;
@@ -113,15 +114,6 @@ public class UndecodableImageFabricationTests
         return (double)black / Math.Max(1, (long)bitmap.Width * bitmap.Height);
     }
 
-    private static string? FindFixture(string fileName)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", "pdfium", fileName);
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? FindFixture(string fileName) =>
+        TestRepoLayout.FindFile("test-pdfs", "pdfium", fileName);
 }

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -17,19 +18,8 @@ namespace Excise.Rendering.Tests.Renderer;
 /// </summary>
 internal static class CoverageTestHelpers
 {
-    internal static string? FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
+    internal static string? FindRepoFile(params string[] parts) =>
+        TestRepoLayout.FindFile(parts);
 
     internal static byte[] CreatePdfWithContent(string content)
     {

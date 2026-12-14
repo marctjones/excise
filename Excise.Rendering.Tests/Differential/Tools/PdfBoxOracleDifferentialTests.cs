@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using System.Linq;
@@ -128,15 +129,6 @@ public class PdfBoxOracleDifferentialTests
         return (double)dark / (bmp.Width * (long)bmp.Height);
     }
 
-    private static string? FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? FindRepoFile(params string[] parts) =>
+        TestRepoLayout.FindFile(parts);
 }

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -221,18 +222,8 @@ public class RedactionRegressionTests
             yield return new object[] { f };
     }
 
-    private static string? ResolveCorpusDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", "smoke");
-            if (Directory.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? ResolveCorpusDir() =>
+        TestRepoLayout.FindDirectory("test-pdfs", "smoke");
 
     private const string SentinelNoCorpus = "<no-corpus-downloaded>";
 }

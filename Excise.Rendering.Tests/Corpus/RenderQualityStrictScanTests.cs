@@ -25,7 +25,7 @@ public class RenderQualityStrictScanTests
     private static readonly string[] Corpora = ["smoke", "federal"];
 
     private static string Root => TestRepoLayout.MainCheckoutRoot
-        ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        ?? throw new InvalidOperationException("no repository checkout found above " + AppContext.BaseDirectory);
 
     [Fact]
     public async Task SmokeAndFederalPages_MatchTheirRenderingContracts()

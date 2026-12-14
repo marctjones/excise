@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering.Differential;
@@ -106,19 +107,7 @@ public sealed class CmykTransparencyRegressionTests
 
     private static string ResolveRepoPath(params string[] parts)
     {
-        var dir = AppContext.BaseDirectory;
-        for (var i = 0; i < 8; i++)
-        {
-            var candidate = Path.Combine(new[] { dir }.Concat(parts).ToArray());
-            if (File.Exists(candidate) || Directory.Exists(candidate))
-                return candidate;
-
-            var parent = Directory.GetParent(dir);
-            if (parent == null)
-                break;
-            dir = parent.FullName;
-        }
-
-        return Path.Combine(new[] { AppContext.BaseDirectory }.Concat(parts).ToArray());
+        return TestRepoLayout.FindFile(parts) ?? TestRepoLayout.FindDirectory(parts)
+            ?? Path.Combine(new[] { AppContext.BaseDirectory }.Concat(parts).ToArray());
     }
 }

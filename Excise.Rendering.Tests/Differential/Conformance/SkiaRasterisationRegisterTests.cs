@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -246,17 +247,8 @@ public class SkiaRasterisationRegisterTests
     private static List<JsonElement> Oracles(JsonElement row) =>
         row.GetProperty("oracles").EnumerateArray().ToList();
 
-    private static string FindRepoFile(string relativePath)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, relativePath);
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return relativePath;
-    }
+    private static string FindRepoFile(string relativePath) =>
+        TestRepoLayout.FindFile(relativePath) ?? relativePath;
 
     private static SKBitmap RenderWithExcise(string path, int dpi, bool antiAlias)
     {

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using System.Linq;
@@ -88,15 +89,6 @@ public class SecondTextOracleTests
                .Where(w => w.Length >= 3)
                .ToHashSet(StringComparer.Ordinal);
 
-    private static string? FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var c = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(c)) return c;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? FindRepoFile(params string[] parts) =>
+        TestRepoLayout.FindFile(parts);
 }

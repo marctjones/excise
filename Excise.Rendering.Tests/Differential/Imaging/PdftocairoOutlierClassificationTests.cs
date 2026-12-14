@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering.Differential;
@@ -178,8 +179,8 @@ public class PdftocairoOutlierClassificationTests
 
     private static string? FindCorpusFile(string corpus, string name)
     {
-        var dir = Path.GetFullPath(Path.Combine("..", "..", "..", "..", "test-pdfs", corpus));
-        if (!Directory.Exists(dir)) return null;
+        var dir = TestRepoLayout.FindDirectory("test-pdfs", corpus);
+        if (dir == null) return null;
         var hit = Directory.EnumerateFiles(dir, name, SearchOption.AllDirectories).FirstOrDefault();
         return hit;
     }

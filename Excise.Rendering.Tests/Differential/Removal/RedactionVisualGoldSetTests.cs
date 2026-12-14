@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -123,15 +124,8 @@ public class RedactionVisualGoldSetTests
         return JsonDocument.Parse(File.ReadAllText(path));
     }
 
-    private static string FindRepoFile(string relativePath)
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, relativePath);
-            if (File.Exists(candidate)) return candidate;
-        }
-        return relativePath;
-    }
+    private static string FindRepoFile(string relativePath) =>
+        TestRepoLayout.FindFile(relativePath) ?? relativePath;
 
     private static string WriteTemp(byte[] bytes)
     {

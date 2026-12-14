@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Rendering.Differential;
 using SkiaSharp;
@@ -140,8 +141,8 @@ public class FreeTextNonLatin1VisibilityTests
 
     private static string? FindPdfjsFixture(string name)
     {
-        var dir = Path.GetFullPath(Path.Combine("..", "..", "..", "..", "test-pdfs", "pdfjs"));
-        if (!Directory.Exists(dir)) return null;
+        var dir = TestRepoLayout.FindDirectory("test-pdfs", "pdfjs");
+        if (dir == null) return null;
         return Directory.EnumerateFiles(dir, name, SearchOption.AllDirectories).FirstOrDefault();
     }
 

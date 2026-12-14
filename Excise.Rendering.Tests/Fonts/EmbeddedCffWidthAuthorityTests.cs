@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -103,18 +104,8 @@ public sealed class EmbeddedCffWidthAuthorityTests
         return runs;
     }
 
-    private static string? FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? FindRepoFile(params string[] parts) =>
+        TestRepoLayout.FindFile(parts);
 
     private static byte[] BuildTwoGlyphPdf(byte[] cffBytes, int widthPerMille, float fontSize, float startX)
     {

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Rendering.Fonts;
 using SkiaSharp;
@@ -162,18 +163,10 @@ public class CmapFormat0TableTests
         // test silently skips in CI without test-pdfs/. Same lookup pattern
         // as CffWrapperTests.TryExtractCdcType1C, just resolving FontFile2
         // (TrueType) instead of FontFile3 (CFF).
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(
-            Path.Combine(dir.FullName, "test-pdfs", "verapdf-corpus")))
-        {
-            dir = dir.Parent;
-        }
-        if (dir == null) return null;
-
-        var pdfPath = Path.Combine(dir.FullName, "test-pdfs", "verapdf-corpus",
+        var pdfPath = TestRepoLayout.FindFile("test-pdfs", "verapdf-corpus",
             "veraPDF-corpus-master", "PDF_UA-1", "5 Version identification",
             "5-t01-pass-a.pdf");
-        if (!File.Exists(pdfPath)) return null;
+        if (pdfPath == null) return null;
 
         try
         {

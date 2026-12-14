@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -246,14 +247,9 @@ public sealed class SymbolicByteCmapFallbackTests
 
     private static byte[] LoadFixtureFont(string name)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "Excise.Core.Tests", "Fixtures", "Fonts", name);
-            if (File.Exists(candidate)) return File.ReadAllBytes(candidate);
-            dir = dir.Parent;
-        }
-        throw new InvalidOperationException($"{name} fixture missing.");
+        var path = TestRepoLayout.FindFile("Excise.Core.Tests", "Fixtures", "Fonts", name)
+            ?? throw new InvalidOperationException($"{name} fixture missing.");
+        return File.ReadAllBytes(path);
     }
 
     private sealed class MinimalPdf

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
@@ -85,13 +86,8 @@ public class CffWrapperTests
 
     private static byte[]? TryExtractCdcType1C()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "test-pdfs", "smoke")))
-            dir = dir.Parent;
-        if (dir == null) return null;
-
-        var pdfPath = Path.Combine(dir.FullName, "test-pdfs", "smoke", "cdc-vis-covid-19.pdf");
-        if (!File.Exists(pdfPath)) return null;
+        var pdfPath = TestRepoLayout.FindFile("test-pdfs", "smoke", "cdc-vis-covid-19.pdf");
+        if (pdfPath == null) return null;
 
         using var doc = PdfDocument.Open(pdfPath);
         var page = doc.GetPage(1);
