@@ -1,0 +1,24 @@
+using System.Threading.Tasks;
+using Excise.Core.Security;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// What <see cref="DocumentAttachmentsViewModel"/> needs from the window's view-model: page
+/// navigation for a row that belongs to a page, the /P gate, the shared folder picker, and
+/// telling the Save button and status bar that the document became dirty.
+/// </summary>
+internal interface IDocumentAttachmentsHost
+{
+    /// <summary>The 0-based page shown; selecting a page attachment sets it.</summary>
+    int CurrentPageIndex { get; set; }
+
+    /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>
+    bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
+
+    /// <summary>The folder picker; null when the user cancels.</summary>
+    Task<string?> PickFolderAsync(string title);
+
+    /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
+    void RaiseDirtyStateChanged();
+}

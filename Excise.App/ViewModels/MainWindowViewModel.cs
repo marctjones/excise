@@ -166,6 +166,9 @@ internal partial class MainWindowViewModel : ViewModelBase
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         Security = new DocumentSecurityActions(
             _logger, _documentService, _filePicker, _dialogService, _toastService, this);
+        AttachmentsPane = new DocumentAttachmentsViewModel(
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+        AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
