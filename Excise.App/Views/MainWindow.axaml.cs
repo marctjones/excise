@@ -509,7 +509,7 @@ internal partial class MainWindow : Window
     {
         try
         {
-            await viewModel.OpenDroppedFilesAsync(files);
+            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveAllPdfs(files), files.Count);
         }
         catch (Exception ex)
         {

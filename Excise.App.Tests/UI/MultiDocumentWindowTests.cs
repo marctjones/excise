@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Excise.App.Models;
+using Excise.App.Services;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Moq;
@@ -87,7 +88,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
             MockStorageItem(NewPdf("drop2.pdf", "DROP TWO")),
         ];
 
-        var opened = await origin.ViewModel.OpenDroppedFilesAsync(drop);
+        var opened = await origin.ViewModel.OpenDroppedFilesAsync(DroppedPdfResolver.ResolveAllPdfs(drop), drop.Count);
 
         opened.Should().BeTrue();
         harness.Workspace.Sessions.Select(s => s.ViewModel.DocumentName)
