@@ -23,6 +23,11 @@ namespace Excise.Rendering.Tests.Memory;
 /// <see cref="Array.MaxLength"/> and <see cref="int.MaxValue"/> — larger and the
 /// checked int multiplication throws <see cref="OverflowException"/> instead,
 /// which is an ordinary decode failure and is correctly still recoverable.</para>
+///
+/// <para>#2104 refuses any such declaration before allocating, so these tests
+/// lift the decode ceiling to reach the allocation; the ceiling itself is
+/// covered by <c>DecodeCeilingRenderingTests</c> and Core's
+/// <c>DecodeCeilingTests</c>.</para>
 /// </summary>
 [Trait("Kind", "Unit")]
 public class ImageCodecOutOfMemoryTests
@@ -35,10 +40,12 @@ public class ImageCodecOutOfMemoryTests
     private const int CmykWidth = 23_015;
     private const int CmykHeight = 23_327;
 
+    private const long NoCeiling = long.MaxValue;
+
     [Fact]
     public void ManagedJpxDecode_OutOfMemory_Propagates()
     {
-        var act = () => JpxDecoder.TryDecodeManaged(J2kCodestream(JpxWidth, JpxHeight));
+        var act = () => JpxDecoder.TryDecodeManaged(J2kCodestream(JpxWidth, JpxHeight), maxDecodedBytes: NoCeiling);
 
         act.Should().Throw<OutOfMemoryException>(
             "the managed decoder's allocation failure must reach the caller, not become a null image");
@@ -59,7 +66,8 @@ public class ImageCodecOutOfMemoryTests
             ColorSpace: PdfColorSpace.DeviceGray,
             HasExternalSoftMask: false,
             MaximumPixels: 1024,
-            CancellationToken: default);
+            CancellationToken: default,
+            MaxDecodedBytes: NoCeiling);
 
         var act = () => JpxImageDecoder.Decode(request);
 
@@ -80,7 +88,8 @@ public class ImageCodecOutOfMemoryTests
             ResolvedColorSpace: PdfColorSpace.DeviceCMYK,
             DecodeArray: null,
             ColorKeyMask: null,
-            CancellationToken: default);
+            CancellationToken: default,
+            MaxDecodedBytes: NoCeiling);
 
         var act = () => DctImageDecoder.Decode(request, out _);
 

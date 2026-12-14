@@ -46,4 +46,42 @@ internal static class StreamDecodeLimits
             };
         }
     }
+
+    /// <summary>
+    /// The image-codec form of the same ceiling (#2104): refuses, BEFORE any
+    /// allocation, an image whose declared geometry would decode to more than
+    /// <paramref name="maxBytes"/> bytes. Image codecs know their output size up
+    /// front (a JPEG SOF, a JPX SIZ, a CCITT /Columns x /Rows, a predictor
+    /// row), so they check once instead of during decode. The comparison
+    /// divides rather than multiplies: a hostile 65535 x 65535 x 255 must
+    /// refuse, not overflow into a small number.
+    /// </summary>
+    internal static void ThrowIfImageExceeds(string what, long width, long height, long bytesPerPixel, long maxBytes)
+    {
+        if (width <= 0 || height <= 0 || bytesPerPixel <= 0)
+            return;
+
+        var tooBig = width > maxBytes
+            || height > maxBytes / width
+            || bytesPerPixel > maxBytes / (width * height);
+        if (tooBig)
+        {
+            throw new PdfParseException(
+                $"{what} declares {width:N0} x {height:N0} x {bytesPerPixel:N0} bytes, past the " +
+                $"{maxBytes:N0}-byte decode ceiling (ISO 32000-2 §7.4) -- refused before allocating; " +
+                "this is the signature of a decompression bomb, not a legitimate document.")
+            {
+                IsResourceGuard = true,
+            };
+        }
+    }
+
+    /// <summary>
+    /// True for a ceiling trip. A decoder that turns its own failures into an
+    /// empty or partial result must let this one through: a refusal returned as
+    /// empty bytes reads downstream as an empty page, and redaction cannot
+    /// remove what extraction never saw (#2104).
+    /// </summary>
+    internal static bool IsResourceGuard(Exception ex)
+        => ex is PdfParseException { IsResourceGuard: true };
 }

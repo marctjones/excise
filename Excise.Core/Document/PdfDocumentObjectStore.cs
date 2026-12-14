@@ -458,7 +458,11 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Image and unsupported content filters may remain encoded.
-            if (ex is Filters.PdfFilterDecodeException)
+            // A decode-ceiling refusal (#1408, #2104) records its reason too:
+            // without one the stream reads as "not decoded yet", and a page
+            // whose content was refused looked no different from one nobody
+            // had got to.
+            if (ex is Filters.PdfFilterDecodeException || Filters.StreamDecodeLimits.IsResourceGuard(ex))
                 stream.SetDecodeFailureReason(ex.Message);
         }
     }

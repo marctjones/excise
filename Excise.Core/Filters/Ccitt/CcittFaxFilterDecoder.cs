@@ -19,13 +19,21 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => DecodeCCITTFax(data, context.DecodeParms, context.Stream);
+        => DecodeCCITTFax(data, context.DecodeParms, context.Stream, StreamDecodeLimits.MaxDecompressedBytes);
+
+    /// <summary>
+    /// <see cref="Decode(byte[], PdfFilterDecodeContext)"/> with an explicit
+    /// decode ceiling, for the #2104 bomb tests (the production ceiling is
+    /// 512 MiB of real allocation).
+    /// </summary>
+    internal byte[] Decode(byte[] data, PdfFilterDecodeContext context, long maxDecodedBytes)
+        => DecodeCCITTFax(data, context.DecodeParms, context.Stream, maxDecodedBytes);
 
     /// <summary>
     /// Decode CCITTFaxDecode (Group 3 and Group 4 fax encoding).
     /// ISO 32000-2:2020 Section 8.3.5.
     /// </summary>
-    private byte[] DecodeCCITTFax(byte[] data, PdfDictionary? parms, PdfStream? stream)
+    private byte[] DecodeCCITTFax(byte[] data, PdfDictionary? parms, PdfStream? stream, long maxDecodedBytes)
     {
         try
         {
@@ -38,20 +46,29 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             bool endOfLine = parms?.GetBool("EndOfLine", false) ?? false;
             bool encodedByteAlign = parms?.GetBool("EncodedByteAlign", false) ?? false;
 
+            // #2104: one bit of Group 4 (a V0 against an all-white reference
+            // row) emits a whole row, so a few bytes and a large /Columns are a
+            // bomb. Refuse a declared geometry past the ceiling before the
+            // per-row bool[columns] buffers are allocated; the running check in
+            // AppendRowToOutput catches the /Rows-absent case.
+            StreamDecodeLimits.ThrowIfExceeded(columns, maxDecodedBytes);
+            if (rows > 0)
+                StreamDecodeLimits.ThrowIfImageExceeds("CCITTFaxDecode image", (columns + 7L) / 8, rows, 1, maxDecodedBytes);
+
             if (K < 0)
             {
-                return DecodeGroup4(data, columns, rows, blackIs1, endOfLine, encodedByteAlign);
+                return DecodeGroup4(data, columns, rows, blackIs1, endOfLine, encodedByteAlign, maxDecodedBytes);
             }
             else if (K == 0)
             {
-                return DecodeGroup3_1D(data, columns, rows, blackIs1);
+                return DecodeGroup3_1D(data, columns, rows, blackIs1, maxDecodedBytes);
             }
             else
             {
-                return DecodeGroup3_2D(data, columns, rows, K, blackIs1);
+                return DecodeGroup3_2D(data, columns, rows, K, blackIs1, maxDecodedBytes);
             }
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -66,7 +83,8 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         int rows,
         bool blackIs1,
         bool allowRowEndOfLine,
-        bool encodedByteAlign)
+        bool encodedByteAlign,
+        long maxDecodedBytes)
     {
         try
         {
@@ -101,7 +119,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 if (reader.Position == bitsBefore)
                     break;
 
-                AppendRowToOutput(output, currentRow, bytesPerRow, blackIs1);
+                AppendRowToOutput(output, currentRow, bytesPerRow, blackIs1, maxDecodedBytes);
                 refRow = currentRow;
                 rowsDecoded++;
                 if (encodedByteAlign)
@@ -110,7 +128,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -140,6 +158,11 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         if (columns <= 0 || rows <= 0 || planeCount <= 0)
             throw new ArgumentException("Invalid JBIG2 MMR gray-plane dimensions");
 
+        // #2104: the plane geometry comes from the JBIG2 codestream; refuse it
+        // past the decode ceiling before the List preallocates a plane.
+        StreamDecodeLimits.ThrowIfExceeded(columns, StreamDecodeLimits.MaxDecompressedBytes);
+        StreamDecodeLimits.ThrowIfImageExceeds("JBIG2 MMR gray-scale plane", (columns + 7L) / 8, rows, planeCount, StreamDecodeLimits.MaxDecompressedBytes);
+
         var reader = new CcittBitReader(data);
         var bytesPerRow = (columns + 7) / 8;
         var planes = new byte[planeCount][];
@@ -160,7 +183,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                     throw new InvalidOperationException(
                         $"JBIG2 MMR gray-scale plane {plane} of {planeCount} truncated at row {y} of {rows}.");
 
-                AppendRowToOutput(output, row, bytesPerRow, blackIs1: true);
+                AppendRowToOutput(output, row, bytesPerRow, blackIs1: true, StreamDecodeLimits.MaxDecompressedBytes);
                 refRow = row;
             }
 
@@ -432,7 +455,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode Group 3 1D (each row independently encoded).
     /// </summary>
-    private byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1)
+    private byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, long maxDecodedBytes)
     {
         try
         {
@@ -453,14 +476,14 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 if (reader.Position == bitsBefore)
                     break;
 
-                AppendRowToOutput(output, row, bytesPerRow, blackIs1);
+                AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
                 rowsDecoded++;
                 TrySkipEOL(reader, maxFillBits: 7);
             }
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -469,7 +492,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode Group 3 2D (K > 0: mixed 1D/2D encoding).
     /// </summary>
-    private byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, int K, bool blackIs1)
+    private byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, int K, bool blackIs1, long maxDecodedBytes)
     {
         try
         {
@@ -504,7 +527,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                     if (reader.Position == bitsBefore)
                         break;
 
-                    AppendRowToOutput(output, row, bytesPerRow, blackIs1);
+                    AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
                     refRow = row;
                     rowsDecoded++;
                     if (!hasTaggedLineMode)
@@ -525,7 +548,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                     if (reader.Position == bitsBefore)
                         break;
 
-                    AppendRowToOutput(output, row, bytesPerRow, blackIs1);
+                    AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
                     refRow = row;
                     rowsDecoded++;
                     if (!hasTaggedLineMode)
@@ -546,7 +569,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -839,8 +862,9 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         }
     }
 
-    private void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1)
+    private void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1, long maxDecodedBytes)
     {
+        StreamDecodeLimits.ThrowIfExceeded(output.Count + (long)bytesPerRow, maxDecodedBytes);
         for (int i = 0; i < bytesPerRow; i++)
         {
             byte b = blackIs1 ? (byte)0 : (byte)0xFF;

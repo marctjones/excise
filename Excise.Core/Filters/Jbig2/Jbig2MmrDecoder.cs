@@ -18,6 +18,7 @@ internal static class Jbig2MmrDecoder
         parms.SetInt("Rows", height);
         parms.SetBool("BlackIs1", true);
 
+        Jbig2Bitmap.ThrowIfOverPixelBudget(width, height);
         var decoder = new CcittFaxFilterDecoder();
         byte[] output = decoder.Decode(data, new PdfFilterDecodeContext(parms, Stream: null));
         int expectedLength = checked(((width + 7) / 8) * height);

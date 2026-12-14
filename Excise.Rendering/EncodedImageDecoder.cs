@@ -1,3 +1,4 @@
+using Excise.Core.Filters;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -36,13 +37,14 @@ internal static class EncodedImageDecoder
                     return ObserveCancellation(scaled, request.CancellationToken);
             }
 
+            ThrowIfFullDecodeOverCeiling(bytes);
             return ObserveCancellation(SKBitmap.Decode(bytes), request.CancellationToken);
         }
         catch (OperationCanceledException)
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // Unsupported codecs and malformed/truncated image payloads are
             // refused by returning null. The caller owns the PDF-specific
@@ -89,6 +91,23 @@ internal static class EncodedImageDecoder
             SKImageInfo.PlatformColorType,
             full.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
         return SKBitmap.Decode(codec, info);
+    }
+
+    /// <summary>
+    /// #2104: the full-size decode allocates the codec's own declared
+    /// dimensions at four bytes a pixel, whatever the PDF dictionary said. The
+    /// DCT and JPX paths budget their geometry; this is the fallback they and
+    /// every other encoded payload reach, so it budgets the header too.
+    /// </summary>
+    private static void ThrowIfFullDecodeOverCeiling(byte[] bytes)
+    {
+        using var stream = new SKMemoryStream(bytes);
+        using var codec = SKCodec.Create(stream);
+        if (codec == null)
+            return;
+
+        StreamDecodeLimits.ThrowIfImageExceeds(
+            "Encoded image", codec.Info.Width, codec.Info.Height, 4, StreamDecodeLimits.MaxDecompressedBytes);
     }
 
     private static SKBitmap? ObserveCancellation(SKBitmap? bitmap, CancellationToken cancellationToken)

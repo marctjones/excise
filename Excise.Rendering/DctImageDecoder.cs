@@ -1,5 +1,6 @@
 using BitMiracle.LibJpeg.Classic;
 using Excise.Core.ColorSpaces;
+using Excise.Core.Filters;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -84,6 +85,7 @@ internal static class DctImageDecoder
             using var input = new MemoryStream(request.Bytes, writable: false);
             decompressor.jpeg_stdio_src(input);
             decompressor.jpeg_read_header(true);
+            ThrowIfOverDecodeCeiling(decompressor, request.MaxDecodedBytes);
 
             // #1383 — the memory-safety guard, promoted to a REPORTED outcome,
             // and read from the SOF BEFORE the input colour space is forced.
@@ -149,7 +151,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: a JPEG that cannot be decoded is refused (and stays eligible
             // for the generic decode); an out-of-memory must not be laundered
@@ -192,12 +194,18 @@ internal static class DctImageDecoder
             return null;
         }
 
+        // #2104: the sample buffer below is sized from the DICTIONARY's /Width
+        // and /Height, which a 1x1 JPEG does not bound.
+        StreamDecodeLimits.ThrowIfImageExceeds(
+            "DCTDecode Indexed image", request.SourceWidth, request.SourceHeight, 1, StreamDecodeLimits.MaxDecompressedBytes);
+
         var decompressor = new jpeg_decompress_struct();
         try
         {
             using var input = new MemoryStream(request.Bytes, writable: false);
             decompressor.jpeg_stdio_src(input);
             decompressor.jpeg_read_header(true);
+            ThrowIfOverDecodeCeiling(decompressor, StreamDecodeLimits.MaxDecompressedBytes);
 
             // libjpeg's defaults already follow the JFIF / Adobe markers. A
             // declared /DecodeParms /ColorTransform governs only when the
@@ -256,7 +264,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             return null;
         }
@@ -272,6 +280,24 @@ internal static class DctImageDecoder
             }
         }
     }
+
+    /// <summary>
+    /// #2104: the decompression-bomb ceiling for DCTDecode, applied to the
+    /// JPEG's own SOF geometry (width x height x components, the filter's
+    /// decoded byte count) right after the header is read and BEFORE
+    /// <c>jpeg_start_decompress</c>, which allocates a progressive JPEG's
+    /// whole-image coefficient buffers. The SOF is untrusted: a 200-byte JPEG
+    /// can declare 65535 x 65535 x 4. Throws the typed resource guard, which
+    /// the decode paths let through so the renderer can report it rather than
+    /// retry the same bytes through Skia's generic decode.
+    /// </summary>
+    private static void ThrowIfOverDecodeCeiling(jpeg_decompress_struct decompressor, long maxBytes)
+        => StreamDecodeLimits.ThrowIfImageExceeds(
+            "DCTDecode image",
+            decompressor.Image_width,
+            decompressor.Image_height,
+            decompressor.Num_components,
+            maxBytes);
 
     private static SKBitmap? DecodeRgb(
         jpeg_decompress_struct decompressor,
@@ -508,7 +534,8 @@ internal readonly record struct DctImageDecodeRequest(
     PdfColorSpace? ResolvedColorSpace,
     double[]? DecodeArray,
     int[]? ColorKeyMask,
-    CancellationToken CancellationToken);
+    CancellationToken CancellationToken,
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
 
 internal readonly record struct DctIndexedDecodeRequest(
     byte[] Bytes,

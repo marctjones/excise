@@ -178,7 +178,9 @@ public class PdfStream : PdfDictionary
             // second read of the field: a release on another thread between
             // the two reads would turn a successful decode into this throw.
             return DecodeOnDemand() ?? throw new InvalidOperationException(
-                "Stream has not been decoded. Call Decode() first or use a PdfDocumentReader.");
+                DecodeFailureReason is { } why
+                    ? $"Stream could not be decoded: {why}"
+                    : "Stream has not been decoded. Call Decode() first or use a PdfDocumentReader.");
         }
         set
         {
