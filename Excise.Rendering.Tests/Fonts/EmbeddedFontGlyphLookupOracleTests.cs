@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.Rendering.Fonts;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using SkiaSharp;
@@ -9,7 +11,7 @@ namespace Excise.Rendering.Tests.Fonts;
 
 /// <summary>
 /// Embedded font programs whose glyphs excise could not find although every
-/// reference renderer draws them (#2177, #2179, #2180, found re-measuring #2171).
+/// reference renderer draws them (#2179, #2180, found re-measuring #2171).
 /// Each page is compared against mutool, never against excise.
 /// </summary>
 [Trait("Kind", "Oracle")]
@@ -31,6 +33,54 @@ public sealed class EmbeddedFontGlyphLookupOracleTests
         report.DifferingPixelFraction.Should().BeLessThan(0.03,
             "\"Issue 14462\" must come from the glyphs /Differences names");
         report.MeanAbsoluteError.Should().BeLessThan(5.0);
+    }
+
+    [Fact]
+    public void TrueType_LocaNotInGlyphOrder_DrawsEveryOutline()
+    {
+        // #2179: the CIDFontType2 program's loca runs backwards for most glyphs,
+        // and the backend read those as empty: "p r ti g ..." for
+        // "Operating Account Consolidated Statement". Before: 2.5% of pixels
+        // differ, MAE 5.4. After: 0.16%, MAE 1.6.
+        var report = CompareWithMutool("issue11131_reduced.pdf");
+        report.DifferingPixelFraction.Should().BeLessThan(0.01,
+            "every glyph the CID font names must be drawn");
+    }
+
+    [Fact]
+    public void LocaRepair_LeavesAWellFormedFontAlone_AndOrdersABrokenOne()
+    {
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue11131_reduced.pdf");
+        Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason("pdf.js fixture", Path.Combine("test-pdfs", "pdfjs", "issue11131_reduced.pdf")));
+        var program = EmbeddedFontFile2(path!);
+
+        var repaired = TrueTypeLocaRepair.TryRepair(program);
+        repaired.Should().NotBeNull("this program's loca is not in glyph order");
+        TrueTypeLocaRepair.TryRepair(repaired!).Should().BeNull("the repaired program is well formed");
+    }
+
+    private static byte[] EmbeddedFontFile2(string path)
+    {
+        using var doc = PdfDocument.Open(path);
+        var pending = new Stack<PdfObject>();
+        var seen = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        pending.Push(doc.GetPage(1).Resources!);
+        while (pending.Count > 0)
+        {
+            var obj = doc.Resolve(pending.Pop());
+            if (!seen.Add(obj)) continue;
+            if (obj is PdfDictionary dict)
+            {
+                if (dict.GetOptional("FontFile2") is { } ff2 && doc.Resolve(ff2) is PdfStream stream)
+                    return stream.DecodedData;
+                foreach (var value in dict.Values) pending.Push(value);
+            }
+            else if (obj is PdfArray array)
+            {
+                foreach (var item in array) pending.Push(item);
+            }
+        }
+        throw new InvalidOperationException("no /FontFile2 in the fixture");
     }
 
     private DifferentialReport CompareWithMutool(string fixture)

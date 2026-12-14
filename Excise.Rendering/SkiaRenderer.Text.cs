@@ -401,6 +401,12 @@ internal partial class RenderContext
                 fontWidths, firstChar, out cffCidToGlyph, out cffByteToGlyph);
             if (wrapped != null) loadableBytes = wrapped;
         }
+        else if (!isType1)
+        {
+            // A loca not in glyph order hides outlines from the backend (#2179).
+            // Null, and the program untouched, for every well-formed font.
+            loadableBytes = TrueTypeLocaRepair.TryRepair(fontBytes) ?? fontBytes;
+        }
 
         SKTypeface? typeface;
         lock (_typefaceLoadLock)
