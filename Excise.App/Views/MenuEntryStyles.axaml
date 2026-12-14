@@ -1,0 +1,20 @@
+<!-- #2150: the MenuItem for each view-model MenuEntry. A host opts in with the
+     menu-entries class: a MenuItem whose ItemsSource is MenuEntry records, or
+     a MenuFlyout through FlyoutPresenterClasses. Included by the views that
+     host one (not App.axaml), so test windows get it too. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:conv="using:Excise.App.Converters">
+    <Style Selector="MenuItem.menu-entries > MenuItem, MenuFlyoutPresenter.menu-entries > MenuItem"
+           x:DataType="vm:MenuEntry">
+        <Setter Property="Header" Value="{Binding Header}"/>
+        <Setter Property="Command" Value="{Binding Command}"/>
+        <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
+        <Setter Property="IsEnabled" Value="{Binding IsEnabled}"/>
+        <Setter Property="ToggleType" Value="{Binding IsRadio, Converter={x:Static conv:MenuEntryToggleTypeConverter.Instance}}"/>
+        <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}"/>
+        <Setter Property="ToolTip.Tip" Value="{Binding ToolTip}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+    </Style>
+</Styles>

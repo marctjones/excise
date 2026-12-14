@@ -959,35 +959,31 @@ internal partial class MainWindowViewModel : ViewModelBase
 
     public bool HasRecentFiles => RecentFiles.Count > 0;
 
-    public ObservableCollection<global::Avalonia.Controls.MenuItem> RecentFileMenuItems
+    /// <summary>
+    /// File ▸ Recent Files: one entry per recent file (its name, the full path as the tooltip), or a
+    /// disabled placeholder. Plain records the view templates (#2150); built fresh on every read.
+    /// </summary>
+    public ObservableCollection<MenuEntry> RecentFileMenuItems
     {
         get
         {
-            var items = new ObservableCollection<global::Avalonia.Controls.MenuItem>();
+            var items = new ObservableCollection<MenuEntry>();
 
             if (RecentFiles.Count == 0)
             {
                 // Show placeholder when no recent files
-                var noFilesItem = new global::Avalonia.Controls.MenuItem
-                {
-                    Header = "No recent files",
-                    IsEnabled = false
-                };
-                items.Add(noFilesItem);
+                items.Add(new MenuEntry("No recent files") { IsEnabled = false });
                 return items;
             }
 
             foreach (var filePath in RecentFiles)
             {
-                var menuItem = new global::Avalonia.Controls.MenuItem
+                items.Add(new MenuEntry(System.IO.Path.GetFileName(filePath)) // Show filename only
                 {
-                    Header = System.IO.Path.GetFileName(filePath), // Show filename only
                     Command = LoadRecentFileCommand,
-                    CommandParameter = filePath
-                };
-                // Set tooltip to show full path
-                global::Avalonia.Controls.ToolTip.SetTip(menuItem, filePath);
-                items.Add(menuItem);
+                    CommandParameter = filePath,
+                    ToolTip = filePath, // the full path
+                });
             }
             return items;
         }

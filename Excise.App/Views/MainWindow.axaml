@@ -27,6 +27,7 @@
     </Window.Resources>
 
     <Window.Styles>
+        <StyleInclude Source="/Views/MenuEntryStyles.axaml"/>
         <!-- #1476: what the main toolbar's degradation stages mean. The panel
              (ToolbarActionsPanel, PriorityToolbarPanel) only sets :icon-only,
              :dense and :compact, cumulatively; these styles decide what they do
@@ -121,7 +122,7 @@
                 <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
                 <Separator/>
-                <MenuItem Header="_Recent Files" Name="RecentFilesMenu" ItemsSource="{Binding RecentFileMenuItems}">
+                <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}">
                     <!-- Placeholder shown when menu has no items (ensures submenu arrow appears) -->
                     <MenuItem.Styles>
                         <Style Selector="MenuItem:empty">
@@ -569,8 +570,9 @@
             </MenuItem>
 
             <!-- WINDOW MENU (#1553): every open document; the view model builds
-                 the entries (macOS builds its native Window menu instead). -->
-            <MenuItem Header="_Window" Name="WindowMenu" ItemsSource="{Binding OpenDocumentMenuItems}"/>
+                 the entries as MenuEntry records, MenuEntryStyles makes them
+                 MenuItems (macOS builds its native Window menu instead). -->
+            <MenuItem Header="_Window" Name="WindowMenu" Classes="menu-entries" ItemsSource="{Binding OpenDocumentMenuItems}"/>
 
             <!-- HELP MENU -->
             <MenuItem Header="_Help">
