@@ -4,8 +4,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Reactive;
-using Avalonia.Automation;
-using Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Workspace;
 using Microsoft.Extensions.Logging;
@@ -134,48 +132,43 @@ internal partial class MainWindowViewModel
     /// <summary>
     /// The in-window Window menu (Windows and Linux; macOS builds its native
     /// menu from <see cref="OpenDocuments"/>). Built fresh on every read, like
-    /// <see cref="RecentFileMenuItems"/>.
+    /// <see cref="RecentFileMenuItems"/>. Plain records the view templates (#2150).
     /// </summary>
-    public ObservableCollection<MenuItem> OpenDocumentMenuItems
+    public ObservableCollection<MenuEntry> OpenDocumentMenuItems
     {
         get
         {
-            var items = new ObservableCollection<MenuItem>();
+            var items = new ObservableCollection<MenuEntry>();
             var documents = OpenDocuments;
             if (documents.Count == 0)
             {
-                items.Add(new MenuItem { Header = "No open documents", IsEnabled = false });
+                items.Add(new MenuEntry("No open documents") { IsEnabled = false });
                 return items;
             }
 
-            items.Add(new MenuItem
+            items.Add(new MenuEntry("Move Tab to New Window")
             {
-                Header = "Move Tab to New Window",
                 Command = MoveToNewWindowCommand,
                 IsEnabled = SessionHost?.CanMoveToNewWindow == true,
             });
-            items.Add(new MenuItem
+            items.Add(new MenuEntry("Merge All Windows")
             {
-                Header = "Merge All Windows",
                 Command = MergeAllWindowsCommand,
                 IsEnabled = SessionHost?.CanMergeAllWindows == true,
             });
-            items.Add(new MenuItem { Header = "-" });
+            items.Add(MenuEntry.Separator);
 
             foreach (var document in documents)
             {
-                var item = new MenuItem
+                items.Add(new MenuEntry(OpenDocumentMenuHeader(document))
                 {
-                    Header = OpenDocumentMenuHeader(document),
                     Command = ActivateOpenDocumentCommand,
                     CommandParameter = document,
-                    ToggleType = MenuItemToggleType.Radio,
+                    IsRadio = true,
                     IsChecked = document.IsCurrent,
-                };
-                if (document.FilePath != null)
-                    ToolTip.SetTip(item, document.FilePath);
-                AutomationProperties.SetName(item, OpenDocumentAccessibleName(document));
-                items.Add(item);
+                    ToolTip = document.FilePath,
+                    AccessibleName = OpenDocumentAccessibleName(document),
+                });
             }
 
             return items;

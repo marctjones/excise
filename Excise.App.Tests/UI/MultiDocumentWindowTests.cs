@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Excise.App.Models;
+using Excise.App.Services;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Moq;
@@ -87,7 +88,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
             MockStorageItem(NewPdf("drop2.pdf", "DROP TWO")),
         ];
 
-        var opened = await origin.ViewModel.OpenDroppedFilesAsync(drop);
+        var opened = await origin.ViewModel.OpenDroppedFilesAsync(DroppedPdfResolver.ResolveAllPdfs(drop), drop.Count);
 
         opened.Should().BeTrue();
         harness.Workspace.Sessions.Select(s => s.ViewModel.DocumentName)
@@ -132,10 +133,52 @@ public sealed class MultiDocumentWindowTests : IDisposable
         items.Select(i => i.Header).Should().Equal("menu-a.pdf", "menu-b.pdf \u2022");
         items[0].IsChecked.Should().BeTrue();
         items[1].IsChecked.Should().BeFalse();
-        AutomationProperties.GetName(items[1])
-            .Should().Be("menu-b.pdf, unsaved changes");
+        items[1].AccessibleName.Should().Be("menu-b.pdf, unsaved changes");
 
         items[1].Command!.Execute(items[1].CommandParameter);
+        harness.Workspace.ActiveSession.Should().BeSameAs(b);
+    }
+
+    /// <summary>
+    /// #2150: the view-model hands the Window menu <see cref="MenuEntry"/> records; this reads the
+    /// MenuItems the open menu actually shows. The in-window menu bar is hidden where the native
+    /// menu replaces it (macOS), so the test shows it to let the popup open.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task WindowMenu_TheOpenMenuShowsTheEntries_AndAClickActivatesTheDocument()
+    {
+        using var harness = new Harness();
+        var a = harness.OpenWindow();
+        var pathA = NewPdf("shown-a.pdf", "A");
+        var pathB = NewPdf("shown-b.pdf", "B");
+        await harness.Workspace.OpenDocumentsAsync([pathA], a);
+        await harness.Workspace.OpenDocumentsAsync([pathB], a);
+        var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
+        await b.ViewModel.AddStickyNoteAnnotationCommand.Execute();
+        var window = a.Window!;
+        window.FindControl<Menu>("MainMenuBar")!.IsVisible = true;
+        var menu = window.FindControl<MenuItem>("WindowMenu")!;
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+
+        menu.IsSubMenuOpen = true;
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        var shown = menu.GetRealizedContainers().OfType<MenuItem>().ToList();
+
+        shown.Select(i => i.Header).Should().Equal(
+            "Move Tab to New Window", "Merge All Windows", "-", "shown-a.pdf", "shown-b.pdf \u2022");
+        shown[0].IsEnabled.Should().BeFalse("a.pdf is its window's only tab");
+        shown[1].IsEnabled.Should().BeTrue("two windows are open");
+        shown[2].Classes.Should().Contain(":separator", "a \"-\" header draws a separator line");
+        shown[3].ToggleType.Should().Be(MenuItemToggleType.Radio);
+        shown[3].IsChecked.Should().BeTrue("this window shows shown-a.pdf");
+        shown[4].IsChecked.Should().BeFalse();
+        ToolTip.GetTip(shown[4]).Should().Be(pathB);
+        AutomationProperties.GetName(shown[4]).Should().Be("shown-b.pdf, unsaved changes");
+        AutomationProperties.GetName(shown[0]).Should().BeNull("the header is the name");
+
+        shown[4].RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+
         harness.Workspace.ActiveSession.Should().BeSameAs(b);
     }
 

@@ -68,6 +68,7 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
+        <StyleInclude Source="/Views/MenuEntryStyles.axaml"/>
         <Style Selector="Border.document-tab">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="{DynamicResource TabStripBorderBrush}"/>
@@ -227,7 +228,7 @@
                         ToolTip.Tip="All open documents"
                         AutomationProperties.Name="All open documents">
                     <Button.Flyout>
-                        <MenuFlyout ItemsSource="{Binding OverflowMenuItems}"/>
+                        <MenuFlyout ItemsSource="{Binding OverflowMenuItems}" FlyoutPresenterClasses="menu-entries"/>
                     </Button.Flyout>
                 </Button>
             </StackPanel>
