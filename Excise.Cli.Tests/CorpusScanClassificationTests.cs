@@ -2080,5 +2080,5 @@ public class CorpusScanClassificationTests
     // stopping the walk at the worktree root short of the main checkout.
     private static string FindRepoRoot() =>
         TestRepoLayout.MainCheckoutRoot
-        ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        ?? throw new InvalidOperationException("no repository checkout found above " + AppContext.BaseDirectory);
 }

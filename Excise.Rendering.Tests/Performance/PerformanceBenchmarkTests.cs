@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -26,17 +27,8 @@ public class PerformanceBenchmarkTests
 
     private static string ResolveCorpusDir()
     {
-        // Tests run from bin/Debug/net10.0; walk up to repo root.
-        var dir = AppContext.BaseDirectory;
-        for (int i = 0; i < 8; i++)
-        {
-            var candidate = Path.Combine(dir, "test-pdfs", "smoke");
-            if (Directory.Exists(candidate)) return candidate;
-            var parent = Directory.GetParent(dir);
-            if (parent == null) break;
-            dir = parent.FullName;
-        }
-        return Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "test-pdfs", "smoke");
+        return TestRepoLayout.FindDirectory("test-pdfs", "smoke")
+            ?? Path.Combine(AppContext.BaseDirectory, "test-pdfs", "smoke");
     }
 
     [Theory(Skip = NotRequested, SkipUnless = nameof(Requested))]

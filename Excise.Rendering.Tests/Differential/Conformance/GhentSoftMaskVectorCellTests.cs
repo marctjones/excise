@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering.Differential;
@@ -205,17 +206,6 @@ public class GhentSoftMaskVectorCellTests
             "Ghent_PDF_Output_Suite_V50_Patches", "Categories", "1-CMYK", "Patches",
             fileName);
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
+    private static string? FindRepoFile(params string[] segments) =>
+        TestRepoLayout.FindFile(segments);
 }

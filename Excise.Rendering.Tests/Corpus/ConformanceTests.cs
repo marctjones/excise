@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering;
@@ -196,19 +197,8 @@ public class ConformanceTests
             yield return new object[] { f };
     }
 
-    private static string? ResolveCorpusDir(string corpusName)
-    {
-        // Walk up from bin/Configuration/net10 to repo root
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", corpusName);
-            if (Directory.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? ResolveCorpusDir(string corpusName) =>
+        TestRepoLayout.FindDirectory("test-pdfs", corpusName);
 
     private const string SentinelNoCorpus = "<no-corpus-downloaded>";
     private const string SentinelSkipped = "<large-corpus-skipped>";

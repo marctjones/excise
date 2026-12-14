@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -735,17 +736,8 @@ public class CidGlyphSelectionMatrixTests
         return path == null ? null : File.ReadAllBytes(path);
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
+    private static string? FindRepoFile(params string[] segments) =>
+        TestRepoLayout.FindFile(segments);
 
     // Minimal PDF assembler (same shape as RegisteredCMapRenderingTests'):
     // sequential objects, auto /Length for streams, classic xref + trailer.

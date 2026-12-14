@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -1216,19 +1217,8 @@ internal static class RendererTestHelpers
         return ms.ToArray();
     }
 
-    internal static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
+    internal static string? FindRepoFile(params string[] segments) =>
+        TestRepoLayout.FindFile(segments);
 
     internal static (double WhiteFraction, double DarkFraction) MeasureWhiteAndDarkPixels(SKBitmap bitmap)
     {

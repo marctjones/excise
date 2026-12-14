@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -202,15 +203,9 @@ internal static class Type0RtlFixture
 
     private static byte[] LoadDejaVu()
     {
-        // Resolve the checked-in font by walking up from the test bin directory
-        // to the repo root and reading the shared Core.Tests fixture copy.
-        var dir = AppContext.BaseDirectory;
-        for (var d = new DirectoryInfo(dir); d != null; d = d.Parent)
-        {
-            var candidate = Path.Combine(d.FullName, "Excise.Core.Tests", "Fixtures", "Fonts", "DejaVuSans.ttf");
-            if (File.Exists(candidate)) return File.ReadAllBytes(candidate);
-        }
-        throw new FileNotFoundException("DejaVuSans.ttf fixture not found by walking up from " + dir);
+        var path = TestRepoLayout.FindFile("Excise.Core.Tests", "Fixtures", "Fonts", "DejaVuSans.ttf")
+            ?? throw new FileNotFoundException("DejaVuSans.ttf fixture not found under " + string.Join(", ", TestRepoLayout.SearchRoots));
+        return File.ReadAllBytes(path);
     }
 
     public static byte[] VisualOrderWithKeep(int[] logicalRtlScalars)

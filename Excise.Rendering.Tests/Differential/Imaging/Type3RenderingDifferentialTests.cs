@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using System.Linq;
@@ -536,17 +537,6 @@ public class Type3RenderingDifferentialTests
         return (double)ink / (bitmap.Width * (long)bitmap.Height);
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
+    private static string? FindRepoFile(params string[] segments) =>
+        TestRepoLayout.FindFile(segments);
 }

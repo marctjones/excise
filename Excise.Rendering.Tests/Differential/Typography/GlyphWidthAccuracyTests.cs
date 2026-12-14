@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -45,8 +46,8 @@ public class GlyphWidthAccuracyTests
     public void ExciseGlyphWidths_MatchAnIndependentOracle_InMedianAndSpread(string relPath, int page, string kind)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        var path = Path.Combine(RepoRoot(), relPath);
-        Assert.SkipUnless(File.Exists(path), $"fixture not downloaded: {relPath}");
+        var path = TestRepoLayout.FindFile(relPath);
+        Assert.SkipUnless(path != null, TestRepoLayout.AbsenceReason("fixture", relPath));
 
         var mutool = MutoolCharWidthsByValue(path, page);
         Assert.SkipUnless(mutool.Count > 20, "mutool produced too few measurable glyphs");
@@ -147,13 +148,5 @@ public class GlyphWidthAccuracyTests
         if (mean <= 0) return 0;
         var variance = s.Sum(x => (x - mean) * (x - mean)) / s.Count;
         return Math.Sqrt(variance) / mean;
-    }
-
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "CLAUDE.md")))
-            dir = dir.Parent;
-        return dir?.FullName ?? Directory.GetCurrentDirectory();
     }
 }

@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -257,8 +258,8 @@ public class Jbig2RetainedContextTests
 
     private static string? FindCorpusFile(string name)
     {
-        var dir = Path.GetFullPath(Path.Combine("..", "..", "..", "..", "test-pdfs", "pdfjs"));
-        if (!Directory.Exists(dir)) return null;
+        var dir = TestRepoLayout.FindDirectory("test-pdfs", "pdfjs");
+        if (dir == null) return null;
         return Directory.EnumerateFiles(dir, name, SearchOption.AllDirectories).FirstOrDefault();
     }
 }

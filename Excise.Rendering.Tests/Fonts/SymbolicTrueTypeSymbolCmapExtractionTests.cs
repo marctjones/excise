@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -195,14 +196,8 @@ public sealed class SymbolicTrueTypeSymbolCmapExtractionTests
 
     private static byte[]? LoadFixtureFont(string name)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "Excise.Core.Tests", "Fixtures", "Fonts", name);
-            if (File.Exists(candidate)) return File.ReadAllBytes(candidate);
-            dir = dir.Parent;
-        }
-        return null;
+        var path = TestRepoLayout.FindFile("Excise.Core.Tests", "Fixtures", "Fonts", name);
+        return path == null ? null : File.ReadAllBytes(path);
     }
 
     private sealed class MinimalPdf
