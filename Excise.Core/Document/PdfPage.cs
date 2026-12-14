@@ -864,12 +864,15 @@ internal readonly record struct ContentStreamReadWarning(
     internal static ContentStreamReadWarning UndecodedFilter(
         int objectNumber,
         int generationNumber,
-        IReadOnlyList<string> filters)
+        IReadOnlyList<string> filters,
+        string? reason = null)
     {
         var detail = filters.Count == 0 ? null : string.Join(",", filters);
         return new(
             UndecodedFilteredContentStreamCode,
-            $"Page content stream {FormatObjectId(objectNumber, generationNumber)} was filtered but not decoded, so it was skipped for best-effort rendering.",
+            $"Page content stream {FormatObjectId(objectNumber, generationNumber)} was filtered but not decoded" +
+            (reason is null ? "" : $" ({reason})") +
+            ", so it was skipped for best-effort rendering.",
             objectNumber,
             generationNumber,
             detail);

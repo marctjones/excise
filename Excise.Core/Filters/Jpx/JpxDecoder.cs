@@ -89,7 +89,10 @@ internal static class JpxDecoder
     /// decompressor can keep its historical safe-fallback behavior for JPXDecode
     /// filters while renderers can opt into pixel decoding for image XObjects.
     /// </summary>
-    public static JpxImage? TryDecodeManaged(byte[] jpxData, int? maxComponents = null)
+    /// <param name="maxDecodedBytes">The #2104 decode ceiling; tests that must
+    /// reach a real allocation failure lift it.</param>
+    public static JpxImage? TryDecodeManaged(byte[] jpxData, int? maxComponents = null,
+        long maxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes)
     {
         if (jpxData == null || jpxData.Length == 0)
             return null;
@@ -97,6 +100,11 @@ internal static class JpxDecoder
         try
         {
             var info = ReadInfoOrDefault(jpxData);
+            // #2104: the managed codec allocates the full SIZ image. The caller's
+            // pixel gate reads the image DICTIONARY's /Width /Height, which the
+            // codestream is free to contradict, so budget the codestream's own
+            // geometry before handing it over.
+            ThrowIfOverDecodeCeiling(info.Width, info.Height, info.Components, info.BitsPerComponent, maxDecodedBytes);
             var componentDefinitions = ReadComponentDefinitions(jpxData);
             var image = TryDecodeWithSuppressedCodecOutput(jpxData, maxComponents);
             if (image.NumberOfComponents <= 0)
@@ -120,7 +128,7 @@ internal static class JpxDecoder
                 ComponentDefinitions = componentDefinitions,
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // A codestream the managed codec cannot decode is a refusal. An
             // OutOfMemoryException is not: it says nothing about the stream, and
@@ -185,6 +193,9 @@ internal static class JpxDecoder
             if (process.ExitCode != 0 || !File.Exists(output))
                 return null;
 
+            // #2104: the PNM is the whole decoded image; refuse one past the
+            // decode ceiling before reading it into memory.
+            StreamDecodeLimits.ThrowIfExceeded(new FileInfo(output).Length, StreamDecodeLimits.MaxDecompressedBytes);
             var pnm = File.ReadAllBytes(output);
             if (!TryParsePnm(pnm, out var width, out var height, out var maxValue, out var components))
                 return null;
@@ -201,7 +212,7 @@ internal static class JpxDecoder
                 ComponentsAreDisplayRgb = components.Length == 3,
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // Reading the decoded PNM back allocates the whole image; an
             // out-of-memory there is not "opj_decompress failed" (#1679).
@@ -452,6 +463,20 @@ internal static class JpxDecoder
         while (offset < data.Length && char.IsWhiteSpace((char)data[offset]))
             offset++;
     }
+
+    /// <summary>
+    /// #2104: refuses a JPX image whose declared geometry decodes past
+    /// <see cref="StreamDecodeLimits.MaxDecompressedBytes"/>, counted as decoded
+    /// sample bytes (1 per sample up to 8 bpc, 2 above), the same unit as every
+    /// other decoder's ceiling. The managed codec and the PNM read-back hold an
+    /// <c>int</c> per sample, so their real allocation can reach four times the
+    /// ceiling; counting it in ints would refuse a 10000 x 10000 RGB image.
+    /// Unknown geometry (a SIZ our parser cannot read) is left to the codec.
+    /// </summary>
+    internal static void ThrowIfOverDecodeCeiling(int width, int height, int components, int bitsPerComponent,
+        long maxBytes = StreamDecodeLimits.MaxDecompressedBytes)
+        => StreamDecodeLimits.ThrowIfImageExceeds(
+            "JPXDecode image", width, height, (long)Math.Max(1, components) * (bitsPerComponent > 8 ? 2 : 1), maxBytes);
 
     private static (int Width, int Height, int Components, int BitsPerComponent) ReadInfoOrDefault(byte[] jpxData)
     {

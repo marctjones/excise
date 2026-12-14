@@ -389,6 +389,9 @@ internal sealed class Jbig2BitReader
     {
         if (count < 0)
             throw new ArgumentOutOfRangeException(nameof(count));
+        // #2104: count is a segment's own size field; refuse an absurd one
+        // before allocating it.
+        StreamDecodeLimits.ThrowIfExceeded(count, StreamDecodeLimits.MaxDecompressedBytes);
 
         var bytes = new byte[count];
         for (int i = 0; i < bytes.Length; i++)

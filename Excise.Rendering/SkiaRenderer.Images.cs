@@ -698,6 +698,16 @@ internal partial class RenderContext
         {
             throw;
         }
+        catch (Excise.Core.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        {
+            // #2104: an image codec refused a geometry past the decode ceiling.
+            // Draw nothing (retrying the same bytes through another codec would
+            // allocate what was just refused) and say so.
+            AddDiagnostic(
+                $"recovered malformation: {ex.Message} — no image drawn " +
+                $"({width}x{height}, {bitsPerComponent} bpc, {colorSpace}) (#2104)");
+            return null;
+        }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return null;
@@ -1525,7 +1535,17 @@ internal partial class RenderContext
         }
 
         _resourceScope.NoteImageSampleRead(maskStream);
-        maskData = DecodeSoftMaskData(maskStream, maskWidth, maskHeight, targetWidth, targetHeight);
+        try
+        {
+            maskData = DecodeSoftMaskData(maskStream, maskWidth, maskHeight, targetWidth, targetHeight);
+        }
+        catch (Excise.Core.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        {
+            // #2104: treated like any other undecodable mask, but reported.
+            AddDiagnostic($"recovered malformation: {ex.Message} — soft mask not applied (#2104)");
+            maskData = null;
+        }
+
         _resourceScope.CacheSoftMask(maskObj, maskStream, targetWidth, targetHeight, maskData);
         _resourceScope.ReleaseImageSamplesEarly(maskStream);
         return maskData;

@@ -149,7 +149,8 @@ public partial class PdfPage
             warnings.Add(ContentStreamReadWarning.UndecodedFilter(
                 stream.ObjectNumber ?? 0,
                 stream.GenerationNumber ?? 0,
-                stream.Filters));
+                stream.Filters,
+                stream.DecodeFailureReason));
             return false;
         }
 

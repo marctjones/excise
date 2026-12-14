@@ -21,8 +21,22 @@ internal static class PdfPredictor
         int bitsPerComponent = parms.GetInt("BitsPerComponent", 8);
         int columns = parms.GetInt("Columns", 1);
 
-        int bytesPerPixel = (colors * bitsPerComponent + 7) / 8;
+        // #2104: predictor output never outgrows its input, but the PNG row
+        // buffers are sized from /Columns, which is untrusted. A 40-byte
+        // stream declaring /Columns 2000000000 used to allocate a 2 GB row
+        // before discovering there was not one row of data. The row width is
+        // computed in long (the int product overflowed) and refused past the
+        // decode ceiling before anything is allocated.
         int rowBytes = (colors * columns * bitsPerComponent + 7) / 8;
+        if (colors > 0 && bitsPerComponent > 0 && columns > 0)
+        {
+            long rowBits = (long)colors * columns * bitsPerComponent;
+            StreamDecodeLimits.ThrowIfExceeded((rowBits + 7) / 8, StreamDecodeLimits.MaxDecompressedBytes);
+            // Below the ceiling the long width fits an int (512 MiB < int.MaxValue).
+            rowBytes = (int)((rowBits + 7) / 8);
+        }
+
+        int bytesPerPixel = (colors * bitsPerComponent + 7) / 8;
 
         if (predictor == 2)
             return ApplyTiffPredictor(data, colors, columns, bitsPerComponent);
@@ -37,6 +51,10 @@ internal static class PdfPredictor
     {
         int rowStride = rowBytes + 1;
         int rows = data.Length / rowStride;
+        // Not one whole row: nothing to unfilter, so allocate no row buffer
+        // sized from /Columns (#2104). The empty result is unchanged; see #2186.
+        if (rows <= 0)
+            return Array.Empty<byte>();
 
         var output = new byte[rows * rowBytes];
         var prevRow = new byte[rowBytes];

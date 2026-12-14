@@ -1,4 +1,5 @@
 using BitMiracle.LibJpeg.Classic;
+using Excise.Core.Filters;
 using Excise.Core.Writing;
 
 namespace Excise.Rendering;
@@ -49,6 +50,11 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
                 || decompressor.Image_height != height
                 || decompressor.Num_components != components)
                 return null;
+
+            // #2104: past the decode ceiling the image is left untouched (the
+            // catch below), like any image this codec declines; nothing is lost.
+            StreamDecodeLimits.ThrowIfImageExceeds(
+                "DCTDecode image", width, height, components, StreamDecodeLimits.MaxDecompressedBytes);
 
             if (components == 1)
             {

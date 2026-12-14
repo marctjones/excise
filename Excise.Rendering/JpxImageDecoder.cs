@@ -1,4 +1,5 @@
 using Excise.Core.ColorSpaces;
+using Excise.Core.Filters;
 using Excise.Core.Filters.Jpx;
 using SkiaSharp;
 
@@ -42,7 +43,7 @@ internal static class JpxImageDecoder
             if (image == null &&
                 (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
             {
-                image = JpxDecoder.TryDecodeManaged(request.Bytes, desiredComponents);
+                image = JpxDecoder.TryDecodeManaged(request.Bytes, desiredComponents, request.MaxDecodedBytes);
             }
 
             request.CancellationToken.ThrowIfCancellationRequested();
@@ -55,7 +56,7 @@ internal static class JpxImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: refuse a stream that cannot be decoded; let an
             // out-of-memory reach the caller instead of drawing nothing.
@@ -367,4 +368,5 @@ internal readonly record struct JpxImageDecodeRequest(
     PdfColorSpace ColorSpace,
     bool HasExternalSoftMask,
     long MaximumPixels,
-    CancellationToken CancellationToken);
+    CancellationToken CancellationToken,
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
