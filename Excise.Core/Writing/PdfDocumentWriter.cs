@@ -2,6 +2,7 @@ using System.Text;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Filters;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Security;
 
@@ -58,6 +59,7 @@ public class PdfDocumentWriter
     public void Write(Stream stream)
     {
         _saveSession = _document.BeginSaveSession();
+        RefuseToDropThePageTree();
 
         if (_encryptionOptions != null)
             PrepareEncryption();
@@ -564,6 +566,35 @@ public class PdfDocumentWriter
             ["Length"] = new PdfInteger(compressed.Length),
         };
         return new PdfStream(dict, compressed);
+    }
+
+    /// <summary>
+    /// Refuse, before a byte is written, a save that would drop the page tree
+    /// (#2141). The writer omits /XRef and /ObjStm streams as bookkeeping, so a
+    /// damaged file whose /Pages target, or a leaf the user was shown, is one
+    /// of them would save as a Catalog with no pages and report success.
+    /// </summary>
+    private void RefuseToDropThePageTree()
+    {
+        if (SaveSession.Catalog.GetOptional("Pages") is PdfReference pagesRef
+            && IsCrossReferencePlumbing(SaveSession.Resolve(pagesRef)))
+        {
+            throw new PdfParseException(
+                $"Cannot save: the document's page tree root ({pagesRef}) is a cross-reference " +
+                "stream, not a /Pages node. The file is damaged, and saving it would write no pages.");
+        }
+
+        if (_document.LoadedPages is not { } pages)
+            return;
+        foreach (var page in pages.LoadedLeaves)
+        {
+            if (IsCrossReferencePlumbing(page.Dictionary))
+            {
+                throw new PdfParseException(
+                    $"Cannot save: page {page.PageNumber} of the damaged page tree is a cross-reference " +
+                    "stream, not a page. Saving it would drop that page.");
+            }
+        }
     }
 
     private static bool IsCrossReferencePlumbing(PdfObject obj)

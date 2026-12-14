@@ -216,6 +216,9 @@ public class PageCollection : IReadOnlyList<PdfPage>
     internal PdfReference? GetPageReference(int pageNumber)
         => pageNumber >= 1 && pageNumber <= _pages.Count ? _pages[pageNumber - 1].Reference : null;
 
+    /// <summary>The leaves the walk found, without the declared-/Count padding of <see cref="Count"/>.</summary>
+    internal IReadOnlyList<PdfPage> LoadedLeaves => _pages;
+
     /// <summary>
     /// Number of pages in the collection.
     /// </summary>
