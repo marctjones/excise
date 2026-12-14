@@ -12,8 +12,8 @@ namespace Excise.App.Services.Host;
 /// </summary>
 /// <remarks>
 /// One instance per application (registered as a singleton), so that setting
-/// <see cref="StorageProviderOverride"/> through the view model's forwarding
-/// property steers the same host the file picker resolves from.
+/// <see cref="StorageProviderOverride"/> on it steers the same host the file
+/// picker resolves from.
 /// </remarks>
 internal sealed class AvaloniaWindowHost : IWindowHost
 {

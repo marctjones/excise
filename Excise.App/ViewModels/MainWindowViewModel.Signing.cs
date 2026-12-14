@@ -2,7 +2,6 @@ using Excise.Core.Signatures;
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Avalonia.Platform.Storage;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;

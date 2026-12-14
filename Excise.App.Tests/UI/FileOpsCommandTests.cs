@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Excise.Core.Document;
 using Excise.App.Services;
+using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using SkiaSharp;
@@ -37,7 +38,7 @@ namespace Excise.App.Tests.UI;
 /// desktop lifetime (Avalonia.Headless <c>SetupWithoutStarting</c>), so that
 /// path always returned null and none of these commands could previously be
 /// driven end to end — the only reachable seam was the underlying method.
-/// <see cref="MainWindowViewModel.StorageProviderOverride"/> is a new test
+/// <see cref="IWindowHost.StorageProviderOverride"/> is a new test
 /// seam (#816) that <c>GetStorageProvider()</c> now prefers when set;
 /// <c>CreateStorageProviderStub</c> below (a Moq mock — see its own doc comment
 /// for why) answers picker calls with real temp-dir paths.
@@ -52,8 +53,9 @@ public class FileOpsCommandTests
         var (sourcePath, _, tempDir) = MakePaths();
         TestPdfGenerator.CreateMultiPagePdf(sourcePath, pageCount: 3);
 
-        var vm = MainWindowViewModelTestFactory.Create();
-        vm.StorageProviderOverride = CreateStorageProviderStub(openFiles: new[] { sourcePath });
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
+        host.StorageProviderOverride = CreateStorageProviderStub(openFiles: new[] { sourcePath });
 
         vm.IsDocumentLoaded.Should().BeFalse();
         await vm.OpenFileCommand.Execute();
@@ -88,13 +90,14 @@ public class FileOpsCommandTests
         var (sourcePath, outputPath, tempDir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Original text");
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
         await vm.RotatePageRightCommand.Execute();
 
-        vm.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
+        host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
         await vm.SaveAsCommand.Execute();
 
@@ -117,13 +120,14 @@ public class FileOpsCommandTests
         var (sourcePath, outputPath, tempDir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Original text");
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
 
         // Escape the "original file" branch of SaveFileCommand (which redirects
         // to Save As / the redaction workflow) the same way a real user would:
         // Save As once first.
-        vm.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
+        host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
         await vm.SaveAsCommand.Execute();
         vm.FileState.IsOriginalFile.Should().BeFalse("Save As must make the current path distinct from the original");
 
@@ -152,14 +156,15 @@ public class FileOpsCommandTests
         var outputPath = Path.Combine(tempDir, "form_flattened.pdf");
         File.WriteAllBytes(sourcePath, BuildFormPdf());
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
 
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
         field.SetValue("Dana");
         vm.OnFormFieldEdited(field, "Dana", oldValue: null);
 
-        vm.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
+        host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
         await vm.SaveFlattenedFormCopyCommand.Execute();
 
@@ -239,10 +244,11 @@ public class FileOpsCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Export me");
         var outputPath = Path.Combine(tempDir, "page1.png");
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
 
-        vm.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
+        host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
         await vm.ExportCurrentPageCommand.Execute();
 
@@ -259,10 +265,11 @@ public class FileOpsCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Rotate before export");
         var outputPath = Path.Combine(tempDir, "rotated-page.png");
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
         vm.PdfCoreDocument!.GetPage(1).Rotation = 90;
-        vm.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
+        host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
         await vm.ExportCurrentPageCommand.Execute();
 
@@ -283,10 +290,11 @@ public class FileOpsCommandTests
         var exportDir = Path.Combine(tempDir, "exported");
         Directory.CreateDirectory(exportDir);
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
         await vm.LoadDocumentAsync(sourcePath);
 
-        vm.StorageProviderOverride = CreateStorageProviderStub(folder: exportDir);
+        host.StorageProviderOverride = CreateStorageProviderStub(folder: exportDir);
 
         await vm.ExportPagesCommand.Execute();
 

@@ -90,8 +90,9 @@ internal static class MainWindowViewModelTestFactory
 
         // #1500 step 1: the PRODUCTION host adapters by default, one host per
         // view model. That is what keeps every existing test byte-identical —
-        // vm.StorageProviderOverride and vm.MainWindowResolver forward into
-        // this host, and AvaloniaFilePicker resolves from it, so the real
+        // vm.MainWindowResolver forwards into this host, a test that stubs the
+        // storage provider passes its own host with StorageProviderOverride
+        // set, and AvaloniaFilePicker resolves from it, so the real
         // picker path still runs. Per-instance rather than shared so an
         // override set by one test cannot leak into the next view model.
         windowHost ??= new AvaloniaWindowHost();

@@ -40,24 +40,6 @@ namespace Excise.App.Tests.UI;
 public class HostSeamTests
 {
     [Fact]
-    public void StorageProviderOverride_ForwardsToTheWindowHost()
-    {
-        var host = new FakeWindowHost();
-        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
-
-        vm.StorageProviderOverride.Should().BeNull("nothing is overridden yet");
-
-        var provider = new Mock<IStorageProvider>().Object;
-        vm.StorageProviderOverride = provider;
-
-        // The public seam must land on the host the picker resolves from,
-        // otherwise every existing test that sets it would steer nothing.
-        host.StorageProviderOverride.Should().BeSameAs(provider);
-        host.StorageProvider.Should().BeSameAs(provider);
-        vm.StorageProviderOverride.Should().BeSameAs(provider, "the property reads back through the host");
-    }
-
-    [Fact]
     public void MainWindowResolver_ForwardsToTheWindowHost()
     {
         var host = new FakeWindowHost();
