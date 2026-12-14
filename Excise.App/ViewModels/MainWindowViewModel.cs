@@ -153,6 +153,8 @@ internal partial class MainWindowViewModel : ViewModelBase
         _toastService = toastService;
         XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this);
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
+        Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);
+        Permissions.PropertyChanged += OnPermissionsPropertyChanged;
         _dialogService = dialogService;
         _signatureWorkflowService = signatureWorkflowService;
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
