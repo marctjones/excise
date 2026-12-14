@@ -11,7 +11,7 @@ namespace Excise.Rendering.Tests.Fonts;
 
 /// <summary>
 /// Embedded font programs whose glyphs excise could not find although every
-/// reference renderer draws them (#2179, #2180, found re-measuring #2171).
+/// reference renderer draws them (#2177, #2179, #2180, found re-measuring #2171).
 /// Each page is compared against mutool, never against excise.
 /// </summary>
 [Trait("Kind", "Oracle")]
@@ -45,6 +45,17 @@ public sealed class EmbeddedFontGlyphLookupOracleTests
         var report = CompareWithMutool("issue11131_reduced.pdf");
         report.DifferingPixelFraction.Should().BeLessThan(0.01,
             "every glyph the CID font names must be drawn");
+    }
+
+    [Fact]
+    public void TrueType_WithoutCmap_FindsGlyphsByPostName()
+    {
+        // #2177: no cmap, so every code drew .notdef. The WinAnsi names of the
+        // four codes are in the post table. Before: 1.4% of pixels differ,
+        // MAE 2.8. After: 0.02%, MAE 0.3.
+        var report = CompareWithMutool("TrueType_without_cmap.pdf");
+        report.DifferingPixelFraction.Should().BeLessThan(0.005,
+            "the glyphs must be found by name through post");
     }
 
     [Fact]

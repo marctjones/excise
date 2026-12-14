@@ -501,9 +501,29 @@ internal partial class RenderContext
         _embeddedTypefaceByteToGlyph[fontDict] = cffByteToGlyph
             ?? type1ByteToGlyph
             ?? ResolveByteCodeCmap(typeface, fontDict, toUnicodeMap, fontBytes, descriptor)
-            ?? TryBuildNumericGlyphNameMap(codeToGlyphName, typeface);
+            ?? TryBuildNumericGlyphNameMap(codeToGlyphName, typeface)
+            ?? TryBuildCmaplessTrueTypeMap(fontDict, fontBytes, isCff || isType1, codeToGlyphName, encodingName);
         _embeddedCffCidToGlyph[fontDict] = cffCidToGlyph;
         return typeface;
+    }
+
+    /// <summary>
+    /// Last resort for a simple TrueType font whose program has no <c>cmap</c>
+    /// (#2177): the code's glyph name under the font's encoding, looked up in
+    /// the program's <c>post</c> table. The name table is built here, not
+    /// upstream, because a non-null <c>codeToGlyphName</c> changes which route
+    /// every other font takes.
+    /// </summary>
+    private static ushort[]? TryBuildCmaplessTrueTypeMap(
+        Excise.Core.Primitives.PdfDictionary fontDict,
+        byte[] fontBytes,
+        bool notTrueType,
+        string?[]? codeToGlyphName,
+        string encodingName)
+    {
+        if (notTrueType || fontDict.GetNameOrNull("Subtype") == "Type0") return null;
+        var names = codeToGlyphName ?? BuildBaseEncodingGlyphNameTable(BuildBaseEncodingTable(encodingName));
+        return CmaplessTrueTypeGlyphMap.TryBuild(fontBytes, names);
     }
 
     private static ushort[]? TryBuildType1ByteToGlyph(byte[] fontBytes, string?[]? pdfCodeToGlyphName, SKTypeface typeface)
