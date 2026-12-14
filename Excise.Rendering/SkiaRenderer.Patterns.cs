@@ -1421,8 +1421,12 @@ internal partial class RenderContext
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return false;
 
-        var width = Math.Clamp((int)Math.Ceiling(bounds.Width), 1, 1024);
-        var height = Math.Clamp((int)Math.Ceiling(bounds.Height), 1, 1024);
+        // #2176: size the sample grid in device pixels, not user-space units.
+        // A /BBox [0 0 1 1] under a 100x CTM is one user unit wide, which used
+        // to give a 1x1 bitmap: one sample at the centre, one flat colour.
+        var deviceBounds = MapRect(_canvas.TotalMatrix, bounds);
+        var width = Math.Clamp((int)Math.Ceiling(deviceBounds.Width), 1, 1024);
+        var height = Math.Clamp((int)Math.Ceiling(deviceBounds.Height), 1, 1024);
         using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
         bitmap.Erase(SKColors.Transparent);
 
