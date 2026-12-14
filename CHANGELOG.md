@@ -6,7 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.20.0] - 2026-12-14
+
 ### Changed
+
+- **New app icon: a white lowercase "e" on a teal tile, its left wall cut through at crossbar height** (#2169, #1827). It replaces the dog-eared page, which read as a generic document file and lost its one distinctive stroke below 48 px. macOS gets its own master on Apple's icon grid; Windows and Linux get pixel-snapped 16, 24 and 32 px drawings, every size from 16 to 512 px, and a GNOME symbolic icon. The README shows a matching wordmark.
 
 - **GUI tests wait for the single-page view instead of a fixed delay after switching editing mode** (#1488). Form-authoring, freehand, line/arrow, polygon, redaction-drag and text-selection drag tests now wait through `SinglePageViewerWaits` (page image present, loading finished, `ZoomHost` sized) before clicking. Tests only; no product change.
 - **The tab strip's list of tabs is built from plain records** (#2150). `DocumentTabsViewModel.OverflowMenuItems` returns `MenuEntry` records and the flyout templates them with the same `MenuEntryStyles`, so `DocumentTabsViewModel` no longer imports `Avalonia.Controls` or `Avalonia.Automation`. The list looks and behaves as before.
