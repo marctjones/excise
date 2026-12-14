@@ -403,6 +403,9 @@ public partial class PdfDocument : IDisposable
         }
     }
 
+    /// <summary>The page collection if something has loaded it; the writer checks its leaves (#2141).</summary>
+    internal PageCollection? LoadedPages => _pages;
+
     /// <summary>
     /// Get the list of Optional Content Groups (OCGs/layers) in this document.
     /// Returns an empty list if the document has no optional content.
