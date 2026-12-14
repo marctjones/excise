@@ -42,7 +42,7 @@ public class RenderingContractCoverageTests
         };
 
     private static string Root => TestRepoLayout.MainCheckoutRoot
-        ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        ?? throw new InvalidOperationException("no repository checkout above " + AppContext.BaseDirectory);
 
     private static IEnumerable<string> RenderingFixturePdfs(string testPdfs) =>
         Directory.EnumerateDirectories(testPdfs)

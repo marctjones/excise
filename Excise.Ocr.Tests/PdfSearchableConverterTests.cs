@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System;
 using System.IO;
 using System.Linq;
@@ -26,14 +27,8 @@ public class PdfSearchableConverterTests
 
     private static string ResolveRepoTessdata()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var probe = Path.Combine(dir.FullName, "tessdata", "eng.traineddata");
-            if (File.Exists(probe)) return Path.Combine(dir.FullName, "tessdata");
-            dir = dir.Parent;
-        }
-        return string.Empty;
+        var model = TestRepoLayout.FindFile("tessdata", "eng.traineddata");
+        return model == null ? string.Empty : Path.GetDirectoryName(model)!;
     }
 
     private static bool TesseractAvailable => new PdfOcrService().IsAvailable();

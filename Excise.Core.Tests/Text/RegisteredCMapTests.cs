@@ -296,7 +296,7 @@ public class RegisteredCMapTests
     [Fact] // real-world fixture: /Encoding /90ms-RKSJ-H, no /ToUnicode, non-embedded
     public void Corpus_90msRksjSample_ExtractsJapaneseText()
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", "90ms_rksj_h_sample.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "90ms_rksj_h_sample.pdf");
         Assert.SkipWhen(path == null,
             "gitignored pdf.js corpus fixture 90ms_rksj_h_sample.pdf not present (scripts/download-pdfjs-corpus.sh).");
 
@@ -366,15 +366,4 @@ public class RegisteredCMapTests
         return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
 }

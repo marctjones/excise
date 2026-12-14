@@ -241,13 +241,11 @@ public class PageInvariantTests
 
     private static string? FindCorpus(string name)
     {
-        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
-        while (dir != null)
+        foreach (var root in TestRepoLayout.SearchRoots)
         {
-            var candidate = Path.Combine(dir.FullName, "test-pdfs", name);
+            var candidate = Path.Combine(root, "test-pdfs", name);
             if (Directory.Exists(candidate) && Directory.GetFiles(candidate, "*.pdf").Length > 0)
                 return candidate;
-            dir = dir.Parent;
         }
         return null;
     }

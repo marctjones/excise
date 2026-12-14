@@ -1483,19 +1483,6 @@ public class StreamDecompressorTests
         return output;
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
 
     private static int CountOneBits(byte[] data)
     {
@@ -1849,7 +1836,7 @@ public class StreamDecompressorTests
     [Fact]
     public void ApplyFilter_CCITTFax_Group4_PopplerImageRetrieveFixture_DecodesFullImage()
     {
-        var path = FindRepoFile("test-pdfs", "poppler", "unittestcases", "imageretrieve+attachment.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "poppler", "unittestcases", "imageretrieve+attachment.pdf");
         Assert.SkipWhen(path == null,
             "No Poppler imageretrieve fixture found at test-pdfs/poppler/unittestcases/imageretrieve+attachment.pdf.");
 

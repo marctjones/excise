@@ -185,18 +185,9 @@ public class Pdf20RendererRequirementMatrixTests
 
     private static string RepoRoot()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "CLAUDE.md")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not find repository root from test output directory.");
+        // The checkout this test assembly was built from, as before; TestRepoLayout finds it without a hand-rolled walk.
+        return TestRepoLayout.LocalCheckoutRoot
+            ?? throw new DirectoryNotFoundException("Could not find repository root from test output directory.");
     }
 
     private static void AddRequirementIds(JsonElement element, HashSet<string> ids)

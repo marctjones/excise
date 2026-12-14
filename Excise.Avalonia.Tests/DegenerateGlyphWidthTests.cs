@@ -1,3 +1,4 @@
+using Excise.TestSupport;
 using System.Collections.Generic;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -137,15 +138,12 @@ public class DegenerateGlyphWidthTests
     {
         var env = System.Environment.GetEnvironmentVariable("EXCISE_TEST_PDFS");
         if (!string.IsNullOrEmpty(env) && System.IO.Directory.Exists(env)) return env;
-        var candidate = System.IO.Path.Combine(FindRepoRoot(), "test-pdfs");
-        return System.IO.Directory.Exists(candidate) ? candidate : null;
+        return TestRepoLayout.FindDirectory("test-pdfs");
     }
 
     private static string FindRepoRoot()
     {
-        var dir = System.AppContext.BaseDirectory;
-        while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "CLAUDE.md")))
-            dir = System.IO.Directory.GetParent(dir)?.FullName;
-        return dir ?? System.AppContext.BaseDirectory;
+        return TestRepoLayout.LocalCheckoutRoot
+            ?? throw new InvalidOperationException("no repository checkout above " + AppContext.BaseDirectory);
     }
 }

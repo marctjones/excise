@@ -38,7 +38,7 @@ public class EncodingResidualClassificationTests
 {
     private static string Extract(string relPath)
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", relPath);
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", relPath);
         Assert.SkipWhen(path == null, $"gitignored pdf.js corpus fixture {relPath} not present (scripts/download-pdfjs-corpus.sh).");
         using var doc = PdfDocument.Open(path!);
         return new TextExtractor(doc.GetPage(1)).ExtractText();
@@ -102,15 +102,4 @@ public class EncodingResidualClassificationTests
             "extraction must still produce output (routing to #515 for correct decoding)");
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate)) return candidate;
-            dir = dir.Parent;
-        }
-        return null;
-    }
 }

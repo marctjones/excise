@@ -44,7 +44,7 @@ public class PdfColorSpaceTests
     [Fact]
     public void Parse_ReferenceToNamedColorSpace_ResolvesName()
     {
-        var path = FindRepoFile("test-pdfs", "pdfjs", "issue19326.pdf");
+        var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19326.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19326 fixture found at test-pdfs/pdfjs/issue19326.pdf.");
 
@@ -1132,7 +1132,7 @@ public class PdfColorSpaceTests
     [Fact]
     public void Indexed_AltonaWideGamutPalette_DoesNotMapDarkBrushEntriesToWhite()
     {
-        var path = FindRepoFile(
+        var path = TestRepoLayout.FindFile(
             "test-pdfs",
             "altona",
             "eci_altona-test-suite-v2_technical2_one-patch-per-page_x4.pdf");
@@ -1151,17 +1151,4 @@ public class PdfColorSpaceTests
             "the common Altona Indexed JPX brush palette entries should stay visibly dark after ICC preview conversion");
     }
 
-    private static string? FindRepoFile(params string[] segments)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(segments).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return null;
-    }
 }
