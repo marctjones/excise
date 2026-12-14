@@ -582,6 +582,25 @@ internal partial class RenderContext
                 var (targetWidth, targetHeight) = EstimateImageDecodeSize(width, height);
                 var dctData = GetTerminalDctData(imageStream, filters);
                 var decodeParametersColorTransform = GetTerminalDctDecodeParmsColorTransform(imageStream, filters);
+
+                // #2182 — an Indexed DCT image: the decoded bytes are palette
+                // indices (§8.6.6.3). The generic decode below would paint the
+                // JPEG's own colours and never consult the lookup table.
+                if (TryResolveIndexedSampleColorSpace(imageStream) is { } indexedColorSpace)
+                {
+                    return DctImageDecoder.DecodeIndexed(new DctIndexedDecodeRequest(
+                        dctData,
+                        width,
+                        height,
+                        targetWidth,
+                        targetHeight,
+                        indexedColorSpace,
+                        decodeParametersColorTransform,
+                        GetImageDecodeArray(imageStream),
+                        TryGetColorKeyMask(imageStream, indexedColorSpace.Components),
+                        _cancellationToken));
+                }
+
                 if (DctImageDecoder.ResolveColorTransform(
                         dctData,
                         colorSpace,
@@ -1957,6 +1976,23 @@ internal partial class RenderContext
             _cancellationToken,
             targetWidth,
             targetHeight));
+    }
+
+    private PdfColorSpace? TryResolveIndexedSampleColorSpace(Excise.Core.Primitives.PdfStream stream)
+    {
+        var colorSpaceObject = stream.GetOptional("ColorSpace");
+        if (colorSpaceObject == null)
+            return null;
+
+        try
+        {
+            var colorSpace = ResolveImageColorSpace(colorSpaceObject);
+            return colorSpace.Type == PdfColorSpaceType.Indexed ? colorSpace : null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
     }
 
     private PdfColorSpace ResolveSampleColorSpace(

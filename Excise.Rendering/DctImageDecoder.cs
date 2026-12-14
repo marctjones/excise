@@ -169,6 +169,110 @@ internal static class DctImageDecoder
         }
     }
 
+    /// <summary>
+    /// #2182 — a DCTDecode image whose <c>/ColorSpace</c> is Indexed. DCTDecode
+    /// is a filter (§7.4.8): its output is a byte stream, and the image
+    /// dictionary interprets that stream, so each 8-bit sample of an Indexed
+    /// image is an index into the lookup table (§8.6.6.3). The decoded bytes
+    /// therefore go through the palette, never through Skia's generic decode,
+    /// which paints the JPEG's own luminance or RGB and ignores the table.
+    /// A JPEG with more components than the dictionary declares is read the
+    /// same way: its interleaved output is consumed byte by byte as indices.
+    /// mutool, Ghostscript and pdftocairo all do exactly that.
+    /// Decoded at full scale: index values must not be filtered.
+    /// </summary>
+    internal static SKBitmap? DecodeIndexed(DctIndexedDecodeRequest request)
+    {
+        request.CancellationToken.ThrowIfCancellationRequested();
+        if (request.Bytes.Length == 0 ||
+            request.SourceWidth <= 0 ||
+            request.SourceHeight <= 0 ||
+            request.ColorSpace.Type != PdfColorSpaceType.Indexed)
+        {
+            return null;
+        }
+
+        var decompressor = new jpeg_decompress_struct();
+        try
+        {
+            using var input = new MemoryStream(request.Bytes, writable: false);
+            decompressor.jpeg_stdio_src(input);
+            decompressor.jpeg_read_header(true);
+
+            // libjpeg's defaults already follow the JFIF / Adobe markers. A
+            // declared /DecodeParms /ColorTransform governs only when the
+            // Adobe marker is absent, as for the other DCT paths.
+            if (decompressor.Num_components == 3 &&
+                !TryGetAdobeColorTransform(request.Bytes, out _) &&
+                request.DecodeParametersColorTransform is { } declared)
+            {
+                decompressor.Jpeg_color_space = declared == 0
+                    ? J_COLOR_SPACE.JCS_RGB
+                    : J_COLOR_SPACE.JCS_YCbCr;
+                decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
+            }
+
+            decompressor.Scale_num = 1;
+            decompressor.Scale_denom = 1;
+            request.CancellationToken.ThrowIfCancellationRequested();
+            decompressor.jpeg_start_decompress();
+            var rowBytes = checked(decompressor.Output_width * decompressor.Output_components);
+            if (rowBytes <= 0)
+                return null;
+
+            // Only the first Width x Height bytes are samples; stop reading
+            // once they are in hand.
+            var needed = checked(request.SourceWidth * request.SourceHeight);
+            var samples = new byte[needed];
+            var scanline = new[] { new byte[rowBytes] };
+            var written = 0;
+            while (written < needed &&
+                   decompressor.Output_scanline < decompressor.Output_height)
+            {
+                request.CancellationToken.ThrowIfCancellationRequested();
+                decompressor.jpeg_read_scanlines(scanline, 1);
+                var count = Math.Min(rowBytes, needed - written);
+                Array.Copy(scanline[0], 0, samples, written, count);
+                written += count;
+            }
+
+            if (written < needed)
+                Array.Resize(ref samples, written);
+
+            return RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+                samples,
+                request.SourceWidth,
+                request.SourceHeight,
+                8,
+                request.ColorSpace,
+                1,
+                request.DecodeArray,
+                request.ColorKeyMask,
+                request.CancellationToken,
+                request.TargetWidth,
+                request.TargetHeight));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+        finally
+        {
+            try
+            {
+                decompressor.jpeg_destroy();
+            }
+            catch
+            {
+                // Malformed JPEG data can also make native cleanup fail.
+            }
+        }
+    }
+
     private static SKBitmap? DecodeRgb(
         jpeg_decompress_struct decompressor,
         int width,
@@ -402,6 +506,18 @@ internal readonly record struct DctImageDecodeRequest(
     string ColorSpaceName,
     int ColorTransform,
     PdfColorSpace? ResolvedColorSpace,
+    double[]? DecodeArray,
+    int[]? ColorKeyMask,
+    CancellationToken CancellationToken);
+
+internal readonly record struct DctIndexedDecodeRequest(
+    byte[] Bytes,
+    int SourceWidth,
+    int SourceHeight,
+    int TargetWidth,
+    int TargetHeight,
+    PdfColorSpace ColorSpace,
+    int? DecodeParametersColorTransform,
     double[]? DecodeArray,
     int[]? ColorKeyMask,
     CancellationToken CancellationToken);
