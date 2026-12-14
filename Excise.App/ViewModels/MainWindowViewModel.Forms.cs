@@ -4,15 +4,15 @@ using Excise.Core.Document;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Platform.Storage;
 using Excise.Core.Security;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel
+internal partial class MainWindowViewModel : IFormFieldHost
 {
     public InteractionMode InteractionMode => _activeTool switch
     {
@@ -318,424 +318,89 @@ internal partial class MainWindowViewModel
         set => SetTool(ActiveTool.FormAuthoring, value);
     }
 
-    private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;
+    // ── AcroForm fields: FormFieldActions (#2150). These members forward to it under their
+    //    original names, so XAML bindings and tests are unchanged. ─────────────────────────
 
-    /// <summary>
-    /// Field type the next drag-rect should produce when authoring.
-    /// </summary>
+    /// <summary>Form fields: overlay, fill gate, authoring, auto-detect, flattened copy.</summary>
+    internal FormFieldActions FormFields { get; }
+
+    /// <inheritdoc cref="FormFieldActions.FormAuthoringFieldType"/>
     public PdfFieldType FormAuthoringFieldType
     {
-        get => _formAuthoringFieldType;
-        set => this.RaiseAndSetIfChanged(ref _formAuthoringFieldType, value);
+        get => FormFields.FormAuthoringFieldType;
+        set => FormFields.FormAuthoringFieldType = value;
     }
 
-    /// <summary>
-    /// AcroForm fields whose widget annotations are on the currently
-    /// displayed page. Bound to PdfViewerControl.FormFields so the user can
-    /// edit values inline. Empty when the document has no AcroForm.
-    /// </summary>
-    public IReadOnlyList<PdfField> CurrentPageFormFields
-    {
-        get
-        {
-            if (_pdfCoreDocument == null || CurrentPageIndex < 0 || CurrentPageIndex >= TotalPages)
-                return Array.Empty<PdfField>();
-            try
-            {
-                return OverlayFields(_pdfCoreDocument.GetPage(CurrentPageIndex + 1));
-            }
-            catch
-            {
-                return Array.Empty<PdfField>();
-            }
-        }
-    }
+    /// <inheritdoc cref="FormFieldActions.CurrentPageFormFields"/>
+    public IReadOnlyList<PdfField> CurrentPageFormFields => FormFields.CurrentPageFormFields;
 
-    /// <summary>
-    /// AcroForm fields of any page by 1-based number. Bound to
-    /// PdfViewerControl.PageFormFieldsProvider so the continuous view (the
-    /// default) can offer every visible page's fields, not just the current
-    /// one (#1807). A stable delegate: rebinding it would rebuild every slot.
-    /// </summary>
-    public Func<int, IReadOnlyList<PdfField>> FormFieldsForPage =>
-        _formFieldsForPage ??= GetFormFieldsForPage;
+    /// <inheritdoc cref="FormFieldActions.FormFieldsForPage"/>
+    public Func<int, IReadOnlyList<PdfField>> FormFieldsForPage => FormFields.FormFieldsForPage;
 
-    private Func<int, IReadOnlyList<PdfField>>? _formFieldsForPage;
+    /// <inheritdoc cref="FormFieldActions.FormFieldEditGate"/>
+    public Func<bool> FormFieldEditGate => FormFields.FormFieldEditGate;
 
-    /// <summary>
-    /// Bound to PdfViewerControl.FormFieldEditGate, which asks it BEFORE a field
-    /// stores an edit (#1874): /P bit 6 or 9 gates filling interactive form fields
-    /// (#642). Asked after the store, a refusal left the value in the field for the
-    /// next save to write.
-    /// </summary>
-    public Func<bool> FormFieldEditGate =>
-        _formFieldEditGate ??= () => EnsureDocumentPermission(DocumentAction.FillForms, "Filling form fields");
+    /// <inheritdoc cref="FormFieldActions.OverlayFields"/>
+    internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page) => FormFieldActions.OverlayFields(page);
 
-    private Func<bool>? _formFieldEditGate;
+    /// <inheritdoc cref="FormFieldActions.OnFormFieldEdited"/>
+    public void OnFormFieldEdited(PdfField field, string? newValue, string? oldValue) =>
+        FormFields.OnFormFieldEdited(field, newValue, oldValue);
 
-    private IReadOnlyList<PdfField> GetFormFieldsForPage(int pageNumber)
-    {
-        if (_pdfCoreDocument == null || pageNumber < 1 || pageNumber > TotalPages)
-            return Array.Empty<PdfField>();
-        try
-        {
-            return OverlayFields(_pdfCoreDocument.GetPage(pageNumber));
-        }
-        catch
-        {
-            return Array.Empty<PdfField>();
-        }
-    }
+    /// <inheritdoc cref="FormFieldActions.OnFormFieldRectDrawn"/>
+    public void OnFormFieldRectDrawn(PdfRectangle rect, int pageNumber) =>
+        FormFields.OnFormFieldRectDrawn(rect, pageNumber);
 
-    /// <summary>
-    /// The page's fields the form overlay offers for editing. Fields excise generated for a dynamic
-    /// XFA form (#2028) are left out: they are display only until the datasets write-back (S2), and
-    /// the page already shows their appearance, so an overlay box would only cover it.
-    /// </summary>
-    internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
-    {
-        var fields = page.GetFormFields();
-        var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(page);
-        if (generated.Count == 0)
-            return fields;
-        return fields.Where(f => !f.WidgetDictionaries.Any(generated.Contains)).ToList();
-    }
+    /// <inheritdoc cref="FormFieldActions.AutoDetectAndApplyFormFields"/>
+    public int AutoDetectAndApplyFormFields() => FormFields.AutoDetectAndApplyFormFields();
 
-    /// <summary>
-    /// Called by MainWindow when PdfViewerControl raises FormFieldEdited.
-    /// <see cref="FormFieldEditGate"/> admitted the edit and the viewer has
-    /// already mutated the field value via PdfField.SetValue,
-    /// so what remains is to mark the document dirty so the Save command
-    /// activates and to record the edit for Undo (#1660). The form-fill overlay
-    /// reflects the new value already; the underlying bitmap is left as-is (the
-    /// user sees the text in the input box, not a rasterized appearance, until
-    /// they save and re-open). The field itself identifies the edit, never its
-    /// name: a nameless field and two fields sharing one name are told apart
-    /// only by their dictionaries (#1865).
-    /// </summary>
-    /// <param name="oldValue">What the field held before; what Undo puts back.</param>
-    public void OnFormFieldEdited(PdfField field, string? newValue, string? oldValue)
-    {
-        if (_pdfCoreDocument == null) return;
+    /// <inheritdoc cref="FormFieldActions.OnFormFieldEditRejected"/>
+    public void OnFormFieldEditRejected(string fieldName, string message) =>
+        FormFields.OnFormFieldEditRejected(fieldName, message);
 
-        ApplyFormFieldValue(field, newValue);
-        FileState.FormFieldEditsCount++;
-        NotifyFormDirtyStateChanged();
-        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(field.FullName);
-        _history.Push(
-            $"Edit field '{shownName}'",
-            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1),
-            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1));
-        _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
-    }
+    private Task SaveFlattenedFormCopyAsync() => FormFields.SaveFlattenedFormCopyAsync();
 
-    /// <summary>
-    /// Called by MainWindow when the viewer raises FormFieldRectDrawn.
-    /// Materialises a real form field via the AcroFormAuthoring API and
-    /// refreshes the on-screen overlay so the new field is immediately
-    /// editable.
-    /// </summary>
-    public void OnFormFieldRectDrawn(PdfRectangle rect, int pageNumber)
-    {
-        if (_pdfCoreDocument == null) return;
+    /// <inheritdoc cref="FormFieldActions.SaveFlattenedFormCopyAsAsync"/>
+    public Task SaveFlattenedFormCopyAsAsync(string filePath) => FormFields.SaveFlattenedFormCopyAsAsync(filePath);
 
-        // #642, #1829: creating form fields needs /P bits 4 and 6 (Table 22).
-        if (!EnsureDocumentPermission(DocumentAction.CreateFormField, "Adding a form field"))
-        {
-            return;
-        }
+    /// <inheritdoc cref="FormFieldActions.SuggestFlattenedFormFilename"/>
+    internal static string SuggestFlattenedFormFilename(string currentFilePath) =>
+        FormFieldActions.SuggestFlattenedFormFilename(currentFilePath);
 
-        try
-        {
-            var name = NextUniqueFieldName(_pdfCoreDocument, FormAuthoringFieldType);
-            AddFormFieldToDocument(_pdfCoreDocument, FormAuthoringFieldType, pageNumber, rect, name);
+    /// <inheritdoc cref="FormFieldActions.SuggestedStartDirectoryOf"/>
+    internal static string? SuggestedStartDirectoryOf(string currentFilePath) =>
+        FormFieldActions.SuggestedStartDirectoryOf(currentFilePath);
 
-            FileState.FormFieldEditsCount++;
-            this.RaisePropertyChanged(nameof(CurrentPageFormFields));
-            NotifyFormDirtyStateChanged();
+    string IFormFieldHost.CurrentFilePath => _currentFilePath;
 
-            // #1811: undo removes the field again; redo authors the same field under the same name.
-            var authoredType = FormAuthoringFieldType;
-            _history.Push($"Add form field '{Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(name)}'",
-                () => RemoveAuthoredFieldsAsync(new[] { name }),
-                () => ReauthorFieldAsync(authoredType, pageNumber, rect, name));
-            _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
-                FormAuthoringFieldType, name, pageNumber);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to add form field at page {Page}", pageNumber);
-        }
-    }
+    bool IFormFieldHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
+        EnsureDocumentPermission(action, actionDescription);
 
-    /// <summary>
-    /// Run the auto-detector on the current document and apply suggestions.
-    /// </summary>
-    public int AutoDetectAndApplyFormFields()
-    {
-        if (_pdfCoreDocument == null) return 0;
-
-        // #642, #1829: creating form fields needs /P bits 4 and 6 (Table 22).
-        if (!EnsureDocumentPermission(DocumentAction.CreateFormField, "Adding auto-detected form fields"))
-        {
-            return 0;
-        }
-
-        var suggestions = PdfFormAutoDetector.Scan(_pdfCoreDocument);
-        if (suggestions.Count == 0) return 0;
-
-        var namesBefore = FieldNames(_pdfCoreDocument);
-        var count = PdfFormAutoDetector.Apply(_pdfCoreDocument, suggestions);
-        if (count > 0)
-        {
-            FileState.FormFieldEditsCount += count;
-            this.RaisePropertyChanged(nameof(CurrentPageFormFields));
-            NotifyFormDirtyStateChanged();
-
-            // #1811: the fields the detector added are the names that were not there before.
-            var added = FieldNames(_pdfCoreDocument).Except(namesBefore, StringComparer.Ordinal).ToArray();
-            if (added.Length > 0)
-            {
-                _history.Push($"Auto-detect {added.Length} form field(s)",
-                    () => RemoveAuthoredFieldsAsync(added),
-                    () => ReapplyAutoDetectedAsync(suggestions));
-            }
-            _logger.LogInformation("Auto-detected and added {Count} form field(s)", count);
-        }
-
-        return count;
-    }
-
-    private static string[] FieldNames(PdfDocument document) =>
-        document.GetAcroForm()?.Fields.Select(f => f.FullName).ToArray() ?? Array.Empty<string>();
-
-    /// <summary>Undo of an authored field: remove it from the document, then rebuild the view.</summary>
-    private async Task RemoveAuthoredFieldsAsync(IReadOnlyList<string> names)
-    {
-        if (_pdfCoreDocument is { } document)
-        {
-            foreach (var name in names)
-                document.RemoveField(name);
-        }
-
-        FileState.FormFieldEditsCount = Math.Max(0, FileState.FormFieldEditsCount - names.Count);
-        this.RaisePropertyChanged(nameof(CurrentPageFormFields));
-        NotifyFormDirtyStateChanged();
-        RequestPreserveReadingPosition();
-        await RefreshAfterDocumentMutationAsync();
-    }
-
-    /// <summary>Redo of an authored field: the same type, place and name.</summary>
-    private async Task ReauthorFieldAsync(PdfFieldType type, int pageNumber, PdfRectangle rect, string name)
-    {
-        if (_pdfCoreDocument is { } document)
-            AddFormFieldToDocument(document, type, pageNumber, rect, name);
-
-        FileState.FormFieldEditsCount++;
-        this.RaisePropertyChanged(nameof(CurrentPageFormFields));
-        NotifyFormDirtyStateChanged();
-        RequestPreserveReadingPosition();
-        await RefreshAfterDocumentMutationAsync();
-    }
-
-    /// <summary>Redo of Auto-Detect: apply the same suggestions again.</summary>
-    private async Task ReapplyAutoDetectedAsync(IReadOnlyList<SuggestedField> suggestions)
-    {
-        var applied = _pdfCoreDocument is { } document
-            ? PdfFormAutoDetector.Apply(document, suggestions)
-            : 0;
-
-        FileState.FormFieldEditsCount += applied;
-        this.RaisePropertyChanged(nameof(CurrentPageFormFields));
-        NotifyFormDirtyStateChanged();
-        RequestPreserveReadingPosition();
-        await RefreshAfterDocumentMutationAsync();
-    }
-
-    private static void AddFormFieldToDocument(
-        PdfDocument document,
-        PdfFieldType type,
-        int pageNumber,
-        PdfRectangle rect,
-        string name)
-    {
-        switch (type)
-        {
-            case PdfFieldType.Text:
-                document.AddTextField(pageNumber, rect, name);
-                break;
-            case PdfFieldType.Button:
-                document.AddCheckBox(pageNumber, rect, name);
-                break;
-            case PdfFieldType.Signature:
-                document.AddSignatureField(pageNumber, rect, name);
-                break;
-            case PdfFieldType.Choice:
-                // Choice fields need /Opt; default to two placeholder options
-                // so the field is addressable from the GUI.
-                document.AddChoiceField(pageNumber, rect, name, new[] { "Option 1", "Option 2" });
-                break;
-            default:
-                throw new NotSupportedException($"Unsupported form field type: {type}");
-        }
-    }
-
-    private void NotifyFormDirtyStateChanged()
+    void IFormFieldHost.RaiseDirtyStateChanged()
     {
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
 
-    /// <summary>
-    /// A field refused a typed value (#1671) — the text has characters the
-    /// field's font cannot represent. The viewer has already put the stored
-    /// value back, so what is on screen is what will be saved; this is the
-    /// only place the user is told the typed value was NOT kept.
-    /// </summary>
-    public void OnFormFieldEditRejected(string fieldName, string message)
+    Task IFormFieldHost.RefreshKeepingReadingPositionAsync()
     {
-        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(fieldName);
-        _logger.LogWarning("Form field '{Field}' refused an edit: {Message}", shownName, message);
-        _toastService.ShowError(
-            $"Value for '{shownName}' was NOT saved",
-            message);
-    }
-
-    /// <summary>
-    /// Undo/redo of a field edit: write the value into the field, then rebuild the
-    /// viewer so the overlay shows what will be saved. Goes through
-    /// <see cref="ApplyFormFieldValue"/>, never <see cref="OnFormFieldEdited"/>,
-    /// so replay cannot re-enter the history.
-    /// </summary>
-    private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta)
-    {
-        ApplyFormFieldValue(field, value);
-        FileState.FormFieldEditsCount = Math.Max(0, FileState.FormFieldEditsCount + dirtyDelta);
-        NotifyFormDirtyStateChanged();
         RequestPreserveReadingPosition();
-        await RefreshAfterDocumentMutationAsync();
+        return RefreshAfterDocumentMutationAsync();
     }
 
-    private void ApplyFormFieldValue(PdfField field, string? value)
+    void IFormFieldHost.ApplyPendingTypewriterText(PdfDocument copy) => ApplyPendingTypewriterText(copy);
+
+    Task IFormFieldHost.ReopenSavedCopyAsync(string filePath)
     {
-        try
-        {
-            if (!string.Equals(field.Value, value, StringComparison.Ordinal))
-                field.SetValue(value);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-        {
-            _logger.LogWarning(ex, "Failed to set form field '{Field}'",
-                Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(field.FullName));
-
-            // #1671: an ArgumentException here is the field refusing text it
-            // cannot represent — the saved file will hold the OLD value, and a
-            // log line is not telling the user that.
-            if (ex is ArgumentException)
-                OnFormFieldEditRejected(field.FullName, ex.Message);
-        }
-    }
-
-    private async Task SaveFlattenedFormCopyAsync()
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
-
-        // #1623: this message IS reachable. The button and menu item are
-        // IsEnabled-bound to IsDocumentLoaded, NOT to the document having form
-        // fields, so any PDF without an /AcroForm reaches this guard with the
-        // command enabled. Keep the message — it is the only thing that tells
-        // the user why nothing happened.
-        if (_documentService.GetCurrentDocument()?.GetAcroForm() == null)
-        {
-            await _dialogService.ShowMessageAsync("No Form Fields", "This PDF does not contain interactive form fields to flatten.");
-            return;
-        }
-
-        var file = await _filePicker.SaveFileAsync(new global::Excise.App.Services.Host.SaveFileRequest
-        {
-            Title = "Save Flattened Form Copy",
-            DefaultExtension = "pdf",
-            SuggestedFileName = SuggestFlattenedFormFilename(_currentFilePath),
-            SuggestedStartDirectory = SuggestedStartDirectoryOf(_currentFilePath),
-            Filters = new[] { global::Excise.App.Services.Host.FilePickerFilters.Pdf },
-        });
-
-        if (file is not { Length: > 0 } filePath)
-            return;
-
-        await SaveFlattenedFormCopyAsAsync(filePath);
-    }
-
-    public async Task SaveFlattenedFormCopyAsAsync(string filePath)
-    {
-        if (string.IsNullOrWhiteSpace(filePath))
-            throw new ArgumentException("File path cannot be empty", nameof(filePath));
-
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
-            return;
-
-        using var flattenedCopy = PdfDocument.Open(document.SaveToBytes());
-        ApplyPendingTypewriterText(flattenedCopy);
-        // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance
-        // first. FlattenAcroForm redraws a field from /V, which would draw a hidden one's value as
-        // clipped (invisible, still extractable) page text.
-        Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false);
-        flattenedCopy.FlattenAcroForm();
-        // #643: an encrypted source's flattened copy stays encrypted with the
-        // same parameters and password. (The in-memory round-trip above is
-        // plaintext by design; encryption is re-applied on the final write.)
-        flattenedCopy.Save(filePath, _documentService.GetReEncryptionOptions());
         ClearPendingTypewriterText();
         FileState.MarkSaved();
+        return LoadDocumentAsync(filePath);
+    }
 
-        var removals = document.CertificationRemovals?.ToArray();   // #2024: before the reload
-        await LoadDocumentAsync(filePath);
-        _toastService.ShowSuccess("Flattened form copy saved");
+    void IFormFieldHost.ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
         ReportCertificationRemovals(removals);
-    }
 
-    // #1973: a picker's SuggestedFileName is a bare name; the folder travels in
-    // SuggestedStartDirectory. Returning a full path here put the whole path in
-    // the panel's name field.
-    internal static string SuggestFlattenedFormFilename(string currentFilePath)
-    {
-        if (string.IsNullOrWhiteSpace(currentFilePath))
-            return "document_flattened.pdf";
-
-        var name = Path.GetFileNameWithoutExtension(currentFilePath);
-        var extension = Path.GetExtension(currentFilePath);
-        return $"{name}_flattened{(string.IsNullOrEmpty(extension) ? ".pdf" : extension)}";
-    }
-
-    /// <summary>The folder of <paramref name="currentFilePath"/>, or null when there is none.</summary>
-    internal static string? SuggestedStartDirectoryOf(string currentFilePath)
-    {
-        if (string.IsNullOrWhiteSpace(currentFilePath))
-            return null;
-        var directory = Path.GetDirectoryName(currentFilePath);
-        return string.IsNullOrWhiteSpace(directory) ? null : directory;
-    }
-
-    private static string NextUniqueFieldName(PdfDocument doc, PdfFieldType type)
-    {
-        var prefix = type switch
-        {
-            PdfFieldType.Text      => "Text",
-            PdfFieldType.Button    => "Checkbox",
-            PdfFieldType.Choice    => "Choice",
-            PdfFieldType.Signature => "Signature",
-            _                      => "Field",
-        };
-        var existing = doc.GetAcroForm()?.Fields.Select(f => f.FullName).ToHashSet()
-            ?? new HashSet<string>();
-        for (int i = 1; i < 10_000; i++)
-        {
-            var name = $"{prefix}{i}";
-            if (!existing.Contains(name)) return name;
-        }
-
-        return $"{prefix}{Guid.NewGuid():N}".Substring(0, 16);
-    }
+    /// <summary>Re-raises the form fields' property changes under the same names.</summary>
+    private void OnFormFieldsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        => this.RaisePropertyChanged(e.PropertyName);
 }

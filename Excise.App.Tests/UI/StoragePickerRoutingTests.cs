@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using AwesomeAssertions;
 using Excise.App.Services;
+using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Moq;
 using Xunit;
@@ -120,8 +121,9 @@ public class StoragePickerRoutingTests
             .Callback<FilePickerOpenOptions>(o => seen = o)
             .ReturnsAsync(Array.Empty<IStorageFile>());
 
-        var vm = MainWindowViewModelTestFactory.Create();
-        vm.StorageProviderOverride = provider.Object;
+        var host = new AvaloniaWindowHost();
+        var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
+        host.StorageProviderOverride = provider.Object;
 
         int cleanups = 0;
         StoragePickers.AfterPickerHookForTests = () => cleanups++;

@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
@@ -166,6 +165,12 @@ internal partial class MainWindowViewModel : ViewModelBase
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         Security = new DocumentSecurityActions(
             _logger, _documentService, _filePicker, _dialogService, _toastService, this);
+        AttachmentsPane = new DocumentAttachmentsViewModel(
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+        AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
+        FormFields = new FormFieldActions(
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+        FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
@@ -2786,27 +2791,6 @@ internal partial class MainWindowViewModel : ViewModelBase
     {
         get => _windowHost.MainWindowResolver;
         set => _windowHost.MainWindowResolver = value;
-    }
-
-    /// <summary>
-    /// Test seam (#816): the headless test host runs with no classic desktop
-    /// lifetime (<c>SetupWithoutStarting</c>), so <see cref="GetMainWindow"/>
-    /// always returns null and every file/save/export command that goes
-    /// through a storage provider was previously untestable via its actual
-    /// command — only via the underlying method it eventually calls with an
-    /// already-known path. Setting this lets a test execute the real
-    /// ReactiveCommand end to end. Production code never sets it; the real
-    /// <see cref="GetMainWindow"/> path is used unless a test overrides it.
-    /// </summary>
-    /// <remarks>
-    /// Since #1500 step 1 this forwards to <see cref="IWindowHost"/>, which is
-    /// what <see cref="AvaloniaFilePicker"/> resolves from, so an override set
-    /// here still steers the real picker.
-    /// </remarks>
-    public IStorageProvider? StorageProviderOverride
-    {
-        get => _windowHost.StorageProviderOverride;
-        set => _windowHost.StorageProviderOverride = value;
     }
 
     private global::Avalonia.Controls.Window? GetMainWindow() => _windowHost.MainWindow;
