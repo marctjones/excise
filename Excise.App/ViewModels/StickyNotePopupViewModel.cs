@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using Excise.Core.Document;
 using ReactiveUI;
 using System;
@@ -80,11 +79,13 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
         }
     }
 
-    private FlowDirection _flowDirection;
+    private bool _isRightToLeft;
 
     /// <summary>
     /// Base paragraph direction for <see cref="Text"/>, bound to the card's
-    /// edit-in-place TextBox. Avalonia's TextBox defaults to LeftToRight
+    /// edit-in-place TextBox's <c>FlowDirection</c> through
+    /// <c>RightToLeftFlowDirectionConverter</c> (#2150: no Avalonia types here).
+    /// Avalonia's TextBox defaults to LeftToRight
     /// regardless of content, so typing Arabic/Hebrew into a note showed and
     /// edited it in the wrong direction (#1916). Recomputed from <see
     /// cref="Text"/> by UAX #9's P2/P3 first-strong rule — see <see
@@ -93,10 +94,10 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// under LeftToRight and Right under RightToLeft — binding this alone
     /// covers alignment too, with no second property to keep in sync.
     /// </summary>
-    public FlowDirection FlowDirection
+    public bool IsRightToLeft
     {
-        get => _flowDirection;
-        private set => this.RaiseAndSetIfChanged(ref _flowDirection, value);
+        get => _isRightToLeft;
+        private set => this.RaiseAndSetIfChanged(ref _isRightToLeft, value);
     }
 
     /// <summary>
@@ -110,8 +111,7 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// </summary>
     private void UpdateTextDirection()
     {
-        FlowDirection = Excise.Core.Text.BidiReorderer.FirstStrongLetterIsRtl(_text)
-            ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        IsRightToLeft = Excise.Core.Text.BidiReorderer.FirstStrongLetterIsRtl(_text);
     }
 
     /// <summary>

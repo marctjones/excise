@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:conv="using:Excise.App.Converters"
              x:Class="Excise.App.Views.StickyNotePopupView"
              x:DataType="vm:StickyNotePopupViewModel"
              Focusable="False">
@@ -32,7 +33,7 @@
             BoxShadow="2 3 10 0 #40000000">
         <TextBox x:Name="NoteTextBox"
                  Text="{Binding Text, Mode=TwoWay}"
-                 FlowDirection="{Binding FlowDirection}"
+                 FlowDirection="{Binding IsRightToLeft, Converter={x:Static conv:RightToLeftFlowDirectionConverter.Instance}}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
                  Background="Transparent"
