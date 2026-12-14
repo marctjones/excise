@@ -12,9 +12,9 @@ using Excise.Core.Security;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel
+internal partial class MainWindowViewModel : IAnnotationHost
 {
-    internal const string DefaultStickyNoteText = "Review note";
+    internal const string DefaultStickyNoteText = StickyNoteActions.DefaultStickyNoteText;
 
     /// <summary>
     /// Default post-it card size in PDF points (#1794) — a real note-sized
@@ -25,19 +25,9 @@ internal partial class MainWindowViewModel
     internal const double DefaultStickyNoteWidth = 200.0;
     internal const double DefaultStickyNoteHeight = 150.0;
 
-    /// <summary>
-    /// #1797: click-to-place (<see cref="PlaceStickyNoteAsync"/>) gives the
-    /// note two independent rects — <see cref="PdfAnnotation.TextIconSize"/>
-    /// for the note's own /Rect (its true anchor, never moves again) and
-    /// this size for the linked /Popup's /Rect (the draggable card everyone
-    /// actually reads/edits, §12.5.6.14). ~90pt tall fits roughly two
-    /// sentences of wrapped Helvetica at the card-proportional font size
-    /// <c>SkiaRenderer.DrawStickyNoteText</c> derives from it, with a "…" cue
-    /// (not literal scrolling — the resting card is a flat raster) when there
-    /// is more; click the card to read/edit the rest.
-    /// </summary>
-    internal const double DefaultStickyNoteCardWidth = 220.0;
-    internal const double DefaultStickyNoteCardHeight = 90.0;
+    /// <inheritdoc cref="StickyNoteActions.DefaultStickyNoteCardWidth"/>
+    internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
+    internal const double DefaultStickyNoteCardHeight = StickyNoteActions.DefaultStickyNoteCardHeight;
 
     public event EventHandler? AnnotationsChanged;
 
@@ -746,27 +736,7 @@ internal partial class MainWindowViewModel
         var top = page.MediaBox.Normalize().Top - 48;
         var rect = new PdfRectangle(
             left, top - DefaultStickyNoteHeight, left + DefaultStickyNoteWidth, top).Normalize();
-        return ClampRectToPage(rect, page);
-    }
-
-    /// <summary>
-    /// Keep a note's rect inside its page's /MediaBox by translating it (never
-    /// resizing) — used both for a freshly-placed note near a page edge and
-    /// for a drag-to-move landing point (#1794). A note wider/taller than the
-    /// page itself is left overflowing rather than shrunk: resizing on
-    /// placement would be a surprising, unrequested change to a size the user
-    /// (or the default) chose.
-    /// </summary>
-    private static PdfRectangle ClampRectToPage(PdfRectangle rect, PdfPage page)
-    {
-        var box = page.MediaBox.Normalize();
-        var width = rect.Right - rect.Left;
-        var height = rect.Top - rect.Bottom;
-
-        var left = Math.Clamp(rect.Left, box.Left, Math.Max(box.Left, box.Right - width));
-        var bottom = Math.Clamp(rect.Bottom, box.Bottom, Math.Max(box.Bottom, box.Top - height));
-
-        return new PdfRectangle(left, bottom, left + width, bottom + height);
+        return StickyNoteActions.ClampRectToPage(rect, page);
     }
 
     private async Task CommitRectAnnotationAsync(
@@ -792,14 +762,29 @@ internal partial class MainWindowViewModel
 
     private Task MarkAnnotationChangedAsync(string toastMessage)
     {
+        MarkAnnotationEdited();
+        _toastService.ShowSuccess(toastMessage);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// One more annotation edit: count it, tell the Save button and status bar, raise
+    /// <see cref="AnnotationsChanged"/> and redraw the viewer.
+    /// </summary>
+    /// <remarks>
+    /// #1794: unlike the old ~17pt icon (whose look never depended on
+    /// /Contents or /Rect), the post-it card renders the note's text and
+    /// is sized/positioned FROM /Rect — so a sticky-note text edit or a move
+    /// changes what's on screen, and needs the same re-render request a
+    /// freshly-placed note sends.
+    /// </remarks>
+    private void MarkAnnotationEdited()
+    {
         FileState.AnnotationEditsCount++;
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
         AnnotationsChanged?.Invoke(this, EventArgs.Empty);
         RequestViewerRenderRefresh();
-
-        _toastService.ShowSuccess(toastMessage);
-        return Task.CompletedTask;
     }
 
     private void ClearCurrentTextSelection()
@@ -808,295 +793,49 @@ internal partial class MainWindowViewModel
         SelectedText = string.Empty;
     }
 
-    // ── Interactive sticky-note popup (#1788) ───────────────────────────────
-    //
-    // Click-to-place / click-to-reopen, alongside (not instead of)
-    // AddStickyNoteAnnotationAsync's modal-prompt flow above. See
-    // Excise.App/Views/StickyNotePopupView.axaml for the bound UI and
-    // Excise.Avalonia/Controls/PdfViewerControl.Interaction.cs for the
-    // canvas-click wiring that reaches these methods.
+    // ── Sticky notes edited in place: StickyNoteActions (#2150). These members forward to it
+    //    under their original names, so XAML bindings and tests are unchanged. ──────────────
 
-    private StickyNotePopupViewModel? _stickyNotePopup;
+    /// <summary>Click-to-place, click-to-reopen, the open card, moving it, and their undo.</summary>
+    internal StickyNoteActions StickyNotes { get; }
 
-    /// <summary>
-    /// The currently-open popup, or null the rest of the time. Bound by
-    /// MainWindow's StickyNotePopupView host; the view collapses to nothing
-    /// while this is null.
-    /// </summary>
-    public StickyNotePopupViewModel? StickyNotePopup
-    {
-        get => _stickyNotePopup;
-        private set => this.RaiseAndSetIfChanged(ref _stickyNotePopup, value);
-    }
+    /// <inheritdoc cref="StickyNoteActions.StickyNotePopup"/>
+    public StickyNotePopupViewModel? StickyNotePopup => StickyNotes.StickyNotePopup;
 
-    /// <summary>
-    /// Click-to-place (#1788): the sticky-note tool places an icon exactly at
-    /// the clicked point — reached from <c>PdfViewerControl.StickyNotePlacementRequested</c>,
-    /// which only fires while <see cref="IsStickyNoteToolActive"/>. Creates a
-    /// REAL annotation immediately (with <see cref="DefaultStickyNoteText"/>,
-    /// selected-for-overwrite by the view) rather than deferring creation
-    /// until the popup commits — Core rejects an empty /Contents outright, so
-    /// there is no "pending, not yet a real annotation" state to model.  This
-    /// is undo-tracked exactly like the modal-prompt path above; the popup's
-    /// own later edits are not (see CommitStickyNotePopupAsync).
-    /// </summary>
-    public async Task PlaceStickyNoteAsync(int pageNumber, double pdfX, double pdfY)
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
+    /// <inheritdoc cref="StickyNoteActions.PlaceStickyNoteAsync"/>
+    public Task PlaceStickyNoteAsync(int pageNumber, double pdfX, double pdfY) =>
+        StickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY);
 
-        // #642: /P bit 6 gates adding/modifying annotations. IsStickyNoteToolActive
-        // already checked this on entry, but the flag could arm before a
-        // document loaded or permissions could be re-evaluated; re-check here
-        // for the same reason every other Add* method in this file does.
-        if (!EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
-        {
-            return;
-        }
+    /// <inheritdoc cref="StickyNoteActions.ReopenStickyNote"/>
+    public void ReopenStickyNote(int pageNumber, PdfRectangle rect) => StickyNotes.ReopenStickyNote(pageNumber, rect);
 
-        // #1797: the click sets TWO independent rects — a small icon-sized
-        // /Rect (the note's TRUE anchor location; never moves again after
-        // this) and a separate, bigger /Popup /Rect (the draggable card
-        // everyone actually reads/edits). Both start at the same top-left
-        // corner (screenY down = pdfY down from the click) so the card
-        // visually "is" the note until the user drags it elsewhere — then
-        // clamped so neither hangs off a page edge.
-        var document = _documentService.GetCurrentDocument();
-        var page = document != null && pageNumber >= 1 && pageNumber <= document.PageCount
-            ? document.GetPage(pageNumber)
-            : null;
+    /// <inheritdoc cref="StickyNoteActions.MoveStickyNoteAsync"/>
+    public Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newPopupRect) =>
+        StickyNotes.MoveStickyNoteAsync(pageNumber, iconRect, newPopupRect);
 
-        var rawIconRect = new PdfRectangle(
-            pdfX, pdfY - PdfAnnotation.TextIconSize, pdfX + PdfAnnotation.TextIconSize, pdfY);
-        var iconRect = page != null ? ClampRectToPage(rawIconRect, page) : rawIconRect;
+    /// <inheritdoc cref="StickyNoteActions.CommitOpenStickyNotePopup"/>
+    public void CommitOpenStickyNotePopup() => StickyNotes.CommitOpenStickyNotePopup();
 
-        var rawCardRect = new PdfRectangle(
-            pdfX, pdfY - DefaultStickyNoteCardHeight, pdfX + DefaultStickyNoteCardWidth, pdfY);
-        var cardRect = page != null ? ClampRectToPage(rawCardRect, page) : rawCardRect;
+    /// <inheritdoc cref="StickyNoteActions.FlushOpenStickyNotePopupBeforeSave"/>
+    internal bool FlushOpenStickyNotePopupBeforeSave() => StickyNotes.FlushOpenStickyNotePopupBeforeSave();
 
-        try
-        {
-            var request = new AnnotationRectRequest(
-                AnnotationRectKind.TextNote, pageNumber, iconRect, DefaultStickyNoteText,
-                Open: true, PopupRect: cardRect);
-            var result = _annotationWorkflow.AddRect(request);
-            await MarkAnnotationChangedAsync(result.SuccessMessage);
-            RecordAnnotationAdd(
-                result.HistoryDescription,
-                result.Request.PageNumber,
-                result.Annotation,
-                () => _annotationWorkflow.ReplayRect(result.Request));
+    /// <summary>Re-raises the sticky notes' property changes under the same names.</summary>
+    private void OnStickyNotesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        => this.RaisePropertyChanged(e.PropertyName);
 
-            OpenStickyNotePopup(
-                pageNumber, result.Annotation.Rect, result.Annotation.PopupRect ?? cardRect,
-                result.Annotation.Contents ?? DefaultStickyNoteText);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error placing sticky-note annotation");
-            _toastService.ShowError("Failed to add sticky note", ex.Message);
-        }
+    bool IAnnotationHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
+        EnsureDocumentPermission(action, actionDescription);
 
-        // One-shot placement: a reasonable default matching how the shape/path
-        // tools do NOT auto-disarm, but a note is placed once per click and
-        // immediately wants typing, not a second placement.
-        IsStickyNoteToolActive = false;
-    }
+    void IAnnotationHost.MarkAnnotationEdited() => MarkAnnotationEdited();
 
-    /// <summary>
-    /// Click-to-reopen (#1788): the user clicked an EXISTING /Text
-    /// annotation's icon — reached from <c>PdfViewerControl.StickyNoteClicked</c>,
-    /// which fires in every interaction mode. <paramref name="rect"/> is the
-    /// clicked note's own /Rect (from the VIEWER document); the current text
-    /// is re-read from that same document rather than trusting a value handed
-    /// across the control boundary.
-    /// </summary>
-    public void ReopenStickyNote(int pageNumber, PdfRectangle rect)
-    {
-        if (!_documentService.IsDocumentLoaded || _pdfCoreDocument == null)
-            return;
-        if (pageNumber < 1 || pageNumber > _pdfCoreDocument.PageCount)
-            return;
+    void IAnnotationHost.RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
+        RecordAnnotationAdd(description, pageNumber, added, reAdd);
 
-        var annotation = _pdfCoreDocument.GetPage(pageNumber).GetAnnotations()
-            .FirstOrDefault(a => a.Subtype == PdfAnnotationSubtype.Text && a.Rect.Equals(rect));
-        if (annotation == null)
-            return;
+    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AdjustAnnotationBookkeeping(delta);
 
-        // #1797: reopen at wherever the CARD currently is (its /Popup /Rect —
-        // which may have been dragged away from the anchor), not back at the
-        // tiny icon rect.
-        OpenStickyNotePopup(
-            pageNumber, annotation.Rect, annotation.PopupRect ?? annotation.Rect,
-            annotation.Contents ?? string.Empty);
-    }
+    Task IAnnotationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 
-    /// <param name="rect">The note's own /Rect — its identity for <see cref="CommitStickyNotePopupAsync"/>'s rect-match. Never displayed directly.</param>
-    /// <param name="displayRect">
-    /// Where/how big the editing card appears on screen (#1797) — the linked
-    /// /Popup's own /Rect, independent of <paramref name="rect"/>.
-    /// </param>
-    private void OpenStickyNotePopup(int pageNumber, PdfRectangle rect, PdfRectangle displayRect, string initialText)
-    {
-        StickyNotePopup = new StickyNotePopupViewModel(
-            pageNumber, rect, displayRect, initialText,
-            onCommit: text => CommitStickyNotePopupAsync(pageNumber, rect, text));
-    }
-
-    /// <summary>
-    /// The only mutation an open popup ever causes: ONE update on collapse
-    /// (click-away), never per keystroke. Blank text falls back to
-    /// <see cref="DefaultStickyNoteText"/> rather than leaving an empty
-    /// /Contents, which Core rejects outright — a reasonable default so
-    /// clearing the box and clicking away cannot throw.
-    /// </summary>
-    private async Task CommitStickyNotePopupAsync(int pageNumber, PdfRectangle rect, string text)
-    {
-        StickyNotePopup = null;
-        var trimmed = string.IsNullOrWhiteSpace(text) ? DefaultStickyNoteText : text.Trim();
-
-        try
-        {
-            // #1810: read what the note held before, so the edit can be undone. Clicking away
-            // without changing the text is not an edit and must not add an undo entry.
-            var before = _annotationWorkflow.GetTextNoteState(pageNumber, rect);
-            _annotationWorkflow.UpdateTextNote(pageNumber, rect, trimmed, open: false);
-            MarkStickyNoteEdited();
-            if (before is { } prior && !string.Equals(prior.Contents, trimmed, StringComparison.Ordinal))
-            {
-                _history.Push("Edit sticky note",
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, prior.Contents, prior.Open, dirtyDelta: -1),
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, trimmed, false, dirtyDelta: +1));
-            }
-            await RefreshAfterDocumentMutationAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating sticky-note annotation");
-            _toastService.ShowError("Failed to update sticky note", ex.Message);
-        }
-    }
-
-    /// <summary>
-    /// Drag-to-move (#1794, retargeted by #1797): <c>PdfViewerControl</c>
-    /// raises <c>StickyNoteMoved</c> when a press-and-drag on an existing,
-    /// NOT-currently-editing note's CARD exceeds its click/drag threshold —
-    /// see that control's <c>OnInteractionLayerPointerReleased</c> for the
-    /// disambiguation. This moves only the linked <c>/Popup</c>'s <c>/Rect</c>
-    /// — the note's own <paramref name="iconRect"/> (its true anchor
-    /// location, §12.5.6.14) never changes. Same "no separate viewer mirror
-    /// write, caller resyncs" shape as <see cref="CommitStickyNotePopupAsync"/>,
-    /// and same "not undo-tracked" precedent: a move is a light in-place
-    /// edit, not a structural add.
-    /// </summary>
-    /// <param name="iconRect">The note's own /Rect — the identity used to find it, unaffected by the move.</param>
-    /// <param name="newPopupRect">The card's new position/size.</param>
-    public async Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newPopupRect)
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
-
-        // #642: /P bit 6 gates adding/modifying annotations.
-        if (!EnsureDocumentPermission(DocumentAction.Annotate, "Moving a sticky note"))
-        {
-            return;
-        }
-
-        try
-        {
-            var before = _annotationWorkflow.GetTextNoteState(pageNumber, iconRect);
-            _annotationWorkflow.MoveTextNotePopup(pageNumber, iconRect, newPopupRect);
-            MarkStickyNoteEdited();
-            // #1810: undo puts the CARD back where it was (the note's own /Rect never moves).
-            if (before?.PopupRect is { } oldPopupRect)
-            {
-                _history.Push("Move sticky note",
-                    () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, oldPopupRect, dirtyDelta: -1),
-                    () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, newPopupRect, dirtyDelta: +1));
-            }
-            await RefreshAfterDocumentMutationAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error moving sticky-note annotation");
-            _toastService.ShowError("Failed to move sticky note", ex.Message);
-        }
-    }
-
-    /// <summary>
-    /// Fire-and-forget wrapper for click-away dismissal: MainWindow's
-    /// light-dismiss handler (any press on the document area while a popup is
-    /// open) calls this synchronously and lets the same press continue on to
-    /// whatever it would otherwise hit — see the handler's own comment for why
-    /// that ordering lets one click both dismiss and open a different note.
-    /// </summary>
-    public void CommitOpenStickyNotePopup()
-    {
-        var popup = StickyNotePopup;
-        if (popup == null)
-            return;
-        _ = CommitStickyNotePopupAsync(popup.PageNumber, popup.Rect, popup.Text);
-    }
-
-    /// <summary>
-    /// Flush a still-open popup's typed text into the SAVE document before
-    /// Save writes it out, with /Open left true — so "a note left open
-    /// persists as open" (#1788) holds even when the user saves without first
-    /// clicking away. Synchronous and save-document-only: the subsequent save
-    /// path already reloads the viewer, so there is nothing else to refresh
-    /// here (see <c>SaveFileAsync</c>/<c>SaveFileAsAsync</c> callers).
-    /// </summary>
-    /// <returns>Whether a popup was open, so the document may differ from the pages drawn (#1876).</returns>
-    internal bool FlushOpenStickyNotePopupBeforeSave()
-    {
-        var popup = StickyNotePopup;
-        if (popup == null)
-            return false;
-
-        try
-        {
-            var text = string.IsNullOrWhiteSpace(popup.Text) ? DefaultStickyNoteText : popup.Text.Trim();
-            _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, text, open: true);
-            MarkStickyNoteEdited();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error flushing open sticky-note popup before save");
-        }
-        return true;
-    }
-
-    /// <summary>Undo/redo of a sticky-note text edit. Goes straight to the workflow, never the recording path.</summary>
-    private async Task ApplyStickyNoteTextAsync(int pageNumber, PdfRectangle rect, string contents, bool open, int dirtyDelta)
-    {
-        _annotationWorkflow.UpdateTextNote(pageNumber, rect, contents, open);
-        AdjustAnnotationBookkeeping(dirtyDelta);
-        await RefreshAfterDocumentMutationAsync();
-    }
-
-    /// <summary>Undo/redo of a sticky-note card move.</summary>
-    private async Task ApplyStickyNoteMoveAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle popupRect, int dirtyDelta)
-    {
-        _annotationWorkflow.MoveTextNotePopup(pageNumber, iconRect, popupRect);
-        AdjustAnnotationBookkeeping(dirtyDelta);
-        await RefreshAfterDocumentMutationAsync();
-    }
-
-    private void MarkStickyNoteEdited()
-    {
-        FileState.AnnotationEditsCount++;
-        this.RaisePropertyChanged(nameof(SaveButtonText));
-        this.RaisePropertyChanged(nameof(StatusBarText));
-        AnnotationsChanged?.Invoke(this, EventArgs.Empty);
-
-        // #1794: unlike the old ~17pt icon (whose look never depended on
-        // /Contents or /Rect), the post-it card renders the note's text and
-        // is sized/positioned FROM /Rect — so a text edit or a move now
-        // changes what's on screen, and needs the same re-render request
-        // AddStickyNoteAnnotationAsync's own MarkAnnotationChangedAsync
-        // already sends for a freshly-placed note.
-        RequestViewerRenderRefresh();
-    }
+    void IAnnotationHost.DisarmStickyNoteTool() => IsStickyNoteToolActive = false;
 
     /// <summary>
     /// Called by MainWindow's OnTextSelected, right after it updates

@@ -173,6 +173,9 @@ internal partial class MainWindowViewModel : ViewModelBase
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
+        StickyNotes = new StickyNoteActions(
+            _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
+        StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
