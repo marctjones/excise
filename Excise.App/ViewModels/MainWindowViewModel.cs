@@ -176,6 +176,8 @@ internal partial class MainWindowViewModel : ViewModelBase
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
+        Annotations = new AnnotationActions(
+            _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));

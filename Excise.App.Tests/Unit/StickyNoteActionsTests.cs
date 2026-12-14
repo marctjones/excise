@@ -37,6 +37,10 @@ public sealed class StickyNoteActionsTests : IDisposable
     private sealed class FakeHost : IAnnotationHost
     {
         public PdfDocument? PdfCoreDocument { get; set; }
+        public int CurrentPageIndex => 0;
+        public string SelectedText => string.Empty;
+        public PdfPageRect? CurrentTextSelectionPageArea => null;
+        public IReadOnlyList<PdfRectangle> CurrentTextSelectionLineRectangles => Array.Empty<PdfRectangle>();
         public bool Permit { get; set; } = true;
         public List<DocumentAction> PermissionAsks { get; } = new();
         public int Edits { get; private set; }
@@ -63,6 +67,8 @@ public sealed class StickyNoteActionsTests : IDisposable
             Refreshes++;
             return Task.CompletedTask;
         }
+
+        public void RefreshRedactAnnotationCount() { }
 
         public void DisarmStickyNoteTool() => Disarms++;
     }
