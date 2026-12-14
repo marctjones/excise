@@ -171,6 +171,13 @@ internal partial class MainWindowViewModel : ViewModelBase
         FormFields = new FormFieldActions(
             _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
+        AnnotationTools = new AnnotationToolModes(this);
+        AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
+        StickyNotes = new StickyNoteActions(
+            _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
+        StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
+        Annotations = new AnnotationActions(
+            _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
@@ -272,7 +279,7 @@ internal partial class MainWindowViewModel : ViewModelBase
                 // works in the reading view. The draw/edit tools, and an armed
                 // markup, still do not.
                 if (IsEditingTool(_activeTool)) SetActiveTool(ActiveTool.None);
-                if (_isMarkupAnnotationMode) IsMarkupAnnotationMode = false;
+                if (IsMarkupAnnotationMode) IsMarkupAnnotationMode = false;
             }
 
             this.RaisePropertyChanged(nameof(IsContinuousView));

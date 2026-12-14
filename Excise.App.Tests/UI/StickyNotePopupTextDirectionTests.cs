@@ -21,7 +21,7 @@ namespace Excise.App.Tests.UI;
 /// <c>FlowDirection</c> at all, so typing Arabic/Hebrew into a note showed
 /// and edited it in the wrong direction — Avalonia's TextBox defaults to
 /// LeftToRight regardless of content.
-/// <see cref="StickyNotePopupViewModel.FlowDirection"/> now recomputes from
+/// <see cref="StickyNotePopupViewModel.IsRightToLeft"/> now recomputes from
 /// <see cref="StickyNotePopupViewModel.Text"/> by UAX #9's P2/P3
 /// first-strong-character rule, bound in the view's XAML — these pin that
 /// the bound control actually reflects it, both on open and while typing.
