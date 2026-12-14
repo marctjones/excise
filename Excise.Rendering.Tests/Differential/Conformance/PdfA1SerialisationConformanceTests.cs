@@ -59,7 +59,7 @@ public class PdfA1SerialisationConformanceTests
 
     private static void RunConservation(bool rewriteToAttributeForm)
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
 
         var fontPath = Path.Combine(
             RepoRoot(), "Excise.Core.Tests", "Fixtures", "Fonts", "DejaVuSans.ttf");

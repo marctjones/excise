@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;
@@ -87,7 +88,7 @@ public class XRayBadRedactionTests
     [Fact]
     public void XRay_DetectsADeliberatelyFakeRedaction()
     {
-        Assert.SkipUnless(XRayBadRedactionDetector.IsAvailable,
+        OracleTools.Require(XRayBadRedactionDetector.IsAvailable,
             "needs a python that can import xray [requires: tool:xray]");
 
         var path = WriteTemp(BuildPdf(paintBoxOverIt: true));
@@ -112,7 +113,7 @@ public class XRayBadRedactionTests
     [Fact]
     public void ExciseRedaction_LeavesNoBadRedactionForXRayToFind()
     {
-        Assert.SkipUnless(XRayBadRedactionDetector.IsAvailable,
+        OracleTools.Require(XRayBadRedactionDetector.IsAvailable,
             "needs a python that can import xray [requires: tool:xray]");
 
         var source = WriteTemp(BuildPdf(paintBoxOverIt: false));
@@ -146,7 +147,7 @@ public class XRayBadRedactionTests
     [Fact]
     public void ExciseAudit_AgreesWithXRay_OnTheFakeAndTheRealRedaction()
     {
-        Assert.SkipUnless(XRayBadRedactionDetector.IsAvailable,
+        OracleTools.Require(XRayBadRedactionDetector.IsAvailable,
             "needs a python that can import xray [requires: tool:xray]");
 
         var fake = WriteTemp(BuildPdf(paintBoxOverIt: true));

@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Tools;
@@ -40,7 +41,7 @@ public class PdfBoxReferenceRedactorTests
     [Fact]
     public void PdfBox_RemovesTheTerm_AndFindsANonZeroHitCount()
     {
-        Assert.SkipUnless(PdfBoxReferenceRedactor.IsAvailable, "java/pdfbox not available");
+        OracleTools.Require(PdfBoxReferenceRedactor.IsAvailable, "java/pdfbox not available");
 
         var input = Path.Combine(Path.GetTempPath(), $"pb-in-{System.Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"pb-out-{System.Guid.NewGuid():N}.pdf");
@@ -62,7 +63,7 @@ public class PdfBoxReferenceRedactorTests
     [Fact]
     public void ExciseRemovesLessCollateralThanPdfBox_NeverMore()
     {
-        Assert.SkipUnless(PdfBoxReferenceRedactor.IsAvailable, "java/pdfbox not available");
+        OracleTools.Require(PdfBoxReferenceRedactor.IsAvailable, "java/pdfbox not available");
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not available");
 
         var pdf = BuildFixture();

@@ -205,7 +205,7 @@ public class TurnedTextFindAndRedactTests
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
         Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
-        Assert.SkipUnless(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        OracleTools.Require(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
     }
 
     /// <summary>The term's glyph quads as MuPDF places them on the displayed input page.</summary>

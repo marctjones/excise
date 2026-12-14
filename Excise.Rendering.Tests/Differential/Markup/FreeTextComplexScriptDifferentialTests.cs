@@ -102,7 +102,7 @@ public class FreeTextComplexScriptDifferentialTests
     [Fact]
     public void Pdfium_AlsoDrawsTheContentsInsideRect()
     {
-        Assert.SkipUnless(PdfiumNativeReferenceRenderer.IsAvailable,
+        OracleTools.Require(PdfiumNativeReferenceRenderer.IsAvailable,
             "pdfium oracle not provisioned (scripts/download-pdfium.sh).");
         var path = RequireFixture();
 

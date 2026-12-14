@@ -49,7 +49,7 @@ public class ReferenceRedactorComparisonTests
     [MemberData(nameof(Fixtures))]
     public void ExciseDestroysNoMoreThanTheReference_AndLeaksNothingItRemoved(string fixtureName)
     {
-        Assert.SkipUnless(MutoolReferenceRedactor.IsAvailable, "mutool not installed");
+        OracleTools.Require(MutoolReferenceRedactor.IsAvailable, "mutool not installed");
         Assert.SkipWhen(fixtureName == "(no corpus)", "corpus not present");
 
         var path = EnumerateFixtures().FirstOrDefault(f => Path.GetFileName(f) == fixtureName);

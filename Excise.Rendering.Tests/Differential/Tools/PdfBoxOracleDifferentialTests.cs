@@ -48,7 +48,7 @@ public class PdfBoxOracleDifferentialTests
     [MemberData(nameof(SmokeCorpusPdfs))]
     public void ExciseAndPdfBox_PutTheSameInkOnPageOne(string fileName)
     {
-        Assert.SkipUnless(PdfBoxReferenceRenderer.IsAvailable,
+        OracleTools.Require(PdfBoxReferenceRenderer.IsAvailable,
             "PDFBox not configured — run scripts/download-pdfbox.sh and set EXCISE_PDFBOX_JAR");
 
         var path = FindRepoFile("test-pdfs", "smoke", fileName);
@@ -83,7 +83,7 @@ public class PdfBoxOracleDifferentialTests
     [Fact]
     public void PdfBoxRenderPage_ReturnsTheRequestedPage_NotTheLastOne()
     {
-        Assert.SkipUnless(PdfBoxReferenceRenderer.IsAvailable,
+        OracleTools.Require(PdfBoxReferenceRenderer.IsAvailable,
             "PDFBox not configured — run scripts/download-pdfbox.sh and set EXCISE_PDFBOX_JAR");
 
         var path = FindRepoFile("test-pdfs", "smoke", "irs-w9.pdf");

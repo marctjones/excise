@@ -88,7 +88,7 @@ public class RedactionProfileAccessibilityTests
     [Fact]
     public void Standard_KeepsATaggedDocumentPdfUaConformant()
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable,
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable,
             "veraPDF is the independent PDF/UA oracle and is not installed (brew install verapdf)");
         var fontPath = FontPath();
         Assert.SkipWhen(fontPath is null, TestRepoLayout.AbsenceReason(
@@ -144,7 +144,7 @@ public class RedactionProfileAccessibilityTests
     [Fact]
     public void Maximum_ReportsThatAccessibilityIsGone()
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable,
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable,
             "veraPDF is the independent PDF/UA oracle and is not installed (brew install verapdf)");
         var fontPath = FontPath();
         Assert.SkipWhen(fontPath is null, TestRepoLayout.AbsenceReason(

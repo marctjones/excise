@@ -72,7 +72,7 @@ public class PdfAConformanceConservationTests
     [MemberData(nameof(Fixtures))]
     public void SavingAConformingDocument_DoesNotLoseItsConformance(string relative)
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
 
         var path = Resolve(Path.Combine(CorpusRoot, relative));
         Assert.SkipWhen(path == null, "veraPDF corpus not present");
@@ -176,7 +176,7 @@ public class PdfAConformanceConservationTests
     private void RunConservationRow(string relative, Action<string, string> operation,
         bool expectConformanceLost = false)
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable, "verapdf not installed");
         var path = Resolve(Path.Combine(CorpusRoot, relative));
         Assert.SkipWhen(path == null, "veraPDF corpus not present");
 

@@ -36,7 +36,7 @@ public class PdfiumOracleSmokeTests
     [MemberData(nameof(SmokeCorpusPdfs))]
     public void ExciseAndPdfium_PutTheSameInkOnPageOne(string fileName)
     {
-        Assert.SkipUnless(PdfiumNativeReferenceRenderer.IsAvailable,
+        OracleTools.Require(PdfiumNativeReferenceRenderer.IsAvailable,
             "PDFium not present — run scripts/download-pdfium.sh");
         var path = FindRepoFile("test-pdfs", "smoke", fileName);
         Assert.SkipWhen(path == null, "smoke corpus not present");
@@ -64,7 +64,7 @@ public class PdfiumOracleSmokeTests
     [Fact]
     public void PdfiumRenderPage_ReturnsTheRequestedPage()
     {
-        Assert.SkipUnless(PdfiumNativeReferenceRenderer.IsAvailable, "PDFium not present");
+        OracleTools.Require(PdfiumNativeReferenceRenderer.IsAvailable, "PDFium not present");
         var path = FindRepoFile("test-pdfs", "smoke", "irs-w9.pdf");
         Assert.SkipWhen(path == null, "smoke corpus not present");
 
@@ -117,7 +117,7 @@ public class PdfiumOracleSmokeTests
     [Fact]
     public void ConcurrentRenders_DoNotCorruptPdfiumsGlobalState()
     {
-        Assert.SkipUnless(PdfiumNativeReferenceRenderer.IsAvailable,
+        OracleTools.Require(PdfiumNativeReferenceRenderer.IsAvailable,
             "PDFium not present — run scripts/download-pdfium.sh");
         var paths = new[] { "irs-w9.pdf", "irs-1040.pdf", "cdc-vis-covid-19.pdf" }
             .Select(f => FindRepoFile("test-pdfs", "smoke", f))

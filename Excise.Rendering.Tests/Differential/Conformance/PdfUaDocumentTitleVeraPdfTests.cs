@@ -143,7 +143,7 @@ public class PdfUaDocumentTitleVeraPdfTests
 
     private static string RequireFont()
     {
-        Assert.SkipUnless(VeraPdfReferenceValidator.IsAvailable,
+        OracleTools.Require(VeraPdfReferenceValidator.IsAvailable,
             "veraPDF is the independent PDF/UA oracle and is not installed (brew install verapdf)");
         var fontPath = FontPath();
         Assert.SkipWhen(fontPath is null, TestRepoLayout.AbsenceReason(

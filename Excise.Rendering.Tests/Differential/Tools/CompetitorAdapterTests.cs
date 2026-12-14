@@ -89,7 +89,7 @@ public class CompetitorAdapterTests
         Assert.SkipUnless(jarDir != null && Directory.GetFiles(jarDir, "*.jar").Length > 0,
             TestRepoLayout.AbsenceReason("iText jars — run scripts/download-itext.sh", "tools/vendor/itext"));
         Assert.SkipUnless(driver != null, "scripts/ItextRedactor.java is checked into git");
-        Assert.SkipUnless(PdfBoxReferenceRedactor.IsAvailable, "java (PdfBox reference redactor) not available");
+        OracleTools.Require(PdfBoxReferenceRedactor.IsAvailable, "java (PdfBox reference redactor) not available");
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var java = Environment.GetEnvironmentVariable("EXCISE_JAVA_COMMAND")

@@ -220,7 +220,7 @@ public class WordWrapRedactionTests
         // 2 degrees is the OCR layer of a skewed scan (Tesseract writes one
         // turned Tm per block), which the quarter-turn snap read as upright.
         RequireOracles();
-        Assert.SkipUnless(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        OracleTools.Require(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
         var words = name.Split(' ');
         var pdf = ObliqueWrap(degrees, shape, viaTm, name, wrapAfter);
 

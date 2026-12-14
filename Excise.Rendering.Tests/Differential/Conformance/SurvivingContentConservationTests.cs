@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;
@@ -126,7 +127,7 @@ public class SurvivingContentConservationTests
     [Fact]
     public void RealRedaction_SurvivingWords_GradedByIndependentExtractor()
     {
-        Assert.SkipUnless(MutoolIsAvailable(), "mutool not installed");
+        OracleTools.Require(MutoolIsAvailable(), "mutool not installed");
 
         var input = Path.Combine(Path.GetTempPath(), $"scc-in-{System.Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"scc-out-{System.Guid.NewGuid():N}.pdf");
