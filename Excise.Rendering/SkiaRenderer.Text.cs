@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Primitives;
@@ -400,11 +401,11 @@ internal partial class RenderContext
                 fontWidths, firstChar, out cffCidToGlyph, out cffByteToGlyph);
             if (wrapped != null) loadableBytes = wrapped;
         }
-        else if (isType1)
+        else if (!isType1)
         {
-            type1ByteToGlyph = ShouldBuildType1ByteToGlyphMap(fontDict, codeToGlyphName)
-                ? TryBuildType1ByteToGlyph(fontBytes, codeToGlyphName)
-                : null;
+            // A loca not in glyph order hides outlines from the backend (#2179).
+            // Null, and the program untouched, for every well-formed font.
+            loadableBytes = TrueTypeLocaRepair.TryRepair(fontBytes) ?? fontBytes;
         }
 
         SKTypeface? typeface;
@@ -473,18 +474,59 @@ internal partial class RenderContext
             }
         }
 
+        // A raw Type 1 program whose PDF encoding names glyphs is otherwise
+        // drawn by Unicode through the typeface, and the native backend builds
+        // that typeface's character map from the PROGRAM's built-in /Encoding.
+        // When that built-in array is not in Unicode order (issue14462: code 73
+        // is /period, so U+0049 'I' draws a full stop), every code lands on the
+        // wrong glyph although the PDF's names are right. Use the name →
+        // CharStrings map then, and only then: a font the Unicode route
+        // already draws correctly keeps its draw path unchanged. This is the
+        // rendering-side glyph lookup only; what Core decodes is untouched.
+        // See issue #2180.
+        if (isType1)
+        {
+            // Built after the typeface loads: the name → GID map needs the
+            // backend's glyph order, which only the loaded typeface reveals.
+            type1ByteToGlyph = ShouldBuildType1ByteToGlyphMap(fontDict, codeToGlyphName)
+                ? TryBuildType1ByteToGlyph(fontBytes, codeToGlyphName, typeface)
+                : HasAnyGlyphNames(codeToGlyphName)
+                    ? Type1NameMapIfUnicodeRouteMisdraws(fontBytes, codeToGlyphName!, codeToUnicode, typeface)
+                    : null;
+        }
+
         _embeddedTypefaces[fontDict] = typeface;
         if (isType1)
             _embeddedRawType1FontDicts.Add(fontDict);
         _embeddedTypefaceByteToGlyph[fontDict] = cffByteToGlyph
             ?? type1ByteToGlyph
             ?? ResolveByteCodeCmap(typeface, fontDict, toUnicodeMap, fontBytes, descriptor)
-            ?? TryBuildNumericGlyphNameMap(codeToGlyphName, typeface);
+            ?? TryBuildNumericGlyphNameMap(codeToGlyphName, typeface)
+            ?? TryBuildCmaplessTrueTypeMap(fontDict, fontBytes, isCff || isType1, codeToGlyphName, encodingName);
         _embeddedCffCidToGlyph[fontDict] = cffCidToGlyph;
         return typeface;
     }
 
-    private static ushort[]? TryBuildType1ByteToGlyph(byte[] fontBytes, string?[]? pdfCodeToGlyphName)
+    /// <summary>
+    /// Last resort for a simple TrueType font whose program has no <c>cmap</c>
+    /// (#2177): the code's glyph name under the font's encoding, looked up in
+    /// the program's <c>post</c> table. The name table is built here, not
+    /// upstream, because a non-null <c>codeToGlyphName</c> changes which route
+    /// every other font takes.
+    /// </summary>
+    private static ushort[]? TryBuildCmaplessTrueTypeMap(
+        Excise.Core.Primitives.PdfDictionary fontDict,
+        byte[] fontBytes,
+        bool notTrueType,
+        string?[]? codeToGlyphName,
+        string encodingName)
+    {
+        if (notTrueType || fontDict.GetNameOrNull("Subtype") == "Type0") return null;
+        var names = codeToGlyphName ?? BuildBaseEncodingGlyphNameTable(BuildBaseEncodingTable(encodingName));
+        return CmaplessTrueTypeGlyphMap.TryBuild(fontBytes, names);
+    }
+
+    private static ushort[]? TryBuildType1ByteToGlyph(byte[] fontBytes, string?[]? pdfCodeToGlyphName, SKTypeface typeface)
     {
         try
         {
@@ -492,6 +534,8 @@ internal partial class RenderContext
             var charStringNames = ParseType1CharStringNames(fontBytes);
             if (charStringNames.Count == 0)
                 return null;
+
+            charStringNames = BackendType1GlyphOrder(charStringNames, typeface);
 
             var glyphNameToId = new Dictionary<string, ushort>(StringComparer.Ordinal);
             for (int i = 0; i < charStringNames.Count && i <= ushort.MaxValue; i++)
@@ -528,6 +572,73 @@ internal partial class RenderContext
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The PDF-name → CharStrings byte map for a raw Type 1 program, returned
+    /// only when drawing by Unicode would select a different glyph for at
+    /// least one code the map resolves (#2180). Null when the two routes agree,
+    /// so fonts that already render correctly are not moved to another path.
+    /// </summary>
+    // internal (not private): Type1BuiltInEncodingGlyphLookupTests (#2180).
+    internal static ushort[]? Type1NameMapIfUnicodeRouteMisdraws(
+        byte[] fontBytes, string?[] codeToGlyphName, char[]? codeToUnicode, SKTypeface typeface)
+    {
+        var map = TryBuildType1ByteToGlyph(fontBytes, codeToGlyphName, typeface);
+        if (map == null) return null;
+
+        using var probe = new SKFont(typeface, 12f);
+        for (int code = 0; code < map.Length; code++)
+        {
+            if (map[code] == 0) continue;
+            var ch = codeToUnicode?[code] ?? '\0';
+            // A name with no Unicode value cannot be drawn by Unicode at all.
+            if (ch == '\0' || probe.GetGlyph(ch) != map[code])
+                return map;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The CharStrings names in the order the font backend numbers the glyphs.
+    /// Every backend makes .notdef glyph 0, but not the same way: FreeType
+    /// swaps it with the first entry, the macOS backend moves it to the front
+    /// and shifts the entries before it up by one. URW and pdfTeX programs put
+    /// .notdef last, so the raw order is wrong on both (#2180). The order the
+    /// typeface's own Unicode lookups agree with most is taken; on a tie, or
+    /// when .notdef is already first, the raw order is kept.
+    /// </summary>
+    private static List<string> BackendType1GlyphOrder(List<string> names, SKTypeface typeface)
+    {
+        var notdef = names.IndexOf(".notdef");
+        if (notdef <= 0) return names;
+
+        var swapped = new List<string>(names);
+        (swapped[0], swapped[notdef]) = (swapped[notdef], swapped[0]);
+        var rotated = new List<string>(names.Count) { ".notdef" };
+        for (int i = 0; i < names.Count; i++)
+            if (i != notdef) rotated.Add(names[i]);
+
+        using var probe = new SKFont(typeface, 12f);
+        int Agreements(List<string> order)
+        {
+            var agreements = 0;
+            for (int gid = 1; gid < order.Count && gid <= ushort.MaxValue; gid++)
+                if (AdobeGlyphList.TryGet(order[gid], out var ch) && ch != '\0' && probe.GetGlyph(ch) == gid)
+                    agreements++;
+            return agreements;
+        }
+
+        var best = names;
+        var bestScore = Agreements(names);
+        foreach (var candidate in new[] { swapped, rotated })
+        {
+            var score = Agreements(candidate);
+            if (score > bestScore) (best, bestScore) = (candidate, score);
+        }
+
+        return best;
     }
 
     private static bool HasAnyGlyphNames(string?[]? names)
@@ -647,14 +758,41 @@ internal partial class RenderContext
         if (start >= fontBytes.Length)
             return null;
 
-        var encrypted = LooksLikeAsciiHex(fontBytes, start)
-            ? ReadAsciiHexBytes(fontBytes, start)
-            : fontBytes[start..];
+        var encrypted = TryReadPfbBinarySegments(fontBytes, start)
+            ?? (LooksLikeAsciiHex(fontBytes, start)
+                ? ReadAsciiHexBytes(fontBytes, start)
+                : fontBytes[start..]);
         if (encrypted.Length <= 4)
             return null;
 
         var plain = DecryptType1Bytes(encrypted, 55665);
         return plain.Length > 4 ? plain[4..] : Array.Empty<byte>();
+    }
+
+    /// <summary>
+    /// A /FontFile stored as PFB (issue14462, #2180) frames its eexec section in
+    /// binary segments: 0x80 0x02, a little-endian uint32 length, the data, and
+    /// possibly more 0x80 0x02 segments. Decrypting from the header instead of
+    /// the data garbles every CharStrings name. Null when not PFB-framed.
+    /// </summary>
+    private static byte[]? TryReadPfbBinarySegments(byte[] data, int start)
+    {
+        if (start + 6 > data.Length || data[start] != 0x80 || data[start + 1] != 0x02)
+            return null;
+
+        using var collected = new MemoryStream();
+        var p = start;
+        while (p + 6 <= data.Length && data[p] == 0x80 && data[p + 1] == 0x02)
+        {
+            long length = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(p + 2, 4));
+            p += 6;
+            // Untrusted input: clamp a length that runs past the stream.
+            var take = (int)Math.Min(length, data.Length - p);
+            collected.Write(data, p, take);
+            p += take;
+        }
+
+        return collected.ToArray();
     }
 
     private static byte[] DecryptType1Bytes(byte[] encrypted, int seed)
