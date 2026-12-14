@@ -283,12 +283,12 @@ public class RedactionMouseDragBroadeningTests
             vm.CurrentPageIndex.Should().Be(1, "the scroll-driven page sync must not snap back to page 1");
 
             vm.IsRedactionMode = true;
-            await WaitForIdleLayout(window);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
             vm.IsContinuousView.Should().BeFalse("entering redaction mode must switch out of the continuous view");
             vm.CurrentPage.Should().Be(2,
                 "the single page redaction lands on must be the page the user was reading, not page 1");
 
-            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(2);
 
@@ -590,7 +590,7 @@ public class RedactionMouseDragBroadeningTests
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         vm.ZoomActualSizeCommand.Execute().Subscribe();
         vm.IsRedactionMode = true;
-        await WaitForIdleLayout(window);
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
         var overlay = viewer.SinglePagePart.OverlayCanvas!;
         var page = vm.PdfCoreDocument!.GetPage(1);

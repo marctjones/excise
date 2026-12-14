@@ -148,7 +148,7 @@ public class PointerInteractionTests : IDisposable
             vm.ToggleFormAuthoringModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.FormAuthoring);
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -213,7 +213,7 @@ public class PointerInteractionTests : IDisposable
             vm.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -283,7 +283,7 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -333,7 +333,7 @@ public class PointerInteractionTests : IDisposable
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
                 "a line is a two-point gesture, not a freehand stroke");
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -474,7 +474,7 @@ public class PointerInteractionTests : IDisposable
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Vertices,
                 "a polygon is planted click by click, not dragged");
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -532,7 +532,7 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
@@ -592,7 +592,7 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await Settle(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);

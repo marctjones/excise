@@ -15,6 +15,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Excise.Avalonia.Controls;
+using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
@@ -61,10 +62,11 @@ public class RedactionCopyRecoveryTests
             await vm.LoadDocumentAsync(originalPath);
             await SettleLayout(window);
             vm.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
-            await SettleLayout(window);
-
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+
             var overlay = viewer.SinglePagePart.OverlayCanvas!;
             var page = vm.PdfCoreDocument!.GetPage(1);
 
@@ -91,8 +93,9 @@ public class RedactionCopyRecoveryTests
             await vm.LoadDocumentAsync(redactedPath);
             await SettleLayout(window);
             vm.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
-            await SettleLayout(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
             vm.ClipboardHistory.Clear();
             vm.SelectedText = string.Empty;

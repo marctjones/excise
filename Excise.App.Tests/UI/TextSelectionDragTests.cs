@@ -16,6 +16,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Text;
 using Excise.Avalonia.Controls;
 using Excise.App.Services;
+using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
@@ -76,7 +77,8 @@ public class TextSelectionDragTests : IDisposable
 
         vm.ViewMode = PdfViewMode.SinglePage;
         vm.IsTextSelectionMode = true;
-        for (var i = 0; i < 20; i++) { await Task.Delay(100); window.UpdateLayout(); }
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+            window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         viewer.InteractionMode.Should().Be(InteractionMode.TextSelection);
@@ -133,7 +135,8 @@ public class TextSelectionDragTests : IDisposable
             .Should().BeLessThan(2.0, "anchor and focus must share a line");
 
         vm.IsTextSelectionMode = true;
-        for (int i = 0; i < 20; i++) { await Task.Delay(150); window.UpdateLayout(); }
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+            window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         viewer.Should().NotBeNull();
@@ -186,7 +189,8 @@ public class TextSelectionDragTests : IDisposable
         var expected = string.Concat(ordered.Take(5).Select(l => l.Value));
 
         vm.IsTextSelectionMode = true;
-        for (int i = 0; i < 20; i++) { await Task.Delay(150); window.UpdateLayout(); }
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+            window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var initialHistoryCount = vm.ClipboardHistory.Count;
 
@@ -246,7 +250,8 @@ public class TextSelectionDragTests : IDisposable
             $"'LEFT THREE' must contribute the contiguous letters '{targetPhrase}'");
 
         vm.IsTextSelectionMode = true;
-        for (int i = 0; i < 20; i++) { await Task.Delay(150); window.UpdateLayout(); }
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+            window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         var overlay = viewer!.SinglePagePart.OverlayCanvas!;

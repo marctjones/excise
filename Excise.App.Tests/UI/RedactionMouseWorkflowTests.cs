@@ -14,6 +14,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Rendering.Differential;
+using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
@@ -81,7 +82,7 @@ public class RedactionMouseWorkflowTests
             vm.ZoomActualSizeCommand.Execute().Subscribe();
             vm.ZoomInCommand.Execute().Subscribe();
             vm.IsRedactionMode = true;
-            await WaitForIdleLayout(window);
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
 
             var page = vm.PdfCoreDocument!.GetPage(1);
             var overlay = viewer!.SinglePagePart.OverlayCanvas!;

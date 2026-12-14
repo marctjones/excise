@@ -1058,6 +1058,7 @@ public class MouseInputTests : IDisposable
             window.UpdateLayout();
         }
         viewer.InteractionMode.Should().Be(mode);
+        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
         return viewer;
     }
 

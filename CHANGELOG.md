@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Changed
 
+- **GUI tests wait for the single-page view instead of a fixed delay after switching editing mode** (#1488). Form-authoring, freehand, line/arrow, polygon, redaction-drag and text-selection drag tests now wait through `SinglePageViewerWaits` (page image present, loading finished, `ZoomHost` sized) before clicking. Tests only; no product change.
 - **The tab strip's list of tabs is built from plain records** (#2150). `DocumentTabsViewModel.OverflowMenuItems` returns `MenuEntry` records and the flyout templates them with the same `MenuEntryStyles`, so `DocumentTabsViewModel` no longer imports `Avalonia.Controls` or `Avalonia.Automation`. The list looks and behaves as before.
 - **Recent Files and the Window menu are built from plain records, not view-model MenuItems** (#2150). `RecentFileMenuItems` and `OpenDocumentMenuItems` are now `MenuEntry` records (header, command and parameter, enabled, radio and checked, tooltip, accessible name); `Views/MenuEntryStyles.axaml` makes each a MenuItem in the view. `MainWindowViewModel.Session.cs` no longer imports `Avalonia.Controls` or `Avalonia.Automation`. The menus look and behave as before.
 - **Drag-and-drop no longer hands the view-model platform storage items** (#2150). The window's drop handler resolves the payload's local PDFs with `DroppedPdfResolver.ResolveAllPdfs` and passes paths; `MainWindowViewModel.OpenDroppedFilesAsync` decides from those (every PDF in a workspace, else the first), so `Avalonia.Platform.Storage` is no longer imported there. No behaviour change.
