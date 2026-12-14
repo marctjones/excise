@@ -318,9 +318,55 @@ public sealed class MultiDocumentTabTests : IDisposable
         var items = tabs.OverflowMenuItems;
 
         items.Select(i => i.Header).Should().Equal("o1.pdf", "o2.pdf");
+        items.Should().OnlyContain(i => i.IsRadio);
         items[1].IsChecked.Should().BeTrue();
         items[0].Command!.Execute(null);
         tabs.SelectedTab!.Title.Should().Be("o1.pdf");
+    }
+
+    /// <summary>
+    /// #2150: the overflow list hands the flyout <see cref="MenuEntry"/> records; this opens the
+    /// real flyout and reads the MenuItems it shows.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheOverflowFlyout_ShowsEveryTabAsARadioItem_AndAClickSelectsIt()
+    {
+        using var harness = new Harness();
+        var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("f1.pdf", "F1"), NewPdf("f2.pdf", "F2"));
+        var overflow = window.FindControl<DocumentTabStrip>("DocumentTabStripHost")!
+            .FindControl<Button>("DocumentTabsOverflowButton")!;
+
+        overflow.Flyout!.ShowAt(overflow);
+        await FlushAsync();
+        try
+        {
+            // The presenter lives in the flyout's popup, outside the window's trees, and Avalonia
+            // exposes that popup to no public API; read its private Lazy<Popup>.
+            var popupField = typeof(global::Avalonia.Controls.Primitives.PopupFlyoutBase).GetField(
+                "_popupLazy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            popupField.Should().NotBeNull("Avalonia renamed PopupFlyoutBase._popupLazy; find the flyout's popup another way");
+            var popup = ((Lazy<global::Avalonia.Controls.Primitives.Popup>)popupField!.GetValue(overflow.Flyout)!).Value;
+            popup.IsOpen.Should().BeTrue();
+            var presenter = popup.Child.Should().BeOfType<MenuFlyoutPresenter>().Subject;
+            presenter.Classes.Should().Contain("menu-entries");
+            var shown = presenter.GetRealizedContainers().OfType<MenuItem>().ToList();
+
+            shown.Select(i => i.Header).Should().Equal("f1.pdf", "f2.pdf");
+            shown.Should().OnlyContain(i => i.ToggleType == MenuItemToggleType.Radio);
+            shown.Select(i => i.IsChecked).Should().Equal(false, true);
+            global::Avalonia.Automation.AutomationProperties.GetName(shown[0])
+                .Should().Be(tabs.Tabs[0].AccessibleName);
+
+            shown[0].RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            await FlushAsync();
+
+            tabs.SelectedTab!.Title.Should().Be("f1.pdf");
+        }
+        finally
+        {
+            overflow.Flyout.Hide();
+            await FlushAsync();
+        }
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

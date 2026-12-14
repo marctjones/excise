@@ -5,8 +5,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
-using Avalonia.Automation;
-using Avalonia.Controls;
 using Excise.App.Workspace;
 using ReactiveUI;
 
@@ -71,24 +69,22 @@ internal sealed class DocumentTabsViewModel : ReactiveObject
     /// <summary>
     /// The overflow list: every tab, so a tab too narrow to read (or a strip
     /// too full to show them all) is still one click away. The strip never
-    /// scrolls. Built fresh on every read.
+    /// scrolls. Built fresh on every read, as plain records the view templates (#2150).
     /// </summary>
-    public ObservableCollection<MenuItem> OverflowMenuItems
+    public ObservableCollection<MenuEntry> OverflowMenuItems
     {
         get
         {
-            var items = new ObservableCollection<MenuItem>();
+            var items = new ObservableCollection<MenuEntry>();
             foreach (var tab in Tabs)
             {
-                var item = new MenuItem
+                items.Add(new MenuEntry(tab.DisplayTitle)
                 {
-                    Header = tab.DisplayTitle,
                     Command = tab.SelectCommand,
-                    ToggleType = MenuItemToggleType.Radio,
+                    IsRadio = true,
                     IsChecked = tab.IsSelected,
-                };
-                AutomationProperties.SetName(item, tab.AccessibleName);
-                items.Add(item);
+                    AccessibleName = tab.AccessibleName,
+                });
             }
             return items;
         }
