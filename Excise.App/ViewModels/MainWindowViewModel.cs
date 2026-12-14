@@ -169,6 +169,9 @@ internal partial class MainWindowViewModel : ViewModelBase
         AttachmentsPane = new DocumentAttachmentsViewModel(
             _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
         AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
+        FormFields = new FormFieldActions(
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+        FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));

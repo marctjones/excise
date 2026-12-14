@@ -1,0 +1,44 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Excise.Core.Document;
+using Excise.Core.Security;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// What <see cref="FormFieldActions"/> needs from the window's view-model: the open document and
+/// page, the /P gate, telling the Save button and status bar that the document became dirty,
+/// rebuilding the view after an undo or redo, and the save steps a flattened copy shares with
+/// every other save.
+/// </summary>
+internal interface IFormFieldHost
+{
+    PdfDocument? PdfCoreDocument { get; }
+
+    /// <summary>The 0-based page shown.</summary>
+    int CurrentPageIndex { get; }
+
+    /// <summary>Path of the open document; empty when there is none.</summary>
+    string CurrentFilePath { get; }
+
+    /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>
+    bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
+
+    /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
+    void RaiseDirtyStateChanged();
+
+    /// <summary>Rebuild the viewer after the document changed, keeping the reading position.</summary>
+    Task RefreshKeepingReadingPositionAsync();
+
+    /// <summary>Burn pending typewriter text into <paramref name="copy"/>, as every save does.</summary>
+    void ApplyPendingTypewriterText(PdfDocument copy);
+
+    /// <summary>
+    /// After a copy was written to <paramref name="filePath"/>: drop the pending typewriter text,
+    /// mark the document saved and open the copy.
+    /// </summary>
+    Task ReopenSavedCopyAsync(string filePath);
+
+    /// <summary>Tell the user the save removed a certification (#2024).</summary>
+    void ReportCertificationRemovals(IReadOnlyList<string>? removals);
+}
