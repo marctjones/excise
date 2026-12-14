@@ -1,4 +1,5 @@
 using Excise.Avalonia.Controls;
+using Excise.Core.Security;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -21,12 +22,34 @@ internal enum ActiveTool
     ShapeAnnotation,
 }
 
-internal partial class MainWindowViewModel
+internal partial class MainWindowViewModel : IAnnotationToolHost
 {
     private ActiveTool _activeTool;
 
     /// <summary>The active tool. Set it through <see cref="SetActiveTool"/> or the <c>Is…Mode</c> properties.</summary>
     public ActiveTool ActiveTool => _activeTool;
+
+    public InteractionMode InteractionMode => _activeTool switch
+    {
+        ActiveTool.Redaction => InteractionMode.Redaction,
+        ActiveTool.TextSelection => InteractionMode.TextSelection,
+        ActiveTool.FormAuthoring => InteractionMode.FormAuthoring,
+        ActiveTool.Typewriter => InteractionMode.Typewriter,
+        ActiveTool.PathAnnotation => InteractionMode.PathAnnotation,
+        ActiveTool.StickyNote => InteractionMode.StickyNote,
+        ActiveTool.ShapeAnnotation => InteractionMode.ShapeAnnotation,
+        _ => InteractionMode.None,
+    };
+
+    /// <summary>
+    /// When true, dragging on the page draws a new AcroForm field rect of
+    /// type <see cref="FormAuthoringFieldType"/>.
+    /// </summary>
+    public bool IsFormAuthoringMode
+    {
+        get => _activeTool == ActiveTool.FormAuthoring;
+        set => SetTool(ActiveTool.FormAuthoring, value);
+    }
 
     /// <summary>
     /// The draw and edit tools: each works on one page at a time, so each forces single-page view
@@ -56,11 +79,8 @@ internal partial class MainWindowViewModel
         _activeTool = next;
 
         // Markup is a kind armed on text selection; any other tool drops it.
-        if (next != ActiveTool.TextSelection && _isMarkupAnnotationMode)
-        {
-            _isMarkupAnnotationMode = false;
-            this.RaisePropertyChanged(nameof(IsMarkupAnnotationMode));
-        }
+        if (next != ActiveTool.TextSelection)
+            AnnotationTools.DropMarkupArming();
 
         if (IsEditingTool(next))
             ViewMode = PdfViewMode.SinglePage;
@@ -97,5 +117,18 @@ internal partial class MainWindowViewModel
             case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
             case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
         }
+    }
+
+    void IAnnotationToolHost.SetTool(ActiveTool tool, bool on) => SetTool(tool, on);
+
+    void IAnnotationToolHost.SetActiveTool(ActiveTool tool) => SetActiveTool(tool);
+
+    bool IAnnotationToolHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
+        EnsureDocumentPermission(action, actionDescription);
+
+    void IAnnotationToolHost.RaiseArmedToolChanged()
+    {
+        this.RaisePropertyChanged(nameof(CurrentModeText));
+        this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
     }
 }

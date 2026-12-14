@@ -1,3 +1,4 @@
+using Excise.Avalonia.Controls;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -39,6 +40,106 @@ internal partial class MainWindowViewModel
     internal const double DefaultStickyNoteCardHeight = 90.0;
 
     public event EventHandler? AnnotationsChanged;
+
+    // ── Annotation tools: AnnotationToolModes (#2150). These members forward to it under their
+    //    original names, so XAML bindings, the macOS menu and tests are unchanged. ─────────────
+
+    /// <summary>The armed annotation tools and the toolbar row and palette that offer them.</summary>
+    internal AnnotationToolModes AnnotationTools { get; }
+
+    /// <inheritdoc cref="AnnotationToolModes.IsStickyNoteToolActive"/>
+    public bool IsStickyNoteToolActive
+    {
+        get => AnnotationTools.IsStickyNoteToolActive;
+        set => AnnotationTools.IsStickyNoteToolActive = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.IsPathAnnotationMode"/>
+    public bool IsPathAnnotationMode
+    {
+        get => AnnotationTools.IsPathAnnotationMode;
+        set => AnnotationTools.IsPathAnnotationMode = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.PathAnnotationKind"/>
+    public PathAnnotationKind PathAnnotationKind
+    {
+        get => AnnotationTools.PathAnnotationKind;
+        set => AnnotationTools.PathAnnotationKind = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.PathCaptureKind"/>
+    public PathCaptureKind PathCaptureKind => AnnotationTools.PathCaptureKind;
+
+    private void TogglePathMode(PathAnnotationKind kind) => AnnotationTools.TogglePathMode(kind);
+
+    /// <inheritdoc cref="AnnotationToolModes.IsShapeAnnotationMode"/>
+    public bool IsShapeAnnotationMode
+    {
+        get => AnnotationTools.IsShapeAnnotationMode;
+        set => AnnotationTools.IsShapeAnnotationMode = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.ShapeAnnotationKind"/>
+    public ShapeAnnotationKind ShapeAnnotationKind
+    {
+        get => AnnotationTools.ShapeAnnotationKind;
+        set => AnnotationTools.ShapeAnnotationKind = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.StagedStampName"/>
+    public string? StagedStampName => AnnotationTools.StagedStampName;
+
+    private void ToggleShapeMode(ShapeAnnotationKind kind, string? stampName = null) =>
+        AnnotationTools.ToggleShapeMode(kind, stampName);
+
+    /// <inheritdoc cref="AnnotationToolModes.IsMarkupAnnotationMode"/>
+    public bool IsMarkupAnnotationMode
+    {
+        get => AnnotationTools.IsMarkupAnnotationMode;
+        set => AnnotationTools.IsMarkupAnnotationMode = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.MarkupAnnotationKind"/>
+    public MarkupAnnotationKind MarkupAnnotationKind
+    {
+        get => AnnotationTools.MarkupAnnotationKind;
+        set => AnnotationTools.MarkupAnnotationKind = value;
+    }
+
+    private void ToggleMarkupMode(MarkupAnnotationKind kind) => AnnotationTools.ToggleMarkupMode(kind);
+
+    /// <inheritdoc cref="AnnotationToolModes.IsAnnotationToolbarVisible"/>
+    public bool IsAnnotationToolbarVisible
+    {
+        get => AnnotationTools.IsAnnotationToolbarVisible;
+        set => AnnotationTools.IsAnnotationToolbarVisible = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.ToggleAnnotationToolbar"/>
+    public void ToggleAnnotationToolbar() => AnnotationTools.ToggleAnnotationToolbar();
+
+    /// <inheritdoc cref="AnnotationToolModes.ApplyAnnotationToolbarPreference"/>
+    internal void ApplyAnnotationToolbarPreference(bool visible) =>
+        AnnotationTools.ApplyAnnotationToolbarPreference(visible);
+
+    /// <inheritdoc cref="AnnotationToolModes.IsAnnotationPaletteVisible"/>
+    public bool IsAnnotationPaletteVisible
+    {
+        get => AnnotationTools.IsAnnotationPaletteVisible;
+        set => AnnotationTools.IsAnnotationPaletteVisible = value;
+    }
+
+    /// <inheritdoc cref="AnnotationToolModes.ToggleAnnotationPalette"/>
+    public void ToggleAnnotationPalette() => AnnotationTools.ToggleAnnotationPalette();
+
+    /// <inheritdoc cref="AnnotationToolModes.ApplyAnnotationPalettePreference"/>
+    internal void ApplyAnnotationPalettePreference(bool visible) =>
+        AnnotationTools.ApplyAnnotationPalettePreference(visible);
+
+    /// <summary>Re-raises the annotation tools' property changes under the same names.</summary>
+    private void OnAnnotationToolsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        => this.RaisePropertyChanged(e.PropertyName);
 
     public async Task AddHighlightAnnotationFromSelectionAsync()
     {
@@ -997,55 +1098,38 @@ internal partial class MainWindowViewModel
         RequestViewerRenderRefresh();
     }
 
-    // ── #1789: two optional, independently-toggleable surfaces for the same
-    // 15 annotation commands above — a second toolbar row and a floating
-    // palette window. Both are off by default; the Annotate menu is
-    // untouched and stays the one surface that always reaches every command.
-
-    private bool _isAnnotationToolbarVisible;
-
     /// <summary>
-    /// View ▸ Annotation Toolbar. Shows a second toolbar row with every
-    /// annotation command, in addition to the main toolbar. Off by default;
-    /// the user's choice is persisted in <c>window.json</c> by the main window.
+    /// Called by MainWindow's OnTextSelected, right after it updates
+    /// SelectedText/CurrentTextSelectionPageArea from a finished selection —
+    /// dispatches to whichever Add*FromSelection method
+    /// <see cref="MarkupAnnotationKind"/> currently selects, if the mode is
+    /// armed and the selection is non-empty. Mode stays armed afterward
+    /// (matches ToggleShapeMode/TogglePathMode: mark several in a row
+    /// without re-arming).
     /// </summary>
-    public bool IsAnnotationToolbarVisible
+    public async Task HandleTextSelectionFinishedForMarkupAsync()
     {
-        get => _isAnnotationToolbarVisible;
-        set => this.RaiseAndSetIfChanged(ref _isAnnotationToolbarVisible, value);
+        if (!AnnotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(SelectedText))
+            return;
+
+        switch (AnnotationTools.MarkupAnnotationKind)
+        {
+            case MarkupAnnotationKind.Highlight:
+                await AddHighlightAnnotationFromSelectionAsync();
+                break;
+            case MarkupAnnotationKind.Underline:
+                await AddUnderlineAnnotationFromSelectionAsync();
+                break;
+            case MarkupAnnotationKind.StrikeOut:
+                await AddStrikeOutAnnotationFromSelectionAsync();
+                break;
+            case MarkupAnnotationKind.Squiggly:
+                await AddSquigglyAnnotationFromSelectionAsync();
+                break;
+        }
     }
 
-    /// <summary>View ▸ Annotation Toolbar.</summary>
-    public void ToggleAnnotationToolbar() =>
-        IsAnnotationToolbarVisible = !IsAnnotationToolbarVisible;
 
-    /// <summary>Restore the persisted toolbar-row preference (called by the main window at startup).</summary>
-    internal void ApplyAnnotationToolbarPreference(bool visible) =>
-        IsAnnotationToolbarVisible = visible;
-
-    private bool _isAnnotationPaletteVisible;
-
-    /// <summary>
-    /// View ▸ Floating Annotation Palette. Shows a movable, owned (non-modal)
-    /// window with icon buttons for every annotation command — a separate
-    /// surface from <see cref="IsAnnotationToolbarVisible"/>; either, both or
-    /// neither may be on. The window itself is view mechanics owned by
-    /// MainWindow's code-behind (like <see cref="AttachmentsPaneFocusRequested"/>
-    /// above); this flag is the one thing the View menu's checked-state binds to.
-    /// </summary>
-    public bool IsAnnotationPaletteVisible
-    {
-        get => _isAnnotationPaletteVisible;
-        set => this.RaiseAndSetIfChanged(ref _isAnnotationPaletteVisible, value);
-    }
-
-    /// <summary>View ▸ Floating Annotation Palette.</summary>
-    public void ToggleAnnotationPalette() =>
-        IsAnnotationPaletteVisible = !IsAnnotationPaletteVisible;
-
-    /// <summary>Restore the persisted palette preference (called by the main window at startup).</summary>
-    internal void ApplyAnnotationPalettePreference(bool visible) =>
-        IsAnnotationPaletteVisible = visible;
     /// <summary>
     /// Right-click ▸ Redact on a text selection (#1659): the selection's page area becomes
     /// a pending redaction through the same path a drawn rectangle takes, so the engine, the
