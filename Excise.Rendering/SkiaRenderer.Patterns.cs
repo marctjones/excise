@@ -1141,6 +1141,20 @@ internal partial class RenderContext
 
         var shadingType = shading.GetInt("ShadingType", 0);
 
+        // §11.6.4.3: the graphics state's soft mask applies to `sh` as to any
+        // other painting operator. It was never consulted here, so a masked
+        // shading drew unmasked (#2172, pdf.js issue18956). Same layer contract
+        // as paths: the shading draws carry /ca and /BM themselves.
+        using var layerSource = new SKPaint
+        {
+            BlendMode = _state.BlendMode,
+            IsAntialias = _options.AntiAlias
+        };
+        RenderWithCurrentSoftMask(() => PaintShading(shading, shadingType), layerSource);
+    }
+
+    private void PaintShading(Excise.Core.Primitives.PdfDictionary shading, int shadingType)
+    {
         // Handle different shading types
         switch (shadingType)
         {

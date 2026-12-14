@@ -608,7 +608,7 @@ internal partial class RenderContext
                         _deviceCmyk.Backdrop!.GetAlpha(x, y));
                 _deviceCmyk.Backdrop!.CompositeSourceOver(x, y, blended, effectiveAlpha);
                 var output = _deviceCmyk.Backdrop.Get(x, y);
-                var (r, g, b) = DeviceCmykToRgb(output);
+                var (r, g, b) = DeviceCmykBackdropToBitmapRgb(output, _deviceCmyk.Backdrop.GetAlpha(x, y));
                 var dstAlpha = dstAlphaByte / 255.0;
                 var outAlpha = effectiveAlpha + (dstAlpha * (1 - effectiveAlpha));
                 WritePremulRgba(

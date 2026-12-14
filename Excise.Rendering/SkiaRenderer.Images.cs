@@ -85,13 +85,6 @@ internal partial class RenderContext
             }
 
             // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning
-            _canvas.Save();
-
-            // Images are drawn into a 1x1 unit square, scaled by the CTM
-            // We need to flip Y because images have origin at top-left
-            _canvas.Scale(1.0f / width, -1.0f / height);
-            _canvas.Translate(0, -height);
-
             using var paint = new SKPaint
             {
                 BlendMode = _state.BlendMode,
@@ -102,24 +95,77 @@ internal partial class RenderContext
                 paint.Color = paint.Color.WithAlpha((byte)(_state.FillAlpha * 255));
             }
 
-            if (!TryDrawImageWithSoftMask(bitmap, imageStream, width, height, paint) &&
-                !TryDrawImageWithExplicitMask(bitmap, imageStream, width, height, paint))
+            // §11.6.4.3: the graphics state's soft mask applies to images as it
+            // does to paths and text, unless the image brings its own mask
+            // (/SMask, /Mask, or /SMaskInData other than 0), which overrides it
+            // for this image only. Images never went through it, so an
+            // ExtGState /SMask on an image was dropped and the image drew
+            // unmasked (#2172). The layer bounds are the unit square in USER
+            // space, before the image-pixel scale below; the mask group itself
+            // is placed by the gs-time CTM (RenderFormSoftMaskBitmap).
+            var drawImage = () =>
             {
-                var bitmapToDraw = bitmap;
-                if (imageStream.GetOptional("SMask") != null)
+                _canvas.Save();
+                try
                 {
-                    mutableBitmap = bitmap.Copy(SKColorType.Rgba8888);
-                    if (mutableBitmap != null)
+                    // Images are drawn into a 1x1 unit square, scaled by the CTM
+                    // We need to flip Y because images have origin at top-left
+                    _canvas.Scale(1.0f / width, -1.0f / height);
+                    _canvas.Translate(0, -height);
+
+                    if (!TryDrawImageWithSoftMask(bitmap, imageStream, width, height, paint) &&
+                        !TryDrawImageWithExplicitMask(bitmap, imageStream, width, height, paint))
                     {
-                        ApplySoftMask(mutableBitmap, imageStream);
-                        bitmapToDraw = mutableBitmap;
+                        var bitmapToDraw = bitmap;
+                        if (imageStream.GetOptional("SMask") != null)
+                        {
+                            mutableBitmap = bitmap.Copy(SKColorType.Rgba8888);
+                            if (mutableBitmap != null)
+                            {
+                                ApplySoftMask(mutableBitmap, imageStream);
+                                bitmapToDraw = mutableBitmap;
+                            }
+                        }
+
+                        DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint);
+                        CompositeImageIntoDeviceCmykBackdrop(bitmapToDraw, width, height, paint);
                     }
                 }
-
-                DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint);
-                CompositeImageIntoDeviceCmykBackdrop(bitmapToDraw, width, height, paint);
+                finally
+                {
+                    _canvas.Restore();
+                }
+            };
+            var unitSquare = new SKRect(0, 0, 1, 1);
+            if (_state.SoftMask == null || ImageOverridesGraphicsStateSoftMask(imageStream))
+            {
+                drawImage();
             }
-            _canvas.Restore();
+            else if (CanWriteDeviceCmykDirectly)
+            {
+                // On a DeviceCMYK page the image would also be composited
+                // straight into the retained CMYK backdrop, around the mask
+                // layer, and later CMYK paint would blend with the UNMASKED
+                // image (#1395's escape). Contain it in the layer and fold the
+                // masked result back into the backdrop afterwards.
+                var syncRegion = GetDeviceCmykSyncRegion(unitSquare);
+                _deviceCmykDirectWriteSuppression++;
+                try
+                {
+                    RenderWithCurrentSoftMask(drawImage, paint, unitSquare);
+                }
+                finally
+                {
+                    _deviceCmykDirectWriteSuppression--;
+                }
+
+                if (syncRegion is { } region)
+                    SyncDeviceCmykBackdropForThisBitmap(region.Left, region.Top, region.Width, region.Height);
+            }
+            else
+            {
+                RenderWithCurrentSoftMask(drawImage, paint, unitSquare);
+            }
         }
         finally
         {
@@ -820,7 +866,15 @@ internal partial class RenderContext
         if (source.Width <= 0 || source.Height <= 0 || mask.Width <= 0 || mask.Height <= 0)
             return null;
 
-        var result = new SKBitmap(mask.Width, mask.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        // Compose at the finer of the two grids on each axis. §8.9.5 maps the
+        // image and its /SMask onto the unit square independently, at their
+        // own resolutions; composing at the mask's grid alone resampled a
+        // 64x64 image to the 2x2 grid of its mask (Isartor 6-4-t01-fail-b,
+        // #2172). Where the mask grid is at least as fine, this is the mask
+        // grid exactly as before (MapTargetToSource(x, n, n) == x).
+        var width = Math.Max(mask.Width, source.Width);
+        var height = Math.Max(mask.Height, source.Height);
+        var result = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
         try
         {
             var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(result);
@@ -832,24 +886,24 @@ internal partial class RenderContext
             }
 
             var dst = 0;
-            var maskIndex = 0;
             var sourceInfo = source.Info;
             var sourceRowBytes = source.RowBytes;
-            for (int y = 0; y < mask.Height; y++)
+            for (int y = 0; y < height; y++)
             {
-                var sourceY = MapTargetToSource(y, mask.Height, sourceInfo.Height);
+                var sourceY = MapTargetToSource(y, height, sourceInfo.Height);
                 var sourceRow = sourceY * sourceRowBytes;
-                for (int x = 0; x < mask.Width; x++)
+                var maskRow = MapTargetToSource(y, height, mask.Height) * mask.Width;
+                for (int x = 0; x < width; x++)
                 {
-                    var sourceX = MapTargetToSource(x, mask.Width, sourceInfo.Width);
+                    var sourceX = MapTargetToSource(x, width, sourceInfo.Width);
                     var sourceColor = ReadStraightImagePixel(source, sourceInfo, sourcePixels, sourceRow, sourceX, sourceY);
+                    var maskIndex = maskRow + MapTargetToSource(x, width, mask.Width);
                     var maskAlpha = maskIndex < mask.Data.Length ? mask.Data[maskIndex] : (byte)0;
                     var alpha = (byte)((sourceColor.Alpha * maskAlpha + 127) / 255);
                     pixels[dst++] = sourceColor.Red;
                     pixels[dst++] = sourceColor.Green;
                     pixels[dst++] = sourceColor.Blue;
                     pixels[dst++] = alpha;
-                    maskIndex++;
                 }
             }
 
@@ -1137,6 +1191,19 @@ internal partial class RenderContext
             0,
             1);
 
+        // §11.6.5.1: the mask group is defined in the user space in force when
+        // the gs ran, not when the object is painted. `matrix` maps the paint-
+        // time user space to the mask bitmap, so prepend paint-time-from-gs-time:
+        // bitmap <- local <- device <- gs user space. An image is always painted
+        // after a `cm`, so reading the paint-time space drew its mask group in
+        // the image's unit square, almost entirely outside the mask (#2172).
+        if (ReferenceEquals(_state.SoftMaskOwner, this) &&
+            _state.SoftMaskDeviceMatrix is { } gsTimeMatrix &&
+            _canvas.TotalMatrix.TryInvert(out var localFromDevice))
+        {
+            matrix = matrix.PreConcat(localFromDevice).PreConcat(gsTimeMatrix);
+        }
+
         return RenderFormSoftMaskIntoBitmap(
             maskStream,
             targetWidth,
@@ -1144,8 +1211,32 @@ internal partial class RenderContext
             matrix,
             _state,
             maskDictionary,
-            alphaSubtype: false);
+            alphaSubtype: IsAlphaSoftMask(maskDictionary));
     }
+
+    /// <summary>
+    /// §11.6.4.3: an image's own <c>/SMask</c>, its <c>/Mask</c> (explicit or
+    /// colour key), or a non-zero <c>/SMaskInData</c> overrides the graphics
+    /// state's soft mask for that image.
+    /// </summary>
+    private bool ImageOverridesGraphicsStateSoftMask(Excise.Core.Primitives.PdfStream imageStream)
+    {
+        if (imageStream.GetOptional("SMask") != null || imageStream.GetOptional("Mask") != null)
+            return true;
+        return imageStream.GetOptional("SMaskInData") is { } inDataObject &&
+               TryGetResolvedNumber(_page.Document.Resolve(inDataObject), out var inData) &&
+               inData != 0;
+    }
+
+    /// <summary>
+    /// True for an <c>/SMask</c> dictionary whose subtype is <c>/Alpha</c>
+    /// (§11.6.5.1): the mask value is the group's computed ALPHA, not its
+    /// luminosity. Reading luminosity instead turned an opaque
+    /// <c>0 0.4 0.6 rg</c> mask shape into a 0.33 mask (#2172).
+    /// </summary>
+    private static bool IsAlphaSoftMask(Excise.Core.Primitives.PdfDictionary? maskDictionary)
+        => maskDictionary != null &&
+           string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
 
     /// <summary>
     /// The shared core of soft-mask group rasterisation: render <paramref name="maskStream"/>
