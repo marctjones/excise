@@ -151,6 +151,8 @@ internal partial class MainWindowViewModel : ViewModelBase
         _textIndexSession = textIndexSession;
         _filenameSuggestionService = filenameSuggestionService;
         _toastService = toastService;
+        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this);
+        XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         _dialogService = dialogService;
         _signatureWorkflowService = signatureWorkflowService;
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
