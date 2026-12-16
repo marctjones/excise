@@ -386,16 +386,16 @@ partial class Program
                 return entry;
             }
 
-            ApplyOracleDisagreementMetrics(
-                entry,
-                new (string Name, SkiaSharp.SKBitmap? Bitmap)[]
-                {
-                    ("mutool", mutoolBmp),
-                    ("pdftocairo", cairoBmp),
-                    ("ghostscript", ghostscriptBmp),
-                    ("pdfbox", pdfboxBmp),
-                    ("pdfium", pdfiumBmp),
-                });
+            var renderedOracles = new (string Name, SkiaSharp.SKBitmap? Bitmap)[]
+            {
+                ("mutool", mutoolBmp),
+                ("pdftocairo", cairoBmp),
+                ("ghostscript", ghostscriptBmp),
+                ("pdfbox", pdfboxBmp),
+                ("pdfium", pdfiumBmp),
+            };
+            ApplyOracleDisagreementMetrics(entry, renderedOracles);
+            ApplyPerceptualMetrics(entry, exciseBmp, renderedOracles);
 
             // #1397(a): the headline is the WORST per-oracle disagreement, not
             // the best -- a minimum is a quorum of one, exactly what #932 ruled

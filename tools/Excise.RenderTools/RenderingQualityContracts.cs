@@ -789,6 +789,7 @@ partial class Program
                 qualityStatusCounts = CountBy(entries.Select(entry => entry.qualityStatus ?? RenderingQualityUnknown)),
                 pixelAgreementCounts = CountBy(entries.Select(entry => entry.pixelAgreement ?? RenderingQualityUnknown)),
                 referenceSituationCounts = CountBy(entries.Select(entry => entry.referenceSituation ?? RenderingQualityUnknown)),
+                perceptualStatusCounts = CountBy(entries.Select(entry => entry.perceptualStatus ?? RenderingQualityUnknown)),
                 targetBasisCounts = CountBy(entries.Select(entry => entry.targetBasis ?? RenderingQualityUnknown)),
                 targetRendererCounts = CountBy(entries.Select(entry => entry.targetRenderer ?? "none")),
                 rootCauseCounts = CountBy(entries.Select(entry => entry.rootCause ?? RenderingQualityUnknown)),
@@ -1087,6 +1088,7 @@ partial class Program
         PrintCountGroup("  pass-one review", summary.passOneReviewStatusCounts);
         PrintCountGroup("  pixel agreement", summary.pixelAgreementCounts);
         PrintCountGroup("  reference situation", summary.referenceSituationCounts);
+        PrintCountGroup("  perceptual (#2189, reported, not gated)", summary.perceptualStatusCounts);
         PrintCountGroup("  release", summary.releaseStatusCounts);
         PrintCountGroup("  expectations", summary.expectationResultCounts);
     }
@@ -1669,6 +1671,7 @@ partial class Program
         public Dictionary<string, int> qualityStatusCounts { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> pixelAgreementCounts { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> referenceSituationCounts { get; set; } = new(StringComparer.Ordinal);
+        public Dictionary<string, int> perceptualStatusCounts { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> targetBasisCounts { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> targetRendererCounts { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> rootCauseCounts { get; set; } = new(StringComparer.Ordinal);

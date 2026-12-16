@@ -196,6 +196,16 @@ partial class Program
         public double? oracleMaxMae { get; set; }
         public double? oracleMeanDiffFraction { get; set; }
         public double? oracleMeanMae { get; set; }
+        // Perceptual comparison (#2189): ink-normalised and colour (block ΔE) differences, excise's
+        // closest reference and the references' own median pairwise disagreement.
+        public int? perceptualReferences { get; set; }
+        public double? inkDifferenceBest { get; set; }
+        public string? inkDifferenceBestOracle { get; set; }
+        public double? inkDifferenceReferenceSpread { get; set; }
+        public double? colourDifferenceBest { get; set; }
+        public string? colourDifferenceBestOracle { get; set; }
+        public double? colourDifferenceReferenceSpread { get; set; }
+        public string? perceptualStatus { get; set; }
         public bool? referenceCenterAgreement { get; set; }
         public double? exciseReferenceCenterScore { get; set; }
         public double? oracleMinCenterScore { get; set; }
