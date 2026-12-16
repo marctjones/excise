@@ -41,9 +41,12 @@ internal partial class RenderContext
         // itself is fontSize*yScale.
         float tcSpacing = _textState.CharSpacing;
         float twSpacing = _textState.WordSpacing;
-        bool needsExplicitSpacing =
-            (tcSpacing != 0f || twSpacing != 0f) &&
-            currentFont.Widths != null;
+        // #2195/#2175: whenever the PDF gives /Widths, not only when Tc/Tw apply. The cursor
+        // advances by /Widths (AdvanceSimpleTextMatrix); placing the glyphs inside a string by
+        // the program's own advances let them drift from it and snap back at the next string,
+        // breaking words at every TJ adjustment ("pour ed", "R CA") where a subset's program
+        // widths disagree with /Widths. ISO 32000-2 §9.2.4: the font dictionary's widths govern.
+        bool needsExplicitSpacing = currentFont.Widths != null;
 
         SKPoint[]? positions = null;
         if (needsExplicitSpacing)

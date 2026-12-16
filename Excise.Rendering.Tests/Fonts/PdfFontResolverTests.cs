@@ -49,6 +49,26 @@ public class PdfFontResolverTests
         resolved.EncodingDictionary.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("WinAnsiEncoding", 180, 333)]  // quotesingle, grave (#2196, as the walk does for #1847)
+    [InlineData(null, 333, 333)]                // built-in StandardEncoding: quoteright, quoteleft
+    public void Resolve_StandardFontWithoutWidths_TakesCodes39And96FromTheDeclaredEncoding(
+        string? encoding, int expected39, int expected96)
+    {
+        var font = new PdfDictionary
+        {
+            ["Subtype"] = new PdfName("Type1"),
+            ["BaseFont"] = new PdfName("Times-Roman"),
+        };
+        if (encoding != null) font["Encoding"] = new PdfName(encoding);
+
+        var resolved = PdfFontResolver.Resolve("F1", font);
+
+        resolved.Widths.Should().NotBeNull();
+        resolved.Widths![39].Should().Be(expected39);
+        resolved.Widths[96].Should().Be(expected96);
+    }
+
     [Fact]
     public void Resolve_CapturesWidthsFirstCharAndDescriptorMissingWidth()
     {

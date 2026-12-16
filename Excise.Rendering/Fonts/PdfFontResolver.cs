@@ -58,6 +58,21 @@ internal static class PdfFontResolver
                 widths = new float[256];
                 for (var code = 0; code < 256; code++)
                     widths[code] = (float)StandardFontMetrics.GetWidthOrFallback(baseFont, code);
+
+                // #2196: codes 39 and 96 are quotesingle and grave in a font that declares
+                // WinAnsiEncoding, not StandardEncoding's quoteright/quoteleft that the table's
+                // fast path answers with. The shared walk already resolves them this way (#1847);
+                // without it the renderer advanced every apostrophe by quoteright's 333 instead of
+                // quotesingle's 180 in Times-Roman, leaving a visible gap ("don' t").
+                var declaredEncoding = fontDictionary.GetNameOrNull("Encoding")
+                                       ?? encodingDictionary?.GetNameOrNull("BaseEncoding");
+                if (declaredEncoding == "WinAnsiEncoding")
+                {
+                    if (StandardFontMetrics.TryGetWidthByGlyphName(baseFont, "quotesingle", out var quoteSingle))
+                        widths[39] = (float)quoteSingle;
+                    if (StandardFontMetrics.TryGetWidthByGlyphName(baseFont, "grave", out var grave))
+                        widths[96] = (float)grave;
+                }
             }
 
             descriptor = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"));

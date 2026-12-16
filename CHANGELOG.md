@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text in embedded fonts is placed at the widths the PDF gives, so justified book text no longer breaks words apart** (#2195; renderer half of #2175). Inside one string the renderer placed glyphs by the font program's own advances, while the cursor between strings moved by `/Widths`. Where a subset's widths disagree, as in freeculture.pdf's ACaslon, words split at every `TJ` adjustment ("pour ed", "R CA"). Glyphs now sit at the `/Widths` positions, the same ones the text walker uses for selection and redaction boxes. All 270 affected freeculture pages now match the reference renderers.
+- **Non-embedded Times text: the italic "f" draws as an f, and apostrophes no longer leave a gap** (#2196). Squeezing a substitute glyph to the PDF width used its ink width, so an italic f, whose ink overhangs its advance, was pressed into a bar. And code 39 in a WinAnsi font took quoteright's width instead of quotesingle's ("don' t"). Affects older office PDFs that name Times without embedding it, such as producingoss.pdf.
+
 ## [3.20.0] - 2026-12-14
 
 ### Changed

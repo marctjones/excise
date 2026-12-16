@@ -1897,6 +1897,10 @@ internal partial class RenderContext
                 currentFont.Widths != null &&
                 sourceBytes != null &&
                 text.Length == sourceBytes.Length;
+            // Embedded and looked up by Unicode, with /Widths: glyph ids to place at /Widths (#2195).
+            var unicodeGidsAtPdfWidths = drawWithPdfWidths || currentFont.ByteToGlyph != null
+                ? null
+                : TryGetGlyphIdsForPdfWidths(text, sourceBytes, currentFont, font);
 
             if (drawWithPdfWidths)
             {
@@ -1953,8 +1957,13 @@ internal partial class RenderContext
                     // outline (e.g. a space).
                     var naturalAdvanceWidth = font.MeasureText(glyphText, measurePaint);
                     var glyphOutlineForWidth = GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText);
+                    // #2196: never the WIDER of the two. An italic text glyph's ink overhangs its
+                    // advance on purpose (Times-Italic "f" descends left and swashes right), so
+                    // squeezing by ink alone pressed it into a vertical bar. Taking the smaller
+                    // keeps #1502's symbol case (ink narrower than a generous advance) and never
+                    // squeezes a glyph more than its advance requires.
                     var naturalGlyphWidth = glyphOutlineForWidth is { IsEmpty: false } outline
-                        ? outline.TightBounds.Width
+                        ? Math.Min(outline.TightBounds.Width, naturalAdvanceWidth > 0f ? naturalAdvanceWidth : float.MaxValue)
                         : naturalAdvanceWidth;
                     var fallbackGlyphScale = pdfGlyphWidth > 0f && naturalGlyphWidth > 0f
                         ? Math.Min(1f, pdfGlyphWidth / naturalGlyphWidth)
@@ -2008,7 +2017,7 @@ internal partial class RenderContext
                 AddPendingTextClipPath(localClipPath, x, y, th, ySign);
                 localClipPath?.Dispose();
             }
-            else if (currentFont.ByteToGlyph != null && sourceBytes != null)
+            else if ((currentFont.ByteToGlyph != null && sourceBytes != null) || unicodeGidsAtPdfWidths != null)
             {
                 // The active typeface's cmap is byte-coded (Mac Roman / format-0)
                 // and Skia's shaper can't read it. Look each PDF byte code up in
@@ -2017,9 +2026,15 @@ internal partial class RenderContext
                 // overload — SKTextBlob is the supported entry point).
                 // Without this branch every glyph would render as .notdef and
                 // the page would be blank.
-                var gids = BuildGlyphIds(sourceBytes, currentFont.ByteToGlyph);
+                //
+                // #2195/#2175: an embedded font found by Unicode takes this branch too
+                // whenever the PDF gives /Widths, so its glyphs sit at the /Widths
+                // positions the cursor advances by, not at the program's own advances.
+                var gids = currentFont.ByteToGlyph != null && sourceBytes != null
+                    ? BuildGlyphIds(sourceBytes, currentFont.ByteToGlyph)
+                    : unicodeGidsAtPdfWidths!;
 
-                var positions = BuildSimpleGlyphPositions(sourceBytes, gids.Length, currentFont,
+                var positions = BuildSimpleGlyphPositions(sourceBytes!, gids.Length, currentFont,
                     new SimpleTextLayoutFrame(effectiveSize, sizeSign, xyRatio));
                 using var blob = positions != null
                     ? BuildPositionedGlyphBlob(gids, positions, font)
@@ -2096,6 +2111,23 @@ internal partial class RenderContext
 
         AdvanceSimpleTextMatrix(text, sourceBytes, currentFont, font, measurePaint,
             new SimpleTextLayoutFrame(effectiveSize, sizeSign, xyRatio));
+    }
+
+    /// <summary>
+    /// Glyph ids for a simple embedded font drawn by Unicode, one per source byte, so the run
+    /// can be placed at the PDF's /Widths (#2195). Null when the PDF gives no /Widths, when the
+    /// decoded text is not one character per byte: those keep the whole-string draw.
+    /// </summary>
+    private static ushort[]? TryGetGlyphIdsForPdfWidths(
+        string text, byte[]? sourceBytes, ResolvedRenderFont currentFont, SKFont font)
+    {
+        if (currentFont.Widths == null || sourceBytes == null || text.Length == 0
+            || text.Length != sourceBytes.Length || !currentFont.HasEmbeddedProgram)
+            return null;
+        // A character the typeface lacks maps to glyph 0, exactly as the whole-string draw would
+        // have drawn it; only its position changes.
+        var gids = font.GetGlyphs(text);
+        return gids.Length == text.Length ? gids : null;
     }
 
     private static bool TextRenderModeFills(int mode) => mode is 0 or 2 or 4 or 6;
