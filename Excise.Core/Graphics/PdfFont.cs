@@ -400,16 +400,17 @@ public class PdfFont
     private static bool TryMapToWinAnsi(char c, out byte b) => Fonts.WinAnsiEncoding.TryMap(c, out b);
 
     // The advance of the byte EncodeString writes for c: '?' for a character it cannot encode.
-    // The AFM tables for codes 32-126 carry StandardEncoding's quoteright (39) and quoteleft (96);
-    // the WinAnsiEncoding CreateFontDictionary declares makes them quotesingle and grave.
+    // The byte names the glyph the font dictionary this font writes gives it (WinAnsi's for
+    // the Latin faces, so 39 is quotesingle; the built-in encoding for Symbol and
+    // ZapfDingbats), priced by the same rule as the walker (#2210).
     private double GetCharWidth(char c)
     {
         if (!TryMapToWinAnsi(c, out var code)) code = (byte)'?';
-        if (code is 39 or 96 &&
-            Fonts.StandardFontMetrics.TryGetWidthByGlyphName(BaseFont, code == 39 ? "quotesingle" : "grave", out var named))
-            return named;
-        return Fonts.StandardFontMetrics.GetWidthOrFallback(BaseFont, code);
+        _encoding ??= Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary());
+        return Fonts.StandardFontMetrics.GetWidth(BaseFont, _encoding?.GlyphName(code));
     }
+
+    private Fonts.SimpleFontEncoding? _encoding;
 
     private static bool IsStandard14Font(string baseFont)
     {

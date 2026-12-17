@@ -14,9 +14,14 @@ internal static class PdfFontResolver
         var encodingDictionary = fontDictionary != null
             ? ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("Encoding"))
             : null;
+        var isSimple = subtype is "Type1" or "MMType1" or "TrueType";
+        var simpleEncoding = isSimple
+            ? SimpleFontEncoding.Build(document != null ? document.Resolve : static o => o, fontDictionary)
+            : null;
         var encodingName = fontDictionary?.GetNameOrNull("Encoding")
                            ?? encodingDictionary?.GetNameOrNull("BaseEncoding")
-                           ?? GetDefaultEncodingName(baseFont);
+                           ?? simpleEncoding?.BaseEncodingName
+                           ?? "WinAnsiEncoding";
 
         float[]? widths = null;
         var firstChar = 0;
@@ -33,46 +38,24 @@ internal static class PdfFontResolver
                 for (var i = 0; i < widthsArray.Count; i++)
                     widths[i] = (float)widthsArray.GetNumber(i);
             }
-            else if (subtype == "Type1" && StandardFontMetrics.TryGetWidth(baseFont, 'A', out _))
+            else if (isSimple && SimpleFontWidths.HasStandardMetrics(baseFont)
+                     && !HasProgramAdvances(document, fontDictionary))
             {
-                // Standard-14 font, no /Widths array (ISO 32000-2 9.6.2.2: not
-                // required for these -- a reader is expected to fall back to
-                // the font's own built-in AFM metrics). subtype == "Type1" is
-                // required, not just a name match: /BaseFont defaults to
-                // "Helvetica" when absent (line above), and a Type3 font with
-                // no /BaseFont at all -- common, since its CharProcs define
-                // everything -- would otherwise get AFM Helvetica widths
-                // instead of its own real per-glyph d0/d1 metrics (caught by
-                // RenderPage_Type3Font_MissingWidths_AdvancesByCharProcWx).
-                // Without this fallback at all, every
-                // per-glyph cursor-advance site in SkiaRenderer.Text.cs that
-                // gates on currentFont.Widths != null silently stopped
-                // applying Tc/Tw within a string for exactly the common case
-                // (plain Helvetica/Times/Courier with no /Widths) -- caught
-                // by a mutool differential test, not by any existing test,
-                // because everything downstream was internally consistent
-                // with itself. Same authority (GetWidthOrFallback) already
-                // used by the shared content walk (Excise.Core), so
-                // rendering and extraction/redaction agree on these widths.
+                // A standard-14 face with no /Widths (ISO 32000-2 §9.6.2.2: the
+                // reader supplies the AFM metrics). The table is the walker's own
+                // rung (SimpleFontWidths), so the ink lands where selection and
+                // redaction place each glyph, Tc and Tw included, whatever the
+                // font type (§9.4.4; #2216: TrueType Arial was left out). Type 3
+                // is excluded by isSimple: its widths are its CharProcs' d0/d1,
+                // and /BaseFont defaults to "Helvetica" above. Fonts whose
+                // embedded TrueType or CFF program gives advances are left to it,
+                // as the walker prefers them too (#1102, #1148).
+                var missing = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"))
+                    ?.GetNumber("MissingWidth", 0) ?? 0;
                 firstChar = 0;
                 widths = new float[256];
                 for (var code = 0; code < 256; code++)
-                    widths[code] = (float)StandardFontMetrics.GetWidthOrFallback(baseFont, code);
-
-                // #2196: codes 39 and 96 are quotesingle and grave in a font that declares
-                // WinAnsiEncoding, not StandardEncoding's quoteright/quoteleft that the table's
-                // fast path answers with. The shared walk already resolves them this way (#1847);
-                // without it the renderer advanced every apostrophe by quoteright's 333 instead of
-                // quotesingle's 180 in Times-Roman, leaving a visible gap ("don' t").
-                var declaredEncoding = fontDictionary.GetNameOrNull("Encoding")
-                                       ?? encodingDictionary?.GetNameOrNull("BaseEncoding");
-                if (declaredEncoding == "WinAnsiEncoding")
-                {
-                    if (StandardFontMetrics.TryGetWidthByGlyphName(baseFont, "quotesingle", out var quoteSingle))
-                        widths[39] = (float)quoteSingle;
-                    if (StandardFontMetrics.TryGetWidthByGlyphName(baseFont, "grave", out var grave))
-                        widths[96] = (float)grave;
-                }
+                    widths[code] = (float)SimpleFontWidths.WithoutWidthsArray(baseFont, missing, simpleEncoding, code);
             }
 
             descriptor = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"));
@@ -123,17 +106,13 @@ internal static class PdfFontResolver
         return resolved as T;
     }
 
-    private static string GetDefaultEncodingName(string baseFont)
+    // The walker's /FontFile2 and /FontFile3 width rungs (#1102, #1148) come
+    // before the standard-14 one; a font carrying either is priced by them.
+    private static bool HasProgramAdvances(PdfDocument? document, PdfDictionary fontDictionary)
     {
-        var bareName = baseFont;
-        if (bareName.Length >= 8 && bareName[6] == '+')
-            bareName = bareName[7..];
-
-        if (bareName.Contains("ZapfDingbats", StringComparison.OrdinalIgnoreCase)
-            || bareName.Contains("Dingbat", StringComparison.OrdinalIgnoreCase))
-            return "ZapfDingbatsEncoding";
-
-        return "WinAnsiEncoding";
+        var descriptor = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"));
+        return descriptor != null
+            && (descriptor.GetOptional("FontFile2") != null || descriptor.GetOptional("FontFile3") != null);
     }
 
     private static IReadOnlyDictionary<int, string>? TryLoadToUnicodeMap(
