@@ -33,7 +33,8 @@ internal static class RenderingIntentFixtures
         string colorSpace = "RGB ",
         int deviceChannels = 3,
         (double L, double A, double B)? colorimetricLab = null,
-        string deviceClass = "scnr")
+        string deviceClass = "scnr",
+        bool eightBit = false)
     {
         var white = mediaWhite ?? (0.9642, 1.0, 0.8249);
         var tags = new List<(string Sig, byte[] Data)>
@@ -45,12 +46,16 @@ internal static class RenderingIntentFixtures
         foreach (var tag in intentTags)
         {
             var lab = labs[tag];
-            tags.Add(($"A2B{tag}", ConstantMft2(deviceChannels, LegacyLab(lab.L, lab.A, lab.B))));
+            tags.Add(($"A2B{tag}", eightBit
+                ? ConstantMft1(deviceChannels, Lab8(lab.L, lab.A, lab.B))
+                : ConstantMft2(deviceChannels, LegacyLab(lab.L, lab.A, lab.B))));
             if (withBToA)
             {
                 var device = new ushort[deviceChannels];
                 Array.Fill(device, (ushort)Math.Round((tag + 1) / 4.0 * 65535));
-                tags.Add(($"B2A{tag}", ConstantMft2(3, device)));
+                tags.Add(($"B2A{tag}", eightBit
+                    ? ConstantMft1(3, Array.ConvertAll(device, v => (byte)Math.Round(v / 257.0)))
+                    : ConstantMft2(3, device)));
             }
         }
 
@@ -123,6 +128,36 @@ internal static class RenderingIntentFixtures
         (ushort)Math.Round((a + 128) * 256),
         (ushort)Math.Round((b + 128) * 256),
     ];
+
+    // ICC.1 §6.3.4.2: the 8-bit Lab encoding of a lut8 (mft1) table.
+    private static byte[] Lab8(double l, double a, double b) =>
+    [
+        (byte)Math.Round(l * 255 / 100),
+        (byte)Math.Round(a + 128),
+        (byte)Math.Round(b + 128),
+    ];
+
+    private static byte[] ConstantMft1(int inputChannels, byte[] output)
+    {
+        using var ms = new MemoryStream();
+        ms.Write(Encoding.ASCII.GetBytes("mft1"));
+        U32(ms, 0);
+        ms.WriteByte((byte)inputChannels);
+        ms.WriteByte((byte)output.Length);
+        ms.WriteByte(2); // grid points
+        ms.WriteByte(0);
+        foreach (var m in new[] { 1.0, 0, 0, 0, 1, 0, 0, 0, 1 })
+            S15(ms, m);
+        for (var c = 0; c < inputChannels; c++)
+            for (var i = 0; i < 256; i++)
+                ms.WriteByte((byte)i);
+        for (var i = 0; i < 1 << inputChannels; i++)
+            ms.Write(output);
+        for (var c = 0; c < output.Length; c++)
+            for (var i = 0; i < 256; i++)
+                ms.WriteByte((byte)i);
+        return ms.ToArray();
+    }
 
     private static byte[] ConstantMft2(int inputChannels, ushort[] output)
     {

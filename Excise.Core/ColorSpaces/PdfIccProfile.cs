@@ -347,7 +347,9 @@ internal sealed class PdfIccProfile
                     var xyz = DecodeIccXyz(output[0], output[1], output[2]);
                     return XyzD50ToLab(xyz.X, xyz.Y, xyz.Z);
                 }
-                return DecodeIccLab(output[0], output[1], output[2]);
+                return aToB.EightBit
+                    ? DecodeIccLab8(output[0], output[1], output[2])
+                    : DecodeIccLab(output[0], output[1], output[2]);
             }
         }
 
@@ -379,7 +381,7 @@ internal sealed class PdfIccProfile
             return EvaluateLut16(bToA, new[] { encoded.X, encoded.Y, encoded.Z });
         }
 
-        var lab = EncodeIccLab(l, a, b);
+        var lab = bToA.EightBit ? EncodeIccLab8(l, a, b) : EncodeIccLab(l, a, b);
         return EvaluateLut16(bToA, new[] { lab.L, lab.A, lab.B });
     }
 
@@ -423,7 +425,9 @@ internal sealed class PdfIccProfile
             // is treated as missing, so the tag-0 fallback applies to it too.
             if (!parsedByOffset.TryGetValue(tag.Offset, out var parsed))
             {
-                parsed = TryParseLut16Profile(data, tag.Offset, tag.Size, out var lut) ? lut : null;
+                parsed = TryParseLut16Profile(data, tag.Offset, tag.Size, out var lut16) ? lut16
+                    : TryParseLut8Profile(data, tag.Offset, tag.Size, out var lut8) ? lut8
+                    : null;
                 parsedByOffset[tag.Offset] = parsed;
             }
 
@@ -478,6 +482,57 @@ internal sealed class PdfIccProfile
             inputTables,
             clut,
             outputTables);
+        return true;
+    }
+
+    /// <summary>
+    /// lut8Type ('mft1', ICC.1 §10.9): the lut16 layout with 256-entry 8-bit input and output
+    /// tables and an 8-bit CLUT. Widened to 16 bits (x 257) so one evaluator serves both; the
+    /// PCS Lab encoding differs and is chosen by <see cref="Lut16Profile.EightBit"/>. Press
+    /// profiles commonly carry their B2A tables in this form; without it a profile had no
+    /// way back from PCS, so it could neither proof nor give its ink-limited black (#2224).
+    /// </summary>
+    private static bool TryParseLut8Profile(byte[] data, int offset, int size, out Lut16Profile profile)
+    {
+        profile = default!;
+        if (size < 48 || offset + size > data.Length || ReadSignature(data, offset) != "mft1")
+            return false;
+
+        var inputChannels = data[offset + 8];
+        var outputChannels = data[offset + 9];
+        var gridPoints = data[offset + 10];
+        if (inputChannels <= 0 || outputChannels <= 0 || gridPoints <= 1)
+            return false;
+
+        var clutEntries = 1;
+        for (var i = 0; i < inputChannels; i++)
+            clutEntries = checked(clutEntries * gridPoints);
+        var needed = checked(48 + inputChannels * 256 + clutEntries * outputChannels + outputChannels * 256);
+        if (needed > size)
+            return false;
+
+        var cursor = offset + 48;
+        ushort[] Widen(int count)
+        {
+            var table = new ushort[count];
+            for (var i = 0; i < count; i++)
+                table[i] = (ushort)(data[cursor + i] * 257);
+            cursor += count;
+            return table;
+        }
+
+        var inputTables = new ushort[inputChannels][];
+        for (var c = 0; c < inputChannels; c++)
+            inputTables[c] = Widen(256);
+        var clut = Widen(clutEntries * outputChannels);
+        var outputTables = new ushort[outputChannels][];
+        for (var c = 0; c < outputChannels; c++)
+            outputTables[c] = Widen(256);
+
+        profile = new Lut16Profile(inputChannels, outputChannels, gridPoints, inputTables, clut, outputTables)
+        {
+            EightBit = true,
+        };
         return true;
     }
 
@@ -566,6 +621,19 @@ internal sealed class PdfIccProfile
             l * 65535.0 / 65280.0 * 100.0,
             a * 65535.0 / 256.0 - 128.0,
             b * 65535.0 / 256.0 - 128.0);
+
+    /// <summary>
+    /// The 8-bit PCS Lab encoding of a lut8 (mft1) tag (ICC.1 §6.3.4.2): L* 0-100 over 0-255,
+    /// a* and b* offset by 128, one unit per step. Normalised by 255, as the widened tables are.
+    /// </summary>
+    private static (double L, double A, double B) DecodeIccLab8(double l, double a, double b)
+        => (l * 100.0, a * 255.0 - 128.0, b * 255.0 - 128.0);
+
+    private static (double L, double A, double B) EncodeIccLab8(double l, double a, double b)
+        => (
+            Math.Clamp(l / 100.0, 0, 1),
+            Math.Clamp((a + 128.0) / 255.0, 0, 1),
+            Math.Clamp((b + 128.0) / 255.0, 0, 1));
 
     /// <summary>Inverse of <see cref="DecodeIccLab"/>, clamped to the table's [0,1] input domain.</summary>
     private static (double L, double A, double B) EncodeIccLab(double l, double a, double b)
@@ -757,7 +825,11 @@ internal sealed class PdfIccProfile
         int GridPoints,
         ushort[][] InputTables,
         ushort[] Clut,
-        ushort[][] OutputTables);
+        ushort[][] OutputTables)
+    {
+        /// <summary>Read from a lut8 (mft1) tag: its PCS Lab uses the 8-bit encoding.</summary>
+        public bool EightBit { get; init; }
+    }
 
     private readonly record struct ToneCurve(double Gamma, ushort[]? Table)
     {

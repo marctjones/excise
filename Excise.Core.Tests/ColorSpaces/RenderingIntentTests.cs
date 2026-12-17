@@ -226,6 +226,28 @@ public class RenderingIntentTests
             .Should().Be(profile.ToRgb(colour, PdfRenderingIntent.AbsoluteColorimetric));
     }
 
+    // ---- lut8 (mft1) ----
+
+    /// <summary>
+    /// A press profile with its tables as lut8 (mft1), as the veraPDF 6-2-3-3 profile carries
+    /// its B2A tags. excise read only lut16, so such a profile had no way back from PCS and no
+    /// ink-limited black point, and its K100 drew (44, 37, 35) against (30, 19, 14).
+    /// </summary>
+    [Fact]
+    public void Lut8Tables_AreReadWithThe8BitLabEncoding()
+    {
+        var profile = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile(
+            [0, 1, 2], withBToA: true, colorSpace: "CMYK", deviceChannels: 4, deviceClass: "prtr", eightBit: true))!;
+
+        // L* 50 is 127.5 in 8 bits, written as 128: 50.2 back. A 16-bit reading would be off by 30.
+        var lab = profile.ToPcsLab([0.5, 0.5, 0.5, 0.5], PdfRenderingIntent.Saturation)!.Value;
+        lab.L.Should().BeApproximately(50.196, 0.01, "A2B2 as lut8");
+        lab.A.Should().BeApproximately(0, 0.01);
+        lab.B.Should().BeApproximately(-50, 0.01);
+        profile.FromPcsLab(50, 0, 0, PdfRenderingIntent.RelativeColorimetric)![0].Should().BeApproximately(0.50, 0.003,
+            "B2A1 as lut8 maps everything to 128/255");
+    }
+
     // ---- Colour space views ----
 
     [Fact]
