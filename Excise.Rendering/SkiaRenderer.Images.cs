@@ -583,22 +583,36 @@ internal partial class RenderContext
                 var dctData = GetTerminalDctData(imageStream, filters);
                 var decodeParametersColorTransform = GetTerminalDctDecodeParmsColorTransform(imageStream, filters);
 
-                // #2182 — an Indexed DCT image: the decoded bytes are palette
-                // indices (§8.6.6.3). The generic decode below would paint the
-                // JPEG's own colours and never consult the lookup table.
-                if (TryResolveIndexedSampleColorSpace(imageStream) is { } indexedColorSpace)
+                // #2182 / #2223 — an Indexed, Separation or DeviceN DCT image:
+                // the decoded bytes are palette indices or colorant tints
+                // (§8.6.6.3-5). The generic decode below would paint the JPEG's
+                // own components as RGB and skip the lookup table or tint
+                // transform.
+                if (TryResolveColorantSampleColorSpace(imageStream) is { } colorantColorSpace)
                 {
-                    return DctImageDecoder.DecodeIndexed(new DctIndexedDecodeRequest(
+                    var colorants = DctImageDecoder.DecodeColorantSamples(new DctColorantDecodeRequest(
                         dctData,
                         width,
                         height,
                         targetWidth,
                         targetHeight,
-                        indexedColorSpace,
+                        colorantColorSpace,
                         decodeParametersColorTransform,
                         GetImageDecodeArray(imageStream),
-                        TryGetColorKeyMask(imageStream, indexedColorSpace.Components),
-                        _cancellationToken));
+                        TryGetColorKeyMask(imageStream, colorantColorSpace.Components),
+                        _cancellationToken),
+                        out var colorantFailure,
+                        out var colorantReducedForCeiling);
+                    if (colorantFailure == DctImageDecoder.DctDecodeFailure.ComponentCountContradictsColorSpace)
+                    {
+                        AddDiagnostic(
+                            "recovered malformation: DCTDecode image refused — its SOF has fewer " +
+                            $"components than the dictionary's /ColorSpace ({colorantColorSpace.Type}, " +
+                            $"{colorantColorSpace.Components}) needs; no image drawn (#2223)");
+                        return null;
+                    }
+
+                    return NoteCeilingReducedDecode(colorants, colorantReducedForCeiling, width, height);
                 }
 
                 if (DctImageDecoder.ResolveColorTransform(
@@ -704,6 +718,18 @@ internal partial class RenderContext
         }
         catch (Excise.Core.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
         {
+            // #2225: a valid JPEG past the ceiling that no codec can decode at
+            // a reduced cost (progressive, arithmetic-coded). Nothing was
+            // decoded; draw a placeholder so the image's place is not silently
+            // empty, and say so.
+            if (DctImageDecoder.UnreducibleReason(ex) is { } unreducible)
+            {
+                AddDiagnostic(
+                    $"DCTDecode image {width}x{height} is past the decode ceiling and, being " +
+                    $"{unreducible}, cannot be decoded at a reduced scale; drawn as a placeholder (#2225)");
+                return CreateUndecodedImagePlaceholder();
+            }
+
             // #2104: an image codec refused a geometry past the decode ceiling.
             // Draw nothing (retrying the same bytes through another codec would
             // allocate what was just refused) and say so.
@@ -716,6 +742,32 @@ internal partial class RenderContext
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// #2225: what stands in for an image that is valid but was not decoded.
+    /// A small light-grey tile with a darker border and diagonal cross, the
+    /// usual "image not shown" mark, stretched over the image's place by the
+    /// draw. Deliberately neither black (indistinguishable from a redaction
+    /// box, #874/#878) nor a flat mid-grey (reads as image content, #1383).
+    /// </summary>
+    internal static SKBitmap CreateUndecodedImagePlaceholder()
+    {
+        const int size = 32;
+        var bitmap = new SKBitmap(size, size, SKColorType.Rgba8888, SKAlphaType.Premul);
+        bitmap.Erase(new SKColor(0xE6, 0xE6, 0xE6));
+        var mark = new SKColor(0xA0, 0xA0, 0xA0);
+        for (var i = 0; i < size; i++)
+        {
+            bitmap.SetPixel(i, i, mark);
+            bitmap.SetPixel(size - 1 - i, i, mark);
+            bitmap.SetPixel(i, 0, mark);
+            bitmap.SetPixel(i, size - 1, mark);
+            bitmap.SetPixel(0, i, mark);
+            bitmap.SetPixel(size - 1, i, mark);
+        }
+
+        return bitmap;
     }
 
     /// <summary>
@@ -2024,7 +2076,7 @@ internal partial class RenderContext
             targetHeight));
     }
 
-    private PdfColorSpace? TryResolveIndexedSampleColorSpace(Excise.Core.Primitives.PdfStream stream)
+    private PdfColorSpace? TryResolveColorantSampleColorSpace(Excise.Core.Primitives.PdfStream stream)
     {
         var colorSpaceObject = stream.GetOptional("ColorSpace");
         if (colorSpaceObject == null)
@@ -2033,7 +2085,7 @@ internal partial class RenderContext
         try
         {
             var colorSpace = ResolveImageColorSpace(colorSpaceObject);
-            return colorSpace.Type == PdfColorSpaceType.Indexed ? colorSpace : null;
+            return DctImageDecoder.NeedsColorantSampleDecode(colorSpace) ? colorSpace : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

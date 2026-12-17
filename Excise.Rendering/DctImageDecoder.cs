@@ -93,7 +93,7 @@ internal static class DctImageDecoder
             decompressor.jpeg_stdio_src(input);
             decompressor.jpeg_read_header(true);
             var fittedDenominator = FitScaleDenominatorToCeiling(
-                decompressor, request.Bytes.LongLength, scaleDenominator, targetDenominator, request.MaxDecodedBytes);
+                decompressor, request.Bytes, scaleDenominator, targetDenominator, request.MaxDecodedBytes);
             reducedForCeiling = fittedDenominator > scaleDenominator;
             scaleDenominator = fittedDenominator;
 
@@ -186,52 +186,111 @@ internal static class DctImageDecoder
     }
 
     /// <summary>
-    /// #2182 — a DCTDecode image whose <c>/ColorSpace</c> is Indexed. DCTDecode
-    /// is a filter (§7.4.8): its output is a byte stream, and the image
-    /// dictionary interprets that stream, so each 8-bit sample of an Indexed
-    /// image is an index into the lookup table (§8.6.6.3). The decoded bytes
-    /// therefore go through the palette, never through Skia's generic decode,
-    /// which paints the JPEG's own luminance or RGB and ignores the table.
-    /// A JPEG with more components than the dictionary declares is read the
-    /// same way: its interleaved output is consumed byte by byte as indices.
-    /// mutool, Ghostscript and pdftocairo all do exactly that.
-    /// Decoded at full scale: index values must not be filtered.
+    /// Whether a DCTDecode image in <paramref name="colorSpace"/> must be read
+    /// as raw component samples and interpreted by the colour space
+    /// (<see cref="DecodeColorantSamples"/>) rather than drawn as the JPEG's
+    /// own RGB, grey or CMYK.
     /// </summary>
-    internal static SKBitmap? DecodeIndexed(DctIndexedDecodeRequest request)
+    internal static bool NeedsColorantSampleDecode(PdfColorSpace colorSpace)
+        => colorSpace.Type is PdfColorSpaceType.Indexed or PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN;
+
+    /// <summary>
+    /// A DCTDecode image whose <c>/ColorSpace</c> is Indexed (#2182),
+    /// Separation or DeviceN (#2223). DCTDecode is a filter (§7.4.8): its
+    /// output is a byte stream of component samples, and the image dictionary
+    /// interprets that stream like any other image's: an Indexed sample is an
+    /// index into the lookup table (§8.6.6.3), a Separation or DeviceN sample
+    /// is a colorant tint that goes through the tint transform to the
+    /// alternate space (§8.6.6.4, §8.6.6.5). The decoded bytes therefore go
+    /// through <see cref="RawSampleImageDecoder"/>, never through Skia's
+    /// generic decode, which paints the JPEG's own components as RGB or grey.
+    /// <para>The colour transform is the filter's (§7.4.8 Table 13): the
+    /// Adobe APP14 marker, else a declared <c>/ColorTransform</c>, else
+    /// libjpeg's default (YCbCr for three components). <c>/Decode</c> and
+    /// colour-key <c>/Mask</c> apply to the samples as for a Flate image.</para>
+    /// <para>A JPEG with MORE components than the colour space is read as a
+    /// byte stream: its interleaved output is consumed byte by byte as
+    /// samples (visible as stripes). mutool, Ghostscript and pdftocairo all do
+    /// that for Indexed; Ghostscript and pdftocairo for Separation. A JPEG
+    /// with FEWER components cannot fill the image: Ghostscript and
+    /// pdftocairo draw nothing, and so does excise, reporting it (#1383).</para>
+    /// <para>Past the decode ceiling (#2225), a JPEG whose own geometry and
+    /// component count match the dictionary decodes at a reduced scale as
+    /// <see cref="Decode"/> does: point-sampled for Indexed (indices must not
+    /// be averaged), box-averaged otherwise.</para>
+    /// </summary>
+    internal static SKBitmap? DecodeColorantSamples(
+        DctColorantDecodeRequest request, out DctDecodeFailure failure, out bool reducedForCeiling)
     {
+        failure = DctDecodeFailure.Other;
+        reducedForCeiling = false;
         request.CancellationToken.ThrowIfCancellationRequested();
+        var colorSpace = request.ColorSpace;
+        var components = colorSpace.Components;
         if (request.Bytes.Length == 0 ||
             request.SourceWidth <= 0 ||
             request.SourceHeight <= 0 ||
-            request.ColorSpace.Type != PdfColorSpaceType.Indexed)
+            components <= 0 ||
+            !NeedsColorantSampleDecode(colorSpace))
         {
             return null;
         }
 
-        // #2104: the sample buffer below is sized from the DICTIONARY's /Width
-        // and /Height, which a 1x1 JPEG does not bound.
-        StreamDecodeLimits.ThrowIfImageExceeds(
-            "DCTDecode Indexed image", request.SourceWidth, request.SourceHeight, 1, StreamDecodeLimits.MaxDecompressedBytes);
-
+        var maxBytes = request.MaxDecodedBytes;
         var decompressor = new jpeg_decompress_struct();
         try
         {
             using var input = new MemoryStream(request.Bytes, writable: false);
             decompressor.jpeg_stdio_src(input);
             decompressor.jpeg_read_header(true);
-            ThrowIfOverDecodeCeiling(decompressor, StreamDecodeLimits.MaxDecompressedBytes);
+
+            if (decompressor.Num_components < components)
+            {
+                failure = DctDecodeFailure.ComponentCountContradictsColorSpace;
+                return null;
+            }
+
+            // #2104: the full-scale sample buffer below is sized from the
+            // DICTIONARY's /Width and /Height, which a 1x1 JPEG does not
+            // bound, and the decode allocates the SOF's geometry.
+            var denominator = 1;
+            if (!FitsCeiling(request.SourceWidth, request.SourceHeight, components, maxBytes) ||
+                !FitsCeiling(decompressor.Image_width, decompressor.Image_height, decompressor.Num_components, maxBytes) ||
+                (decompressor.jpeg_has_multiple_scans() && CoefficientBufferBytes(decompressor) > maxBytes))
+            {
+                var aligned = decompressor.Image_width == request.SourceWidth &&
+                              decompressor.Image_height == request.SourceHeight &&
+                              decompressor.Num_components == components;
+                if (!aligned)
+                {
+                    StreamDecodeLimits.ThrowIfImageExceeds(
+                        "DCTDecode image", request.SourceWidth, request.SourceHeight, components, maxBytes);
+                    ThrowIfOverDecodeCeiling(decompressor, maxBytes);
+                }
+
+                var targetDenominator = ChooseScaleDenominator(
+                    request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
+                denominator = FitScaleDenominatorToCeiling(
+                    decompressor, request.Bytes, 1, targetDenominator, maxBytes);
+                reducedForCeiling = denominator > 1;
+            }
 
             // libjpeg's defaults already follow the JFIF / Adobe markers. A
             // declared /DecodeParms /ColorTransform governs only when the
             // Adobe marker is absent, as for the other DCT paths.
-            if (decompressor.Num_components == 3 &&
-                !TryGetAdobeColorTransform(request.Bytes, out _) &&
+            if (!TryGetAdobeColorTransform(request.Bytes, out _) &&
                 request.DecodeParametersColorTransform is { } declared)
             {
-                decompressor.Jpeg_color_space = declared == 0
-                    ? J_COLOR_SPACE.JCS_RGB
-                    : J_COLOR_SPACE.JCS_YCbCr;
-                decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
+                if (decompressor.Num_components == 3)
+                {
+                    decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_RGB : J_COLOR_SPACE.JCS_YCbCr;
+                    decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
+                }
+                else if (decompressor.Num_components == 4)
+                {
+                    decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_CMYK : J_COLOR_SPACE.JCS_YCCK;
+                    decompressor.Out_color_space = J_COLOR_SPACE.JCS_CMYK;
+                }
             }
 
             decompressor.Scale_num = 1;
@@ -242,37 +301,47 @@ internal static class DctImageDecoder
             if (rowBytes <= 0)
                 return null;
 
-            // Only the first Width x Height bytes are samples; stop reading
-            // once they are in hand.
-            var needed = checked(request.SourceWidth * request.SourceHeight);
-            var samples = new byte[needed];
-            var scanline = new[] { new byte[rowBytes] };
-            var written = 0;
-            while (written < needed &&
-                   decompressor.Output_scanline < decompressor.Output_height)
+            byte[] samples;
+            int width;
+            int height;
+            if (denominator == 1)
             {
-                request.CancellationToken.ThrowIfCancellationRequested();
-                decompressor.jpeg_read_scanlines(scanline, 1);
-                var count = Math.Min(rowBytes, needed - written);
-                Array.Copy(scanline[0], 0, samples, written, count);
-                written += count;
+                (width, height) = (request.SourceWidth, request.SourceHeight);
+                samples = ReadSampleStream(decompressor, rowBytes, checked(width * height * components), request.CancellationToken);
+            }
+            else
+            {
+                var reader = new ReducingScanlineReader(
+                    decompressor, denominator, request.CancellationToken,
+                    pointSample: colorSpace.Type == PdfColorSpaceType.Indexed);
+                (width, height) = (reader.OutputWidth, reader.OutputHeight);
+                samples = new byte[checked(width * height * components)];
+                var row = new byte[checked(width * components)];
+                var destination = 0;
+                while (reader.ReadRow(row))
+                {
+                    Array.Copy(row, 0, samples, destination, row.Length);
+                    destination += row.Length;
+                }
+
+                reader.Finish();
             }
 
-            if (written < needed)
-                Array.Resize(ref samples, written);
-
-            return RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
                 samples,
-                request.SourceWidth,
-                request.SourceHeight,
+                width,
+                height,
                 8,
-                request.ColorSpace,
-                1,
+                colorSpace,
+                components,
                 request.DecodeArray,
                 request.ColorKeyMask,
                 request.CancellationToken,
-                request.TargetWidth,
-                request.TargetHeight));
+                reducedForCeiling ? Math.Min(width, request.TargetWidth) : request.TargetWidth,
+                reducedForCeiling ? Math.Min(height, request.TargetHeight) : request.TargetHeight));
+            if (bitmap != null)
+                failure = DctDecodeFailure.None;
+            return bitmap;
         }
         catch (OperationCanceledException)
         {
@@ -293,6 +362,32 @@ internal static class DctImageDecoder
                 // Malformed JPEG data can also make native cleanup fail.
             }
         }
+    }
+
+    /// <summary>
+    /// The decoded byte stream, read sequentially: only the first
+    /// <paramref name="needed"/> bytes are samples, and reading stops once
+    /// they are in hand. A short stream returns what it held.
+    /// </summary>
+    private static byte[] ReadSampleStream(
+        jpeg_decompress_struct decompressor, int rowBytes, int needed, CancellationToken cancellationToken)
+    {
+        var samples = new byte[needed];
+        var scanline = new[] { new byte[rowBytes] };
+        var written = 0;
+        while (written < needed &&
+               decompressor.Output_scanline < decompressor.Output_height)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            decompressor.jpeg_read_scanlines(scanline, 1);
+            var count = Math.Min(rowBytes, needed - written);
+            Array.Copy(scanline[0], 0, samples, written, count);
+            written += count;
+        }
+
+        if (written < needed)
+            Array.Resize(ref samples, written);
+        return samples;
     }
 
     /// <summary>
@@ -331,15 +426,34 @@ internal static class DctImageDecoder
     /// Throws the typed resource guard when no scale fits. A reduced decode is
     /// never larger than the draw needs (<paramref name="targetDenominator"/>),
     /// which CMYK, otherwise always decoded at full size, honours here too.
+    /// <para>#2225: a multi-scan or arithmetic-coded JPEG that would otherwise
+    /// fit at 1/8 is refused with <see cref="UnreducibleReason"/> set, so the
+    /// renderer can draw a placeholder instead of nothing.</para>
     /// </summary>
     private static int FitScaleDenominatorToCeiling(
-        jpeg_decompress_struct decompressor, long encodedLength, int preferredDenominator, int targetDenominator, long maxBytes)
+        jpeg_decompress_struct decompressor, byte[] bytes, int preferredDenominator, int targetDenominator, long maxBytes)
     {
+        var multiScan = decompressor.jpeg_has_multiple_scans();
+        var coefficientBytes = multiScan ? CoefficientBufferBytes(decompressor) : 0;
         if (FitsCeiling(decompressor.Image_width, decompressor.Image_height, decompressor.Num_components, maxBytes))
+        {
+            ThrowIfImplausibleCoefficientBuffers(
+                "DCTDecode image", bytes, coefficientBytes, decompressor.Image_width, decompressor.Image_height,
+                decompressor.Num_components, maxBytes);
             return preferredDenominator;
+        }
 
-        if (decompressor.jpeg_has_multiple_scans() ||
-            !CanHoldDeclaredImage(encodedLength, decompressor.Image_width, decompressor.Image_height))
+        ThrowIfUnreducible(
+            "DCTDecode image",
+            bytes,
+            multiScan,
+            coefficientBytes,
+            decompressor.Image_width,
+            decompressor.Image_height,
+            decompressor.Num_components,
+            maxBytes);
+
+        if (!CanHoldDeclaredImage(bytes.LongLength, decompressor.Image_width, decompressor.Image_height))
         {
             ThrowIfOverDecodeCeiling(decompressor, maxBytes);
             return preferredDenominator;
@@ -402,10 +516,208 @@ internal static class DctImageDecoder
     /// <c>ceil(w/8) x ceil(h/8) / 4</c> bytes. A shorter stream is truncated or
     /// hostile: a decode would invent every pixel it lacks.
     /// </summary>
-    internal static bool CanHoldDeclaredImage(long encodedLength, long width, long height)
+    internal static bool CanHoldDeclaredImage(long encodedLength, long width, long height, int minimumBitsPerBlock = 2)
     {
         var blocks = ((width + 7) / 8) * ((height + 7) / 8);
-        return encodedLength >= blocks / 4;
+        return encodedLength >= blocks * minimumBitsPerBlock / 8;
+    }
+
+    private const string UnreducibleKey = "Excise.Rendering.DctImageDecoder.Unreducible";
+
+    /// <summary>
+    /// #2225: past the decode ceiling, the two kinds of JPEG neither codec can
+    /// decode at a reduced cost are refused here, and the refusal (the typed
+    /// resource guard, as before) carries the reason so the renderer draws a
+    /// placeholder in the image's place instead of nothing:
+    /// <list type="bullet">
+    /// <item><b>multi-scan</b> (progressive or non-interleaved): the decoder
+    /// holds whole-image coefficient buffers, two bytes per sample at full
+    /// resolution whatever the output scale. For 4:2:0 YCbCr that is the full
+    /// output's own byte count, so an image past the ceiling at full size is
+    /// past it in coefficients too; a DC-only decoder would be needed.</item>
+    /// <item><b>arithmetic-coded</b>: no bits-per-block floor bounds the
+    /// encoded length (<see cref="CanHoldDeclaredImage"/> holds only for
+    /// Huffman coding), so a tiny stream can declare 65535 x 65535 and a
+    /// reduced decode would spend minutes inventing it.</item>
+    /// </list>
+    /// Only when the image would fit at 1/8 and, for Huffman multi-scan, the
+    /// stream is long enough to hold one bit per block (a progressive DC scan
+    /// codes each block with at least one bit). Anything else past the
+    /// ceiling stays a plain refusal: a bomb draws nothing.
+    /// Returns when neither applies.
+    /// </summary>
+    internal static void ThrowIfUnreducible(
+        string what, byte[] bytes, bool multiScan, long coefficientBytes, long width, long height, long bytesPerPixel, long maxBytes)
+    {
+        var arithmetic = IsArithmeticCoded(bytes);
+        if (!multiScan && !arithmetic)
+            return;
+
+        var refusal = CeilingRefusal(what, width, height, bytesPerPixel, coefficientBytes, maxBytes);
+        var plausible = arithmetic || CanHoldDeclaredImage(bytes.LongLength, width, height, minimumBitsPerBlock: 1);
+        if (plausible && FitScaleDenominator(width, height, bytesPerPixel, 8, maxBytes) != null)
+            refusal.Data[UnreducibleKey] = arithmetic ? "arithmetic-coded" : "progressive or multi-scan";
+        throw refusal;
+    }
+
+    /// <summary>
+    /// The typed resource guard for an image past the ceiling either in its
+    /// decoded output or, for a multi-scan JPEG, in its coefficient buffers.
+    /// </summary>
+    private static Excise.Core.Parsing.PdfParseException CeilingRefusal(
+        string what, long width, long height, long bytesPerPixel, long coefficientBytes, long maxBytes)
+    {
+        try
+        {
+            StreamDecodeLimits.ThrowIfImageExceeds(what, width, height, bytesPerPixel, maxBytes);
+        }
+        catch (Excise.Core.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        {
+            return ex;
+        }
+
+        return new Excise.Core.Parsing.PdfParseException(
+            $"{what} declares {width:N0} x {height:N0}, whose multi-scan decode needs {coefficientBytes:N0} bytes " +
+            $"of whole-image coefficient buffers, past the {maxBytes:N0}-byte decode ceiling (ISO 32000-2 §7.4) " +
+            "-- refused before allocating.")
+        {
+            IsResourceGuard = true,
+        };
+    }
+
+    /// <summary>
+    /// The whole-image coefficient buffers a multi-scan decode allocates in
+    /// <c>jpeg_start_decompress</c>, whatever the output scale: for each
+    /// component, its blocks (rounded up to whole MCUs) x 64 coefficients x
+    /// 2 bytes. Measured: a 14000 x 14000 4:2:0 progressive JPEG (588 MB by
+    /// this count) peaks at 690 MB RSS through Skia's 1/8 decode.
+    /// </summary>
+    internal static long CoefficientBufferBytes(jpeg_decompress_struct decompressor)
+    {
+        var components = decompressor.Comp_info;
+        if (components == null || components.Length == 0)
+            return 0;
+
+        int maxH = 1, maxV = 1;
+        for (var c = 0; c < decompressor.Num_components; c++)
+        {
+            maxH = Math.Max(maxH, components[c].H_samp_factor);
+            maxV = Math.Max(maxV, components[c].V_samp_factor);
+        }
+
+        long total = 0;
+        for (var c = 0; c < decompressor.Num_components; c++)
+        {
+            var h = Math.Max(1, components[c].H_samp_factor);
+            var v = Math.Max(1, components[c].V_samp_factor);
+            var blocksWide = CeilDiv(CeilDiv((long)decompressor.Image_width * h, maxH), 8);
+            var blocksHigh = CeilDiv(CeilDiv((long)decompressor.Image_height * v, maxV), 8);
+            total += CeilDiv(blocksWide, h) * h * CeilDiv(blocksHigh, v) * v * 64 * 2;
+        }
+
+        return total;
+
+        static long CeilDiv(long a, long b) => (a + b - 1) / b;
+    }
+
+    /// <summary>
+    /// For a codec that decodes the JPEG itself at a reduced scale (Skia),
+    /// before any decode, since a reduced output does not shrink a multi-scan
+    /// JPEG's coefficient buffers (a 545-byte progressive JPEG declaring
+    /// 16000 x 16000 took 814 MB through Skia's 1/8 decode): one whose
+    /// buffers AND full-size output are past the ceiling is refused, with
+    /// <see cref="UnreducibleReason"/> when it is a plausible image; one whose
+    /// output fits is refused only as an implausible stream
+    /// (<see cref="ThrowIfImplausibleCoefficientBuffers"/>).
+    /// </summary>
+    internal static void ThrowIfMultiScanCoefficientsExceed(string what, byte[] bytes, long bytesPerPixel, long maxBytes)
+    {
+        if (bytes.Length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8)
+            return;
+
+        long width, height, coefficientBytes;
+        var decompressor = new jpeg_decompress_struct();
+        try
+        {
+            using var input = new MemoryStream(bytes, writable: false);
+            decompressor.jpeg_stdio_src(input);
+            decompressor.jpeg_read_header(true);
+            if (!decompressor.jpeg_has_multiple_scans())
+                return;
+
+            (width, height) = (decompressor.Image_width, decompressor.Image_height);
+            coefficientBytes = CoefficientBufferBytes(decompressor);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return;
+        }
+        finally
+        {
+            try
+            {
+                decompressor.jpeg_destroy();
+            }
+            catch
+            {
+                // Malformed JPEG data can also make native cleanup fail.
+            }
+        }
+
+        if (coefficientBytes <= maxBytes)
+            return;
+
+        if (FitsCeiling(width, height, bytesPerPixel, maxBytes))
+        {
+            ThrowIfImplausibleCoefficientBuffers(what, bytes, coefficientBytes, width, height, bytesPerPixel, maxBytes);
+            return;
+        }
+
+        ThrowIfUnreducible(what, bytes, multiScan: true, coefficientBytes, width, height, bytesPerPixel, maxBytes);
+    }
+
+    /// <summary>
+    /// A multi-scan JPEG whose decoded output fits the ceiling decodes as
+    /// before #2225 even when its coefficient buffers do not (they are at
+    /// most twice the output: 2 bytes per sample against 1, and the reader
+    /// already refused worse), so a valid 100 Mpx 4:4:4 progressive scan still
+    /// draws. Refused, as a bomb, when the stream is too short to hold one bit
+    /// per block of what its SOF declares: those buffers would be allocated
+    /// and zeroed for an image that is not there.
+    /// </summary>
+    private static void ThrowIfImplausibleCoefficientBuffers(
+        string what, byte[] bytes, long coefficientBytes, long width, long height, long bytesPerPixel, long maxBytes)
+    {
+        if (coefficientBytes > maxBytes &&
+            !CanHoldDeclaredImage(bytes.LongLength, width, height, minimumBitsPerBlock: 1))
+        {
+            throw CeilingRefusal(what, width, height, bytesPerPixel, coefficientBytes, maxBytes);
+        }
+    }
+
+    /// <summary>
+    /// #2225: why a decode-ceiling refusal could not be decoded at a reduced
+    /// scale (see <see cref="ThrowIfUnreducible"/>); null for any other
+    /// exception, including a plain ceiling refusal.
+    /// </summary>
+    internal static string? UnreducibleReason(Exception ex)
+        => StreamDecodeLimits.IsResourceGuard(ex) ? ex.Data[UnreducibleKey] as string : null;
+
+    /// <summary>
+    /// True when the JPEG's frame header is an arithmetic-coding SOF
+    /// (SOF9-SOF11, SOF13-SOF15; ISO/IEC 10918-1 Table B.1).
+    /// </summary>
+    internal static bool IsArithmeticCoded(byte[] data)
+    {
+        foreach (var (marker, _, _) in MarkerSegments(data))
+        {
+            if (marker is 0xC9 or 0xCA or 0xCB or 0xCD or 0xCE or 0xCF)
+                return true;
+            if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
+                return false;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -523,7 +835,9 @@ internal static class DctImageDecoder
     /// rounded box average of a <c>d x d</c> block of decoded samples (the
     /// last row and column average what remains), so a 1/d decode costs one
     /// full-width scanline and one reduced row of sums. At d = 1 it copies the
-    /// scanline unchanged.
+    /// scanline unchanged. With <c>pointSample</c> each output sample is the
+    /// block's top-left sample instead: palette indices (#2225) cannot be
+    /// averaged.
     /// </summary>
     private sealed class ReducingScanlineReader
     {
@@ -532,10 +846,13 @@ internal static class DctImageDecoder
         private readonly CancellationToken _cancellationToken;
         private readonly byte[][] _scanline;
         private readonly int[] _sums;
+        private readonly bool _pointSample;
 
-        internal ReducingScanlineReader(jpeg_decompress_struct decompressor, int denominator, CancellationToken cancellationToken)
+        internal ReducingScanlineReader(
+            jpeg_decompress_struct decompressor, int denominator, CancellationToken cancellationToken, bool pointSample = false)
         {
             _decompressor = decompressor;
+            _pointSample = pointSample;
             _denominator = Math.Max(1, denominator);
             _cancellationToken = cancellationToken;
             Components = decompressor.Output_components;
@@ -565,9 +882,26 @@ internal static class DctImageDecoder
                 return true;
             }
 
+            var fullWidth = _decompressor.Output_width;
+            if (_pointSample)
+            {
+                var rowsRead = 0;
+                while (rowsRead < _denominator && _decompressor.Output_scanline < _decompressor.Output_height)
+                {
+                    _cancellationToken.ThrowIfCancellationRequested();
+                    _decompressor.jpeg_read_scanlines(_scanline, 1);
+                    if (rowsRead++ == 0)
+                    {
+                        for (var outX = 0; outX < OutputWidth; outX++)
+                            Array.Copy(_scanline[0], outX * _denominator * Components, row, outX * Components, Components);
+                    }
+                }
+
+                return true;
+            }
+
             Array.Clear(_sums);
             var rows = 0;
-            var fullWidth = _decompressor.Output_width;
             while (rows < _denominator && _decompressor.Output_scanline < _decompressor.Output_height)
             {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -630,39 +964,8 @@ internal static class DctImageDecoder
     private static bool TryGetAdobeColorTransform(byte[] data, out int colorTransform)
     {
         colorTransform = 0;
-        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
-            return false;
-
-        var offset = 2;
-        while (offset + 3 < data.Length)
+        foreach (var (marker, payloadOffset, segmentLength) in MarkerSegments(data))
         {
-            if (data[offset] != 0xFF)
-            {
-                offset++;
-                continue;
-            }
-
-            while (offset < data.Length && data[offset] == 0xFF)
-                offset++;
-            if (offset >= data.Length)
-                return false;
-
-            var marker = data[offset++];
-            if (marker == 0xDA || marker == 0xD9)
-                return false;
-            if (marker == 0x01 || marker is >= 0xD0 and <= 0xD7)
-                continue;
-            if (offset + 1 >= data.Length)
-                return false;
-
-            var segmentLength = (data[offset] << 8) | data[offset + 1];
-            if (segmentLength < 2)
-                return false;
-            var payloadOffset = offset + 2;
-            var nextOffset = offset + segmentLength;
-            if (nextOffset > data.Length)
-                return false;
-
             if (marker == 0xEE &&
                 segmentLength >= 14 &&
                 data[payloadOffset] == (byte)'A' &&
@@ -680,11 +983,53 @@ internal static class DctImageDecoder
                 };
                 return colorTransform >= 0;
             }
-
-            offset = nextOffset;
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The JPEG's marker segments before the first scan: (marker, payload
+    /// offset, segment length including the length field). Stops at SOS, EOI
+    /// or the first malformed segment.
+    /// </summary>
+    private static IEnumerable<(byte Marker, int PayloadOffset, int SegmentLength)> MarkerSegments(byte[] data)
+    {
+        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
+            yield break;
+
+        var offset = 2;
+        while (offset + 3 < data.Length)
+        {
+            if (data[offset] != 0xFF)
+            {
+                offset++;
+                continue;
+            }
+
+            while (offset < data.Length && data[offset] == 0xFF)
+                offset++;
+            if (offset >= data.Length)
+                yield break;
+
+            var marker = data[offset++];
+            if (marker == 0xDA || marker == 0xD9)
+                yield break;
+            if (marker == 0x01 || marker is >= 0xD0 and <= 0xD7)
+                continue;
+            if (offset + 1 >= data.Length)
+                yield break;
+
+            var segmentLength = (data[offset] << 8) | data[offset + 1];
+            if (segmentLength < 2)
+                yield break;
+            var nextOffset = offset + segmentLength;
+            if (nextOffset > data.Length)
+                yield break;
+
+            yield return (marker, offset + 2, segmentLength);
+            offset = nextOffset;
+        }
     }
 
     private static string NormalizeColorSpaceName(string colorSpace)
@@ -763,7 +1108,7 @@ internal readonly record struct DctImageDecodeRequest(
     CancellationToken CancellationToken,
     long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
 
-internal readonly record struct DctIndexedDecodeRequest(
+internal readonly record struct DctColorantDecodeRequest(
     byte[] Bytes,
     int SourceWidth,
     int SourceHeight,
@@ -773,4 +1118,5 @@ internal readonly record struct DctIndexedDecodeRequest(
     int? DecodeParametersColorTransform,
     double[]? DecodeArray,
     int[]? ColorKeyMask,
-    CancellationToken CancellationToken);
+    CancellationToken CancellationToken,
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);

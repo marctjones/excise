@@ -26,6 +26,10 @@ internal static class EncodedImageDecoder
 
         try
         {
+            // #2225: a reduced-scale decode below does not shrink a multi-scan
+            // JPEG's whole-image coefficient buffers; budget them first.
+            DctImageDecoder.ThrowIfMultiScanCoefficientsExceed("Encoded image", bytes, 4, request.MaxDecodedBytes);
+
             if (request.PreferredSize is { Width: > 0, Height: > 0 } size)
             {
                 // A JPEG decodes at reduced size for free, but only at the sizes the codec
@@ -112,7 +116,11 @@ internal static class EncodedImageDecoder
     /// before. Refused (the typed resource guard) when no
     /// supported scale fits, for a multi-scan JPEG, whose whole-image
     /// coefficient buffers are allocated at full size whatever the scale, and
-    /// for a JPEG too short to hold what its SOF declares (a bomb).</para>
+    /// for a JPEG too short to hold what its SOF declares (a bomb). An
+    /// arithmetic-coded JPEG is refused too: no bits-per-block floor bounds
+    /// its length. A multi-scan or arithmetic-coded refusal that would fit at
+    /// 1/8 carries <see cref="DctImageDecoder.UnreducibleReason"/>, and the
+    /// renderer draws a placeholder for it (#2225).</para>
     /// </summary>
     private static SKBitmap? DecodeWithinCeiling(byte[] bytes, long maxBytes, out bool reducedForCeiling)
     {
@@ -124,12 +132,19 @@ internal static class EncodedImageDecoder
 
         var full = codec.Info;
 
-        if (codec.EncodedFormat != SKEncodedImageFormat.Jpeg ||
-            DctImageDecoder.HasMultipleScans(bytes) != false ||
-            !DctImageDecoder.CanHoldDeclaredImage(bytes.LongLength, full.Width, full.Height))
-        {
+        if (codec.EncodedFormat != SKEncodedImageFormat.Jpeg)
             ThrowOverCeiling(full, maxBytes);
-        }
+
+        // #2225: multi-scan and arithmetic-coded JPEGs cannot be decoded at a
+        // reduced cost; refused with the reason the renderer's placeholder needs.
+        var multiScan = DctImageDecoder.HasMultipleScans(bytes);
+        if (multiScan == null)
+            ThrowOverCeiling(full, maxBytes);
+        DctImageDecoder.ThrowIfUnreducible(
+            "Encoded image", bytes, multiScan!.Value, 0, full.Width, full.Height, 4, maxBytes);
+
+        if (!DctImageDecoder.CanHoldDeclaredImage(bytes.LongLength, full.Width, full.Height))
+            ThrowOverCeiling(full, maxBytes);
 
         foreach (var denominator in new[] { 2, 4, 8 })
         {
