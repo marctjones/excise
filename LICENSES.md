@@ -70,6 +70,13 @@ and
 both **BSD-3-Clause**. The verbatim license text and per-file provenance are
 in [`Excise.Core/Resources/CMaps/LICENSE.md`](Excise.Core/Resources/CMaps/LICENSE.md).
 
+excise also embeds the **Adobe Glyph List** (`glyphlist.txt`) into
+`Excise.Core`, to decode glyph names in font `/Differences` arrays for text
+extraction and rendering (#2205). It is an unmodified copy from
+[adobe-type-tools/agl-aglfn](https://github.com/adobe-type-tools/agl-aglfn),
+**BSD-3-Clause** (Copyright 2002-2019 Adobe). Provenance and the verbatim license
+text are in [`Excise.Core/Resources/AGL/LICENSE.md`](Excise.Core/Resources/AGL/LICENSE.md).
+
 excise also embeds the **Liberation fonts 2.1.5** (Sans, Serif and Mono, four
 styles each) into `Excise.Rendering`, to draw the twelve Latin standard PDF
 fonts when a document does not embed them and the system has no matching font
