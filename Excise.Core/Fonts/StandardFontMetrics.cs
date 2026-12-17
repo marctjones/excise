@@ -459,10 +459,18 @@ internal static class StandardFontMetrics
         if (TryGetWidth(baseFont, charCode, out var width))
             return width;
 
-        // Outside 32-126, or a font that is not one of the 14. The codes above
-        // 126 need the font's /Encoding to resolve a glyph name, and inventing
-        // a WinAnsi assumption here would trade an obvious wrong answer for a
-        // confident one.
+        // #2208: one of the 14, but the code names no glyph (0-31, 127, the
+        // unassigned WinAnsi slots), so it is .notdef. The AFMs give .notdef no
+        // width; mutool and Ghostscript advance it by their face's .notdef,
+        // which is the face's space width (Helvetica 278, Times 250, Courier
+        // 600). The flat 556/600 below put pdfium bug_425244539's
+        // "hello" 92 pt right of where both draw it. Latin faces only: Symbol
+        // and ZapfDingbats use their own built-in encodings, where codes above
+        // 126 are real glyphs the WinAnsi lookup above cannot name.
+        if (TableFor(baseFont) is { } table && table != Symbol && table != ZapfDingbats)
+            return table[' ' - First];
+
+        // A font that is not one of the 14: nothing authoritative to say.
         if (baseFont.StartsWith("Courier", StringComparison.Ordinal))
             return 600;
 

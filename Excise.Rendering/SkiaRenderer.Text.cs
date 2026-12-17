@@ -271,6 +271,8 @@ internal partial class RenderContext
         return ordering is "GB1" or "CNS1" or "Japan1" or "Korea1" or "KR" ? ordering : null;
     }
 
+    private static bool IsNotdefText(char c) => c < 0x20 || c is >= '\u007F' and <= '\u009F' or '\uFFFD';
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SKTypeface?> CjkFaces = new();
 
     // The system's face for a CJK ordering's language (PingFang or Hiragino on
@@ -2118,6 +2120,16 @@ internal partial class RenderContext
                     float w = idx >= 0 && idx < currentFont.Widths!.Length
                         ? currentFont.Widths[idx]
                         : currentFont.MissingWidth;
+                    // #2208: a code that names no glyph decodes to a control
+                    // character or U+FFFD. It is .notdef, and the substitute's
+                    // .notdef (a box in macOS Times) is not the PDF's: mutool,
+                    // Ghostscript and pdftocairo draw nothing. Advance only.
+                    if (IsNotdefText(text[i]))
+                    {
+                        cursor += (w / 1000f) * effectiveSize
+                            + (tc + (sourceBytes[i] == 0x20 ? tw : 0f)) * spacingYScale * sizeSign;
+                        continue;
+                    }
                     var pdfGlyphWidth = Math.Max(0f, (w / 1000f) * effectiveSize);
                     // #1502: the substitute glyph's ADVANCE width is a poor
                     // proxy for how wide it actually looks — a symbol-font
