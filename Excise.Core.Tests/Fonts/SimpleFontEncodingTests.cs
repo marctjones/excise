@@ -90,6 +90,28 @@ public class SimpleFontEncodingTests
     }
 
     [Fact]
+    public void MacRomanSpaceAtCA_AdvancesTheSpaceWidth()
+    {
+        // #2178 (pdfjs/bug878026.pdf): MacRomanEncoding names 0xCA `space`
+        // (Annex D.2), so Times-Roman advances 250, not WinAnsi's
+        // Ecircumflex (611).
+        var letters = Letters("(A\\312B)", "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /MacRomanEncoding >>");
+        letters.Single(l => l.Value == "B").StartX
+            .Should().BeApproximately(72 + (722 + 250) / 100.0, 0.01);
+    }
+
+    [Fact]
+    public void ADifferenceNamingNotdef_NeverReadsTheBaseEncoding()
+    {
+        // issue11403_reduced.pdf: /Differences [194 /.notdef] on non-embedded
+        // Helvetica. The difference replaces the base for 0xC2, so
+        // StandardEncoding's acute (0xC2) must not appear; mutool and
+        // pdftotext read no acute there either.
+        Text("(A\\302B)", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences [194 /.notdef] >> >>")
+            .Should().NotContain("´");
+    }
+
+    [Fact]
     public void WinAnsiUnusedCodes_AreBullets()
     {
         // #2215, Annex D Table D.2 note 3; mutool reads A•B•C•D•E•F•G•H and

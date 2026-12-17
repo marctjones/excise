@@ -198,8 +198,11 @@ internal sealed class GlyphUnicodeDecoder
         // program's own encoding (#2200), Symbol's and ZapfDingbats' (#2214),
         // StandardEncoding for any other non-embedded Type 1 (#2213). Consulted
         // after the symbolic TrueType cmap above, as #2200 placed it. Names
-        // with no Unicode value fall through rather than inventing one.
+        // with no Unicode value fall through rather than inventing one. A
+        // /Differences code never reads the base: the difference replaced it
+        // for that code, even when it names .notdef.
         if (_encoding != null
+            && !_encoding.IsDifference(charCode)
             && _encoding.Base is not (SimpleFontEncoding.BaseKind.WinAnsi or SimpleFontEncoding.BaseKind.MacRoman)
             && _encoding.BaseUnicode(charCode) is { } builtInUnicode)
         {
