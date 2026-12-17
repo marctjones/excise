@@ -483,8 +483,15 @@ public sealed class ExtractionParityTests
     // where the gitignored corpora below actually live.
     private static string? LocateRepoRoot() => TestRepoLayout.MainCheckoutRoot;
 
-    /// <summary>Where the parity reports go: the main checkout's logs/, which scripts/check-extraction-parity.sh grades.</summary>
-    internal static string ReportDirectory(string root) => Path.Combine(root, "logs", "extraction-parity");
+    /// <summary>
+    /// Where the parity reports go. scripts/check-extraction-parity.sh passes the directory it grades in
+    /// EXCISE_PARITY_REPORT_DIR, so a run from a git worktree writes (and grades) its own checkout rather
+    /// than the main checkout's logs/ (#2221). Unset (a bare test run), the main checkout's logs/.
+    /// </summary>
+    internal static string ReportDirectory(string root) =>
+        Environment.GetEnvironmentVariable("EXCISE_PARITY_REPORT_DIR") is { Length: > 0 } dir
+            ? dir
+            : Path.Combine(root, "logs", "extraction-parity");
 
     public sealed class ParityReport
     {
