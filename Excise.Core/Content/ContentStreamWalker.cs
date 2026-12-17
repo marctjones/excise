@@ -401,6 +401,14 @@ internal sealed class ContentStreamWalker
     /// <summary>Current transformation matrix (§8.3.4).</summary>
     public ContentTransform Ctm => new(_state.Ctm_a, _state.Ctm_b, _state.Ctm_c, _state.Ctm_d, _state.Ctm_e, _state.Ctm_f);
 
+    /// <summary>
+    /// Current rendering intent (§8.6.5.8): set by <c>ri</c> and ExtGState <c>/RI</c>,
+    /// saved and restored by <c>q</c>/<c>Q</c>, RelativeColorimetric initially (#2224).
+    /// An image's own <c>/Intent</c> overrides it for that image only; see
+    /// <see cref="ColorSpaces.PdfRenderingIntents.ForImage"/>.
+    /// </summary>
+    public ColorSpaces.PdfRenderingIntent RenderingIntent => _state.RenderingIntent;
+
     /// <summary>Current text matrix (§9.4.2).</summary>
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);
 
@@ -717,6 +725,11 @@ internal sealed class ContentStreamWalker
             case "gs":
                 if (operands.Count >= 1 && operands[0] is PdfName gsName && _page != null)
                     ApplyExtGState(gsName.Value);
+                return true;
+
+            case "ri":
+                if (operands.Count >= 1 && operands[0] is PdfName intentName)
+                    _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(intentName.Value);
                 return true;
 
             // Path PAINTING consumes the pending clip (§8.5.4). The path's own
@@ -1584,6 +1597,9 @@ internal sealed class ContentStreamWalker
         }
         if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.GetBool("AIS", _state.AlphaIsShape);
         if (gsDict.ContainsKey("SA"))  _state.StrokeAdjustment = gsDict.GetBool("SA", _state.StrokeAdjustment);
+        // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
+        if (gsDict.GetOptional("RI") is PdfName ri)
+            _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri.Value);
 
         // §8.4.5 Table 58: /Font [ <font-ref> <size> ] sets exactly the two text
         // state parameters `Tf` sets. SkiaRenderer implemented it and NEITHER
@@ -2623,6 +2639,9 @@ internal sealed class ContentStreamWalker
         public bool   AlphaIsShape;
         public bool   StrokeAdjustment;
 
+        // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
+        public ColorSpaces.PdfRenderingIntent RenderingIntent;
+
         // Color state — name only; fully resolving colors requires the resource dict.
         public string FillColorSpace = "DeviceGray";
         public string StrokeColorSpace = "DeviceGray";
@@ -2656,6 +2675,7 @@ internal sealed class ContentStreamWalker
             FillAlpha = FillAlpha, StrokeAlpha = StrokeAlpha,
             BlendMode = BlendMode, HasSoftMask = HasSoftMask,
             AlphaIsShape = AlphaIsShape, StrokeAdjustment = StrokeAdjustment,
+            RenderingIntent = RenderingIntent,
             FillColorSpace = FillColorSpace,
             StrokeColorSpace = StrokeColorSpace,
             PendingClip = PendingClip

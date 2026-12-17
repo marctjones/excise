@@ -23,6 +23,23 @@ internal class GraphicsState
     public string? FillPatternName { get; set; }
 
     /// <summary>
+    /// Rendering intent (§8.6.5.8), read through the same
+    /// <see cref="Excise.Core.ColorSpaces.PdfRenderingIntents.FromName"/> the content-stream
+    /// walker uses. The default is the §8.4.1 initial value, RelativeColorimetric (#2224).
+    /// </summary>
+    public Excise.Core.ColorSpaces.PdfRenderingIntent RenderingIntent { get; set; }
+
+    /// <summary>
+    /// The <c>sc</c>/<c>scn</c> operands behind <see cref="FillColor"/> and
+    /// <see cref="StrokeColor"/>, so a later <c>ri</c> or <c>/RI</c> can convert the
+    /// same colour again: the intent in force when the path is painted applies, not
+    /// the one in force when the colour was set (#2224). Null for a colour that no
+    /// intent can change.
+    /// </summary>
+    public ColorOperandSource? FillColorSource { get; set; }
+    public ColorOperandSource? StrokeColorSource { get; set; }
+
+    /// <summary>
     /// Set while the content stream of an UNCOLOURED (PaintType 2) tiling
     /// pattern is executing. ISO 32000-2 §8.7.3.3: "The pattern's content
     /// stream shall not explicitly specify any colours" — the colour comes
@@ -110,6 +127,9 @@ internal class GraphicsState
             FillColorSpace = FillColorSpace,
             StrokeColorSpace = StrokeColorSpace,
             FillPatternName = FillPatternName,
+            RenderingIntent = RenderingIntent,
+            FillColorSource = FillColorSource,
+            StrokeColorSource = StrokeColorSource,
             SuppressColorOperators = SuppressColorOperators,
             StrokeOverprint = StrokeOverprint,
             FillOverprint = FillOverprint,
@@ -125,6 +145,13 @@ internal class GraphicsState
         };
     }
 }
+
+/// <summary>
+/// The operands of a colour-setting operator, the colour space name they were read in, and
+/// the colour they produced. A re-conversion applies only while the state still holds that
+/// colour in that space, so a later <c>rg</c> or <c>cs</c> is never overwritten (#2224).
+/// </summary>
+internal sealed record ColorOperandSource(string ColorSpace, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands, SKColor Produced);
 
 /// <summary>
 /// The §8.4.1 Table 52 text parameters — <c>Tf</c> (font and size), <c>Tc</c>,

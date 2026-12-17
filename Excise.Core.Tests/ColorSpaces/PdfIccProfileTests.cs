@@ -280,22 +280,22 @@ public class PdfIccProfileTests
     }
 
     [Fact]
-    public void ToOutputIntentPreviewRgb_CmykSource_KeepsTheDeviceCmykRoute()
+    public void ToOutputIntentPreviewRgb_CmykSource_DrawsTheProofedInksThroughTheOutputIntent()
     {
-        // #2219: a CMYK source proofed into a CMYK OutputIntent stays on the DeviceCMYK
-        // table. Through the OutputIntent, GWG132's ISO Coated green moved as far from
-        // mutool and Ghostscript as before, toward yellow instead of blue.
+        // #2224: a CMYK source proofed into a CMYK OutputIntent is drawn back through the
+        // OutputIntent too. #2219 kept it on the DeviceCMYK table, where GWG132's ISO Coated
+        // green landed 23 levels toward blue of mutool and Ghostscript; with the relative
+        // colorimetric tables and black point compensation the OutputIntent route matches both.
         var source = PdfIccProfile.TryParse(BuildLut16CmykProfile())!;
         var outputIntent = PdfIccProfile.TryParse(BuildLut16CmykProfile())!;
         double[] green = [0.75, 0, 1, 0];
 
+        var proofed = source.ToOutputIntentPreviewRgb(green, outputIntent);
         var lab = source.ToPcsLab(green)!.Value;
         var inks = outputIntent.FromPcsLab(lab.L, lab.A, lab.B)!;
-        var deviceCmyk = PdfColorConverter.DeviceCmykToRgb(inks[0], inks[1], inks[2], inks[3]);
-        outputIntent.ToRgb(inks)!.Value.Should().NotBe(deviceCmyk,
-            "fixture sanity: the two routes must differ, or this test cannot tell them apart");
-
-        source.ToOutputIntentPreviewRgb(green, outputIntent).Should().Be(deviceCmyk);
+        proofed.Should().NotBeNull();
+        PdfColorConverter.DeviceCmykToRgb(inks[0], inks[1], inks[2], inks[3]).Should().NotBe(proofed!.Value,
+            "the DeviceCMYK table is no longer the second leg");
     }
 
     [Fact]

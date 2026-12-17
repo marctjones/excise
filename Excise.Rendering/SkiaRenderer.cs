@@ -1255,6 +1255,10 @@ internal partial class RenderContext
             _state.BlendMode = MapBlendMode(bm);
         }
 
+        // §8.4.5 Table 58 /RI: the parameter `ri` sets (#2224).
+        if (extGState.GetOptional("RI") is PdfName ri)
+            SetRenderingIntent(Excise.Core.ColorSpaces.PdfRenderingIntents.FromName(ri.Value));
+
         // /Font — §8.4.5 Table 58: [ fontRef size ]. Equivalent to Tf, except
         // the font arrives as a DIRECT REFERENCE to a font dictionary rather
         // than as a name to look up in /Resources /Font.
