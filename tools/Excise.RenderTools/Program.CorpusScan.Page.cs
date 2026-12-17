@@ -396,6 +396,8 @@ partial class Program
             };
             ApplyOracleDisagreementMetrics(entry, renderedOracles);
             ApplyPerceptualMetrics(entry, exciseBmp, renderedOracles);
+            ApplyFontAwareMetrics(entry, exciseBmp, renderedOracles,
+                SubstituteGlyphBoxesFor(doc, pdfPath, pageNumber, userPassword, oracleCache, oracleTimeoutMs, exciseBmp));
 
             // #1397(a): the headline is the WORST per-oracle disagreement, not
             // the best -- a minimum is a quorum of one, exactly what #932 ruled

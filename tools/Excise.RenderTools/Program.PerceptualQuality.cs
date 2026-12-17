@@ -111,8 +111,12 @@ partial class Program
         };
     }
 
-    /// <summary>Compare two same-size RGBA buffers already composited on white.</summary>
-    internal static PerceptualMetrics ComparePerceptual(byte[] a, byte[] b, int w, int h)
+    /// <summary>
+    /// Compare two same-size RGBA buffers already composited on white. Pixels under
+    /// <paramref name="mask"/> are left out of the ink measure, and blocks containing any masked
+    /// pixel out of the colour measure (#2189 phase 2: substitute-font text is judged separately).
+    /// </summary>
+    internal static PerceptualMetrics ComparePerceptual(byte[] a, byte[] b, int w, int h, bool[]? mask = null)
     {
         long inked = 0, inkDiffering = 0;
         int blocksX = (w + PerceptualBlockSize - 1) / PerceptualBlockSize;
@@ -121,6 +125,7 @@ partial class Program
         var sumB = new long[blocksX * blocksY * 3];
         var marked = new int[blocksX * blocksY];
         var count = new int[blocksX * blocksY];
+        var maskedBlock = mask == null ? null : new bool[blocksX * blocksY];
 
         for (int y = 0; y < h; y++)
         {
@@ -129,6 +134,11 @@ partial class Program
             for (int x = 0; x < w; x++)
             {
                 int i = row + x * 4;
+                if (mask != null && mask[y * w + x])
+                {
+                    maskedBlock![rowBlock + x / PerceptualBlockSize] = true;
+                    continue;
+                }
                 int ra = a[i], ga = a[i + 1], ba = a[i + 2];
                 int rb = b[i], gb = b[i + 1], bb = b[i + 2];
 
@@ -154,7 +164,7 @@ partial class Program
         int markedBlocks = 0, colourDiffering = 0;
         for (int k = 0; k < count.Length; k++)
         {
-            if (count[k] == 0 || marked[k] < MarkedBlockShare * count[k])
+            if (count[k] == 0 || marked[k] < MarkedBlockShare * count[k] || (maskedBlock != null && maskedBlock[k]))
                 continue;
             markedBlocks++;
             double n = count[k];
