@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.21.0] - 2026-12-17
+
 ### Changed
 
 - **PDFs that name Helvetica, Times or Courier without embedding them no longer fall back to a generic sans on machines that lack those fonts** (#2191). excise now bundles the Liberation fonts (Sans, Serif, Mono, four styles each; SIL Open Font License 1.1, unmodified 2.1.5 release files), which share the standard fonts' advance widths. The system's Helvetica, Arial, Times, Courier or a metric-compatible clone (Nimbus, Tinos, Cousine and others) is still used first, so macOS and Windows draw these fonts as before; Liberation is used only where the system has none of them, as on a minimal Linux install. A font that can reach a character Liberation lacks (CJK, for example) keeps the system font. Symbol and ZapfDingbats have no permissively licensed equivalent and still use the system font. Adds about 4 MB to each package.
