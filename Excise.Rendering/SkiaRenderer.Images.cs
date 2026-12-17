@@ -844,11 +844,16 @@ internal partial class RenderContext
         int maskWidth,
         int maskHeight)
     {
-        var deviceDest = MapAxisAlignedRect(
-            canvasMatrix,
-            new SKRect(0, 0, imageWidth, imageHeight));
-        var targetWidth = Math.Max(1, (int)Math.Ceiling(deviceDest.Width));
-        var targetHeight = Math.Max(1, (int)Math.Ceiling(deviceDest.Height));
+        // The device length of each image axis, so a rotated or skewed CTM
+        // counts. An axis-aligned box drops the skew terms: under a 90°
+        // rotation (ScaleX = ScaleY = 0) it measured 0x0, the mask collapsed
+        // to one sample and the image drew unmasked (#2197).
+        var deviceWidth = imageWidth * Math.Sqrt(
+            ((double)canvasMatrix.ScaleX * canvasMatrix.ScaleX) + ((double)canvasMatrix.SkewY * canvasMatrix.SkewY));
+        var deviceHeight = imageHeight * Math.Sqrt(
+            ((double)canvasMatrix.SkewX * canvasMatrix.SkewX) + ((double)canvasMatrix.ScaleY * canvasMatrix.ScaleY));
+        var targetWidth = (int)Math.Clamp(Math.Ceiling(deviceWidth), 1, int.MaxValue);
+        var targetHeight = (int)Math.Clamp(Math.Ceiling(deviceHeight), 1, int.MaxValue);
         if (decodedImageWidth == maskWidth && decodedImageHeight == maskHeight)
         {
             // A matching source/mask grid says nothing about the output size (#1821).
