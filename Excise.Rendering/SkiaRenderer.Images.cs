@@ -619,9 +619,10 @@ internal partial class RenderContext
                         GetImageDecodeArray(imageStream),
                         TryGetColorKeyMask(imageStream, resolvedColorSpace.Components),
                         _cancellationToken),
-                        out var dctFailure);
+                        out var dctFailure,
+                        out var dctReducedForCeiling);
                     if (decoded != null)
-                        return decoded;
+                        return NoteCeilingReducedDecode(decoded, dctReducedForCeiling, width, height);
 
                     // #1383 — a JPEG whose component count contradicts the
                     // dictionary's /ColorSpace describes two incompatible
@@ -640,10 +641,13 @@ internal partial class RenderContext
                     }
                 }
 
-                return EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(
-                    dctData,
-                    GetDecodeSize(width, height, targetWidth, targetHeight),
-                    _cancellationToken));
+                var encoded = EncodedImageDecoder.Decode(
+                    new EncodedImageDecodeRequest(
+                        dctData,
+                        GetDecodeSize(width, height, targetWidth, targetHeight),
+                        _cancellationToken),
+                    out var encodedReducedForCeiling);
+                return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
             if (filters.Contains("JPXDecode"))
@@ -712,6 +716,23 @@ internal partial class RenderContext
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// #2187: a JPEG past the decode ceiling at full size is decoded at a
+    /// reduced scale instead of refused. Say so: the image is drawn, but from
+    /// fewer samples than the file holds.
+    /// </summary>
+    private SKBitmap? NoteCeilingReducedDecode(SKBitmap? bitmap, bool reducedForCeiling, int width, int height)
+    {
+        if (bitmap != null && reducedForCeiling)
+        {
+            AddDiagnostic(
+                $"DCTDecode image {width}x{height} is past the decode ceiling at full size; " +
+                $"drawn from a reduced-scale decode ({bitmap.Width}x{bitmap.Height}) (#2187)");
+        }
+
+        return bitmap;
     }
 
     private ImageBitmapCacheKey CreateImageBitmapCacheKey(
@@ -844,11 +865,16 @@ internal partial class RenderContext
         int maskWidth,
         int maskHeight)
     {
-        var deviceDest = MapAxisAlignedRect(
-            canvasMatrix,
-            new SKRect(0, 0, imageWidth, imageHeight));
-        var targetWidth = Math.Max(1, (int)Math.Ceiling(deviceDest.Width));
-        var targetHeight = Math.Max(1, (int)Math.Ceiling(deviceDest.Height));
+        // The device length of each image axis, so a rotated or skewed CTM
+        // counts. An axis-aligned box drops the skew terms: under a 90°
+        // rotation (ScaleX = ScaleY = 0) it measured 0x0, the mask collapsed
+        // to one sample and the image drew unmasked (#2197).
+        var deviceWidth = imageWidth * Math.Sqrt(
+            ((double)canvasMatrix.ScaleX * canvasMatrix.ScaleX) + ((double)canvasMatrix.SkewY * canvasMatrix.SkewY));
+        var deviceHeight = imageHeight * Math.Sqrt(
+            ((double)canvasMatrix.SkewX * canvasMatrix.SkewX) + ((double)canvasMatrix.ScaleY * canvasMatrix.ScaleY));
+        var targetWidth = (int)Math.Clamp(Math.Ceiling(deviceWidth), 1, int.MaxValue);
+        var targetHeight = (int)Math.Clamp(Math.Ceiling(deviceHeight), 1, int.MaxValue);
         if (decodedImageWidth == maskWidth && decodedImageHeight == maskHeight)
         {
             // A matching source/mask grid says nothing about the output size (#1821).

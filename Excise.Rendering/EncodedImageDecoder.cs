@@ -11,7 +11,14 @@ namespace Excise.Rendering;
 internal static class EncodedImageDecoder
 {
     public static SKBitmap? Decode(EncodedImageDecodeRequest request)
+        => Decode(request, out _);
+
+    /// <param name="reducedForCeiling">#2187: true when the full-size decode
+    /// was past the decode ceiling and the image was decoded at a reduced
+    /// scale instead, for the caller to report.</param>
+    public static SKBitmap? Decode(EncodedImageDecodeRequest request, out bool reducedForCeiling)
     {
+        reducedForCeiling = false;
         request.CancellationToken.ThrowIfCancellationRequested();
         var bytes = request.Bytes;
         if (bytes == null || bytes.Length == 0)
@@ -37,8 +44,9 @@ internal static class EncodedImageDecoder
                     return ObserveCancellation(scaled, request.CancellationToken);
             }
 
-            ThrowIfFullDecodeOverCeiling(bytes);
-            return ObserveCancellation(SKBitmap.Decode(bytes), request.CancellationToken);
+            return ObserveCancellation(
+                DecodeWithinCeiling(bytes, request.MaxDecodedBytes, out reducedForCeiling),
+                request.CancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -98,17 +106,55 @@ internal static class EncodedImageDecoder
     /// dimensions at four bytes a pixel, whatever the PDF dictionary said. The
     /// DCT and JPX paths budget their geometry; this is the fallback they and
     /// every other encoded payload reach, so it budgets the header too.
+    /// <para>#2187: past the ceiling, a valid image is decoded at the largest
+    /// scale the codec supports (JPEG: 1/2, 1/4, 1/8) whose output fits it,
+    /// and the draw scales it up. Within the ceiling, the full-size decode as
+    /// before. Refused (the typed resource guard) when no
+    /// supported scale fits, for a multi-scan JPEG, whose whole-image
+    /// coefficient buffers are allocated at full size whatever the scale, and
+    /// for a JPEG too short to hold what its SOF declares (a bomb).</para>
     /// </summary>
-    private static void ThrowIfFullDecodeOverCeiling(byte[] bytes)
+    private static SKBitmap? DecodeWithinCeiling(byte[] bytes, long maxBytes, out bool reducedForCeiling)
     {
+        reducedForCeiling = false;
         using var stream = new SKMemoryStream(bytes);
         using var codec = SKCodec.Create(stream);
-        if (codec == null)
-            return;
+        if (codec == null || DctImageDecoder.FitsCeiling(codec.Info.Width, codec.Info.Height, 4, maxBytes))
+            return SKBitmap.Decode(bytes);
 
-        StreamDecodeLimits.ThrowIfImageExceeds(
-            "Encoded image", codec.Info.Width, codec.Info.Height, 4, StreamDecodeLimits.MaxDecompressedBytes);
+        var full = codec.Info;
+
+        if (codec.EncodedFormat != SKEncodedImageFormat.Jpeg ||
+            DctImageDecoder.HasMultipleScans(bytes) != false ||
+            !DctImageDecoder.CanHoldDeclaredImage(bytes.LongLength, full.Width, full.Height))
+        {
+            ThrowOverCeiling(full, maxBytes);
+        }
+
+        foreach (var denominator in new[] { 2, 4, 8 })
+        {
+            var dims = codec.GetScaledDimensions(1f / denominator);
+            if (dims.Width >= full.Width || dims.Height >= full.Height ||
+                !DctImageDecoder.FitsCeiling(dims.Width, dims.Height, 4, maxBytes))
+            {
+                continue;
+            }
+
+            var info = new SKImageInfo(
+                dims.Width,
+                dims.Height,
+                SKImageInfo.PlatformColorType,
+                full.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
+            reducedForCeiling = true;
+            return SKBitmap.Decode(codec, info);
+        }
+
+        ThrowOverCeiling(full, maxBytes);
+        return null;
     }
+
+    private static void ThrowOverCeiling(SKImageInfo full, long maxBytes)
+        => StreamDecodeLimits.ThrowIfImageExceeds("Encoded image", full.Width, full.Height, 4, maxBytes);
 
     private static SKBitmap? ObserveCancellation(SKBitmap? bitmap, CancellationToken cancellationToken)
     {
@@ -124,4 +170,5 @@ internal static class EncodedImageDecoder
 internal readonly record struct EncodedImageDecodeRequest(
     byte[]? Bytes,
     SKSizeI? PreferredSize = null,
-    CancellationToken CancellationToken = default);
+    CancellationToken CancellationToken = default,
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
