@@ -185,6 +185,45 @@ public class RenderingIntentTests
         perceptualOnly.FromPcsLab(50, 0, 0, PdfRenderingIntent.RelativeColorimetric)![0].Should().BeApproximately(0.25, 0.001);
     }
 
+    // ---- Black point compensation (§8.6.5.9, UseBlackPtComp Default) ----
+
+    /// <summary>
+    /// A profile whose colorimetric table reaches only a dark grey (L* 30): that grey is its
+    /// black point, so relative colorimetric with compensation draws it as sRGB black. Absolute
+    /// colorimetric never compensates (§8.6.5.9), and neither does the perceptual table here.
+    /// </summary>
+    [Theory]
+    [InlineData("scnr", "RGB ", 3)]
+    [InlineData("prtr", "CMYK", 4)] // a CMYK press: black found through B2A0 then A2B1
+    public void RelativeColorimetric_MapsTheProfilesBlackPointToBlack(string deviceClass, string colorSpace, int channels)
+    {
+        var profile = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile(
+            [0, 1, 2], withBToA: true, colorSpace: colorSpace, deviceChannels: channels,
+            colorimetricLab: (30, 0, 0), deviceClass: deviceClass))!;
+        var device = new double[channels];
+
+        var relative = profile.ToRgb(device, PdfRenderingIntent.RelativeColorimetric)!.Value;
+        var absolute = profile.ToRgb(device, PdfRenderingIntent.AbsoluteColorimetric)!.Value;
+
+        // Within 8/255: excise decodes the lut16 Lab a*, b* half a unit off (see the next commit).
+        relative.R.Should().BeLessThan(0.03, "the black point lands on black");
+        relative.G.Should().BeLessThan(0.03);
+        relative.B.Should().BeLessThan(0.03);
+        absolute.G.Should().BeApproximately(0.278, 0.01, "L* 30 grey, uncompensated");
+    }
+
+    [Fact]
+    public void RelativeColorimetric_MatrixProfile_IsUnchangedByCompensation()
+    {
+        // A matrix/TRC profile's black is PCS zero; compensating to sRGB's zero is the identity.
+        var profile = PdfIccProfile.TryParse(PdfIccProfileTests.BuildMatrixRgbProfile(
+            PdfIccProfileTests.CurveKind.Gamma, PdfIccProfileTests.CurveKind.Gamma, PdfIccProfileTests.CurveKind.Gamma))!;
+        double[] colour = [0.2, 0.6, 0.3];
+
+        profile.ToRgb(colour, PdfRenderingIntent.RelativeColorimetric)
+            .Should().Be(profile.ToRgb(colour, PdfRenderingIntent.AbsoluteColorimetric));
+    }
+
     // ---- Colour space views ----
 
     [Fact]

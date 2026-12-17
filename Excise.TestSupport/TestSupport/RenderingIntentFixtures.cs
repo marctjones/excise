@@ -31,7 +31,9 @@ internal static class RenderingIntentFixtures
         (double X, double Y, double Z)? mediaWhite = null,
         bool withBToA = false,
         string colorSpace = "RGB ",
-        int deviceChannels = 3)
+        int deviceChannels = 3,
+        (double L, double A, double B)? colorimetricLab = null,
+        string deviceClass = "scnr")
     {
         var white = mediaWhite ?? (0.9642, 1.0, 0.8249);
         var tags = new List<(string Sig, byte[] Data)>
@@ -39,7 +41,7 @@ internal static class RenderingIntentFixtures
             ("desc", Desc("excise rendering-intent probe")),
             ("wtpt", Xyz(white.X, white.Y, white.Z)),
         };
-        var labs = new[] { PerceptualLab, ColorimetricLab, SaturationLab };
+        var labs = new[] { PerceptualLab, colorimetricLab ?? ColorimetricLab, SaturationLab };
         foreach (var tag in intentTags)
         {
             var lab = labs[tag];
@@ -52,7 +54,7 @@ internal static class RenderingIntentFixtures
             }
         }
 
-        return Assemble(colorSpace, tags);
+        return Assemble(colorSpace, tags, deviceClass);
     }
 
     /// <summary>A profile whose A2B1 is present but is not a lut16 table (a bare 'mAB ' stub).</summary>
@@ -170,12 +172,12 @@ internal static class RenderingIntentFixtures
         return ms.ToArray();
     }
 
-    private static byte[] Assemble(string colorSpace, List<(string Sig, byte[] Data)> tags)
+    private static byte[] Assemble(string colorSpace, List<(string Sig, byte[] Data)> tags, string deviceClass = "scnr")
     {
         var header = new byte[128];
         Put(header, 4, "none");
         PutU32(header, 8, 0x02100000); // version 2.1
-        Put(header, 12, "scnr");
+        Put(header, 12, deviceClass);
         Put(header, 16, colorSpace);
         Put(header, 20, "Lab ");
         Put(header, 36, "acsp");

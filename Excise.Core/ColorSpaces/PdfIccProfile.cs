@@ -17,6 +17,8 @@ internal sealed class PdfIccProfile
     private readonly Lut16Profile?[] _aToBLut16Profiles;
     private readonly Lut16Profile?[] _bToALut16Profiles;
     private readonly Xyz _mediaWhitePoint;
+    private readonly string _deviceClass;
+    private (double X, double Y, double Z)? _blackPoint;
     private readonly Dictionary<IccCacheKey, (double R, double G, double B)> _cache = new();
     private readonly object _cacheLock = new();
 
@@ -29,8 +31,10 @@ internal sealed class PdfIccProfile
         MatrixProfile? matrixProfile,
         Lut16Profile?[] aToBLut16Profiles,
         Lut16Profile?[] bToALut16Profiles,
-        Xyz mediaWhitePoint)
+        Xyz mediaWhitePoint,
+        string deviceClass)
     {
+        _deviceClass = deviceClass;
         _colorSpace = colorSpace;
         _pcs = pcs;
         _matrixProfile = matrixProfile;
@@ -46,6 +50,7 @@ internal sealed class PdfIccProfile
             if (data.Length < 132 || ReadUInt32(data, 0) > data.Length)
                 return null;
 
+            var deviceClass = ReadSignature(data, 12);
             var colorSpace = ReadSignature(data, 16);
             // §6.4.2 (ICC.1:2004): the header's PCS field is bytes 20-23,
             // right after the 16-byte data-colour-space field this file
@@ -83,7 +88,7 @@ internal sealed class PdfIccProfile
                 // construction (rXYZ/gXYZ/bXYZ ARE the device-to-XYZ(D50)
                 // matrix) -- the header's PCS field doesn't govern this path.
                 // The matrix has no per-intent variants (ICC.1 §8.3.4.1).
-                return new PdfIccProfile(colorSpace, "XYZ ", matrixProfile, new Lut16Profile?[3], new Lut16Profile?[3], mediaWhitePoint);
+                return new PdfIccProfile(colorSpace, "XYZ ", matrixProfile, new Lut16Profile?[3], new Lut16Profile?[3], mediaWhitePoint, deviceClass);
             }
 
             // Producers commonly point several intent tags at one table, so
@@ -95,7 +100,7 @@ internal sealed class PdfIccProfile
             // A2B0 is the one required lookup table (ICC.1 §8.3); a profile
             // without a readable one is not used, as before.
             if (aToB[0] != null)
-                return new PdfIccProfile(colorSpace, pcs, null, aToB, bToA, mediaWhitePoint);
+                return new PdfIccProfile(colorSpace, pcs, null, aToB, bToA, mediaWhitePoint, deviceClass);
         }
         catch
         {
@@ -131,6 +136,9 @@ internal sealed class PdfIccProfile
         if (ToPcsLab(values, intent) is { } lab)
         {
             var xyz = LabD50ToXyz(lab.L, lab.A, lab.B);
+            // The sRGB end of this conversion has its black at PCS zero.
+            if (UsesBlackPointCompensation(intent))
+                xyz = CompensateBlackPoint(xyz, BlackPoint, default);
             var adapted = AdaptD50ToD65(xyz.X, xyz.Y, xyz.Z);
             color = XyzD65ToSrgb(adapted.X, adapted.Y, adapted.Z);
         }
@@ -169,6 +177,13 @@ internal sealed class PdfIccProfile
         if (lab == null)
             return ToRgb(values, intent);
 
+        if (UsesBlackPointCompensation(intent))
+        {
+            var xyz = LabD50ToXyz(lab.Value.L, lab.Value.A, lab.Value.B);
+            xyz = CompensateBlackPoint(xyz, BlackPoint, outputIntent.BlackPoint);
+            lab = XyzD50ToLab(xyz.X, xyz.Y, xyz.Z);
+        }
+
         var outputValues = outputIntent.FromPcsLab(lab.Value.L, lab.Value.A, lab.Value.B, intent);
         if (outputValues == null)
             return ToRgb(values, intent);
@@ -192,6 +207,79 @@ internal sealed class PdfIccProfile
             >= 1 => (outputValues[0], outputValues[0], outputValues[0]),
             _ => ToRgb(values, intent)
         };
+    }
+
+    /// <summary>
+    /// ISO 32000-2 §8.6.5.9: with <c>UseBlackPtComp</c> at its initial value, Default,
+    /// whether to compensate is the processor's choice, and never for absolute
+    /// colorimetric. excise compensates relative colorimetric conversions, as mutool and
+    /// Ghostscript do: without it ISO Coated v2 green drew 10 levels too light and blue
+    /// against both on GWG132 and GWG133 (#2224). The perceptual and saturation tables of
+    /// a v2 profile already map device black to PCS black, and are left as they are.
+    /// </summary>
+    private static bool UsesBlackPointCompensation(PdfRenderingIntent intent)
+        => intent == PdfRenderingIntent.RelativeColorimetric;
+
+    /// <summary>
+    /// ISO 18619 black point compensation in PCS XYZ: a per-component linear map that
+    /// keeps the D50 white and takes <paramref name="source"/> black to
+    /// <paramref name="destination"/> black.
+    /// </summary>
+    private static (double X, double Y, double Z) CompensateBlackPoint(
+        (double X, double Y, double Z) xyz,
+        (double X, double Y, double Z) source,
+        (double X, double Y, double Z) destination)
+        => (
+            CompensateComponent(xyz.X, source.X, destination.X, D50WhitePoint[0]),
+            CompensateComponent(xyz.Y, source.Y, destination.Y, D50WhitePoint[1]),
+            CompensateComponent(xyz.Z, source.Z, destination.Z, D50WhitePoint[2]));
+
+    private static double CompensateComponent(double value, double sourceBlack, double destinationBlack, double white)
+    {
+        var range = white - sourceBlack;
+        if (range <= 1e-9)
+            return value;
+        return destinationBlack + (value - sourceBlack) * (white - destinationBlack) / range;
+    }
+
+    /// <summary>
+    /// The media-relative black point (PCS XYZ) this profile's colorimetric tables reach,
+    /// detected from the profile itself as ISO 18619 describes:
+    /// <list type="bullet">
+    /// <item>A CMYK output profile: PCS black sent through the perceptual B2A0 table and back
+    /// through the colorimetric A2B1, which discounts the press's ink limit.</item>
+    /// <item>Otherwise: the device's darkest colour (CMYK 100 % on all inks, RGB or gray 0)
+    /// through the colorimetric table.</item>
+    /// </list>
+    /// Either way L* is capped at 50 and a*, b* are zeroed, so a broken table cannot turn
+    /// compensation into a colour cast. A matrix/TRC profile's black is PCS zero.
+    /// </summary>
+    private (double X, double Y, double Z) BlackPoint => _blackPoint ??= DetectBlackPoint();
+
+    private (double X, double Y, double Z) DetectBlackPoint()
+    {
+        if (_matrixProfile != null)
+            return default;
+
+        (double L, double A, double B)? lab = null;
+        if (_colorSpace == "CMYK" && _deviceClass == "prtr" &&
+            FromPcsLab(0, 0, 0, PdfRenderingIntent.Perceptual) is { } perceptualBlack)
+        {
+            lab = ToMediaRelativePcsLab(perceptualBlack, PdfRenderingIntent.RelativeColorimetric);
+        }
+
+        if (lab == null && SelectTable(_aToBLut16Profiles, PdfRenderingIntent.RelativeColorimetric) is { } aToB)
+        {
+            var darkest = new double[aToB.InputChannels];
+            if (_colorSpace == "CMYK")
+                Array.Fill(darkest, 1.0);
+            lab = ToMediaRelativePcsLab(darkest, PdfRenderingIntent.RelativeColorimetric);
+        }
+
+        if (lab is not { } black)
+            return default;
+
+        return LabD50ToXyz(Math.Clamp(black.L, 0, 50), 0, 0);
     }
 
     private static PdfRenderingIntent SecondLegIntent(PdfRenderingIntent intent)
