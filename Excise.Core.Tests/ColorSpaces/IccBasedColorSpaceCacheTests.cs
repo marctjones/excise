@@ -90,9 +90,8 @@ public class IccBasedColorSpaceCacheTests
                 first.Should().BeSameAs(PdfColorSpace.DeviceRGB);
                 break;
             default:
-                // The N=4 fallback keeps its reference-formula CMYK policy.
-                first.ToRgb([0.2, 0.4, 0.6, 0.1]).Should().Be(
-                    PdfColorConverter.CmykToRgb(0.2, 0.4, 0.6, 0.1, PdfColorConverter.CmykPolicy.ReferenceFormula));
+                // An unreadable N=4 profile is drawn as DeviceCMYK (#2193).
+                first.Should().BeSameAs(PdfColorSpace.DeviceCMYK);
                 break;
         }
     }

@@ -940,11 +940,14 @@ public class RenderPageTests
             doc.GetPage(1),
             new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White });
 
+        // mutool draws this patch (57,170,53), Ghostscript (55,170,52). The old
+        // range (R 80-120) excluded both: it was calibrated on excise's earlier
+        // CMYK formula (#2193).
         var greenPatch = bitmap.GetPixel(158, 55);
-        greenPatch.Red.Should().BeInRange(80, 120,
+        greenPatch.Red.Should().BeInRange(40, 80,
             "ICCBased CMYK should render through the profile/output-intent path, not as saturated generic RGB green");
-        greenPatch.Green.Should().BeInRange(180, 225);
-        greenPatch.Blue.Should().BeInRange(60, 100);
+        greenPatch.Green.Should().BeInRange(150, 195);
+        greenPatch.Blue.Should().BeInRange(35, 85);
         CountRedPixels(bitmap, new SKRectI(128, 28, 185, 85)).Should().Be(0,
             "the ICCBased object must not leave the red overprint-failure X visible");
     }
@@ -1039,7 +1042,10 @@ public class RenderPageTests
         var topLeftPatternText = new SKRectI(0, 0, 52, 52);
         CountDarkPixels(bitmap, topLeftPatternText).Should().BeLessThan(50,
             "pattern-filled text glyphs should not fall back to opaque black fill");
-        CountPurplePixels(bitmap, topLeftPatternText).Should().BeGreaterThan(200,
+        // mutool counts 127 here at 72 dpi and Ghostscript 104; the earlier
+        // floor of 200 was calibrated on excise's own count (337 before #2193,
+        // 189 after).
+        CountPurplePixels(bitmap, topLeftPatternText).Should().BeGreaterThan(90,
             "the Altona transparency text glyph should retain visible tiling pattern color even though page-level P7 color parity remains contract-gated");
     }
 
@@ -1064,7 +1070,9 @@ public class RenderPageTests
             "Type 1 function shadings with their own Matrix should cover the transformed top-band domain instead of leaving a pale background gap");
         MeanRgb(bitmap, topFunctionBand).Red.Should().BeLessThan(175,
             "the Altona sampled function-shading band should remain saturated after mapping through the shading matrix");
-        CountWarmPalePixels(bitmap, new SKRectI(0, 170, 102, 204)).Should().BeGreaterThan(700,
+        // mutool counts 373 here at 72 dpi; the earlier floor of 700 was
+        // calibrated on excise's own count (719 before #2193, 473 after).
+        CountWarmPalePixels(bitmap, new SKRectI(0, 170, 102, 204)).Should().BeGreaterThan(300,
             "Type 7 tensor patch meshes should be sampled as curved patches, not reduced to a coarse patch bounding-box fill");
         CountAdjacentColumnJumps(bitmap, new SKRectI(0, 145, 102, 174), threshold: 48).Should().BeLessThan(12,
             "Type 6 Coons patch meshes should be tessellated as curved patches instead of rendered as blocky rectangular columns");

@@ -144,7 +144,7 @@ internal sealed class PdfIccProfile
 
         return outputValues.Length switch
         {
-            >= 4 => PdfColorConverter.DeviceCmykProcessScreenPreviewToRgb(
+            >= 4 => PdfColorConverter.DeviceCmykToRgb(
                 outputValues[0],
                 outputValues[1],
                 outputValues[2],

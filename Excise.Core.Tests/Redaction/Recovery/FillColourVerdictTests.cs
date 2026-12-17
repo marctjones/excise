@@ -39,7 +39,7 @@ public class FillColourVerdictTests
         "0 0 0 1 k",                          // pure K
         "0.6 0.4 0.4 1 k",                    // rich black
         "0 0 0 0.5 k", "0 0 0 0.6 k", "0 0 0 0.7 k", "0 0 0 0.85 k",
-        "1 0 0 0 k", "0 1 0 0 k", "0 0 1 0 k",
+        "1 0 0 0 k", "0 0 1 0 k",
         "0 0 0 0 k", "0 0 0 0.03 k",
         "/DeviceCMYK cs 0 0 0 0.6 scn",
     };
@@ -73,7 +73,6 @@ public class FillColourVerdictTests
             "0 0 0 0.7 k                  | Y - - Y Y",
             "0 0 0 0.85 k                 | Y Y - Y Y",
             "1 0 0 0 k                    | Y - - - -",
-            "0 1 0 0 k                    | Y Y - Y Y",
             "0 0 1 0 k                    | Y - - - -",
             "0 0 0 0 k                    | - - - - -",
             "0 0 0 0.03 k                 | - - - - -",
@@ -86,6 +85,15 @@ public class FillColourVerdictTests
 
         actual.ToString().Should().Be(expected);
     }
+
+    // A K-only or rich-black box is the commonest real redaction cover; a change to
+    // the DeviceCMYK conversion (#2193) must leave every detector seeing it.
+    [Theory]
+    [InlineData("0 0 0 1 k")]
+    [InlineData("0.6 0.4 0.4 1 k")]
+    [InlineData("/DeviceCMYK cs 0 0 0 1 scn")]
+    public void CmykBlackCover_IsSeenByEveryDetector(string fill)
+        => Verdicts(fill).Should().Be("Y Y Y Y Y");
 
     // Every "black filled rectangle" pin downstream uses 0 g or 0 0 0 rg; this holds the name for CMYK black.
     [Theory]

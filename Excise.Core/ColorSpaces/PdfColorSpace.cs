@@ -21,7 +21,6 @@ public sealed class PdfColorSpace
     private readonly double[]? _calGamma;
     private readonly double[]? _calMatrix;
     private readonly double[]? _labRange;
-    private readonly PdfColorConverter.CmykPolicy _cmykPolicy;
     private readonly PdfIccProfile? _iccProfile;
     private readonly PdfIccProfile? _iccOutputIntentProfile;
     private Dictionary<TintColorCacheKey, (double R, double G, double B)>? _tintRgbCache;
@@ -40,8 +39,7 @@ public sealed class PdfColorSpace
         double[]? whitePoint = null, double[]? calGamma = null, double[]? calMatrix = null,
         double[]? labRange = null,
         PdfIccProfile? iccProfile = null,
-        PdfIccProfile? iccOutputIntentProfile = null,
-        PdfColorConverter.CmykPolicy cmykPolicy = PdfColorConverter.CmykPolicy.ProcessScreenPreview)
+        PdfIccProfile? iccOutputIntentProfile = null)
     {
         Type = type;
         Components = components;
@@ -55,7 +53,6 @@ public sealed class PdfColorSpace
         _labRange = labRange;
         _iccProfile = iccProfile;
         _iccOutputIntentProfile = iccOutputIntentProfile;
-        _cmykPolicy = cmykPolicy;
     }
 
     public static readonly PdfColorSpace DeviceGray = new(PdfColorSpaceType.DeviceGray, 1);
@@ -198,8 +195,9 @@ public sealed class PdfColorSpace
         return n switch
         {
             1 => DeviceGray,
-            4 => new PdfColorSpace(PdfColorSpaceType.DeviceCMYK, 4,
-                cmykPolicy: PdfColorConverter.CmykPolicy.ReferenceFormula),
+            // An unreadable N=4 profile is drawn as DeviceCMYK, through the same
+            // conversion every DeviceCMYK path uses (#2193).
+            4 => DeviceCMYK,
             _ => DeviceRGB
         };
     }
@@ -532,10 +530,10 @@ public sealed class PdfColorSpace
     }
 
     internal static (double R, double G, double B) ConvertDeviceCmykToRgb(double c, double m, double y, double k)
-        => PdfColorConverter.DeviceCmykProcessScreenPreviewToRgb(c, m, y, k);
+        => PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
 
     private (double R, double G, double B) CmykToRgb(double c, double m, double y, double k)
-        => PdfColorConverter.CmykToRgb(c, m, y, k, _cmykPolicy);
+        => PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
 
     private static (double R, double G, double B) XyzToRgb(double x, double y, double z)
     {

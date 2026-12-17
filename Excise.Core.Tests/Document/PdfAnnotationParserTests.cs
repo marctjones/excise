@@ -400,8 +400,8 @@ public class PdfAnnotationParserTests
     [Fact]
     public void Parse_CmykColor_BlackInk_ConvertsCorrectly()
     {
-        // CMYK [0 0 0 1] renders as process black in the shared DeviceCMYK
-        // screen preview, not pure DeviceRGB black.
+        // CMYK [0 0 0 1] renders as process black through the shared DeviceCMYK
+        // conversion (PDFium's SWOP table, #2193), not pure DeviceRGB black.
         var annotsDef = @"[<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /C [0 0 0 1] >>]";
         var pdf = MakePdfWithAnnots(annotsDef);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));

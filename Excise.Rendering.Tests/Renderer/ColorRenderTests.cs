@@ -142,10 +142,10 @@ public class ColorRenderTests
     }
 
     [Fact]
-    public void RenderPage_DirectCMYKOperator_UsesSharedProcessScreenPreview()
+    public void RenderPage_DirectCMYKOperator_UsesPdfiumSwopTable()
     {
-        // Arrange - nonzero K distinguishes the shared DeviceCMYK preview from
-        // both the older multiplicative shortcut and ICCBased fallback.
+        // Arrange - a mixed tint with nonzero K. PDFium's SWOP table (#2193)
+        // gives (158,117,148); mutool draws (158,117,147).
         var content = @"
             0.25 0.50 0.10 0.20 k
             100 100 200 150 re f
@@ -161,14 +161,17 @@ public class ColorRenderTests
         var pixelX = (int)(150 * 150 / 72);
         var pixelY = bitmap.Height - (int)(150 * 150 / 72);
         var pixel = bitmap.GetPixel(pixelX, pixelY);
-        pixel.Red.Should().BeInRange((byte)145, (byte)149);
-        pixel.Green.Should().BeInRange((byte)68, (byte)72);
-        pixel.Blue.Should().BeInRange((byte)142, (byte)146);
+        pixel.Red.Should().BeInRange((byte)156, (byte)160);
+        pixel.Green.Should().BeInRange((byte)115, (byte)119);
+        pixel.Blue.Should().BeInRange((byte)146, (byte)150);
     }
 
     [Fact]
-    public void RenderPage_DefaultCmykOverridesDirectAndPatternDeviceCmyk()
+    public void RenderPage_DefaultCmykWithUnreadableProfile_DrawsDirectAndPatternFillsAsDeviceCmyk()
     {
+        // The DefaultCMYK profile is an empty stream, so both the direct fill and
+        // the uncoloured pattern fall back to DeviceCMYK (#2193): PDFium's SWOP
+        // table gives (230,2,117) for 0 1 0.18 0.03; mutool draws (229,2,117).
         var pdfData = CreatePdfWithDefaultCmykAndPattern();
         using var doc = PdfDocument.Open(pdfData);
 
@@ -177,14 +180,12 @@ public class ColorRenderTests
             new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White });
 
         var directFill = bitmap.GetPixel(25, 50);
-        directFill.Red.Should().BeGreaterThan(240);
-        directFill.Green.Should().BeLessThan(10);
-        directFill.Blue.Should().BeGreaterThan(190);
+        directFill.Red.Should().BeInRange((byte)228, (byte)232);
+        directFill.Green.Should().BeInRange((byte)0, (byte)4);
+        directFill.Blue.Should().BeInRange((byte)115, (byte)119);
 
         var patternFill = bitmap.GetPixel(75, 50);
-        patternFill.Red.Should().BeGreaterThan(240);
-        patternFill.Green.Should().BeLessThan(10);
-        patternFill.Blue.Should().BeGreaterThan(190);
+        patternFill.Should().Be(directFill);
     }
 
     [Fact]

@@ -79,6 +79,15 @@ licensed under the **SIL Open Font License 1.1**. Per-file SHA-256 hashes and th
 verbatim license text are in
 [`Excise.Rendering/Resources/StandardFonts/LICENSE.md`](Excise.Rendering/Resources/StandardFonts/LICENSE.md).
 
+excise also uses **PDFium's DeviceCMYK to sRGB table and lookup**
+(`kCMYK` and `AdobeCmykToStandardRgb` in `core/fxge/dib/cfx_cmyk_to_srgb.cpp`) in
+`Excise.Core` to draw DeviceCMYK colour (#2193). The table values are copied
+unchanged and the lookup is translated to C#, from
+[PDFium](https://pdfium.googlesource.com/pdfium/), under PDFium's **BSD-style
+license** (Copyright The PDFium Authors; original code copyright Foxit Software
+Inc.). Provenance and the verbatim license text are in
+[`Excise.Core/ColorSpaces/LICENSE-pdfium.md`](Excise.Core/ColorSpaces/LICENSE-pdfium.md).
+
 ## Why permissive only
 
 You can:

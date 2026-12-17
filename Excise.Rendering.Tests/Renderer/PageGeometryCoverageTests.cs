@@ -195,12 +195,15 @@ public class PageGeometryCoverageTests
             doc.GetPage(1),
             new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White });
 
+        // The cell is 1 0 1 0 k, which mutool draws (0,165,80) and PDFium's SWOP
+        // table (#2193) the same; the earlier bound of 180 was set on excise's
+        // older CMYK formula, which drew (51,199,103).
         var center = bitmap.GetPixel(250, bitmap.Height - 250);
-        center.Green.Should().BeGreaterThan(180,
+        center.Green.Should().BeGreaterThan(150,
             "colored tiling patterns with a BBox larger than XStep/YStep should render a composed cell instead of falling back to a solid fill");
         center.Red.Should().BeLessThan(80);
         center.Blue.Should().BeLessThan((byte)130);
-        ((int)center.Green).Should().BeGreaterThan(center.Blue + 80);
+        ((int)center.Green).Should().BeGreaterThan(center.Blue + 60);
     }
 
     [Fact]

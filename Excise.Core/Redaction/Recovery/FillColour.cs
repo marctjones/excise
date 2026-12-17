@@ -20,7 +20,7 @@ internal readonly record struct FillColour(double R, double G, double B)
     /// <summary>DeviceCMYK as the renderer paints it, so the audit and the page agree on what is dark.</summary>
     public static FillColour FromCmyk(double c, double m, double y, double k)
     {
-        var (r, g, b) = PdfColorConverter.CmykToRgb(c, m, y, k, PdfColorConverter.CmykPolicy.ProcessScreenPreview);
+        var (r, g, b) = PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
         return new FillColour(r, g, b);
     }
 

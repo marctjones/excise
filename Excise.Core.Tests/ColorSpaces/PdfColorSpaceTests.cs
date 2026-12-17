@@ -62,6 +62,8 @@ public class PdfColorSpaceTests
     public void DeviceCmyk_Black_ConvertsToBlack()
     {
         var cs = PdfColorSpace.DeviceCMYK;
+        // PDFium's SWOP table (#2193) gives 100% K as (35,31,32); mutool draws
+        // (34,31,31) and Ghostscript (35,31,32).
         var (r, g, b) = cs.ToRgb(new[] { 0.0, 0.0, 0.0, 1.0 });
         r.Should().BeApproximately(35.0 / 255.0, 0.001);
         g.Should().BeApproximately(31.0 / 255.0, 0.001);
@@ -84,42 +86,18 @@ public class PdfColorSpaceTests
         var cs = PdfColorSpace.DeviceCMYK;
         var (r, g, b) = cs.ToRgb(new[] { 0.0, 0.0, 1.0, 0.0 });
         r.Should().BeApproximately(1.0, 0.01);
-        g.Should().BeApproximately(242.0 / 255.0, 0.01);
-        b.Should().BeApproximately(0.0, 0.01);
+        g.Should().BeApproximately(241.0 / 255.0, 0.01);
+        b.Should().BeApproximately(1.0 / 255.0, 0.01);
     }
 
     [Fact]
-    public void DeviceCmyk_MixedWithBlack_UsesProcessScreenPreview()
+    public void DeviceCmyk_MixedWithBlack_UsesPdfiumSwopTable()
     {
         var cs = PdfColorSpace.DeviceCMYK;
         var (r, g, b) = cs.ToRgb(new[] { 0.5, 0.25, 0.75, 0.1 });
-        r.Should().BeApproximately(129.0 / 255.0, 0.01);
-        g.Should().BeApproximately(147.0 / 255.0, 0.01);
+        r.Should().BeApproximately(130.0 / 255.0, 0.01);
+        g.Should().BeApproximately(149.0 / 255.0, 0.01);
         b.Should().BeApproximately(92.0 / 255.0, 0.01);
-    }
-
-    [Fact]
-    public void CmykConverter_SeparatesDevicePreviewFromReferenceFallback()
-    {
-        var preview = PdfColorConverter.CmykToRgb(
-            0.5,
-            0.25,
-            0.75,
-            0.1,
-            PdfColorConverter.CmykPolicy.ProcessScreenPreview);
-        var reference = PdfColorConverter.CmykToRgb(
-            0.5,
-            0.25,
-            0.75,
-            0.1,
-            PdfColorConverter.CmykPolicy.ReferenceFormula);
-
-        preview.R.Should().BeApproximately(129.0 / 255.0, 0.01);
-        preview.G.Should().BeApproximately(147.0 / 255.0, 0.01);
-        preview.B.Should().BeApproximately(92.0 / 255.0, 0.01);
-        reference.R.Should().BeApproximately(0.4, 0.001);
-        reference.G.Should().BeApproximately(0.65, 0.001);
-        reference.B.Should().BeApproximately(0.15, 0.001);
     }
 
     [Fact]
@@ -416,8 +394,7 @@ public class PdfColorSpaceTests
 
         var arr = new PdfArray(new PdfName("ICCBased"), iccStream);
         var cs = PdfColorSpace.Parse(arr, doc);
-        // Parser maps ICCBased N=4 to a DeviceCMYK-shaped proxy while keeping
-        // its calibrated-CMYK fallback separate from raw DeviceCMYK preview.
+        // An unreadable N=4 profile falls back to DeviceCMYK (#2193).
         cs.Type.Should().Be(PdfColorSpaceType.DeviceCMYK);
         cs.Components.Should().Be(4);
     }
@@ -434,13 +411,13 @@ public class PdfColorSpaceTests
         var cs = PdfColorSpace.Parse(arr, doc);
 
         var (r, g, b) = cs.ToRgb(new[] { 0.0, 0.0, 0.0, 1.0 });
-        r.Should().Be(0.0);
-        g.Should().Be(0.0);
-        b.Should().Be(0.0);
+        r.Should().BeApproximately(35.0 / 255.0, 0.001);
+        g.Should().BeApproximately(31.0 / 255.0, 0.001);
+        b.Should().BeApproximately(32.0 / 255.0, 0.001);
     }
 
     [Fact]
-    public void ICCBased_N4_CMYK_UsesConservativeFallbackUntilProfileTransformsAreSupported()
+    public void ICCBased_N4_CMYK_UnreadableProfile_DrawsAsDeviceCmyk()
     {
         using var doc = CreateMinimalPdf();
         var iccDict = new PdfDictionary();
@@ -451,9 +428,9 @@ public class PdfColorSpaceTests
         var cs = PdfColorSpace.Parse(arr, doc);
 
         var (r, g, b) = cs.ToRgb(new[] { 0.5, 0.25, 0.75, 0.1 });
-        r.Should().BeApproximately(0.4, 0.001);
-        g.Should().BeApproximately(0.65, 0.001);
-        b.Should().BeApproximately(0.15, 0.001);
+        r.Should().BeApproximately(130.0 / 255.0, 0.01);
+        g.Should().BeApproximately(149.0 / 255.0, 0.01);
+        b.Should().BeApproximately(92.0 / 255.0, 0.01);
     }
 
     [Fact]
@@ -633,8 +610,8 @@ public class PdfColorSpaceTests
     {
         var cs = PdfColorSpace.DeviceCMYK;
         var (r, g, b) = cs.ToRgb(new[] { 0.0, 1.0, 0.0, 0.0 });
-        r.Should().BeApproximately(236.0 / 255.0, 0.01);
-        g.Should().BeApproximately(0.0, 0.01);
+        r.Should().BeApproximately(237.0 / 255.0, 0.01);
+        g.Should().BeApproximately(2.0 / 255.0, 0.01);
         b.Should().BeApproximately(140.0 / 255.0, 0.01);
     }
 
