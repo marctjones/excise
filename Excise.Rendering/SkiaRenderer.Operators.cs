@@ -136,7 +136,8 @@ internal partial class RenderContext
                 SetDashPattern(operands.Count > 0 ? operands[0] as PdfArray : null, Number(operands, 1));
                 break;
             case ContentOperatorKind.SetRenderingIntent:
-                // Rendering intent has no effect on rendering for now.
+                if (operands.Count >= 1 && operands[0] is PdfName intentName)
+                    SetRenderingIntent(Excise.Core.ColorSpaces.PdfRenderingIntents.FromName(intentName.Value));
                 break;
             case ContentOperatorKind.SetFlatness:
                 // Flatness tolerance has no effect on rendering for now.

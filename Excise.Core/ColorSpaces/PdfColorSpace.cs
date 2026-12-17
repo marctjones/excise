@@ -23,6 +23,15 @@ public sealed class PdfColorSpace
     private readonly double[]? _labRange;
     private readonly PdfIccProfile? _iccProfile;
     private readonly PdfIccProfile? _iccOutputIntentProfile;
+
+    // #2224: the rendering intent this instance converts with. Parsed instances are
+    // RelativeColorimetric, the §8.4.1 initial value; WithRenderingIntent hands out a
+    // per-intent view so every identity-keyed cache downstream (the tint cache here,
+    // Excise.Rendering's ImageColorConverter lattice) keeps one answer per intent.
+    private readonly PdfRenderingIntent _renderingIntent;
+    private readonly PdfColorSpace? _intentRoot;
+    private PdfColorSpace?[]? _intentViews;
+    private readonly object _intentViewsLock = new();
     private Dictionary<TintColorCacheKey, (double R, double G, double B)>? _tintRgbCache;
     private readonly object _tintRgbCacheLock = new();
     private static readonly ConditionalWeakTable<PdfDocument, OutputIntentProfileBox> OutputIntentProfiles = new();
@@ -54,6 +63,51 @@ public sealed class PdfColorSpace
         _iccProfile = iccProfile;
         _iccOutputIntentProfile = iccOutputIntentProfile;
     }
+
+    private PdfColorSpace(PdfColorSpace root, PdfRenderingIntent intent)
+    {
+        Type = root.Type;
+        Components = root.Components;
+        _indexedBase = root._indexedBase?.WithRenderingIntent(intent);
+        _indexedLookup = root._indexedLookup;
+        _alternateSpace = root._alternateSpace?.WithRenderingIntent(intent);
+        _tintTransform = root._tintTransform;
+        _whitePoint = root._whitePoint;
+        _calGamma = root._calGamma;
+        _calMatrix = root._calMatrix;
+        _labRange = root._labRange;
+        _iccProfile = root._iccProfile;
+        _iccOutputIntentProfile = root._iccOutputIntentProfile;
+        _renderingIntent = intent;
+        _intentRoot = root;
+    }
+
+    /// <summary>The rendering intent (§8.6.5.8) this instance converts colours with.</summary>
+    public PdfRenderingIntent RenderingIntent => _renderingIntent;
+
+    /// <summary>
+    /// This colour space converting with <paramref name="intent"/> (#2224). Only an ICC
+    /// conversion depends on the intent, so a space that reaches no ICC profile, directly
+    /// or through an Indexed base or a Separation/DeviceN alternate, returns itself. The
+    /// view is cached, so asking twice returns the same instance.
+    /// </summary>
+    public PdfColorSpace WithRenderingIntent(PdfRenderingIntent intent)
+    {
+        var root = _intentRoot ?? this;
+        if (intent == PdfRenderingIntent.RelativeColorimetric || !root.UsesIccProfile)
+            return root;
+
+        lock (root._intentViewsLock)
+        {
+            root._intentViews ??= new PdfColorSpace?[4];
+            return root._intentViews[(int)intent] ??= new PdfColorSpace(root, intent);
+        }
+    }
+
+    private bool UsesIccProfile =>
+        _iccProfile != null ||
+        _indexedBase?.UsesIccProfile == true ||
+        _alternateSpace?.UsesIccProfile == true;
 
     public static readonly PdfColorSpace DeviceGray = new(PdfColorSpaceType.DeviceGray, 1);
     public static readonly PdfColorSpace DeviceRGB = new(PdfColorSpaceType.DeviceRGB, 3);
@@ -309,14 +363,14 @@ public sealed class PdfColorSpace
 
             PdfColorSpaceType.DeviceCMYK =>
                 values.Length >= 4
-                    ? (_iccProfile?.ToRgb(values) ?? CmykToRgb(values[0], values[1], values[2], values[3]))
+                    ? (_iccProfile?.ToRgb(values, _renderingIntent) ?? CmykToRgb(values[0], values[1], values[2], values[3]))
                     : (0, 0, 0),
 
             PdfColorSpaceType.Lab =>
                 (values.Length >= 3) ? LabToRgb(values[0], values[1], values[2]) : (0, 0, 0),
 
             PdfColorSpaceType.ICCBased =>
-                _iccProfile?.ToOutputIntentPreviewRgb(values, _iccOutputIntentProfile) ??
+                _iccProfile?.ToOutputIntentPreviewRgb(values, _iccOutputIntentProfile, _renderingIntent) ??
                 (Components == 1 ? (values[0], values[0], values[0]) :
                  Components == 4 ? (values.Length >= 4 ? CmykToRgb(values[0], values[1], values[2], values[3]) : (0, 0, 0)) :
                  (values.Length >= 3) ? (values[0], values[1], values[2]) : (0, 0, 0)),

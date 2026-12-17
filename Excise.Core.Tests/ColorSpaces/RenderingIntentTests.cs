@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using AwesomeAssertions;
+using Excise.Core.ColorSpaces;
+using Excise.Core.Content;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.TestSupport;
+using Xunit;
+
+namespace Excise.Core.Tests.ColorSpaces;
+
+/// <summary>
+/// #2224: the rendering intent (ISO 32000-2 §8.6.5.8). Its initial value is
+/// RelativeColorimetric (§8.4.1 Table 52); <c>ri</c> and ExtGState <c>/RI</c> change it;
+/// <c>q</c>/<c>Q</c> save and restore it; an image's <c>/Intent</c> overrides it for the
+/// image. An ICC conversion reads the tag for the intent: A2B0/B2A0 perceptual,
+/// A2B1/B2A1 colorimetric, A2B2/B2A2 saturation, falling back to tag 0 when the
+/// optional tag is missing. excise read A2B0 for everything.
+/// </summary>
+public class RenderingIntentTests
+{
+    // ---- Names ----
+
+    [Theory]
+    [InlineData("RelativeColorimetric", PdfRenderingIntent.RelativeColorimetric)]
+    [InlineData("AbsoluteColorimetric", PdfRenderingIntent.AbsoluteColorimetric)]
+    [InlineData("Saturation", PdfRenderingIntent.Saturation)]
+    [InlineData("Perceptual", PdfRenderingIntent.Perceptual)]
+    [InlineData("Vivid", PdfRenderingIntent.RelativeColorimetric)] // §8.6.5.8: unrecognised -> RelativeColorimetric
+    [InlineData(null, PdfRenderingIntent.RelativeColorimetric)]
+    public void FromName_ReadsTable70_AndFallsBackToRelativeColorimetric(string? name, PdfRenderingIntent expected)
+        => PdfRenderingIntents.FromName(name).Should().Be(expected);
+
+    [Fact]
+    public void DefaultValue_IsRelativeColorimetric()
+        => default(PdfRenderingIntent).Should().Be(PdfRenderingIntent.RelativeColorimetric,
+            "a default-initialised graphics state must start at the §8.4.1 initial value");
+
+    [Fact]
+    public void ForImage_UsesTheImagesIntent_ElseTheGraphicsStates()
+    {
+        var withIntent = new PdfDictionary { ["Intent"] = new PdfName("Saturation") };
+        var without = new PdfDictionary();
+
+        PdfRenderingIntents.ForImage(withIntent, PdfRenderingIntent.Perceptual).Should().Be(PdfRenderingIntent.Saturation);
+        PdfRenderingIntents.ForImage(without, PdfRenderingIntent.Perceptual).Should().Be(PdfRenderingIntent.Perceptual);
+        PdfRenderingIntents.ForImage(without, default).Should().Be(PdfRenderingIntent.RelativeColorimetric);
+    }
+
+    // ---- Walker state ----
+
+    private struct IntentAtPaintSink : IContentStreamSink
+    {
+        public ContentStreamWalker Walker;
+        public List<PdfRenderingIntent> AtFill;
+        public void OnOperator(string name, List<PdfObject> operands)
+        {
+            if (name == "f")
+                AtFill.Add(Walker.RenderingIntent);
+        }
+        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
+        public void OnTextShowBegin() { }
+        public void OnStringBegin() { }
+        public void OnGlyph(in WalkedGlyph glyph) { }
+        public void OnStringEnd(int byteCount) { }
+        public void OnTextShowEnd() { }
+        public void OnTjAdjustment(double adjustment) { }
+    }
+
+    /// <summary>The intent the walker holds at each <c>f</c> in <paramref name="content"/>.</summary>
+    private static List<PdfRenderingIntent> IntentsAtFills(string content)
+    {
+        var bytes = RenderingIntentFixtures.BuildPdf(RenderingIntentFixtures.BuildProfile([0, 1, 2]), content);
+        using var doc = PdfDocument.Open(bytes);
+        var page = doc.GetPage(1);
+        var walker = new ContentStreamWalker(page.GetContentStreamBytes(), page);
+        if (page.Resources != null) walker.PushResources(page.Resources);
+        var sink = new IntentAtPaintSink { Walker = walker, AtFill = new List<PdfRenderingIntent>() };
+        walker.Walk(ref sink, default);
+        return sink.AtFill;
+    }
+
+    [Fact]
+    public void Walker_WithoutRi_IsRelativeColorimetric()
+        => IntentsAtFills("0 0 10 10 re f").Should().Equal(PdfRenderingIntent.RelativeColorimetric);
+
+    [Fact]
+    public void Walker_RiOperator_SetsTheIntent()
+        => IntentsAtFills("/Perceptual ri 0 0 10 10 re f /Saturation ri 0 0 10 10 re f /Bogus ri 0 0 10 10 re f")
+            .Should().Equal(PdfRenderingIntent.Perceptual, PdfRenderingIntent.Saturation, PdfRenderingIntent.RelativeColorimetric);
+
+    [Fact]
+    public void Walker_ExtGStateRI_SetsTheIntent_AndAnExtGStateWithoutRILeavesIt()
+        => IntentsAtFills("/GSP gs 0 0 10 10 re f /GSX gs 0 0 10 10 re f /GSS gs 0 0 10 10 re f")
+            .Should().Equal(PdfRenderingIntent.Perceptual, PdfRenderingIntent.Perceptual, PdfRenderingIntent.Saturation);
+
+    [Fact]
+    public void Walker_QRestoresTheIntentQSaved()
+        => IntentsAtFills("/Perceptual ri q /Saturation ri 0 0 10 10 re f Q 0 0 10 10 re f q /GSS gs Q 0 0 10 10 re f")
+            .Should().Equal(PdfRenderingIntent.Saturation, PdfRenderingIntent.Perceptual, PdfRenderingIntent.Perceptual);
+
+    // ---- ICC tag selection ----
+
+    private static (double L, double A, double B) Lab(byte[] profileBytes, PdfRenderingIntent intent)
+        => PdfIccProfile.TryParse(profileBytes)!.ToPcsLab([0.5, 0.5, 0.5], intent)!.Value;
+
+    private static void ShouldBeNear((double L, double A, double B) actual, (double L, double A, double B) expected, string because)
+    {
+        actual.L.Should().BeApproximately(expected.L, 1.0, because);
+        actual.A.Should().BeApproximately(expected.A, 1.0, because);
+        actual.B.Should().BeApproximately(expected.B, 1.0, because);
+    }
+
+    [Fact]
+    public void ToPcsLab_ReadsTheTagForEachIntent()
+    {
+        var profile = RenderingIntentFixtures.BuildProfile([0, 1, 2]);
+
+        ShouldBeNear(Lab(profile, PdfRenderingIntent.Perceptual), RenderingIntentFixtures.PerceptualLab, "perceptual reads A2B0");
+        ShouldBeNear(Lab(profile, PdfRenderingIntent.RelativeColorimetric), RenderingIntentFixtures.ColorimetricLab, "relative colorimetric reads A2B1");
+        ShouldBeNear(Lab(profile, PdfRenderingIntent.AbsoluteColorimetric), RenderingIntentFixtures.ColorimetricLab,
+            "absolute colorimetric reads A2B1; with a D50 media white the rescale is the identity");
+        ShouldBeNear(Lab(profile, PdfRenderingIntent.Saturation), RenderingIntentFixtures.SaturationLab, "saturation reads A2B2");
+    }
+
+    [Fact]
+    public void ToRgb_WithoutAnIntent_IsRelativeColorimetric()
+    {
+        var profile = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile([0, 1, 2]))!;
+
+        profile.ToRgb([0.5, 0.5, 0.5]).Should().Be(profile.ToRgb([0.5, 0.5, 0.5], PdfRenderingIntent.RelativeColorimetric));
+        profile.ToRgb([0.5, 0.5, 0.5]).Should().NotBe(profile.ToRgb([0.5, 0.5, 0.5], PdfRenderingIntent.Perceptual),
+            "fixture sanity: the tags differ, so the default is observable");
+    }
+
+    [Fact]
+    public void ToRgb_CachesPerIntent()
+    {
+        var profile = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile([0, 1, 2]))!;
+        var relative = profile.ToRgb([0.5, 0.5, 0.5], PdfRenderingIntent.RelativeColorimetric);
+
+        profile.ToRgb([0.5, 0.5, 0.5], PdfRenderingIntent.Saturation).Should().NotBe(relative,
+            "a cached relative-colorimetric answer must not be served for another intent");
+    }
+
+    [Theory]
+    [InlineData(PdfRenderingIntent.RelativeColorimetric)]
+    [InlineData(PdfRenderingIntent.AbsoluteColorimetric)]
+    [InlineData(PdfRenderingIntent.Saturation)]
+    public void ToPcsLab_MissingOptionalTag_FallsBackToA2B0(PdfRenderingIntent intent)
+        => ShouldBeNear(Lab(RenderingIntentFixtures.BuildProfile([0]), intent), RenderingIntentFixtures.PerceptualLab,
+            "ICC.1 §8.3: A2B1 and A2B2 are optional and A2B0 stands in for them");
+
+    [Fact]
+    public void ToPcsLab_UnreadableColorimetricTag_FallsBackToA2B0()
+        => ShouldBeNear(Lab(RenderingIntentFixtures.BuildProfileWithUnreadableColorimetricTag(), PdfRenderingIntent.RelativeColorimetric),
+            RenderingIntentFixtures.PerceptualLab, "a tag excise cannot read is treated as missing");
+
+    [Fact]
+    public void ToPcsLab_AbsoluteColorimetric_RescalesByTheMediaWhitePoint()
+    {
+        // A paper white at 90 % of D50 on every axis: absolute XYZ = 0.9 x relative XYZ.
+        var profile = RenderingIntentFixtures.BuildProfile([0, 1, 2], mediaWhite: (0.9642 * 0.9, 0.9, 0.8249 * 0.9));
+        var relative = Lab(profile, PdfRenderingIntent.RelativeColorimetric);
+        var absolute = Lab(profile, PdfRenderingIntent.AbsoluteColorimetric);
+
+        // Y scales by 0.9; with a, b driven by ratios of equally scaled X, Y, Z they stay put.
+        var yRelative = System.Math.Pow((relative.L + 16) / 116, 3);
+        var expectedL = 116 * System.Math.Cbrt(0.9 * yRelative) - 16;
+        absolute.L.Should().BeApproximately(expectedL, 0.01);
+        absolute.L.Should().BeLessThan(relative.L - 2, "fixture sanity: the rescale is visible");
+        absolute.A.Should().BeApproximately(relative.A * (116 * System.Math.Cbrt(0.9 * yRelative)) / (116 * System.Math.Cbrt(yRelative)), 0.5);
+    }
+
+    [Fact]
+    public void FromPcsLab_ReadsTheBToATagForEachIntent_WithTheSameFallback()
+    {
+        var full = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile([0, 1, 2], withBToA: true))!;
+        var perceptualOnly = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile([0], withBToA: true))!;
+
+        // B2An maps everything to (n + 1) / 4.
+        full.FromPcsLab(50, 0, 0, PdfRenderingIntent.Perceptual)![0].Should().BeApproximately(0.25, 0.001);
+        full.FromPcsLab(50, 0, 0, PdfRenderingIntent.RelativeColorimetric)![0].Should().BeApproximately(0.50, 0.001);
+        full.FromPcsLab(50, 0, 0, PdfRenderingIntent.Saturation)![0].Should().BeApproximately(0.75, 0.001);
+        perceptualOnly.FromPcsLab(50, 0, 0, PdfRenderingIntent.RelativeColorimetric)![0].Should().BeApproximately(0.25, 0.001);
+    }
+
+    // ---- Colour space views ----
+
+    [Fact]
+    public void WithRenderingIntent_DeviceSpaces_AreUnchanged()
+    {
+        PdfColorSpace.DeviceRGB.WithRenderingIntent(PdfRenderingIntent.Perceptual).Should().BeSameAs(PdfColorSpace.DeviceRGB);
+        PdfColorSpace.DeviceCMYK.WithRenderingIntent(PdfRenderingIntent.Saturation).Should().BeSameAs(PdfColorSpace.DeviceCMYK);
+    }
+
+    [Fact]
+    public void WithRenderingIntent_IccBased_ConvertsThroughTheIntentsTag_AndIsCached()
+    {
+        var bytes = RenderingIntentFixtures.BuildPdf(RenderingIntentFixtures.BuildProfile([0, 1, 2]), "0 0 10 10 re f");
+        using var doc = PdfDocument.Open(bytes);
+        var page = doc.GetPage(1);
+        var space = PdfColorSpace.Parse(page.GetColorSpaceObject("CS0")!, doc);
+        var profile = PdfIccProfile.TryParse(RenderingIntentFixtures.BuildProfile([0, 1, 2]))!;
+        double[] grey = [0.5, 0.5, 0.5];
+
+        space.RenderingIntent.Should().Be(PdfRenderingIntent.RelativeColorimetric);
+        space.ToRgb(grey).Should().Be(profile.ToRgb(grey, PdfRenderingIntent.RelativeColorimetric)!.Value);
+
+        var perceptual = space.WithRenderingIntent(PdfRenderingIntent.Perceptual);
+        perceptual.ToRgb(grey).Should().Be(profile.ToRgb(grey, PdfRenderingIntent.Perceptual)!.Value);
+        space.WithRenderingIntent(PdfRenderingIntent.Perceptual).Should().BeSameAs(perceptual);
+        perceptual.WithRenderingIntent(PdfRenderingIntent.RelativeColorimetric).Should().BeSameAs(space);
+    }
+}

@@ -11,8 +11,12 @@ internal sealed class PdfIccProfile
     private readonly string _colorSpace;
     private readonly string _pcs;
     private readonly MatrixProfile? _matrixProfile;
-    private readonly Lut16Profile? _aToBLut16Profile;
-    private readonly Lut16Profile? _bToALut16Profile;
+
+    // Indexed by ICC tag number: [0] perceptual (A2B0/B2A0), [1] media-relative
+    // colorimetric (A2B1/B2A1), [2] saturation (A2B2/B2A2). Only [0] is required.
+    private readonly Lut16Profile?[] _aToBLut16Profiles;
+    private readonly Lut16Profile?[] _bToALut16Profiles;
+    private readonly Xyz _mediaWhitePoint;
     private readonly Dictionary<IccCacheKey, (double R, double G, double B)> _cache = new();
     private readonly object _cacheLock = new();
 
@@ -23,14 +27,16 @@ internal sealed class PdfIccProfile
         string colorSpace,
         string pcs,
         MatrixProfile? matrixProfile,
-        Lut16Profile? aToBLut16Profile,
-        Lut16Profile? bToALut16Profile)
+        Lut16Profile?[] aToBLut16Profiles,
+        Lut16Profile?[] bToALut16Profiles,
+        Xyz mediaWhitePoint)
     {
         _colorSpace = colorSpace;
         _pcs = pcs;
         _matrixProfile = matrixProfile;
-        _aToBLut16Profile = aToBLut16Profile;
-        _bToALut16Profile = bToALut16Profile;
+        _aToBLut16Profiles = aToBLut16Profiles;
+        _bToALut16Profiles = bToALut16Profiles;
+        _mediaWhitePoint = mediaWhitePoint;
     }
 
     public static PdfIccProfile? TryParse(byte[] data)
@@ -63,24 +69,33 @@ internal sealed class PdfIccProfile
                     tags[signature] = (tagOffset, tagSize);
             }
 
+            // ICC.1 §9.2.47 mediaWhitePointTag: the absolute-colorimetric
+            // intent rescales media-relative PCS values by it. Absent, the
+            // media white is the PCS white and the rescale is the identity.
+            var mediaWhitePoint = TryReadXyzTag(data, tags, "wtpt", out var wtpt) && wtpt.Y > 0
+                ? wtpt
+                : new Xyz(D50WhitePoint[0], D50WhitePoint[1], D50WhitePoint[2]);
+
             if (colorSpace == "RGB " &&
                 TryParseMatrixProfile(data, tags, out var matrixProfile))
             {
                 // Matrix/TRC RGB profiles are XYZ-PCS unconditionally by
                 // construction (rXYZ/gXYZ/bXYZ ARE the device-to-XYZ(D50)
                 // matrix) -- the header's PCS field doesn't govern this path.
-                return new PdfIccProfile(colorSpace, "XYZ ", matrixProfile, null, null);
+                // The matrix has no per-intent variants (ICC.1 §8.3.4.1).
+                return new PdfIccProfile(colorSpace, "XYZ ", matrixProfile, new Lut16Profile?[3], new Lut16Profile?[3], mediaWhitePoint);
             }
 
-            Lut16Profile? bToALut16Profile = null;
-            if (tags.TryGetValue("B2A0", out var b2a0))
-                TryParseLut16Profile(data, b2a0.Offset, b2a0.Size, out bToALut16Profile);
+            // Producers commonly point several intent tags at one table, so
+            // each offset is parsed once.
+            var parsedByOffset = new Dictionary<int, Lut16Profile?>();
+            var aToB = ParseIntentTags(data, tags, "A2B", parsedByOffset);
+            var bToA = ParseIntentTags(data, tags, "B2A", parsedByOffset);
 
-            if (tags.TryGetValue("A2B0", out var a2b0) &&
-                TryParseLut16Profile(data, a2b0.Offset, a2b0.Size, out var lut16Profile))
-            {
-                return new PdfIccProfile(colorSpace, pcs, null, lut16Profile, bToALut16Profile);
-            }
+            // A2B0 is the one required lookup table (ICC.1 §8.3); a profile
+            // without a readable one is not used, as before.
+            if (aToB[0] != null)
+                return new PdfIccProfile(colorSpace, pcs, null, aToB, bToA, mediaWhitePoint);
         }
         catch
         {
@@ -98,11 +113,14 @@ internal sealed class PdfIccProfile
     public bool IsCmyk => _colorSpace == "CMYK";
 
     public (double R, double G, double B)? ToRgb(double[] values)
+        => ToRgb(values, PdfRenderingIntent.RelativeColorimetric);
+
+    public (double R, double G, double B)? ToRgb(double[] values, PdfRenderingIntent intent)
     {
         if (values.Length == 0)
             return null;
 
-        var key = CreateCacheKey(values);
+        var key = CreateCacheKey(values, intent);
         lock (_cacheLock)
         {
             if (_cache.TryGetValue(key, out var cached))
@@ -110,7 +128,7 @@ internal sealed class PdfIccProfile
         }
 
         (double R, double G, double B)? color = null;
-        if (ToPcsLab(values) is { } lab)
+        if (ToPcsLab(values, intent) is { } lab)
         {
             var xyz = LabD50ToXyz(lab.L, lab.A, lab.B);
             var adapted = AdaptD50ToD65(xyz.X, xyz.Y, xyz.Z);
@@ -130,17 +148,30 @@ internal sealed class PdfIccProfile
     }
 
     public (double R, double G, double B)? ToOutputIntentPreviewRgb(double[] values, PdfIccProfile? outputIntent)
+        => ToOutputIntentPreviewRgb(values, outputIntent, PdfRenderingIntent.RelativeColorimetric);
+
+    /// <summary>
+    /// Proofs <paramref name="values"/> into the OutputIntent's device space with
+    /// <paramref name="intent"/>, then draws that device colour. The second leg,
+    /// device to screen, is a preview of the printed result and uses the
+    /// media-relative intent whatever the first leg used, so an absolute-colorimetric
+    /// paper simulation is not undone by a second white-point rescale.
+    /// </summary>
+    public (double R, double G, double B)? ToOutputIntentPreviewRgb(
+        double[] values,
+        PdfIccProfile? outputIntent,
+        PdfRenderingIntent intent)
     {
         if (outputIntent == null)
-            return ToRgb(values);
+            return ToRgb(values, intent);
 
-        var lab = ToPcsLab(values);
+        var lab = ToPcsLab(values, intent);
         if (lab == null)
-            return ToRgb(values);
+            return ToRgb(values, intent);
 
-        var outputValues = outputIntent.FromPcsLab(lab.Value.L, lab.Value.A, lab.Value.B);
+        var outputValues = outputIntent.FromPcsLab(lab.Value.L, lab.Value.A, lab.Value.B, intent);
         if (outputValues == null)
-            return ToRgb(values);
+            return ToRgb(values, intent);
 
         // The proofed values are in the OutputIntent's own device space, so an RGB or
         // gray source draws them back through that profile: through the generic
@@ -151,7 +182,7 @@ internal sealed class PdfIccProfile
         // reproduces what they draw (see #2219).
         return outputValues.Length switch
         {
-            >= 4 when !IsCmyk && outputIntent.ToRgb(outputValues) is { } proofed => proofed,
+            >= 4 when !IsCmyk && outputIntent.ToRgb(outputValues, SecondLegIntent(intent)) is { } proofed => proofed,
             >= 4 => PdfColorConverter.DeviceCmykToRgb(
                 outputValues[0],
                 outputValues[1],
@@ -159,11 +190,51 @@ internal sealed class PdfIccProfile
                 outputValues[3]),
             >= 3 => (outputValues[0], outputValues[1], outputValues[2]),
             >= 1 => (outputValues[0], outputValues[0], outputValues[0]),
-            _ => ToRgb(values)
+            _ => ToRgb(values, intent)
         };
     }
 
+    private static PdfRenderingIntent SecondLegIntent(PdfRenderingIntent intent)
+        => intent == PdfRenderingIntent.AbsoluteColorimetric ? PdfRenderingIntent.RelativeColorimetric : intent;
+
+    /// <summary>
+    /// ICC.1 tag number for <paramref name="intent"/>: 0 perceptual, 1 colorimetric
+    /// (both colorimetric intents share the media-relative table; absolute differs only
+    /// by the media-white rescale), 2 saturation.
+    /// </summary>
+    internal static int TagIndex(PdfRenderingIntent intent) => intent switch
+    {
+        PdfRenderingIntent.Perceptual => 0,
+        PdfRenderingIntent.Saturation => 2,
+        _ => 1,
+    };
+
+    /// <summary>
+    /// The table for <paramref name="intent"/>, falling back to the perceptual tag 0
+    /// when the profile lacks it (ICC.1 §8.3: A2B1/A2B2 and B2A1/B2A2 are optional, and
+    /// tag 0 is used in their place).
+    /// </summary>
+    private static Lut16Profile? SelectTable(Lut16Profile?[] tables, PdfRenderingIntent intent)
+        => tables[TagIndex(intent)] ?? tables[0];
+
     internal (double L, double A, double B)? ToPcsLab(double[] values)
+        => ToPcsLab(values, PdfRenderingIntent.RelativeColorimetric);
+
+    internal (double L, double A, double B)? ToPcsLab(double[] values, PdfRenderingIntent intent)
+    {
+        var lab = ToMediaRelativePcsLab(values, intent);
+        if (lab is not { } relative || intent != PdfRenderingIntent.AbsoluteColorimetric)
+            return lab;
+
+        // ICC.1 Annex D (absolute colorimetric): X_abs = (X_mw / X_D50) * X_rel, per component.
+        var xyz = LabD50ToXyz(relative.L, relative.A, relative.B);
+        return XyzD50ToLab(
+            xyz.X * _mediaWhitePoint.X / D50WhitePoint[0],
+            xyz.Y * _mediaWhitePoint.Y / D50WhitePoint[1],
+            xyz.Z * _mediaWhitePoint.Z / D50WhitePoint[2]);
+    }
+
+    private (double L, double A, double B)? ToMediaRelativePcsLab(double[] values, PdfRenderingIntent intent)
     {
         if (_matrixProfile is { } matrixProfile && _colorSpace == "RGB " && values.Length >= 3)
         {
@@ -171,9 +242,9 @@ internal sealed class PdfIccProfile
             return XyzD50ToLab(xyz.X, xyz.Y, xyz.Z);
         }
 
-        if (_aToBLut16Profile != null && values.Length >= _aToBLut16Profile.InputChannels)
+        if (SelectTable(_aToBLut16Profiles, intent) is { } aToB && values.Length >= aToB.InputChannels)
         {
-            var output = EvaluateLut16(_aToBLut16Profile, values);
+            var output = EvaluateLut16(aToB, values);
             if (output.Length >= 3)
             {
                 // #1424: a lut16 A2B tag's CLUT output is encoded per the
@@ -196,18 +267,31 @@ internal sealed class PdfIccProfile
     }
 
     internal double[]? FromPcsLab(double l, double a, double b)
+        => FromPcsLab(l, a, b, PdfRenderingIntent.RelativeColorimetric);
+
+    internal double[]? FromPcsLab(double l, double a, double b, PdfRenderingIntent intent)
     {
-        if (_bToALut16Profile == null || _bToALut16Profile.InputChannels < 3)
+        if (SelectTable(_bToALut16Profiles, intent) is not { InputChannels: >= 3 } bToA)
             return null;
+
+        if (intent == PdfRenderingIntent.AbsoluteColorimetric)
+        {
+            // Inverse of the ToPcsLab rescale: absolute PCS to this profile's media-relative PCS.
+            var absolute = LabD50ToXyz(l, a, b);
+            (l, a, b) = XyzD50ToLab(
+                absolute.X * D50WhitePoint[0] / _mediaWhitePoint.X,
+                absolute.Y * D50WhitePoint[1] / _mediaWhitePoint.Y,
+                absolute.Z * D50WhitePoint[2] / _mediaWhitePoint.Z);
+        }
 
         if (_pcs == "XYZ ")
         {
             var xyz = LabD50ToXyz(l, a, b);
             var encoded = EncodeIccXyz(xyz.X, xyz.Y, xyz.Z);
-            return EvaluateLut16(_bToALut16Profile, new[] { encoded.X, encoded.Y, encoded.Z });
+            return EvaluateLut16(bToA, new[] { encoded.X, encoded.Y, encoded.Z });
         }
 
-        return EvaluateLut16(_bToALut16Profile, new[]
+        return EvaluateLut16(bToA, new[]
         {
             Math.Clamp(l / 100.0, 0, 1),
             Math.Clamp((a + 128.0) / 255.0, 0, 1),
@@ -237,6 +321,32 @@ internal sealed class PdfIccProfile
 
         profile = new MatrixProfile(r, g, b, rCurve, gCurve, bCurve);
         return true;
+    }
+
+    private static Lut16Profile?[] ParseIntentTags(
+        byte[] data,
+        Dictionary<string, (int Offset, int Size)> tags,
+        string prefix,
+        Dictionary<int, Lut16Profile?> parsedByOffset)
+    {
+        var tables = new Lut16Profile?[3];
+        for (var i = 0; i < tables.Length; i++)
+        {
+            if (!tags.TryGetValue(prefix + i, out var tag))
+                continue;
+
+            // A tag that is present but not a readable lut16 (a v4 mAB/mBA, a lut8)
+            // is treated as missing, so the tag-0 fallback applies to it too.
+            if (!parsedByOffset.TryGetValue(tag.Offset, out var parsed))
+            {
+                parsed = TryParseLut16Profile(data, tag.Offset, tag.Size, out var lut) ? lut : null;
+                parsedByOffset[tag.Offset] = parsed;
+            }
+
+            tables[i] = parsed;
+        }
+
+        return tables;
     }
 
     private static bool TryParseLut16Profile(byte[] data, int offset, int size, out Lut16Profile profile)
@@ -519,8 +629,9 @@ internal sealed class PdfIccProfile
     private static string ReadSignature(byte[] data, int offset)
         => System.Text.Encoding.ASCII.GetString(data, offset, 4);
 
-    private static IccCacheKey CreateCacheKey(double[] values)
+    private static IccCacheKey CreateCacheKey(double[] values, PdfRenderingIntent intent)
         => new(
+            intent,
             values.Length,
             values.Length > 0 ? Quantize(values[0]) : 0,
             values.Length > 1 ? Quantize(values[1]) : 0,
@@ -530,7 +641,7 @@ internal sealed class PdfIccProfile
     private static int Quantize(double value)
         => (int)Math.Round(Math.Clamp(value, 0, 1) * 4095);
 
-    private readonly record struct IccCacheKey(int Length, int V0, int V1, int V2, int V3);
+    private readonly record struct IccCacheKey(PdfRenderingIntent Intent, int Length, int V0, int V1, int V2, int V3);
 
     private readonly record struct Xyz(double X, double Y, double Z);
 

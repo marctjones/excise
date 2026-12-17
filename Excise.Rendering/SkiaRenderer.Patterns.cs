@@ -1776,6 +1776,32 @@ internal partial class RenderContext
         {
             _state.StrokeColor = color.Value;
             _state.StrokeDeviceCmyk = TryParseDeviceCmykOperands(operands, _state.StrokeColorSpace);
+            _state.StrokeColorSource = new ColorOperandSource(_state.StrokeColorSpace, operands.ToArray(), color.Value);
+        }
+    }
+
+    /// <summary>
+    /// <c>ri</c> and ExtGState <c>/RI</c> (#2224). The current colours were converted
+    /// with the previous intent when they were set; convert them again so a path
+    /// painted after this point uses the new one, as §8.6.5.8 asks. A colour set by
+    /// <c>g</c>/<c>rg</c>/<c>k</c> or reset by <c>cs</c> since is left alone.
+    /// </summary>
+    private void SetRenderingIntent(PdfRenderingIntent intent)
+    {
+        if (_state.RenderingIntent == intent)
+            return;
+
+        _state.RenderingIntent = intent;
+        if (_state.FillColorSource is { } fill &&
+            fill.ColorSpace == _state.FillColorSpace && fill.Produced == _state.FillColor)
+        {
+            SetNonStrokingColor(fill.Operands);
+        }
+
+        if (_state.StrokeColorSource is { } stroke &&
+            stroke.ColorSpace == _state.StrokeColorSpace && stroke.Produced == _state.StrokeColor)
+        {
+            SetStrokingColor(stroke.Operands);
         }
     }
 
@@ -1788,7 +1814,10 @@ internal partial class RenderContext
             _state.FillDeviceCmyk = null;
             var tintColor = ParsePatternTintColor(operands, _state.FillColorSpace);
             if (tintColor.HasValue)
+            {
                 _state.FillColor = tintColor.Value;
+                _state.FillColorSource = new ColorOperandSource(_state.FillColorSpace, operands.ToArray(), tintColor.Value);
+            }
             return;
         }
 
@@ -1798,6 +1827,7 @@ internal partial class RenderContext
             _state.FillColor = color.Value;
             _state.FillDeviceCmyk = TryParseDeviceCmykOperands(operands, _state.FillColorSpace);
             _state.FillPatternName = null;
+            _state.FillColorSource = new ColorOperandSource(_state.FillColorSpace, operands.ToArray(), color.Value);
         }
     }
 
@@ -1814,7 +1844,7 @@ internal partial class RenderContext
         var cs = ResolveColorSpace(colorSpace);
         if (cs != null && cs.Type != PdfColorSpaceType.Pattern)
         {
-            var (r, g, b) = cs.ToRgb(values);
+            var (r, g, b) = cs.WithRenderingIntent(_state.RenderingIntent).ToRgb(values);
             return RgbToColor(r, g, b);
         }
 
@@ -1903,7 +1933,7 @@ internal partial class RenderContext
         if (baseColorSpace == null || baseColorSpace.Type == PdfColorSpaceType.Pattern)
             return null;
 
-        var (r, g, b) = baseColorSpace.ToRgb(values);
+        var (r, g, b) = baseColorSpace.WithRenderingIntent(_state.RenderingIntent).ToRgb(values);
         return RgbToColor(r, g, b);
     }
 
