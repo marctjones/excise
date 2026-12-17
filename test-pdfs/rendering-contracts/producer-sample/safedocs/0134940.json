@@ -1,0 +1,26 @@
+{
+  "Path": "producer-sample/safedocs/0134940.pdf",
+  "Source": "producer-sample (safedocs), family pdftex, producer dvipdfm 0.13.2c, Copyright © 1998, by Mark A. Wicks",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Pages": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    }
+  }
+}

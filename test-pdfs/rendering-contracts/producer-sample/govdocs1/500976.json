@@ -1,0 +1,111 @@
+{
+  "Path": "producer-sample/govdocs1/500976.pdf",
+  "Source": "producer-sample (govdocs1), family ghostscript, producer Aladdin Ghostscript 5.50",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Issue": 2228,
+  "Pages": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "2": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_DIFF+COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "3": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_DIFF+COLOUR_DIFF+GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "4-5": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "6-8": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "9-10": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "11": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "12": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "13-14": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "15-16": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "17": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw DIFF, perceptual INK_AND_COLOUR_DIFF, font-aware INK_DIFF+COLOUR_DIFF+GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "Path": "producer-sample/govdocs1/000270.pdf",
+  "Source": "producer-sample (govdocs1), family word, producer Acrobat PDFWriter 4.05 for Windows NT",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Issue": 2241,
+  "Pages": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware FONT_SUBSTITUTION. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "2": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "3-4": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual OK, font-aware GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "5-7": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "8-12": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual OK, font-aware GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "13": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware GLYPH_PLACEMENT_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    },
+    "14": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "15": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2241,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware FONT_SUBSTITUTION. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "NONEMBEDDED_TRUETYPE_SUBSTITUTION"
+    }
+  }
+}
