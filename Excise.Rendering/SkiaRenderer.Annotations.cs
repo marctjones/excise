@@ -36,23 +36,17 @@ internal partial class RenderContext
         {
             var annot = selection.Annotation;
 
-            // §12.5.2 /CA — the annotation's constant opacity, applied to
-            // stroke AND fill, and to a baked /AP appearance stream just as
-            // much as to a synthesized one. It is therefore applied HERE,
-            // wrapping the whole per-annotation draw, rather than inside the
-            // synthesis switch: a fix in the switch would have left every
-            // /AP-bearing annotation opaque, which is most real-world ones.
-            //
-            // A layer rather than per-paint alpha, deliberately. Multiplying
-            // alpha into each paint composites stroke over fill INSIDE the
-            // group, so where a border overlaps its own interior the overlap
-            // reads darker than either — measured on the committed
-            // annotation-property-probe, that is not what mutool or pdftocairo
-            // draw. Compositing the finished annotation once is (§11.6.6, the
-            // same rule an /ExtGState transparency group follows).
-            var opacityLayer = BeginAnnotationOpacityLayer(annot);
-            try
-            {
+            // §12.5.2 /CA is applied ONLY where excise draws the appearance
+            // itself (RenderSynthesizedAppearance). A supplied /AP /N stream is
+            // drawn as written: Table 166 says /CA "shall not be used if the
+            // annotation has an appearance stream; in that case, the appearance
+            // stream shall specify any transparency". §12.5.5 says otherwise
+            // (composite the group "using the values of the BM, ca and CA
+            // entries"), so the references broke the tie: mutool, Ghostscript
+            // and pdftocairo all ignore /CA over a supplied /AP, both a plain
+            // one and one that sets its own /ca (#2218). Applying it there drew
+            // Acrobat highlights at /CA squared.
+
             // #1021: the fillable-field tint, Acrobat's "Highlight Existing
             // Fields". Drawn UNDER the field's own appearance so it never
             // obscures a value, and only when asked — see the warning on
@@ -80,7 +74,7 @@ internal partial class RenderContext
                 // and unfilled form fields are invisible and PDFs look
                 // visibly less complete than in Acrobat / Preview /
                 // Chrome.
-                RenderDefaultAppearance(annot);
+                RenderSynthesizedAppearance(annot);
                 continue;
             }
 
@@ -94,7 +88,9 @@ internal partial class RenderContext
 
             if (plan.Disposition == AnnotationAppearanceDisposition.Synthesize)
             {
-                RenderDefaultAppearance(annot);
+                // An /AP exists but excise draws its own appearance in its
+                // place, so this is a regenerated appearance and /CA applies.
+                RenderSynthesizedAppearance(annot);
                 continue;
             }
 
@@ -102,14 +98,30 @@ internal partial class RenderContext
                 continue;
 
             ExecuteAnnotationAppearance(plan.Request);
-            }
-            finally
+        }
+    }
+
+    /// <summary>
+    /// Draw an appearance excise synthesizes, inside the §12.5.2 <c>/CA</c>
+    /// layer. A layer rather than per-paint alpha, deliberately: multiplying
+    /// alpha into each paint composites stroke over fill INSIDE the group, so
+    /// where a border overlaps its own interior the overlap reads darker than
+    /// either. Measured on the annotation-property-probe (#1072), mutool and
+    /// pdftocairo composite the finished annotation once (§11.6.6).
+    /// </summary>
+    private void RenderSynthesizedAppearance(Excise.Core.Document.PdfAnnotation annot)
+    {
+        var opacityLayer = BeginAnnotationOpacityLayer(annot);
+        try
+        {
+            RenderDefaultAppearance(annot);
+        }
+        finally
+        {
+            if (opacityLayer != null)
             {
-                if (opacityLayer != null)
-                {
-                    _canvas.Restore();
-                    opacityLayer.Dispose();
-                }
+                _canvas.Restore();
+                opacityLayer.Dispose();
             }
         }
     }
@@ -1633,8 +1645,8 @@ internal partial class RenderContext
                         paint.Style = SKPaintStyle.Fill;
                         paint.BlendMode = SKBlendMode.Multiply;
                         // NOT WithAlpha(..., AnnotationOpacityAlpha) any more:
-                        // /CA is applied once, by the layer the dispatch loop
-                        // opens (#1072). Applying it here too multiplied it in
+                        // /CA is applied once, by the layer
+                        // RenderSynthesizedAppearance opens (#1072). Applying it here too multiplied it in
                         // twice, so a Highlight at /CA 0.5 drew at 0.25.
                         paint.Color = baseColor;
                         // The ends overshoot the quad, and by HOW MUCH is
