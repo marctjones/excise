@@ -2336,9 +2336,22 @@ internal sealed class ContentStreamWalker
                     break;
                 }
 
+                // §7.3.6: an array element may be any object, including the
+                // `true`/`false`/`null` literals ParseToken returns as keywords.
+                // Dropping them shifts every later element: an inline image's
+                // `/DP [null <<…>>]` then handed its predictor to the first
+                // filter instead of the second and drew noise (#2199).
                 var item = ParseToken();
-                if (item is PdfObject pdfObj)
-                    result.Add(pdfObj);
+                var element = item switch
+                {
+                    PdfObject obj => obj,
+                    "true" => PdfBoolean.True,
+                    "false" => PdfBoolean.False,
+                    "null" => PdfNull.Instance,
+                    _ => null,
+                };
+                if (element != null)
+                    result.Add(element);
             }
 
             return result;
