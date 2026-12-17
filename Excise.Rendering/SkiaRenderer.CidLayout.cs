@@ -1,3 +1,4 @@
+using System.Text;
 using Excise.Rendering.Fonts;
 using SkiaSharp;
 
@@ -38,8 +39,20 @@ internal partial class RenderContext
     }
 
     // Existing precedence, not a new glyph-selection policy. Explicit GID 0 and map fallbacks are retained.
-    private static ushort ResolveCidGlyphId(int cid, ResolvedRenderFont currentFont, SKFont font)
+    private static ushort ResolveCidGlyphId(int cid, int code, ResolvedRenderFont currentFont, SKFont font)
     {
+        // #2207: non-embedded CIDFont. Its CIDs index a font we do not have, so
+        // CID-as-GID in the substitute draws arbitrary glyphs; go through the
+        // character instead. A code with no Unicode draws .notdef.
+        if (currentFont.SubstituteDecoder is { } decoder)
+        {
+            var text = decoder.Decode(code, cid, currentFont.SubstituteOrderingMap);
+            return !string.IsNullOrEmpty(text) && Rune.TryGetRuneAt(text, 0, out var rune)
+                && rune.Value is not (0xFFFD or 0)
+                ? font.GetGlyph(rune.Value)
+                : (ushort)0;
+        }
+
         ushort gid;
         if (currentFont.CidToGidMap != null && cid >= 0 && cid < currentFont.CidToGidMap.Length)
         {

@@ -45,7 +45,12 @@ internal sealed record ResolvedRenderFont(
     CidCMap? CidEncodingCMap,
     ushort[]? CidToGidMap,
     Dictionary<int, int>? CffCidToGlyph,
-    IReadOnlyList<string> Diagnostics)
+    IReadOnlyList<string> Diagnostics,
+    // #2207: a NON-embedded CIDFont draws in a substitute face, where its CIDs
+    // mean nothing; each code goes code -> Unicode (the extractor's own
+    // cascade) -> the substitute's glyph instead.
+    Excise.Core.Text.GlyphUnicodeDecoder? SubstituteDecoder = null,
+    IReadOnlyDictionary<int, string>? SubstituteOrderingMap = null)
 {
     // Flat forwarding properties onto the wrapped ResolvedPdfFont, so call
     // sites read _currentFont.Widths / .Dictionary / .IsType0 / etc. directly

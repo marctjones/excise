@@ -200,6 +200,35 @@ internal partial class RenderContext
             }
         }
 
+        // #2207: a non-embedded CIDFont's CIDs index the ORIGINAL font, not the
+        // substitute: Identity-H Arial codes are Arial glyph IDs, Adobe-GB1 CIDs
+        // are collection numbers. Decode each code to Unicode the way extraction
+        // does (ToUnicode first, then the registered Adobe-<Ordering>-UCS2 map)
+        // and draw that character in a face that has it; a CJK ordering gets the
+        // system's CJK face for its language. This is what mutool and pdf.js do.
+        Excise.Core.Text.GlyphUnicodeDecoder? substituteDecoder = null;
+        IReadOnlyDictionary<int, string>? substituteOrderingMap = null;
+        if (resolvedFont.IsType0 && fontDict != null && !hasEmbeddedProgram && cidToGidMap == null)
+        {
+            var decoder = Excise.Core.Text.GlyphUnicodeDecoder.Build(_page.Document.Resolve, fontDict);
+            var ordering = CidOrdering(fontDict);
+            var hasToUnicode = decoder.HasToUnicodeStreamMap || decoder.ToUnicodeIsIdentityName;
+            var orderingMap = !hasToUnicode && ordering != null
+                ? PredefinedCMapProvider.TryGetCidToUnicodeMap(ordering)
+                : null;
+            // Only with a real code -> Unicode source. Identity-H with no
+            // /ToUnicode has none (the decoder would guess Mac glyph order),
+            // while its CIDs ARE the named font's GIDs, so CID-as-GID stays
+            // right whenever the system has that font (Arial on macOS).
+            if (hasToUnicode || orderingMap != null)
+            {
+                substituteDecoder = decoder;
+                substituteOrderingMap = orderingMap;
+                if (ordering != null && CjkFace(ordering) is { } cjkFace)
+                    typeface = cjkFace;
+            }
+        }
+
         return new Fonts.ResolvedRenderFont(
             resolvedFont,
             codeToUnicode,
@@ -215,8 +244,49 @@ internal partial class RenderContext
             cidEncodingCMap,
             cidToGidMap,
             cffCidToGlyph,
-            diagnostics);
+            diagnostics,
+            substituteDecoder,
+            substituteOrderingMap);
     }
+
+    // The CIDFont's registered ordering, by the walker's precedence: the
+    // descendant's /CIDSystemInfo, then the registered /Encoding CMap name, then
+    // a registered-CMap-name /ToUnicode. Null for Identity and unknown orderings.
+    private string? CidOrdering(Excise.Core.Primitives.PdfDictionary fontDict)
+    {
+        var resolve = _page.Document.Resolve;
+        var resolvedFont = PdfFontResolver.Resolve("", fontDict, _page.Document);
+        var cidFont = PdfFontResolver.ResolveDescendantFont(resolvedFont, _page.Document);
+        string? ordering = null;
+        if (cidFont != null
+            && resolve(cidFont.GetOptional("CIDSystemInfo") ?? PdfNull.Instance) is Excise.Core.Primitives.PdfDictionary info
+            && resolve(info.GetOptional("Ordering") ?? PdfNull.Instance) is Excise.Core.Primitives.PdfString o)
+            ordering = o.Value;
+        if (ordering is null or "Identity")
+            ordering = (resolve(fontDict.GetOptional("Encoding") ?? PdfNull.Instance) as Excise.Core.Primitives.PdfName)?.Value
+                is { } enc ? PredefinedCMapProvider.GetOrderingForEncodingCMap(enc) : null;
+        if (ordering is null)
+            ordering = (resolve(fontDict.GetOptional("ToUnicode") ?? PdfNull.Instance) as Excise.Core.Primitives.PdfName)?.Value
+                is { } tu ? PredefinedCMapProvider.GetOrderingForEncodingCMap(tu) : null;
+        return ordering is "GB1" or "CNS1" or "Japan1" or "Korea1" or "KR" ? ordering : null;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SKTypeface?> CjkFaces = new();
+
+    // The system's face for a CJK ordering's language (PingFang or Hiragino on
+    // macOS, Noto CJK on Linux, YaHei or Meiryo on Windows). Null when the
+    // system has none; the caller keeps its substitute.
+    private static SKTypeface? CjkFace(string ordering) => CjkFaces.GetOrAdd(ordering, static o =>
+    {
+        var (language, sample) = o switch
+        {
+            "GB1" => ("zh-Hans", 0x4E2D),
+            "CNS1" => ("zh-Hant", 0x4E2D),
+            "Japan1" => ("ja", 0x3042),
+            _ => ("ko", 0xD55C),
+        };
+        return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
+    });
 
     private CidCMap? TryGetType0EncodingCMap(Excise.Core.Primitives.PdfDictionary fontDict)
     {
@@ -3017,7 +3087,7 @@ internal partial class RenderContext
         for (int i = 0; i < count; i++)
         {
             var cid = cids[i];
-            var gid = ResolveCidGlyphId(cid, currentFont, font);
+            var gid = ResolveCidGlyphId(cid, decoded != null ? decoded[i].Code : cid, currentFont, font);
             gids[i] = gid;
 
             var pdfGlyphWidth = GetCidWidthThousandths(cid) * effectiveSize / 1000f;
