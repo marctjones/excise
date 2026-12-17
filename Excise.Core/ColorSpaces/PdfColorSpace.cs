@@ -83,7 +83,7 @@ public sealed class PdfColorSpace
     }
 
     /// <summary>The rendering intent (§8.6.5.8) this instance converts colours with.</summary>
-    public PdfRenderingIntent RenderingIntent => _renderingIntent;
+    internal PdfRenderingIntent RenderingIntent => _renderingIntent;
 
     /// <summary>
     /// This colour space converting with <paramref name="intent"/> (#2224). Only an ICC
@@ -91,7 +91,7 @@ public sealed class PdfColorSpace
     /// or through an Indexed base or a Separation/DeviceN alternate, returns itself. The
     /// view is cached, so asking twice returns the same instance.
     /// </summary>
-    public PdfColorSpace WithRenderingIntent(PdfRenderingIntent intent)
+    internal PdfColorSpace WithRenderingIntent(PdfRenderingIntent intent)
     {
         var root = _intentRoot ?? this;
         if (intent == PdfRenderingIntent.RelativeColorimetric || !root.UsesIccProfile)

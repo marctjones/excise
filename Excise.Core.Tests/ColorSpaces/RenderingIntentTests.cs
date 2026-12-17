@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AwesomeAssertions;
 using Excise.Core.ColorSpaces;
@@ -22,14 +23,14 @@ public class RenderingIntentTests
     // ---- Names ----
 
     [Theory]
-    [InlineData("RelativeColorimetric", PdfRenderingIntent.RelativeColorimetric)]
-    [InlineData("AbsoluteColorimetric", PdfRenderingIntent.AbsoluteColorimetric)]
-    [InlineData("Saturation", PdfRenderingIntent.Saturation)]
-    [InlineData("Perceptual", PdfRenderingIntent.Perceptual)]
-    [InlineData("Vivid", PdfRenderingIntent.RelativeColorimetric)] // §8.6.5.8: unrecognised -> RelativeColorimetric
-    [InlineData(null, PdfRenderingIntent.RelativeColorimetric)]
-    public void FromName_ReadsTable70_AndFallsBackToRelativeColorimetric(string? name, PdfRenderingIntent expected)
-        => PdfRenderingIntents.FromName(name).Should().Be(expected);
+    [InlineData("RelativeColorimetric", "RelativeColorimetric")]
+    [InlineData("AbsoluteColorimetric", "AbsoluteColorimetric")]
+    [InlineData("Saturation", "Saturation")]
+    [InlineData("Perceptual", "Perceptual")]
+    [InlineData("Vivid", "RelativeColorimetric")] // §8.6.5.8: unrecognised -> RelativeColorimetric
+    [InlineData(null, "RelativeColorimetric")]
+    public void FromName_ReadsTable70_AndFallsBackToRelativeColorimetric(string? name, string expected)
+        => PdfRenderingIntents.FromName(name).Should().Be(Enum.Parse<PdfRenderingIntent>(expected));
 
     [Fact]
     public void DefaultValue_IsRelativeColorimetric()
@@ -147,11 +148,11 @@ public class RenderingIntentTests
     }
 
     [Theory]
-    [InlineData(PdfRenderingIntent.RelativeColorimetric)]
-    [InlineData(PdfRenderingIntent.AbsoluteColorimetric)]
-    [InlineData(PdfRenderingIntent.Saturation)]
-    public void ToPcsLab_MissingOptionalTag_FallsBackToA2B0(PdfRenderingIntent intent)
-        => ShouldBeNear(Lab(RenderingIntentFixtures.BuildProfile([0]), intent), RenderingIntentFixtures.PerceptualLab,
+    [InlineData("RelativeColorimetric")]
+    [InlineData("AbsoluteColorimetric")]
+    [InlineData("Saturation")]
+    public void ToPcsLab_MissingOptionalTag_FallsBackToA2B0(string intent)
+        => ShouldBeNear(Lab(RenderingIntentFixtures.BuildProfile([0]), Enum.Parse<PdfRenderingIntent>(intent)), RenderingIntentFixtures.PerceptualLab,
             "ICC.1 §8.3: A2B1 and A2B2 are optional and A2B0 stands in for them");
 
     [Fact]

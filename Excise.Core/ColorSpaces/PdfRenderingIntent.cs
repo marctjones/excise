@@ -8,7 +8,7 @@ using Excise.Core.Primitives;
 /// graphics state's initial value (§8.4.1 Table 52), so a default-initialised
 /// state cannot start anywhere else (#2224).
 /// </summary>
-public enum PdfRenderingIntent
+internal enum PdfRenderingIntent
 {
     RelativeColorimetric = 0,
     AbsoluteColorimetric,
@@ -21,7 +21,7 @@ public enum PdfRenderingIntent
 /// renderer so the two cannot disagree on what <c>ri</c>, ExtGState <c>/RI</c> or an image's
 /// <c>/Intent</c> selects (#2224).
 /// </summary>
-public static class PdfRenderingIntents
+internal static class PdfRenderingIntents
 {
     /// <summary>
     /// §8.6.5.8: "If a conforming reader does not recognise the specified name, it shall use
