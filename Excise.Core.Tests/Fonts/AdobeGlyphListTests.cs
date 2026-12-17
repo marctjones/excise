@@ -133,4 +133,35 @@ public class AdobeGlyphListTests
     {
         AdobeGlyphList.ToGlyphName(0x03A9).Should().BeNull();
     }
+
+    // #2205: names outside the curated table come from the full Adobe Glyph
+    // List (glyphlist.txt). TeX's CMSY symbol fonts name these in /Differences;
+    // before, they decoded to nothing and were dropped from rendering and
+    // extraction. Expected values are the AGL's own entries.
+    [Theory]
+    [InlineData("asteriskmath", 0x2217)]
+    [InlineData("minus", 0x2212)]
+    [InlineData("lessequal", 0x2264)]
+    [InlineData("element", 0x2208)]
+    [InlineData("arrowright", 0x2192)]
+    [InlineData("similar", 0x223C)]
+    public void ToUnicode_FullAglName_DecodesToTheAglCodePoint(string glyphName, int codePoint)
+    {
+        AdobeGlyphList.ToUnicode(glyphName).Should().Be(char.ConvertFromUtf32(codePoint));
+    }
+
+    [Fact]
+    public void ToUnicode_FullAglSequenceEntry_DecodesEveryCodePoint()
+    {
+        // glyphlist.txt: "dalethatafpatah;05D3 05B2".
+        AdobeGlyphList.ToUnicode("dalethatafpatah").Should().Be("\u05D3\u05B2");
+    }
+
+    [Fact]
+    public void ToGlyphName_StaysOnTheCuratedTable()
+    {
+        // The reverse feeds the CFF width rung; the full AGL decodes names only,
+        // so a code point only the AGL names still falls back to uniXXXX.
+        AdobeGlyphList.ToGlyphName(0x2217).Should().BeNull();
+    }
 }

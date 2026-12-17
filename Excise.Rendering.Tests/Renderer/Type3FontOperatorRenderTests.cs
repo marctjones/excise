@@ -517,6 +517,33 @@ public class Type3FontOperatorRenderTests
             "the Tr 0 glyph fill itself must render");
     }
 
+    [Theory]
+    // ISO 32000-2 §9.4.4: tx = ((w0 - Tj/1000) * Tfs + Tc + Tw) * Th. Tc and
+    // Tw are unscaled text space units; only the glyph width scales with the
+    // font size. Glyph "A" fills 400x700 glyph units with a 500 width, so at
+    // 10 Tf it is 4pt wide and advances 5pt before spacing. Each case puts
+    // the second glyph at x = 100 + 5 + spacing = 125; scaling the spacing
+    // by Tfs (#2206, the pdf.js Type3WordSpacing defect) would put it at 305.
+    [InlineData("20 Tc <4141> Tj")]                   // Tc between glyphs of one string
+    [InlineData("20 Tc <41> Tj <41> Tj")]             // Tc carried by the text matrix advance
+    [InlineData("20 Tw <412041> Tj")]                 // Tw on code 32, whose width is 0
+    public void RenderPage_Type3Font_CharAndWordSpacing_AreNotScaledByFontSize(string show)
+    {
+        var pdfData = CreateType3FixturePdf(
+            "0 0 0 rg BT /F1 10 Tf 100 400 Td " + show + " ET",
+            new[] { ("A", "500 0 d0 0 0 400 700 re f"), ("space", "0 0 d0") },
+            encodingDifferences: "32 /space 65 /A",
+            widthsClause: "/FirstChar 65 /LastChar 65 /Widths [500] ");
+        using var doc = PdfDocument.Open(pdfData);
+
+        using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(1));
+
+        Type3PixelAtPt(bitmap, 102, 403).Red.Should().BeLessThan(100, "the first glyph draws at the Td origin");
+        Type3PixelAtPt(bitmap, 127, 403).Red.Should().BeLessThan(100,
+            "the second glyph starts 5pt (width) + 20pt (unscaled spacing) after the first");
+        AssertWhite(Type3PixelAtPt(bitmap, 115, 403), "the spacing gap between the glyphs stays empty");
+    }
+
     [Fact]
     public void RenderPage_Type3Font_Tr7_ClipAccumulatesAcrossGlyphs()
     {

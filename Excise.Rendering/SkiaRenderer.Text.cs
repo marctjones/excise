@@ -618,8 +618,12 @@ internal partial class RenderContext
     /// swaps it with the first entry, the macOS backend moves it to the front
     /// and shifts the entries before it up by one. URW and pdfTeX programs put
     /// .notdef last, so the raw order is wrong on both (#2180). The order the
-    /// typeface's own Unicode lookups agree with most is taken; on a tie, or
-    /// when .notdef is already first, the raw order is kept.
+    /// typeface's own Unicode lookups agree with most is taken. When .notdef is
+    /// already first the raw order is kept. On a tie (a symbol subset such as
+    /// TeX's CMSY, whose names have no Unicode cmap entry, scores 0 for every
+    /// order) the raw order is never right, since every backend puts .notdef
+    /// at 0, so the platform backend's own rule decides: CoreText rotates,
+    /// FreeType swaps (#2205).
     /// </summary>
     private static List<string> BackendType1GlyphOrder(List<string> names, SKTypeface typeface)
     {
@@ -642,15 +646,14 @@ internal partial class RenderContext
             return agreements;
         }
 
-        var best = names;
-        var bestScore = Agreements(names);
-        foreach (var candidate in new[] { swapped, rotated })
-        {
-            var score = Agreements(candidate);
-            if (score > bestScore) (best, bestScore) = (candidate, score);
-        }
-
-        return best;
+        var rawScore = Agreements(names);
+        var swappedScore = Agreements(swapped);
+        var rotatedScore = Agreements(rotated);
+        if (rawScore > swappedScore && rawScore > rotatedScore)
+            return names;
+        if (swappedScore != rotatedScore)
+            return swappedScore > rotatedScore ? swapped : rotated;
+        return OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? rotated : swapped;
     }
 
     private static bool HasAnyGlyphNames(string?[]? names)
@@ -2674,6 +2677,8 @@ internal partial class RenderContext
         // clip without painting; Tr 4-6 paint AND collect in one execution.
         var collectClip = visible && TextRenderModeAddsClip(_textState.RenderMode);
         var cursorTextUnits = 0f;
+        var glyphUnits = 0f;
+        var spacingUnits = 0f;
         var th = _textState.HorizontalScale / 100.0f;
 
         foreach (var code in bytes)
@@ -2690,14 +2695,23 @@ internal partial class RenderContext
                 RenderType3Glyph(charProc, fontResources, fontMatrix, cursorTextUnits, th,
                     paint: canPaint, collectClip: collectClip);
 
-            cursorTextUnits += GetType3TextSpaceAdvance(code, charProc, fontMatrix);
-            cursorTextUnits += _textState.CharSpacing;
+            // §9.4.4: tx = ((w0 - Tj/1000) * Tfs + Tc + Tw) * Th. The glyph
+            // width scales with the font size; Tc and Tw are unscaled text
+            // space units and must not be. cursorTextUnits is in the glyph
+            // frame, which RenderType3Glyph scales by Tfs, so the spacing
+            // enters it divided by Tfs (#2206).
+            var spacing = _textState.CharSpacing;
             if (code == 0x20)
-                cursorTextUnits += _textState.WordSpacing;
+                spacing += _textState.WordSpacing;
+            glyphUnits += GetType3TextSpaceAdvance(code, charProc, fontMatrix);
+            spacingUnits += spacing;
+            cursorTextUnits = Math.Abs(_textState.FontSize) > 1e-9f
+                ? glyphUnits + spacingUnits / _textState.FontSize
+                : glyphUnits;
         }
 
-        var effectiveSize = GetEffectiveFontSize();
-        var width = cursorTextUnits * effectiveSize * GetTextMatrixXYRatio() * th;
+        var width = (glyphUnits * _textState.FontSize + spacingUnits)
+            * ComputeTextMatrixYScale() * GetTextMatrixXYRatio() * th;
         AdvanceTextMatrixX(width);
     }
 

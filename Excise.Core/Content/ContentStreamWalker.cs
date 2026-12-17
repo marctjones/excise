@@ -2049,6 +2049,17 @@ internal sealed class ContentStreamWalker
                         // for the default 0.001 matrix.
                         return widths.GetNumber(index) * Type3WidthScale(_currentFont);
                 }
+
+                // §9.2.4: a font WITH /Widths gives every code outside it the
+                // descriptor's /MissingWidth, whose default is 0 (rule 7). The
+                // program, standard-14 and 600 fallbacks below are for fonts
+                // with no /Widths at all; reaching them here gave an undefined
+                // code (pdf.js Type3WordSpacing's space) 600 units where every
+                // reference advances 0 (#2184).
+                var descriptor = _page != null
+                    ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
+                    : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
+                return (descriptor?.GetNumber("MissingWidth", 0) ?? 0) * Type3WidthScale(_currentFont);
             }
 
             // #1050: RESOLVE. /FontDescriptor is almost ALWAYS an indirect

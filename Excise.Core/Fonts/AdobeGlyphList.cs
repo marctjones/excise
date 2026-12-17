@@ -9,10 +9,12 @@ namespace Excise.Core.Text;
 /// directly — see issue #662.
 /// </summary>
 /// <remarks>
-/// This is deliberately a subset covering StandardEncoding, WinAnsiEncoding,
-/// MacRomanEncoding, and a handful of common Symbol-font and ZapfDingbats
-/// glyph names — the names that actually show up in real-world
-/// <c>/Differences</c> arrays — not the full ~4300-entry AGL. The renderer
+/// A curated table covers StandardEncoding, WinAnsiEncoding, MacRomanEncoding,
+/// and common Symbol-font and ZapfDingbats names; the full AGL
+/// (<c>Resources/AGL/glyphlist.txt</c>, BSD-3-Clause) supplies every other
+/// name, such as TeX's <c>asteriskmath</c> and math operators, which decoded
+/// to nothing before and were dropped from rendering and extraction (#2205).
+/// The two agree on every name they share. The renderer
 /// resolves glyph names through this table too, so the glyph it draws and the
 /// text extraction reads cannot come from different tables (#1831). The full AGL
 /// also defines an algorithmic convention for names not in this table
@@ -87,8 +89,10 @@ internal static class AdobeGlyphList
 
     private static Dictionary<int, string> BuildReverse()
     {
+        // The curated table only: the reverse feeds the CFF width rung, and the
+        // full AGL (#2205) is for decoding names, so widths stay as they were.
         var map = new Dictionary<int, string>();
-        foreach (var kv in NameToUnicode.OrderBy(kv => kv.Key, System.StringComparer.Ordinal))
+        foreach (var kv in Curated.OrderBy(kv => kv.Key, System.StringComparer.Ordinal))
         {
             var s = kv.Value;
             if (string.IsNullOrEmpty(s))
@@ -105,7 +109,7 @@ internal static class AdobeGlyphList
         return map;
     }
 
-    private static readonly Dictionary<string, string> NameToUnicode = new()
+    private static readonly Dictionary<string, string> Curated = new()
     {
         // ASCII punctuation / digits / letters (StandardEncoding & WinAnsiEncoding agree here)
         ["space"] = " ",
@@ -433,8 +437,36 @@ internal static class AdobeGlyphList
         ["a112"] = "♣",
     };
 
-    // Built once from NameToUnicode. Declared AFTER it so the static field
-    // initializer runs after NameToUnicode is populated (initializers execute in
-    // textual order).
+    // Curated names first, then every AGL name the curated table lacks. Declared
+    // AFTER Curated, and UnicodeToName after this, because static initializers
+    // run in textual order.
+    private static readonly Dictionary<string, string> NameToUnicode = WithFullAgl(Curated);
+
     private static readonly Dictionary<int, string> UnicodeToName = BuildReverse();
+
+    private static Dictionary<string, string> WithFullAgl(Dictionary<string, string> curated)
+    {
+        var map = new Dictionary<string, string>(curated, System.StringComparer.Ordinal);
+        using var stream = typeof(AdobeGlyphList).Assembly.GetManifestResourceStream("AGL/glyphlist.txt")
+            ?? throw new System.InvalidOperationException("Embedded resource AGL/glyphlist.txt is missing.");
+        using var reader = new System.IO.StreamReader(stream);
+        while (reader.ReadLine() is { } line)
+        {
+            // "name;XXXX" or "name;XXXX YYYY" (a sequence of code points).
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+            var semi = line.IndexOf(';');
+            if (semi <= 0)
+                continue;
+            var name = line[..semi];
+            if (map.ContainsKey(name))
+                continue;
+            var sb = new System.Text.StringBuilder();
+            foreach (var hex in line[(semi + 1)..].Split(' ', System.StringSplitOptions.RemoveEmptyEntries))
+                sb.Append(char.ConvertFromUtf32(int.Parse(hex, System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture)));
+            map[name] = sb.ToString();
+        }
+        return map;
+    }
 }

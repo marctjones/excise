@@ -30,6 +30,11 @@
     <EmbeddedResource Include="Resources\CMaps\*.gz" LogicalName="CMaps/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Adobe Glyph List, BSD-3-Clause (see Resources/AGL/LICENSE.md). Loaded by AdobeGlyphList. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\AGL\glyphlist.txt" LogicalName="AGL/glyphlist.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CSJ2K" />
     <!-- Digital signatures (Excise.Core.Signatures). Pure managed, MIT. 2.7.0 tightened
