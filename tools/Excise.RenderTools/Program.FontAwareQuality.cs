@@ -14,9 +14,11 @@ namespace Excise.RenderTools;
 /// When the references share a substitute and excise uses another valid one, the pixel measures
 /// flag a font choice as a defect.
 ///
-/// For every character drawn in a substituted font (cells from mutool's structured text, an
-/// independent tool, never excise's own extraction), this judges the drawn ink rather than its
-/// shape:
+/// For every character on the page (cells from mutool's structured text, an independent tool,
+/// never excise's own extraction), this judges the drawn ink rather than its shape. Embedded fonts
+/// included: anti-aliasing and hinting make the references disagree on a fifth to two fifths of a
+/// text page's inked pixels even with identical fonts, and ink mass and centroid per cell ignore
+/// that detail, so a misplaced embedded glyph (#2195) is seen directly:
 /// <list type="bullet">
 /// <item><b>Glyph placement</b>: the ink's mass and centroid inside the cell. A different font
 /// with the same advance widths keeps both close; a glyph drawn in the wrong place (#2195) or
@@ -25,8 +27,8 @@ namespace Excise.RenderTools;
 /// two hues far apart). Lightness is left out: it follows stroke weight, which is the
 /// font's.</item>
 /// </list>
-/// The cells are then masked out of the ink and colour measures, which judge everything else on
-/// the page as before. Each measure is taken against every reference and between every pair of
+/// The cells of substituted-font characters are then masked out of the ink and colour measures,
+/// which judge everything else on the page (embedded text included) as before. Each measure is taken against every reference and between every pair of
 /// references, with the same floor-and-spread rule as <see cref="PerceptualVerdict"/>. A page the
 /// unmasked verdict flags and this one passes is <c>FONT_SUBSTITUTION</c>: visible, not counted as
 /// a defect. The unmasked fields and <c>perceptualStatus</c> are unchanged.
@@ -54,6 +56,9 @@ partial class Program
 
     internal readonly record struct PixelBox(int Left, int Top, int Right, int Bottom);
 
+    /// <summary>A character's pixel cell; <paramref name="Substituted"/> when its font is not embedded.</summary>
+    internal readonly record struct GlyphCell(PixelBox Box, bool Substituted);
+
     internal readonly record struct GlyphComparison(int Considered, int PlacementDiffering, int ColourConsidered, int ColourDiffering)
     {
         public double Placement => Considered == 0 ? 0 : PlacementDiffering / (double)Considered;
@@ -62,18 +67,19 @@ partial class Program
 
     /// <summary>
     /// Fills the font-aware fields of <paramref name="entry"/>. Needs <see cref="ApplyPerceptualMetrics"/>
-    /// to have run first; copies its verdict when no character on the page uses a substituted font.
+    /// to have run first; copies its verdict when the page has no text or its cells cannot be had.
     /// </summary>
     internal static void ApplyFontAwareMetrics(
         CorpusScanEntry entry,
         SKBitmap? exciseBmp,
         IReadOnlyList<(string Name, SKBitmap? Bitmap)> oracles,
-        IReadOnlyList<PixelBox>? substituteGlyphs)
+        IReadOnlyList<GlyphCell>? cells)
     {
-        entry.substituteFontGlyphs = substituteGlyphs?.Count;
+        entry.glyphCells = cells?.Count;
+        entry.substituteFontGlyphs = cells?.Count(c => c.Substituted);
         if (exciseBmp == null
-            || substituteGlyphs == null
-            || substituteGlyphs.Count == 0
+            || cells == null
+            || cells.Count == 0
             || entry.perceptualStatus is null or "BLANK" or "NO_VERDICT")
         {
             entry.fontAwareStatus = entry.perceptualStatus;
@@ -92,7 +98,7 @@ partial class Program
         }
 
         var excise = NormalizeOnWhite(exciseBmp, w, h);
-        var verdict = FontAwareVerdict(excise, references, w, h, substituteGlyphs, out var measures);
+        var verdict = FontAwareVerdict(excise, references, w, h, cells, out var measures);
         entry.maskedInkDifferenceBest = measures.InkBest;
         entry.maskedInkDifferenceReferenceSpread = measures.InkSpread;
         entry.maskedColourDifferenceBest = measures.ColourBest;
@@ -123,11 +129,12 @@ partial class Program
         IReadOnlyList<byte[]> references,
         int w,
         int h,
-        IReadOnlyList<PixelBox> glyphs,
+        IReadOnlyList<GlyphCell> cells,
         out FontAwareMeasures measures)
     {
+        var glyphs = cells.Select(c => c.Box).ToArray();
         var mask = new bool[w * h];
-        foreach (var g in glyphs)
+        foreach (var g in cells.Where(c => c.Substituted).Select(c => c.Box))
         {
             for (var y = Math.Max(0, g.Top); y < Math.Min(h, g.Bottom); y++)
                 Array.Fill(mask, true, y * w + Math.Max(0, g.Left), Math.Max(0, Math.Min(w, g.Right) - Math.Max(0, g.Left)));
@@ -250,12 +257,12 @@ partial class Program
     private const int MarkedChannelCeilingForGlyphs = 245;
 
     /// <summary>
-    /// The pixel cells of the characters mutool draws in a font this page does not embed, scaled
-    /// to the comparison bitmap: the advance across, padded for overhangs (an italic f reaches into
-    /// its neighbour), and the em around the baseline up and down. Null when the structured text
-    /// does not match the bitmap's shape.
+    /// The pixel cells of the characters mutool draws, scaled to the comparison bitmap: the advance
+    /// across, padded for overhangs (an italic f reaches into its neighbour), and the em around the
+    /// baseline up and down. A cell is marked substituted when its font is one this page does not
+    /// embed. Null when the structured text does not match the bitmap's shape.
     /// </summary>
-    internal static IReadOnlyList<PixelBox>? SubstituteGlyphBoxes(
+    internal static IReadOnlyList<GlyphCell>? GlyphCells(
         MutoolStextPage stext,
         IReadOnlySet<string> substitutedFonts,
         int bitmapWidth,
@@ -267,10 +274,10 @@ partial class Program
         if (Math.Abs(sx - sy) > 0.02 * Math.Max(sx, sy))
             return null;
 
-        var boxes = new List<PixelBox>();
+        var boxes = new List<GlyphCell>();
         foreach (var c in stext.Chars)
         {
-            if (string.IsNullOrWhiteSpace(c.Text) || !substitutedFonts.Contains(WithoutSubsetPrefix(c.FontName)))
+            if (string.IsNullOrWhiteSpace(c.Text))
                 continue;
             // mutool's quad is the advance across but only its own glyph's outline up and down,
             // so another font's taller or wider glyph would spill out of it. The cell spans the
@@ -289,11 +296,13 @@ partial class Program
                 side = 0.25 * size;
             }
 
-            boxes.Add(new PixelBox(
-                (int)Math.Floor((c.Left - side) * sx),
-                (int)Math.Floor(top * sy),
-                (int)Math.Ceiling((c.Right + side) * sx),
-                (int)Math.Ceiling(bottom * sy)));
+            boxes.Add(new GlyphCell(
+                new PixelBox(
+                    (int)Math.Floor((c.Left - side) * sx),
+                    (int)Math.Floor(top * sy),
+                    (int)Math.Ceiling((c.Right + side) * sx),
+                    (int)Math.Ceiling(bottom * sy)),
+                substitutedFonts.Contains(WithoutSubsetPrefix(c.FontName))));
         }
 
         return boxes;
@@ -305,11 +314,15 @@ partial class Program
     /// annotation appearances. A name also used by an embedded font on the page is left out, so
     /// the embedded text is still judged pixel by pixel. Type3 fonts are always "embedded".
     /// </summary>
-    internal static IReadOnlySet<string> SubstitutedFontNames(PdfPage page)
+    internal static IReadOnlySet<string> SubstitutedFontNames(PdfPage page) => SubstitutedFontNames(page, out _);
+
+    /// <summary><see cref="SubstitutedFontNames(PdfPage)"/>, also counting every named font found.</summary>
+    internal static IReadOnlySet<string> SubstitutedFontNames(PdfPage page, out int fontCount)
     {
         var notEmbedded = new HashSet<string>(StringComparer.Ordinal);
         var embedded = new HashSet<string>(StringComparer.Ordinal);
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        var fontsSeen = 0;
         var doc = page.Document;
 
         void VisitResources(PdfObject? resourcesObj, int depth)
@@ -322,6 +335,7 @@ partial class Program
                 foreach (var value in fonts.Values)
                 {
                     if (doc.Resolve(value) is not PdfDictionary font) continue;
+                    fontsSeen++;
                     var name = font.GetNameOrNull("BaseFont");
                     if (name == null) continue;
                     (HasFontProgram(doc, font) ? embedded : notEmbedded).Add(WithoutSubsetPrefix(name));
@@ -363,6 +377,7 @@ partial class Program
             }
         }
 
+        fontCount = fontsSeen;
         notEmbedded.ExceptWith(embedded);
         return notEmbedded;
     }
@@ -384,30 +399,31 @@ partial class Program
         => name.Length >= 8 && name[6] == '+' ? name[7..] : name;
 
     /// <summary>
-    /// The substitute-font glyph cells for one scanned page, or null when they cannot be had
-    /// (no mutool, an unreadable page, a shape mismatch). Empty, without calling mutool, when every
-    /// font on the page is embedded.
+    /// The glyph cells for one scanned page, or null when they cannot be had (no mutool, an
+    /// unreadable page, a shape mismatch). Empty, without calling mutool, when the page has no
+    /// fonts at all.
     /// </summary>
-    private static IReadOnlyList<PixelBox>? SubstituteGlyphBoxesFor(
+    private static IReadOnlyList<GlyphCell>? GlyphCellsFor(
         PdfDocument doc, string pdfPath, int pageNumber, string? userPassword,
         OracleRenderCache? cache, int timeoutMs, SKBitmap? exciseBmp)
     {
         if (exciseBmp == null)
             return null;
         IReadOnlySet<string> substituted;
+        int fonts;
         try
         {
-            substituted = SubstitutedFontNames(doc.GetPage(pageNumber));
+            substituted = SubstitutedFontNames(doc.GetPage(pageNumber), out fonts);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return null;
         }
 
-        if (substituted.Count == 0)
-            return Array.Empty<PixelBox>();
+        if (fonts == 0)
+            return Array.Empty<GlyphCell>();
         var stext = MutoolStextWithCache(cache, pdfPath, pageNumber, userPassword, timeoutMs);
-        return stext == null ? null : SubstituteGlyphBoxes(stext, substituted, exciseBmp.Width, exciseBmp.Height);
+        return stext == null ? null : GlyphCells(stext, substituted, exciseBmp.Width, exciseBmp.Height);
     }
 
     /// <summary>

@@ -206,9 +206,10 @@ partial class Program
         public string? colourDifferenceBestOracle { get; set; }
         public double? colourDifferenceReferenceSpread { get; set; }
         public string? perceptualStatus { get; set; }
-        // Font-aware verdict (#2189 phase 2): characters in fonts the page does not embed are
-        // judged by glyph placement and text colour inside mutool's cells and masked out of the
-        // ink and colour measures. FONT_SUBSTITUTION = flagged above only because of the font.
+        // Font-aware verdict (#2189 phase 2): every character is judged by glyph placement and text
+        // colour inside mutool's cells; those in fonts the page does not embed are also masked out
+        // of the ink and colour measures. FONT_SUBSTITUTION = flagged above only because of the font.
+        public int? glyphCells { get; set; }
         public int? substituteFontGlyphs { get; set; }
         public double? maskedInkDifferenceBest { get; set; }
         public double? maskedInkDifferenceReferenceSpread { get; set; }

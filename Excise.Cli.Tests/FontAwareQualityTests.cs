@@ -55,7 +55,13 @@ public class FontAwareQualityTests
         return bmp;
     }
 
-    private static RenderProgram.CorpusScanEntry Judge(SKBitmap excise, IReadOnlyList<RenderProgram.PixelBox>? glyphs)
+    private static RenderProgram.GlyphCell[] Substituted =>
+        [.. Cells.Select(c => new RenderProgram.GlyphCell(c, Substituted: true))];
+
+    private static RenderProgram.GlyphCell[] Embedded =>
+        [.. Cells.Select(c => new RenderProgram.GlyphCell(c, Substituted: false))];
+
+    private static RenderProgram.CorpusScanEntry Judge(SKBitmap excise, IReadOnlyList<RenderProgram.GlyphCell>? glyphs)
     {
         using var r1 = Page(Bar, SKColors.Black);
         using var r2 = Page(Bar, SKColors.Black);
@@ -71,7 +77,7 @@ public class FontAwareQualityTests
     {
         using var excise = Page(TwoBars, SKColors.Black);
 
-        var entry = Judge(excise, Cells);
+        var entry = Judge(excise, Substituted);
 
         entry.perceptualStatus.Should().Contain("INK", "the pixel measure sees a different glyph shape");
         entry.fontAwareStatus.Should().Be("FONT_SUBSTITUTION");
@@ -83,7 +89,7 @@ public class FontAwareQualityTests
     {
         using var excise = Page(Shifted, SKColors.Black);
 
-        Judge(excise, Cells).fontAwareStatus.Should().Contain("GLYPH_PLACEMENT_DIFF");
+        Judge(excise, Substituted).fontAwareStatus.Should().Contain("GLYPH_PLACEMENT_DIFF");
     }
 
     [Fact]
@@ -91,7 +97,7 @@ public class FontAwareQualityTests
     {
         using var excise = Page(Squeezed, SKColors.Black);
 
-        Judge(excise, Cells).fontAwareStatus.Should().Contain("GLYPH_PLACEMENT_DIFF");
+        Judge(excise, Substituted).fontAwareStatus.Should().Contain("GLYPH_PLACEMENT_DIFF");
     }
 
     [Fact]
@@ -101,7 +107,7 @@ public class FontAwareQualityTests
         // blue links).
         using var excise = Page(Bar, new SKColor(30, 60, 200));
 
-        Judge(excise, Cells).fontAwareStatus.Should().Contain("TEXT_COLOUR_DIFF");
+        Judge(excise, Substituted).fontAwareStatus.Should().Contain("TEXT_COLOUR_DIFF");
     }
 
     [Fact]
@@ -111,7 +117,7 @@ public class FontAwareQualityTests
         // black text (producingoss p226).
         using var excise = Page(Bar, new SKColor(110, 110, 110));
 
-        Judge(excise, Cells).fontAwareStatus.Should().NotContain("TEXT_COLOUR");
+        Judge(excise, Substituted).fontAwareStatus.Should().NotContain("TEXT_COLOUR");
     }
 
     [Theory]
@@ -130,17 +136,38 @@ public class FontAwareQualityTests
     {
         using var excise = Page(TwoBars, SKColors.Black, panel: new SKColor(150, 40, 60));
 
-        Judge(excise, Cells).fontAwareStatus.Should().Contain("COLOUR_DIFF").And.NotContain("TEXT_COLOUR");
+        Judge(excise, Substituted).fontAwareStatus.Should().Contain("COLOUR_DIFF").And.NotContain("TEXT_COLOUR");
     }
 
     [Fact]
-    public void PageWithoutSubstituteFonts_KeepsThePerceptualVerdict()
+    public void PageWithoutText_KeepsThePerceptualVerdict()
     {
         using var excise = Page(TwoBars, SKColors.Black);
 
         var entry = Judge(excise, []);
 
         entry.fontAwareStatus.Should().Be(entry.perceptualStatus);
+        entry.glyphCells.Should().Be(0);
+    }
+
+    [Fact]
+    public void EmbeddedGlyphsDrawnAwayFromTheirCells_AreAPlacementDefect()
+    {
+        // #2195: embedded fonts drawn at the program's own widths instead of /Widths.
+        using var excise = Page(Shifted, SKColors.Black);
+
+        Judge(excise, Embedded).fontAwareStatus.Should().Contain("GLYPH_PLACEMENT_DIFF");
+    }
+
+    [Fact]
+    public void EmbeddedTextIsNotMasked_SoAWrongShapeIsNotExcusedAsSubstitution()
+    {
+        // The PDF supplied the glyph, so a different shape is excise's error, not a font choice.
+        using var excise = Page(TwoBars, SKColors.Black);
+
+        var entry = Judge(excise, Embedded);
+
+        entry.fontAwareStatus.Should().Contain("INK_DIFF").And.NotBe("FONT_SUBSTITUTION");
         entry.substituteFontGlyphs.Should().Be(0);
     }
 
@@ -169,11 +196,12 @@ public class FontAwareQualityTests
         page.Chars.Should().HaveCount(3);
         page.Chars[0].Should().Be(new MutoolCharBox("A", "Times-Roman", 10, 16, 23, 30, 20, 30));
 
-        // At 144 dpi (scale 2): only the non-space Times-Roman character; across, the advance
-        // padded by 0.15 em; up and down, 0.95 em above and 0.3 em below the baseline.
-        var boxes = RenderProgram.SubstituteGlyphBoxes(page, new HashSet<string> { "Times-Roman" }, 400, 100)!;
-        boxes.Should().ContainSingle();
-        boxes[0].Should().Be(new RenderProgram.PixelBox(14, 22, 52, 72));
+        // At 144 dpi (scale 2): every non-space character; across, the advance padded by 0.15 em;
+        // up and down, 0.95 em above and 0.3 em below the baseline. Only Times-Roman is substituted.
+        var cells = RenderProgram.GlyphCells(page, new HashSet<string> { "Times-Roman" }, 400, 100)!;
+        cells.Should().HaveCount(2);
+        cells[0].Should().Be(new RenderProgram.GlyphCell(new RenderProgram.PixelBox(14, 22, 52, 72), Substituted: true));
+        cells[1].Substituted.Should().BeFalse("ABCDEF+Embedded carries a font program");
     }
 
     [Fact]
