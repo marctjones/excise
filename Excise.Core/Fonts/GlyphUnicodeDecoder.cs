@@ -60,12 +60,9 @@ internal sealed class GlyphUnicodeDecoder
     private readonly Dictionary<int, string>? _toUnicodeMap;
     private readonly bool _toUnicodeIdentity;
     private readonly Dictionary<int, string>? _embeddedCidToUnicode;
-    private readonly Dictionary<int, string>? _differencesGlyphNames;
-    private readonly string? _differencesBaseEncoding;
-    private readonly string? _fontEncodingName;
+    private readonly SimpleFontEncoding? _encoding;
     private readonly bool _useStandardMacGlyphOrder;
     private readonly Dictionary<int, string>? _simpleSymbolCodeToUnicode;
-    private readonly string?[]? _builtInGlyphNames;
 
     private GlyphUnicodeDecoder(Func<PdfObject, PdfObject>? resolve, PdfDictionary? font)
     {
@@ -77,14 +74,11 @@ internal sealed class GlyphUnicodeDecoder
         // every heuristic below the /ToUnicode stream is gated on that stream
         // being absent.
         _toUnicodeMap = LoadToUnicodeMap(font);
-        (_differencesGlyphNames, _differencesBaseEncoding) = LoadDifferencesEncoding(font);
+        _encoding = SimpleFontEncoding.Build(resolve, font);
         _toUnicodeIdentity = _toUnicodeMap == null && ToUnicodeIsIdentity(font);
         _useStandardMacGlyphOrder = _toUnicodeMap == null && UsesStandardMacGlyphOrderFallback(font);
         _embeddedCidToUnicode = _toUnicodeMap == null ? LoadEmbeddedCidToUnicodeMap(font) : null;
         _simpleSymbolCodeToUnicode = _toUnicodeMap == null ? LoadSimpleSymbolTrueTypeMap(font) : null;
-        _fontEncodingName =
-            (resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfName)?.Value;
-        _builtInGlyphNames = _toUnicodeMap == null ? LoadType1BuiltInEncoding(font) : null;
     }
 
     /// <summary>Build the decoder for one font dictionary and object resolver.</summary>
@@ -151,35 +145,25 @@ internal sealed class GlyphUnicodeDecoder
             return embeddedUnicode;
         }
 
-        // /Encoding << /Differences [...] >> (#662): a Differences entry for
-        // this exact code overrides everything below it — the glyph name it
-        // assigns takes priority over both /BaseEncoding and the bare-name
-        // fallback, because it's the font's own explicit remapping.
-        if (_differencesGlyphNames != null && _differencesGlyphNames.TryGetValue(charCode, out var glyphName))
+        // The font's effective encoding (#2213, one resolver for every
+        // consumer): a /Differences name for this exact code wins (#662); a
+        // code whose base is a named WinAnsi or MacRoman encoding reads that
+        // table, as it always has (so 0xA0 stays U+00A0). An unrecognised
+        // /Differences name falls through to the steps below rather than
+        // inventing a mapping.
+        if (_encoding != null)
         {
-            var mapped = GlyphNameToUnicode(glyphName);
-            if (mapped != null)
-                return mapped;
-            // Unrecognized glyph name for this one code — fall through to the
-            // same default decode used below rather than inventing new
-            // guessing logic (deliberately not "return" here).
+            if (_encoding.IsDifference(charCode))
+            {
+                if (_encoding.Unicode(charCode) is { } mapped)
+                    return mapped;
+            }
+            else if (_encoding.Base is SimpleFontEncoding.BaseKind.WinAnsi or SimpleFontEncoding.BaseKind.MacRoman
+                     && _encoding.BaseUnicode(charCode) is { } named)
+            {
+                return named;
+            }
         }
-        else if (_differencesGlyphNames != null)
-        {
-            // Differences dictionary present, but this code has no override —
-            // fall back to its /BaseEncoding (if any) before the bare default.
-            if (_differencesBaseEncoding == "WinAnsiEncoding")
-                return DecodeWinAnsi(charCode);
-            if (_differencesBaseEncoding == "MacRomanEncoding")
-                return DecodeMacRoman(charCode);
-        }
-
-        // /Encoding as a base-encoding NAME on the font dictionary, resolved
-        // once at build time rather than per glyph.
-        if (_fontEncodingName == "WinAnsiEncoding")
-            return DecodeWinAnsi(charCode);
-        if (_fontEncodingName == "MacRomanEncoding")
-            return DecodeMacRoman(charCode);
 
         // Non-embedded Type0/CIDFontType2, Identity-H/V, no /ToUnicode (#532):
         // the 2-byte charCode is the CID = GID (Identity), and with no embedded
@@ -210,52 +194,24 @@ internal sealed class GlyphUnicodeDecoder
             return symbolUnicode;
         }
 
-        // An embedded Type 1 program's own encoding (#2200): with no /Encoding,
-        // or /Differences without /BaseEncoding, the code means the glyph the
-        // program's encoding array names (ISO 32000-2 §9.6.5). TeX puts
-        // ff/fi/fl/ffi/ffl at 11-15, which WinAnsi below leaves undefined. Names
-        // with no Unicode value fall through rather than inventing one.
-        if (_builtInGlyphNames != null
-            && charCode is >= 0 and < 256
-            && _builtInGlyphNames[charCode] is { } builtInName
-            && GlyphNameToUnicode(builtInName) is { } builtInUnicode)
+        // The built-in base (ISO 32000-2 §9.6.5, Table 112): an embedded Type 1
+        // program's own encoding (#2200), Symbol's and ZapfDingbats' (#2214),
+        // StandardEncoding for any other non-embedded Type 1 (#2213). Consulted
+        // after the symbolic TrueType cmap above, as #2200 placed it. Names
+        // with no Unicode value fall through rather than inventing one. A
+        // /Differences code never reads the base: the difference replaced it
+        // for that code, even when it names .notdef.
+        if (_encoding != null
+            && !_encoding.IsDifference(charCode)
+            && _encoding.Base is not (SimpleFontEncoding.BaseKind.WinAnsi or SimpleFontEncoding.BaseKind.MacRoman)
+            && _encoding.BaseUnicode(charCode) is { } builtInUnicode)
         {
             return builtInUnicode;
         }
 
-        // Default: assume WinAnsiEncoding for Type1 fonts with standard base fonts
+        // A code no encoding names (.notdef, which draws nothing): the
+        // historical WinAnsi reading, so extraction keeps a character for it.
         return DecodeWinAnsi(charCode);
-    }
-
-    /// <summary>
-    /// The built-in encoding of an embedded simple Type 1 font, when the font
-    /// dictionary leaves the base encoding to its program: no <c>/Encoding</c>,
-    /// or a <c>/Differences</c> dictionary without <c>/BaseEncoding</c>. A
-    /// <c>/FontFile</c> program's encoding array (or StandardEncoding when it
-    /// names that), or a <c>/FontFile3 /Type1C</c> program's CFF Encoding.
-    /// </summary>
-    private string?[]? LoadType1BuiltInEncoding(PdfDictionary font)
-    {
-        if (font.GetNameOrNull("Subtype") is not ("Type1" or "MMType1"))
-            return null;
-        var encoding = _resolve!(font.GetOptional("Encoding") ?? PdfNull.Instance);
-        if (encoding is PdfName || (encoding is PdfDictionary enc && enc.GetOptional("BaseEncoding") != null))
-            return null;
-        if (_resolve!(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd)
-            return null;
-        try
-        {
-            if (_resolve!(fd.GetOptional("FontFile") ?? PdfNull.Instance) is PdfStream program)
-                return Type1BuiltInEncoding.Parse(program.DecodedData);
-            if (_resolve!(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream cff
-                && cff.GetNameOrNull("Subtype") == "Type1C")
-                return CffParser.Parse(cff.DecodedData)?.BuiltInEncodingNames;
-            return null;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            return null;
-        }
     }
 
     private Dictionary<int, string>? LoadToUnicodeMap(PdfDictionary? font)
@@ -666,116 +622,8 @@ internal sealed class GlyphUnicodeDecoder
     private static int ReadU32(byte[] data, int offset) =>
         (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
 
-    /// <summary>
-    /// Loads a simple font's <c>/Encoding &lt;&lt; /BaseEncoding ... /Differences [...] &gt;&gt;</c>
-    /// dictionary (ISO 32000-2 §9.6.6.2) if present. Returns (null, null) when
-    /// <c>/Encoding</c> is absent, a bare name, or an indirect object that
-    /// doesn't resolve to a dictionary. The Differences array alternates
-    /// [startCode name name ... startCode2 name ...] — an integer resets the
-    /// running code counter, and each following name is assigned to that
-    /// code, incrementing.
-    /// </summary>
-    private (Dictionary<int, string>? names, string? baseEncoding) LoadDifferencesEncoding(PdfDictionary? font)
-    {
-        if (font == null)
-            return (null, null);
-
-        var encObj = _resolve!(font.GetOptional("Encoding") ?? PdfNull.Instance);
-        if (encObj is not PdfDictionary encDict)
-            return (null, null);
-
-        var baseEncoding = encDict.GetNameOrNull("BaseEncoding");
-
-        var diffsObj = _resolve!(encDict.GetOptional("Differences") ?? PdfNull.Instance);
-        if (diffsObj is not PdfArray diffs || diffs.Count == 0)
-            return (null, baseEncoding);
-
-        var map = new Dictionary<int, string>();
-        int code = 0;
-        foreach (var item in diffs)
-        {
-            var resolved = _resolve!(item);
-            if (TryNumber(resolved, out var codeNum))
-            {
-                code = (int)codeNum;
-            }
-            else if (resolved is PdfName glyphName)
-            {
-                map[code] = glyphName.Value;
-                code++;
-            }
-        }
-
-        return (map, baseEncoding);
-    }
-
-    /// <summary>
-    /// Converts a PostScript glyph name to Unicode, trying the algorithmic
-    /// <c>uniXXXX</c> / <c>uXXXX[XX[XX]]</c> convention first (covers most
-    /// modern subset fonts without needing any table), then the Adobe Glyph
-    /// List subset in <see cref="AdobeGlyphList"/>. Returns null if neither
-    /// recognizes the name.
-    /// </summary>
-    private static string? GlyphNameToUnicode(string glyphName)
-    {
-        var fromUniConvention = TryDecodeUniName(glyphName);
-        if (fromUniConvention != null)
-            return fromUniConvention;
-
-        return AdobeGlyphList.ToUnicode(glyphName);
-    }
-
-    /// <summary>
-    /// "uniXXXX" (one or more 4-hex-digit groups, e.g. "uniFB01" or a
-    /// multi-character "uni00410042") or "uXXXX"/"uXXXXX"/"uXXXXXX" (a single
-    /// 4-6 hex digit codepoint) per the Adobe Glyph List naming convention.
-    /// </summary>
-    private static string? TryDecodeUniName(string glyphName)
-    {
-        if (glyphName.StartsWith("uni", StringComparison.Ordinal))
-        {
-            var hex = glyphName.Substring(3);
-            if (hex.Length == 0 || hex.Length % 4 != 0 || !IsAllHex(hex))
-                return null;
-
-            var sb = new StringBuilder();
-            for (int i = 0; i < hex.Length; i += 4)
-            {
-                if (!int.TryParse(hex.AsSpan(i, 4), System.Globalization.NumberStyles.HexNumber,
-                        System.Globalization.CultureInfo.InvariantCulture, out var codePoint))
-                    return null;
-                sb.Append((char)codePoint);
-            }
-            return sb.ToString();
-        }
-
-        if (glyphName.Length >= 1 && glyphName[0] == 'u' && glyphName.Length != 1)
-        {
-            var hex = glyphName.Substring(1);
-            if (hex.Length is < 4 or > 6 || !IsAllHex(hex))
-                return null;
-
-            if (!int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
-                    System.Globalization.CultureInfo.InvariantCulture, out var codePoint))
-                return null;
-            if (codePoint is < 0 or > 0x10FFFF or (>= 0xD800 and <= 0xDFFF))
-                return null;
-
-            return char.ConvertFromUtf32(codePoint);
-        }
-
-        return null;
-    }
-
-    private static bool IsAllHex(string s)
-    {
-        foreach (var c in s)
-        {
-            if (!Uri.IsHexDigit(c))
-                return false;
-        }
-        return true;
-    }
+    /// <summary>A PostScript glyph name's Unicode value (<see cref="GlyphNames.ToUnicode"/>).</summary>
+    private static string? GlyphNameToUnicode(string glyphName) => GlyphNames.ToUnicode(glyphName);
 
     private static string DecodeWinAnsi(int charCode) => CharToString(WinAnsiEncoding.Decode(charCode));
 

@@ -691,10 +691,9 @@ internal static class FieldAppearanceRegenerator
             }
 
             // No /Widths: only a standard-14 font has metrics a viewer agrees on.
-            if (_winAnsi && code is 39 or 96
-                && Fonts.StandardFontMetrics.TryGetWidthByGlyphName(_baseFont, code == 39 ? "quotesingle" : "grave", out width))
-                return true;
-            return Fonts.StandardFontMetrics.TryGetWidth(_baseFont, code, out width);
+            return _winAnsi
+                ? Fonts.StandardFontMetrics.TryGetWidthByGlyphName(_baseFont, Fonts.WinAnsiEncoding.Names[code], out width)
+                : Fonts.StandardFontMetrics.TryGetWidth(_baseFont, code, out width);
         }
 
         private static string StripSubset(string baseFont)

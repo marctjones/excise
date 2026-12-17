@@ -112,9 +112,13 @@ public class Type1BuiltInEncodingTests
     }
 
     [Fact]
-    public void AProgramThatNamesNoEncoding_DecodesAsBefore()
+    public void AProgramThatNamesNoReadableEncoding_IsStandardEncoding()
     {
-        Extract(fontEncoding: null, "<27>", program: NoEncodingProgram).Should().Be("'");
+        // A Type 1 program is a Latin-text program unless it says otherwise, and
+        // StandardEncoding is "the built-in encoding defined in Type 1 Latin-text
+        // font programs" (ISO 32000-2 Annex D; FreeType defaults the same way).
+        // 0x27 is quoteright there, not WinAnsi's quotesingle (#2213).
+        Extract(fontEncoding: null, "<27>", program: NoEncodingProgram).Should().Be("’");
     }
 
     [Fact]

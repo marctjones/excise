@@ -94,16 +94,18 @@ public class StandardFontUpperWidthTests
     // --- Fail-closed cases: no guess where the encoding/metrics don't apply ---
 
     [Theory]
-    [InlineData(127)]  // DEL — unassigned in WinAnsi
+    [InlineData(127)]
     [InlineData(129)]
     [InlineData(141)]
     [InlineData(143)]
     [InlineData(144)]
     [InlineData(157)]
-    public void UnassignedWinAnsiCodes_FailClosed(int code)
+    public void UnusedWinAnsiCodes_AreTheBullet(int code)
     {
-        StandardFontMetrics.TryGetWidth("Helvetica", code, out _).Should().BeFalse(
-            "an unassigned WinAnsi code has no glyph name to price");
+        // ISO 32000-2 Annex D, Table D.2 note 3: every unused WinAnsi code above
+        // 040 octal maps to the bullet; mutool advances each by 350 (#2215).
+        StandardFontMetrics.TryGetWidth("Helvetica", code, out var width).Should().BeTrue();
+        width.Should().Be(350, "Helvetica's bullet");
     }
 
     [Fact]
@@ -173,9 +175,9 @@ public class StandardFontUpperWidthTests
     }
 
     [Fact]
-    public void TryGetWidthByGlyphName_FailsClosedOffTheLatinFaces()
+    public void TryGetWidthByGlyphName_FailsClosedOnANameTheFaceLacks()
     {
-        StandardFontMetrics.TryGetWidthByGlyphName("Symbol", "bullet", out _).Should().BeFalse();
+        StandardFontMetrics.TryGetWidthByGlyphName("Symbol", "eacute", out _).Should().BeFalse();
         StandardFontMetrics.TryGetWidthByGlyphName("ZapfDingbats", "eacute", out _).Should().BeFalse();
         StandardFontMetrics.TryGetWidthByGlyphName("Courier", "notaglyphname", out _).Should().BeFalse();
         StandardFontMetrics.TryGetWidthByGlyphName("Helvetica", "notaglyphname", out _).Should().BeFalse();

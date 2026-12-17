@@ -74,16 +74,21 @@ internal partial class RenderContext
         char[]? codeToUnicode = null;
         Dictionary<char, byte>? unicodeToCode = null;
         string?[]? codeToGlyphName = null;
-        // An embedded Type 1 or Type1C program whose PDF dictionary leaves the
-        // base encoding to it (no /Encoding, or /Differences without
-        // /BaseEncoding): the program's own encoding, not the resolver's WinAnsi
-        // default, is the base (ISO 32000-2 §9.6.5, #2200). Same source as Core.
-        var builtInNames = fontDict != null && LeavesBaseEncodingToProgram(fontDict, encodingDict)
-            ? BuiltInEncodingNames(fontDict)
+        // The font's effective encoding, from the one Core resolver extraction
+        // and the walker read (ISO 32000-2 §9.6.5; #2210-#2214). It drives every
+        // Type 1 font, embedded or not (a Type 1 code selects a glyph by NAME,
+        // §9.6.5.2, #2212), and every non-embedded TrueType (drawn in a
+        // substitute by the character its name means). Embedded TrueType and
+        // OpenType programs select through their own cmap and keep the routes
+        // below; Type 3 keeps its CharProcs lookup.
+        var simpleEncoding = !resolvedFont.IsType0 && !resolvedFont.IsType3
+            ? Excise.Core.Fonts.SimpleFontEncoding.Build(_page.Document.Resolve, fontDict)
             : null;
-        if (builtInNames != null)
+        var embeddedProgramKind = fontDict != null ? EmbeddedProgramKind(fontDict) : null;
+        if (simpleEncoding != null && embeddedProgramKind is null or "Type1")
         {
-            (codeToUnicode, codeToGlyphName, unicodeToCode) = BuildEncodingMaps(encodingDict, encodingName, builtInNames);
+            (codeToUnicode, codeToGlyphName, unicodeToCode) =
+                BuildEncodingMaps(simpleEncoding, markNotdef: embeddedProgramKind == null);
         }
         else if (encodingDict != null)
         {
@@ -122,7 +127,12 @@ internal partial class RenderContext
         var typeface = embedded ?? GetTypeface(
             resolvedFont.BaseFont,
             suppressSyntheticStyleForMissingType0: resolvedFont.IsType0,
-            requiredCodePoints: CodePointsReachableBy(codeToUnicode, encodingName, toUnicodeMap));
+            // A Type 1 face on its built-in StandardEncoding is covered by the
+            // bundled faces (#2191): its ligatures and accents must not push
+            // the choice to another family.
+            requiredCodePoints: simpleEncoding is { Base: Excise.Core.Fonts.SimpleFontEncoding.BaseKind.Standard, HasDifferences: false }
+                ? CodePointsReachableBy(null, "StandardEncoding", toUnicodeMap)
+                : CodePointsReachableBy(codeToUnicode, encodingName, toUnicodeMap));
         var byteToGlyph = embedded != null && fontDict != null
             && _embeddedTypefaceByteToGlyph.TryGetValue(fontDict, out var btg)
             ? btg : null;
@@ -1383,7 +1393,7 @@ internal partial class RenderContext
             return codeToUnicode[code];
         return encodingName switch
         {
-            "ZapfDingbatsEncoding" => ZapfDingbatsEncodingTable[code],
+            "ZapfDingbatsEncoding" => Excise.Core.Fonts.ZapfDingbatsEncoding.Decode(code),
             "MacRomanEncoding" => Excise.Core.Fonts.MacRomanEncoding.Decode(code),
             _ => Excise.Core.Fonts.WinAnsiEncoding.Decode(code),
         };
@@ -1395,22 +1405,10 @@ internal partial class RenderContext
     // Differences is a sequence of numbers (starting code) and names (glyph
     // names), e.g. [32 /space /exclam /quotedbl 39 /quoteright].
     private (char[] CodeToUnicode, string?[] CodeToGlyphName, Dictionary<char, byte> UnicodeToCode) BuildEncodingMaps(
-        Excise.Core.Primitives.PdfDictionary? encodingDict, string baseEncoding, string?[]? baseNames = null)
+        Excise.Core.Primitives.PdfDictionary? encodingDict, string baseEncoding)
     {
-        char[] map;
-        string?[] glyphNames;
-        if (baseNames != null)
-        {
-            glyphNames = (string?[])baseNames.Clone();
-            map = new char[256];
-            for (int code = 0; code < 256; code++)
-                map[code] = glyphNames[code] is { } n && AdobeGlyphList.TryGet(n, out var c) ? c : '\0';
-        }
-        else
-        {
-            map = BuildBaseEncodingTable(baseEncoding);
-            glyphNames = BuildBaseEncodingGlyphNameTable(map);
-        }
+        var map = BuildBaseEncodingTable(baseEncoding);
+        var glyphNames = BuildBaseEncodingGlyphNameTable(map);
 
         var differences = encodingDict == null ? null : ResolveArray(encodingDict, "Differences");
         if (differences != null)
@@ -1445,42 +1443,45 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// A simple Type 1 font (embedded or not is checked by the caller's lookup)
-    /// whose dictionary has no <c>/Encoding</c>, or a <c>/Differences</c>
-    /// dictionary without <c>/BaseEncoding</c>.
+    /// What a simple font embeds: "Type1" for a <c>/FontFile</c> or
+    /// <c>/FontFile3 /Type1C</c> program (glyphs by name), "Other" for TrueType
+    /// or OpenType (glyphs by cmap), null when nothing is embedded.
     /// </summary>
-    private bool LeavesBaseEncodingToProgram(
-        Excise.Core.Primitives.PdfDictionary fontDict, Excise.Core.Primitives.PdfDictionary? encodingDict)
+    private string? EmbeddedProgramKind(Excise.Core.Primitives.PdfDictionary fontDict)
     {
-        if (fontDict.GetNameOrNull("Subtype") is not ("Type1" or "MMType1"))
-            return false;
-        if (encodingDict != null)
-            return encodingDict.GetOptional("BaseEncoding") == null;
-        return fontDict.GetOptional("Encoding") == null;
+        if (_page.Document.Resolve(fontDict.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd)
+            return null;
+        if (fd.GetOptional("FontFile") != null)
+            return "Type1";
+        if (_page.Document.Resolve(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream ff3)
+            return ff3.GetNameOrNull("Subtype") == "Type1C" ? "Type1" : "Other";
+        return fd.GetOptional("FontFile2") != null ? "Other" : null;
     }
 
+    /// <summary>The .notdef marker a non-embedded font's unnamed code decodes to; never drawn (#2208).</summary>
+    private const char NotdefMarker = '\uFFFD';
+
     /// <summary>
-    /// The embedded program's own encoding: a <c>/FontFile</c> program's
-    /// encoding array (or StandardEncoding), a <c>/FontFile3 /Type1C</c>
-    /// program's CFF Encoding. Null when not embedded or not readable.
+    /// Code → character and code → glyph name from the font's effective
+    /// encoding. A code with no name is .notdef: for a substitute face it gets
+    /// <see cref="NotdefMarker"/>, which keeps the string aligned with its bytes
+    /// and draws nothing.
     /// </summary>
-    private string?[]? BuiltInEncodingNames(Excise.Core.Primitives.PdfDictionary fontDict)
+    private static (char[] CodeToUnicode, string?[] CodeToGlyphName, Dictionary<char, byte> UnicodeToCode) BuildEncodingMaps(
+        Excise.Core.Fonts.SimpleFontEncoding encoding, bool markNotdef)
     {
-        try
+        var map = new char[256];
+        var glyphNames = new string?[256];
+        for (int code = 0; code < 256; code++)
         {
-            if (_page.Document.Resolve(fontDict.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd)
-                return null;
-            if (_page.Document.Resolve(fd.GetOptional("FontFile") ?? PdfNull.Instance) is PdfStream type1)
-                return Excise.Core.Fonts.Type1BuiltInEncoding.Parse(type1.DecodedData);
-            if (_page.Document.Resolve(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream cff
-                && cff.GetNameOrNull("Subtype") == "Type1C")
-                return CoreCffParser.Parse(cff.DecodedData)?.BuiltInEncodingNames;
-            return null;
+            glyphNames[code] = encoding.GlyphName(code);
+            var unicode = encoding.Unicode(code);
+            map[code] = unicode is { Length: 1 } ? unicode[0]
+                : markNotdef && glyphNames[code] == null ? NotdefMarker
+                : '\0';
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            return null;
-        }
+
+        return (map, glyphNames, BuildUnicodeToCodeMap(map));
     }
 
     private static Dictionary<char, byte> BuildUnicodeToCodeMap(char[] map)
@@ -1501,52 +1502,6 @@ internal partial class RenderContext
         var map = new char[256];
         for (int b = 0; b < 256; b++)
             map[b] = GetUnicodeForCode((byte)b, null, encodingName);
-        return map;
-    }
-
-    private static readonly char[] ZapfDingbatsEncodingTable = BuildZapfDingbatsEncodingTable();
-
-    private static char[] BuildZapfDingbatsEncodingTable()
-    {
-        var map = new char[256];
-        ushort[] values =
-        [
-            0x0020, 0x2701, 0x2702, 0x2703, 0x2704, 0x260E, 0x2706, 0x2707,
-            0x2708, 0x2709, 0x261B, 0x261E, 0x270C, 0x270D, 0x270E, 0x270F,
-            0x2710, 0x2711, 0x2712, 0x2713, 0x2714, 0x2715, 0x2716, 0x2717,
-            0x2718, 0x2719, 0x271A, 0x271B, 0x271C, 0x271D, 0x271E, 0x271F,
-            0x2720, 0x2721, 0x2722, 0x2723, 0x2724, 0x2725, 0x2726, 0x2727,
-            0x2728, 0x2605, 0x2729, 0x272A, 0x272B, 0x272C, 0x272D, 0x272E,
-            0x272F, 0x2730, 0x2731, 0x2732, 0x2733, 0x2734, 0x2735, 0x2736,
-            0x2737, 0x2738, 0x2739, 0x273A, 0x273B, 0x273C, 0x273D, 0x273E,
-            0x273F, 0x2740, 0x2741, 0x2742, 0x2743, 0x2744, 0x2745, 0x2746,
-            0x2747, 0x2748, 0x2749, 0x274A, 0x274B, 0x25CF, 0x274D, 0x25A0,
-            0x274F, 0x2750, 0x2751, 0x2752, 0x25B2, 0x25BC, 0x25C6, 0x2756,
-            0x25D7, 0x2758, 0x2759, 0x275A, 0x275B, 0x275C, 0x275D, 0x275E,
-        ];
-
-        for (int i = 0; i < values.Length; i++)
-            map[0x20 + i] = (char)values[i];
-
-        ushort[] upperValues =
-        [
-            0x2761, 0x2762, 0x2763, 0x2764, 0x2765, 0x2766, 0x2767, 0x2663,
-            0x2666, 0x2665, 0x2660, 0x2460, 0x2461, 0x2462, 0x2463, 0x2464,
-            0x2465, 0x2466, 0x2467, 0x2468, 0x2469, 0x2776, 0x2777, 0x2778,
-            0x2779, 0x277A, 0x277B, 0x277C, 0x277D, 0x277E, 0x277F, 0x2780,
-            0x2781, 0x2782, 0x2783, 0x2784, 0x2785, 0x2786, 0x2787, 0x2788,
-            0x2789, 0x278A, 0x278B, 0x278C, 0x278D, 0x278E, 0x278F, 0x2790,
-            0x2791, 0x2792, 0x2793, 0x2794, 0x2192, 0x2194, 0x2195, 0x2798,
-            0x2799, 0x279A, 0x279B, 0x279C, 0x279D, 0x279E, 0x279F, 0x27A0,
-            0x27A1, 0x27A2, 0x27A3, 0x27A4, 0x27A5, 0x27A6, 0x27A7, 0x27A8,
-            0x27A9, 0x27AA, 0x27AB, 0x27AC, 0x27AD, 0x27AE, 0x27AF, 0x0000,
-            0x27B1, 0x27B2, 0x27B3, 0x27B4, 0x27B5, 0x27B6, 0x27B7, 0x27B8,
-            0x27B9, 0x27BA, 0x27BB, 0x27BC, 0x27BD, 0x27BE,
-        ];
-
-        for (int i = 0; i < upperValues.Length; i++)
-            map[0xA1 + i] = upperValues[i] == 0 ? '\0' : (char)upperValues[i];
-
         return map;
     }
 

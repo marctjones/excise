@@ -231,6 +231,8 @@ internal sealed class ContentStreamWalker
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, Text.GlyphUnicodeDecoder> _decoderCache =
         new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> _simpleEncodingCache =
+        new(ReferenceEqualityComparer.Instance);
     private bool _is2ByteFont;
     // Composite (Type0/CID) font, per §9.7. Distinct from _is2ByteFont, which
     // #659's explicitly-uniform-1-byte codespace can turn off on a font that is
@@ -1809,6 +1811,17 @@ internal sealed class ContentStreamWalker
         return decoder;
     }
 
+    /// <summary>The font's effective encoding (#2210), cached per /Font like the decoder.</summary>
+    private Fonts.SimpleFontEncoding? GetSimpleEncoding(PdfDictionary font)
+    {
+        if (_simpleEncodingCache.TryGetValue(font, out var cached))
+            return cached;
+        var encoding = Fonts.SimpleFontEncoding.Build(
+            _page != null ? _page.Document.Resolve : static o => o, font);
+        _simpleEncodingCache[font] = encoding;
+        return encoding;
+    }
+
     private string? GetCidSystemInfoOrdering()
     {
         if (_cidFontDict == null || _page == null) return null;
@@ -2090,56 +2103,17 @@ internal sealed class ContentStreamWalker
                 if (embeddedCff > 0) return embeddedCff;
             }
 
-            if (fontDescriptor != null)
-            {
-                var missingWidth = fontDescriptor.GetNumber("MissingWidth", 0);
-                if (missingWidth > 0)
-                    return missingWidth;
-            }
-
-            var baseFont = _currentFont.GetNameOrNull("BaseFont");
-            if (baseFont != null)
-            {
-                // #1847: codes 39/96 are the one place StandardEncoding and
-                // WinAnsiEncoding name different glyphs -- quoteright/quoteleft
-                // vs quotesingle/grave. GetWidthOrFallback's fast path always
-                // answers with the Standard identity (ISO 32000-2 rule 7: no
-                // /Encoding means the font's built-in encoding, StandardEncoding
-                // for a non-symbolic standard-14 face); a font that actually
-                // declares WinAnsiEncoding gets the other glyph, resolved by
-                // name the way PdfFont's authoring side already does.
-                if ((charCode == 39 || charCode == 96) && FontDeclaresWinAnsiEncoding(_currentFont) &&
-                    Fonts.StandardFontMetrics.TryGetWidthByGlyphName(
-                        baseFont, charCode == 39 ? "quotesingle" : "grave", out var quoteWidth))
-                    return quoteWidth;
-
-                return Fonts.StandardFontMetrics.GetWidthOrFallback(baseFont, charCode);
-            }
+            // /MissingWidth, then the standard-14 AFM width of the glyph the
+            // font's effective encoding names (#2210): one rule, shared with
+            // the renderer's width table (#2216).
+            return Fonts.SimpleFontWidths.WithoutWidthsArray(
+                _currentFont.GetNameOrNull("BaseFont"),
+                fontDescriptor?.GetNumber("MissingWidth", 0) ?? 0,
+                GetSimpleEncoding(_currentFont),
+                charCode);
         }
 
         return 600; // Default width
-    }
-
-    /// <summary>
-    /// True when a simple font's <c>/Encoding</c> names or bases on
-    /// <c>/WinAnsiEncoding</c> (ISO 32000-2 §9.6.6.2) -- the one signal #1847
-    /// needs to pick quotesingle/grave over the built-in StandardEncoding's
-    /// quoteright/quoteleft at codes 39/96. An absent, non-WinAnsi, or
-    /// unresolvable <c>/Encoding</c> answers false, leaving the built-in
-    /// default in place.
-    /// </summary>
-    private bool FontDeclaresWinAnsiEncoding(PdfDictionary font)
-    {
-        var encObj = _page != null
-            ? _page.Document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)
-            : font.GetOptional("Encoding");
-
-        return encObj switch
-        {
-            PdfName name => name.Value == "WinAnsiEncoding",
-            PdfDictionary dict => dict.GetNameOrNull("BaseEncoding") == "WinAnsiEncoding",
-            _ => false,
-        };
     }
 
     #endregion
