@@ -1218,27 +1218,53 @@ internal partial class RenderContext
         var x1 = (float)coords.GetNumber(2);
         var y1 = (float)coords.GetNumber(3);
 
-        var (startColor, endColor, stops, positions) = ResolveGradientColors(shading);
-
-        // Create the gradient shader
-        using var shader = stops != null && stops.Length > 2
-            ? SKShader.CreateLinearGradient(
-                new SKPoint(x0, y0),
-                new SKPoint(x1, y1),
-                stops,
-                positions,
-                SKShaderTileMode.Clamp)
-            : SKShader.CreateLinearGradient(
-                new SKPoint(x0, y0),
-                new SKPoint(x1, y1),
-                new[] { startColor, endColor },
-                null,
-                SKShaderTileMode.Clamp);
+        var ramp = ResolveShadingRamp(shading);
+        var (extendStart, extendEnd) = GetShadingExtend(shading);
 
         _canvas.Save();
         try
         {
             ApplyShadingBoundingBoxClip(shading);
+
+            // The parameter range the clip needs: the projection of the clip
+            // corners onto the axis, limited to [0, 1] on a side /Extend does
+            // not enable (§8.7.4.5.3).
+            var dx = (double)x1 - x0;
+            var dy = (double)y1 - y0;
+            var length2 = (dx * dx) + (dy * dy);
+            // A zero-length axis defines no parameter, so no point has an s
+            // to paint: MuPDF and Ghostscript draw nothing, with or without
+            // /Extend.
+            if (length2 < 1e-12)
+                return false;
+
+            if (extendStart && extendEnd)
+            {
+                // Both sides extended: Clamp is the whole rule.
+                using var clamped = SKShader.CreateLinearGradient(
+                    new SKPoint(x0, y0), new SKPoint(x1, y1), ramp.Colors, ramp.Positions, SKShaderTileMode.Clamp);
+                return DrawShaderOverCurrentClip(clamped);
+            }
+
+            var bounds = _canvas.LocalClipBounds;
+            double tMin = double.PositiveInfinity, tMax = double.NegativeInfinity;
+            foreach (var corner in RectCorners(bounds))
+            {
+                var t = (((corner.X - x0) * dx) + ((corner.Y - y0) * dy)) / length2;
+                tMin = Math.Min(tMin, t);
+                tMax = Math.Max(tMax, t);
+            }
+
+            var range = new ShadingParameterRange(
+                extendStart ? Math.Min(0, tMin) : 0,
+                extendEnd ? Math.Max(1, tMax) : 1);
+            var remapped = range.Remap(ramp);
+            using var shader = SKShader.CreateLinearGradient(
+                new SKPoint((float)(x0 + (range.Low * dx)), (float)(y0 + (range.Low * dy))),
+                new SKPoint((float)(x0 + (range.High * dx)), (float)(y0 + (range.High * dy))),
+                remapped.Colors,
+                remapped.Positions,
+                SKShaderTileMode.Decal);
             return DrawShaderOverCurrentClip(shader);
         }
         finally
@@ -1246,6 +1272,80 @@ internal partial class RenderContext
             _canvas.Restore();
         }
     }
+
+    /// <summary>
+    /// The colour ramp of an axial or radial shading over s in [0, 1]:
+    /// the sampled stops when the function needs them, else its two ends.
+    /// </summary>
+    private ShadingRamp ResolveShadingRamp(Excise.Core.Primitives.PdfDictionary shading)
+    {
+        var (startColor, endColor, stops, positions) = ResolveGradientColors(shading);
+        return stops != null && stops.Length > 2 && positions != null
+            ? new ShadingRamp(stops, positions)
+            : new ShadingRamp(new[] { startColor, endColor }, new[] { 0f, 1f });
+    }
+
+    private readonly record struct ShadingRamp(SKColor[] Colors, float[] Positions)
+    {
+        /// <summary>The same ramp read from s = 1 to s = 0.</summary>
+        public ShadingRamp Reversed()
+        {
+            var colors = new SKColor[Colors.Length];
+            var positions = new float[Positions.Length];
+            for (var i = 0; i < Colors.Length; i++)
+            {
+                colors[i] = Colors[Colors.Length - 1 - i];
+                positions[i] = 1f - Positions[Positions.Length - 1 - i];
+            }
+
+            return new ShadingRamp(colors, positions);
+        }
+    }
+
+    /// <summary>
+    /// ISO 32000-2 §8.7.4.5.3-4: an axial or radial shading paints its
+    /// parameter s on [0, 1], plus s &lt; 0 when /Extend[0] is true and s &gt; 1
+    /// when /Extend[1] is true, with the end colours held constant there.
+    /// Nothing is painted for any other s. The renderer builds its gradient
+    /// over the finite range [Low, High] that covers the clip, with the end
+    /// colours held on the extended part, and tiles it with Decal so that s
+    /// outside the range is transparent. One rule for every geometry and every
+    /// /Extend combination (#2209, #2217).
+    /// </summary>
+    private readonly record struct ShadingParameterRange(double Low, double High)
+    {
+        public ShadingRamp Remap(ShadingRamp ramp)
+        {
+            var span = High - Low;
+            var colors = new List<SKColor>(ramp.Colors.Length + 2);
+            var positions = new List<float>(ramp.Colors.Length + 2);
+            if (Low < 0)
+            {
+                colors.Add(ramp.Colors[0]);
+                positions.Add(0f);
+            }
+
+            for (var i = 0; i < ramp.Colors.Length; i++)
+            {
+                colors.Add(ramp.Colors[i]);
+                positions.Add((float)((ramp.Positions[i] - Low) / span));
+            }
+
+            if (High > 1)
+            {
+                colors.Add(ramp.Colors[^1]);
+                positions.Add(1f);
+            }
+
+            return new ShadingRamp(colors.ToArray(), positions.ToArray());
+        }
+    }
+
+    private static SKPoint[] RectCorners(SKRect rect) =>
+    [
+        new(rect.Left, rect.Top), new(rect.Right, rect.Top),
+        new(rect.Left, rect.Bottom), new(rect.Right, rect.Bottom),
+    ];
 
     private bool RenderRadialShading(Excise.Core.Primitives.PdfDictionary shading)
     {
@@ -1261,29 +1361,53 @@ internal partial class RenderContext
         var y1 = (float)coords.GetNumber(4);
         var r1 = (float)coords.GetNumber(5);
 
-        var (startColor, endColor, stops, positions) = ResolveGradientColors(shading);
-
-        // Create the two-point conical gradient
-        using var shader = stops != null && stops.Length > 2
-            ? SKShader.CreateTwoPointConicalGradient(
-                new SKPoint(x0, y0), r0,
-                new SKPoint(x1, y1), r1,
-                stops,
-                positions,
-                SKShaderTileMode.Clamp)
-            : SKShader.CreateTwoPointConicalGradient(
-                new SKPoint(x0, y0), r0,
-                new SKPoint(x1, y1), r1,
-                new[] { startColor, endColor },
-                null,
-                SKShaderTileMode.Clamp);
-
+        var ramp = ResolveShadingRamp(shading);
         var (extendStart, extendEnd) = GetShadingExtend(shading);
+
         _canvas.Save();
         try
         {
             ApplyShadingBoundingBoxClip(shading);
-            ApplyRadialShadingDomainClip(x0, y0, r0, x1, y1, r1, extendStart, extendEnd);
+
+            if (extendStart && extendEnd)
+            {
+                // Unbounded on both sides: Skia's conical gradient takes the
+                // largest s with r(s) >= 0, which is §8.7.4.5.4 exactly.
+                using var clamped = SKShader.CreateTwoPointConicalGradient(
+                    new SKPoint(x0, y0), r0, new SKPoint(x1, y1), r1,
+                    ramp.Colors, ramp.Positions, SKShaderTileMode.Clamp);
+                return DrawShaderOverCurrentClip(clamped);
+            }
+
+            var range = RadialParameterRange(x0, y0, r0, x1, y1, r1, extendStart, extendEnd, _canvas.LocalClipBounds);
+            var dx = (double)x1 - x0;
+            var dy = (double)y1 - y0;
+            var dr = (double)r1 - r0;
+            var low = new SKPoint((float)(x0 + (range.Low * dx)), (float)(y0 + (range.Low * dy)));
+            var lowRadius = (float)Math.Max(0, r0 + (range.Low * dr));
+            var high = new SKPoint((float)(x0 + (range.High * dx)), (float)(y0 + (range.High * dy)));
+            var highRadius = (float)Math.Max(0, r0 + (range.High * dr));
+            var remapped = range.Remap(ramp);
+
+            // A point lies on up to two blend circles, s_a <= s_b. The colour
+            // is the larger s in range. Skia takes the larger root (with
+            // r >= 0) BEFORE tiling, so where s_b is past High it would leave
+            // the point transparent although s_a is in range: the cone's end
+            // disk and the shrinking sphere's annulus (#2217). The same
+            // gradient read backwards takes s_a; drawn under the forward one
+            // it fills exactly those points. With the end extended, s_b is in
+            // range whenever s_a is, so one pass is the whole rule.
+            using var forward = SKShader.CreateTwoPointConicalGradient(
+                low, lowRadius, high, highRadius,
+                remapped.Colors, remapped.Positions, SKShaderTileMode.Decal);
+            if (extendEnd)
+                return DrawShaderOverCurrentClip(forward);
+
+            var reversedRamp = remapped.Reversed();
+            using var backward = SKShader.CreateTwoPointConicalGradient(
+                high, highRadius, low, lowRadius,
+                reversedRamp.Colors, reversedRamp.Positions, SKShaderTileMode.Decal);
+            using var shader = SKShader.CreateCompose(backward, forward, SKBlendMode.SrcOver);
             return DrawShaderOverCurrentClip(shader);
         }
         finally
@@ -1292,29 +1416,43 @@ internal partial class RenderContext
         }
     }
 
-    private void ApplyRadialShadingDomainClip(
-        float x0,
-        float y0,
-        float r0,
-        float x1,
-        float y1,
-        float r1,
-        bool extendStart,
-        bool extendEnd)
+    /// <summary>
+    /// The finite parameter range [Low, High] whose blend circles cover every
+    /// point of <paramref name="clip"/> that the enabled range covers. A side
+    /// that is not extended stops at 0 or 1. An extended side stops where
+    /// r(s) reaches 0 (no circle beyond it is painted), or at a bound past
+    /// which no blend circle passes through the clip: a point p on circle s
+    /// satisfies |s| * ||c1 - c0| - |r1 - r0|| &lt;= |p - c0| + |r0|.
+    /// </summary>
+    private static ShadingParameterRange RadialParameterRange(
+        float x0, float y0, float r0, float x1, float y1, float r1,
+        bool extendStart, bool extendEnd, SKRect clip)
     {
-        if (!extendEnd)
-        {
-            using var endPath = new SKPath();
-            endPath.AddCircle(x1, y1, Math.Max(0, r1));
-            _canvas.ClipPath(endPath, SKClipOperation.Intersect, _options.AntiAlias);
-        }
+        // Past this bound one unit of s is below float precision of the
+        // remapped [0, 1] for 8-bit colour; only near-degenerate cones
+        // (|c1 - c0| == |r1 - r0|) reach it.
+        const double MaxParameter = 1e4;
 
-        if (!extendStart && r0 > 0)
-        {
-            using var startPath = new SKPath();
-            startPath.AddCircle(x0, y0, r0);
-            _canvas.ClipPath(startPath, SKClipOperation.Difference, _options.AntiAlias);
-        }
+        var centreDistance = Math.Sqrt(((double)x1 - x0) * (x1 - x0) + ((double)y1 - y0) * (y1 - y0));
+        var dr = (double)r1 - r0;
+        var farthest = 0.0;
+        foreach (var corner in RectCorners(clip))
+            farthest = Math.Max(farthest, Math.Sqrt(((double)corner.X - x0) * (corner.X - x0) + ((double)corner.Y - y0) * (corner.Y - y0)));
+
+        var slope = Math.Abs(centreDistance - Math.Abs(dr));
+        var bound = slope > 1e-9
+            ? Math.Min(MaxParameter, ((farthest + Math.Abs(r0)) / slope) + 1)
+            : MaxParameter;
+
+        var low = 0.0;
+        if (extendStart)
+            low = dr > 0 ? Math.Max(-bound, -r0 / dr) : -bound;
+
+        var high = 1.0;
+        if (extendEnd)
+            high = dr < 0 ? Math.Min(bound, -r0 / dr) : bound;
+
+        return new ShadingParameterRange(Math.Min(0, low), Math.Max(1, high));
     }
 
     private static (bool Start, bool End) GetShadingExtend(Excise.Core.Primitives.PdfDictionary shading)
