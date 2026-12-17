@@ -69,6 +69,41 @@ public class RenderingIntentOracleTests
             (100, Hue.Blue, "a g inside q/Q leaves the ICC colour, which Saturation then converts"));
     }
 
+    /// <summary>
+    /// GWG132 p1: an ICCBased CMYK green (ISO Coated v2, .75 0 1 0) on a page whose
+    /// OutputIntent is ISO Coated v2 300 %. mutool draws (57, 170, 53), Ghostscript
+    /// (55, 170, 52). Through the perceptual tables and the DeviceCMYK table excise drew
+    /// (60, 178, 76); with the relative colorimetric tables but no black point
+    /// compensation lcms gives (65, 171, 61).
+    /// </summary>
+    [Fact]
+    public void Gwg132_IccBasedCmykGreen_OnAnIsoCoatedPage_MatchesBothReferences()
+    {
+        var path = TestRepoLayout.FindFile("test-pdfs", "ghent", "extracted", "patches", "Ghent_PDF_Output_Suite_V50_Patches",
+            "Categories", "3-ICC-CMS", "Patches", "GWG132_ICCbasedCMYK_OverPrint_x4.pdf");
+        Assert.SkipWhen(path == null, "gitignored Ghent corpus not present (GWG132_ICCbasedCMYK_OverPrint_x4.pdf)."); // [requires: corpus:ghent]
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed [requires: tool:gs]");
+
+        using var mutool = MutoolReferenceRenderer.RenderPage(path!, 1, Dpi)!;
+        using var gs = GhostscriptReferenceRenderer.RenderPage(path!, 1, Dpi)!;
+        using var doc = PdfDocument.Open(path!);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+
+        // Centre of the 56.7 pt green square at (129, 56.3) on a 141.7 pt high page.
+        const int x = 157, y = 57;
+        var m = mutool.GetPixel(x, y);
+        var g = gs.GetPixel(x, y);
+        var e = excise.GetPixel(x, y);
+        m.Green.Should().BeGreaterThan(150, $"fixture sanity: mutool draws the green patch here, not {m}");
+        Distance(e, m).Should().BeLessThanOrEqualTo(8, $"excise {e}, mutool {m}");
+        Distance(e, g).Should().BeLessThanOrEqualTo(8, $"excise {e}, Ghostscript {g}");
+    }
+
+    private static int Distance(SKColor a, SKColor b)
+        => Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));
+
     private static void AssertBars(string content, params (int X, Hue Expected, string What)[] bars)
     {
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
