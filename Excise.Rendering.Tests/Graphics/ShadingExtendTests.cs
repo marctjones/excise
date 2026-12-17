@@ -39,6 +39,9 @@ public class ShadingExtendTests
     [InlineData(2, Axis, "/Extend [false true]", 350, 100, 1.0)]
     [InlineData(2, Axis, "/Extend [true true]", 50, 100, 0.0)]
     [InlineData(2, Axis, "/Extend [true true]", 350, 100, 1.0)]
+    // A zero-length axis defines no s: MuPDF and Ghostscript paint nothing.
+    [InlineData(2, "200 100 200 100", "", 200, 100, null)]
+    [InlineData(2, "200 100 200 100", "/Extend [true true]", 50, 100, null)]
     // #2217 cone, circles side by side. (330,100) lies on s = 0.974 and
     // s = 1.088; the colour is the larger one IN RANGE, 0.974 (the far half
     // of the end disk). (100,100): s = -0.205 and 0.281. (10,100): s = -0.667

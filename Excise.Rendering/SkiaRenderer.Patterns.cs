@@ -1232,10 +1232,15 @@ internal partial class RenderContext
             var dx = (double)x1 - x0;
             var dy = (double)y1 - y0;
             var length2 = (dx * dx) + (dy * dy);
-            if (length2 < 1e-12 || (extendStart && extendEnd))
+            // A zero-length axis defines no parameter, so no point has an s
+            // to paint: MuPDF and Ghostscript draw nothing, with or without
+            // /Extend.
+            if (length2 < 1e-12)
+                return false;
+
+            if (extendStart && extendEnd)
             {
-                // Both sides extended: Clamp is the whole rule. A zero-length
-                // axis has no parameter to limit; it keeps the old drawing.
+                // Both sides extended: Clamp is the whole rule.
                 using var clamped = SKShader.CreateLinearGradient(
                     new SKPoint(x0, y0), new SKPoint(x1, y1), ramp.Colors, ramp.Positions, SKShaderTileMode.Clamp);
                 return DrawShaderOverCurrentClip(clamped);
