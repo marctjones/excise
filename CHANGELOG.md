@@ -12,10 +12,6 @@ semantic versioning.
 - **JPEG images in Separation and DeviceN colour spaces are drawn in their real colours** (#2223). They were drawn as if they were RGB; the samples now go through the colour space's tint transform, honouring `/Decode` and colour-key masks.
 - **JPEGs past the decode ceiling draw reduced or as a placeholder, and a small progressive JPEG can no longer claim 800 MB** (#2225). Indexed, Separation and DeviceN JPEGs past the ceiling now decode at reduced scale. Progressive and arithmetic-coded ones that cannot be decoded within the budget draw a light-grey crossed placeholder, with a render note. Skia's reduced-scale decode used to run before any size check, so a 545-byte progressive JPEG declaring 16000×16000 pixels took 811 MB; it now takes 63 MB.
 
-### Changed
-
-- **A producer-sampled real-world rendering corpus** (#2198). 222 public GovDocs1 and SafeDocs PDFs (1,212 pages, about 48 producer families) are fetched by `scripts/download-producer-sample.sh` and covered by rendering contracts. The first scan flagged 72 pages, which led to #2239–#2242; see `docs/corpus-reports/real-world-corpus-2026-12-17.md`.
-- `scripts/check-extraction-parity.sh` works in a git worktree and no longer overwrites the main checkout's report (#2221). Three missing corpus passwords are recorded (#2211).
 - **Highlights and other annotations are no longer drawn too faint** (#2218). excise multiplied an annotation's `/CA` opacity into an appearance stream that already carries its own, so an Acrobat highlight at 40% came out at 16%. When the file supplies the appearance, mutool, Ghostscript and pdftocairo all ignore `/CA` (ISO 32000-2 Table 166); excise now does the same and applies `/CA` only to appearances it draws itself. Multiply-blended highlights now blend with the page. Of 33 corpus files with translucent annotations, flagged pages fell from 20 to 1.
 - **Small rotated images with soft masks keep their shape** (#2197). A soft mask under a quarter-turn was sized from the matrix's scale terms, which are zero there, so it shrank to one sample and the image drew unmasked: a "not compatible" symbol drew as a red blotch.
 - **Very large JPEG scans draw instead of vanishing at high zoom** (#2187). A valid JPEG whose full decode would exceed the 512 MiB decode ceiling is now decoded at 1/2, 1/4 or 1/8 scale, whichever fits, and never larger than the draw needs. The ceiling itself is unchanged; progressive, non-interleaved and truncated JPEGs past it are still refused.
@@ -30,6 +26,11 @@ semantic versioning.
   - Standard-font widths now come from Adobe's Core 14 AFM files by glyph name (same values as before at every code the old tables covered).
   - Across 4,918 corpus PDFs, 30 pages changed text and no page lost a word mutool extracts; 40 rendered pages changed, every one closer to mutool.
 - **Gradients stop where the PDF says they stop** (#2209, #2217). Axial and radial shadings painted their end colours past the end points even when `/Extend` was off, its default. A gradient now paints only its own range plus each side `/Extend` turns on: pdf.js ShowText-ShadingPattern.pdf stops at x = 470 like mutool, a radial cone draws its full shape instead of only its end disk, and a shrinking sphere draws instead of vanishing. Of 808 corpus pages with shadings, 8 changed, all toward mutool and Ghostscript.
+
+### Changed
+
+- **A producer-sampled real-world rendering corpus** (#2198). 222 public GovDocs1 and SafeDocs PDFs (1,212 pages, about 48 producer families) are fetched by `scripts/download-producer-sample.sh` and covered by rendering contracts. The first scan flagged 72 pages, which led to #2239–#2242; see `docs/corpus-reports/real-world-corpus-2026-12-17.md`.
+- `scripts/check-extraction-parity.sh` works in a git worktree and no longer overwrites the main checkout's report (#2221). Three missing corpus passwords are recorded (#2211).
 
 ## [3.21.0] - 2026-12-17
 
