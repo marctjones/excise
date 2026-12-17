@@ -228,11 +228,11 @@ internal sealed class GlyphUnicodeDecoder
     }
 
     /// <summary>
-    /// The built-in encoding array of an embedded simple Type 1 program, when
-    /// the font dictionary leaves the base encoding to it: no <c>/Encoding</c>,
-    /// or a <c>/Differences</c> dictionary without <c>/BaseEncoding</c>. Null
-    /// otherwise, and for a program that says <c>StandardEncoding</c> instead of
-    /// listing its codes.
+    /// The built-in encoding of an embedded simple Type 1 font, when the font
+    /// dictionary leaves the base encoding to its program: no <c>/Encoding</c>,
+    /// or a <c>/Differences</c> dictionary without <c>/BaseEncoding</c>. A
+    /// <c>/FontFile</c> program's encoding array (or StandardEncoding when it
+    /// names that), or a <c>/FontFile3 /Type1C</c> program's CFF Encoding.
     /// </summary>
     private string?[]? LoadType1BuiltInEncoding(PdfDictionary font)
     {
@@ -241,12 +241,16 @@ internal sealed class GlyphUnicodeDecoder
         var encoding = _resolve!(font.GetOptional("Encoding") ?? PdfNull.Instance);
         if (encoding is PdfName || (encoding is PdfDictionary enc && enc.GetOptional("BaseEncoding") != null))
             return null;
-        if (_resolve!(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd
-            || _resolve!(fd.GetOptional("FontFile") ?? PdfNull.Instance) is not PdfStream program)
+        if (_resolve!(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd)
             return null;
         try
         {
-            return Type1BuiltInEncoding.Parse(program.DecodedData);
+            if (_resolve!(fd.GetOptional("FontFile") ?? PdfNull.Instance) is PdfStream program)
+                return Type1BuiltInEncoding.Parse(program.DecodedData);
+            if (_resolve!(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream cff
+                && cff.GetNameOrNull("Subtype") == "Type1C")
+                return CffParser.Parse(cff.DecodedData)?.BuiltInEncodingNames;
+            return null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

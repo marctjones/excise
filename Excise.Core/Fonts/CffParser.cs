@@ -57,6 +57,12 @@ internal static class CffParser
         // or 0 when the index is out of range or no widths were interpreted.
         // Deliberately mirrors <see cref="TrueTypeFontFile.AdvanceWidth"/> so the
         // embedded-CFF width rung is the same three lines as the TrueType one.
+        // #2200 — the font's own Encoding (Top DICT operator 16): code → glyph
+        // name, for a simple /FontFile3 font whose PDF dictionary leaves the
+        // encoding to the program. Null for CID-keyed fonts and the predefined
+        // Expert encoding.
+        public string?[]? BuiltInEncodingNames;
+
         public int AdvanceWidth(int glyphIndex) =>
             (uint)glyphIndex < (uint)AdvanceWidths.Length ? AdvanceWidths[glyphIndex] : 0;
     }
@@ -239,9 +245,82 @@ internal static class CffParser
                 // an accepted limitation, mirrored by the FontBBox 1000 default.
                 UnitsPerEm = 1000,
                 AdvanceWidths = advanceWidths,
+                BuiltInEncodingNames = isCidKeyed || glyphNames == null
+                    ? null
+                    : ReadBuiltInEncoding(cff, topDict, glyphNames, stringIndex),
             };
         }
         catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The CFF Encoding (Technical Note #5176 §12): offset 0 is the predefined
+    /// Standard encoding (StandardEncoding's table), 1 the predefined Expert
+    /// encoding (not read), anything else a custom table that assigns codes to
+    /// glyphs 1, 2, ... in charset order, format 0 (a code list) or 1 (code
+    /// ranges), plus supplements when the format byte's high bit is set.
+    /// </summary>
+    private static string?[]? ReadBuiltInEncoding(
+        byte[] cff, Dictionary<int, List<double>> topDict, string[] glyphNames, List<byte[]> stringIndex)
+    {
+        var offset = topDict.TryGetValue(16, out var op) && op.Count > 0 ? (int)op[0] : 0;
+        if (offset == 0)
+            return StandardEncoding.Copy();
+        if (offset == 1 || offset >= cff.Length)
+            return null;
+
+        try
+        {
+            var names = new string?[256];
+            var reader = new CffReader(cff);
+            reader.Seek(offset);
+            var format = reader.U8();
+            var glyph = 1;
+            if ((format & 0x7f) == 0)
+            {
+                var count = reader.U8();
+                for (var i = 0; i < count; i++, glyph++)
+                {
+                    var code = reader.U8();
+                    if (glyph < glyphNames.Length)
+                        names[code] = glyphNames[glyph];
+                }
+            }
+            else if ((format & 0x7f) == 1)
+            {
+                var ranges = reader.U8();
+                for (var r = 0; r < ranges; r++)
+                {
+                    int first = reader.U8();
+                    int left = reader.U8();
+                    for (var code = first; code <= first + left && code < 256; code++, glyph++)
+                        if (glyph < glyphNames.Length)
+                            names[code] = glyphNames[glyph];
+                }
+            }
+            else
+            {
+                return null;
+            }
+
+            if ((format & 0x80) != 0)
+            {
+                var supplements = reader.U8();
+                for (var i = 0; i < supplements; i++)
+                {
+                    var code = reader.U8();
+                    var name = ResolveSid(reader.U16BE(), stringIndex);
+                    if (name != null)
+                        names[code] = name;
+                }
+            }
+
+            return names;
+        }
+        catch (IndexOutOfRangeException)
         {
             return null;
         }

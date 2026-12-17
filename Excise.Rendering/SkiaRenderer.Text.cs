@@ -74,7 +74,18 @@ internal partial class RenderContext
         char[]? codeToUnicode = null;
         Dictionary<char, byte>? unicodeToCode = null;
         string?[]? codeToGlyphName = null;
-        if (encodingDict != null)
+        // An embedded Type 1 or Type1C program whose PDF dictionary leaves the
+        // base encoding to it (no /Encoding, or /Differences without
+        // /BaseEncoding): the program's own encoding, not the resolver's WinAnsi
+        // default, is the base (ISO 32000-2 §9.6.5, #2200). Same source as Core.
+        var builtInNames = fontDict != null && LeavesBaseEncodingToProgram(fontDict, encodingDict)
+            ? BuiltInEncodingNames(fontDict)
+            : null;
+        if (builtInNames != null)
+        {
+            (codeToUnicode, codeToGlyphName, unicodeToCode) = BuildEncodingMaps(encodingDict, encodingName, builtInNames);
+        }
+        else if (encodingDict != null)
         {
             (codeToUnicode, codeToGlyphName, unicodeToCode) = BuildEncodingMaps(encodingDict, encodingName);
         }
@@ -651,13 +662,6 @@ internal partial class RenderContext
     {
         if (HasAnyGlyphNames(pdfCodeToGlyphName))
             return false;
-
-        // No /Encoding at all: the codes mean the program's own encoding
-        // (ISO 32000-2 §9.6.5), so draw by its names. The resolver's WinAnsi
-        // default would draw TeX's ligature codes 11-15 as nothing (#2200).
-        // A program without an encoding array builds no map and keeps its route.
-        if (fontDict.GetOptional("Encoding") == null)
-            return true;
 
         var encodingName = fontDict.GetNameOrNull("Encoding");
         return encodingName != null &&
@@ -1316,12 +1320,24 @@ internal partial class RenderContext
     // Differences is a sequence of numbers (starting code) and names (glyph
     // names), e.g. [32 /space /exclam /quotedbl 39 /quoteright].
     private (char[] CodeToUnicode, string?[] CodeToGlyphName, Dictionary<char, byte> UnicodeToCode) BuildEncodingMaps(
-        Excise.Core.Primitives.PdfDictionary encodingDict, string baseEncoding)
+        Excise.Core.Primitives.PdfDictionary? encodingDict, string baseEncoding, string?[]? baseNames = null)
     {
-        var map = BuildBaseEncodingTable(baseEncoding);
-        var glyphNames = BuildBaseEncodingGlyphNameTable(map);
+        char[] map;
+        string?[] glyphNames;
+        if (baseNames != null)
+        {
+            glyphNames = (string?[])baseNames.Clone();
+            map = new char[256];
+            for (int code = 0; code < 256; code++)
+                map[code] = glyphNames[code] is { } n && AdobeGlyphList.TryGet(n, out var c) ? c : '\0';
+        }
+        else
+        {
+            map = BuildBaseEncodingTable(baseEncoding);
+            glyphNames = BuildBaseEncodingGlyphNameTable(map);
+        }
 
-        var differences = ResolveArray(encodingDict, "Differences");
+        var differences = encodingDict == null ? null : ResolveArray(encodingDict, "Differences");
         if (differences != null)
         {
             int currentCode = 0;
@@ -1351,6 +1367,45 @@ internal partial class RenderContext
         }
 
         return (map, glyphNames, BuildUnicodeToCodeMap(map));
+    }
+
+    /// <summary>
+    /// A simple Type 1 font (embedded or not is checked by the caller's lookup)
+    /// whose dictionary has no <c>/Encoding</c>, or a <c>/Differences</c>
+    /// dictionary without <c>/BaseEncoding</c>.
+    /// </summary>
+    private bool LeavesBaseEncodingToProgram(
+        Excise.Core.Primitives.PdfDictionary fontDict, Excise.Core.Primitives.PdfDictionary? encodingDict)
+    {
+        if (fontDict.GetNameOrNull("Subtype") is not ("Type1" or "MMType1"))
+            return false;
+        if (encodingDict != null)
+            return encodingDict.GetOptional("BaseEncoding") == null;
+        return fontDict.GetOptional("Encoding") == null;
+    }
+
+    /// <summary>
+    /// The embedded program's own encoding: a <c>/FontFile</c> program's
+    /// encoding array (or StandardEncoding), a <c>/FontFile3 /Type1C</c>
+    /// program's CFF Encoding. Null when not embedded or not readable.
+    /// </summary>
+    private string?[]? BuiltInEncodingNames(Excise.Core.Primitives.PdfDictionary fontDict)
+    {
+        try
+        {
+            if (_page.Document.Resolve(fontDict.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd)
+                return null;
+            if (_page.Document.Resolve(fd.GetOptional("FontFile") ?? PdfNull.Instance) is PdfStream type1)
+                return Excise.Core.Fonts.Type1BuiltInEncoding.Parse(type1.DecodedData);
+            if (_page.Document.Resolve(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream cff
+                && cff.GetNameOrNull("Subtype") == "Type1C")
+                return CoreCffParser.Parse(cff.DecodedData)?.BuiltInEncodingNames;
+            return null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
     }
 
     private static Dictionary<char, byte> BuildUnicodeToCodeMap(char[] map)

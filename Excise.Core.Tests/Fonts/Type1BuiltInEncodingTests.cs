@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -30,6 +32,9 @@ public class Type1BuiltInEncodingTests
         "dup 65 /A put\ndup 111 /o put\ndup 99 /c put\ndup 101 /e put\ndup 114 /r put\n" +
         "readonly def\ncurrentdict end\ncurrentfile eexec\n";
 
+    private const string NoEncodingProgram =
+        "%!PS-AdobeFont-1.0: Plain 001.000\n/FontName /Plain def\ncurrentdict end\ncurrentfile eexec\n";
+
     private const string StandardEncodingProgram =
         "%!PS-AdobeFont-1.0: Plain 001.000\n/FontName /Plain def\n/Encoding StandardEncoding def\n" +
         "currentdict end\ncurrentfile eexec\n";
@@ -46,8 +51,19 @@ public class Type1BuiltInEncodingTests
         names[66].Should().BeNull("the array leaves code 66 at .notdef, which no dup entry names");
     }
 
+    [Fact]
+    public void Parse_AProgramThatNamesStandardEncoding_AnswersItsNames()
+    {
+        var names = Type1BuiltInEncoding.Parse(Encoding.Latin1.GetBytes(StandardEncodingProgram));
+
+        names.Should().NotBeNull();
+        names![39].Should().Be("quoteright");
+        names[0xAE].Should().Be("fi");
+        names[0xE9].Should().Be("Oslash", "StandardEncoding, not WinAnsi's eacute");
+    }
+
     [Theory]
-    [InlineData(StandardEncodingProgram)]
+    [InlineData(NoEncodingProgram)]
     [InlineData("not a font")]
     [InlineData("dup 99999999999999999999 /x put")]
     public void Parse_AnswersNull_WhenTheProgramListsNoCodes(string program)
@@ -87,10 +103,52 @@ public class Type1BuiltInEncodingTests
     }
 
     [Fact]
-    public void AProgramWithoutAnEncodingArray_DecodesAsBefore()
+    public void NoEncoding_AProgramThatNamesStandardEncoding_DecodesByStandardEncoding()
     {
-        Extract(fontEncoding: null, "<0C>", program: StandardEncodingProgram)
-            .Should().NotContain("ﬁ");
+        // 0x27 quoteright, 0x60 quoteleft, 0xAE fi, 0xE9 Oslash: four codes where
+        // StandardEncoding and the old WinAnsi default disagree.
+        Extract(fontEncoding: null, "<2760AEE9>", program: StandardEncodingProgram)
+            .Should().Be("’‘ﬁØ");
+    }
+
+    [Fact]
+    public void AProgramThatNamesNoEncoding_DecodesAsBefore()
+    {
+        Extract(fontEncoding: null, "<27>", program: NoEncodingProgram).Should().Be("'");
+    }
+
+    [Fact]
+    public void Cff_CustomEncoding_DecodesByTheProgramsCodes()
+    {
+        // Glyph 1 "fi" at code 12, glyph 2 "A" at code 65; supplement: code 200 is "ffi".
+        var cff = BuildCff(["fi", "A"], encoding: [12, 65], supplement: (200, "ffi"));
+
+        Extract(fontEncoding: null, "<0C41C8>", program: cff, cff: true).Should().Be("ﬁAﬃ");
+    }
+
+    [Fact]
+    public void Cff_DifferencesWithoutBaseEncoding_FallBackToTheCffEncoding()
+    {
+        var cff = BuildCff(["fi", "A"], encoding: [12, 65]);
+
+        Extract("<< /Differences [65 /B] >>", "<410C>", program: cff, cff: true).Should().Be("Bﬁ");
+    }
+
+    [Fact]
+    public void Cff_NoEncodingOperator_IsThePredefinedStandardEncoding()
+    {
+        var cff = BuildCff(["fi", "A"], encoding: null);
+
+        CffParser.Parse(Encoding.Latin1.GetBytes(cff))!.BuiltInEncodingNames![0xAE].Should().Be("fi");
+        Extract(fontEncoding: null, "<AE27>", program: cff, cff: true).Should().Be("ﬁ’");
+    }
+
+    [Fact]
+    public void Cff_ADeclaredBaseEncoding_StillWins()
+    {
+        var cff = BuildCff(["fi", "A"], encoding: [12, 65]);
+
+        Extract("/WinAnsiEncoding", "<0C>", program: cff, cff: true).Should().NotContain("ﬁ");
     }
 
     [Fact]
@@ -99,14 +157,14 @@ public class Type1BuiltInEncodingTests
         Extract(fontEncoding: null, "<0C>", program: null).Should().NotContain("ﬁ");
     }
 
-    private static string Extract(string? fontEncoding, string hexString, string? program = TexProgram)
+    private static string Extract(string? fontEncoding, string hexString, string? program = TexProgram, bool cff = false)
     {
-        using var doc = PdfDocument.Open(BuildPdf(fontEncoding, $"BT /F1 12 Tf 100 700 Td {hexString} Tj ET", program));
+        using var doc = PdfDocument.Open(BuildPdf(fontEncoding, $"BT /F1 12 Tf 100 700 Td {hexString} Tj ET", program, cff));
         var letters = new TextExtractor(doc.GetPage(1)).ExtractLetters();
         return string.Concat(letters.Select(l => l.Value));
     }
 
-    private static byte[] BuildPdf(string? fontEncoding, string content, string? program)
+    private static byte[] BuildPdf(string? fontEncoding, string content, string? program, bool cff = false)
     {
         var encoding = fontEncoding != null ? $" /Encoding {fontEncoding}" : "";
         var descriptor = program != null ? " /FontDescriptor 6 0 R" : "";
@@ -121,8 +179,10 @@ public class Type1BuiltInEncodingTests
         if (program != null)
         {
             objects.Add("<< /Type /FontDescriptor /FontName /ABCDEF+CMR10 /Flags 4 /FontBBox [0 -250 1000 750] " +
-                        "/ItalicAngle 0 /Ascent 750 /Descent -250 /CapHeight 680 /StemV 80 /FontFile 7 0 R >>");
-            objects.Add($"<< /Length {program.Length} /Length1 {program.Length} /Length2 0 /Length3 0 >>\nstream\n{program}\nendstream");
+                        $"/ItalicAngle 0 /Ascent 750 /Descent -250 /CapHeight 680 /StemV 80 {(cff ? "/FontFile3" : "/FontFile")} 7 0 R >>");
+            objects.Add(cff
+                ? $"<< /Length {program.Length} /Subtype /Type1C >>\nstream\n{program}\nendstream"
+                : $"<< /Length {program.Length} /Length1 {program.Length} /Length2 0 /Length3 0 >>\nstream\n{program}\nendstream");
         }
 
         using var ms = new MemoryStream();
@@ -141,5 +201,61 @@ public class Type1BuiltInEncodingTests
             Write($"{offsets[i]:D10} 00000 n \n");
         Write($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
         return ms.ToArray();
+    }
+
+    /// <summary>
+    /// A minimal CFF: .notdef plus <paramref name="glyphs"/> (custom strings,
+    /// SID 391 on), each charstring a bare endchar; a format 0 custom Encoding
+    /// giving glyph i + 1 the code <paramref name="encoding"/>[i], or no Encoding
+    /// operator at all (the predefined Standard encoding) when null. Latin-1
+    /// string for the PDF builder.
+    /// </summary>
+    private static string BuildCff(string[] glyphs, byte[]? encoding, (byte Code, string Name)? supplement = null)
+    {
+        var strings = glyphs.Concat(supplement is { } s ? [s.Name] : Array.Empty<string>()).ToList();
+        var header = new byte[] { 1, 0, 4, 1 };
+        var name = Index([Encoding.ASCII.GetBytes("F")]);
+        var stringIndex = Index(strings.Select(Encoding.ASCII.GetBytes).ToList());
+        var gsubrs = Index([]);
+        var charset = new List<byte> { 0 };
+        for (var i = 0; i < glyphs.Length; i++)
+            charset.AddRange([(byte)((391 + i) >> 8), (byte)(391 + i)]);
+        var enc = new List<byte>();
+        if (encoding != null)
+        {
+            enc.Add((byte)(supplement != null ? 0x80 : 0));
+            enc.Add((byte)encoding.Length);
+            enc.AddRange(encoding);
+            if (supplement is { } sup)
+            {
+                var sid = 391 + glyphs.Length;
+                enc.AddRange([1, sup.Code, (byte)(sid >> 8), (byte)sid]);
+            }
+        }
+
+        var charStrings = Index(Enumerable.Range(0, glyphs.Length + 1).Select(_ => new byte[] { 14 }).ToList());
+        var dictLength = 12 + (encoding != null ? 6 : 0);
+        var charsetAt = header.Length + name.Length + (2 + 1 + 2 + dictLength) + stringIndex.Length + gsubrs.Length;
+        var encodingAt = charsetAt + charset.Count;
+        var charStringsAt = encodingAt + enc.Count;
+        var dict = new List<byte>();
+        dict.AddRange(Int(charsetAt)); dict.Add(15);
+        if (encoding != null) { dict.AddRange(Int(encodingAt)); dict.Add(16); }
+        dict.AddRange(Int(charStringsAt)); dict.Add(17);
+        var all = header.Concat(name).Concat(Index([dict.ToArray()])).Concat(stringIndex).Concat(gsubrs)
+            .Concat(charset).Concat(enc).Concat(charStrings).ToArray();
+        return Encoding.Latin1.GetString(all);
+
+        static byte[] Int(int v) => [29, (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v];
+
+        static byte[] Index(IReadOnlyList<byte[]> items)
+        {
+            if (items.Count == 0) return [0, 0];
+            var o = new List<byte> { (byte)(items.Count >> 8), (byte)items.Count, 1, 1 };
+            var at = 1;
+            foreach (var it in items) { at += it.Length; o.Add((byte)at); }
+            foreach (var it in items) o.AddRange(it);
+            return [.. o];
+        }
     }
 }

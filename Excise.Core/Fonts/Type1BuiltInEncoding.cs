@@ -14,9 +14,9 @@ namespace Excise.Core.Fonts;
 internal static class Type1BuiltInEncoding
 {
     /// <summary>
-    /// Glyph names indexed by code, or null when the program defines no
-    /// encoding array (a program that says <c>/Encoding StandardEncoding def</c>
-    /// has no <c>dup</c> entries and also answers null).
+    /// Glyph names indexed by code: the program's encoding array, or
+    /// StandardEncoding's names when the program says
+    /// <c>/Encoding StandardEncoding def</c>. Null when it says neither.
     /// </summary>
     public static string?[]? Parse(byte[] program)
     {
@@ -76,7 +76,11 @@ internal static class Type1BuiltInEncoding
             index = p;
         }
 
-        return mapped > 0 ? names : null;
+        if (mapped > 0)
+            return names;
+        return System.Text.RegularExpressions.Regex.IsMatch(clear, @"/Encoding\s+StandardEncoding\s+def")
+            ? StandardEncoding.Copy()
+            : null;
     }
 
     private static int IndexOfAscii(byte[] data, string needle)
