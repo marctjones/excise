@@ -70,6 +70,22 @@ public class RenderingIntentOracleTests
     }
 
     /// <summary>
+    /// <c>Q</c> restores a non-default intent: a colour set after the <c>Q</c> converts with the
+    /// Saturation the outer state holds, not the initial RelativeColorimetric.
+    /// </summary>
+    [Fact]
+    public void QRestoresANonDefaultIntent_ForColoursSetAfterIt()
+    {
+        const string content =
+            "/Saturation ri /CS0 cs 0.5 0.5 0.5 sc q /Perceptual ri 0 0 40 100 re f Q " +
+            "0.5 0.5 0.5 sc 40 0 40 100 re f";
+
+        AssertBars(content,
+            (20, Hue.Red, "Perceptual inside q"),
+            (60, Hue.Blue, "after Q the colour set again converts with the restored Saturation"));
+    }
+
+    /// <summary>
     /// GWG132 p1: an ICCBased CMYK green (ISO Coated v2, .75 0 1 0) on a page whose
     /// OutputIntent is ISO Coated v2 300 %. mutool draws (57, 170, 53), Ghostscript
     /// (55, 170, 52). Through the perceptual tables and the DeviceCMYK table excise drew
