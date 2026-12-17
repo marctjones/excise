@@ -586,6 +586,14 @@ public class PdfDocumentWriter
 
         if (_document.LoadedPages is not { } pages)
             return;
+        if (pages.RecoveredByScan)
+        {
+            // #2185: the pages shown were found by scanning; the tree the
+            // writer emits does not reach them, so the save would drop them.
+            throw new PdfParseException(
+                "Cannot save: the document's page tree is damaged and its pages were recovered by " +
+                "scanning the file. Saving it would drop those pages.");
+        }
         foreach (var page in pages.LoadedLeaves)
         {
             if (IsCrossReferencePlumbing(page.Dictionary))

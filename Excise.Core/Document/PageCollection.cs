@@ -19,6 +19,9 @@ public class PageCollection : IReadOnlyList<PdfPage>
     private PdfArray _kidsArray;
     private int _declaredCount;
     private bool _malformedPageTree;
+    // The walk met a stream where a page-tree node belongs (#2185).
+    private bool _refusedStreamNode;
+    private bool _recoveredByScan;
     // Object numbers of pages RemoveAt took out of the tree, and of annotations
     // taken out of a page's /Annots (#2012).
     private HashSet<int>? _removedPageObjects;
@@ -61,9 +64,59 @@ public class PageCollection : IReadOnlyList<PdfPage>
         _pages.Clear();
         _pageNumbers.Clear();
         _malformedPageTree = false;
+        _refusedStreamNode = false;
+        _recoveredByScan = false;
         _declaredCount = GetDeclaredRootPageCount();
         var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         LoadPagesRecursive(_pagesDict, reference: null, visited, depth: 0);
+        if (_pages.Count == 0 && _refusedStreamNode)
+            RecoverPagesByScan();
+    }
+
+    /// <summary>
+    /// True when the page tree led only to streams and the pages were found by
+    /// scanning the file's live objects instead (#2185). Such a tree cannot be
+    /// edited or saved: nothing in the file links these pages to the Catalog.
+    /// </summary>
+    internal bool RecoveredByScan => _recoveredByScan;
+
+    /// <summary>
+    /// A page is a dictionary (ISO 32000-2 §7.7.3), never a stream. A damaged
+    /// file whose Catalog /Pages, or a /Kids entry, names the cross-reference
+    /// or object stream showed that stream as a blank page while the real page
+    /// stayed unreachable, so text search and redaction never saw its text
+    /// (#2185). When the tree yields no page at all because of that, take every
+    /// live, in-use <c>/Type /Page</c> dictionary in object-number order. Only
+    /// the xref's in-use entries are read, so a page an update replaced or
+    /// freed does not come back. mutool 1.28.5, poppler and Ghostscript open
+    /// such a file with no pages, and pdfium with one blank page.
+    /// </summary>
+    private void RecoverPagesByScan()
+    {
+        var found = new List<(int ObjectNumber, int Generation, PdfDictionary Page)>();
+        try
+        {
+            foreach (var (objectNumber, generation, obj) in _document.GetAllObjects())
+            {
+                if (obj is PdfDictionary dict && obj is not PdfStream && dict.GetNameOrNull("Type") == "Page")
+                    found.Add((objectNumber, generation, dict));
+            }
+        }
+        catch (PdfParseException)
+        {
+            // A damaged object ends the scan; keep the pages found before it.
+        }
+
+        foreach (var (objectNumber, generation, page) in found.OrderBy(f => f.ObjectNumber))
+            AddLeaf(page, new PdfReference(objectNumber, generation));
+        _recoveredByScan = _pages.Count > 0;
+    }
+
+    private void ThrowIfRecoveredByScan()
+    {
+        if (_recoveredByScan)
+            throw new PdfParseException(
+                "Cannot edit pages: the document's page tree is damaged and its pages were recovered by scanning the file.");
     }
 
     /// <summary>
@@ -122,6 +175,13 @@ public class PageCollection : IReadOnlyList<PdfPage>
         {
             _malformedPageTree = true;
             return;
+        }
+
+        if (node is PdfStream)
+        {
+            _malformedPageTree = true;
+            _refusedStreamNode = true;
+            return; // never a page or a /Pages node (#2185)
         }
 
         if (!visited.Add(node))
@@ -226,6 +286,9 @@ public class PageCollection : IReadOnlyList<PdfPage>
     {
         get
         {
+            if (_recoveredByScan)
+                return _pages.Count;
+
             if (!_malformedPageTree)
                 return _declaredCount > 0 ? _declaredCount : _pages.Count;
 
@@ -282,6 +345,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
     {
         if (depth > MaxPageTreeDepth)
             throw new PdfParseException("Page tree exceeds maximum depth");
+        if (node is PdfStream)
+            return null; // see LoadPagesRecursive (#2185)
         if (!path.Add(node))
             throw new PdfParseException("Page tree contains a circular reference");
 
@@ -341,6 +406,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
     /// </summary>
     public PdfPage AddBlank(double widthPoints = 612, double heightPoints = 792)
     {
+        ThrowIfRecoveredByScan();
         // Build a minimal page dictionary: Type / Parent / MediaBox /
         // Resources. Contents is omitted — callers get one on demand via
         // page.SetContentStreamBytes (or GetGraphics + Flush).
@@ -378,6 +444,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (index < 0 || index > _pages.Count)
             throw new ArgumentOutOfRangeException(nameof(index), $"Insert index must be between 0 and {_pages.Count}");
 
+        ThrowIfRecoveredByScan();
         EnsureFlatKids();
 
         if (TryRelinkRemovedPage(index, page))
@@ -460,6 +527,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
     /// </summary>
     internal void AppendPreRegisteredPage(PdfReference pageRef)
     {
+        ThrowIfRecoveredByScan();
         _kidsArray.Add(pageRef);
         _pagesDict["Kids"] = _kidsArray;
         _pagesDict.SetInt("Count", _pages.Count + 1);
@@ -478,6 +546,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (_pages.Count <= 1)
             throw new InvalidOperationException("Cannot remove the last page from a document");
 
+        ThrowIfRecoveredByScan();
         EnsureFlatKids();
 
         // Anything else that points at the page (a bookmark, a link, /Pg) would
@@ -557,6 +626,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (fromIndex == toIndex)
             return;
 
+        ThrowIfRecoveredByScan();
         EnsureFlatKids();
 
         // Get the page reference from Kids array
