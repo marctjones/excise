@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Parsing;
+using Excise.Core.Primitives;
 using SkiaSharp;
 using Xunit;
 
@@ -141,8 +142,205 @@ public class CeilingReducedJpegDecodeTests
         var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
         var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: limit));
 
-        viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
-        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
+        // #2225: refused, but as a valid image the renderer draws a placeholder for.
+        viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
+        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
+    }
+
+    /// <summary>
+    /// #2225: a progressive JPEG's whole-image coefficient buffers (2 bytes per
+    /// sample at full size) are allocated whatever the output scale. A 4:4:4
+    /// RGB one holds twice its output in coefficients. With the ceiling
+    /// between the two, the output fits, and the JPEG decodes as it did before
+    /// #2225, on the libjpeg path and on Skia's reduced-scale path (a real
+    /// 10000 x 10000 one draws on both binaries).
+    /// </summary>
+    [Fact]
+    public void ProgressiveJpegWhoseOutputFits_StillDecodesDespiteItsCoefficientBuffers()
+    {
+        var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: true);
+        const long limit = 300_000; // output 196,608 (libjpeg) / 262,144 (Skia); coefficients 393,216
+
+        using var viaLibJpeg = DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
+        using var viaSkiaReduced = EncodedImageDecoder.Decode(
+            new EncodedImageDecodeRequest(jpeg, new SKSizeI(32, 32), MaxDecodedBytes: limit));
+
+        viaLibJpeg.Should().NotBeNull();
+        viaSkiaReduced.Should().NotBeNull();
+        AssertQuadrants(viaLibJpeg!, RgbQuadrants);
+    }
+
+    /// <summary>
+    /// #2225, Skia's full-size fallback: a 4:2:0 progressive JPEG whose
+    /// coefficient buffers (196,608 bytes) fit but whose 4-byte output
+    /// (262,144) does not cannot be decoded at a reduced cost either; refused
+    /// with the reason the placeholder needs.
+    /// </summary>
+    [Fact]
+    public void SkiaFullSizeDecode_ProgressiveOutputPastTheCeiling_IsRefusedAsUnreducible()
+    {
+        var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: false);
+
+        var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: 200_000));
+
+        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
+    }
+
+    /// <summary>
+    /// The same shape as a bomb: a progressive stream far too short to hold
+    /// one bit per block of the geometry its SOF declares, whose coefficient
+    /// buffers are past the ceiling while its output is not. Refused plainly
+    /// (no placeholder) before anything is allocated, on both paths. Skia's
+    /// reduced-scale decode used to allocate the buffers: a 545-byte JPEG
+    /// declaring 16000 x 16000 took 814 MB.
+    /// </summary>
+    [Fact]
+    public void ShortProgressiveJpegWithCoefficientBuffersPastTheCeiling_IsAPlainRefusal()
+    {
+        var jpeg = PatchFrameDimensions(
+            EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: true), 0xC2, 2_000, 2_000);
+        jpeg.Length.Should().BeLessThan(250 * 250 / 8, "precondition: under one bit per block");
+        const long limit = 20_000_000; // output 12 MB (libjpeg) / 16 MB (Skia); coefficients 24 MB
+
+        var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
+        var viaSkiaReduced = () => EncodedImageDecoder.Decode(
+            new EncodedImageDecodeRequest(jpeg, new SKSizeI(32, 32), MaxDecodedBytes: limit));
+
+        viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == null);
+        viaSkiaReduced.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == null);
+    }
+
+    /// <summary>
+    /// #2225: an arithmetic-coded JPEG has no bits-per-block floor, so a
+    /// reduced decode cannot be bounded in time: refused, with the reason the
+    /// renderer's placeholder needs. Detected from the frame header (SOF9);
+    /// within the ceiling nothing changes.
+    /// </summary>
+    [Fact]
+    public void ArithmeticCodedJpegPastTheCeiling_IsRefusedAsUnreducible()
+    {
+        var jpeg = PatchFrameMarker(
+            EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false, adobeRgb: false), 0xC0, 0xC9);
+        DctImageDecoder.IsArithmeticCoded(jpeg).Should().BeTrue();
+
+        var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: 64 * 64 * 3), out _);
+
+        viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "arithmetic-coded");
+    }
+
+    /// <summary>
+    /// A progressive JPEG too short to hold one bit per block of what its SOF
+    /// declares is a bomb, not an image: a plain refusal, no placeholder.
+    /// </summary>
+    [Fact]
+    public void ProgressiveBomb_IsAPlainRefusal()
+    {
+        var jpeg = PatchFrameDimensions(
+            EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: false), 0xC2, 8_000, 8_000);
+        jpeg.Length.Should().BeLessThan(8_000 / 8 * (8_000 / 8) / 8, "precondition: under one bit per block");
+
+        var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: 8_000L * 8_000 * 3 - 1), out _);
+
+        viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+            .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == null);
+    }
+
+    /// <summary>
+    /// #2225: an Indexed DCT image past the ceiling decodes at a reduced scale
+    /// by POINT sampling: palette indices cannot be averaged. Columns alternate
+    /// index 40 and 200, so an average would read index 120.
+    /// </summary>
+    [Fact]
+    public void IndexedJpegPastTheCeiling_IsPointSampledAtAReducedScale()
+    {
+        var jpeg = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
+        var palette = new byte[256 * 3];
+        for (var i = 0; i < 256; i++)
+            (palette[i * 3], palette[(i * 3) + 1], palette[(i * 3) + 2]) = ((byte)i, (byte)(255 - i), 128);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var indexed = PdfColorSpace.Parse(
+            Arr(new PdfName("Indexed"), new PdfName("DeviceRGB"), new PdfInteger(255), new PdfString(palette)),
+            document);
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, Size, Size, indexed, null, null, null,
+                CancellationToken.None, MaxDecodedBytes: Size * Size - 1),
+            out _, out var reduced);
+
+        reduced.Should().BeTrue("the caller reports a ceiling-reduced decode");
+        bitmap.Should().NotBeNull("an Indexed JPEG past the ceiling is decoded smaller, not refused (#2225)");
+        bitmap!.Width.Should().Be(Size / 2);
+        foreach (var (x, y) in new[] { (5, 5), (64, 64), (100, 20) })
+            ((int)bitmap.GetPixel(x, y).Red).Should().BeCloseTo(40, 12, "even columns' index, never an average");
+    }
+
+    /// <summary>
+    /// #2223 + #2187: a DeviceN DCT image past the ceiling is box-reduced like
+    /// any other colour image, then tint-transformed.
+    /// </summary>
+    [Fact]
+    public void DeviceNJpegPastTheCeiling_DecodesAtAReducedScale()
+    {
+        var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var deviceN = PermutingDeviceN(document);
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, Size, Size, deviceN, null, null, null,
+                CancellationToken.None, MaxDecodedBytes: 64 * 64 * 3),
+            out _, out var reduced);
+
+        reduced.Should().BeTrue();
+        bitmap.Should().NotBeNull();
+        bitmap!.Width.Should().Be(64);
+        AssertQuadrants(bitmap, RgbQuadrants.Select(q => new[] { q[2], q[0], q[1] }).ToArray());
+    }
+
+    /// <summary>
+    /// #2223: a DeviceN DCT image drawn smaller than its size keeps its
+    /// tint-transformed colours.
+    /// </summary>
+    [Theory]
+    [InlineData(128)]
+    [InlineData(32)]
+    public void DeviceNJpegDrawnSmall_KeepsTheTintTransformedColours(int target)
+    {
+        var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, target, target, PermutingDeviceN(document), null, null, null,
+                CancellationToken.None),
+            out _, out var reduced);
+
+        reduced.Should().BeFalse("within the ceiling nothing is reported");
+        bitmap.Should().NotBeNull();
+        bitmap!.Width.Should().Be(target);
+        AssertQuadrants(bitmap, RgbQuadrants.Select(q => new[] { q[2], q[0], q[1] }).ToArray());
+    }
+
+    /// <summary>DeviceN [/A /B /C] into DeviceRGB through <c>{3 1 roll}</c>: (a, b, c) -> (c, a, b).</summary>
+    private static PdfColorSpace PermutingDeviceN(Excise.Core.Document.PdfDocument document)
+    {
+        var function = new PdfStream(new PdfDictionary
+        {
+            ["FunctionType"] = new PdfInteger(4),
+            ["Domain"] = UnitCube(),
+            ["Range"] = UnitCube(),
+        }, System.Text.Encoding.ASCII.GetBytes("{ 3 1 roll }"));
+        return PdfColorSpace.Parse(
+            Arr(
+                new PdfName("DeviceN"),
+                Arr(new PdfName("A"), new PdfName("B"), new PdfName("C")),
+                new PdfName("DeviceRGB"),
+                document.AddIndirectObject(function)),
+            document);
     }
 
     [Theory]
@@ -151,6 +349,77 @@ public class CeilingReducedJpegDecodeTests
     [InlineData(60_000, 60_000, 700, false)]     // the #2104 bomb fixture's shape
     public void DeclaredGeometry_NeedsTwoBitsPerBlock(int width, int height, long length, bool plausible)
         => DctImageDecoder.CanHoldDeclaredImage(length, width, height).Should().Be(plausible);
+
+    private static PdfArray Arr(params PdfObject[] items)
+    {
+        var array = new PdfArray();
+        foreach (var item in items)
+            array.Add(item);
+        return array;
+    }
+
+    private static PdfArray UnitCube()
+        => Arr(new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1));
+
+    /// <summary>A <see cref="Size"/>-square greyscale baseline JPEG, sample by sample.</summary>
+    private static byte[] EncodeGray(Func<int, int, byte> sample)
+    {
+        var compressor = new jpeg_compress_struct();
+        using var output = new MemoryStream();
+        compressor.jpeg_stdio_dest(output);
+        compressor.Image_width = Size;
+        compressor.Image_height = Size;
+        compressor.Input_components = 1;
+        compressor.In_color_space = J_COLOR_SPACE.JCS_GRAYSCALE;
+        compressor.jpeg_set_defaults();
+        compressor.jpeg_set_quality(100, true);
+        compressor.jpeg_start_compress(true);
+        var row = new[] { new byte[Size] };
+        for (var y = 0; y < Size; y++)
+        {
+            for (var x = 0; x < Size; x++)
+                row[0][x] = sample(x, y);
+            compressor.jpeg_write_scanlines(row, 1);
+        }
+        compressor.jpeg_finish_compress();
+        return output.ToArray();
+    }
+
+    /// <summary>Rewrites the first frame marker <c>FF from</c> to <c>FF to</c>.</summary>
+    internal static byte[] PatchFrameMarker(byte[] jpeg, byte from, byte to)
+    {
+        var patched = (byte[])jpeg.Clone();
+        for (var i = 2; i + 1 < patched.Length; i++)
+        {
+            if (patched[i] == 0xFF && patched[i + 1] == from)
+            {
+                patched[i + 1] = to;
+                return patched;
+            }
+        }
+
+        throw new InvalidOperationException($"precondition: no FF {from:X2} frame marker");
+    }
+
+    /// <summary>Rewrites the Y and X fields of the frame header <c>FF marker</c>.</summary>
+    internal static byte[] PatchFrameDimensions(byte[] jpeg, byte marker, int width, int height)
+    {
+        var patched = (byte[])jpeg.Clone();
+        for (var i = 2; i + 8 < patched.Length; i++)
+        {
+            if (patched[i] != 0xFF || patched[i + 1] != marker)
+                continue;
+
+            // FF Cn, Lf (2), P (1), Y (2), X (2)
+            patched[i + 5] = (byte)(height >> 8);
+            patched[i + 6] = (byte)height;
+            patched[i + 7] = (byte)(width >> 8);
+            patched[i + 8] = (byte)width;
+            return patched;
+        }
+
+        throw new InvalidOperationException($"precondition: no FF {marker:X2} frame header");
+    }
 
     private static DctImageDecodeRequest RgbRequest(byte[] jpeg, long maxDecodedBytes)
         => new(jpeg, Size, Size, Size, Size, "DeviceRGB", 0, null, null, null, CancellationToken.None, maxDecodedBytes);

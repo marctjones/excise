@@ -98,13 +98,101 @@ public class DecodeCeilingRenderingTests
             $"the refusal must be reported, not vanish; diagnostics were: [{string.Join(" | ", diagnostics)}]");
     }
 
+    /// <summary>
+    /// #2225: a progressive JPEG past the ceiling (12000 x 12000 CMYK, 576 MB
+    /// at full size) that would fit at 1/8 cannot be decoded at a reduced cost
+    /// (its coefficient buffers are full size), so it is drawn as a light-grey
+    /// placeholder, reported, instead of vanishing. The JPEG is a real
+    /// progressive CMYK JPEG whose SOF is patched, padded to hold one bit per
+    /// block so it reads as an image and not a bomb; nothing decodes it.
+    /// </summary>
+    [Fact]
+    public void RenderingAProgressiveJpegPastTheCeiling_DrawsAPlaceholderAndReportsIt()
+    {
+        var jpeg = Images.CeilingReducedJpegDecodeTests.PatchFrameDimensions(
+            Images.CeilingReducedJpegDecodeTests.EncodeQuadrants(
+                BitMiracle.LibJpeg.Classic.J_COLOR_SPACE.JCS_CMYK,
+                Images.CeilingReducedJpegDecodeTests.CmykQuadrants,
+                progressive: true),
+            0xC2, 12_000, 12_000);
+        jpeg = [.. jpeg, .. new byte[(1_500 * 1_500 / 8) + 1]];
+        using var doc = PdfDocument.Open(SingleImageDocument(jpeg, 12_000, 12_000, new PdfName("DeviceCMYK")));
+
+        var diagnostics = new List<string>();
+        using var rendered = RenderBitmap(doc, diagnostics);
+
+        diagnostics.Should().Contain(d => d.Contains("placeholder") && d.Contains("#2225"),
+            $"diagnostics were: [{string.Join(" | ", diagnostics)}]");
+        var pixel = rendered.GetPixel(30, 50);
+        ((int)pixel.Red).Should().BeCloseTo(0xE6, 10, "the placeholder's light grey, not the white page");
+        ((int)pixel.Green).Should().BeCloseTo(0xE6, 10);
+        ((int)pixel.Blue).Should().BeCloseTo(0xE6, 10);
+    }
+
+    /// <summary>
+    /// #2225, Skia's route (DeviceRGB, no /ColorTransform, drawn small): a
+    /// 14000 x 14000 progressive JPEG needs 588 MB of coefficient buffers even
+    /// for a 1/8 decode, so it is a placeholder; a 545-byte one declaring the
+    /// same is a bomb and draws nothing. Neither is decoded.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RenderingAProgressiveRgbJpegPastTheCeiling_ThroughSkia(bool padded)
+    {
+        var jpeg = Images.CeilingReducedJpegDecodeTests.PatchFrameDimensions(
+            Images.CeilingReducedJpegDecodeTests.EncodeQuadrants(
+                BitMiracle.LibJpeg.Classic.J_COLOR_SPACE.JCS_RGB,
+                Images.CeilingReducedJpegDecodeTests.RgbQuadrants,
+                progressive: true,
+                adobeRgb: false),
+            0xC2, 14_000, 14_000);
+        if (padded)
+            jpeg = [.. jpeg, .. new byte[(1_750 * 1_750 / 8) + 1]];
+        using var doc = PdfDocument.Open(SingleImageDocument(jpeg, 14_000, 14_000, new PdfName("DeviceRGB")));
+
+        var diagnostics = new List<string>();
+        using var rendered = RenderBitmap(doc, diagnostics);
+
+        diagnostics.Should().Contain(d => d.Contains("decode ceiling"), $"diagnostics were: [{string.Join(" | ", diagnostics)}]");
+        if (padded)
+        {
+            diagnostics.Should().Contain(d => d.Contains("placeholder") && d.Contains("#2225"));
+            ((int)rendered.GetPixel(30, 50).Red).Should().BeCloseTo(0xE6, 10);
+        }
+        else
+        {
+            diagnostics.Should().NotContain(d => d.Contains("#2225"));
+            rendered.GetPixel(30, 50).Should().Be(SKColors.White);
+        }
+    }
+
+    /// <summary>Control for the placeholder: a bomb still draws nothing.</summary>
+    [Fact]
+    public void RenderingADctBomb_DrawsNoPlaceholder()
+    {
+        var bomb = PatchSofDimensions(EncodeJpeg(8, 8), 60_000, 60_000);
+        var parms = new PdfDictionary();
+        parms.SetInt("ColorTransform", 1);
+        using var doc = PdfDocument.Open(SingleImageDocument(bomb, 8, 8, new PdfName("DeviceRGB"), parms));
+
+        var diagnostics = new List<string>();
+        using var rendered = RenderBitmap(doc, diagnostics);
+
+        diagnostics.Should().NotContain(d => d.Contains("#2225"));
+        rendered.GetPixel(30, 50).Should().Be(SKColors.White);
+    }
+
     private static List<string> Render(PdfDocument doc)
     {
         var diagnostics = new List<string>();
-        using var _ = new SkiaRenderer().RenderPage(doc.GetPage(1),
-            new RenderOptions { Dpi = 72, AntiAlias = false, BackgroundColor = SKColors.White, Diagnostics = diagnostics });
+        using var _ = RenderBitmap(doc, diagnostics);
         return diagnostics;
     }
+
+    private static SKBitmap RenderBitmap(PdfDocument doc, List<string> diagnostics)
+        => new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = 72, AntiAlias = false, BackgroundColor = SKColors.White, Diagnostics = diagnostics });
 
     private static byte[] SingleImageDocument(byte[] jpeg, int width, int height, PdfObject colorSpace,
         PdfDictionary? decodeParms = null)
