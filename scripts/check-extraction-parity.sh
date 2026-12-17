@@ -109,6 +109,11 @@ echo "==> generating extraction parity report (mutool + excise over $CORPUS_LABE
 # leans on, reported green over an empty run.
 rm -f "$REPORT"
 
+# Tell the generator where to write: the checkout this script runs from. Left to
+# itself the test resolves the MAIN checkout, so in a worktree the report was
+# "not produced" here and a sibling checkout's report was overwritten (#2221).
+export EXCISE_PARITY_REPORT_DIR="$ROOT/$(dirname "$REPORT")"
+
 # A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so a renamed or
 # moved generator fails below instead of passing over an empty run.
 # `tee` rather than capture-and-echo: this generator runs over 332 pages and a
