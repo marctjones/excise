@@ -379,12 +379,8 @@ internal sealed class PdfIccProfile
             return EvaluateLut16(bToA, new[] { encoded.X, encoded.Y, encoded.Z });
         }
 
-        return EvaluateLut16(bToA, new[]
-        {
-            Math.Clamp(l / 100.0, 0, 1),
-            Math.Clamp((a + 128.0) / 255.0, 0, 1),
-            Math.Clamp((b + 128.0) / 255.0, 0, 1)
-        });
+        var lab = EncodeIccLab(l, a, b);
+        return EvaluateLut16(bToA, new[] { lab.L, lab.A, lab.B });
     }
 
     private static bool TryParseMatrixProfile(
@@ -558,11 +554,25 @@ internal sealed class PdfIccProfile
         return ((table[lower] * (1 - fraction)) + (table[upper] * fraction)) / 65535.0;
     }
 
+    /// <summary>
+    /// The legacy 16-bit PCS Lab encoding a lut16 (mft2) tag uses, in ICC v2 and still in
+    /// v4 (ICC.1:2010 §10.10): L* 100 at 0xFF00, a* and b* zero at 0x8000, one unit per 256.
+    /// The table values arrive normalised by 65535. Reading them as the v4 8-bit-style
+    /// encoding (L* 100 at 0xFFFF, a* zero at 0x807F) put L* 0.4 low and a*, b* half a unit
+    /// off, which moved neutrals off grey (#2224).
+    /// </summary>
     private static (double L, double A, double B) DecodeIccLab(double l, double a, double b)
         => (
-            l * 100.0,
-            a * 255.0 - 128.0,
-            b * 255.0 - 128.0);
+            l * 65535.0 / 65280.0 * 100.0,
+            a * 65535.0 / 256.0 - 128.0,
+            b * 65535.0 / 256.0 - 128.0);
+
+    /// <summary>Inverse of <see cref="DecodeIccLab"/>, clamped to the table's [0,1] input domain.</summary>
+    private static (double L, double A, double B) EncodeIccLab(double l, double a, double b)
+        => (
+            Math.Clamp(l / 100.0 * 65280.0 / 65535.0, 0, 1),
+            Math.Clamp((a + 128.0) * 256.0 / 65535.0, 0, 1),
+            Math.Clamp((b + 128.0) * 256.0 / 65535.0, 0, 1));
 
     /// <summary>
     /// ICC v2 §6.5.3 "u1Fixed15Number" PCSXYZ encoding used inside lut16

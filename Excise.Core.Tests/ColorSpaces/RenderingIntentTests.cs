@@ -104,11 +104,14 @@ public class RenderingIntentTests
     private static (double L, double A, double B) Lab(byte[] profileBytes, PdfRenderingIntent intent)
         => PdfIccProfile.TryParse(profileBytes)!.ToPcsLab([0.5, 0.5, 0.5], intent)!.Value;
 
+    // The fixture writes the legacy lut16 Lab encoding (L* 100 at 0xFF00, a*, b* zero at
+    // 0x8000), so a decoder that reads it right gets the numbers back to rounding (and the
+    // fixture wtpt Z 0.8249 against D50 0.82521 for absolute colorimetric).
     private static void ShouldBeNear((double L, double A, double B) actual, (double L, double A, double B) expected, string because)
     {
-        actual.L.Should().BeApproximately(expected.L, 1.0, because);
-        actual.A.Should().BeApproximately(expected.A, 1.0, because);
-        actual.B.Should().BeApproximately(expected.B, 1.0, because);
+        actual.L.Should().BeApproximately(expected.L, 0.05, because);
+        actual.A.Should().BeApproximately(expected.A, 0.05, because);
+        actual.B.Should().BeApproximately(expected.B, 0.05, because);
     }
 
     [Fact]
@@ -205,10 +208,9 @@ public class RenderingIntentTests
         var relative = profile.ToRgb(device, PdfRenderingIntent.RelativeColorimetric)!.Value;
         var absolute = profile.ToRgb(device, PdfRenderingIntent.AbsoluteColorimetric)!.Value;
 
-        // Within 8/255: excise decodes the lut16 Lab a*, b* half a unit off (see the next commit).
-        relative.R.Should().BeLessThan(0.03, "the black point lands on black");
-        relative.G.Should().BeLessThan(0.03);
-        relative.B.Should().BeLessThan(0.03);
+        relative.R.Should().BeLessThan(0.005, "the black point lands on black");
+        relative.G.Should().BeLessThan(0.005);
+        relative.B.Should().BeLessThan(0.005);
         absolute.G.Should().BeApproximately(0.278, 0.01, "L* 30 grey, uncompensated");
     }
 
