@@ -70,6 +70,15 @@ and
 both **BSD-3-Clause**. The verbatim license text and per-file provenance are
 in [`Excise.Core/Resources/CMaps/LICENSE.md`](Excise.Core/Resources/CMaps/LICENSE.md).
 
+excise also embeds the **Liberation fonts 2.1.5** (Sans, Serif and Mono, four
+styles each) into `Excise.Rendering`, to draw the twelve Latin standard PDF
+fonts when a document does not embed them and the system has no matching font
+(#2191). They are unmodified copies
+from [liberationfonts/liberation-fonts](https://github.com/liberationfonts/liberation-fonts),
+licensed under the **SIL Open Font License 1.1**. Per-file SHA-256 hashes and the
+verbatim license text are in
+[`Excise.Rendering/Resources/StandardFonts/LICENSE.md`](Excise.Rendering/Resources/StandardFonts/LICENSE.md).
+
 ## Why permissive only
 
 You can:

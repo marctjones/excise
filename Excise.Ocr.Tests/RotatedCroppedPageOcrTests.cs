@@ -118,8 +118,16 @@ public class RotatedCroppedPageOcrTests
             const int dpi = 144;
             using var rendered = MutoolReferenceRenderer.RenderPage(output, 1, dpi);
             rendered.Should().NotBeNull();
+            // Coverage is measured against the Adobe Helvetica metrics, while the box is painted
+            // where OCR sees ink. Non-embedded Helvetica draws from whichever face the machine
+            // has: on one without Helvetica or Arial that is the bundled Liberation Sans (#2191),
+            // whose capitals are about 4% shorter, so the box covers less of the metric area
+            // (93% at 300 dpi). The box and residue checks below prove nothing of the word survives.
             var secretInk = InkFractionIn(rendered!, secret, dpi);
-            secretInk.Should().BeGreaterThan(0.95, $"the pixels where SECRET is seen must be painted over (ink={secretInk:P1})");
+            secretInk.Should().BeGreaterThan(0.90, $"the pixels where SECRET is seen must be painted over (ink={secretInk:P1})");
+            var (fill, residue) = BoxAndResidueAround(rendered!, secret, dpi);
+            fill.Should().BeGreaterThan(0.99, "SECRET must be under a solid black box, not drawn as glyphs");
+            residue.Should().Be(0, "no ink of SECRET may remain beyond the box's anti-aliased edge");
             var keepInk = InkFractionIn(rendered!, keep, dpi);
             keepInk.Should().BeInRange(0.02, 0.6, $"KEEP must survive as text, not blank and not blacked out (ink={keepInk:P1})");
         }
@@ -177,5 +185,49 @@ public class RotatedCroppedPageOcrTests
             if (p.Red < 128 && p.Green < 128 && p.Blue < 128) ink++;
         }
         return total == 0 ? 0 : (double)ink / total;
+    }
+
+    // Around the word's box (padded by 20 px) on the rendered /Rotate 90 output: how solid the
+    // rectangle spanned by the near-black pixels is, and how many non-white pixels lie more than
+    // 2 px outside it. Unredacted glyphs fill well under half of their span, so a solid fill
+    // shows a painted box; any ink beyond its anti-aliased edge is a surviving piece of the word.
+    private static (double Fill, int Residue) BoxAndResidueAround(SKBitmap bmp, PdfRectangle contentBox, int dpi)
+    {
+        double s = dpi / 72.0;
+        const int pad = 20;
+        int rx0 = Math.Max(0, (int)((contentBox.Bottom - 150) * s) - pad);
+        int rx1 = Math.Min(bmp.Width - 1, (int)((contentBox.Top - 150) * s) + pad);
+        int ry0 = Math.Max(0, (int)((contentBox.Left - 200) * s) - pad);
+        int ry1 = Math.Min(bmp.Height - 1, (int)((contentBox.Right - 200) * s) + pad);
+
+        static int Gray(SKColor p) => (p.Red + p.Green + p.Blue) / 3;
+
+        int bx0 = int.MaxValue, by0 = int.MaxValue, bx1 = -1, by1 = -1;
+        for (int y = ry0; y <= ry1; y++)
+        for (int x = rx0; x <= rx1; x++)
+        {
+            if (Gray(bmp.GetPixel(x, y)) >= 10) continue;
+            bx0 = Math.Min(bx0, x); bx1 = Math.Max(bx1, x);
+            by0 = Math.Min(by0, y); by1 = Math.Max(by1, y);
+        }
+
+        if (bx1 < 0)
+            return (0, int.MaxValue);
+
+        int dark = 0;
+        for (int y = by0; y <= by1; y++)
+        for (int x = bx0; x <= bx1; x++)
+            if (Gray(bmp.GetPixel(x, y)) < 10) dark++;
+        var fill = (double)dark / ((bx1 - bx0 + 1) * (by1 - by0 + 1));
+
+        int residue = 0;
+        for (int y = ry0; y <= ry1; y++)
+        for (int x = rx0; x <= rx1; x++)
+        {
+            if (x >= bx0 - 2 && x <= bx1 + 2 && y >= by0 - 2 && y <= by1 + 2) continue;
+            if (Gray(bmp.GetPixel(x, y)) < 230) residue++;
+        }
+
+        return (fill, residue);
     }
 }

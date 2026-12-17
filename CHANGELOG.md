@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **PDFs that name Helvetica, Times or Courier without embedding them no longer fall back to a generic sans on machines that lack those fonts** (#2191). excise now bundles the Liberation fonts (Sans, Serif, Mono, four styles each; SIL Open Font License 1.1, unmodified 2.1.5 release files), which share the standard fonts' advance widths. The system's Helvetica, Arial, Times, Courier or a metric-compatible clone (Nimbus, Tinos, Cousine and others) is still used first, so macOS and Windows draw these fonts as before; Liberation is used only where the system has none of them, as on a minimal Linux install. A font that can reach a character Liberation lacks (CJK, for example) keeps the system font. Symbol and ZapfDingbats have no permissively licensed equivalent and still use the system font. Adds about 4 MB to each package.
+
 ### Fixed
 
 - **Text in embedded fonts is placed at the widths the PDF gives, so justified book text no longer breaks words apart** (#2195; renderer half of #2175). Inside one string the renderer placed glyphs by the font program's own advances, while the cursor between strings moved by `/Widths`. Where a subset's widths disagree, as in freeculture.pdf's ACaslon, words split at every `TJ` adjustment ("pour ed", "R CA"). Glyphs now sit at the `/Widths` positions, the same ones the text walker uses for selection and redaction boxes. All 270 affected freeculture pages now match the reference renderers.

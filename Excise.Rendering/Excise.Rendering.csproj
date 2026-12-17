@@ -27,6 +27,12 @@
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
   </ItemGroup>
 
+  <!-- #2191: Liberation 2.1.5 (SIL OFL 1.1), unmodified, for the 12 Latin standard
+       fonts when a PDF does not embed them. See Resources/StandardFonts/LICENSE.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\StandardFonts\*.ttf" LogicalName="StandardFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="BitMiracle.LibJpeg.NET" />
     <PackageReference Include="SkiaSharp" />

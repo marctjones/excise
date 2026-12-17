@@ -110,7 +110,8 @@ internal partial class RenderContext
             && _embeddedRawType1FontDicts.Contains(fontDict);
         var typeface = embedded ?? GetTypeface(
             resolvedFont.BaseFont,
-            suppressSyntheticStyleForMissingType0: resolvedFont.IsType0);
+            suppressSyntheticStyleForMissingType0: resolvedFont.IsType0,
+            requiredCodePoints: CodePointsReachableBy(codeToUnicode, encodingName, toUnicodeMap));
         var byteToGlyph = embedded != null && fontDict != null
             && _embeddedTypefaceByteToGlyph.TryGetValue(fontDict, out var btg)
             ? btg : null;
@@ -1609,7 +1610,10 @@ internal partial class RenderContext
         _textState.TextMatrixF += distance * (d / yScale);
     }
 
-    private SKTypeface GetTypeface(string baseFont, bool suppressSyntheticStyleForMissingType0 = false)
+    internal static SKTypeface GetTypeface(
+        string baseFont,
+        bool suppressSyntheticStyleForMissingType0 = false,
+        IEnumerable<int>? requiredCodePoints = null)
     {
         // PDF subset fonts wear a 6-letter+'+' prefix (e.g. GFEDCB+MyriadPro-Semibold).
         // Strip it before matching — otherwise even "ZapfDingbats" subsets fall
@@ -1634,18 +1638,28 @@ internal partial class RenderContext
         // family-named subsets ("ZapfDingbatsStd", "MyriadPro-Semibold", etc.)
         // route to the right system substitute.
         string family;
+        BundledStandardFonts.Family? bundledFamily = null;
         if (Starts(bareName, "Helvetica")
             || Starts(bareName, "Arial")
             || Starts(bareName, "NimbusSanL"))
+        {
             family = "Helvetica";
+            bundledFamily = BundledStandardFonts.Family.Helvetica;
+        }
         else if (Starts(bareName, "Times")
                  || Starts(bareName, "NimbusRomNo9L")
                  || Starts(bareName, "Bookman"))
+        {
             family = "Times New Roman";
+            bundledFamily = BundledStandardFonts.Family.Times;
+        }
         else if (Starts(bareName, "Courier")
                  || Starts(bareName, "NimbusMonL")
                  || Starts(bareName, "CMTT"))
+        {
             family = "Courier New";
+            bundledFamily = BundledStandardFonts.Family.Courier;
+        }
         else if (Starts(bareName, "Symbol"))
             family = "Symbol";
         else if (bareName.Contains("Dingbat") || bareName.Contains("Wingding"))
@@ -1677,7 +1691,80 @@ internal partial class RenderContext
         else
             family = "Sans-Serif";
 
-        return GetTypefaceFromFamily(family, style);
+        var system = GetTypefaceFromFamily(family, style);
+        if (bundledFamily == null || suppressSyntheticStyleForMissingType0)
+            return system;
+
+        return ChooseStandardFace(bundledFamily.Value, system, style, requiredCodePoints);
+    }
+
+    /// <summary>
+    /// #2191: a Latin standard font keeps the system face when the system has an
+    /// accepted match for its family, and falls back to the bundled Liberation face
+    /// when it does not, unless the font can reach a character the bundled face
+    /// lacks (the system cascade may draw it). Not used for a missing Type0 font: it
+    /// is not a standard font, and its text is often outside Latin.
+    /// </summary>
+    internal static SKTypeface ChooseStandardFace(
+        BundledStandardFonts.Family family,
+        SKTypeface system,
+        SKFontStyle style,
+        IEnumerable<int>? requiredCodePoints)
+    {
+        if (BundledStandardFonts.IsAcceptedSystemMatch(family, system.FamilyName))
+            return system;
+
+        var bold = style.Weight >= (int)SKFontStyleWeight.Bold;
+        var italic = style.Slant != SKFontStyleSlant.Upright;
+        var bundled = BundledStandardFonts.Get(family, bold, italic);
+        if (bundled == null
+            || (requiredCodePoints != null && !BundledStandardFonts.Covers(bundled, requiredCodePoints)))
+            return system;
+
+        // The rejected system face is not disposed: SkiaSharp hands back the same
+        // wrapper for a typeface the platform caches, which another font may be
+        // drawing with.
+        return bundled;
+    }
+
+    /// <summary>
+    /// The characters a non-embedded simple font can produce: its encoding table
+    /// (a /Differences dictionary, or the named base encoding) and its /ToUnicode
+    /// values. Null when the font uses its built-in StandardEncoding, which the
+    /// bundled faces cover (#2191).
+    /// </summary>
+    private static IEnumerable<int>? CodePointsReachableBy(
+        char[]? codeToUnicode,
+        string? encodingName,
+        IReadOnlyDictionary<int, string>? toUnicodeMap)
+    {
+        var table = codeToUnicode
+            ?? (encodingName != null && encodingName != "StandardEncoding"
+                ? BuildBaseEncodingTable(encodingName)
+                : null);
+        if (table == null && (toUnicodeMap == null || toUnicodeMap.Count == 0))
+            return null;
+
+        var codePoints = new HashSet<int>();
+        if (table != null)
+        {
+            foreach (var c in table)
+            {
+                if (c != '\0')
+                    codePoints.Add(c);
+            }
+        }
+
+        if (toUnicodeMap != null)
+        {
+            foreach (var text in toUnicodeMap.Values)
+            {
+                foreach (var rune in text.EnumerateRunes())
+                    codePoints.Add(rune.Value);
+            }
+        }
+
+        return codePoints;
     }
 
     private static bool IsCondensedFontName(string fontName)
