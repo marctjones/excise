@@ -652,59 +652,20 @@ internal partial class RenderContext
         if (HasAnyGlyphNames(pdfCodeToGlyphName))
             return false;
 
+        // No /Encoding at all: the codes mean the program's own encoding
+        // (ISO 32000-2 §9.6.5), so draw by its names. The resolver's WinAnsi
+        // default would draw TeX's ligature codes 11-15 as nothing (#2200).
+        // A program without an encoding array builds no map and keeps its route.
+        if (fontDict.GetOptional("Encoding") == null)
+            return true;
+
         var encodingName = fontDict.GetNameOrNull("Encoding");
         return encodingName != null &&
                encodingName is not "WinAnsiEncoding" and not "MacRomanEncoding" and not "StandardEncoding";
     }
 
-    private static string?[]? ParseType1Encoding(byte[] fontBytes)
-    {
-        var eexec = IndexOfAscii(fontBytes, "eexec");
-        var clearLength = eexec >= 0 ? eexec : fontBytes.Length;
-        var clear = Encoding.Latin1.GetString(fontBytes, 0, clearLength);
-        var names = new string?[256];
-        var mapped = 0;
-        var index = 0;
-        while ((index = clear.IndexOf("dup", index, StringComparison.Ordinal)) >= 0)
-        {
-            var p = index + 3;
-            SkipAsciiWhite(clear, ref p);
-            if (!TryReadInt(clear, ref p, out var code) || code < 0 || code >= 256)
-            {
-                index += 3;
-                continue;
-            }
-
-            SkipAsciiWhite(clear, ref p);
-            if (p >= clear.Length || clear[p] != '/')
-            {
-                index += 3;
-                continue;
-            }
-
-            p++;
-            var start = p;
-            while (p < clear.Length && IsPdfNameChar(clear[p]))
-                p++;
-            if (p == start)
-            {
-                index += 3;
-                continue;
-            }
-
-            var glyphName = clear[start..p];
-            SkipAsciiWhite(clear, ref p);
-            if (p + 3 <= clear.Length && string.Equals(clear.AsSpan(p, Math.Min(3, clear.Length - p)).ToString(), "put", StringComparison.Ordinal))
-            {
-                names[code] = glyphName;
-                mapped++;
-            }
-
-            index = p;
-        }
-
-        return mapped > 0 ? names : null;
-    }
+    // One parser with extraction (#2200).
+    private static string?[]? ParseType1Encoding(byte[] fontBytes) => Excise.Core.Fonts.Type1BuiltInEncoding.Parse(fontBytes);
 
     private static List<string> ParseType1CharStringNames(byte[] fontBytes)
     {

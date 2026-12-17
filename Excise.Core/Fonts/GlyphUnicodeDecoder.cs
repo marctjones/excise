@@ -65,6 +65,7 @@ internal sealed class GlyphUnicodeDecoder
     private readonly string? _fontEncodingName;
     private readonly bool _useStandardMacGlyphOrder;
     private readonly Dictionary<int, string>? _simpleSymbolCodeToUnicode;
+    private readonly string?[]? _builtInGlyphNames;
 
     private GlyphUnicodeDecoder(Func<PdfObject, PdfObject>? resolve, PdfDictionary? font)
     {
@@ -83,6 +84,7 @@ internal sealed class GlyphUnicodeDecoder
         _simpleSymbolCodeToUnicode = _toUnicodeMap == null ? LoadSimpleSymbolTrueTypeMap(font) : null;
         _fontEncodingName =
             (resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfName)?.Value;
+        _builtInGlyphNames = _toUnicodeMap == null ? LoadType1BuiltInEncoding(font) : null;
     }
 
     /// <summary>Build the decoder for one font dictionary and object resolver.</summary>
@@ -208,8 +210,48 @@ internal sealed class GlyphUnicodeDecoder
             return symbolUnicode;
         }
 
+        // An embedded Type 1 program's own encoding (#2200): with no /Encoding,
+        // or /Differences without /BaseEncoding, the code means the glyph the
+        // program's encoding array names (ISO 32000-2 §9.6.5). TeX puts
+        // ff/fi/fl/ffi/ffl at 11-15, which WinAnsi below leaves undefined. Names
+        // with no Unicode value fall through rather than inventing one.
+        if (_builtInGlyphNames != null
+            && charCode is >= 0 and < 256
+            && _builtInGlyphNames[charCode] is { } builtInName
+            && GlyphNameToUnicode(builtInName) is { } builtInUnicode)
+        {
+            return builtInUnicode;
+        }
+
         // Default: assume WinAnsiEncoding for Type1 fonts with standard base fonts
         return DecodeWinAnsi(charCode);
+    }
+
+    /// <summary>
+    /// The built-in encoding array of an embedded simple Type 1 program, when
+    /// the font dictionary leaves the base encoding to it: no <c>/Encoding</c>,
+    /// or a <c>/Differences</c> dictionary without <c>/BaseEncoding</c>. Null
+    /// otherwise, and for a program that says <c>StandardEncoding</c> instead of
+    /// listing its codes.
+    /// </summary>
+    private string?[]? LoadType1BuiltInEncoding(PdfDictionary font)
+    {
+        if (font.GetNameOrNull("Subtype") is not ("Type1" or "MMType1"))
+            return null;
+        var encoding = _resolve!(font.GetOptional("Encoding") ?? PdfNull.Instance);
+        if (encoding is PdfName || (encoding is PdfDictionary enc && enc.GetOptional("BaseEncoding") != null))
+            return null;
+        if (_resolve!(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary fd
+            || _resolve!(fd.GetOptional("FontFile") ?? PdfNull.Instance) is not PdfStream program)
+            return null;
+        try
+        {
+            return Type1BuiltInEncoding.Parse(program.DecodedData);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
     }
 
     private Dictionary<int, string>? LoadToUnicodeMap(PdfDictionary? font)
