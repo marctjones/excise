@@ -77,6 +77,13 @@ extraction and rendering (#2205). It is an unmodified copy from
 **BSD-3-Clause** (Copyright 2002-2019 Adobe). Provenance and the verbatim license
 text are in [`Excise.Core/Resources/AGL/LICENSE.md`](Excise.Core/Resources/AGL/LICENSE.md).
 
+excise also includes the advance widths of the standard 14 fonts, taken from
+**Adobe's Core 14 AFM files** (Copyright 1985-1997 Adobe Systems Incorporated),
+in `Excise.Core/Fonts/StandardFontAfm.cs` (#2210). Only the widths are used, as
+a table of numbers, not the files themselves. Adobe's notice permits use,
+copying and distribution "for any purpose and without charge", provided
+copyright notices are retained; this paragraph retains it.
+
 excise also embeds the **Liberation fonts 2.1.5** (Sans, Serif and Mono, four
 styles each) into `Excise.Rendering`, to draw the twelve Latin standard PDF
 fonts when a document does not embed them and the system has no matching font

@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text in fonts the PDF does not embed is decoded through the font's real encoding, so it draws, copies, searches and redacts correctly** (#2210, #2212, #2213, #2214, #2215, #2216, #2178). A simple font maps each byte to a character through its `/Differences`, then its `/BaseEncoding`, then the font's own built-in encoding (ISO 32000-2 §9.6.5). excise guessed in four separate places (text extraction, character positions, the renderer's widths and its glyph choice), each with its own default. Now one step does it for all of them.
+  - Helvetica, Times or Courier with no `/Encoding` read Adobe's StandardEncoding as the spec says, not Windows' WinAnsi. Curly quotes and ligatures now come out right, and on one real document a search, and therefore a redaction, for "profile" now finds the word it used to miss (#2213).
+  - Symbol text draws and copies as Greek and math symbols instead of boxes and Latin letters (#2214). ZapfDingbats uses its own table; form checkboxes that copied as the digit "4" now copy as ✔, and 55 dingbats that were drawn one position off are now right (#2210).
+  - Unused WinAnsi codes are bullets, as the spec says, instead of nothing (#2215). Embedded Type 1 fonts declared WinAnsi or MacRoman draw the glyph the PDF names (#2212). Character and word spacing now move glyphs in non-embedded TrueType standard faces (#2216). MacRoman code 0xCA, a space, is one space wide in Times, not two and a half (#2178).
+  - Standard-font widths now come from Adobe's Core 14 AFM files by glyph name (same values as before at every code the old tables covered).
+  - Across 4,918 corpus PDFs, 30 pages changed text and no page lost a word mutool extracts; 40 rendered pages changed, every one closer to mutool.
+- **Gradients stop where the PDF says they stop** (#2209, #2217). Axial and radial shadings painted their end colours past the end points even when `/Extend` was off, its default. A gradient now paints only its own range plus each side `/Extend` turns on: pdf.js ShowText-ShadingPattern.pdf stops at x = 470 like mutool, a radial cone draws its full shape instead of only its end disk, and a shrinking sphere draws instead of vanishing. Of 808 corpus pages with shadings, 8 changed, all toward mutool and Ghostscript.
+
 ## [3.21.0] - 2026-12-17
 
 ### Changed
