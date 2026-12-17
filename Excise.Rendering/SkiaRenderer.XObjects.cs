@@ -656,39 +656,20 @@ internal partial class RenderContext
                 // GWG168's masked groups contain exactly such nested masked
                 // fills; GWG1610/1611's contain text.
                 //
-                // For those entries the unconditional sync SUBSUMES the
-                // dirty-flag one CompleteChildGroup would otherwise run, so it
-                // gets a no-op — running both would visit the same pixels twice.
+                // The sync runs under EVERY entry, the explicit /CS /DeviceCMYK
+                // one included, and subsumes the dirty-flag sync
+                // CompleteChildGroup would otherwise run, so that gets a no-op.
+                // It is the group-flavoured sync (#1510): `child`'s bitmap is a
+                // transparent group bitmap under every entry, so alpha-0 pixels
+                // are skipped and partial alpha is not resolved against paper.
                 //
-                // #1510: BOTH branches now use the group-flavoured sync, because
-                // `child`'s bitmap is a group bitmap under every entry. The
-                // page-flavoured sync this branch used to run resolved partial
-                // alpha against paper — the composite then applied that alpha a
-                // second time, so a half-opacity result inside a pre-#1395
-                // /CS /DeviceCMYK group reached the page at a quarter strength —
-                // and it re-whitened any pixel whose RGB->CMYK->RGB round trip
-                // drifted past the 12-unit threshold.
-                //
-                // What is left between the branches is the TRIGGER, not the
-                // flavour: this one runs only when BackdropDirtyFromRgbPaint is
-                // set, and the only paint that sets it is a shading or tiling
-                // pattern (plus `sh` since #1511). Text and DeviceGray/RGB fills
-                // in a pre-#1395 /CS /DeviceCMYK group still reach the composite
-                // unfolded and take the backdrop's colour — tracked separately,
-                // deliberately not widened here so #1511 stays observable.
-                Action synchronizeDirtyBackdrop;
-                if (isContainedEntry)
-                {
-                    child.SyncDeviceCmykGroupBackdropFromGroupBitmap();
-                    synchronizeDirtyBackdrop = static () => { };
-                }
-                else
-                {
-                    synchronizeDirtyBackdrop =
-                        () => child.SyncDeviceCmykGroupBackdropFromGroupBitmap(0, 0, width, height);
-                }
-
-                childResult = child._deviceCmyk.CompleteChildGroup(synchronizeDirtyBackdrop);
+                // Until #2201 the explicit-CMYK entry synced only when a shading
+                // or tiling pattern had set BackdropDirtyFromRgbPaint (#1511), so
+                // its text and DeviceGray/RGB fills composited as the empty
+                // backdrop: on a page whose own group is DeviceCMYK, the titles,
+                // labels and footers of every placed Ghent V50 patch vanished.
+                child.SyncDeviceCmykGroupBackdropFromGroupBitmap();
+                childResult = child._deviceCmyk.CompleteChildGroup(static () => { });
             }
             finally
             {
