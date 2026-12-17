@@ -619,9 +619,10 @@ internal partial class RenderContext
                         GetImageDecodeArray(imageStream),
                         TryGetColorKeyMask(imageStream, resolvedColorSpace.Components),
                         _cancellationToken),
-                        out var dctFailure);
+                        out var dctFailure,
+                        out var dctReducedForCeiling);
                     if (decoded != null)
-                        return decoded;
+                        return NoteCeilingReducedDecode(decoded, dctReducedForCeiling, width, height);
 
                     // #1383 — a JPEG whose component count contradicts the
                     // dictionary's /ColorSpace describes two incompatible
@@ -640,10 +641,13 @@ internal partial class RenderContext
                     }
                 }
 
-                return EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(
-                    dctData,
-                    GetDecodeSize(width, height, targetWidth, targetHeight),
-                    _cancellationToken));
+                var encoded = EncodedImageDecoder.Decode(
+                    new EncodedImageDecodeRequest(
+                        dctData,
+                        GetDecodeSize(width, height, targetWidth, targetHeight),
+                        _cancellationToken),
+                    out var encodedReducedForCeiling);
+                return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
             if (filters.Contains("JPXDecode"))
@@ -712,6 +716,23 @@ internal partial class RenderContext
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// #2187: a JPEG past the decode ceiling at full size is decoded at a
+    /// reduced scale instead of refused. Say so: the image is drawn, but from
+    /// fewer samples than the file holds.
+    /// </summary>
+    private SKBitmap? NoteCeilingReducedDecode(SKBitmap? bitmap, bool reducedForCeiling, int width, int height)
+    {
+        if (bitmap != null && reducedForCeiling)
+        {
+            AddDiagnostic(
+                $"DCTDecode image {width}x{height} is past the decode ceiling at full size; " +
+                $"drawn from a reduced-scale decode ({bitmap.Width}x{bitmap.Height}) (#2187)");
+        }
+
+        return bitmap;
     }
 
     private ImageBitmapCacheKey CreateImageBitmapCacheKey(
