@@ -477,6 +477,7 @@ internal partial class RenderContext
     private int _markedContentFloor;
     private readonly DeviceCmykExecutionState _deviceCmyk;
     private ImageColorConverter? _cmykPreviewConverter;
+    private DeviceCmykInverse? _cmykInverse;
     private bool _cmykPreviewConverterResolved;
     private long _lastCmykC, _lastCmykM, _lastCmykY, _lastCmykK;
     private (double R, double G, double B) _lastCmykRgb;

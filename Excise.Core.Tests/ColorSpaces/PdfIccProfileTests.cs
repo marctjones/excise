@@ -259,6 +259,46 @@ public class PdfIccProfileTests
     }
 
     [Fact]
+    public void ToOutputIntentPreviewRgb_CmykOutputIntent_DrawsTheProofedInksThroughTheOutputIntent()
+    {
+        // #2219: the proofed values are inks of the OutputIntent's own press, so they are
+        // drawn back through that profile. Drawing them through the generic DeviceCMYK
+        // table instead put GWG133's ICCBased sRGB green, proofed into ISO Coated v2,
+        // 26 levels toward blue against mutool and Ghostscript.
+        var source = PdfIccProfile.TryParse(BuildMatrixRgbProfile(CurveKind.Gamma, CurveKind.Gamma, CurveKind.Gamma))!;
+        var outputIntent = PdfIccProfile.TryParse(BuildLut16CmykProfile())!;
+        double[] green = [0.216, 0.665, 0.198];
+
+        var lab = source.ToPcsLab(green)!.Value;
+        var inks = outputIntent.FromPcsLab(lab.L, lab.A, lab.B)!;
+        inks.Should().HaveCount(4, "fixture sanity: the OutputIntent is a CMYK press");
+        var throughTheOutputIntent = outputIntent.ToRgb(inks)!.Value;
+        PdfColorConverter.DeviceCmykToRgb(inks[0], inks[1], inks[2], inks[3]).Should().NotBe(throughTheOutputIntent,
+            "fixture sanity: the two routes must differ, or this test cannot tell them apart");
+
+        source.ToOutputIntentPreviewRgb(green, outputIntent).Should().Be(throughTheOutputIntent);
+    }
+
+    [Fact]
+    public void ToOutputIntentPreviewRgb_CmykSource_KeepsTheDeviceCmykRoute()
+    {
+        // #2219: a CMYK source proofed into a CMYK OutputIntent stays on the DeviceCMYK
+        // table. Through the OutputIntent, GWG132's ISO Coated green moved as far from
+        // mutool and Ghostscript as before, toward yellow instead of blue.
+        var source = PdfIccProfile.TryParse(BuildLut16CmykProfile())!;
+        var outputIntent = PdfIccProfile.TryParse(BuildLut16CmykProfile())!;
+        double[] green = [0.75, 0, 1, 0];
+
+        var lab = source.ToPcsLab(green)!.Value;
+        var inks = outputIntent.FromPcsLab(lab.L, lab.A, lab.B)!;
+        var deviceCmyk = PdfColorConverter.DeviceCmykToRgb(inks[0], inks[1], inks[2], inks[3]);
+        outputIntent.ToRgb(inks)!.Value.Should().NotBe(deviceCmyk,
+            "fixture sanity: the two routes must differ, or this test cannot tell them apart");
+
+        source.ToOutputIntentPreviewRgb(green, outputIntent).Should().Be(deviceCmyk);
+    }
+
+    [Fact]
     public void ToOutputIntentPreviewRgb_ThreeChannelOutputIntent_TreatsOutputAsDirectRgb()
     {
         // A B2A0 with exactly 3 output channels hits the ">= 3" (not ">= 4")
@@ -534,23 +574,6 @@ public class PdfIccProfileTests
         rgb!.Value.R.Should().BeInRange(0, 1);
         rgb.Value.G.Should().BeInRange(0, 1);
         rgb.Value.B.Should().BeInRange(0, 1);
-    }
-
-    [Fact]
-    public void ToOutputIntentPreviewRgb_CmykOutputIntent_UsesB2A0AndCmykPreviewBranch()
-    {
-        var profile = PdfIccProfile.TryParse(BuildLut16CmykProfile());
-        var outputIntent = PdfIccProfile.TryParse(BuildLut16CmykProfile());
-
-        var preview = profile!.ToOutputIntentPreviewRgb(new[] { 0.1, 0.2, 0.3, 0.4 }, outputIntent);
-
-        // The output intent's B2A0 produces a 4-channel (CMYK) device value,
-        // which ToOutputIntentPreviewRgb routes through the CMYK process-
-        // screen preview conversion rather than treating it as RGB/gray.
-        preview.Should().NotBeNull();
-        preview!.Value.R.Should().BeInRange(0, 1);
-        preview.Value.G.Should().BeInRange(0, 1);
-        preview.Value.B.Should().BeInRange(0, 1);
     }
 
     [Fact]

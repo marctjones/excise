@@ -142,8 +142,16 @@ internal sealed class PdfIccProfile
         if (outputValues == null)
             return ToRgb(values);
 
+        // The proofed values are in the OutputIntent's own device space, so an RGB or
+        // gray source draws them back through that profile: through the generic
+        // DeviceCMYK (SWOP) table an sRGB green on GWG133 went 26 levels toward blue
+        // (#2219). A CMYK source keeps the SWOP route: through the OutputIntent the
+        // ISO Coated green on GWG132 lands as far from mutool and Ghostscript as
+        // before, in the other direction, and no single-profile route in lcms
+        // reproduces what they draw (see #2219).
         return outputValues.Length switch
         {
+            >= 4 when !IsCmyk && outputIntent.ToRgb(outputValues) is { } proofed => proofed,
             >= 4 => PdfColorConverter.DeviceCmykToRgb(
                 outputValues[0],
                 outputValues[1],
@@ -155,7 +163,7 @@ internal sealed class PdfIccProfile
         };
     }
 
-    private (double L, double A, double B)? ToPcsLab(double[] values)
+    internal (double L, double A, double B)? ToPcsLab(double[] values)
     {
         if (_matrixProfile is { } matrixProfile && _colorSpace == "RGB " && values.Length >= 3)
         {
@@ -187,7 +195,7 @@ internal sealed class PdfIccProfile
         return null;
     }
 
-    private double[]? FromPcsLab(double l, double a, double b)
+    internal double[]? FromPcsLab(double l, double a, double b)
     {
         if (_bToALut16Profile == null || _bToALut16Profile.InputChannels < 3)
             return null;

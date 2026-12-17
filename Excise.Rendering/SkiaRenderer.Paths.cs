@@ -1266,21 +1266,33 @@ internal partial class RenderContext
 
     private readonly record struct ColorChannel(int Index, double Value);
 
-    private static DeviceCmykColor RgbToDeviceCmyk(double r, double g, double b)
+    /// <summary>
+    /// RGB to DeviceCMYK as the inverse of this context's own DeviceCMYK preview
+    /// conversion (<see cref="DeviceCmykToRgb(DeviceCmykColor)"/>), so RGB paint folded
+    /// into a CMYK backdrop reads back as the colour it was painted (#2219). See
+    /// <see cref="DeviceCmykInverse"/>.
+    /// </summary>
+    private DeviceCmykColor RgbToDeviceCmyk(double r, double g, double b)
     {
-        r = Math.Clamp(r, 0, 1);
-        g = Math.Clamp(g, 0, 1);
-        b = Math.Clamp(b, 0, 1);
-        var k = 1 - Math.Max(r, Math.Max(g, b));
-        if (k >= 1 - 1e-9)
-            return new DeviceCmykColor(0, 0, 0, 1);
+        if (_cmykInverse == null)
+        {
+            var converter = ImageColorConverter.For(_deviceCmyk.PreviewColorSpace);
+            var previewSpace = _deviceCmyk.PreviewColorSpace;
+            _cmykInverse = converter != null
+                ? DeviceCmykInverse.For(converter, (c, m, y, k) =>
+                {
+                    Span<double> values = stackalloc double[4] { c, m, y, k };
+                    var (r8, g8, b8) = converter.ToRgb(values);
+                    return (r8 / 255.0, g8 / 255.0, b8 / 255.0);
+                })
+                : DeviceCmykInverse.For(previewSpace, (c, m, y, k) =>
+                {
+                    var (fr, fg, fb) = previewSpace.ToRgb(new[] { c, m, y, k });
+                    return (fr, fg, fb);
+                });
+        }
 
-        var denominator = 1 - k;
-        return new DeviceCmykColor(
-            (1 - r - k) / denominator,
-            (1 - g - k) / denominator,
-            (1 - b - k) / denominator,
-            k);
+        return _cmykInverse.ToDeviceCmyk(r, g, b);
     }
 
     private static double SoftLight(double b, double s)
