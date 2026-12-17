@@ -1,0 +1,117 @@
+{
+  "Path": "producer-sample/safedocs/0162132.pdf",
+  "Source": "producer-sample (safedocs), family scanner, producer RICOH IM C4500",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Issue": 2228,
+  "Pages": {
+    "1-5": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_DIFF, font-aware INK_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "6-7": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "8": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_DIFF, font-aware INK_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "9": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "10": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw DIFF, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "11": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "12-13": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_DIFF, font-aware INK_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    },
+    "14": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "15-16": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2228,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_DIFF, font-aware INK_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+    }
+  }
+}

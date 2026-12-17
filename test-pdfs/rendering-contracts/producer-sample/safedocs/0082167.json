@@ -1,0 +1,60 @@
+{
+  "Path": "producer-sample/safedocs/0082167.pdf",
+  "Source": "producer-sample (safedocs), family acrobat, producer Acrobat Pro DC 20.12.20048",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Issue": 2239,
+  "Pages": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2239,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw DIFF, perceptual INK_AND_COLOUR_DIFF, font-aware INK_DIFF+COLOUR_DIFF+GLYPH_PLACEMENT_DIFF+TEXT_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "DEVICEN_TYPE4_TINT_BLACK"
+    },
+    "2": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "3": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2239,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "DEVICEN_TYPE4_TINT_BLACK"
+    },
+    "4": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    }
+  }
+}

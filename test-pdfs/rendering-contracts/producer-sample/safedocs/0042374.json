@@ -1,0 +1,21 @@
+{
+  "Path": "producer-sample/safedocs/0042374.pdf",
+  "Source": "producer-sample (safedocs), family none, producer none",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
+  "Issue": 2233,
+  "Pages": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ImprovementPriority": "P1",
+      "Issue": 2233,
+      "QualityReason": "Flagged by the 2026-12-17 scan: raw MISSING_CONTENT, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "QualityStatus": "NEEDS_REVIEW",
+      "ReleaseStatus": "NEEDS_REVIEW",
+      "RootCause": "XREF_REPAIR_OBJECT_NULL"
+    }
+  }
+}
