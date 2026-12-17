@@ -27,13 +27,16 @@ public class DeviceCmykGroupTextFoldTests
     private const int Dpi = 72;
 
     [Theory]
-    [InlineData("BT 0 g /F1 24 Tf 10 50 Td (Gray text) Tj ET", "gray text")]
-    [InlineData("BT /CS0 cs 1 scn /F1 24 Tf 10 50 Td (Registration) Tj ET", "Separation /All text")]
-    [InlineData("0 g 10 40 200 30 re f", "gray fill")]
-    public void MarksInsideACmykGroupOnACmykPage_AreDrawn(string groupContent, string what)
+    [InlineData("BT 0 g /F1 24 Tf 10 50 Td (Gray text) Tj ET", "/I true", false, "gray text")]
+    [InlineData("BT /CS0 cs 1 scn /F1 24 Tf 10 50 Td (Registration) Tj ET", "/I true", false, "Separation /All text")]
+    [InlineData("0 g 10 40 200 30 re f", "/I true", false, "gray fill")]
+    // #2204: the same fold covers RGB paint and a knockout group's text over its own CMYK fill.
+    [InlineData("1 0 0 rg 10 40 120 50 re f 0 0 1 rg 160 40 120 50 re f", "/I true", true, "RGB fills")]
+    [InlineData("0.8 0 0 0 k 10 40 280 40 re f BT 0 g /F1 24 Tf 20 50 Td (Knockout) Tj ET", "/K true", false, "knockout-group text over a CMYK fill")]
+    public void MarksInsideACmykGroupOnACmykPage_AreDrawn(string groupContent, string groupKeys, bool countSaturated, string what)
     {
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
-        var path = WriteFixture(groupContent);
+        var path = WriteFixture(groupContent, groupKeys);
         try
         {
             using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi)!;
@@ -41,9 +44,9 @@ public class DeviceCmykGroupTextFoldTests
             using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
                 new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
 
-            var referenceInk = DarkPixels(reference);
+            var referenceInk = MarkPixels(reference, countSaturated);
             referenceInk.Should().BeGreaterThan(300, $"fixture sanity: MuPDF draws the {what}");
-            DarkPixels(excise).Should().BeGreaterThan((int)(referenceInk * 0.8), $"excise must draw the {what} inside the group");
+            MarkPixels(excise, countSaturated).Should().BeGreaterThan((int)(referenceInk * 0.8), $"excise must draw the {what} inside the group");
         }
         finally
         {
@@ -77,7 +80,7 @@ public class DeviceCmykGroupTextFoldTests
     /// One page whose group is DeviceCMYK, drawing one isolated DeviceCMYK group
     /// form. <c>/CS0</c> is <c>/Separation /All</c>, as the Ghent patches use.
     /// </summary>
-    private static string WriteFixture(string groupContent)
+    private static string WriteFixture(string groupContent, string groupKeys)
     {
         const string pageContent = "/Fm0 Do";
         var objects = new[]
@@ -90,7 +93,7 @@ public class DeviceCmykGroupTextFoldTests
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "[ /Separation /All /DeviceCMYK << /C0 [0 0 0 0] /C1 [1 1 1 1] /Domain [0 1] /FunctionType 2 /N 1 /Range [0 1 0 1 0 1 0 1] >> ]",
             "<< /Type /XObject /Subtype /Form /BBox [0 0 300 120] " +
-                "/Group << /S /Transparency /CS /DeviceCMYK /I true /K false >> " +
+                $"/Group << /S /Transparency /CS /DeviceCMYK {groupKeys} >> " +
                 $"/Resources << /Font << /F1 5 0 R >> /ColorSpace << /CS0 6 0 R >> >> /Length {groupContent.Length} >>\n" +
                 $"stream\n{groupContent}\nendstream",
         };
@@ -114,17 +117,25 @@ public class DeviceCmykGroupTextFoldTests
         return path;
     }
 
-    private static int DarkPixels(SKBitmap bmp)
+    /// <summary>
+    /// Dark pixels, plus strongly saturated ones (a red or blue fill) when
+    /// <paramref name="countSaturated"/>. Dark-only keeps text measurable over
+    /// a saturated cyan bar. Colour accuracy is #2193's business; this only
+    /// asks whether the mark was drawn.
+    /// </summary>
+    private static int MarkPixels(SKBitmap bmp, bool countSaturated)
     {
-        var dark = 0;
+        var marks = 0;
         for (var y = 0; y < bmp.Height; y++)
             for (var x = 0; x < bmp.Width; x++)
             {
                 var c = bmp.GetPixel(x, y);
-                if (c.Red < 128 && c.Green < 128 && c.Blue < 128) dark++;
+                var max = Math.Max(c.Red, Math.Max(c.Green, c.Blue));
+                var min = Math.Min(c.Red, Math.Min(c.Green, c.Blue));
+                if (max < 128 || (countSaturated && max - min > 140)) marks++;
             }
 
-        return dark;
+        return marks;
     }
 
     private static double Ink(SKBitmap bmp, IReadOnlyList<VisualRegion> boxes, int dpi)
