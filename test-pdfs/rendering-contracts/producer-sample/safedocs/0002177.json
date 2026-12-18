@@ -8,12 +8,14 @@
   "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
   "Pages": {
     "1": {
-      "Confidence": "LOW",
-      "ImprovementPriority": "NONE",
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "P1",
+      "Issue": 2247,
+      "QualityReason": "Measured 2026-12-18 with the #2243 fix against all five references: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF, unchanged from the 2026-12-17 scan. The darker banner band is a soft mask whose group paints a shading pattern under the page's 0.1 cm and is drawn fully on (#2247). The banner image behind it is opaque except on its antialiased edges; only those edge pixels changed with #2243 (by up to 24 levels at 50 dpi), and the band did not.",
       "QualityStatus": "NEEDS_REVIEW",
       "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "UNTRIAGED"
+      "RootCause": "SOFT_MASK_PATTERN_SPACE"
     }
   }
 }

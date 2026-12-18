@@ -1408,8 +1408,6 @@ internal partial class RenderContext
             return;
         }
 
-        // Soft-mask compositing is the same as images: draw content in an
-        // offscreen layer, then apply mask luminance with DstIn.
         if (!TryGetLayerBounds(preferredBounds, out var maskBounds))
         {
             drawAction();
@@ -1431,6 +1429,47 @@ internal partial class RenderContext
             return;
         }
 
+        // An /Alpha mask is the group's own alpha, already in the bitmap's
+        // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
+        // transparent backdrop); only a /Luminosity mask needs the luma
+        // conversion (#2172).
+        var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
+            string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
+        using var lumaFilter = isAlphaMask ? null : SKColorFilter.CreateLumaColor();
+        // §11.6.5.2 /TR: a function mapping the mask's computed value to
+        // the actual mask value. CreateLumaColor has already turned
+        // luminosity into alpha, so the transfer acts on the ALPHA channel
+        // (identity tables for R/G/B). /Identity, and an absent /TR, leave
+        // this null and the composite unchanged.
+        using var transferFilter = CreateSoftMaskTransferFilter(maskDictionary);
+        using var maskColorFilter = transferFilter == null || lumaFilter == null
+            ? null
+            : SKColorFilter.CreateCompose(transferFilter, lumaFilter);
+        // The mask value reaches the blend as the source ALPHA of this draw.
+        void DrawMask(SKBlendMode blendMode, SKBlender? blender = null)
+        {
+            using var maskPaint = new SKPaint
+            {
+                BlendMode = blendMode,
+                ColorFilter = maskColorFilter ?? transferFilter ?? lumaFilter,
+                IsAntialias = _options.AntiAlias
+            };
+            // Setting a null Blender would reset the mode to SrcOver.
+            if (blender != null)
+                maskPaint.Blender = blender;
+            _canvas.DrawBitmap(maskBitmap, maskBounds, maskPaint);
+        }
+
+        // A non-isolated group's backdrop is the PARENT layer's pixels in
+        // maskBounds: the backdrop of a nested group as well as of a
+        // page-level one (#2234).
+        if (seedBackdrop &&
+            SoftMaskBackdropLerp.TryCreateRestoreBlender(layerAlpha, out var restoreBlender))
+        {
+            RenderNonIsolatedThroughSoftMask(drawAction, maskBounds, restoreBlender!, DrawMask);
+            return;
+        }
+
         using var layerPaint = new SKPaint
         {
             BlendMode = sourcePaint.BlendMode,
@@ -1440,46 +1479,129 @@ internal partial class RenderContext
             IsAntialias = sourcePaint.IsAntialias
         };
 
-        // A non-isolated group's layer starts as a copy of its backdrop: the
-        // PARENT layer's pixels in maskBounds, which is the backdrop of a nested
-        // group as well as of a page-level one (#2234; this used to repaint the
-        // root page bitmap, which inside an enclosing layer is the wrong
-        // backdrop and cost a page-sized draw per group). Exactness: see
-        // RenderFormGroupThroughSkiaLayer — with a mask the composite at Restore
-        // is exact for an opaque backdrop (a0 = 1); for 0 < a0 < 1 it over-covers
-        // where the group paints nothing (#2243).
+        // Soft-mask compositing is the same as images: draw content in an
+        // offscreen layer, then apply mask luminance with DstIn. For an
+        // isolated group SrcOver of the masked layer is §11.4.4. The seed is
+        // only reached when the lerp blenders failed to compile, and then
+        // over-covers a partial backdrop as described above.
         var layerSaveCount = SaveGroupLayer(maskBounds, layerPaint, seedBackdrop);
         try
         {
             drawAction();
-            // An /Alpha mask is the group's own alpha, already in the bitmap's
-            // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
-            // transparent backdrop); only a /Luminosity mask needs the luma
-            // conversion (#2172).
-            var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
-                string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
-            using var lumaFilter = isAlphaMask ? null : SKColorFilter.CreateLumaColor();
-            // §11.6.5.2 /TR: a function mapping the mask's computed value to
-            // the actual mask value. CreateLumaColor has already turned
-            // luminosity into alpha, so the transfer acts on the ALPHA channel
-            // (identity tables for R/G/B). /Identity, and an absent /TR, leave
-            // this null and the composite unchanged.
-            using var transferFilter = CreateSoftMaskTransferFilter(maskDictionary);
-            using var maskColorFilter = transferFilter == null || lumaFilter == null
-                ? null
-                : SKColorFilter.CreateCompose(transferFilter, lumaFilter);
-            using var maskPaint = new SKPaint
-            {
-                BlendMode = SKBlendMode.DstIn,
-                ColorFilter = maskColorFilter ?? transferFilter ?? lumaFilter,
-                IsAntialias = _options.AntiAlias
-            };
-            _canvas.DrawBitmap(maskBitmap, maskBounds, maskPaint);
+            DrawMask(SKBlendMode.DstIn);
         }
         finally
         {
             _canvas.RestoreToCount(layerSaveCount);
         }
+    }
+
+    /// <summary>
+    /// #2243: composite a NON-isolated group through a soft mask exactly.
+    /// §11.4.4 for a Normal invocation, with the group's objects composited
+    /// onto the backdrop B to give L and f = ca × mask per pixel, reduces in
+    /// premultiplied form to the lerp
+    ///
+    /// <code>    result = B + f·(L − B)</code>
+    ///
+    /// for any blend modes inside the group and any backdrop alpha a0 (the
+    /// same reduction #2234 uses for constant alpha). Masking L with DstIn and
+    /// restoring with SrcOver gives f·L + (1 − f·aL)·B instead, which counts B
+    /// twice wherever aL &lt; 1: a backdrop of alpha 0.5 the group does not
+    /// paint went from 0.5 to 0.625 at f = 0.5.
+    ///
+    /// <para>No single Skia blend can be the lerp: a blender sees one source
+    /// and one destination pixel (runtime blenders have no
+    /// <c>sk_FragCoord</c> to sample the mask with), and the lerp needs f·L
+    /// and f next to B — five numbers in four channels. So the per-pixel
+    /// difference L − B is carried instead, which is four numbers:</para>
+    /// <list type="number">
+    /// <item>The outer layer is seeded with B (so the inner one can be).</item>
+    /// <item>The inner layer is seeded with B and the group is drawn into it,
+    ///   giving L. It restores onto the outer layer through
+    ///   <see cref="SoftMaskBackdropLerp.Difference"/>: D = (L − B)/2 + k,
+    ///   k = 128/255, which keeps the signed difference inside [0, 1] (Skia
+    ///   clamps a negative layer value even in an F16 layer).</item>
+    /// <item>The mask is drawn onto the outer layer through
+    ///   <see cref="SoftMaskBackdropLerp.ScaleByMask"/>:
+    ///   (D − k)·m + k = m·(L − B)/2 + k.</item>
+    /// <item>The outer layer restores onto B through the restore blender:
+    ///   B + 2·ca·(src − k) = B + ca·m·(L − B).</item>
+    /// </list>
+    /// <para>k is 128/255, not 0.5, so that it is an exact 8-bit value: where
+    /// L = B, or m = 0, every step returns B byte for byte. The halving costs
+    /// one bit, so a pixel the group paints can be up to two levels off the
+    /// exact value (measured on 2,000 random backdrop, group and mask
+    /// values).</para>
+    /// </summary>
+    private void RenderNonIsolatedThroughSoftMask(
+        Action drawAction,
+        SKRect maskBounds,
+        SKBlender restoreBlender,
+        Action<SKBlendMode, SKBlender?> drawMask)
+    {
+        using var restorePaint = new SKPaint { Blender = restoreBlender };
+        var outerSaveCount = SaveGroupLayer(maskBounds, restorePaint, initializeWithBackdrop: true);
+        try
+        {
+            using var differencePaint = new SKPaint { Blender = SoftMaskBackdropLerp.Difference };
+            var innerSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec
+            {
+                Paint = differencePaint,
+                Flags = SKCanvasSaveLayerRecFlags.InitializeWithPrevious,
+            });
+            try
+            {
+                drawAction();
+            }
+            finally
+            {
+                _canvas.RestoreToCount(innerSaveCount);
+            }
+
+            drawMask(SKBlendMode.SrcOver, SoftMaskBackdropLerp.ScaleByMask);
+        }
+        finally
+        {
+            _canvas.RestoreToCount(outerSaveCount);
+            restoreBlender.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// The three runtime blenders of <see cref="RenderNonIsolatedThroughSoftMask"/>
+    /// (#2243), compiled once. Null when the runtime effect does not compile,
+    /// and the caller then keeps the old DstIn/SrcOver composite.
+    /// </summary>
+    private static class SoftMaskBackdropLerp
+    {
+        // 128/255: an exact 8-bit level, so L = B and m = 0 are byte-exact.
+        private const string Bias = "(128.0 / 255.0)";
+
+        public static readonly SKBlender? Difference = Compile(
+            $"half4 main(half4 src, half4 dst) {{ return (src - dst) * 0.5 + {Bias}; }}");
+
+        public static readonly SKBlender? ScaleByMask = Compile(
+            $"half4 main(half4 src, half4 dst) {{ return (dst - {Bias}) * src.a + {Bias}; }}");
+
+        private static readonly SKRuntimeEffect? RestoreEffect = SKRuntimeEffect.CreateBlender(
+            $"uniform half ca; half4 main(half4 src, half4 dst) {{ return dst + (src - {Bias}) * (2.0 * ca); }}",
+            out _);
+
+        public static bool TryCreateRestoreBlender(float ca, out SKBlender? blender)
+        {
+            blender = null;
+            if (Difference == null || ScaleByMask == null || RestoreEffect == null)
+                return false;
+
+            var builder = new SKRuntimeBlenderBuilder(RestoreEffect);
+            builder.Uniforms["ca"] = Math.Clamp(ca, 0f, 1f);
+            blender = builder.Build();
+            return blender != null;
+        }
+
+        private static SKBlender? Compile(string sksl)
+            => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
     }
 
     /// <summary>
