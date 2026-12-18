@@ -17,7 +17,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
-CONFIG="Debug"
+# Release by default: a Debug scanner runs its compare phase about 4x slower, with
+# identical results (measured 2026-12-17). --debug opts back.
+CONFIG="Release"
 CORPUS="test-pdfs"
 CONTRACTS="test-pdfs/rendering-contracts"
 OUTPUT="logs/render-quality/render-quality-report.json"
@@ -38,6 +40,7 @@ EXTRA_ARGS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --release) CONFIG="Release"; shift ;;
+        --debug) CONFIG="Debug"; shift ;;
         --corpus) CORPUS="$2"; shift 2 ;;
         --corpus=*) CORPUS="${1#*=}"; shift ;;
         --contracts) CONTRACTS="$2"; shift 2 ;;

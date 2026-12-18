@@ -12,7 +12,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CONFIG="${CONFIG:-Debug}"
+# Release by default: a bench must time optimised code, and a Debug Excise.RenderTools
+# runs its compare loops about 4x slower (measured 2026-12-17). CONFIG=Debug opts back.
+CONFIG="${CONFIG:-Release}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 OUT_DIR="logs/annotation-bench_${STAMP}"
 mkdir -p "$OUT_DIR"
