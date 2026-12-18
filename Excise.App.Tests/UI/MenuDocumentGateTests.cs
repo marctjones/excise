@@ -40,7 +40,7 @@ public sealed class MenuDocumentGateTests
     /// <summary>
     /// Document-only items that need more than a document, so a freshly opened one leaves them
     /// disabled: an undo history, a focused text box, select-text mode, pending type-over edits,
-    /// a page selection, redaction mode, a printer.
+    /// a page selection, redaction mode, a printer, a document that restricts something (#2086).
     /// </summary>
     private static readonly HashSet<string> NeedMoreThanADocument =
     [
@@ -48,7 +48,7 @@ public sealed class MenuDocumentGateTests
         "typewriter.goToNextPendingEdit", "typewriter.discardPendingEdits",
         "document.extractSelectedPages", "document.moveSelectedPagesEarlier", "document.moveSelectedPagesLater",
         "document.removeSelectedPages", "document.clearPageSelection",
-        "redaction.apply", "document.print",
+        "redaction.apply", "document.print", "document.removeRestrictions",
     ];
 
     [FixedAvaloniaFact]

@@ -147,6 +147,8 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleRevealRasterizedHiddenCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> MakeSearchableCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
+    /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
+    public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleIgnoreDocumentRestrictionsCommand { get; private set; } = null!;
     /// <summary>#1414 — view, save, or strip embedded files.</summary>
     public ReactiveCommand<Unit, Unit> AttachmentsCommand { get; private set; } = null!;
@@ -391,6 +393,12 @@ internal partial class MainWindowViewModel
             _logger.LogError(ex, "ReduceFileSizeCommand threw exception"));
         SecurityCommand.ThrownExceptions.Subscribe(ex =>
             _logger.LogError(ex, "SecurityCommand threw exception"));
+        RemoveRestrictionsCommand = ReactiveCommand.CreateFromTask(RemoveRestrictionsAsync);
+        RemoveRestrictionsCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
+            _toastService.ShowError("Could not remove restrictions", ex.Message);
+        });
         AutoDetectFieldsCommand = ReactiveCommand.Create(() => AutoDetectAndApplyFormFields());
         SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);
         SignDocumentCommand = ReactiveCommand.CreateFromTask(SignDocumentAsync);

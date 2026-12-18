@@ -251,4 +251,129 @@ public class SecurityDialogViewModelTests
         vm.RevealPasswords = false;
         vm.PasswordMaskChar.Should().Be('•');
     }
+
+    // ---- #2086: permission boxes and the owner-only route ------------------------------------
+
+    private static SecurityDialogViewModel MakeWithPermissions(
+        bool isEncrypted, bool hasOpenPassword, long permissions,
+        Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>>? apply = null,
+        Func<Task<string?>>? removeProtection = null,
+        Func<Task<string?>>? removeRestrictions = null)
+        => new(
+            isEncrypted,
+            hasOpenPassword,
+            new PdfPermissions(permissions),
+            _ => true,
+            apply ?? ((_, _, _, _) => Task.FromResult<string?>("/tmp/out.pdf")),
+            removeProtection ?? (() => Task.FromResult<string?>("/tmp/out.pdf")),
+            removeRestrictions ?? (() => Task.FromResult<string?>("/tmp/out.pdf")));
+
+    [Theory]
+    [InlineData(-3392L)]
+    [InlineData(-24L)]
+    [InlineData(4092L)]   // pdfium bug_644: the all-allowed bits stored unsigned
+    [InlineData(-1028L)]
+    public async Task Apply_WithUntouchedBoxes_WritesTheDocumentsOwnMask_BitForBit(long permissions)
+    {
+        int? written = null;
+        var vm = MakeWithPermissions(true, true, permissions,
+            apply: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
+
+        vm.PermissionsChanged.Should().BeFalse();
+        await vm.ApplyCommand.Execute();
+
+        written.Should().Be(new PdfPermissions(permissions).RawValue,
+            "#1548: Apply changes passwords, not restrictions, unless a box is changed");
+    }
+
+    [Fact]
+    public void TheBoxes_StartAtTheDocumentsPermissions()
+    {
+        var vm = MakeWithPermissions(true, true, -3392);
+
+        vm.AllowPrint.Should().BeFalse();
+        vm.AllowPrintHighQuality.Should().BeFalse();
+        vm.AllowCopy.Should().BeFalse();
+        vm.AllowModify.Should().BeFalse();
+        vm.AllowAnnotate.Should().BeFalse();
+        vm.AllowFillForms.Should().BeFalse();
+        vm.AllowAssemble.Should().BeFalse();
+        vm.RestrictionSummary.Should().Contain("Printing").And.Contain("rearranging pages");
+    }
+
+    [Fact]
+    public async Task ChangingABox_WritesMinusFourWithOnlyTheUncheckedBitsCleared()
+    {
+        int? written = null;
+        var vm = MakeWithPermissions(true, true, -4,
+            apply: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
+
+        vm.AllowCopy = false;
+        vm.AllowAssemble = false;
+        vm.PermissionsChanged.Should().BeTrue();
+        await vm.ApplyCommand.Execute();
+
+        written.Should().Be(unchecked((int)(0xFFFFFFFCu & ~(16u | 1024u))));
+        vm.RestrictionSummary.Should().BeNull("the summary describes the open document, not the boxes");
+    }
+
+    [Fact]
+    public void ReCheckingEveryBox_OnARestrictedDocument_AllowsEverything()
+    {
+        var vm = MakeWithPermissions(true, true, -3392);
+        vm.AllowPrint = vm.AllowPrintHighQuality = vm.AllowCopy = vm.AllowModify =
+            vm.AllowAnnotate = vm.AllowFillForms = vm.AllowAssemble = true;
+
+        vm.SelectedPermissions.Should().Be(-4);
+    }
+
+    [Fact]
+    public void OnAnUnencryptedDocument_ChangingABoxAloneEnablesApply()
+    {
+        var vm = MakeWithPermissions(false, false, -4);
+        vm.CanApply.Should().BeFalse();
+
+        vm.AllowPrint = false;
+
+        vm.CanApply.Should().BeTrue();
+        vm.AllowPrint = true;
+        vm.CanApply.Should().BeFalse("back to the document's own permissions: nothing to apply");
+    }
+
+    [Fact]
+    public async Task OwnerOnlyDocument_RemoveRunsRemoveRestrictions_WithoutCheckingAPassword()
+    {
+        var verified = false;
+        var protectionRemoved = false;
+        var restrictionsRemoved = false;
+        var vm = new SecurityDialogViewModel(
+            isEncrypted: true,
+            hasOpenPassword: false,
+            new PdfPermissions(-3392),
+            _ => { verified = true; return true; },
+            (_, _, _, _) => Task.FromResult<string?>(null),
+            () => { protectionRemoved = true; return Task.FromResult<string?>("/tmp/a.pdf"); },
+            () => { restrictionsRemoved = true; return Task.FromResult<string?>("/tmp/b.pdf"); });
+
+        vm.ShowCurrentPassword.Should().BeFalse();
+        vm.RemoveButtonText.Should().Be("Remove Restrictions...");
+        vm.RemoveButtonAutomationName.Should().Be("Remove Restrictions");
+        await vm.RemoveProtectionCommand.Execute();
+
+        restrictionsRemoved.Should().BeTrue();
+        protectionRemoved.Should().BeFalse("#1548 path 1: a blank password must not strip protection");
+        verified.Should().BeFalse();
+        vm.ResultMessage.Should().Be("Restrictions removed. Saved to /tmp/b.pdf");
+    }
+
+    [Fact]
+    public void UserPasswordDocument_KeepsRemoveProtection()
+    {
+        var vm = MakeWithPermissions(true, true, -3392);
+
+        vm.ShowCurrentPassword.Should().BeTrue();
+        vm.RemoveRoutesToRestrictions.Should().BeFalse();
+        vm.RemoveButtonText.Should().Be("Remove Protection");
+        vm.RemoveButtonAutomationName.Should().Be("Remove Password Protection");
+    }
 }

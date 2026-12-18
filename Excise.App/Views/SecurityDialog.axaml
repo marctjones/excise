@@ -19,12 +19,18 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="Document Security" Classes="dialog-title"
                            IsVisible="{OnPlatform Default=True, macOS=False}"/>
-                <TextBlock Text="Set, change, or remove password protection. Saving writes a new file — the currently open document is not modified in place."
+                <TextBlock Text="Set, change, or remove password protection and permissions. Saving writes a new file — the currently open document is not modified in place."
                            Classes="help"/>
+                <!-- #2086: what the open document restricts, before anything is changed. -->
+                <TextBlock x:Name="RestrictionSummaryText"
+                           Text="{Binding RestrictionSummary}"
+                           Classes="help"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding RestrictionSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>
 
             <!-- Current password (only relevant on an already-encrypted document) -->
-            <StackPanel Spacing="4" IsVisible="{Binding IsEncrypted}" IsEnabled="{Binding CanEditOptions}">
+            <StackPanel Spacing="4" IsVisible="{Binding ShowCurrentPassword}" IsEnabled="{Binding CanEditOptions}">
                 <Label Target="{Binding #CurrentPasswordBox}" Classes="field-label">
                     <Label.Content>
                         <OnPlatform x:TypeArguments="x:String" Default="Current password" Windows="_Current password"/>
@@ -100,6 +106,45 @@
                               AutomationProperties.HelpText="AES-256 (PDF 2.0, default) or AES-128 for older readers."
                               HorizontalAlignment="Stretch"/>
                 </StackPanel>
+
+                <!-- Permissions (#2086): start at the document's own /P; Apply keeps it bit for bit
+                     unless a box is changed. -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Permissions" Classes="field-label"/>
+                    <Grid x:Name="PermissionGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <CheckBox x:Name="AllowPrintCheckBox" Grid.Row="0" Grid.Column="0"
+                                  Content="Print" IsChecked="{Binding AllowPrint}"
+                                  AutomationProperties.Name="Allow Printing"
+                                  AutomationProperties.HelpText="Let readers print the copy."/>
+                        <CheckBox x:Name="AllowPrintHighQualityCheckBox" Grid.Row="0" Grid.Column="1"
+                                  Content="Print at high quality" IsChecked="{Binding AllowPrintHighQuality}"
+                                  IsEnabled="{Binding AllowPrint}"
+                                  AutomationProperties.Name="Allow High-Quality Printing"
+                                  AutomationProperties.HelpText="Let readers print at full resolution. Without it, readers may print a low-resolution image."/>
+                        <CheckBox x:Name="AllowCopyCheckBox" Grid.Row="1" Grid.Column="0"
+                                  Content="Copy text and images" IsChecked="{Binding AllowCopy}"
+                                  AutomationProperties.Name="Allow Copying"
+                                  AutomationProperties.HelpText="Let readers copy or extract text and images."/>
+                        <CheckBox x:Name="AllowModifyCheckBox" Grid.Row="1" Grid.Column="1"
+                                  Content="Change the content" IsChecked="{Binding AllowModify}"
+                                  AutomationProperties.Name="Allow Changing the Content"
+                                  AutomationProperties.HelpText="Let readers edit the document's content."/>
+                        <CheckBox x:Name="AllowAnnotateCheckBox" Grid.Row="2" Grid.Column="0"
+                                  Content="Add comments" IsChecked="{Binding AllowAnnotate}"
+                                  AutomationProperties.Name="Allow Comments"
+                                  AutomationProperties.HelpText="Let readers add or change comments and other annotations. This also lets them fill in forms."/>
+                        <CheckBox x:Name="AllowFillFormsCheckBox" Grid.Row="2" Grid.Column="1"
+                                  Content="Fill in forms" IsChecked="{Binding AllowFillForms}"
+                                  AutomationProperties.Name="Allow Filling in Forms"
+                                  AutomationProperties.HelpText="Let readers fill in form fields, even when comments are not allowed."/>
+                        <CheckBox x:Name="AllowAssembleCheckBox" Grid.Row="3" Grid.Column="0"
+                                  Content="Rearrange pages" IsChecked="{Binding AllowAssemble}"
+                                  AutomationProperties.Name="Allow Rearranging Pages"
+                                  AutomationProperties.HelpText="Let readers insert, rotate and delete pages."/>
+                    </Grid>
+                    <TextBlock Text="Readers that honour permissions apply them to anyone who opens the copy without the owner password."
+                               Classes="help" TextWrapping="Wrap"/>
+                </StackPanel>
             </StackPanel>
 
             <!-- Outcome (#2004) -->
@@ -127,13 +172,15 @@
                 BorderThickness="0,1,0,0"
                 Padding="24,12">
             <ctl:DialogButtonPanel>
-                <Button ctl:DialogButtonPanel.Role="Extra" Content="Remove Protection"
+                <!-- #2086: on a document with no open password this is Remove Restrictions...,
+                     which needs no password, so a blank Current password never strips protection. -->
+                <Button ctl:DialogButtonPanel.Role="Extra" Content="{Binding RemoveButtonText}"
                         Command="{Binding RemoveProtectionCommand}"
                         IsEnabled="{Binding CanRemove}"
                         IsVisible="{Binding IsEncrypted}"
                         Classes="modern-button dialog-button"
-                        AutomationProperties.Name="Remove Password Protection"
-                        AutomationProperties.HelpText="Explicitly save an unprotected copy of the document. This is the only action that drops encryption; leaving the password fields blank and clicking Apply does not."/>
+                        AutomationProperties.Name="{Binding RemoveButtonAutomationName}"
+                        AutomationProperties.HelpText="Explicitly save a copy without protection: with an open password, an unprotected copy; without one, a copy with every permission allowed. Leaving the password fields blank and clicking Apply never drops encryption."/>
 
                 <Button ctl:DialogButtonPanel.Role="Cancel" Content="{Binding CloseButtonText}"
                         Command="{Binding CloseCommand}"

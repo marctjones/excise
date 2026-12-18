@@ -104,6 +104,7 @@ document.exportCurrentPage	WritesCopy	-
 document.exportAllPages	WritesCopy	-
 document.print	NotMutating	-
 document.security	WritesCopy	-
+document.removeRestrictions	WritesCopy	-
 document.attachments	NotMutating	-
 document.saveAttachment	WritesCopy	-
 document.saveAllAttachments	WritesCopy	-

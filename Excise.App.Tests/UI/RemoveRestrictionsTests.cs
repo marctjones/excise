@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reactive.Linq;
+using System.Threading.Tasks;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using AwesomeAssertions;
+using Excise.App.Services;
+using Excise.App.Services.Host;
+using Excise.App.ViewModels;
+using Excise.App.Views;
+using Excise.Core.Security;
+using Excise.Rendering.Differential;
+using Excise.TestSupport;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Excise.App.Tests.UI;
+
+/// <summary>
+/// #2086: Document &gt; Remove Restrictions…, the Security dialog's permission boxes, its
+/// owner-only route and the status-bar lock. Every written file is read back with qpdf, never
+/// with excise: a copy excise reads as unrestricted proves nothing about what another reader sees.
+/// Corpus fixtures take their passwords from <see cref="CorpusPasswords"/>.
+/// </summary>
+[Collection("AvaloniaTests")]
+public sealed class RemoveRestrictionsTests : IDisposable
+{
+    /// <summary>R4 AES-128, user password on file, P = -3392 (qpdf-confirmed).</summary>
+    private const string UserPasswordFixture = "test-pdfs/pdfium/encrypted.pdf";
+
+    /// <summary>R3 RC4, empty user password, an owner password nobody has, P = -3392.</summary>
+    private const string OwnerOnlyFixture = "test-pdfs/poppler/unittestcases/Gday garçon - owner.pdf";
+
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"excise-2086-{Guid.NewGuid():N}");
+
+    public RemoveRestrictionsTests() => Directory.CreateDirectory(_tempDir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_tempDir, recursive: true); }
+        catch (IOException) { }
+    }
+
+    // ---- fakes --------------------------------------------------------------------------------
+
+    private sealed class Host : IDocumentSecurityHost
+    {
+        public string DocumentName { get; set; } = "fixture.pdf";
+        public Func<SecurityDialogViewModel, Task>? OnDialog { get; set; }
+
+        public Task ShowSecurityDialogAsync(SecurityDialogViewModel dialog) =>
+            OnDialog?.Invoke(dialog) ?? Task.CompletedTask;
+    }
+
+    private sealed class Picker(string? answer) : IFilePicker
+    {
+        public List<SaveFileRequest> SaveRequests { get; } = new();
+
+        public Task<IReadOnlyList<string>> OpenFilesAsync(OpenFilesRequest request) =>
+            Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+
+        public Task<string?> SaveFileAsync(SaveFileRequest request)
+        {
+            SaveRequests.Add(request);
+            return Task.FromResult(answer);
+        }
+
+        public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
+    }
+
+    private sealed class Confirm(bool answer) : IUserDialogService
+    {
+        public List<(string Title, string Message)> Asked { get; } = new();
+
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Asked.Add((title, message));
+            return Task.FromResult(answer);
+        }
+    }
+
+    private sealed record Rig(
+        DocumentSecurityActions Actions, PdfDocumentService Documents, Host Host, Picker Picker, Confirm Confirm,
+        List<ToastService.ToastEventArgs> Toasts);
+
+    private static Rig Load(string path, string? password, string? saveAnswer = null, bool confirm = true)
+    {
+        var documents = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
+        documents.LoadDocument(path, password);
+        var toastService = new ToastService();
+        var toasts = new List<ToastService.ToastEventArgs>();
+        toastService.ToastRequested += (_, e) => toasts.Add(e);
+        var host = new Host();
+        var picker = new Picker(saveAnswer);
+        var dialog = new Confirm(confirm);
+        var actions = new DocumentSecurityActions(NullLogger.Instance, documents, picker, dialog, toastService, host);
+        return new Rig(actions, documents, host, picker, dialog, toasts);
+    }
+
+    private static string CorpusFixture(string relativePath)
+    {
+        var root = TestRepoLayout.MainCheckoutRoot;
+        var path = root == null ? null : Path.Combine(root, relativePath);
+        Assert.SkipWhen(path == null || !File.Exists(path), TestRepoLayout.AbsenceReason("encrypted corpus fixture", relativePath));
+        return path!;
+    }
+
+    /// <summary>A one-page PDF excise encrypts with an empty user password and <paramref name="permissions"/>.</summary>
+    private string GeneratedOwnerOnly(long permissions)
+    {
+        var path = Path.Combine(_tempDir, $"owner-only-{permissions}.pdf");
+        using var doc = Excise.Core.Document.PdfDocument.CreateNew();
+        var page = doc.Pages.AddBlank();
+        using (var g = page.GetGraphics())
+        {
+            g.DrawString("Restricted generated text", Excise.Core.Graphics.PdfFont.Helvetica(14),
+                Excise.Core.Graphics.PdfBrush.Black, 72, page.Height - 100);
+            g.Flush();
+        }
+        doc.Save(path, new PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner-2086", Permissions = permissions });
+        Qpdf(path, null).Should().Contain($"P = {permissions}", "the fixture must carry its mask, read by qpdf");
+        return path;
+    }
+
+    private static string Qpdf(string path, string? password)
+    {
+        OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        return QpdfReferenceTool.ShowEncryption(path, password) ?? throw new InvalidOperationException("qpdf could not read " + path);
+    }
+
+    private static void QpdfChecks(string path, string? password)
+    {
+        var check = QpdfReferenceTool.Check(path, password);
+        check.Should().NotBeNull();
+        check!.Value.Success.Should().BeTrue($"qpdf --check must accept the copy:\n{check.Value.Output}");
+    }
+
+    private static void AllPermissionsAllowed(string qpdfOutput)
+    {
+        qpdfOutput.Should().Contain("P = -4");
+        foreach (var line in new[]
+                 {
+                     "extract for any purpose: allowed", "print low resolution: allowed", "print high resolution: allowed",
+                     "modify document assembly: allowed", "modify forms: allowed", "modify annotations: allowed",
+                     "modify other: allowed", "modify anything: allowed",
+                 })
+            qpdfOutput.Should().Contain(line);
+    }
+
+    // ---- Remove Restrictions on a file with an open password ----------------------------------
+
+    [FixedAvaloniaFact]
+    public void RemoveRestrictions_OnAUserPasswordFile_KeepsThePasswordAndAlgorithm_AndAllowsEverything_QpdfVerified()
+    {
+        var input = CorpusFixture(UserPasswordFixture);
+        var password = CorpusPasswords.For(input);
+        password.Should().NotBeNullOrEmpty("the manifest records this fixture's user password");
+        Qpdf(input, password).Should().Contain("P = -3392", "the source is restricted, read by qpdf");
+
+        var rig = Load(input, password);
+        rig.Actions.CanRemoveRestrictions.Should().BeTrue();
+        var output = Path.Combine(_tempDir, "unrestricted-user.pdf");
+        rig.Actions.RemoveRestrictions(output);
+
+        QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.PasswordRequired,
+            "Remove Restrictions keeps the open password: the copy must still refuse to open without it");
+        QpdfReferenceTool.RequiresPassword(output, password).Should().Be(QpdfPasswordStatus.PasswordCorrect,
+            "the copy opens with the source's own user password");
+        var encryption = Qpdf(output, password);
+        AllPermissionsAllowed(encryption);
+        encryption.Should().Contain("stream encryption method: AESv2", "an AES-128 source stays AES-128");
+        QpdfChecks(output, password);
+    }
+
+    // ---- Remove Restrictions on owner-only files ----------------------------------------------
+
+    [FixedAvaloniaFact]
+    public void RemoveRestrictions_OnTheOwnerOnlyCorpusFile_WritesAnUnencryptedCopy_WithoutAPassword_QpdfVerified()
+    {
+        var input = CorpusFixture(OwnerOnlyFixture);
+        var password = CorpusPasswords.For(input); // null: it opens with the empty user password
+        password.Should().BeNullOrEmpty("the fixture is owner-password-only");
+        Qpdf(input, password).Should().Contain("P = -3392");
+
+        var rig = Load(input, password);
+        rig.Actions.HasOpenPassword.Should().BeFalse();
+        var output = Path.Combine(_tempDir, "unrestricted-owner-only.pdf");
+        rig.Actions.RemoveRestrictions(output);
+
+        QpdfReferenceTool.IsEncrypted(output).Should().BeFalse(
+            "#1548's owner decision: with no open password to keep, the copy is saved unencrypted");
+        QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.NotEncrypted);
+        QpdfChecks(output, null);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task RemoveRestrictionsCommand_OnAGeneratedOwnerOnlyFile_ConfirmsNamingTheRestrictions_ThenWritesTheCopy()
+    {
+        var input = GeneratedOwnerOnly(-4 & ~(4L | 16L)); // print and copy denied
+        var output = Path.Combine(_tempDir, "menu-copy.pdf");
+        var rig = Load(input, null, saveAnswer: output);
+
+        await rig.Actions.RemoveRestrictionsFromMenuAsync();
+
+        rig.Confirm.Asked.Should().ContainSingle();
+        rig.Confirm.Asked[0].Title.Should().Be("Remove Restrictions");
+        rig.Confirm.Asked[0].Message.Should().Contain("Printing").And.Contain("copying text and images")
+            .And.Contain("saved without encryption");
+        rig.Picker.SaveRequests.Should().ContainSingle().Which.Title.Should().Be("Save Unrestricted PDF As");
+        QpdfReferenceTool.IsEncrypted(output).Should().BeFalse();
+        rig.Toasts.Should().ContainSingle(t => t.Message == "Restrictions removed");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task RemoveRestrictionsCommand_Declined_AsksForNoFileAndWritesNothing()
+    {
+        var input = GeneratedOwnerOnly(-4 & ~16L);
+        var rig = Load(input, null, saveAnswer: Path.Combine(_tempDir, "never.pdf"), confirm: false);
+
+        await rig.Actions.RemoveRestrictionsFromMenuAsync();
+
+        rig.Confirm.Asked.Should().ContainSingle();
+        rig.Picker.SaveRequests.Should().BeEmpty("declining the confirmation ends the command");
+        File.Exists(Path.Combine(_tempDir, "never.pdf")).Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
+    public void RemoveRestrictions_IsUnavailable_OnAnEncryptedFileThatRestrictsNothing()
+    {
+        var input = GeneratedOwnerOnly(-4);
+        Load(input, null).Actions.CanRemoveRestrictions.Should().BeFalse(
+            "the menu item is enabled only when /P denies something");
+    }
+
+    // ---- Security dialog: owner-only route (#1548 accidental path 1) ---------------------------
+
+    [FixedAvaloniaFact]
+    public async Task SecurityDialog_OnAnOwnerOnlyFile_RoutesRemoveToRemoveRestrictions_AndAsksNoPassword()
+    {
+        var input = GeneratedOwnerOnly(-4 & ~16L);
+        var output = Path.Combine(_tempDir, "dialog-owner-only.pdf");
+        var rig = Load(input, null, saveAnswer: output);
+        SecurityDialogViewModel? seen = null;
+        rig.Host.OnDialog = async dialog =>
+        {
+            seen = dialog;
+            dialog.ShowCurrentPassword.Should().BeFalse("there is no open password to type");
+            dialog.RemoveRoutesToRestrictions.Should().BeTrue();
+            dialog.RemoveButtonText.Should().Be("Remove Restrictions...");
+            dialog.AllowCopy.Should().BeFalse("the boxes start at the document's own /P");
+            dialog.AllowPrint.Should().BeTrue();
+            await dialog.RemoveProtectionCommand.Execute();
+        };
+
+        await rig.Actions.ShowSecurityDialogAsync();
+
+        seen.Should().NotBeNull();
+        rig.Confirm.Asked.Should().ContainSingle().Which.Title.Should().Be("Remove Restrictions",
+            "a blank Current password must not reach Remove Password Protection");
+        seen!.ResultMessage.Should().StartWith("Restrictions removed");
+        QpdfReferenceTool.IsEncrypted(output).Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task SecurityDialog_OnAUserPasswordFile_KeepsRemoveProtection_AndItStillNeedsThePassword()
+    {
+        var input = CorpusFixture(UserPasswordFixture);
+        var rig = Load(input, CorpusPasswords.For(input), saveAnswer: Path.Combine(_tempDir, "never.pdf"));
+        rig.Host.OnDialog = async dialog =>
+        {
+            dialog.ShowCurrentPassword.Should().BeTrue();
+            dialog.RemoveRoutesToRestrictions.Should().BeFalse();
+            dialog.RemoveButtonText.Should().Be("Remove Protection");
+            await dialog.RemoveProtectionCommand.Execute(); // Current password left blank
+            dialog.ErrorMessage.Should().Be("Current password is incorrect.");
+        };
+
+        await rig.Actions.ShowSecurityDialogAsync();
+
+        rig.Confirm.Asked.Should().BeEmpty("a wrong password stops before the confirmation");
+        rig.Picker.SaveRequests.Should().BeEmpty();
+    }
+
+    // ---- Security dialog: permission boxes ----------------------------------------------------
+
+    [FixedAvaloniaFact]
+    public async Task SecurityDialog_UncheckingCopy_WritesThatMask_QpdfVerified()
+    {
+        var input = Path.Combine(_tempDir, "plain.pdf");
+        using (var plain = Excise.Core.Document.PdfDocument.CreateNew())
+        {
+            plain.Pages.AddBlank();
+            plain.Save(input);
+        }
+        var output = Path.Combine(_tempDir, "copy-denied.pdf");
+        var rig = Load(input, null, saveAnswer: output);
+        rig.Host.OnDialog = async dialog =>
+        {
+            dialog.CanApply.Should().BeFalse("nothing to protect yet");
+            dialog.AllowCopy = false;
+            dialog.CanApply.Should().BeTrue("a changed permission is something to apply, even without a password");
+            dialog.NewOwnerPassword = "owner-2086";
+            await dialog.ApplyCommand.Execute();
+        };
+
+        await rig.Actions.ShowSecurityDialogAsync();
+
+        var encryption = Qpdf(output, null);
+        encryption.Should().Contain($"P = {-4 & ~16}");
+        encryption.Should().Contain("extract for any purpose: not allowed");
+        encryption.Should().Contain("print high resolution: allowed");
+        encryption.Should().Contain("modify anything: allowed");
+        QpdfChecks(output, null);
+    }
+
+    // ---- the status-bar lock ------------------------------------------------------------------
+
+    [FixedAvaloniaFact]
+    public async Task Lock_ListsWhatTheOpenDocumentRestricts_AndHidesForAnUnrestrictedOne()
+    {
+        var restricted = GeneratedOwnerOnly(-4 & ~(4L | 16L | 32L));
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
+        window.Show();
+        try
+        {
+            await vm.LoadDocumentAsync(restricted);
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+
+            var indicator = window.GetLogicalDescendants().OfType<Button>()
+                .Single(b => b.Name == "DocumentRestrictionsIndicator");
+            indicator.IsVisible.Should().BeTrue();
+            vm.CanRemoveRestrictions.Should().BeTrue();
+            var tip = ToolTip.GetTip(indicator) as string;
+            tip.Should().Contain("Printing").And.Contain("Copying text and images").And.Contain("Adding comments")
+                .And.Contain("Remove Restrictions");
+            AutomationProperties.GetHelpText(indicator).Should().Be(tip, "a screen reader hears the same list");
+            vm.DocumentRestrictionsLabel.Should().Be("Restricted");
+
+            vm.IgnoreDocumentPermissions = true;
+            vm.DocumentRestrictionsLabel.Should().Be("Restrictions ignored");
+            vm.IgnoreDocumentPermissions = false;
+
+            await vm.LoadDocumentAsync(GeneratedOwnerOnly(-4));
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            indicator.IsVisible.Should().BeFalse("an encrypted file that restricts nothing shows no lock");
+            vm.CanRemoveRestrictions.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}

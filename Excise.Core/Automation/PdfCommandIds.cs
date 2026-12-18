@@ -122,6 +122,8 @@ internal static class PdfCommandIds
     public const string ExportAllPages = "document.exportAllPages";
     public const string Print = "document.print";
     public const string Security = "document.security";
+    /// <summary>#2086 — save a copy with every /P permission allowed, keeping any open password.</summary>
+    public const string RemoveRestrictions = "document.removeRestrictions";
     /// <summary>#2094 — deliberately print and edit despite the document's /P restrictions (GUI counterpart of --ignore-permissions).</summary>
     public const string IgnoreRestrictions = "document.ignoreRestrictions";
     /// <summary>#1414 — view, save, or strip embedded files.</summary>
