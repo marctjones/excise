@@ -1926,7 +1926,7 @@
                 <ui:FAInfoBar x:Name="XfaFormInfoBar"
                               IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
                               IsClosable="True"
-                              Severity="{Binding XfaNoticeSeverity}"
+                              Severity="{Binding XfaNoticeSeverity, Converter={x:Static conv:NoticeSeverityToInfoBarConverter.Instance}}"
                               Title="{Binding XfaNoticeTitle}"
                               Message="{Binding XfaNoticeMessage}"
                               Margin="0"/>

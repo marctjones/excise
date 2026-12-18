@@ -329,7 +329,7 @@ public class PerformancePreferencesLiveApplyTests
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
         int uiThread = Environment.CurrentManagedThreadId;
         var applyThreads = new List<int>();
         vm.PerformanceSettingsApplied += (_, _) => applyThreads.Add(Environment.CurrentManagedThreadId);

@@ -26,18 +26,12 @@ internal partial class MainWindowViewModel : IDocumentSecurityHost
 
     async Task IDocumentSecurityHost.ShowSecurityDialogAsync(SecurityDialogViewModel dialog)
     {
-        var owner = GetMainWindow();
-        if (owner == null)
+        if (!_dialogs.HasOwner)
         {
             _logger.LogWarning("Could not get main window for Document Security dialog");
             return;
         }
 
-        var window = new Views.SecurityDialog
-        {
-            DataContext = dialog,
-        };
-
-        await window.ShowDialog(owner);
+        await _dialogs.ShowDialogAsync(dialog);
     }
 }

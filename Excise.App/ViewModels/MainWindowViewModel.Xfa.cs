@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using Excise.Core.Document;
-using FluentAvalonia.UI.Controls;
+using Excise.App.Models;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -47,7 +47,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
 
     public string XfaNoticeMessage => XfaNotice.XfaNoticeMessage;
 
-    public FAInfoBarSeverity XfaNoticeSeverity => XfaNotice.XfaNoticeSeverity;
+    public NoticeSeverity XfaNoticeSeverity => XfaNotice.XfaNoticeSeverity;
 
     private void RefreshXfaNotice() => XfaNotice.RefreshXfaNotice();
 

@@ -70,16 +70,14 @@ internal partial class MainWindowViewModel
 
     private async Task<BatesOptions?> PromptForBatesOptionsAsync()
     {
-        var owner = GetMainWindow();
-        if (owner == null)
+        if (!_dialogs.HasOwner)
         {
             _logger.LogWarning("Could not get main window for the Bates Numbering dialog");
             return null;
         }
 
         var dialogViewModel = new BatesNumberingDialogViewModel();
-        var window = new Views.BatesNumberingDialog { DataContext = dialogViewModel };
-        await window.ShowDialog(owner);
+        await _dialogs.ShowDialogAsync(dialogViewModel);
 
         return dialogViewModel.Confirmed ? dialogViewModel.ToOptions() : null;
     }

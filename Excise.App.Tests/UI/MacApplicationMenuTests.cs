@@ -48,7 +48,7 @@ public class MacApplicationMenuTests
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         var menu = MacApplicationMenu.Build(() => vm);
         var about = menu.Items.OfType<NativeMenuItem>().First(i => i.Header == "About Excise");

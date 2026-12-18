@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
 using Excise.App.Models;
@@ -48,6 +46,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     // through statics. One owner each, injected, each with an in-memory fake.
     private readonly IFilePicker _filePicker;
     private readonly IWindowHost _windowHost;
+    private readonly IDialogPresenter _dialogs;
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ITextClipboard _clipboard;
     private readonly ISettingsStore _settingsStore;
@@ -129,7 +128,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         IWindowHost windowHost,
         ITextClipboard clipboard,
         ISettingsStore settingsStore,
-        IRecentFilesStore recentFilesStore)
+        IRecentFilesStore recentFilesStore,
+        IDialogPresenter dialogPresenter)
     {
         _logger = logger;
         _documentService = documentService;
@@ -177,6 +177,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
+        _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesStore = recentFilesStore ?? throw new ArgumentNullException(nameof(recentFilesStore));
@@ -239,7 +240,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private Models.OutlineNode? _selectedOutlineNode;
     /// <summary>
-    /// Bound to <see cref="global::Avalonia.Controls.TreeView.SelectedItem"/>. Setting
+    /// Bound to the outline TreeView's <c>SelectedItem</c>. Setting
     /// this — i.e. the user clicking an outline row — navigates the viewer
     /// to the node's destination page.
     /// </summary>
@@ -2672,29 +2673,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void ShowAbout()
     {
         _logger.LogInformation("About dialog requested");
-        var owner = GetMainWindow();
-        if (owner == null) return;
-
-        // Pop the rich About window with the embedded third-party-license
-        // manifest. Modal so it acts like a standard "About…" dialog.
-        var dialog = new Views.AboutWindow();
-        _ = dialog.ShowDialog(owner);
+        // The rich About window with the embedded third-party-license manifest.
+        _dialogs.ShowAbout();
     }
-
-    /// <summary>
-    /// Seam for #816: the real path calls <c>FAContentDialog.ShowAsync()</c>,
-    /// which is not a <see cref="global::Avalonia.Controls.Window"/> (it
-    /// renders into an overlay layer rather than
-    /// <c>Window.OwnedWindows</c>) and awaits until the user dismisses it —
-    /// there is no way for a headless test to observe or close it without
-    /// driving overlay/adorner internals that no other test in this suite
-    /// touches. Test-settable so <see cref="ShowShortcutsCommand"/> can be
-    /// executed for real and the constructed dialog inspected without
-    /// actually presenting/blocking on the overlay. Defaults to the real
-    /// show so production behaviour is unchanged.
-    /// </summary>
-    internal Action<FluentAvalonia.UI.Controls.FAContentDialog> KeyboardShortcutsDialogRequested { get; set; } =
-        dialog => _ = dialog.ShowAsync();
 
     // Menu accelerators are Cmd on macOS; the tab shortcuts stay Ctrl there.
     // Notation (glyphs vs "Ctrl+") lives in ShortcutNotation (#1806).
@@ -2727,19 +2708,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void ShowKeyboardShortcuts()
     {
         _logger.LogInformation("Keyboard shortcuts dialog requested");
-
-        var window = GetMainWindow();
-        if (window == null) return;
-
-        var messageBox = new FluentAvalonia.UI.Controls.FAContentDialog
-        {
-            Title = "Keyboard Shortcuts",
-            Content = KeyboardShortcutsText(OperatingSystem.IsMacOS()),
-            CloseButtonText = "Close",
-            DefaultButton = FluentAvalonia.UI.Controls.FAContentDialogButton.Close
-        };
-
-        KeyboardShortcutsDialogRequested(messageBox);
+        _dialogs.ShowKeyboardShortcuts(KeyboardShortcutsText(OperatingSystem.IsMacOS()));
     }
 
     /// <summary>
@@ -2772,33 +2741,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Seam for #816: dialog commands (Security/Preferences/About/…) resolve
-    /// their owner window through this, normally reading
-    /// <c>Application.Current.ApplicationLifetime</c>. Avalonia allows
-    /// <c>ApplicationLifetime</c> to be set exactly once — a headless test
-    /// cannot stand up a desktop lifetime after <c>SetupWithoutStarting</c>
-    /// has already initialized the app (attempting it throws
-    /// <see cref="InvalidOperationException"/>) — so without this seam the
-    /// real owner-window path is unreachable from a test and these
-    /// commands' dialogs go untested (see <see cref="GetMainWindow"/>'s
-    /// previous no-desktop-lifetime-in-headless-tests comment history).
-    /// Test-settable so the real command can be executed and the real
-    /// dialog window observed. Defaults to the real lookup so production
-    /// behaviour is unchanged.
+    /// The window host this view-model's pickers and dialogs resolve their owner from. A test
+    /// points <see cref="IWindowHost.MainWindowResolver"/> at its own window through this (#816).
     /// </summary>
-    /// <remarks>
-    /// Since #1500 step 1 this forwards to <see cref="IWindowHost"/>, which owns
-    /// the lookup and its default. Every test that assigns it keeps steering the
-    /// real production path, because the production
-    /// <see cref="AvaloniaFilePicker"/> resolves through the same host instance.
-    /// </remarks>
-    internal Func<global::Avalonia.Controls.Window?> MainWindowResolver
-    {
-        get => _windowHost.MainWindowResolver;
-        set => _windowHost.MainWindowResolver = value;
-    }
+    internal IWindowHost WindowHost => _windowHost;
 
-    private global::Avalonia.Controls.Window? GetMainWindow() => _windowHost.MainWindow;
+    /// <summary>The dialog presenter this view-model opens its modal windows through.</summary>
+    internal IDialogPresenter Dialogs => _dialogs;
 
     // ── Test seams for the file/folder-picker page-organization commands (#816).
     //    Headless tests have no desktop ApplicationLifetime (GetMainWindow →
@@ -3040,18 +2989,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             "Reset to Defaults",
             "Restore every preference to its default, including the redaction profile and carrier policies? This takes effect at once.");
 
-        var window = new Views.PreferencesWindow
-        {
-            DataContext = preferencesViewModel
-        };
-
-        // Get the main window
-        var mainWindow = GetMainWindow();
-        if (mainWindow != null)
+        if (_dialogs.HasOwner)
         {
             // Not awaited: the command returns once the dialog is shown (tests
             // await Execute() and then look for the owned window).
-            _ = window.ShowDialog(mainWindow);
+            _ = _dialogs.ShowDialogAsync(preferencesViewModel);
         }
         else
         {

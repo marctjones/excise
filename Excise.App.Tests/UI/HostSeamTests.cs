@@ -40,17 +40,13 @@ namespace Excise.App.Tests.UI;
 public class HostSeamTests
 {
     [Fact]
-    public void MainWindowResolver_ForwardsToTheWindowHost()
+    public void WindowHost_IsTheHostTheViewModelWasGiven()
     {
         var host = new FakeWindowHost();
         var vm = MainWindowViewModelTestFactory.Create(windowHost: host);
 
-        var sentinelRan = false;
-        vm.MainWindowResolver = () => { sentinelRan = true; return null; };
-
-        _ = host.MainWindow;
-
-        sentinelRan.Should().BeTrue("the view model's resolver seam is the host's resolver");
+        vm.WindowHost.Should().BeSameAs(host,
+            "tests steer the owner window through the host the view model's pickers and dialogs use");
     }
 
     [FixedAvaloniaFact]

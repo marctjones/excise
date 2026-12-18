@@ -8,7 +8,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using FluentAvalonia.UI.Controls;
+using Excise.App.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -90,7 +90,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         notice.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
         notice.IsXfaFormLaidOut.Should().BeFalse("the document service laid nothing out");
         notice.IsXfaNoticeOpen.Should().BeTrue();
-        notice.XfaNoticeSeverity.Should().Be(FAInfoBarSeverity.Warning);
+        notice.XfaNoticeSeverity.Should().Be(NoticeSeverity.Warning);
         notice.XfaNoticeTitle.Should().Be(XfaNoticeViewModel.DynamicXfaNoticeTitle);
         notice.XfaNoticeMessage.Should().Be(XfaNoticeViewModel.DynamicXfaNoticeMessage);
         raised.Should().Contain(new[]

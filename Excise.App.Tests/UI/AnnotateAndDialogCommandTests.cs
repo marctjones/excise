@@ -6,6 +6,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using AwesomeAssertions;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -219,7 +220,7 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         // ShowSecurityDialogAsync awaits ShowDialog(owner) until the dialog
         // closes, so awaiting Execute() directly here would hang the test
@@ -251,7 +252,7 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         await vm.ShowPreferencesCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -274,7 +275,7 @@ public class AnnotateAndDialogCommandTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
 
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         await vm.AboutCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -296,10 +297,10 @@ public class AnnotateAndDialogCommandTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
 
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         FluentAvalonia.UI.Controls.FAContentDialog? requested = null;
-        vm.KeyboardShortcutsDialogRequested = dialog => requested = dialog;
+        ((AvaloniaDialogPresenter)vm.Dialogs).KeyboardShortcutsDialogRequested = dialog => requested = dialog;
 
         await vm.ShowShortcutsCommand.Execute();
 

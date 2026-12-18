@@ -44,7 +44,8 @@ internal static class MainWindowViewModelTestFactory
         ISettingsStore? settingsStore = null,
         IRecentFilesStore? recentFilesStore = null,
         IDocumentPrinter? printer = null,
-        DocumentPrintWorkflowService? printWorkflow = null)
+        DocumentPrintWorkflowService? printWorkflow = null,
+        IDialogPresenter? dialogPresenter = null)
     {
         // #1481: the default collects nothing, so the serial suite's many
         // close/replace calls do not each run a blocking, compacting gen2 GC.
@@ -90,7 +91,7 @@ internal static class MainWindowViewModelTestFactory
 
         // #1500 step 1: the PRODUCTION host adapters by default, one host per
         // view model. That is what keeps every existing test byte-identical —
-        // vm.MainWindowResolver forwards into this host, a test that stubs the
+        // vm.WindowHost.MainWindowResolver is this host's, a test that stubs the
         // storage provider passes its own host with StorageProviderOverride
         // set, and AvaloniaFilePicker resolves from it, so the real
         // picker path still runs. Per-instance rather than shared so an
@@ -100,6 +101,7 @@ internal static class MainWindowViewModelTestFactory
             windowHost,
             NullLogger<AvaloniaFilePicker>.Instance);
         clipboard ??= new AvaloniaTextClipboard();
+        dialogPresenter ??= new AvaloniaDialogPresenter(windowHost);
 
         // #1500 step 2: the FILE-backed stores by default, deliberately.
         // Defaulting to the in-memory fakes would be the cleaner-looking
@@ -141,7 +143,8 @@ internal static class MainWindowViewModelTestFactory
             windowHost,
             clipboard,
             settingsStore,
-            recentFilesStore);
+            recentFilesStore,
+            dialogPresenter);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;
     }
