@@ -112,8 +112,8 @@ summarise("EXCISE-SIDE GAP — excise produced nothing, but an oracle did",
 # "No oracle rendered either" is NOT corroboration when the reason is that
 # nobody had the password — every renderer was locked out equally, which says
 # nothing about whether the page is renderable. These belong in
-# tests/corpus-passwords.tsv (or UnknownCredential with a reason), and
-# EncryptedCorpusPasswordCoverageTests is what enforces that.
+# tests/corpus-passwords.tsv (or PasswordKnownUnavailable with a reason), and
+# CorpusConformanceTests.Corpus_ParsesWithoutCrash_AllPdfs enforces that (#2211).
 CREDENTIAL_BLOCKED = {"PASSWORD_REQUIRED", "UNSUPPORTED_ENCRYPTED"}
 locked = [r for r in refusal if r.get("status") in CREDENTIAL_BLOCKED]
 if locked:

@@ -149,6 +149,7 @@ public class CorpusConformanceTests
         var crashes = new List<string>();
         var hangs = new List<string>();
         var memoryFindings = new List<string>();
+        var passwordGaps = new List<string>();
 
         foreach (var f in files)
         {
@@ -188,6 +189,15 @@ public class CorpusConformanceTests
             if (task.IsFaulted)
             {
                 var inner = task.Exception!.InnerException ?? task.Exception!;
+                if (IsPasswordRefusal(inner) && !PasswordKnownUnavailable.Contains(Path.GetFileName(f)))
+                {
+                    // #2211: an encrypted fixture refused for its password drops out of every render,
+                    // extraction and redaction check that opens it. Either the manifest lacks its
+                    // password or holds a wrong one; both must be fixed, not counted as graceful.
+                    passwordGaps.Add(CorpusPasswords.Has(f)
+                        ? $"PASSWORD {Path.GetRelativePath(corpusRoot!, f)}: the password in tests/corpus-passwords.tsv is rejected"
+                        : $"PASSWORD {Path.GetRelativePath(corpusRoot!, f)}: encrypted, and tests/corpus-passwords.tsv has no entry");
+                }
                 if (IsGraceful(inner))
                     gracefulFailure++;
                 else
@@ -238,6 +248,7 @@ public class CorpusConformanceTests
         foreach (var c in crashes.Take(50)) _out.WriteLine(c);
         foreach (var h in hangs.Take(50)) _out.WriteLine(h);
         foreach (var m in memoryFindings.Take(50)) _out.WriteLine(m);
+        foreach (var g in passwordGaps) _out.WriteLine(g);
 
         // The actual gate (#648): a malformed file may refuse (graceful
         // typed exception) but must never crash with an unhandled
@@ -246,7 +257,26 @@ public class CorpusConformanceTests
         crash.Should().Be(0, "an unhandled exception on untrusted input is exactly the DoS #648 exists to close — see the CRASH lines above");
         hang.Should().Be(0, "a file that never finishes parsing hangs the tool a redaction depends on — see the HANG lines above");
         memoryExceeded.Should().Be(0, "unbounded memory growth on a single file is a resource-exhaustion primitive — see the MEMORY lines above");
+        passwordGaps.Should().BeEmpty(
+            "an encrypted fixture without a working user password in tests/corpus-passwords.tsv silently drops out of " +
+            "every check that opens it (#2211); add the upstream-sourced password, or list the file in " +
+            "PasswordKnownUnavailable with its reason");
     }
+
+    private static bool IsPasswordRefusal(Exception ex) =>
+        ex is PdfEncryptionNotSupportedException &&
+        ex.Message.StartsWith("Password verification failed", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Encrypted fixtures whose user password nobody has (#2211). Each one is explained in
+    /// tests/corpus-passwords.tsv; a file belongs here only when upstream records no user password.
+    /// </summary>
+    private static readonly HashSet<string> PasswordKnownUnavailable = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Only the owner password ("âge") is recoverable; excise opens with the user password only.
+        "encrypted_hello_world_r5.pdf",
+        "encrypted_hello_world_r6.pdf",
+    };
 
     [Fact]
     public void Corpus_SmokeFiles_ParsesCleanly()
