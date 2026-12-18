@@ -189,9 +189,9 @@ internal static class MacNativeMenuBuilder
                 // items act on the in-app tabs. Left as they were deliberately:
                 // which a macOS user should get is a product call.
                 TabActionItem("Move Tab to New Window", Workspace.MacWindowTabbing.TabAction.MoveTabToNewWindow),
-                TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows),
-                Separator(),
-                TabActionItem("Show or Hide Tab Bar", Workspace.MacWindowTabbing.TabAction.ToggleTabBar));
+                TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows));
+            // No "Show or Hide Tab Bar" (#1649): AppKit's toggleTabBar: acts on the NSWindow tab
+            // bar, but excise draws its own in-window tab strip, so the item did nothing.
             // #1598: the document list after these is rebuilt on every change,
             // so the fixed prefix is counted once rather than derived from
             // _tabActionItems.Count (which stopped being the whole prefix the

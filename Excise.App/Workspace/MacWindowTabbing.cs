@@ -65,7 +65,6 @@ internal static unsafe class MacWindowTabbing
     {
         MergeAllWindows,
         MoveTabToNewWindow,
-        ToggleTabBar,
         SelectNextTab,
         SelectPreviousTab,
     }
@@ -95,7 +94,6 @@ internal static unsafe class MacWindowTabbing
     {
         TabAction.MergeAllWindows => "mergeAllWindows:",
         TabAction.MoveTabToNewWindow => "moveTabToNewWindow:",
-        TabAction.ToggleTabBar => "toggleTabBar:",
         TabAction.SelectNextTab => "selectNextTab:",
         TabAction.SelectPreviousTab => "selectPreviousTab:",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),

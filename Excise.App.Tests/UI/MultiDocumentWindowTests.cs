@@ -251,8 +251,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
                 "Show Previous Window Tab",
                 "Show Next Window Tab",
                 "Move Tab to New Window",
-                "Merge All Windows",
-                "Show or Hide Tab Bar");
+                "Merge All Windows");
         window.Menu.Items.OfType<NativeMenuItem>()
             .Where(i => i is not NativeMenuItemSeparator)
             .Should().OnlyContain(i => i.Command != null && !i.IsEnabled,
@@ -356,7 +355,6 @@ public sealed class MultiDocumentWindowTests : IDisposable
             .Should().Equal(
                 "mergeAllWindows:",
                 "moveTabToNewWindow:",
-                "toggleTabBar:",
                 "selectNextTab:",
                 "selectPreviousTab:");
     }

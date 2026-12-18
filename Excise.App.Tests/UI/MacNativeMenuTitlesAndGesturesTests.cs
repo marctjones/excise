@@ -110,7 +110,6 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Window/Show Next Window Tab|",
         "Window/Move Tab to New Window|",
         "Window/Merge All Windows|",
-        "Window/Show or Hide Tab Bar|",
         "Help|",
         "Help/Keyboard Shortcuts|F1+None",
         "Help/Documentation|"
