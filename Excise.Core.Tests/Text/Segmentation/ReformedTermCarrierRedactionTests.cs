@@ -77,6 +77,8 @@ public class ReformedTermCarrierRedactionTests
             "/Names and /Dests keys"),
         [RedactionCarriers.OptionalContent] = (v => CarrierTrapFixtures.WithCatalog("/OCProperties << /OCGs [6 0 R] >>",
             extra: $"<< /Type /OCG /Name ({v}) >>"), null),
+        [RedactionCarriers.UnexecutedOperands] = (v => CarrierTrapFixtures.WithPageContent($"({v}) 1 0 0 1 0 0 cm"),
+            "content-stream strings no operator draws"),
     };
 
     public static TheoryData<RedactionCarriers, RedactionProfile, int, Entry> Matrix()

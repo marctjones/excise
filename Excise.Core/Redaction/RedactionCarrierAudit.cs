@@ -42,13 +42,15 @@ internal sealed record RedactionCarrierAudit(
     int NameTreeKeyCount,
     int SignatureCount,
     int OptionalContentStringCount,
+    int UnexecutedOperandStringCount,
     IReadOnlyList<string> TermsBelowScrubFloor)
 {
     /// <summary>True when anything at all was left unexamined.</summary>
     public bool HasUnexaminedCarriers =>
         OutlineTitleCount > 0 || AnnotationsWithTextCount > 0 ||
         UnexaminedXfaPacketCount > 0 || PageLabelPrefixCount > 0 || NameTreeKeyCount > 0 ||
-        SignatureCount > 0 || OptionalContentStringCount > 0 || TermsBelowScrubFloor.Count > 0;
+        SignatureCount > 0 || OptionalContentStringCount > 0 || UnexecutedOperandStringCount > 0 ||
+        TermsBelowScrubFloor.Count > 0;
 
     /// <summary>
     /// Shortest term <c>PdfDocumentSanitizer</c> will act on. Mirrored here
@@ -109,6 +111,7 @@ internal sealed record RedactionCarrierAudit(
             CountNameTreeKeys(document, termsToFind, separators),
             CountSignatures(document, termsToFind, separators),
             CountOptionalContentStrings(document, termsToFind, separators),
+            CountUnexecutedOperandStrings(document, termsToFind, separators),
             shortTerms);
     }
 
@@ -172,6 +175,14 @@ internal sealed record RedactionCarrierAudit(
             lines.Add(
                 $"{OptionalContentStringCount} layer name(s) or label(s) were not examined — a viewer shows them " +
                 "in its layers panel, and they carry no position.");
+        }
+
+        if (UnexecutedOperandStringCount > 0)
+        {
+            lines.Add(
+                $"{UnexecutedOperandStringCount} value(s) in page content that no operator draws or executes " +
+                "(strings, names, comments, unknown keywords) were not examined — " +
+                "no viewer shows them, but they are in the file, and they carry no position.");
         }
 
         foreach (var term in TermsBelowScrubFloor)
@@ -322,6 +333,32 @@ internal sealed record RedactionCarrierAudit(
                 ? PdfDocumentSanitizer.OptionalContentLabels(document)
                 : PdfDocumentSanitizer.OptionalContentStrings(document);
             return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, separators));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// #2256: every non-blank string in a content stream that no operator draws
+    /// when there is no term (an area cannot place one); against a term, each
+    /// such string that still holds it.
+    /// </summary>
+    private static int CountUnexecutedOperandStrings(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    {
+        try
+        {
+            var count = 0;
+            MarkedContentCarrierScrubber.RewriteEveryContentStream(document, mayHold: null, content =>
+            {
+                count += UnexecutedOperandScrubber.CountHolding(
+                    content, s => !string.IsNullOrWhiteSpace(s) && Matches(s, terms, separators));
+                return null;
+            }, out var unreadable);
+            // A stream it cannot read was not examined either; an area redaction
+            // has no term stage to report it.
+            return count + unreadable;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -86,6 +86,8 @@ public class TypographicCarrierRedactionTests
         [RedactionCarriers.EmbeddedFiles] = (v => TextAttachment(v), null),
         [RedactionCarriers.OptionalContent] = (v => CarrierTrapFixtures.WithCatalog("/OCProperties << /OCGs [6 0 R] >>",
             extra: $"<< /Type /OCG /Name {Pdf(v)} >>"), null),
+        [RedactionCarriers.UnexecutedOperands] = (v => CarrierTrapFixtures.WithPageContent($"{Pdf(v)} 1 0 0 1 0 0 cm"),
+            "content-stream strings no operator draws"),
     };
 
     private static byte[] TextAttachment(string text) =>

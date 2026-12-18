@@ -62,7 +62,8 @@ internal static class GlyphBlanker
         // kerning numbers, so a decoded index spans elements and the mapping is
         // a separate problem — see the spike write-up.
         if (!string.Equals(op.Name, "Tj", StringComparison.Ordinal)) return null;
-        if (op.Operands.Count != 1 || op.Operands[0] is not PdfString str) return null;
+        var operands = op.ExecutedOperands;   // #2252: the operand drawn, not a stray before it
+        if (operands.Count != 1 || operands[0] is not PdfString str) return null;
 
         foreach (var m in toRemove)
         {

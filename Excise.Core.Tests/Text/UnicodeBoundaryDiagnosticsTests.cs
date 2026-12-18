@@ -40,6 +40,7 @@ public class UnicodeBoundaryDiagnosticsTests
             NameTreeKeyCount: 0,
             SignatureCount: 0,
             OptionalContentStringCount: 0,
+            UnexecutedOperandStringCount: 0,
             TermsBelowScrubFloor: new[] { "a" + Rlo + "b" });
 
         var described = string.Join("\n", audit.Describe());

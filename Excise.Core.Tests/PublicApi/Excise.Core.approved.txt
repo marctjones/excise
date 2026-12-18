@@ -1326,7 +1326,8 @@ namespace Excise.Core.Operations
         NameTreeKeys = 4096,
         Signatures = 8192,
         OptionalContent = 16384,
-        All = 32767,
+        UnexecutedOperands = 32768,
+        All = 65535,
     }
     public enum SplitDocumentMode
     {

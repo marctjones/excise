@@ -211,6 +211,7 @@ public static class PdfDocumentSanitizer
         Stage(RedactionCarriers.NameTreeKeys, s => ScrubNameTreeKeys(document, s), PdfDocumentDerivedStateScope.CatalogActionsAndNames); // #1852
         Stage(RedactionCarriers.Signatures, s => ScrubSignatures(document, s)); // #1861
         Stage(RedactionCarriers.OptionalContent, s => ScrubOptionalContent(document, s), PdfDocumentDerivedStateScope.OptionalContent); // #1862
+        Stage(RedactionCarriers.UnexecutedOperands, s => ScrubUnexecutedOperands(document, s)); // #2256
 
         if (invalidation != PdfDocumentDerivedStateScope.None)
             document.InvalidateDerivedState(invalidation);
@@ -270,10 +271,13 @@ public static class PdfDocumentSanitizer
         /// <summary>The term redaction's separator rule.</summary>
         internal SeparatorMatching Separators { get; }
 
+        /// <summary>Does <paramref name="value"/> hold a term, by this redaction's own rule? Records nothing.</summary>
+        internal bool Matches(string? value) => TermMatch.Holds(value, _terms, _caseSensitive, _wholeWord, Separators);
+
         /// <summary>Does <paramref name="value"/> hold a term? Records the hit.</summary>
         internal bool Hits(string? value)
         {
-            if (!TermMatch.Holds(value, _terms, _caseSensitive, _wholeWord, Separators)) return false;
+            if (!Matches(value)) return false;
             TermFound = true;
             return true;
         }
@@ -505,6 +509,31 @@ public static class PdfDocumentSanitizer
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so their marked-content " +
                                "property lists were not examined and may still hold the term";
+        return changed;
+    }
+
+    /// <summary>
+    /// #2256 — strings in a content stream that no operator draws: in no
+    /// reader's text, but in the file's bytes.
+    /// </summary>
+    private static bool ScrubUnexecutedOperands(PdfDocument document, CarrierScrub scrub)
+    {
+        var changed = Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.ScrubTerm(
+            document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
+        if (unreadable > 0)
+            scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
+                               "that no operator draws were not examined and may still hold the term";
+        else if (Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.CountStreamsHolding(document,
+                     scrub.Matches) is > 0 and var residual)
+        {
+            // #2257 backstop: the term is still in the bytes somewhere this
+            // scrub does not reach. Never report that clean. ReportOnly keeps
+            // it on purpose: there the row says it holds the term.
+            if (scrub.Mode == CarrierScrubMode.ReportOnly) scrub.MarkTermFound();
+            else scrub.Unexamined = $"{residual} content stream(s) still hold the term in their bytes, outside any " +
+                               "text or value this redaction removes (a resource name, a marked-content tag, " +
+                               "a malformed string or a number); a tool reading the file may find it";
+        }
         return changed;
     }
 

@@ -167,19 +167,20 @@ public class ContentOperator
     /// <summary>
     /// The string a text-showing operator draws, as the undecoded character codes
     /// in its operand; null for any other operator or when there is none. Read
-    /// from the END of the stack, as <see cref="ContentStreamWalker"/> trims it
-    /// (§9.4.3), so this agrees with what the walker draws.
+    /// from <see cref="ExecutedOperands"/>, so this agrees with what
+    /// <see cref="ContentStreamWalker"/> draws.
     /// </summary>
     internal string? RawTextOperand
     {
         get
         {
+            if (Category != OperatorCategory.TextShowing) return null;
+            var operands = ExecutedOperands;
             switch (Name)
             {
-                case "Tj" or "'" when Operands.Count >= 1:
-                case "\"" when Operands.Count >= 3:
-                    return (Operands[^1] as PdfString)?.Value;
-                case "TJ" when Operands.Count >= 1 && Operands[^1] is PdfArray arr:
+                case "Tj" or "'" or "\"" when operands.Count >= 1:
+                    return (operands[^1] as PdfString)?.Value;
+                case "TJ" when operands.Count >= 1 && operands[^1] is PdfArray arr:
                     var sb = new System.Text.StringBuilder();
                     foreach (var item in arr)
                         if (item is PdfString s) sb.Append(s.Value);
@@ -187,6 +188,44 @@ public class ContentOperator
                 default:
                     return null;
             }
+        }
+    }
+
+    /// <summary>
+    /// The properties operand a <c>BDC</c> or <c>DP</c> executes with: the second
+    /// of <c>tag properties BDC</c> (§14.6.2), an inline dictionary or a NAME in
+    /// <c>/Resources /Properties</c>; null for any other operator or a short
+    /// operand list. From <see cref="ExecutedOperands"/>, so a stray dictionary
+    /// before the operator's own is not read as its property list (#2256).
+    /// </summary>
+    internal PdfObject? MarkedContentProperties =>
+        Name is "BDC" or "DP" && ExecutedOperands is { Count: 2 } executed ? executed[1] : null;
+
+    /// <summary>
+    /// Operands no operator took that came between the previous recorded
+    /// operator and this one (#2256), in stream order; null when there were
+    /// none. Their bytes are inside this operator's source span, so a verbatim
+    /// copy of it keeps them and a re-serialization drops them.
+    /// </summary>
+    internal IReadOnlyList<UnexecutedOperands>? UnexecutedBefore { get; set; }
+
+    /// <summary>
+    /// The operands this operator executes with, as
+    /// <see cref="ContentStreamWalker.ExecutedWindow"/> picks them: the last n
+    /// of a fixed arity, and for a text show the window ending at its last
+    /// string (<c>TJ</c>: array). <see cref="Operands"/> keeps every object
+    /// so an untouched operator round-trips; code that rewrites an operator
+    /// from its operands reads this, or it rewrites a different operand than
+    /// the one that was drawn and located (#2252, #2254).
+    /// </summary>
+    internal IReadOnlyList<PdfObject> ExecutedOperands
+    {
+        get
+        {
+            var (start, count) = ContentStreamWalker.ExecutedWindow(Name, Operands);
+            return start == 0 && count == Operands.Count
+                ? Operands
+                : Operands.Skip(start).Take(count).ToArray();
         }
     }
 

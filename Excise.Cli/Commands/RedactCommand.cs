@@ -510,6 +510,7 @@ internal static class RedactCommand
         ("name-tree-keys", Excise.Core.Operations.RedactionCarriers.NameTreeKeys),
         ("signatures", Excise.Core.Operations.RedactionCarriers.Signatures),
         ("optional-content", Excise.Core.Operations.RedactionCarriers.OptionalContent),
+        ("unexecuted-operands", Excise.Core.Operations.RedactionCarriers.UnexecutedOperands),
         ("all", Excise.Core.Operations.RedactionCarriers.All),
     };
 

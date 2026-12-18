@@ -39,11 +39,28 @@ public class SharedGeometryHelperTests
     }
 
     [Fact]
-    public void ShowStringWithSpacing_NeedsAllThreeOperands()
+    public void ShowStringWithSpacing_WithTooFewOperands_StillReadsItsString()
     {
-        // The walker draws nothing for a `"` with fewer than three, so it has no text.
+        // #2254: MuPDF draws `(Hello) 5 "` and `1 (x) "` (missing aw/ac read as 0),
+        // so the walker draws them too and the operator has text.
         new ContentOperator("\"", new PdfObject[] { new PdfInteger(1), new PdfString("x") })
-            .TextContent.Should().BeNull();
+            .TextContent.Should().Be("x");
+        new ContentOperator("\"", new PdfObject[] { new PdfString("x"), new PdfInteger(5) })
+            .TextContent.Should().Be("x");
+    }
+
+    [Fact]
+    public void ShowString_ReadsTheLastStringPastATrailingStray()
+    {
+        // #2254: MuPDF draws `(x) 5 Tj` and `(x) /N Tj` as x, and `(a) (b) 5 Tj` as b.
+        new ContentOperator("Tj", new PdfObject[] { new PdfString("x"), new PdfInteger(5) })
+            .TextContent.Should().Be("x");
+        new ContentOperator("Tj", new PdfObject[] { new PdfString("x"), new PdfName("N") })
+            .TextContent.Should().Be("x");
+        new ContentOperator("Tj", new PdfObject[] { new PdfString("a"), new PdfString("b"), new PdfInteger(5) })
+            .TextContent.Should().Be("b");
+        new ContentOperator("TJ", new PdfObject[] { new PdfArray(new PdfString("y")), new PdfString("z") })
+            .TextContent.Should().Be("y");
     }
 
     [Fact]

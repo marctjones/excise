@@ -203,6 +203,24 @@ public static partial class CarrierTextRecovery
             c.Text($"layer /{key}", text, 0);
     }
 
+    // ── Strings no operator draws (#2256) ─────────────────────────────────
+
+    /// <summary>
+    /// Every string in a content stream that no operator draws: a stray
+    /// operand, a string an operator does not take, operands ended by a
+    /// keyword that is no operator. No reader shows it; the bytes are there.
+    /// </summary>
+    private static void ScanUnexecutedOperands(PdfDocument doc, Collector c)
+    {
+        Excise.Core.Text.Segmentation.MarkedContentCarrierScrubber.RewriteEveryContentStream(doc, mayHold: null, content =>
+        {
+            c.Token.ThrowIfCancellationRequested();
+            foreach (var text in Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.DeadStrings(content))
+                c.Text("content-stream string no operator draws", text, 0);
+            return null;
+        }, out _);
+    }
+
     // ── Hidden optional content (§8.11) ───────────────────────────────────
 
     /// <summary>

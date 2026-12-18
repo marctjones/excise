@@ -113,6 +113,27 @@ internal interface IContentStreamSink
 
     /// <summary>A numeric <c>TJ</c> array element, in TJ-adjustment units (§9.4.3).</summary>
     void OnTjAdjustment(double adjustment);
+
+    /// <summary>
+    /// Objects the stream lists as operands that no operator takes (#2256): those
+    /// ended by a <paramref name="keyword"/> that is no ISO 32000-2 operator (no
+    /// reader executes it; inside <c>BX</c>…<c>EX</c> or not), or by a stray
+    /// <c>ID</c>/<c>EI</c>, and, with a null keyword, those before a <c>BI</c>
+    /// and those left at the end of the stream. Nothing draws them, so only a carrier scrub needs them: their
+    /// bytes are still in the file. The objects are the walker's; copy to keep.
+    /// </summary>
+    void OnUnexecutedOperands(string? keyword, List<PdfObject> operands);
+
+    /// <summary>
+    /// Bytes the walk read past without producing an object (#2257): a comment
+    /// (§7.2.4), from its <c>%</c> to the end of its line, or a token an array
+    /// or dictionary dropped (a bareword element, a key that is not a name, a
+    /// value that is no object). In the stream being walked, not in a form a
+    /// <c>Do</c> walks into. Nothing executes them, but they are in the file.
+    /// Delivered before the next operator or inline image, whose source span
+    /// holds them, or at the end.
+    /// </summary>
+    void OnSkippedBytes(ReadOnlySpan<byte> skipped);
 }
 
 /// <summary>
@@ -138,6 +159,12 @@ internal sealed class ContentStreamWalker
     // Not readonly: RunNested swaps in a form XObject's bytes and swaps them
     // back, so one walker (one state machine) covers the whole nested walk.
     private byte[] _content;
+
+    // #2257: comments and dropped tokens since the last operator, as (start,
+    // end) in _content; not recorded while a nested walk has swapped in a
+    // form's bytes.
+    private List<(int Start, int End)>? _pendingComments;
+    private bool _walkingNested;
     private readonly PdfPage? _page;
     private int _pos;
 
@@ -465,6 +492,8 @@ internal sealed class ContentStreamWalker
         _cancellationToken = cancellationToken;
         _nestingDepth = 0;
         _pos = 0;
+        _pendingComments?.Clear();
+        _walkingNested = false;
         WalkOperators(ref sink);
     }
 
@@ -506,6 +535,7 @@ internal sealed class ContentStreamWalker
         var savedStackFloor = _stateStackFloor;
         var savedTextState = CaptureTextState();
         var savedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f);
+        var savedWalkingNested = _walkingNested;
         var pushedResources = false;
 
         try
@@ -529,6 +559,7 @@ internal sealed class ContentStreamWalker
             _pos = 0;
             _nestingDepth = 0;
             _stateStackFloor = savedStackDepth;
+            _walkingNested = true;
             WalkOperators(ref sink);
         }
         finally
@@ -544,6 +575,7 @@ internal sealed class ContentStreamWalker
 
             _content = savedContent;
             _pos = savedPos;
+            _walkingNested = savedWalkingNested;
             _nestingDepth = savedNesting;
             _state = savedState;
             RestoreTextState(savedTextState);
@@ -571,16 +603,20 @@ internal sealed class ContentStreamWalker
                 {
                     // Inline image — parse the image dict + binary data in one shot
                     // so that the raw pixel bytes never enter the general token stream
+                    // Operands before BI are no image's (#2256); null: not written back as an operator.
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(null, operands);
                     ParseInlineImage(ref sink);
                     operands.Clear();
                 }
                 else if (op is "ID" or "EI")
                 {
                     // Should only appear inside BI handling above; skip if stray
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(op, operands);
                     operands.Clear();
                 }
                 else
                 {
+                    FlushComments(ref sink);
                     sink.OnOperator(op, operands);
                     if (TrackState)
                         ExecuteOperator(op, Arguments(op, operands), ref sink);
@@ -601,9 +637,33 @@ internal sealed class ContentStreamWalker
                 if (keyword == "true") operands.Add(PdfBoolean.True);
                 else if (keyword == "false") operands.Add(PdfBoolean.False);
                 else if (keyword == "null") operands.Add(PdfNull.Instance);
-                else operands.Clear();
+                else
+                {
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(keyword, operands);
+                    operands.Clear();
+                }
             }
         }
+
+        // Operands no operator followed (#2256), and comments (#2257).
+        if (operands.Count > 0) sink.OnUnexecutedOperands(null, operands);
+        FlushComments(ref sink);
+    }
+
+    private void FlushComments<TSink>(ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        if (_pendingComments is not { Count: > 0 } comments) return;
+        foreach (var (start, end) in comments)
+            sink.OnSkippedBytes(_content.AsSpan(start, end - start));
+        comments.Clear();
+    }
+
+    private void RecordSkipped(int start, int end)
+    {
+        // A parser can step one past the end of a truncated stream.
+        end = Math.Min(end, _content.Length);
+        if (!_walkingNested && start >= 0 && end > start) (_pendingComments ??= []).Add((start, end));
     }
 
     #region Operator execution
@@ -629,9 +689,9 @@ internal sealed class ContentStreamWalker
     /// mis-execution into data loss on rewrite, which for redaction output is
     /// the worse failure.</para>
     /// </summary>
-    private readonly struct OperandView(List<PdfObject> items, int offset)
+    private readonly struct OperandView(List<PdfObject> items, int offset, int count)
     {
-        public int Count => items.Count - offset;
+        public int Count => count;
         public PdfObject this[int index] => items[offset + index];
     }
 
@@ -664,10 +724,49 @@ internal sealed class ContentStreamWalker
         ["c"] = 6, ["cm"] = 6, ["Tm"] = 6, ["d1"] = 6,
     };
 
-    private static OperandView Arguments(string name, List<PdfObject> operands) =>
-        OperatorArity.TryGetValue(name, out var arity) && operands.Count > arity
-            ? new OperandView(operands, operands.Count - arity)
-            : new OperandView(operands, 0);
+    /// <summary>
+    /// The operands <paramref name="name"/> executes with, as a window onto
+    /// <paramref name="operands"/>: the last n, where n is the arity ISO 32000-2
+    /// fixes, or every operand when the arity is variable. The one rule both
+    /// this walk and <see cref="ContentOperator.ExecutedOperands"/> use, so what
+    /// redaction rewrites is what was drawn and located (#2252).
+    ///
+    /// <para>A text show's window ends at its LAST operand of the type it draws:
+    /// a string for <c>Tj</c>, <c>'</c> and <c>"</c>, an array for <c>TJ</c>.
+    /// Objects of another type after it are skipped (#2254). MuPDF keeps the
+    /// last string and the last array in slots of their own and draws
+    /// <c>(Hello) 5 Tj</c>, <c>(Hello) /N Tj</c> and <c>[(Hello)] (x) TJ</c>.
+    /// Poppler and Ghostscript reject the operand type and draw nothing.
+    /// Redaction must see what any major reader draws, so the walk takes
+    /// MuPDF's reading. With nothing of that type, the plain trailing
+    /// window stands (and draws nothing). A <c>"</c> with fewer than three
+    /// operands in its window gets 0 for the missing <c>aw</c>/<c>ac</c>,
+    /// as MuPDF does.</para>
+    /// </summary>
+    internal static (int Start, int Count) ExecutedWindow(string name, IReadOnlyList<PdfObject> operands)
+    {
+        if (!OperatorArity.TryGetValue(name, out var arity)) return (0, operands.Count);
+        var end = operands.Count;   // exclusive
+        if (name is "Tj" or "'" or "\"" or "TJ")
+        {
+            for (var i = operands.Count - 1; i >= 0; i--)
+            {
+                if (name == "TJ" ? operands[i] is PdfArray : operands[i] is PdfString)
+                {
+                    end = i + 1;
+                    break;
+                }
+            }
+        }
+        var start = Math.Max(0, end - arity);
+        return (start, end - start);
+    }
+
+    private static OperandView Arguments(string name, List<PdfObject> operands)
+    {
+        var (start, count) = ExecutedWindow(name, operands);
+        return new OperandView(operands, start, count);
+    }
 
     private void ExecuteOperator<TSink>(string name, OperandView operands, ref TSink sink)
         where TSink : struct, IContentStreamSink
@@ -991,13 +1090,15 @@ internal sealed class ContentStreamWalker
                 return true;
 
             case "\"":
-                if (operands.Count >= 3)
+                if (operands.Count >= 1)
                 {
-                    _wordSpacing = GetNumber(operands[0]);
-                    _charSpacing = GetNumber(operands[1]);
+                    // aw ac string; a short window (#2254) reads 0 for what is
+                    // missing, from the end: (s) is aw 0 ac 0, 5 (s) is aw 5 ac 0.
+                    _wordSpacing = operands.Count >= 2 ? GetNumber(operands[0]) : 0;
+                    _charSpacing = operands.Count >= 3 ? GetNumber(operands[1]) : 0;
                     MoveToNextTextLine();
                     sink.OnTextShowBegin();
-                    ShowTextObject(operands[2], ref sink);
+                    ShowTextObject(operands[operands.Count - 1], ref sink);
                     sink.OnTextShowEnd();
                 }
                 return true;
@@ -1444,8 +1545,13 @@ internal sealed class ContentStreamWalker
                 break;
             }
 
+            var keyStart = _pos;
             var keyToken = ParseToken();
-            if (keyToken is not PdfName keyName) continue;
+            if (keyToken is not PdfName keyName)
+            {
+                RecordSkipped(keyStart, _pos);
+                continue;
+            }
             var rawKey = keyName.Value;
 
             // Determine the canonical (abbreviated) storage key and
@@ -1595,6 +1701,7 @@ internal sealed class ContentStreamWalker
             Array.Copy(_content, dataStart, imageData, 0, dataEnd - dataStart);
         }
 
+        FlushComments(ref sink);
         sink.OnInlineImage(imageParams, imageData);
     }
 
@@ -2182,8 +2289,10 @@ internal sealed class ContentStreamWalker
             else if (c == '%')
             {
                 // Skip comment to end of line
+                var start = _pos;
                 while (_pos < _content.Length && _content[_pos] != '\n' && _content[_pos] != '\r')
                     _pos++;
+                RecordSkipped(start, _pos);
             }
             else
             {
@@ -2391,6 +2500,7 @@ internal sealed class ContentStreamWalker
                 // Dropping them shifts every later element: an inline image's
                 // `/DP [null <<…>>]` then handed its predictor to the first
                 // filter instead of the second and drew noise (#2199).
+                var itemStart = _pos;
                 var item = ParseToken();
                 var element = item switch
                 {
@@ -2402,6 +2512,8 @@ internal sealed class ContentStreamWalker
                 };
                 if (element != null)
                     result.Add(element);
+                else
+                    RecordSkipped(itemStart, _pos);
             }
 
             return result;
@@ -2433,9 +2545,13 @@ internal sealed class ContentStreamWalker
                     break;
                 }
 
+                var keyStart = _pos;
                 var keyToken = ParseToken();
                 if (keyToken is not PdfName key)
+                {
+                    RecordSkipped(keyStart, _pos);
                     continue;
+                }
 
                 SkipWhitespaceAndComments();
                 if (_pos + 1 < _content.Length && _content[_pos] == '>' && _content[_pos + 1] == '>')
@@ -2445,6 +2561,7 @@ internal sealed class ContentStreamWalker
                     break;
                 }
 
+                var valueStart = _pos;
                 var valueToken = ParseToken();
                 var value = valueToken switch
                 {
@@ -2456,6 +2573,8 @@ internal sealed class ContentStreamWalker
                 };
                 if (value != null)
                     result[key] = value;
+                else
+                    RecordSkipped(valueStart, _pos);
             }
 
             return result;

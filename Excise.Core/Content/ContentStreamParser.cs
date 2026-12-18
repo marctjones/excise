@@ -127,14 +127,18 @@ public class ContentStreamParser
         _current = null;
         _spanCursor = 0;
         _openSpans = [];
+        _pendingUnexecuted = null;
 
         var sink = new OperatorSink(this);
         _walker.Walk(ref sink, cancellationToken);
 
+        var tail = _pendingUnexecuted;
+        _pendingUnexecuted = null;
         return new ContentStream(new List<ContentOperator>(_operators))
         {
             SourceBytes = TrackSourceSpans ? _content : null,
             SourceArrayBoundaries = TrackSourceSpans ? ArrayBoundaries : null,
+            UnexecutedTail = tail,
         };
     }
 
@@ -175,6 +179,23 @@ public class ContentStreamParser
 
         public void OnTjAdjustment(double adjustment) =>
             owner._opAdvanceThousandths -= adjustment;
+
+        public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) =>
+            (owner._pendingUnexecuted ??= []).Add(new UnexecutedOperands(keyword, operands.ToArray()));
+
+        public void OnSkippedBytes(ReadOnlySpan<byte> skipped) =>
+            (owner._pendingUnexecuted ??= []).Add(new UnexecutedOperands(null, [], skipped.ToArray()));
+    }
+
+    // #2256: operands no operator took, and (#2257) skipped bytes, waiting for the
+    // next recorded operator, whose source span holds their bytes.
+    private List<UnexecutedOperands>? _pendingUnexecuted;
+
+    private void TakeUnexecuted(ContentOperator op)
+    {
+        if (_pendingUnexecuted == null) return;
+        op.UnexecutedBefore = _pendingUnexecuted;
+        _pendingUnexecuted = null;
     }
 
     #region Operator accumulation
@@ -184,6 +205,7 @@ public class ContentStreamParser
         var op = new ContentOperator(name, operands.ToList());
         _operators.Add(op);
         _current = op;
+        TakeUnexecuted(op);
         RecordSourceSpan(op);
 
         if (!ComputeOperatorMetadata)
@@ -226,6 +248,7 @@ public class ContentStreamParser
         op.InlineImageData = imageData;
         _operators.Add(op);
         _current = op;
+        TakeUnexecuted(op);
         // Recorded AFTER InlineImageData is attached: the fingerprint has to
         // cover the pixel bytes, and the span has to reach past EI.
         RecordSourceSpan(op);
