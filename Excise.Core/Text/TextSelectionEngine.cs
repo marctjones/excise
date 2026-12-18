@@ -1014,6 +1014,38 @@ public static class TextSelectionEngine
         return l.IsVerticalWriting ? new PdfRectangle(-r.Top, r.Left, -r.Bottom, r.Right) : LineFrame(l).Box;
     }
 
+    /// <summary>
+    /// #2242: a word break as MuPDF and poppler read one: more than
+    /// <see cref="LooseWordGapEm"/> of the glyph size blank between two glyph
+    /// frames (<see cref="Frame"/>) on one line. pdfTeX sets word space as TJ
+    /// kerning (<c>[(and)-235(DEX)]TJ</c>, 0.235 em) with no space glyph, under
+    /// every stricter word-gap rule here. Read only by the second, term-with-a-space
+    /// pass of redaction matching and Find, which add matches and never take one.
+    /// </summary>
+    internal static bool IsLooseWordGap(PdfRectangle previous, PdfRectangle current, double size) =>
+        size > 0 && current.Left - previous.Right > LooseWordGapEm * size;
+
+    /// <summary>The fraction of the glyph size <see cref="IsLooseWordGap"/> reads as a word break.</summary>
+    internal const double LooseWordGapEm = 0.1;
+
+    /// <summary>
+    /// The indices of <paramref name="letters"/> (one word, in order) that a
+    /// <see cref="IsLooseWordGap"/> separates from the letter before them.
+    /// </summary>
+    internal static List<int> LooseWordBreaks(IReadOnlyList<Letter> letters)
+    {
+        var breaks = new List<int>();
+        for (var k = 1; k < letters.Count; k++)
+        {
+            var (prev, cur) = (letters[k - 1], letters[k]);
+            if (WritingModeChanges(prev, cur)) continue;
+            var (a, b) = (Frame(prev).Normalize(), Frame(cur).Normalize());
+            var size = Math.Max(Math.Max(prev.FontSize, a.Height), Math.Max(cur.FontSize, b.Height));
+            if (IsLooseWordGap(a, b, size)) breaks.Add(k);
+        }
+        return breaks;
+    }
+
     /// <summary>Glyphs in different writing modes never share a line: their
     /// frames measure different page axes and can coincide by accident. Nor do
     /// glyphs advancing in different directions (#2008).</summary>

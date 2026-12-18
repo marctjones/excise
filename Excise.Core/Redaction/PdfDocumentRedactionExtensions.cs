@@ -1913,9 +1913,8 @@ public static class PdfDocumentRedactionExtensions
         }
 
         /// <summary>
-        /// #2242: a word gap as MuPDF and poppler read one: a blank of more than
-        /// 0.1 of the glyph size between two same-line, non-blank glyphs. pdfTeX sets
-        /// word space as TJ kerning (<c>[(and)-235(DEX)]TJ</c>, 0.235 em), under
+        /// #2242: <see cref="TextSelectionEngine.IsLooseWordGap"/> between two same-line,
+        /// non-blank view letters. pdfTeX's kerned word space falls under
         /// <see cref="IsInferredWordGapAt"/>'s bar, which also rises to half the
         /// previous glyph's width after a capital. Only the term-with-a-space pass
         /// (<see cref="MatchesOn"/>) reads it, so it can add a match and never take one.
@@ -1925,8 +1924,8 @@ public static class PdfDocumentRedactionExtensions
             if (string.IsNullOrWhiteSpace(View[previous].Value) || string.IsNullOrWhiteSpace(View[current].Value))
                 return false;
             if (!SameLineAt(previous, current)) return false;
-            var size = Math.Max(SizeAt(previous), SizeAt(current));
-            return size > 0 && _rectAt[current].Left - _rectAt[previous].Right > 0.1 * size;
+            return TextSelectionEngine.IsLooseWordGap(
+                _rectAt[previous], _rectAt[current], Math.Max(SizeAt(previous), SizeAt(current)));
         }
     }
 

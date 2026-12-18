@@ -139,14 +139,34 @@ internal sealed class DocumentTextIndex
 /// Both values are copied from the <see cref="Word"/> as they are — the same
 /// string instance and the same four doubles — so a search over these returns
 /// the same matches, boxes and order as a search over the words themselves.
+/// <para>#2242: <paramref name="Parts"/> is the word cut at every
+/// <see cref="Excise.Core.Text.TextSelectionEngine.IsLooseWordGap"/> (pdfTeX's kerned
+/// word space), or null when there is no such gap. Only the second, term-with-a-space
+/// pass of Find reads it; the words themselves are unchanged.</para>
 /// </remarks>
-internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBox)
+internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBox, IndexedWord[]? Parts = null)
 {
     internal static IndexedWord[] FromWords(IReadOnlyList<Word> words)
     {
         var result = new IndexedWord[words.Count];
         for (int i = 0; i < result.Length; i++)
-            result[i] = new IndexedWord(words[i].Text, words[i].BoundingBox);
+            result[i] = new IndexedWord(words[i].Text, words[i].BoundingBox, PartsOf(words[i]));
         return result;
+    }
+
+    private static IndexedWord[]? PartsOf(Word word)
+    {
+        var breaks = TextSelectionEngine.LooseWordBreaks(word.Letters);
+        if (breaks.Count == 0) return null;
+        var parts = new IndexedWord[breaks.Count + 1];
+        var from = 0;
+        for (var p = 0; p < parts.Length; p++)
+        {
+            var to = p < breaks.Count ? breaks[p] : word.Letters.Count;
+            var part = new Word(word.Letters.Skip(from).Take(to - from).ToArray());
+            parts[p] = new IndexedWord(part.Text, part.BoundingBox);
+            from = to;
+        }
+        return parts;
     }
 }
