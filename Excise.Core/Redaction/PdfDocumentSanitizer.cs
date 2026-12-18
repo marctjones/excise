@@ -271,10 +271,13 @@ public static class PdfDocumentSanitizer
         /// <summary>The term redaction's separator rule.</summary>
         internal SeparatorMatching Separators { get; }
 
+        /// <summary>Does <paramref name="value"/> hold a term, by this redaction's own rule? Records nothing.</summary>
+        internal bool Matches(string? value) => TermMatch.Holds(value, _terms, _caseSensitive, _wholeWord, Separators);
+
         /// <summary>Does <paramref name="value"/> hold a term? Records the hit.</summary>
         internal bool Hits(string? value)
         {
-            if (!TermMatch.Holds(value, _terms, _caseSensitive, _wholeWord, Separators)) return false;
+            if (!Matches(value)) return false;
             TermFound = true;
             return true;
         }
@@ -521,7 +524,7 @@ public static class PdfDocumentSanitizer
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
                                "that no operator draws were not examined and may still hold the term";
         else if (Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.CountStreamsHolding(document,
-                     text => TermMatch.Holds(text, scrub.Terms, scrub.CaseSensitive, wholeWord: false, scrub.Separators)) is > 0 and var residual)
+                     scrub.Matches) is > 0 and var residual)
         {
             // #2257 backstop: the term is still in the bytes somewhere this
             // scrub does not reach. Never report that clean. ReportOnly keeps
