@@ -110,6 +110,11 @@ partial class Program
         {
             Description = "Directory for cached excise-rendered PNGs.",
         };
+        var oraclePolicyOption = new Option<string>("--oracle-policy")
+        {
+            Description = "escalate (default: extra oracles only on primary disagreement) or always (every oracle on every page).",
+            DefaultValueFactory = _ => "escalate",
+        };
         var progressIntervalOption = new Option<int>("--progress-interval-seconds")
         {
             Description = "Emit raw corpus-scan heartbeat progress every N seconds. 0 disables heartbeat output.",
@@ -153,6 +158,7 @@ partial class Program
             oracleCacheDirOption,
             noOracleCacheOption,
             exciseRenderCacheDirOption,
+            oraclePolicyOption,
             progressIntervalOption,
             progressOutputOption,
             incrementalRawOutputOption,
@@ -170,6 +176,8 @@ partial class Program
             var contractIssue = parseResult.GetValue(contractIssueOption);
             var pageModeRaw = parseResult.GetValue(pageModeOption) ?? "all";
             var extraOraclesRaw = parseResult.GetValue(extraOraclesOption) ?? "all";
+            AlwaysRunAllOracles = string.Equals(
+                parseResult.GetValue(oraclePolicyOption), "always", StringComparison.OrdinalIgnoreCase);
             var dpi = parseResult.GetValue(dpiOption);
             var maxDiffFraction = parseResult.GetValue(diffPctOption);
             var maxMae = parseResult.GetValue(maxMaeOption);
