@@ -62,6 +62,7 @@ internal sealed partial class ContinuousPageView
             return;
         }
 
+        var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
         slot.FormFieldControls.Clear();
         var unitsPerPoint = PointsToDip * ZoomLevel;
         var ordered = FormFieldInputFactory.OrderFormFieldsForTabbing(fields);
@@ -83,6 +84,8 @@ internal sealed partial class ContinuousPageView
 
         slot.FormFieldsBuiltForZoom = ZoomLevel;
         slot.FormFieldsSignature = FormFieldInputFactory.FormFieldSetSignature(ordered);
+        if (FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, focused))
+            _viewer.PendingFormFieldFocus = null;
     }
 
     private static void ClearContinuousFormFields(PdfPageSlot slot)

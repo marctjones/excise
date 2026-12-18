@@ -87,8 +87,19 @@ named below), not to this page.
    generated field runs `XfaDynamicFill`: write the data node (created along the normal or
    `dataRef` path, p199), remerge and run FormCalc, lay out again and update the pages in place
    (`PdfXfaLayout.Relayout`, decision 13). A refusal leaves the document unchanged. A form
-   saved by excise and reopened is not fillable (#2031). The GUI form overlay still leaves
-   generated fields out (`MainWindowViewModel.OverlayFields`; slice S3). Static XFA forms are
+   saved by excise and reopened is not fillable (#2031). The GUI form overlay (slice S3, #2030)
+   offers the generated fields of a form laid out in this session that have a shown widget
+   (`XfaDynamicFill.OffersInput`), through `FormFieldInputFactory` like any field: no XFA input
+   type. Read-only ones are disabled with their reasons in the tooltip (`XfaFieldEditInfo`). A
+   commit (blur, or Enter in a one-line field) calls `SetValue`; every generated field is then
+   replaced, so the view-model never sets the committed field again, undo and redo find the
+   field again by its SOM path, both overlays rebuild on a changed field dictionary
+   (`FormFieldSetSignature`) and give the focus back to the field it was on. The form's
+   declarative tests (`nullTest`, default `disabled`; `formatTest`, default `warning`, only with a
+   `validate` picture; the datatype test of an `integer`, `float` or `decimal` value; p381-386,
+   p880-881) are hints and a warning after the commit (`XfaValidation`), never a refusal: p383
+   recommends letting the user move on, and excise does not block a save. `scriptTest` never runs.
+   After Save the open document is the saved copy, which #2031 makes read-only. Static XFA forms are
    fillable: their AcroForm fields are edited as usual and `PdfField.SetValue` writes the same
    value into the datasets (`XfaStaticDataSync`, #2013). Converting to AcroForm (#1569) is closed. A
    flattened static copy (layout applied, `/XFA` removed) comes from

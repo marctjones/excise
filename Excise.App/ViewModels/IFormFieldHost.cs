@@ -30,6 +30,12 @@ internal interface IFormFieldHost
     /// <summary>Rebuild the viewer after the document changed, keeping the reading position.</summary>
     Task RefreshKeepingReadingPositionAsync();
 
+    /// <summary>
+    /// The same, and the page content changed too, so every rendered page is drawn again (#2030: an
+    /// XFA fill lays the form out again in place).
+    /// </summary>
+    Task RefreshAfterContentChangeAsync();
+
     /// <summary>Burn pending typewriter text into <paramref name="copy"/>, as every save does.</summary>
     void ApplyPendingTypewriterText(PdfDocument copy);
 

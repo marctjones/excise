@@ -124,10 +124,11 @@ internal sealed class FormFieldActions : ViewModelBase
     }
 
     /// <summary>
-    /// The page's fields the form overlay offers for editing. Fields excise generated for a dynamic
-    /// XFA form (#2028) are left out: the app does not fill them until slice S3 (the library and
-    /// <c>fill-form</c> do, #2029), and the page already shows their appearance, so an overlay box
-    /// would only cover it.
+    /// The page's fields the form overlay offers for editing. A field excise generated for a dynamic
+    /// XFA form (#2028) is offered when this session laid the form out and the field is shown
+    /// (#2030, S3; <c>XfaDynamicFill.OffersInput</c>): setting it writes the datasets and lays the
+    /// form out again (#2029). A form excise saved and reopened keeps its generated fields out until
+    /// #2031: its pages show the values, and an input could only refuse.
     /// </summary>
     internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
     {
@@ -135,7 +136,10 @@ internal sealed class FormFieldActions : ViewModelBase
         var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(page);
         if (generated.Count == 0)
             return fields;
-        return fields.Where(f => !f.WidgetDictionaries.Any(generated.Contains)).ToList();
+        return fields
+            .Where(f => !f.WidgetDictionaries.Any(generated.Contains)
+                || Excise.Core.Xfa.XfaDynamicFill.OffersInput(page.Document, f))
+            .ToList();
     }
 
     /// <summary>
@@ -153,9 +157,14 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <param name="oldValue">What the field held before; what Undo puts back.</param>
     public void OnFormFieldEdited(PdfField field, string? newValue, string? oldValue)
     {
-        if (_host.PdfCoreDocument == null) return;
+        if (_host.PdfCoreDocument is not { } document) return;
 
-        ApplyFormFieldValue(field, newValue);
+        // #2030: a field of a dynamic XFA form was filled through its datasets and the form was laid
+        // out again, which replaced every generated field: setting this one again would set a stale
+        // field. The pages and fields changed, so the view is rebuilt.
+        var xfa = Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
+        if (!xfa)
+            ApplyFormFieldValue(field, newValue);
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(field.FullName);
@@ -164,6 +173,46 @@ internal sealed class FormFieldActions : ViewModelBase
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1),
             redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1));
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
+
+        if (xfa)
+        {
+            WarnAboutValidation(document, field.FullName, newValue);
+            XfaRefresh = RefreshAfterXfaFillAsync();
+        }
+    }
+
+    /// <summary>
+    /// The view rebuild after the latest fill of a dynamic XFA form (#2030); completed when there is
+    /// none. Tests await it.
+    /// </summary>
+    internal Task XfaRefresh { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Rebuild the view after an XFA fill: pages, inputs, thumbnails and the text index. Posted, not
+    /// run inside the input's LostFocus or KeyDown handler: the rebuild replaces that input and the one
+    /// a Tab just focused, and the overlay gives the focus back by field name.
+    /// </summary>
+    private async Task RefreshAfterXfaFillAsync()
+    {
+        await Task.Yield();
+        await _host.RefreshAfterContentChangeAsync();
+    }
+
+    /// <summary>
+    /// #2030: the form's declarative validation tests (nullTest, the datatype, formatTest; XFA 3.3
+    /// p381-386) the stored value fails, as a warning. Never a refusal: the value is kept and the
+    /// document saves (p383 recommends letting the user move on).
+    /// </summary>
+    private void WarnAboutValidation(PdfDocument document, string fullName, string? value)
+    {
+        var problems = Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value);
+        if (problems.Count == 0)
+            return;
+        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(fullName);
+        _toastService.ShowWarning(
+            $"'{shownName}': {Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
+            string.Join(Environment.NewLine, problems.Select(Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay))
+            + Environment.NewLine + "The value is kept; the form can still be saved.");
     }
 
     /// <summary>
@@ -339,18 +388,32 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta)
     {
-        ApplyFormFieldValue(field, value);
+        var xfa = ApplyFormFieldValue(field, value);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
-        await _host.RefreshKeepingReadingPositionAsync();
+        if (xfa)
+            await _host.RefreshAfterContentChangeAsync();
+        else
+            await _host.RefreshKeepingReadingPositionAsync();
     }
 
-    private void ApplyFormFieldValue(PdfField field, string? value)
+    /// <returns>Whether the field is one of a dynamic XFA form, whose fill lays the form out again.</returns>
+    private bool ApplyFormFieldValue(PdfField field, string? value)
     {
+        var xfa = false;
         try
         {
-            if (!string.Equals(field.Value, value, StringComparison.Ordinal))
-                field.SetValue(value);
+            // #2030: every fill of a dynamic XFA form replaces its generated fields, so the field an
+            // undo step kept is read again by name (its SOM path). Any other field is the object
+            // itself, never looked up by name (#1865).
+            var target = field;
+            if (_host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field))
+            {
+                xfa = true;
+                target = document.GetAcroForm()?.FindField(field.FullName) ?? field;
+            }
+            if (!string.Equals(target.Value, value, StringComparison.Ordinal))
+                target.SetValue(value);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -360,9 +423,10 @@ internal sealed class FormFieldActions : ViewModelBase
             // #1671: an ArgumentException here is the field refusing text it
             // cannot represent — the saved file will hold the OLD value, and a
             // log line is not telling the user that.
-            if (ex is ArgumentException)
+            if (ex is ArgumentException || xfa)
                 OnFormFieldEditRejected(field.FullName, ex.Message);
         }
+        return xfa;
     }
 
     internal async Task SaveFlattenedFormCopyAsync()

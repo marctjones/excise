@@ -175,6 +175,10 @@ internal sealed partial class SinglePageView
     {
         var layer = FormFieldsLayer;
         if (layer == null) return;
+        // The hidden single-page layer is redrawn in continuous view too; it must not take the
+        // viewer's focus memo, which belongs to the continuous slot's inputs then (#2030).
+        var focused = FormFieldInputFactory.CaptureFocus(layer.Children)
+            ?? (ViewMode == PdfViewMode.SinglePage ? _viewer.PendingFormFieldFocus : null);
         layer.Children.Clear();
 
         var fields = FormFields;
@@ -198,6 +202,9 @@ internal sealed partial class SinglePageView
             Canvas.SetTop(input, viewerRect.Y);
             layer.Children.Add(input);
         }
+
+        if (FormFieldInputFactory.RestoreFocus(layer.Children, focused))
+            _viewer.PendingFormFieldFocus = null;
     }
 
     private static (Color Fill, Color Stroke) AnnotationColors(Excise.Core.Document.PdfAnnotation a)

@@ -17,6 +17,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     internal const string DynamicXfaNoticeMessage = XfaNoticeViewModel.DynamicXfaNoticeMessage;
     internal const string LaidOutXfaNoticeTitle = XfaNoticeViewModel.LaidOutXfaNoticeTitle;
     internal const string LaidOutXfaNoticeMessage = XfaNoticeViewModel.LaidOutXfaNoticeMessage;
+    internal const string LaidOutSavedCopyXfaNoticeMessage = XfaNoticeViewModel.LaidOutSavedCopyXfaNoticeMessage;
     internal const string IncompleteXfaNoticeTitle = XfaNoticeViewModel.IncompleteXfaNoticeTitle;
     internal const string IncompleteXfaNoticeMessage = XfaNoticeViewModel.IncompleteXfaNoticeMessage;
     internal const string CertifiedXfaNoticeSuffix = XfaNoticeViewModel.CertifiedXfaNoticeSuffix;

@@ -532,7 +532,8 @@ public static class PdfXfaLayout
 
     /// <summary>
     /// The AcroForm widgets the layout generated on <paramref name="page"/> (#2028), from the page's
-    /// record. The form overlay leaves them alone: they are display only until S2.
+    /// record. The form overlay offers the ones this session can fill (#2030,
+    /// <c>XfaDynamicFill.OffersInput</c>).
     /// </summary>
     internal static IReadOnlySet<PdfDictionary> GeneratedXfaWidgets(PdfPage page)
     {

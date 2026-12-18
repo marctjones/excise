@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
@@ -1374,6 +1375,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         if (Document == null)
             return;
+        RememberFocusedFormField();
 
         InvalidatePageCache();
         ContinuousPart.InvalidateContinuousCache();
@@ -1554,6 +1556,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </remarks>
     public void RefreshAfterStructureChange()
     {
+        RememberFocusedFormField();
         RefreshContinuousLayout();
         if (Document == null || ViewMode != PdfViewMode.SinglePage)
             return;
@@ -1561,6 +1564,37 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         SinglePagePart.ForgetLetterSelection();
         ClearSelectionHighlight();
         _ = RenderCurrentPageAsync();
+    }
+
+    /// <summary>
+    /// #2030: the form-field input that has the focus when the document changed under it, for the
+    /// overlay rebuild to give the focus back to. An XFA fill replaces every generated field, and
+    /// the continuous view tears its slots down before it rebuilds their inputs, so the input's own
+    /// overlay can no longer see what was focused. Forgotten once used, or as soon as anything gets
+    /// the focus, so a later rebuild never moves the focus the user put elsewhere.
+    /// </summary>
+    internal FormFieldInputFactory.FocusedInput? PendingFormFieldFocus { get; set; }
+
+    private void RememberFocusedFormField()
+    {
+        if (PendingFormFieldFocus != null)
+            return;
+        var focused = FormFieldInputFactory.CaptureFocus(this.GetVisualDescendants().OfType<Control>().Where(c => c.Tag is Excise.Core.Document.PdfField));
+        if (focused == null)
+            return;
+        PendingFormFieldFocus = focused;
+        // The continuous view realizes its slots on a later layout pass, after the dispatcher has
+        // been idle, so the memo lasts until the focus lands anywhere: the restore itself, or
+        // wherever the user put it.
+        if (global::Avalonia.Controls.TopLevel.GetTopLevel(this) is { } top)
+        {
+            void Forget(object? sender, global::Avalonia.Input.FocusChangedEventArgs e)
+            {
+                top.RemoveHandler(global::Avalonia.Input.InputElement.GotFocusEvent, Forget);
+                PendingFormFieldFocus = null;
+            }
+            top.AddHandler(global::Avalonia.Input.InputElement.GotFocusEvent, Forget, handledEventsToo: true);
+        }
     }
 
     /// <summary>

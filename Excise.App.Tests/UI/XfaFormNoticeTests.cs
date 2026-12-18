@@ -190,7 +190,8 @@ public class XfaFormNoticeTests : IDisposable
             vm.IsXfaFormLaidOut.Should().BeTrue("these real forms must still open, not fall back to placeholders");
             vm.IsXfaNoticeOpen.Should().BeTrue();
             vm.XfaNoticeMessage.Should().Contain("missing").And.Contain("moved between pages")
-                .And.Contain("Adobe Acrobat Reader").And.Contain("fields can't be filled");
+                .And.Contain("Adobe Acrobat Reader").And.Contain("You can fill its fields here")
+                .And.Contain("JavaScript and button scripts don't run", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
                 vm.HasXfaLayoutWarnings.Should().BeTrue("Ohio has the known clipping report in #1824");
