@@ -143,7 +143,7 @@ internal sealed class XfaStaticDataSync
         bool changed;
         try
         {
-            changed = writer.Write(field, value);
+            changed = writer.Write(new FieldRef(field.FullName, field.ButtonExportValues), value);
         }
         catch (XfaLayoutException ex)
         {
@@ -155,6 +155,43 @@ internal sealed class XfaStaticDataSync
             _snapshot.Store(document, Note);
     }
 
+    /// <summary>
+    /// #2029: write one value of a laid-out DYNAMIC form into its datasets, with the writer the static
+    /// write-back uses (node creation along the normal and <c>dataRef</c> paths, p199; exclusion groups
+    /// in either format; multi-select groups; <c>xsi:nil</c>), and store it with the form packet reset
+    /// (decision 14, reported through <paramref name="note"/>). <paramref name="somPath"/> is a name the
+    /// field map wrote, resolved strictly against a fresh merge of the stored datasets;
+    /// <paramref name="value"/> is already the data text (null clears). Returns null when the datasets
+    /// hold the value, else why not, with nothing stored.
+    /// </summary>
+    internal static string? WriteDynamic(PdfDocument document, string somPath, XfaNodeKind kind, string? value, Action<string> note)
+    {
+        if (!XfaXmlCarrier.TryGetXfa(document, out _, out var entry))
+            return "the document has no XFA form.";
+        var snapshot = Snapshot.TryBuild(document, document.Resolve(entry), out var reason);
+        if (snapshot == null)
+            return reason;
+        var chain = XfaFormSom.ResolveChain(snapshot.Form, somPath);
+        if (chain == null || chain[^1].Kind != kind)
+            return "no field of the XFA template has that SOM name.";
+
+        var refusals = new List<string>();
+        bool changed;
+        try
+        {
+            changed = new Writer(snapshot, chain, refusals.Add).Write(new FieldRef(somPath, Array.Empty<string>()), value);
+        }
+        catch (XfaLayoutException ex)
+        {
+            return ex.Message;
+        }
+        if (refusals.Count > 0)
+            return refusals[0];
+        if (changed)
+            snapshot.Store(document, note);
+        return null;
+    }
+
     private void Note(string line)
     {
         if (!_notes.Contains(line))
@@ -162,6 +199,9 @@ internal sealed class XfaStaticDataSync
     }
 
     // ---------------------------------------------------------------- writing
+
+    /// <summary>The field a value is written for: its full name (for notes) and, for a radio field, its widgets' on states.</summary>
+    private sealed record FieldRef(string FullName, IReadOnlyList<string> ButtonExportValues);
 
     /// <summary>Maps one AcroForm value onto the data nodes of one resolved field.</summary>
     private sealed class Writer
@@ -180,7 +220,7 @@ internal sealed class XfaStaticDataSync
 
         private XfaFormNode Target => _chain[^1];
 
-        public bool Write(PdfField field, string? value)
+        public bool Write(FieldRef field, string? value)
         {
             var node = Target;
             switch (node.Kind)
@@ -199,7 +239,7 @@ internal sealed class XfaStaticDataSync
             return _changed;
         }
 
-        private void WriteField(PdfField field, XfaFormNode node, string? value)
+        private void WriteField(FieldRef field, XfaFormNode node, string? value)
         {
             var element = node.Element;
             var ui = UiKind(element);
@@ -241,7 +281,7 @@ internal sealed class XfaStaticDataSync
             SetText(field, EnsureData(field, node), text);
         }
 
-        private void WriteExclGroup(PdfField field, XfaFormNode group, string? value)
+        private void WriteExclGroup(FieldRef field, XfaFormNode group, string? value)
         {
             var members = group.Children.Where(c => c.Kind == XfaNodeKind.Field).ToList();
             XfaFormNode? selected = null;
@@ -282,7 +322,7 @@ internal sealed class XfaStaticDataSync
             SetText(field, EnsureData(field, group), selected == null ? string.Empty : OnValue(selected.Element));
         }
 
-        private void WriteMultiSelect(PdfField field, XElement? data, string text)
+        private void WriteMultiSelect(FieldRef field, XElement? data, string text)
         {
             if (data == null)
                 return;
@@ -299,7 +339,7 @@ internal sealed class XfaStaticDataSync
             _changed = true;
         }
 
-        private void SetText(PdfField field, XElement? data, string text)
+        private void SetText(FieldRef field, XElement? data, string text)
         {
             if (data == null)
                 return;
@@ -370,7 +410,7 @@ internal sealed class XfaStaticDataSync
         /// p209). Never for <c>match="none"</c> (no data by design). A
         /// <c>dataRef</c> creates the node its ref names (p199, #2021).
         /// </summary>
-        private XElement? EnsureData(PdfField field, XfaFormNode node)
+        private XElement? EnsureData(FieldRef field, XfaFormNode node)
         {
             if (FindData(node) is { } existing)
             {
@@ -431,7 +471,7 @@ internal sealed class XfaStaticDataSync
         /// chain and creating each missing data group a named,
         /// <c>match="once"</c> subform instance would have bound.
         /// </summary>
-        private XElement? EnsureScope(PdfField field)
+        private XElement? EnsureScope(FieldRef field)
         {
             var scope = _snapshot.EnsureDataRoot(_chain[0].Element.Attr("name"));
             if (scope == null)
@@ -484,7 +524,7 @@ internal sealed class XfaStaticDataSync
         /// p199, #2021) through <see cref="XfaSom.EvaluateOrCreate"/>; null (and a note) when the
         /// expression is one the spec or excise refuses to create.
         /// </summary>
-        private XElement? CreateByDataRef(PdfField field, string? reference, XElement? scope)
+        private XElement? CreateByDataRef(FieldRef field, string? reference, XElement? scope)
         {
             var root = _snapshot.EnsureDataRoot(_chain[0].Element.Attr("name"));
             if (root == null)

@@ -12,9 +12,10 @@ namespace Excise.Core.Xfa;
 /// value, the appearance the layout drew for the value, no <c>/A</c> or <c>/AA</c>.
 /// </summary>
 /// <remarks>
-/// <para><b>Display only.</b> Every generated field is read-only (<c>/Ff</c> bit 1) whatever
-/// <see cref="XfaFieldInfo.Editable"/> says: without the datasets write-back (S2), an edit to
-/// <c>/V</c> would leave the datasets behind and break K.2.</para>
+/// <para><b>Read-only flag.</b> A generated field is read-only (<c>/Ff</c> bit 1) when
+/// <see cref="XfaFieldInfo.Editable"/> is false (#2029). An editable one is set through
+/// <see cref="PdfField.SetValue(string?)"/>, which writes the datasets and lays the form out again
+/// (<see cref="XfaDynamicFill"/>); its <c>/V</c> is never changed alone.</para>
 /// <para><b>Appearance.</b> The value drawing is in page coordinates with the page's resources, so
 /// its form XObject's <c>/BBox</c> equals the widget <c>/Rect</c> and the §12.5.5 mapping is the
 /// identity: the widget draws exactly what the page drew before.</para>
@@ -182,6 +183,82 @@ internal static class XfaWidgetWriter
         return count;
     }
 
+    /// <summary>
+    /// #2029: take every generated widget off its page and every generated field out of the field tree,
+    /// without drawing anything, before a re-layout generates them afresh. User annotations stay where
+    /// they are. Each page's <c>/Annots</c> and <c>/AcroForm /Fields</c> are replaced by new arrays, never
+    /// edited in place, so a caller that kept the old values can put them back. Each removed widget is
+    /// recorded with the #2012 save cut, so nothing that still points at one ships its value. Returns
+    /// the number of widgets taken off.
+    /// </summary>
+    public static int DetachGenerated(PdfDocument document)
+    {
+        var widgetNumbers = new HashSet<int>();
+        var widgetInstances = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var rootNumbers = new HashSet<int>();
+        var rootInstances = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        int count = 0;
+        foreach (var page in document.Pages)
+        {
+            if (Record(document, page) is not { } record
+                || document.Resolve(record.GetOptional(WidgetsKey) ?? PdfNull.Instance) is not PdfArray listed)
+            {
+                continue;
+            }
+            foreach (var item in listed)
+            {
+                if (item is PdfReference r)
+                    widgetNumbers.Add(r.ObjectNum);
+                if (document.Resolve(item) is not PdfDictionary widget)
+                    continue;
+                widgetInstances.Add(widget);
+                AddRoot(document, item, widget, rootNumbers, rootInstances);
+                count++;
+            }
+        }
+        if (count == 0)
+            return 0;
+
+        foreach (var page in document.Pages)
+        {
+            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+                continue;
+            var kept = new PdfArray();
+            foreach (var entry in annots)
+            {
+                bool generated = entry is PdfReference r
+                    ? widgetNumbers.Contains(r.ObjectNum)
+                    : document.Resolve(entry) is PdfDictionary d && widgetInstances.Contains(d);
+                if (!generated)
+                    kept.Add(entry);
+                else if (entry is PdfReference removed)
+                    document.Pages.RecordRemovedAnnotation(removed.ObjectNum);
+            }
+            if (kept.Count == annots.Count)
+                continue;
+            if (kept.Count == 0)
+                page.Dictionary.Remove("Annots");
+            else
+                page.Dictionary["Annots"] = kept;
+        }
+
+        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
+            && document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        {
+            var kept = new PdfArray();
+            foreach (var entry in fields)
+            {
+                bool generatedRoot = entry is PdfReference r
+                    ? rootNumbers.Contains(r.ObjectNum)
+                    : document.Resolve(entry) is PdfDictionary d && rootInstances.Contains(d);
+                if (!generatedRoot)
+                    kept.Add(entry);
+            }
+            acroForm["Fields"] = kept;
+        }
+        return count;
+    }
+
     /// <summary>The root of a generated widget's field tree (climbing <c>/Parent</c>), by object number and instance.</summary>
     private static void AddRoot(PdfDocument document, PdfObject entry, PdfDictionary widget, HashSet<int> numbers, HashSet<PdfDictionary> instances)
     {
@@ -280,7 +357,7 @@ internal static class XfaWidgetWriter
             Register(field.SomPath, dict, reference, parent);
             FieldCount++;
 
-            int flags = ReadOnly;   // display only until S2 (#2028)
+            int flags = field.Editable ? 0 : ReadOnly;   // #2029: editable fields are filled through the datasets
             switch (field.UiKind)
             {
                 case "exclGroup":

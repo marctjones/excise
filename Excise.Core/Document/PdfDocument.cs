@@ -125,6 +125,11 @@ public partial class PdfDocument : IDisposable
     // template once. Null until the first field value is set.
     internal Excise.Core.Xfa.XfaStaticDataSync? XfaStaticDataSync { get; set; }
 
+    // #2029: the field map and layout options of a dynamic XFA form this
+    // document laid out, so PdfField.SetValue on a generated field can write
+    // the datasets and lay the form out again. Null otherwise.
+    internal Excise.Core.Xfa.XfaFillSession? XfaFillSession { get; set; }
+
     // #2024: what the saves of this document removed of its certification, one
     // line each, for the life of the document. Null until a save path asked for
     // the strip (CertificationStripper.StripOnEverySave); empty until a save ran it.

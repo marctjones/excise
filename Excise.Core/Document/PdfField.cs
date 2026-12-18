@@ -293,9 +293,24 @@ public sealed class PdfField
     /// for the field's type (e.g. a Choice field's options), or — for a widget
     /// authored in this session with a non-embedded font — contains a character
     /// that font cannot represent (#1671; the field is left unchanged).
+    ///
+    /// A field the XFA layout generated for a dynamic form (#2029) is set through
+    /// its datasets instead: the data node is written, FormCalc runs again and the
+    /// pages are laid out again in place, replacing this document's generated
+    /// fields (read them again from <see cref="PdfDocument.GetAcroForm"/>). The
+    /// value is the form's: a choice's save value or display text, a check's on
+    /// value or "Off", a date as its bind picture or YYYY-MM-DD. A refusal throws
+    /// InvalidOperationException (field not editable, the layout would move user
+    /// annotations, a stale handle) or ArgumentException (value outside the field's
+    /// rules) and leaves the document unchanged.
     /// </summary>
     public void SetValue(string? value)
     {
+        // #2029: a field excise generated for a dynamic XFA form is filled through the form's data
+        // (datasets written, form laid out again); its /V is regenerated, never set alone.
+        if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value))
+            return;
+
         if (IsReadOnly)
             throw new InvalidOperationException(
                 $"Field '{FullName}' is read-only (Ff bit 0 set) and cannot be modified.");

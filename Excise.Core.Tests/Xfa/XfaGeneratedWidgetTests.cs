@@ -90,21 +90,24 @@ public class XfaGeneratedWidgetTests
         parent.ContainsKey("FT").Should().BeFalse("a subform is a non-terminal field");
     }
 
-    // ------------------------------------------------------------ display only (#2028 correction)
+    // ------------------------------------------------------------ read-only flag (#2028, #2029)
 
     [Fact]
-    public void EveryGeneratedField_IsReadOnly_EvenWhereTheMapSaysEditable()
+    public void GeneratedField_IsReadOnly_ExactlyWhenTheMapSaysItIsNotEditable()
     {
         using var document = LaidOut(out var result);
         result.Fields.Should().Contain(f => f.Editable, "fixture sanity: the map has editable fields");
+        result.Fields.Should().Contain(f => !f.Editable && f.GroupSomPath == null, "fixture sanity: and read-only ones");
 
-        var fields = document.GetAcroForm()!.Fields;
+        var fields = document.GetAcroForm()!.Fields.Where(f => f.FieldType != PdfFieldType.Unknown).ToList();
         fields.Should().NotBeEmpty();
-        fields.Should().OnlyContain(f => f.IsReadOnly,
-            "S1 is display only: without the S2 write-back an edit to /V would leave the datasets behind (K.2)");
-        var name = fields.First(f => f.FullName == "form1[0].S[0].Name[0]");
-        var edit = () => name.SetValue("changed");
-        edit.Should().Throw<InvalidOperationException>();
+        foreach (var field in fields)
+        {
+            var entry = result.Fields.FirstOrDefault(e => e.SomPath == field.FullName);
+            if (entry == null)
+                continue;   // non-terminal (subform) fields
+            field.IsReadOnly.Should().Be(!entry.Editable, field.FullName);
+        }
     }
 
     // ------------------------------------------------------------ kinds (ISO 32000-2 §12.7.5)
