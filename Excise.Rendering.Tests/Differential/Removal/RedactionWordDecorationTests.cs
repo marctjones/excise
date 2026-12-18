@@ -105,8 +105,21 @@ public class RedactionWordDecorationTests : IDisposable
         SavedPdfLeakScanner.FindTerm(saved, Secret).Should().BeEmpty();
         MutoolTextExtractor.ExtractPage(path, 1).Should().NotContain(Secret);
         using var after = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
-        InkFractionIn(after!, new PdfRectangle(150, 47, 190, 63)).Should().BeGreaterThan(0.9,
-            "the sentence highlight is kept, under where the word was");
+        if (policy is WidthPolicy.CloseGap or WidthPolicy.FixedMarker)
+        {
+            // #1906: the line closed up, so a highlight left at its old length
+            // would reach past the text by the closed width and state it. It is
+            // kept and shrinks to what is left: "Name: ", and the marker's room.
+            InkFractionIn(after!, new PdfRectangle(22, 47, 60, 63)).Should().BeGreaterThan(0.9,
+                "the sentence highlight is kept");
+            InkFractionIn(after!, new PdfRectangle(150, 47, 190, 63)).Should().BeLessThan(0.05,
+                "it no longer reaches where the removed word ended");
+        }
+        else
+        {
+            InkFractionIn(after!, new PdfRectangle(150, 47, 190, 63)).Should().BeGreaterThan(0.9,
+                "the sentence highlight is kept, under where the word was");
+        }
         InkFractionIn(after!, new PdfRectangle(250, 40, 380, 40.8)).Should().BeGreaterThan(0.5,
             "the rule across the line is kept");
         report.Removals.Should().NotContain(r => r.Feature.Contains("sized to a redacted word"));

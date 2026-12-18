@@ -122,6 +122,12 @@ internal class GlyphRemover
     /// </summary>
     internal IReadOnlyDictionary<int, double> MarkerShifts { get; private set; } = new Dictionary<int, double>();
 
+    /// <summary>
+    /// #1906 — the width ledger of the last pass, when it closed width: where the
+    /// text of each affected line moved, for the decorations drawn for it.
+    /// </summary>
+    internal WidthClosureLedger? Ledger { get; private set; }
+
     /// <summary>The page box: how far a line that keeps a wider gap may grow (#1754).</summary>
     internal PdfRectangle? PageBox { get; set; }
 
@@ -202,6 +208,7 @@ internal class GlyphRemover
                 MarkerFollowsText);
             WidthNotes.AddRange(ledger.Notes);
             MarkerShifts = ledger.MarkerShifts();
+            Ledger = ledger;
         }
 
         var result = new List<ContentOperator>(operations.Count);

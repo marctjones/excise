@@ -692,6 +692,33 @@ internal sealed class WidthClosureLedger
     }
 
     /// <summary>
+    /// #1906 — how the x of a decoration drawn for text on an affected line
+    /// moves: the line's <see cref="Line.ShiftAt"/>, when <paramref name="box"/>
+    /// (page space) lies in the line's band and within its ink, and an edge of
+    /// it moves. An underline, box, strike-through or highlight of text that
+    /// moved, or of the removed run and a neighbour, then follows the text: each
+    /// edge moves by the shift at it, so a decoration spanning the closed gap
+    /// shrinks by the closed width. Null for one taller than the line, one
+    /// reaching past the line's ink (a table border, a sentence highlight), or
+    /// one that does not move.
+    /// </summary>
+    internal Func<double, double>? DecorationShift(PdfRectangle box)
+    {
+        box = box.Normalize();
+        foreach (var line in _lines)
+        {
+            if (line.Runs.Count == 0) continue;
+            var em = line.Em;
+            if (box.Height > 1.8 * em || box.Bottom < line.Y - 0.6 * em || box.Top > line.Y + 1.3 * em) continue;
+            var (left, right) = line.Ink;
+            if (box.Left < left - 0.5 * em || box.Right > right + 0.5 * em) continue;
+            if (Math.Abs(line.ShiftAt(box.Left)) < Eps && Math.Abs(line.ShiftAt(box.Right)) < Eps) return null;
+            return line.ShiftAt;
+        }
+        return null;
+    }
+
+    /// <summary>
     /// Page-space shift the pen chain of operator <paramref name="index"/>
     /// carries past its end: its closed runs, and its widened word spaces.
     /// </summary>

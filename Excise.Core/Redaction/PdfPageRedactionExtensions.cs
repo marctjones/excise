@@ -298,9 +298,10 @@ public static class PdfPageRedactionExtensions
         var letters = page.Letters;
         // #1905: read before the glyph pass removes them.
         var runs = areasAreTextRuns ? TextRunsIn(letters, new[] { glyphArea with { Box = area } }, strategy) : null;
+        GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
-            var remover = NewGlyphRemover(page, width, markerIsArea);
+            remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, new[] { glyphArea with { Box = area } }, strategy);
             RecordWidthNotes(page, remover);
             CopyMarkerShifts(remover, markerShifts);
@@ -310,6 +311,9 @@ public static class PdfPageRedactionExtensions
         // selection's are the runs it covered (#1905).
         var decorations = runs != null ? RemoveWordDecorations(page, ref working, runs)
             : removeWordDecorations ? RemoveWordDecorations(page, ref working, new[] { imageArea }) : 0;
+        // #1906: what is left of the decorations follows the text it was drawn for.
+        if (remover?.Ledger is { } ledger)
+            working = MovedTextDecorations.Shift(page, working, ledger);
 
         // Pass 2: image XObject redaction (#279, region-level #1195). Uses
         // imageArea (the full glyph bbox), NOT the possibly-thin glyph-match
@@ -633,9 +637,10 @@ public static class PdfPageRedactionExtensions
         IReadOnlyList<ContentOperator> working = content.Operators;
         var letters = page.Letters;
         var runs = areasAreTextRuns ? TextRunsIn(letters, glyphList, strategy) : null;   // #1905
+        GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
-            var remover = NewGlyphRemover(page, width, markerIsArea);
+            remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, glyphList, strategy);
             RecordWidthNotes(page, remover);
             CopyMarkerShifts(remover, markerShifts);
@@ -643,6 +648,8 @@ public static class PdfPageRedactionExtensions
 
         var decorations = runs != null ? RemoveWordDecorations(page, ref working, runs)
             : removeWordDecorations ? RemoveWordDecorations(page, ref working, imageList) : 0;
+        if (remover?.Ledger is { } ledger)
+            working = MovedTextDecorations.Shift(page, working, ledger);   // #1906
 
         // Image pass uses imageList (full glyph bboxes), not the glyph-match
         // areas — see RedactAreaInternal (#1195).

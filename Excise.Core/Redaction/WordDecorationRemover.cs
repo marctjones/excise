@@ -19,7 +19,8 @@ namespace Excise.Core.Text.Segmentation;
 /// <para>A decoration is sized to a word when both of its x-edges lie within
 /// <see cref="EdgeEms"/> of the word's and it sits in the word's line band. A
 /// rule or highlight spanning more than the word (a table border, a sentence)
-/// does not measure it and is kept.</para>
+/// does not measure it and is kept; under a width-closing policy it then
+/// follows the text it decorates (<see cref="MovedTextDecorations"/>, #1906).</para>
 /// <para>The whole painted path is matched, so an underline filled in one
 /// path with other words' underlines spans more than the word and is kept. A
 /// path that also sets a clip is kept: removing it would unclip what follows.</para>
