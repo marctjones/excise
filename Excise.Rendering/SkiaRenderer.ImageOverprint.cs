@@ -6,8 +6,8 @@ namespace Excise.Rendering;
 
 /// <summary>
 /// Overprint for images in a Separation or DeviceN space that names only process
-/// colorants, inside a <c>/CS /DeviceCMYK</c> transparency group on a page that is
-/// not itself a DeviceCMYK group (#2226).
+/// colorants, inside a <c>/CS /DeviceCMYK</c> transparency group (#2226), and on a
+/// page that is itself a DeviceCMYK group (#2253).
 ///
 /// <para>ISO 32000-2 §8.6.7: with nonstroking overprint on, painting in a
 /// Separation or DeviceN space changes only the colorants the space names and
@@ -21,8 +21,13 @@ namespace Excise.Rendering;
 /// an image therefore renders into its own bitmap in a child context
 /// (<see cref="TryRenderOverprintGroupIntoChildBitmap"/>), and an image painted
 /// directly by that group's content stream merges with that bitmap
-/// (<see cref="TryDrawProcessColorantImageWithOverprint"/>). Everything else keeps
-/// the paths it had.</para>
+/// (<see cref="TryDrawProcessColorantImageWithOverprint"/>).</para>
+///
+/// <para>On a DeviceCMYK page group the destination already has its colorants:
+/// the retained CMYK backdrop (<c>CanWriteDeviceCmykDirectly</c>). There the same
+/// merge reads the backdrop instead of inverting RGB, and writes the merged
+/// colorants back into it as well as drawing them through the canvas (#2253).
+/// Everything else keeps the paths it had.</para>
 /// </summary>
 internal partial class RenderContext
 {
@@ -181,14 +186,17 @@ internal partial class RenderContext
     /// overprint by merging its tints into the destination's colorants: each
     /// named colorant takes the image's tint (zero included), the others keep the
     /// value read back from the destination pixel. Engages only where the
-    /// destination is known to be <c>_rootBitmap</c>: in the child context of
+    /// destination is known: in the child context of
     /// <see cref="TryRenderOverprintGroupIntoChildBitmap"/>, for an image its own
-    /// content stream paints, with no soft mask, Normal blend and no image mask.
+    /// content stream paints (<c>_rootBitmap</c>), or where DeviceCMYK paint writes
+    /// the retained CMYK backdrop directly, outside a knockout group (#2253). Always
+    /// with no soft mask, Normal blend and no image mask.
     /// </summary>
     private bool TryDrawProcessColorantImageWithOverprint(PdfStream imageStream, int width, int height, int bitsPerComponent)
     {
-        if (!_imageOverprintReadsRootBitmap ||
-            _formXObjectDepth != _imageOverprintGroupDepth ||
+        var intoCmykBackdrop = CanWriteDeviceCmykDirectly && !_deviceCmyk.IsInKnockoutGroup;
+        var intoGroupBitmap = _imageOverprintReadsRootBitmap && _formXObjectDepth == _imageOverprintGroupDepth;
+        if (!(intoCmykBackdrop || intoGroupBitmap) ||
             _rootBitmap == null ||
             !_state.FillOverprint ||
             _state.BlendMode != SKBlendMode.SrcOver ||
@@ -254,14 +262,22 @@ internal partial class RenderContext
                 if (coverageByte == 0)
                     continue;
 
-                var rootOffset = (y * rootRowBytes) + (x * 4);
-                var dstAlpha = rootPixels[rootOffset + 3];
-                var backdrop = dstAlpha == 0
-                    ? new DeviceCmykColor(0, 0, 0, 0)
-                    : RgbToDeviceCmyk(
-                        rootPixels[rootOffset] / (double)dstAlpha,
-                        rootPixels[rootOffset + 1] / (double)dstAlpha,
-                        rootPixels[rootOffset + 2] / (double)dstAlpha);
+                DeviceCmykColor backdrop;
+                if (intoCmykBackdrop)
+                {
+                    backdrop = _deviceCmyk.Backdrop!.Get(x, y);
+                }
+                else
+                {
+                    var rootOffset = (y * rootRowBytes) + (x * 4);
+                    var dstAlpha = rootPixels[rootOffset + 3];
+                    backdrop = dstAlpha == 0
+                        ? new DeviceCmykColor(0, 0, 0, 0)
+                        : RgbToDeviceCmyk(
+                            rootPixels[rootOffset] / (double)dstAlpha,
+                            rootPixels[rootOffset + 1] / (double)dstAlpha,
+                            rootPixels[rootOffset + 2] / (double)dstAlpha);
+                }
                 components[0] = backdrop.C;
                 components[1] = backdrop.M;
                 components[2] = backdrop.Y;
@@ -269,8 +285,13 @@ internal partial class RenderContext
                 for (var i = 0; i < channels.Length; i++)
                     components[channels[i]] = outPixels[outOffset + i] / (double)coverageByte;
 
-                var (r, g, b) = DeviceCmykToRgb(new DeviceCmykColor(components[0], components[1], components[2], components[3]));
+                var merged = new DeviceCmykColor(components[0], components[1], components[2], components[3]);
+                var (r, g, b) = DeviceCmykToRgb(merged);
                 var coverage = coverageByte / 255.0 * fillAlpha;
+                // The loop's bounds already lie inside the device clip bounds, the
+                // limit CompositeImageIntoDeviceCmykBackdrop also keeps to.
+                if (intoCmykBackdrop)
+                    _deviceCmyk.Backdrop!.CompositeSourceOver(x, y, merged, coverage);
                 WritePremulRgba(outPixels, outOffset, ToByte(r), ToByte(g), ToByte(b), ToByte(coverage));
             }
         }
