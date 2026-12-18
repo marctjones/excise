@@ -60,9 +60,9 @@ index, no provenance record and no per-file hashes. `redaction-adversarial/`
 
 Two things to know before adding to them: the `pdf20/` and
 `generated-regressions/` files are render probes, not valid PDF 2.0 (all 32 lack
-the trailer `/ID`; measured with the Arlington checker on 2026-09-20), and
-`sample-pdfs/acc-global-compensation-report.pdf` is a third-party report whose
-licence is not recorded here.
+the trailer `/ID`; measured with the Arlington checker on 2026-09-20). The USGS
+fact sheet in `sample-pdfs/` replaced a third-party report (#1731); its source
+and licence basis are in that folder's `README.md`.
 
 What belongs in git, how the corpora should be indexed and pinned, and the
 conformance tooling that consumes them are in

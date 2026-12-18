@@ -1,0 +1,27 @@
+{
+  "Path": "sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf",
+  "Source": "USGS Fact Sheet 2020-3001 (public domain, 17 U.S.C. 105); replaces the ACC report (#1731)",
+  "Owner": "rendering:quality",
+  "RootCause": "RAW_PIXEL_MATCH",
+  "ImprovementPriority": "NONE",
+  "Confidence": "HIGH",
+  "Notes": "Inferred 2026-12-18 from an all-pages corpus-scan (150 dpi, --oracle-policy always, all five references): every page PASS with 5 of 5 references agreeing and no missing or extra ink tiles.",
+  "Pages": {
+    "1-4": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "RAW_PIXEL_MATCH",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "All pages match the required reference renderers within the current render-quality thresholds."
+      },
+      "ReviewStatus": "GENERATED",
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "All-page scan produced raw PASS against mutool, pdftocairo, Ghostscript, PDFBox and PDFium; promote to a reviewed contract when triaged."
+    }
+  }
+}

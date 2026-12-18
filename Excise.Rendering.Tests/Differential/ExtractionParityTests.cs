@@ -152,16 +152,20 @@ public sealed class ExtractionParityTests
         // directory the smoke corpus (all-ASCII government forms) cannot
         // exercise that failure mode at all, and the coverage number would
         // read clean for a reason that has nothing to do with excise being fixed.
+        //
+        // FindDirectory searches the local checkout first: a worktree measures its
+        // own tracked sample-pdfs, not the main checkout's, which may be at another
+        // commit (#1731 renamed a fixture and the baseline was graded against the old one).
         var corpusDirs = new[]
         {
-            Path.Combine(root!, "test-pdfs", "smoke"),
-            Path.Combine(root!, "test-pdfs", "sample-pdfs"),
+            TestRepoLayout.FindDirectory("test-pdfs", "smoke"),
+            TestRepoLayout.FindDirectory("test-pdfs", "sample-pdfs"),
         };
 
         var pdfPaths = corpusDirs
-            .Where(Directory.Exists)
+            .OfType<string>()
             .SelectMany(d => Directory.EnumerateFiles(d, "*.pdf"))
-            .OrderBy(p => p, StringComparer.Ordinal)
+            .OrderBy(p => RepoRelative(p), StringComparer.Ordinal)
             .ToList();
         Assert.SkipWhen(pdfPaths.Count == 0,
             "no corpus PDFs found — run scripts/download-smoke-corpus.sh for test-pdfs/smoke " +
@@ -170,7 +174,7 @@ public sealed class ExtractionParityTests
         var pages = new List<PageEntry>();
         foreach (var pdfPath in pdfPaths)
         {
-            var relPath = Path.GetRelativePath(root!, pdfPath).Replace('\\', '/');
+            var relPath = RepoRelative(pdfPath);
             using var doc = PdfDocument.Open(pdfPath);
             for (int pageNumber = 1; pageNumber <= doc.PageCount; pageNumber++)
             {
@@ -482,6 +486,11 @@ public sealed class ExtractionParityTests
     // old walk stopped at a worktree's .git FILE, short of the MAIN checkout
     // where the gitignored corpora below actually live.
     private static string? LocateRepoRoot() => TestRepoLayout.MainCheckoutRoot;
+
+    /// <summary>"test-pdfs/&lt;dir&gt;/&lt;file&gt;" for a corpus PDF, whichever checkout it was found in.</summary>
+    private static string RepoRelative(string pdfPath) =>
+        Path.GetRelativePath(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(pdfPath)!, "..", "..")), pdfPath)
+            .Replace('\\', '/');
 
     /// <summary>
     /// Where the parity reports go. scripts/check-extraction-parity.sh passes the directory it grades in

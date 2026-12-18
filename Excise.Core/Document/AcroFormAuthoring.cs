@@ -87,13 +87,23 @@ public static class AcroFormAuthoring
     }
 
     /// <summary>
+    /// True when <see cref="AddDateField"/> will attach the AFDate format and
+    /// keystroke actions to <paramref name="document"/>; false when it targets
+    /// PDF/A, which forbids them (#1508). Lets a UI say so before it adds one.
+    /// </summary>
+    public static bool DateFieldIsAutoFormatted(this PdfDocument document) => !document.TargetsPdfA;
+
+    /// <summary>
     /// Add a date text field — a text field carrying Acrobat date format/keystroke
     /// JavaScript actions so conforming viewers validate and format input, plus an
     /// optional <paramref name="tooltip"/> (<c>/TU</c>) accessible name.
     /// <paramref name="format"/> is an Acrobat date mask, e.g. <c>"mm/dd/yyyy"</c>
     /// or <c>"yyyy-mm-dd"</c>.
     ///
-    /// <para>⚠️ <b>PDF/A strips the JavaScript</b> (#1498). PDF/A forbids
+    /// <para>⚠️ <b>PDF/A omits the JavaScript</b> (#1498, #1508). A document that
+    /// already targets PDF/A (opened from a PDF/A file) gets the field without
+    /// the actions; the caller can tell with <see cref="DateFieldIsAutoFormatted"/>.
+    /// Otherwise, the pre-save pass strips them (#1498). PDF/A forbids
     /// JavaScript actions outright (ISO 19005-1 §6.6.1), so a document saved
     /// through <see cref="Authoring.PdfDocumentBuilder.PdfA"/> keeps the field
     /// but not the format or keystroke enforcement — it becomes an ordinary
@@ -129,16 +139,24 @@ public static class AcroFormAuthoring
         WriteTextAppearance(document, widget, rect, defaultValue, appearanceFontInfo, multiline: false);
 
         // /AA additional-actions: format (F) on display, keystroke (K) on input.
-        var format1 = new PdfDictionary();
-        format1.SetName("S", "JavaScript");
-        format1.SetString("JS", $"AFDate_FormatEx(\"{format}\");");
-        var keystroke = new PdfDictionary();
-        keystroke.SetName("S", "JavaScript");
-        keystroke.SetString("JS", $"AFDate_KeystrokeEx(\"{format}\");");
-        var aa = new PdfDictionary();
-        aa["F"] = format1;
-        aa["K"] = keystroke;
-        widget["AA"] = aa;
+        // PDF/A forbids JavaScript (19005-1 6.6.1, 19005-2 6.5.1) and the /AA key
+        // on a field (6.6.2, 6.4.1), so a document that already targets PDF/A
+        // (a reopened PDF/A file, or PdfA() called first) gets the plain text
+        // field: same name, value, tooltip and /DA appearance, no auto-format
+        // (#1508). TargetsPdfA is the one detector; not a second one here.
+        if (!document.TargetsPdfA)
+        {
+            var format1 = new PdfDictionary();
+            format1.SetName("S", "JavaScript");
+            format1.SetString("JS", $"AFDate_FormatEx(\"{format}\");");
+            var keystroke = new PdfDictionary();
+            keystroke.SetName("S", "JavaScript");
+            keystroke.SetString("JS", $"AFDate_KeystrokeEx(\"{format}\");");
+            var aa = new PdfDictionary();
+            aa["F"] = format1;
+            aa["K"] = keystroke;
+            widget["AA"] = aa;
+        }
 
         return AttachWidget(document, pageNumber, widget, fieldName);
     }

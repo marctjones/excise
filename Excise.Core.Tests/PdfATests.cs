@@ -200,6 +200,79 @@ public class PdfATests
             "no AFDate action may survive anywhere in a PDF/A file, in any carrier");
     }
 
+    /// <summary>A PDF/A form WITHOUT a date field, reopened from bytes, then given one (#1508).</summary>
+    private static byte[] ReopenPdfAAndAddDateField(PdfAConformance conformance)
+    {
+        var font = PdfFont.FromTrueType(TestFontFixtures.LoadDejaVuSansBytes(), 11);
+        var authored = PdfDocumentBuilder.Create()
+            .Language("en-US").Title("Archival Form").DefaultFont(font).PdfA(conformance)
+            .Heading("Archival Form")
+            .TextField("Name", "name", defaultValue: "Ada Lovelace")
+            .SaveToBytes();
+        using var doc = PdfDocument.Open(authored);
+        doc.TargetsPdfA.Should().BeTrue("the reopened file carries pdfaid in its XMP");
+        doc.DateFieldIsAutoFormatted().Should().BeFalse();
+        var field = doc.AddDateField(1, new PdfRectangle(72, 600, 250, 620), "dob",
+            defaultValue: "2001-02-03", tooltip: "Date of birth (yyyy-mm-dd)", appearanceFont: font);
+        field.RawDictionary.GetOptional("AA").Should().BeNull();
+        return doc.SaveToBytes();
+    }
+
+    /// <summary>
+    /// #1508 — a reopened PDF/A form plus an added date field must save with no
+    /// JavaScript anywhere. The field, its value and its tooltip are kept.
+    /// </summary>
+    [Fact]
+    public void ReopenedPdfA_AddDateField_OmitsJavaScript_KeepsFieldAndValue()
+    {
+        var bytes = ReopenPdfAAndAddDateField(PdfAConformance.PdfA2B);
+
+        SavedPdfLeakScanner.FindTerm(bytes, "AFDate_").Should().BeEmpty("no AFDate action in any carrier");
+        SavedPdfLeakScanner.FindTerm(bytes, "/JS").Should().BeEmpty("PDF/A forbids JavaScript");
+        SavedPdfLeakScanner.FindTerm(bytes, "/JavaScript").Should().BeEmpty();
+
+        using var reopened = PdfDocument.Open(bytes);
+        var dob = reopened.GetAcroForm()!.FindField("dob");
+        dob.Should().NotBeNull();
+        dob!.Value.Should().Be("2001-02-03");
+        dob.RawDictionary.GetStringOrNull("TU").Should().Contain("yyyy-mm-dd");
+    }
+
+    [Theory]
+    [InlineData(PdfAConformance.PdfA1B, "1b")]
+    [InlineData(PdfAConformance.PdfA2B, "2b")]
+    public void ReopenedPdfA_AddDateField_IsConformant_PerVeraPdf(PdfAConformance conformance, string flavour)
+    {
+        var verapdf = FindVeraPdf();
+        OracleTools.Require(verapdf is not null, "veraPDF not installed (~/verapdf/verapdf or PATH)");
+
+        var path = Path.Combine(Path.GetTempPath(), $"pdfa_reopen_date_{flavour}_{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(path, ReopenPdfAAndAddDateField(conformance));
+        try
+        {
+            var report = RunVeraPdf(verapdf!, path, flavour);
+            report.Should().Contain("isCompliant=\"true\"",
+                "a reopened PDF/A form with an added date field must stay conformant. Report:\n" +
+                report.Substring(0, Math.Min(report.Length, 6000)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void NonPdfA_AddDateField_StillWritesAFDateActions()
+    {
+        using var doc = PdfDocument.Open(PdfDocumentBuilder.Create().Heading("Plain").TextField("Name", "name").SaveToBytes());
+        doc.TargetsPdfA.Should().BeFalse();
+        doc.DateFieldIsAutoFormatted().Should().BeTrue();
+        doc.AddDateField(1, new PdfRectangle(72, 600, 250, 620), "dob");
+        var bytes = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(bytes, "AFDate_FormatEx").Should().NotBeEmpty();
+        SavedPdfLeakScanner.FindTerm(bytes, "AFDate_KeystrokeEx").Should().NotBeEmpty();
+    }
+
     [Theory]
     [InlineData(PdfAConformance.PdfA1B, "1b")]
     [InlineData(PdfAConformance.PdfA2B, "2b")]

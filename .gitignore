@@ -68,6 +68,8 @@ test-pdfs/manifests/pdf-spec-registry/generated/evidence-deficiency-report.json
 # But do commit our sample PDFs
 !test-pdfs/sample-pdfs/
 !test-pdfs/sample-pdfs/**
+# Third-party report removed from the repository (#1731); never re-add it.
+test-pdfs/sample-pdfs/acc-global-compensation-report.pdf
 # But do commit generated PDF 2.0 conformance fixtures
 !test-pdfs/pdf20/
 !test-pdfs/pdf20/**

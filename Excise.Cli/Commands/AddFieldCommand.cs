@@ -10,7 +10,7 @@ internal static class AddFieldCommand
         var outputArgument = new Argument<FileInfo>("output") { Description = "Output PDF path" };
         var typeOption = new Option<string>("--type")
         {
-            Description = "Field type: Text, Checkbox, Choice, Signature",
+            Description = "Field type: Text, Checkbox, Choice, Date, Signature",
             DefaultValueFactory = _ => "Text",
         };
         var nameOption = new Option<string>("--name")
@@ -41,7 +41,7 @@ internal static class AddFieldCommand
 
         var command = new Command(
             "add-field",
-            "Add a new AcroForm field (Text/Checkbox/Choice/Signature) to a PDF")
+            "Add a new AcroForm field (Text/Checkbox/Choice/Date/Signature) to a PDF")
         {
             inputArgument,
             outputArgument,
@@ -77,6 +77,8 @@ internal static class AddFieldCommand
                     parseResult.GetValue(ignorePermissionsOption)));
                 Console.WriteLine(
                     $"Added {result.FieldType} field '{result.FieldName}' to page {result.PageNumber}");
+                foreach (var note in result.Notes)
+                    Console.WriteLine($"Note: {note}");
                 Console.WriteLine($"Output: {result.OutputPath}");
                 return 0;
             }
