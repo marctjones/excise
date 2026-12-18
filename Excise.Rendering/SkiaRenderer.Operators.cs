@@ -163,6 +163,7 @@ internal partial class RenderContext
                 {
                     _state.StrokeColor = GrayToColor(Number(operands, 0));
                     _state.StrokeColorSpace = "DeviceGray";
+                    _state.StrokePatternName = null;
                     _state.StrokeDeviceCmyk = null;
                 }
                 break;
@@ -186,6 +187,7 @@ internal partial class RenderContext
                         Number(operands, 1),
                         Number(operands, 2));
                     _state.StrokeColorSpace = "DeviceRGB";
+                    _state.StrokePatternName = null;
                     _state.StrokeDeviceCmyk = null;
                 }
                 break;
@@ -213,6 +215,7 @@ internal partial class RenderContext
                         Number(operands, 3));
                     _state.StrokeColor = DeviceCmykToColor(color);
                     _state.StrokeColorSpace = "DeviceCMYK";
+                    _state.StrokePatternName = null;
                     _state.StrokeDeviceCmyk = color;
                 }
                 break;

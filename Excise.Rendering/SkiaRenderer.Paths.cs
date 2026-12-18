@@ -232,6 +232,38 @@ internal partial class RenderContext
         StrokeMiter = _state.MiterLimit
     };
 
+    /// <summary>
+    /// The area a stroke of <paramref name="path"/> covers, as a path to fill: width,
+    /// caps, joins, miter limit and dash applied (#2229). A zero-width line is the
+    /// thinnest line the device can draw (§8.4.3.2), taken here as one device pixel.
+    /// </summary>
+    private SKPath? CreateStrokeOutline(SKPath path)
+    {
+        var matrix = _canvas.TotalMatrix;
+        var scale = (float)Math.Max(
+            Math.Sqrt(matrix.ScaleX * matrix.ScaleX + matrix.SkewY * matrix.SkewY),
+            Math.Sqrt(matrix.SkewX * matrix.SkewX + matrix.ScaleY * matrix.ScaleY));
+        if (!(scale > 0) || float.IsInfinity(scale))
+            return null;
+
+        using var paint = CreateStrokeGeometryPaint();
+        if (paint.StrokeWidth <= 0)
+            paint.StrokeWidth = 1f / scale;
+        using var dash = CreateDashEffect();
+        if (dash != null)
+            paint.PathEffect = dash;
+
+        var outline = new SKPath();
+        if (!paint.GetFillPath(path, outline, scale) || outline.IsEmpty)
+        {
+            outline.Dispose();
+            return null;
+        }
+
+        outline.FillType = SKPathFillType.Winding;
+        return outline;
+    }
+
     // Consumes _currentPath without painting — the tail of a clip-only
     // Type 3 glyph pass (Tr 7) after its coverage has been collected.
     private void DropCurrentPathUnpainted()
@@ -254,6 +286,13 @@ internal partial class RenderContext
         if (_type3ClipOnlyPass)
         {
             DropCurrentPathUnpainted();
+            return;
+        }
+
+        if (_state.StrokePatternName != null && RenderStrokePattern(_currentPath))
+        {
+            _currentPath.Dispose();
+            _currentPath = null;
             return;
         }
 
@@ -417,6 +456,13 @@ internal partial class RenderContext
         }
 
         // Then stroke
+        if (_state.StrokePatternName != null && RenderStrokePattern(_currentPath))
+        {
+            _currentPath.Dispose();
+            _currentPath = null;
+            return;
+        }
+
         using (var strokePaint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
