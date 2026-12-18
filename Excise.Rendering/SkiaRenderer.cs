@@ -1016,14 +1016,13 @@ internal partial class RenderContext
 
     private void ApplyTransform(ContentOperator op)
     {
-        // Clamp matrix components to PDF 32000-2 §6.1.12's
-        // "implementation limit" range. Values larger than ±32767 are
-        // outside the spec's guaranteed range and either cause Skia's
-        // accumulated CTM to overflow into NaN/Inf (so subsequent draws
-        // collapse to nothing) or push content astronomically far
-        // off-page. Real PDFs never have values this big; conformance
-        // tests like A019-pdfa2-pass-* use ±FLT_MAX to verify the
-        // reader degrades gracefully. Clamping matches mutool's policy.
+        // Only non-finite and astronomically large components are limited:
+        // veraPDF A019-pdfa2-pass-* puts ±FLT_MAX in `cm` to check the reader
+        // neither overflows Skia's float CTM into NaN/Inf nor freezes. The
+        // limit is the path-coordinate one (#2237): ±32767 is not a limit on
+        // reals in ISO 32000-2 Annex C, and clamping a legal
+        // `18600 0 0 19725 0 -39452.8 cm` to it moved an image ~143 px
+        // (pdfjs 22060_A1_01_Plans); MuPDF, Ghostscript and Poppler do not.
         var a = ClampMatrix(op.GetNumber(0));
         var b = ClampMatrix(op.GetNumber(1));
         var c = ClampMatrix(op.GetNumber(2));
@@ -1050,7 +1049,7 @@ internal partial class RenderContext
             1);
     }
 
-    private const float MatrixComponentMax = 32767f;
+    private const float MatrixComponentMax = PathCoordinateMax;
     private static float ClampMatrix(double v)
     {
         if (double.IsNaN(v) || double.IsInfinity(v)) return 0f;
