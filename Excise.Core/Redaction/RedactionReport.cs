@@ -231,19 +231,26 @@ public sealed class RedactionReport
     public bool AccessibilityAndInteractivityRemoved { get; init; }
 
     /// <summary>
-    /// Images whose term region was blacked out in place, preserving the rest of
-    /// the image (#1195). Informational.
+    /// Images whose term region, or the part under the redacted area, was
+    /// blacked out in place, preserving the rest of the image (#1195, #2142).
+    /// Informational.
     /// </summary>
     public int ImageRegionsRedacted { get; init; }
 
     /// <summary>
     /// Images dropped WHOLESALE because region-level redaction could not run
     /// (a filter excise cannot yet re-encode faithfully — JBIG2/DCT/JPX, #1197).
-    /// A term redaction that deletes a whole image is destructive collateral the
-    /// user should know about, so it is surfaced here rather than hidden (the
-    /// carrier policy: report, do not silently guess).
+    /// A term or area redaction that deletes a whole image, the part outside the
+    /// match or area included, is destructive collateral the user should know
+    /// about, so it is surfaced here rather than hidden (the carrier policy:
+    /// report, do not silently guess). Area redaction counts it since #2142.
     /// </summary>
     public int ImagesDroppedWhole { get; init; }
+
+    /// <summary>#2142: the redacted-copy dialog's row for <see cref="ImagesDroppedWhole"/>.</summary>
+    internal static RedactedFeatureRemoval WholeImageRemovalRow(int count) => new(
+        "image removed whole", count,
+        "region redaction could not re-encode it (DCT, JBIG2 or JPX), so the part outside the redacted area went too");
 
     /// <summary>
     /// Every embedded file this redaction removed or kept (#1572), with its

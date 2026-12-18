@@ -413,11 +413,43 @@ public static class PdfPageRedactionExtensions
             .Select(form => (form, page.PageNumber))));
         if (nestedTextCarriers.Count > 0)
             carriers.AddRange(PdfDocumentRedactionExtensions.NestedTextCarrierResults(
-                nestedTextCarriers.Concat(page.NestedTextCarriers).Select(c => (c, page.PageNumber)),
+                CarriersTheAreasReach(nestedTextCarriers, page.NestedTextCarriers, list)
+                    .Select(c => (c, page.PageNumber)),
                 term: null, caseSensitive: false, page.Document.ComputeReachableObjects()));
         if (fontUsageBefore != null)
             carriers.AddRange(ScrubFontGlyphs(page.Document, fontUsageBefore));
         return AreaReport(page.Document, options, metadataRow, removals, carriers, imageCounts);
+    }
+
+    /// <summary>
+    /// #2065: the nested text carriers an area redaction must report: those
+    /// whose text may lie in one of <paramref name="areas"/>. Where a carrier
+    /// can put its text is read from the page as it was BEFORE the redaction
+    /// (<paramref name="before"/>), since the redaction may stop the page using
+    /// it there. A carrier with no bound (<see cref="Excise.Core.Text.NestedTextCarrier.Reach"/>
+    /// null), or one only the page after the redaction draws, is reported for
+    /// any area: the area cannot be shown not to reach it.
+    /// </summary>
+    internal static IEnumerable<Excise.Core.Text.NestedTextCarrier> CarriersTheAreasReach(
+        IReadOnlyList<Excise.Core.Text.NestedTextCarrier> before,
+        IReadOnlyList<Excise.Core.Text.NestedTextCarrier> after,
+        IReadOnlyList<PdfRectangle> areas)
+    {
+        var drawnBefore = new Dictionary<Excise.Core.Primitives.PdfStream, Excise.Core.Text.NestedTextCarrier>(
+            ReferenceEqualityComparer.Instance);
+        foreach (var carrier in before)
+            drawnBefore.TryAdd(carrier.Stream, carrier);
+        return before.Concat(after).Where(c =>
+            (drawnBefore.TryGetValue(c.Stream, out var b) ? b : c).Reach is not { } reach ||
+            areas.Any(area => Touches(reach, area)));
+
+        // Edges included: a carrier that only meets the area's edge is not shown clear of it.
+        static bool Touches(PdfRectangle a, PdfRectangle b)
+        {
+            a = a.Normalize();
+            b = b.Normalize();
+            return a.Left <= b.Right && a.Right >= b.Left && a.Bottom <= b.Top && a.Top >= b.Bottom;
+        }
     }
 
     /// <summary>
@@ -458,6 +490,13 @@ public static class PdfPageRedactionExtensions
             all.Add(PdfDocumentRedactionExtensions.DecorationRemovalRow(imageCounts.DecorationsRemoved));
             document.RedactionLedger.RecordDecorationsRemoved(imageCounts.DecorationsRemoved);
         }
+
+        // #2142: an image the area cut is counted, and one dropped whole (a
+        // filter excise cannot re-encode) is destruction beyond the area the
+        // user must be told of: on the report and its summary line, and on the
+        // ledger, since the GUI's redacted-copy dialog reads that, not this report.
+        if (imageCounts.RemovedWhole > 0)
+            document.RedactionLedger.RecordImagesDroppedWhole(imageCounts.RemovedWhole);
 
         // #1586 trap: an image was blacked out, and the structure tree
         // describes an image in an /Alt with NO content link. Neither
@@ -508,6 +547,8 @@ public static class PdfPageRedactionExtensions
             Carriers = carriers,
             Attachments = document.RedactionLedger.RemovedAttachments,
             Profile = options.Profile,
+            ImageRegionsRedacted = imageCounts.RegionEdited,
+            ImagesDroppedWhole = imageCounts.RemovedWhole,
             // The metadata strip ran first and is reported first.
             Removals = all,
             AccessibilityAndInteractivityRemoved =

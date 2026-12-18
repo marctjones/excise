@@ -17,7 +17,7 @@ namespace Excise.Core.Text;
 /// optional-content tagging that only extraction cares about, descend into form
 /// XObjects, and repair visual-order RTL runs afterwards. #992/#996.</para>
 /// </summary>
-public class TextExtractor
+public partial class TextExtractor
 {
     private readonly PdfPage _page;
     private readonly byte[] _contentStream;
@@ -130,7 +130,10 @@ public class TextExtractor
         _type3FontsSeen.Clear();
         _lastShowFont = null;
         _nestedTextCarriers.Clear();
+        ResetCarrierReach();
+        _reachInPageSpace = true;
         ParseContentStream(cancellationToken);
+        EndPageWalkReach();
         // Restore logical character order for RTL (Arabic/Hebrew) runs (#632).
         // Content streams usually carry RTL text in VISUAL order (reversed);
         // stream-order extraction would make a logical-order search string —
@@ -143,6 +146,7 @@ public class TextExtractor
             EmitFormFieldLetters();
             EmitMarkupAnnotationLetters();
         }
+        _reachInPageSpace = false;
         ProbeNestedTextCarriers(cancellationToken);
         return _letters.AsReadOnly();
     }
@@ -790,12 +794,16 @@ public class TextExtractor
     private readonly struct LetterSink(TextExtractor owner, ContentStreamWalker walker)
         : IContentStreamSink
     {
-        public void OnOperator(string name, List<PdfObject> operands) =>
+        public void OnOperator(string name, List<PdfObject> operands)
+        {
+            owner.NotePaintOperator(name, operands, walker);
             owner.ExecuteSinkOperator(name, operands, walker);
+        }
 
         // The pixels are the renderer's business; extraction needs only that
         // they were skipped rather than tokenised, which the walker guarantees.
-        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
+        // Where they land bounds a pattern that may fill an image mask (#2065).
+        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) => owner.NoteImagePaint(walker);
 
         // A Letter is per GLYPH, so the per-operator and per-string boundaries
         // carry no information here. ContentStreamParser is the sink that needs
@@ -806,7 +814,11 @@ public class TextExtractor
         public void OnTextShowEnd() { }
         public void OnTjAdjustment(double adjustment) { }
 
-        public void OnGlyph(in WalkedGlyph glyph) => owner.AddLetter(in glyph);
+        public void OnGlyph(in WalkedGlyph glyph)
+        {
+            owner.AddLetter(in glyph);
+            owner.NoteGlyphPaint(in glyph, walker);
+        }
     }
 
     private ContentStreamWalker CreateWalker(byte[] content)
@@ -935,7 +947,10 @@ public class TextExtractor
                 if (operands.Count >= 1 && operands[^1] is PdfName patternName &&
                     walker.ResolveResource("Pattern", patternName.Value) is PdfStream pattern &&
                     pattern.GetInt("PatternType", 0) == 1)
+                {
                     NoteNestedCarrier(pattern, "tiling pattern", null, walker);
+                    NotePatternColour(pattern, walker);
+                }
                 break;
 
             case "gs":
@@ -943,7 +958,10 @@ public class TextExtractor
                     walker.ResolveResource("ExtGState", gsName.Value) is PdfDictionary gs &&
                     _page.Document.Resolve(gs.GetOptional("SMask") ?? PdfNull.Instance) is PdfDictionary smask &&
                     _page.Document.Resolve(smask.GetOptional("G") ?? PdfNull.Instance) is PdfStream group)
+                {
                     NoteNestedCarrier(group, "soft-mask group", null, walker);
+                    NoteSoftMaskGroup(group, walker);
+                }
                 break;
 
             case "EMC":
@@ -980,14 +998,18 @@ public class TextExtractor
         var font = walker.CurrentFont;
         if (font == null || ReferenceEquals(font, _lastShowFont)) return;
         _lastShowFont = font;
-        if (font.GetNameOrNull("Subtype") != "Type3" || !_type3FontsSeen.Add(font)) return;
+        _showFontIsType3 = font.GetNameOrNull("Subtype") == "Type3";
+        if (!_showFontIsType3 || !_type3FontsSeen.Add(font)) return;
         if (_page.Document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs)
             return;
         // §9.6.5: a glyph procedure's resources are the font's /Resources.
         var fontResources = _page.Document.Resolve(font.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
         foreach (var value in procs.Values)
             if (_page.Document.Resolve(value) is PdfStream proc)
+            {
                 NoteNestedCarrier(proc, "Type3 glyph procedure", fontResources, walker);
+                NoteType3Procedure(proc, font);
+            }
     }
 
     private void NoteNestedCarrier(PdfStream stream, string kind, PdfDictionary? extraResources, ContentStreamWalker walker)
@@ -1013,6 +1035,7 @@ public class TextExtractor
             if (stream.IsFiltered && !stream.TryEnsureDecoded())
             {
                 _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null,
+                    Reach: ReachOf(stream, drawn: null), Unread:
                     $"its /Filter {string.Join(" ", stream.Filters.Select(f => "/" + f))} could not be decoded" +
                     (stream.DecodeFailureReason is { } why ? $" ({why})" : "")));
                 continue;
@@ -1056,22 +1079,33 @@ public class TextExtractor
             BidiReorderer.ReorderVisualRtlRuns(drawn);
             var text = string.Concat(drawn.Select(l => l.Value));
             if (unread != null)
-                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null, unread));
+                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null, unread,
+                    ReachOf(stream, drawn: null)));
             else if (!string.IsNullOrWhiteSpace(text))
-                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, text));
+                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, text,
+                    Reach: ReachOf(stream, drawn)));
         }
     }
 
     private void ExecuteDo(string name, ContentStreamWalker walker)
     {
         if (_formXObjectDepth >= MaxFormXObjectDepth)
+        {
+            NoteUnwalkedPaint();
             return;
+        }
 
-        if (walker.ResolveXObject(name) is not PdfStream stream ||
-            stream.GetNameOrNull("Subtype") != "Form")
+        if (walker.ResolveXObject(name) is not PdfStream stream)
             return;
+        if (stream.GetNameOrNull("Subtype") != "Form")
+        {
+            if (stream.GetNameOrNull("Subtype") == "Image")
+                NoteImagePaint(walker);
+            return;
+        }
 
-        RunFormXObject(walker, stream, fromIdentityCtm: false);
+        if (!RunFormXObject(walker, stream, fromIdentityCtm: false))
+            NoteUnwalkedPaint();
     }
 
     /// <summary>
@@ -1084,26 +1118,30 @@ public class TextExtractor
     /// <param name="matrixOverride">The form-to-page transform to use in place
     /// of the stream's own <c>/Matrix</c>: an annotation appearance's
     /// Algorithm 8.1 <c>Matrix × A</c>, which already contains it.</param>
-    private void RunFormXObject(ContentStreamWalker walker, PdfStream stream, bool fromIdentityCtm,
+    /// <returns>False when the form was not walked (too deep, undecodable, or a cycle).</returns>
+    private bool RunFormXObject(ContentStreamWalker walker, PdfStream stream, bool fromIdentityCtm,
         double[]? matrixOverride = null)
     {
         if (_formXObjectDepth >= MaxFormXObjectDepth)
-            return;
+            return false;
 
         // #1863: a form whose /Filter cannot be decoded is skipped and
         // recorded, never walked: redaction reports it instead of aborting.
         if (stream.IsFiltered && !stream.TryEnsureDecoded())
         {
             _undecodableForms.Add(stream);
-            return;
+            return false;
         }
 
         if (!_formXObjectStack.Add(stream))
-            return;
+            return false;
 
         _formXObjectDepth++;
         var invokerFloor = _markedContentFloor;
         _markedContentFloor = _optionalContentHiddenStack.Count;
+        // §8.10.1: the form's graphics state, a pattern colour it sets
+        // included, is discarded when it returns (#2065).
+        var invokerPatterns = _paintingPatterns.Count;
         try
         {
             PdfDictionary? resources = null;
@@ -1126,7 +1164,10 @@ public class TextExtractor
             _markedContentFloor = invokerFloor;
             _formXObjectDepth--;
             _formXObjectStack.Remove(stream);
+            if (_paintingPatterns.Count > invokerPatterns)
+                _paintingPatterns.RemoveRange(invokerPatterns, _paintingPatterns.Count - invokerPatterns);
         }
+        return true;
     }
 
     // Push the effective MCID for a newly-opened marked-content span (#776):
@@ -1273,5 +1314,9 @@ public class TextExtractor
 /// <c>/Resources</c> of its own: a Type3 font's, else those in scope where it was drawn.</param>
 /// <param name="Text">What it draws, in logical order; null when it could not be read.</param>
 /// <param name="Unread">Why it could not be read, when <paramref name="Text"/> is null.</param>
+/// <param name="Reach">#2065: a page-space rectangle the carrier's text cannot
+/// fall outside, from where the page used it; null when no such bound could be
+/// computed, which an area redaction must read as "anywhere on the page".</param>
 internal sealed record NestedTextCarrier(
-    PdfStream Stream, string Kind, PdfDictionary? Resources, string? Text, string? Unread = null);
+    PdfStream Stream, string Kind, PdfDictionary? Resources, string? Text, string? Unread = null,
+    PdfRectangle? Reach = null);
