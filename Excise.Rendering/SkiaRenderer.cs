@@ -765,26 +765,50 @@ internal partial class RenderContext : IDisposable
     }
 
     private bool IsOptionalContentObjectVisible(Excise.Core.Primitives.PdfObject optionalContentObject)
+        => IsOptionalContentObjectVisible(optionalContentObject, new OptionalContentWalkGuard());
+
+    private bool IsOptionalContentObjectVisible(
+        Excise.Core.Primitives.PdfObject optionalContentObject, OptionalContentWalkGuard guard)
     {
-        var resolved = _page.Document.Resolve(optionalContentObject);
-        if (resolved is not Excise.Core.Primitives.PdfDictionary dict)
+        // A self-referencing OCMD / VE / wrapper is malformed (#2262): a cycle is
+        // visible, like an unresolvable reference.
+        if (!guard.TryEnter(optionalContentObject))
             return true;
 
-        var type = dict.GetNameOrNull("Type");
-        return type switch
+        try
         {
-            "OCG" => IsOptionalContentGroupVisible(optionalContentObject, dict),
-            "OCMD" => IsOptionalContentMembershipVisible(dict),
-            _ => dict.GetOptional("OC") is { } nested
-                ? IsOptionalContentObjectVisible(nested)
-                : true,
-        };
+            Excise.Core.Primitives.PdfObject resolved;
+            try { resolved = _page.Document.Resolve(optionalContentObject); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { return true; }
+
+            // A bare name rather than an OCG dict: look it up by name, as Core does.
+            if (resolved is PdfName directName)
+                return !_page.Document.GetOptionalContentGroupConfig().OffByDefault.Contains(directName.Value);
+
+            if (resolved is not Excise.Core.Primitives.PdfDictionary dict)
+                return true;
+
+            var type = dict.GetNameOrNull("Type");
+            return type switch
+            {
+                "OCG" => IsOptionalContentGroupVisible(optionalContentObject, dict),
+                "OCMD" => IsOptionalContentMembershipVisible(dict, guard),
+                _ => dict.GetOptional("OC") is { } nested
+                    ? IsOptionalContentObjectVisible(nested, guard)
+                    : true,
+            };
+        }
+        finally
+        {
+            guard.Exit();
+        }
     }
 
-    private bool IsOptionalContentMembershipVisible(Excise.Core.Primitives.PdfDictionary membership)
+    private bool IsOptionalContentMembershipVisible(
+        Excise.Core.Primitives.PdfDictionary membership, OptionalContentWalkGuard guard)
     {
         if (membership.GetOptional("VE") is { } visibilityExpression)
-            return EvaluateOptionalContentVisibilityExpression(visibilityExpression);
+            return EvaluateOptionalContentVisibilityExpression(visibilityExpression, guard);
 
         var ocgsObj = membership.GetOptional("OCGs");
         if (ocgsObj == null)
@@ -795,11 +819,11 @@ internal partial class RenderContext : IDisposable
         if (resolvedOcgs is Excise.Core.Primitives.PdfArray ocgArray)
         {
             foreach (var ocg in ocgArray)
-                visibilities.Add(IsOptionalContentObjectVisible(ocg));
+                visibilities.Add(IsOptionalContentObjectVisible(ocg, guard));
         }
         else
         {
-            visibilities.Add(IsOptionalContentObjectVisible(ocgsObj));
+            visibilities.Add(IsOptionalContentObjectVisible(ocgsObj, guard));
         }
 
         if (visibilities.Count == 0)
@@ -815,11 +839,17 @@ internal partial class RenderContext : IDisposable
         };
     }
 
-    private bool EvaluateOptionalContentVisibilityExpression(Excise.Core.Primitives.PdfObject expressionObject)
+    private bool EvaluateOptionalContentVisibilityExpression(
+        Excise.Core.Primitives.PdfObject expressionObject, OptionalContentWalkGuard guard)
     {
-        var resolved = _page.Document.Resolve(expressionObject);
-        if (resolved is Excise.Core.Primitives.PdfDictionary dict)
-            return IsOptionalContentObjectVisible(dict);
+        Excise.Core.Primitives.PdfObject resolved;
+        try { resolved = _page.Document.Resolve(expressionObject); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { return true; }
+
+        // Pass the reference, not the resolved dictionary, so OCG identity and the
+        // cycle guard see the object the file named.
+        if (resolved is Excise.Core.Primitives.PdfDictionary)
+            return IsOptionalContentObjectVisible(expressionObject, guard);
 
         if (resolved is not Excise.Core.Primitives.PdfArray expression || expression.Count == 0)
             return true;
@@ -828,19 +858,30 @@ internal partial class RenderContext : IDisposable
         if (op == null)
             return true;
 
-        return op.Value switch
+        if (!guard.TryEnter(expressionObject))
+            return true;
+
+        try
         {
-            "And" => EvaluateVisibilityOperands(expression).All(v => v),
-            "Or" => EvaluateVisibilityOperands(expression).Any(v => v),
-            "Not" => expression.Count < 2 || !EvaluateOptionalContentVisibilityExpression(expression[1]),
-            _ => true,
-        };
+            return op.Value switch
+            {
+                "And" => EvaluateVisibilityOperands(expression, guard).All(v => v),
+                "Or" => EvaluateVisibilityOperands(expression, guard).Any(v => v),
+                "Not" => expression.Count < 2 || !EvaluateOptionalContentVisibilityExpression(expression[1], guard),
+                _ => true,
+            };
+        }
+        finally
+        {
+            guard.Exit();
+        }
     }
 
-    private IEnumerable<bool> EvaluateVisibilityOperands(Excise.Core.Primitives.PdfArray expression)
+    private IEnumerable<bool> EvaluateVisibilityOperands(
+        Excise.Core.Primitives.PdfArray expression, OptionalContentWalkGuard guard)
     {
         for (var i = 1; i < expression.Count; i++)
-            yield return EvaluateOptionalContentVisibilityExpression(expression[i]);
+            yield return EvaluateOptionalContentVisibilityExpression(expression[i], guard);
     }
 
     private bool IsOptionalContentGroupVisible(
