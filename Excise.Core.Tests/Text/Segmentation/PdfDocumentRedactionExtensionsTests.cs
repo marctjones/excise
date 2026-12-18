@@ -537,6 +537,69 @@ public class PdfDocumentRedactionExtensionsTests
                 "the visible word is split across text operators but has no word break (#1198)");
     }
 
+    // #2242: pdfTeX sets inter-word space as TJ kerning, with no space glyph.
+    // At -235 the blank is 0.235 em: MuPDF and poppler read a word break there,
+    // the redaction search read none, so a phrase with a space in it matched
+    // nothing and redaction reported success over text still in the file.
+    private const string PdfTexKernedLine =
+        "BT /F1 9 Tf 72 700 Td [(and)-235(DEX)-234(are)-235(doing)-235(w)10(ork)-235(in)-234(this)-235(stage)]TJ ET";
+
+    [Fact]
+    public void RedactText_PdfTexKernedWordGaps_RemovesPhraseWithSpaces()
+    {
+        using var doc = OpenDoc(PdfTexKernedLine);
+        var input = doc.SaveToBytes();
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        Normalize(MutoolTextOracle.ExtractAllPages(input)).Should().Contain("and DEX are doing work",
+            "control: MuPDF reads a word break at each -235 kern");
+
+        var report = doc.RedactText("DEX are doing", RedactionOptions.Default with { DrawBox = false });
+        report.VerifiedRemovals.Should().Be(1, "the phrase is on the page once, as MuPDF reads it");
+
+        var saved = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "DEX").Should().BeEmpty("the matched glyphs must be gone from the stream");
+        var after = Normalize(MutoolTextOracle.ExtractAllPages(saved));
+        after.Should().NotContain("DEX").And.NotContain("doing", "MuPDF must not read any word of the phrase");
+        after.Should().Contain("and").And.Contain("work in this stage", "the neighbours on the line survive");
+    }
+
+    [Fact]
+    public void FindTextMatches_PdfTexKernedWordGaps_StillMatchesTheFusedSpelling()
+    {
+        // The looser word-gap pass only adds matches: a term without the space
+        // still finds the run the strict search text has always found.
+        using var doc = OpenDoc(PdfTexKernedLine);
+        PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "DEXare", false)
+            .Should().ContainSingle();
+        PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "work", false)
+            .Should().ContainSingle("the 10-unit kern inside 'work' is not a word gap");
+    }
+
+    [Fact]
+    public void RedactText_RealPdfTexReport_RemovesKernedPhrase()
+    {
+        // #2242: the producer-sample corpus page the defect was found on
+        // (pdfTeX-0.14h, p6: [(and)-235(DEX)-234(are)-235(doing)]TJ).
+        var fixture = TestRepoLayout.FindFile("test-pdfs", "producer-sample", "govdocs1", "500018.pdf");
+        Assert.SkipWhen(fixture == null,
+            TestRepoLayout.AbsenceReason("500018.pdf producer-sample fixture", "test-pdfs/producer-sample/govdocs1/500018.pdf"));
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        const string phrase = "DEX are doing";
+        Normalize(MutoolTextOracle.ExtractAllPages(File.ReadAllBytes(fixture!))).Should().Contain(phrase,
+            "control: MuPDF reads the phrase in the input");
+
+        using var doc = PdfDocument.Open(fixture!);
+        var report = doc.RedactText(phrase, RedactionOptions.Default with { DrawBox = false });
+        report.VerifiedRemovals.Should().BeGreaterThanOrEqualTo(1);
+
+        var after = Normalize(MutoolTextOracle.ExtractAllPages(doc.SaveToBytes()));
+        after.Should().NotContain(phrase, "MuPDF must not read the redacted phrase in the saved file");
+        after.Should().Contain("is generating more absolute geometry", "the text after the phrase survives");
+    }
+
+    private static string Normalize(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
+
     [Fact]
     public void RedactText_TightlyLedLines_DoesNotRemoveTheAdjacentLine()
     {
