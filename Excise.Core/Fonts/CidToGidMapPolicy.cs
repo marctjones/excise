@@ -64,6 +64,27 @@ internal static class CidToGidMapPolicy
         return map;
     }
 
+    /// <summary>
+    /// <see cref="ReadApplicableStreamMap"/> for consumers that must agree on
+    /// an unreadable stream: it reads as identity (CID = GID), as the renderer
+    /// draws it. Returns false, with a null map, when the stream could not be
+    /// decoded, so the caller can report it (#2261).
+    /// </summary>
+    public static bool TryReadApplicableStreamMap(
+        PdfDictionary cidFont, Func<PdfObject, PdfObject> resolve, out ushort[]? map)
+    {
+        try
+        {
+            map = ReadApplicableStreamMap(cidFont, resolve);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not ArgumentNullException)
+        {
+            map = null;
+            return false;
+        }
+    }
+
     private static bool IsNonCidKeyedCff(PdfStream program)
     {
         try

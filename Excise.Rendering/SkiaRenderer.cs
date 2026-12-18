@@ -494,7 +494,7 @@ internal partial class RenderContext : IDisposable
     // _embeddedTypefaces so two different /Font dicts with the same
     // resource name but different physical fonts don't collide.
     private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Dictionary<int, int>?> _embeddedCffCidToGlyph = new();
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, CidCMap?> _type0EncodingCMaps = new();
+    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, (CidCMap? CMap, bool Vertical)> _type0EncodingCMaps = new();
     private readonly HashSet<Excise.Core.Primitives.PdfStream> _type3GlyphStack = new();
     // wx metric declared by each CharProc's leading d0/d1 operator, peeked
     // once per stream (see PeekType3CharProcWx). Reference-keyed like the

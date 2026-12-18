@@ -157,15 +157,9 @@ internal partial class RenderContext
         CidCMap? cidEncodingCMap = null;
         if (resolvedFont.IsType0 && fontDict != null)
         {
-            cidEncodingCMap = TryGetType0EncodingCMap(fontDict);
-
             // Vertical writing mode (§9.7.5.2): /Identity-V, a registered -V
             // CMap name, or an embedded CMap stream declaring /WMode 1. #515
-            var type0EncodingName = fontDict.GetNameOrNull("Encoding");
-            cidIsVertical =
-                type0EncodingName == "Identity-V"
-                || (type0EncodingName != null && PredefinedCMapProvider.IsVertical(type0EncodingName))
-                || cidEncodingCMap?.WMode == 1;
+            (cidEncodingCMap, cidIsVertical) = TryGetType0EncodingCMap(fontDict);
 
             var cidFont = PdfFontResolver.ResolveDescendantFont(resolvedFont, _page.Document);
             if (cidFont != null)
@@ -181,15 +175,10 @@ internal partial class RenderContext
                 // .notdef-only blanks. On a CIDFontType0 the map is honoured
                 // only when the program is a non-CID-keyed CFF; a CID-keyed
                 // CFF's charset governs glyph selection (#515, #2232).
-                try
-                {
-                    cidToGidMap = Excise.Core.Fonts.CidToGidMapPolicy.ReadApplicableStreamMap(cidFont, _page.Document.Resolve);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    cidToGidMap = null;
+                // An unreadable map stream draws as identity CID = GID;
+                // extraction reads it through the same rule (#2261).
+                if (!Excise.Core.Fonts.CidToGidMapPolicy.TryReadApplicableStreamMap(cidFont, _page.Document.Resolve, out cidToGidMap))
                     diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
-                }
 
                 var toUnicodeName = fontDict.GetNameOrNull("ToUnicode");
                 cidUseUnicodeCmap =
@@ -297,43 +286,23 @@ internal partial class RenderContext
         return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
     });
 
-    private CidCMap? TryGetType0EncodingCMap(Excise.Core.Primitives.PdfDictionary fontDict)
+    private (CidCMap? CMap, bool Vertical) TryGetType0EncodingCMap(Excise.Core.Primitives.PdfDictionary fontDict)
     {
         if (_type0EncodingCMaps.TryGetValue(fontDict, out var cached))
             return cached;
 
-        CidCMap? cmap = null;
+        // The walker's resolver (#2260): registered names, embedded streams
+        // (with usecmap), the #659 1-byte fallback, and null (2-byte
+        // identity) for an unreadable or empty stream — so the codes drawn
+        // are the codes extraction and redaction read.
+        (CidCMap? CMap, bool Vertical) cmap;
         try
         {
-            var encodingObj = fontDict.GetOptional("Encoding");
-            if (encodingObj != null)
-            {
-                var resolved = _page.Document.Resolve(encodingObj);
-                if (resolved is Excise.Core.Primitives.PdfStream stream)
-                {
-                    // Pass the predefined-CMap resolver so an embedded CMap
-                    // that references a registered base via `usecmap` inherits
-                    // its codespaces and mappings — the same wiring the
-                    // extractor and redaction parser use. #515
-                    cmap = CidCMap.Parse(stream.DecodedData,
-                        static name => PredefinedCMapProvider.TryGetEncodingCMap(name));
-                }
-                else if (resolved is Excise.Core.Primitives.PdfName name
-                         && name.Value is not ("Identity-H" or "Identity-V"))
-                {
-                    // Registered (predefined) CMap NAME as /Encoding (#515), e.g.
-                    // /UniGB-UCS2-H or /90ms-RKSJ-H: load the same embedded Adobe
-                    // CMap the extractor uses so glyph selection goes through
-                    // code → CID (honoring the CMap's mixed 1/2-byte codespaces)
-                    // instead of misreading the bytes as 2-byte identity CIDs.
-                    // Unknown names return null and keep the identity fallback.
-                    cmap = PredefinedCMapProvider.TryGetEncodingCMap(name.Value);
-                }
-            }
+            cmap = Type0EncodingCMap.Resolve(_page.Document.Resolve(fontDict.GetOptional("Encoding") ?? Excise.Core.Primitives.PdfNull.Instance));
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            cmap = null;
+            cmap = (null, false);
         }
 
         _type0EncodingCMaps[fontDict] = cmap;
@@ -794,132 +763,7 @@ internal partial class RenderContext
         return names;
     }
 
-    private static byte[]? DecryptType1Eexec(byte[] fontBytes)
-    {
-        var eexec = IndexOfAscii(fontBytes, "eexec");
-        if (eexec < 0)
-            return null;
-
-        var start = eexec + "eexec".Length;
-        while (start < fontBytes.Length && IsAsciiWhite(fontBytes[start]))
-            start++;
-        if (start >= fontBytes.Length)
-            return null;
-
-        var encrypted = TryReadPfbBinarySegments(fontBytes, start)
-            ?? (LooksLikeAsciiHex(fontBytes, start)
-                ? ReadAsciiHexBytes(fontBytes, start)
-                : fontBytes[start..]);
-        if (encrypted.Length <= 4)
-            return null;
-
-        var plain = DecryptType1Bytes(encrypted, 55665);
-        return plain.Length > 4 ? plain[4..] : Array.Empty<byte>();
-    }
-
-    /// <summary>
-    /// A /FontFile stored as PFB (issue14462, #2180) frames its eexec section in
-    /// binary segments: 0x80 0x02, a little-endian uint32 length, the data, and
-    /// possibly more 0x80 0x02 segments. Decrypting from the header instead of
-    /// the data garbles every CharStrings name. Null when not PFB-framed.
-    /// </summary>
-    private static byte[]? TryReadPfbBinarySegments(byte[] data, int start)
-    {
-        if (start + 6 > data.Length || data[start] != 0x80 || data[start + 1] != 0x02)
-            return null;
-
-        using var collected = new MemoryStream();
-        var p = start;
-        while (p + 6 <= data.Length && data[p] == 0x80 && data[p + 1] == 0x02)
-        {
-            long length = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(p + 2, 4));
-            p += 6;
-            // Untrusted input: clamp a length that runs past the stream.
-            var take = (int)Math.Min(length, data.Length - p);
-            collected.Write(data, p, take);
-            p += take;
-        }
-
-        return collected.ToArray();
-    }
-
-    private static byte[] DecryptType1Bytes(byte[] encrypted, int seed)
-    {
-        const int c1 = 52845;
-        const int c2 = 22719;
-        var r = seed;
-        var plain = new byte[encrypted.Length];
-        for (int i = 0; i < encrypted.Length; i++)
-        {
-            var cipher = encrypted[i];
-            plain[i] = (byte)(cipher ^ (r >> 8));
-            r = ((cipher + r) * c1 + c2) & 0xffff;
-        }
-
-        return plain;
-    }
-
-    private static bool LooksLikeAsciiHex(byte[] data, int start)
-    {
-        var significant = 0;
-        var hex = 0;
-        for (int i = start; i < data.Length && significant < 16; i++)
-        {
-            var b = data[i];
-            if (IsAsciiWhite(b))
-                continue;
-
-            significant++;
-            if (IsAsciiHex(b))
-                hex++;
-        }
-
-        return significant >= 8 && hex == significant;
-    }
-
-    private static byte[] ReadAsciiHexBytes(byte[] data, int start)
-    {
-        var nibbles = new List<int>();
-        for (int i = start; i < data.Length; i++)
-        {
-            var b = data[i];
-            if (IsAsciiWhite(b))
-                continue;
-            if (!TryHexValue(b, out var value))
-                break;
-            nibbles.Add(value);
-        }
-
-        if ((nibbles.Count & 1) == 1)
-            nibbles.Add(0);
-
-        var bytes = new byte[nibbles.Count / 2];
-        for (int i = 0; i < bytes.Length; i++)
-            bytes[i] = (byte)((nibbles[i * 2] << 4) | nibbles[i * 2 + 1]);
-        return bytes;
-    }
-
-    private static int IndexOfAscii(byte[] data, string needle)
-    {
-        var bytes = Encoding.ASCII.GetBytes(needle);
-        for (int i = 0; i <= data.Length - bytes.Length; i++)
-        {
-            var matched = true;
-            for (int j = 0; j < bytes.Length; j++)
-            {
-                if (data[i + j] != bytes[j])
-                {
-                    matched = false;
-                    break;
-                }
-            }
-
-            if (matched)
-                return i;
-        }
-
-        return -1;
-    }
+    private static byte[]? DecryptType1Eexec(byte[] fontBytes) => Excise.Core.Fonts.Type1Eexec.DecryptPrivate(fontBytes);
 
     private static bool StartsType1CharStringOperator(string text, int index)
     {
@@ -970,35 +814,6 @@ internal partial class RenderContext
     private static bool IsPdfNameChar(char c)
         => !char.IsWhiteSpace(c) && c is not '/' and not '[' and not ']' and not '<' and not '>' and not '(' and not ')';
 
-    private static bool IsAsciiWhite(byte b)
-        => b is 0x00 or 0x09 or 0x0a or 0x0c or 0x0d or 0x20;
-
-    private static bool IsAsciiHex(byte b)
-        => (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F');
-
-    private static bool TryHexValue(byte b, out int value)
-    {
-        if (b >= '0' && b <= '9')
-        {
-            value = b - '0';
-            return true;
-        }
-        if (b >= 'a' && b <= 'f')
-        {
-            value = b - 'a' + 10;
-            return true;
-        }
-        if (b >= 'A' && b <= 'F')
-        {
-            value = b - 'A' + 10;
-            return true;
-        }
-
-        value = 0;
-        return false;
-    }
-
-    /// <summary>
     /// Detect typefaces that need the byte-coded glyph-ID draw path because
     /// Skia's shaper can't read their cmap, and pre-compute the
     /// byte→glyphId lookup once.

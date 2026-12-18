@@ -351,7 +351,9 @@ internal sealed class GlyphUnicodeDecoder
             {
                 // Re-keyed by CID through the /CIDToGIDMap stream with the
                 // renderer's rule, so text that draws also extracts (#2251).
-                var cidToGid = CidToGidMapPolicy.ReadApplicableStreamMap(descendant, _resolve!);
+                // An unreadable stream is identity, as the renderer draws it,
+                // not a reason to drop the program's map (#2261).
+                CidToGidMapPolicy.TryReadApplicableStreamMap(descendant, _resolve!, out var cidToGid);
                 if (_resolve!(fd.GetOptional("FontFile2") ?? PdfNull.Instance) is PdfStream ff2)
                     map = RekeyByCid(BuildGidToUnicodeFromTrueType(ff2.DecodedData), cidToGid);
                 else if (_resolve!(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream ff3)
