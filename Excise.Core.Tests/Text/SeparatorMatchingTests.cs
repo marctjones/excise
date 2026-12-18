@@ -179,4 +179,54 @@ public class SeparatorMatchingTests
         TermMatch.MatchEnd("open  -  source", 0, needle, caseSensitive: false, SeparatorMatching.Default)
             .Should().Be("open  -  source".Length - 1, "a raw separator run is matched whole");
     }
+
+    // ── #2246: the one space-insensitive comparison ─────────────────────────
+
+    private static readonly SeparatorMatching Ignoring = SeparatorMatching.Default.IgnoringSeparators;
+
+    [Fact]
+    public void IgnoringSeparators_FindsATermWhateverSpacesTheTextOrTheTermHas()
+    {
+        TermMatch.Holds("K E E P S E C R E T", ["SECRET"], false, false, SeparatorMatching.Default)
+            .Should().BeFalse("the default rule does not bridge spaces the text inserts");
+        TermMatch.Holds("K E E P S E C R E T", ["SECRET"], false, false, Ignoring).Should().BeTrue();
+        TermMatch.Holds("Chapter on KESTREL", ["K E S T R E L"], false, false, Ignoring).Should().BeTrue();
+        TermMatch.Holds("k\u00a0e-s\u2013t r e l", ["KESTREL"], false, false, Ignoring).Should().BeTrue(
+            "no-break spaces, hyphens and dashes are separators too");
+        TermMatch.Holds("the \ufb01 le", ["file"], false, false, Ignoring).Should().BeTrue(
+            "a ligature is spelled out by the fold first");
+        TermMatch.Holds("c a f \u00e9", ["CAFE"], false, false, Ignoring).Should().BeTrue(
+            "case and accents follow the rule it was made from");
+        TermMatch.Holds("S E C R E X", ["SECRET"], false, false, Ignoring).Should().BeFalse();
+        TermMatch.Holds("a single entry", ["lee"], false, false, Ignoring).Should().BeFalse(
+            "a spaced spelling counts only as a whole run: 'le e' starts and ends inside words");
+        TermMatch.Holds("KESTRELS and more", ["KESTREL"], false, false, Ignoring).Should().BeTrue(
+            "and the rule without it still applies: a substring hit stays a hit");
+    }
+
+    [Fact]
+    public void IgnoringSeparators_CutsTheRawLettersAndKeepsTheirNeighbours()
+    {
+        TermMatch.Mask("Chapter on KESTREL", ["K E S T R E L"], false, false, Ignoring)
+            .Should().Be("Chapter on ");
+        TermMatch.Mask("Ask K E S T R E L now", ["KESTREL"], false, false, Ignoring)
+            .Should().Be("Ask  now", "the span is the letters, not the space before them");
+        TermMatch.Mask("KESTRELS", ["K E S T R E L"], false, wholeWord: true, Ignoring)
+            .Should().BeNull("whole-word still reads the raw neighbours");
+    }
+
+    [Fact]
+    public void IgnoringSeparators_DoesNotChangeTheDefaultRule()
+    {
+        // Search must show what redaction removes; only the gone-checks and the
+        // area capture scrub take the space-insensitive rule.
+        SeparatorMatching.Default.IgnoreSeparators.Should().BeFalse();
+        TermMatch.Holds("the pennest", ["pen nest"], false, false, SeparatorMatching.Default).Should().BeFalse();
+        TermMatch.Holds("the pennest", ["pen nest"], false, false, Ignoring).Should().BeTrue();
+        // The key cache is per rule: the default rule's map is not reused for this one, or the reverse.
+        const string text = "S E C R E T";
+        TermMatch.IndexOf(text, "secret", false, false, 0, SeparatorMatching.Default).Should().Be(-1);
+        TermMatch.IndexOf(text, "secret", false, false, 0, Ignoring).Should().Be(0);
+        TermMatch.IndexOf(text, "secret", false, false, 0, SeparatorMatching.Default).Should().Be(-1);
+    }
 }

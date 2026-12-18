@@ -28,8 +28,19 @@ namespace Excise.Core.Text;
 /// directions: <c>cafe</c> finds <c>café</c> and <c>café</c> finds <c>cafe</c> (default on).
 /// It has nothing to do with separators; it travels with them because every matcher
 /// that takes the separator rule must take it too.</param>
-internal readonly record struct SeparatorMatching(bool HyphenAsSpace, bool AllowNoSeparator, bool IgnoreAccents = false)
+/// <param name="IgnoreSeparators">Besides what the rule finds without it, the term's letters
+/// with every separator left out of the term and the text, as a whole run in the raw text:
+/// <c>SECRET</c> finds <c>S E C R E T</c> and <c>K E S T R E L</c> finds <c>KESTREL</c>, but a
+/// removed <c>Lee</c> does not re-form from <c>single entry</c> (#2246; see <see cref="TermMatch.Holds"/>). For the checks that decide a term
+/// is GONE and for scrubbing carriers with text an area mark captured: both read text
+/// whose spaces come from a word-break heuristic. Never for search, where it would let
+/// <c>pen nest</c> match <c>pennest</c>.</param>
+internal readonly record struct SeparatorMatching(
+    bool HyphenAsSpace, bool AllowNoSeparator, bool IgnoreAccents = false, bool IgnoreSeparators = false)
 {
+    /// <summary>This rule with <see cref="IgnoreSeparators"/> on: the one space-insensitive comparison (#2246).</summary>
+    public SeparatorMatching IgnoringSeparators => this with { IgnoreSeparators = true };
+
     /// <summary>Separators and accents match only themselves: the behaviour before these options.</summary>
     public static SeparatorMatching Exact => default;
 
