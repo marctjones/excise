@@ -109,7 +109,7 @@ internal sealed class LzwFilterDecoder : AliasedFilterDecoder
             prevCode = code;
         }
 
-        return PdfPredictor.ApplyIfNeeded(output.ToArray(), context.DecodeParms);
+        return PdfPredictor.ApplyIfNeeded(output.ToArray(), context.DecodeParms, "LZWDecode");
     }
 
     private static int ReadBits(byte[] data, int bitPos, int numBits)
