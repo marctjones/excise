@@ -250,6 +250,38 @@ public static class NonIsolatedGroupFixtures
         return Assemble(objects);
     }
 
+    /// <summary>
+    /// #2244: <paramref name="depth"/> non-isolated groups, each invoked with
+    /// /BM /Multiply from the one before, each painting a /BM /Screen blue rect
+    /// and an orange square, over a grey page. Every level's Screen must see
+    /// the levels under it, and the alpha-only pass that each level runs does
+    /// not recurse into the exact composite.
+    /// </summary>
+    public static byte[] NestedBlendGroups(int depth)
+    {
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 5 0 R >> >> >>",
+            Stream("", "0.5 0.5 0.5 rg 0 0 200 100 re f /M gs /F Do"),
+            "<< /Type /ExtGState /BM /Multiply >>",
+            "<< /Type /ExtGState /BM /Screen >>",
+        };
+        for (var i = 0; i < depth; i++)
+        {
+            var last = i == depth - 1;
+            objects.Add(Stream(
+                "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> /Resources << "
+                    + (last ? "" : $"/XObject << /F {8 + i} 0 R >> ") + "/ExtGState << /M 5 0 R /S 6 0 R >> >>",
+                "/S gs 0.2 0.2 0.8 rg 20 20 160 60 re f 0.9 0.4 0.1 rg 40 30 30 40 re f"
+                    + (last ? "" : " /M gs /F Do")));
+        }
+
+        return Assemble(objects);
+    }
+
     /// <summary>The luminosity mask of value 0.5 that <see cref="GroupUnderBlendWithBlendInside"/> can name as /G 8 0 R.</summary>
     public const string MultiplyWithHalfMask =
         "<< /Type /ExtGState /BM /Multiply /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>";

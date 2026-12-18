@@ -1630,7 +1630,11 @@ internal partial class RenderContext
         SKPaint invocationPaint,
         Action<SKBlendMode, SKBlender?>? drawMask)
     {
-        if (GroupBackdropRemoval.Difference == null ||
+        // In the alpha-only pass of an enclosing group only agn is read, and
+        // no blend mode changes alpha, so a nested group's isolated layer is
+        // exact there. Recursing would draw N nested groups 2^N times.
+        if (_groupAlphaPassDepth > 0 ||
+            GroupBackdropRemoval.Difference == null ||
             GroupBackdropRemoval.GroupAlpha == null ||
             GroupBackdropRemoval.Removal == null)
         {
@@ -1664,12 +1668,14 @@ internal partial class RenderContext
 
             using var alphaPaint = new SKPaint { Blender = GroupBackdropRemoval.GroupAlpha };
             var alphaSaveCount = _canvas.SaveLayer(alphaPaint);
+            _groupAlphaPassDepth++;
             try
             {
                 drawAction();
             }
             finally
             {
+                _groupAlphaPassDepth--;
                 _canvas.RestoreToCount(alphaSaveCount);
             }
 
@@ -1684,6 +1690,9 @@ internal partial class RenderContext
 
         return true;
     }
+
+    /// <summary>Nesting depth of <see cref="TryRenderNonIsolatedGroupUnderBlend"/>'s alpha-only pass.</summary>
+    private int _groupAlphaPassDepth;
 
     /// <summary>
     /// The three runtime blenders of <see cref="TryRenderNonIsolatedGroupUnderBlend"/>

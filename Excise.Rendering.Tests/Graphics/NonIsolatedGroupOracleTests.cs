@@ -30,6 +30,7 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
         "nested-mask-opaque", "nested-mask-partial", "page-mask-partial", "mask-multiply-normal-inside",
         "mask-multiply-screen-inside", "multiply-screen-inside", "multiply-ca-screen-inside", "multiply-multiply-inside",
         "difference-overlay-inside", "nested-mask-multiply-screen-inside", "nested-multiply-screen-inside",
+        "nested-blend-groups",
     };
 
     [Theory]
@@ -88,6 +89,7 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
         "difference-overlay-inside" => (GroupUnderBlendWithBlendInside("<< /Type /ExtGState /BM /Difference >>", "<< /Type /ExtGState /BM /Overlay /ca 0.8 >>"), [OverText, NestedBackdropOnly, GroupOnly]),
         "nested-mask-multiply-screen-inside" => (GroupUnderBlendWithBlendInside(MultiplyWithHalfMask, ScreenInside, nested: true), [OverText, NestedBackdropOnly, GroupOnly]),
         "nested-multiply-screen-inside" => (GroupUnderBlendWithBlendInside(MultiplyOnly, ScreenInside, nested: true), [OverText, NestedBackdropOnly, GroupOnly]),
+        "nested-blend-groups" => (NestedBlendGroups(4), [new SKPointI(100, 50), new SKPointI(50, 50), new SKPointI(10, 10)]),
         _ => throw new ArgumentOutOfRangeException(nameof(fixture)),
     };
 
