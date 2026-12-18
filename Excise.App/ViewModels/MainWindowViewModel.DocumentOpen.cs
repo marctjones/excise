@@ -1,4 +1,3 @@
-using Avalonia;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
@@ -116,7 +115,7 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 2: Clearing previous document state");
         LastDocumentOpenTiming = null;
         _textIndexSession.Cancel();
-        CurrentRedactionArea = new Rect();
+        CurrentRedactionArea = default;
         ClearCurrentTextSelection();
         RedactionWorkflow.Reset();
         ClearPendingTypewriterText();

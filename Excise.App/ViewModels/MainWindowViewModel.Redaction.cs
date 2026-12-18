@@ -1,4 +1,3 @@
-using Avalonia;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
 using Excise.App.Services;

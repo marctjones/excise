@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using Avalonia.Media;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Editing;
@@ -72,11 +72,11 @@ public sealed class TypewriterStyleInspectorTests
         var inspector = new TypewriterStyleInspector(new FakeHost());
 
         inspector.SetTypewriterColor("#D0021B");
-        inspector.TypewriterColor.Should().Be(Color.Parse("#D0021B"));
+        inspector.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
 
         inspector.SetTypewriterColor("   ");
         inspector.SetTypewriterColor("not-a-colour");
-        inspector.TypewriterColor.Should().Be(Color.Parse("#D0021B"));
+        inspector.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class TypewriterStyleInspectorTests
         inspector.SetActiveTypewriterOperation(box.Id);
 
         inspector.TypewriterFontSize.Should().Be(30);
-        inspector.TypewriterColor.Should().Be(Color.FromRgb(255, 0, 0));
+        inspector.TypewriterColor.Should().Be(ArgbColor.FromRgb(255, 0, 0));
         inspector.TypewriterAlignmentIndex.Should().Be(2);
         host.RecordedEdits.Should().BeEmpty("syncing the inspector from the box must not write the style back");
     }

@@ -1,8 +1,5 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Media;
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
 using Excise.App.Models;
@@ -51,6 +48,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     // through statics. One owner each, injected, each with an in-memory fake.
     private readonly IFilePicker _filePicker;
     private readonly IWindowHost _windowHost;
+    private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ITextClipboard _clipboard;
     private readonly ISettingsStore _settingsStore;
     private readonly IRecentFilesStore _recentFilesStore;
@@ -138,9 +136,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _redactedCopyDialogFormatter = redactedCopyDialogFormatter;
         _redactionWorkflowService = redactionWorkflowService;
         _textExtractionService = textExtractionService;
-        Search = new DocumentSearchViewModel(searchSession, _logger, this);
+        Search = new DocumentSearchViewModel(searchSession, _logger, this, _uiThread);
         Search.PropertyChanged += OnSearchPropertyChanged;
-        HiddenText = new HiddenTextRevealViewModel(_logger, this);
+        HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
         HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
         TypewriterStyle = new TypewriterStyleInspector(this);
         TypewriterStyle.PropertyChanged += OnTypewriterStylePropertyChanged;
@@ -159,7 +157,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
         _imageExportWorkflow = imageExportWorkflow;
         _annotationWorkflow = annotationWorkflow;
-        _thumbnailSession = new ThumbnailSidebarSession(_logger);
+        _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
         _printWorkflow = printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow));
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
@@ -806,10 +804,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         set => SetTool(ActiveTool.Redaction, value);
     }
 
-    public Rect CurrentRedactionArea
+    public ViewerRect CurrentRedactionArea
     {
         get => CurrentRedactionPageArea is { } area
-            ? ToAvaloniaRect(ToViewerRedactionArea(area))
+            ? ToViewerRect(ToViewerRedactionArea(area))
             : default;
         set => CurrentRedactionPageArea = value.Width > 0 && value.Height > 0
             ? PdfPageRect.ViewerDips(
@@ -885,7 +883,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             DefaultViewerRenderDpi);
     }
 
-    private static Rect ToAvaloniaRect(PdfPageRect area) =>
+    private static ViewerRect ToViewerRect(PdfPageRect area) =>
         new(area.X, area.Y, area.Width, area.Height);
 
     public bool IsTextSelectionMode
@@ -1825,7 +1823,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             PageNumber = CurrentPageIndex + 1,
         };
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        await _uiThread.InvokeAsync(() =>
         {
             ClipboardHistory.Insert(0, entry);
             while (ClipboardHistory.Count > 20)
@@ -2310,7 +2308,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         PdfCoreDocument = null;
         ResetThumbnailSession();
 
-        CurrentRedactionArea = new Rect();
+        CurrentRedactionArea = default;
         ClearCurrentTextSelection();
         RedactionWorkflow.Reset();
         ClearPendingTypewriterText();

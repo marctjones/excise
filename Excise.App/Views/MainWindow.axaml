@@ -6,6 +6,7 @@
         xmlns:toolbar="using:Excise.App.Controls"
         xmlns:controls="using:Excise.Avalonia.Controls"
         xmlns:views="using:Excise.App.Views"
+        xmlns:conv="using:Excise.App.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
@@ -815,7 +816,7 @@
                             <Border Width="10" Height="16" CornerRadius="2"
                                     BorderThickness="1"
                                     BorderBrush="{DynamicResource DividerBrush}"
-                                    Background="{Binding TypewriterColorBrush}"
+                                    Background="{Binding TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
                                     AutomationProperties.Name="Active Typewriter Text Color"/>
                             <TextBlock Classes="toolbar-label" Text="Style" VerticalAlignment="Center"/>
                         </StackPanel>

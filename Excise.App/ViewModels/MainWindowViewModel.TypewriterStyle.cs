@@ -1,7 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using Avalonia.Media;
+using Excise.App.Models;
 using Excise.Core.Editing;
 using ReactiveUI;
 
@@ -26,14 +26,12 @@ internal partial class MainWindowViewModel : ITypewriterStyleHost
         set => TypewriterStyle.TypewriterFontSize = value;
     }
 
-    public Color TypewriterColor
+    /// <summary>The type-over colour; the toolbar swatch converts it to a brush.</summary>
+    public ArgbColor TypewriterColor
     {
         get => TypewriterStyle.TypewriterColor;
         set => TypewriterStyle.TypewriterColor = value;
     }
-
-    /// <inheritdoc cref="TypewriterStyleInspector.TypewriterColorBrush"/>
-    public IBrush TypewriterColorBrush => TypewriterStyle.TypewriterColorBrush;
 
     public int TypewriterAlignmentIndex
     {

@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.Automation;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -208,7 +209,7 @@ public class TypewriterColorPresetAccessibilityTests
             red.Command!.Execute(red.CommandParameter);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.TypewriterColor.Should().Be(Color.Parse("#D0021B"));
+            vm.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
             vm.TypewriterTextOperations.Single().Style.Color.R
                 .Should().BeApproximately(0xD0 / 255.0, 0.01, "the swatch must restyle the active box");
 

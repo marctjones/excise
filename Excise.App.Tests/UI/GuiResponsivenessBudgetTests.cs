@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -74,7 +75,7 @@ public class GuiResponsivenessBudgetTests
             Measure(() =>
                 {
                     vm.IsRedactionMode = true;
-                    vm.CurrentRedactionArea = new Rect(20, 40, 160, 48);
+                    vm.CurrentRedactionArea = new ViewerRect(20, 40, 160, 48);
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "redaction preview rectangle updates should not wait for redaction application");

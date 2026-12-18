@@ -1,6 +1,7 @@
 using Excise.Core.Signatures;
 using Avalonia;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Excise.Avalonia.Controls;
@@ -258,7 +259,7 @@ public class MainWindowViewModelTests
     public void CurrentRedactionArea_CanBeSet()
     {
         // Arrange
-        var testRect = new Rect(10, 20, 100, 50);
+        var testRect = new ViewerRect(10, 20, 100, 50);
 
         // Act
         _viewModel.CurrentRedactionArea = testRect;
@@ -278,14 +279,14 @@ public class MainWindowViewModelTests
 
         _viewModel.CurrentRedactionPageArea = pageArea;
 
-        _viewModel.CurrentRedactionArea.Should().Be(new Rect(12, 24, 120, 48));
+        _viewModel.CurrentRedactionArea.Should().Be(new ViewerRect(12, 24, 120, 48));
         _viewModel.CurrentRedactionRenderDpi.Should().Be(120);
     }
 
     [Fact]
     public void CurrentRedactionRenderDpi_UpdatesTaggedViewerAreaScale()
     {
-        _viewModel.CurrentRedactionArea = new Rect(10, 20, 100, 50);
+        _viewModel.CurrentRedactionArea = new ViewerRect(10, 20, 100, 50);
 
         _viewModel.CurrentRedactionRenderDpi = 144;
 

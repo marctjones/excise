@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.App.Tests.Utilities;
@@ -322,7 +323,7 @@ public class GuiFullResponsivenessCoverageTests
             var redactionPreviewMs = Measure(() =>
             {
                 vm.IsRedactionMode = true;
-                vm.CurrentRedactionArea = new Rect(80, 120, 220, 40);
+                vm.CurrentRedactionArea = new ViewerRect(80, 120, 220, 40);
                 vm.RedactionWorkflow.MarkArea(
                     pageNumber: Math.Max(1, vm.CurrentPage),
                     area: new Rect(80, 120, 220, 40),

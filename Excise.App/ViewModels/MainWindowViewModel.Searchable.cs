@@ -107,7 +107,7 @@ internal partial class MainWindowViewModel
             }
             catch (OperationCanceledException)
             {
-                await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => OnMakeSearchableCancelledAsync(pagesDone));
+                await _uiThread.InvokeAsync(() => OnMakeSearchableCancelledAsync(pagesDone));
                 throw;
             }
         }, CancellationToken.None);

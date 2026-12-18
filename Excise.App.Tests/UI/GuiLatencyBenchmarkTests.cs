@@ -4,6 +4,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.App.Tests.Utilities;
@@ -111,7 +112,7 @@ public class GuiLatencyBenchmarkTests
             results.Add(Bench("redaction-preview-state", () =>
             {
                 vm.IsRedactionMode = true;
-                vm.CurrentRedactionArea = new Rect(20, 40, 160, 48);
+                vm.CurrentRedactionArea = new ViewerRect(20, 40, 160, 48);
                 vm.CurrentRedactionPageArea = PdfPageRect.ViewerDips(
                     vm.CurrentPage, 20, 40, 160, 48, MainWindowViewModel.DefaultViewerRenderDpi);
             }));

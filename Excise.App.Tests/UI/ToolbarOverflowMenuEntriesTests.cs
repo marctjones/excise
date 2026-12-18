@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.Automation;
 using Excise.App.Tests.UI.InteractionCoverage;
 using Excise.App.Tests.Utilities;
@@ -94,7 +95,7 @@ public class ToolbarOverflowMenuEntriesTests
             var red = MenuItemFor(window, "typewriter.setColor.red", "#D0021B");
             await ClickAsync(red, window);
 
-            vm.TypewriterColor.Should().Be(Color.Parse("#D0021B"));
+            vm.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
             var op = vm.TypewriterTextOperations.Single();
             op.Style.Color.R.Should().BeApproximately(0xD0 / 255.0, 0.01,
                 "Edit > Typewriter Text Color > Red must restyle the active box, as the toolbar swatch does");

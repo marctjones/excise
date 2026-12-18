@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Excise.App.Services.Host;
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.App.Services;
@@ -22,10 +23,16 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 {
     private readonly DocumentSearchSession _searchSession;
     private readonly ILogger _logger;
+    private readonly IUiThread _uiThread;
     private readonly IDocumentSearchHost _host;
 
-    public DocumentSearchViewModel(DocumentSearchSession searchSession, ILogger logger, IDocumentSearchHost host)
+    public DocumentSearchViewModel(
+        DocumentSearchSession searchSession,
+        ILogger logger,
+        IDocumentSearchHost host,
+        IUiThread? uiThread = null)
     {
+        _uiThread = uiThread ?? AvaloniaUiThread.Instance;
         _searchSession = searchSession;
         _logger = logger;
         _host = host;
@@ -379,7 +386,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error performing search: {Message}", ex.Message);
-            global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            _uiThread.Post(() =>
             {
                 if (_searchSession.IsCurrent(request))
                     ClearSearchStatus();
@@ -389,7 +396,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
     private void PostSearchStarted(DocumentSearchRequest request)
     {
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        _uiThread.Post(() =>
         {
             if (!_searchSession.IsCurrent(request)) return;
             IsSearching = true;
@@ -403,11 +410,11 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         {
             if (!_searchSession.IsCurrent(request)) return;
             var progressText = FormatSearchProgress(progress);
-            global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            _uiThread.PostBackground(() =>
             {
                 if (_searchSession.IsCurrent(request))
                     SearchProgressText = progressText;
-            }, global::Avalonia.Threading.DispatcherPriority.Background);
+            });
         });
 
     private static string FormatSearchProgress(PdfSearchService.SearchProgress progress) =>
@@ -423,7 +430,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     {
         LastSearchWorkerElapsedMs = result.WorkerElapsedMilliseconds;
         var publishQueuedTimestamp = Stopwatch.GetTimestamp();
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PublishSearchResults(
+        _uiThread.Post(() => PublishSearchResults(
             request,
             result,
             searchStartedTimestamp,
@@ -450,7 +457,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         if (SearchMatches.Count > 0)
         {
             var firstMatch = SearchMatches[0];
-            global::Avalonia.Threading.Dispatcher.UIThread.Post(
+            _uiThread.PostBackground(
                 () =>
                 {
                     // See #1970: newer search/user intent can precede this
@@ -460,8 +467,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                         && SearchMatches.Count > 0
                         && ReferenceEquals(SearchMatches[0], firstMatch))
                         NavigateToSearchMatch(firstMatch);
-                },
-                global::Avalonia.Threading.DispatcherPriority.Background);
+                });
         }
     }
 
@@ -539,7 +545,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// </summary>
     public void UpdateSearchHighlights()
     {
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        _uiThread.Post(() =>
         {
             _host.CurrentPageSearchHighlights.Clear();
 
@@ -582,7 +588,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
     private void PostClearSearchStatus(DocumentSearchRequest request)
     {
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        _uiThread.Post(() =>
         {
             if (_searchSession.IsCurrent(request))
                 ClearSearchStatus();
