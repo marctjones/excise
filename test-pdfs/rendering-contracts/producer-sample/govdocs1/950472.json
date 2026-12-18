@@ -7,7 +7,39 @@
   "Confidence": "MEDIUM",
   "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
   "Pages": {
-    "1-3": {
+    "1": {
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Baseline classification from the 2026-12-17 scan (perceptual OK); promote to a reviewed contract when triaged.",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the 2026-12-17 producer-sample scan."
+      }
+    },
+    "2": {
+      "Confidence": "HIGH",
+      "ExpectedRawStatus": "PASS_ONE",
+      "ImprovementPriority": "NONE",
+      "Issue": 2228,
+      "PixelAgreement": "MATCHES_SOME",
+      "QualityReason": "Measured 2026-12-17 @125a4ee3 against all five references: 2 of 5 agree within threshold, 0 of 10 reference pairs disagree, excise MAE 16.9 vs mean reference-to-reference MAE 15.5, and excise is closer to the reference centre than the average reference (rank 2 of 6). The page is one 2560x3304 CCITT scan under invisible (3 Tr) text; it flipped PASS to PASS_ONE when #2228 box-filtered image reduction landed, same as pages 1 and 3 which stay inside the PASS threshold. Visual check at 100 dpi against mutool: same content, correct polarity, slightly heavier strokes.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "ReviewStatus": "REVIEWED",
+      "RootCause": "CCITT_SCAN_REDUCTION_WITHIN_REFERENCE_SPREAD",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Reviewed 2026-12-17: excise sits inside the spread of five reference renderers on a downsampled 1-bit scan."
+      }
+    },
+    "3": {
       "Confidence": "MEDIUM",
       "ExpectedRawStatus": "PASS",
       "ImprovementPriority": "NONE",
