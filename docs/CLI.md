@@ -49,8 +49,8 @@ excise render report.pdf -o report-p1.png --page 1 --dpi 200
 # width is still measurable from the file by someone with the font metrics.
 excise redact report.pdf report-redacted.pdf "ACCOUNT 9876"
 
-# Close the removed text's width too (the rest of the line moves left, and a box of
-# one fixed size marks the spot); --profile maximum does this as well
+# Close the removed text's width too (the line reflows, keeping its alignment, and a
+# box of one fixed size marks the spot); --profile maximum does this as well
 excise redact report.pdf report-redacted.pdf "ACCOUNT 9876" --fixed-marker
 
 # Same, listing every per-line "WIDTH NOT CLOSED" layout note (by default they are
