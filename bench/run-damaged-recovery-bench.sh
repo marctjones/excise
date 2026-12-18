@@ -6,7 +6,7 @@
 #   bench/run-damaged-recovery-bench.sh                 # known-damaged corpus files + seeded copies
 #   SEED=7 N_CLEAN=12 JOBS=3 bench/run-damaged-recovery-bench.sh
 #
-# Inputs, both copied (never symlinked) under test-pdfs/damaged-recovery/ (gitignored):
+# Inputs, both copied (never symlinked) under logs/damaged-recovery/inputs/ (gitignored; NOT under test-pdfs, whose corpus tests walk every PDF there):
 #   found/      files in test-pdfs/pdfium and test-pdfs/pdfjs for which `qpdf --check` reports
 #               damage / reconstruction / recovery (qpdf is the independent judge, not excise)
 #   synthetic/  N_CLEAN clean files, each + a clean control + one copy per seeded fault
@@ -34,7 +34,7 @@ echo "damaged-recovery bench $STAMP seed=$SEED corpus=$CORPUS_ROOT pdfium=$EXCIS
 
 dotnet build tools/Excise.RenderTools -c Release --nologo -v q | tail -3
 
-IN="test-pdfs/damaged-recovery"; mkdir -p "$IN/found" "$IN/synthetic"
+IN="logs/damaged-recovery/inputs"; mkdir -p "$IN/found" "$IN/synthetic"
 if [[ -z "$(ls -A "$IN/found" 2>/dev/null)" ]]; then
   echo "selecting known-damaged files with qpdf --check ..."
   for f in "$CORPUS_ROOT"/pdfium/*.pdf "$CORPUS_ROOT"/pdfjs/*.pdf; do
