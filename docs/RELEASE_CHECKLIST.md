@@ -78,6 +78,13 @@ Treat host/tooling failures as validation limitations, use valid focused evidenc
 to answer the release question, and do not spend time repairing unrelated gates.
 Record minor issues in GitHub Issues and proceed once the agreed checks pass.
 
+**Security (automatic, confirm only).** `dotnet restore` fails on a high or
+critical NuGet advisory (#2111), the build fails on a banned API (#2106), and
+`release.yml` fails a package whose bundled .NET runtime is older than the
+`RuntimeFrameworkVersion` pin (#2103). Confirm the release run's "The bundled
+.NET runtime is not older than the pin" step passed on every RID; nothing else
+to run.
+
 Choose checks based on the candidate's changed behavior and the major user
 workflows at risk; the existence of a check does not make it a release blocker.
 
