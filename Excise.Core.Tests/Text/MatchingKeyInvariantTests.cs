@@ -323,6 +323,30 @@ public class MatchingKeyInvariantTests
         return allocated;
     }
 
+    [Fact]
+    public void FirstKeyAtOrAfter_MatchesALinearSeek_ForEveryStartOnEveryRule()
+    {
+        // #2087: IndexOf finds its first key position by a lower-bound search instead of
+        // walking from 0. The source map repeats an offset when one character keys to
+        // several (sharp s to ss) and skips stripped accents, so the search must land on
+        // the FIRST key at or after the start, exactly where the old linear walk stopped.
+        foreach (var text in AllTexts())
+        {
+            for (var rule = 0; rule < 8; rule++)
+            {
+                var (_, source) = MatchingKey.Map(
+                    text, foldCase: (rule & 1) != 0, ignoreAccents: (rule & 2) != 0, dropSeparators: (rule & 4) != 0);
+                for (var start = 0; start <= text.Length + 1; start++)
+                {
+                    var linear = 0;
+                    while (linear < source.Length && source[linear] < start) linear++;
+                    TermMatch.FirstKeyAtOrAfter(source, start).Should().Be(linear,
+                        $"rule {rule}, start {start}, text \"{Escape(text)}\"");
+                }
+            }
+        }
+    }
+
     private static IEnumerable<string> AllTexts()
     {
         foreach (var t in Nasty) yield return t;

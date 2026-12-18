@@ -57,8 +57,7 @@ internal static class TermMatch
         var keyTerm = KeyOf(term, caseSensitive, separators);
         if (keyTerm.Length == 0) return -1;
         var (key, source) = KeyMap(value, caseSensitive, separators);
-        var k = 0;
-        while (k < source.Length && source[k] < startIndex) k++;
+        var k = FirstKeyAtOrAfter(source, startIndex);
         while (k < key.Length)
         {
             var found = LiteralIndexOf(key, keyTerm, wholeWord: false, k, separators, out var keyLength);
@@ -74,6 +73,26 @@ internal static class TermMatch
             k = found + 1;
         }
         return -1;
+    }
+
+    /// <summary>
+    /// The first key position whose source offset is at or after <paramref name="startIndex"/>, or
+    /// <c>source.Length</c>. <paramref name="source"/> never decreases but repeats an offset when one
+    /// character keys to several (sharp s to ss), so this is a lower bound, not
+    /// <see cref="Array.BinarySearch(Array, object)"/>, which may land on any of the repeats. A page search
+    /// calls <see cref="IndexOf(string, string, bool, bool, int, SeparatorMatching, out int)"/> once per hit, and
+    /// a linear seek here made finding every hit cost hits x text length (#2087).
+    /// </summary>
+    internal static int FirstKeyAtOrAfter(int[] source, int startIndex)
+    {
+        int lo = 0, hi = source.Length;
+        while (lo < hi)
+        {
+            var mid = lo + ((hi - lo) >> 1);
+            if (source[mid] < startIndex) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
     }
 
     /// <summary>
