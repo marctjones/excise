@@ -349,12 +349,13 @@ internal sealed class GlyphUnicodeDecoder
                 && _resolve!(descendant.GetOptional("FontDescriptor") ?? PdfNull.Instance)
                     is PdfDictionary fd)
             {
+                // Re-keyed by CID through the /CIDToGIDMap stream with the
+                // renderer's rule, so text that draws also extracts (#2251).
+                var cidToGid = CidToGidMapPolicy.ReadApplicableStreamMap(descendant, _resolve!);
                 if (_resolve!(fd.GetOptional("FontFile2") ?? PdfNull.Instance) is PdfStream ff2)
-                    map = BuildCidToUnicodeFromTrueType(ff2.DecodedData, descendant);
+                    map = RekeyByCid(BuildGidToUnicodeFromTrueType(ff2.DecodedData), cidToGid);
                 else if (_resolve!(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream ff3)
-                    map = RekeyByCid(
-                        BuildCidToUnicodeFromCff(ff3.DecodedData),
-                        CidToGidMapPolicy.ReadApplicableStreamMap(descendant, _resolve!));
+                    map = RekeyByCid(BuildCidToUnicodeFromCff(ff3.DecodedData), cidToGid);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -446,12 +447,11 @@ internal sealed class GlyphUnicodeDecoder
     }
 
     /// <summary>
-    /// GID→Unicode for an embedded TrueType program (reverse of its cmap),
-    /// re-keyed by CID through <c>/CIDToGIDMap</c> when that is a stream.
+    /// GID→Unicode for an embedded TrueType program (reverse of its cmap).
     /// Returns null when the program has no usable cmap (common for subsets
     /// that drop it — exactly the case where no mapping should be invented).
     /// </summary>
-    private Dictionary<int, string>? BuildCidToUnicodeFromTrueType(byte[] fontData, PdfDictionary descendant)
+    private static Dictionary<int, string>? BuildGidToUnicodeFromTrueType(byte[] fontData)
     {
         TrueTypeFontFile ttf;
         try
@@ -467,24 +467,6 @@ internal sealed class GlyphUnicodeDecoder
         if (gidToCodepoint.Count == 0)
             return null;
 
-        // /CIDToGIDMap stream: 2 bytes per CID, big-endian GID. Map
-        // code→CID→GID before the reverse-cmap lookup. /Identity or absent
-        // means CID == GID.
-        var cidToGidObj = descendant.GetOptional("CIDToGIDMap");
-        if (cidToGidObj != null && _resolve!(cidToGidObj) is PdfStream cidToGidStream)
-        {
-            var data = cidToGidStream.DecodedData;
-            var byCid = new Dictionary<int, string>();
-            int count = data.Length / 2;
-            for (int cid = 0; cid < count; cid++)
-            {
-                int gid = (data[cid * 2] << 8) | data[cid * 2 + 1];
-                if (gid != 0 && gidToCodepoint.TryGetValue(gid, out var cp))
-                    byCid[cid] = char.ConvertFromUtf32(cp);
-            }
-            return byCid;
-        }
-
         var byGid = new Dictionary<int, string>(gidToCodepoint.Count);
         foreach (var (gid, cp) in gidToCodepoint)
             byGid[gid] = char.ConvertFromUtf32(cp);
@@ -493,10 +475,11 @@ internal sealed class GlyphUnicodeDecoder
 
     /// <summary>
     /// Re-keys a GID-keyed map by CID through a <c>/CIDToGIDMap</c> stream that
-    /// <see cref="CidToGidMapPolicy"/> says applies: a non-CID-keyed CFF under a
-    /// CIDFontType0 (#2232). The renderer's rule: an in-range entry is the
-    /// glyph (GID 0 maps nothing), and a CID beyond the stream is its own
-    /// glyph index, as mutool, poppler and Ghostscript draw it.
+    /// <see cref="CidToGidMapPolicy"/> says applies: any CIDFontType2, or a
+    /// non-CID-keyed CFF under a CIDFontType0 (#2232). The renderer's rule: an
+    /// in-range entry is the glyph (GID 0 maps nothing), and a CID beyond the
+    /// stream is its own glyph index, as mutool, poppler and Ghostscript draw
+    /// it (#2251).
     /// </summary>
     private static Dictionary<int, string>? RekeyByCid(Dictionary<int, string>? byGid, ushort[]? cidToGid)
     {
