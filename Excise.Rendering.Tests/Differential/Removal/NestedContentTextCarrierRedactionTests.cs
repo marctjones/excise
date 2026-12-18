@@ -17,8 +17,9 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// spelled the term (and, for the pattern and the soft mask, still painted it).
 /// A term redaction now cuts the term out of the carrier's own stream (as a
 /// widget appearance's is) and reports what it could not; an area redaction
-/// does not map the carrier's geometry, so it reports every carrier with text
-/// on the page (CLAUDE.md rules 5 and 6). Form XObjects nested three deep and annotation
+/// cuts nothing out of a carrier, so it reports every carrier with text its
+/// area may reach (CLAUDE.md rules 5 and 6; where each reaches, #2065, is
+/// <see cref="AreaRedactionReportTests"/>). Form XObjects nested three deep and annotation
 /// appearances are walked and removed; those rows pin that.
 /// </summary>
 [Trait("Kind", "Oracle")]

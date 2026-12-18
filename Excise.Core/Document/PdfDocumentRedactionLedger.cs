@@ -109,6 +109,15 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal void RecordDecorationsRemoved(int count) => DecorationsRemoved += count;
 
+    /// <summary>
+    /// #2142: images an area redaction removed WHOLE because it could not
+    /// re-encode them with the area blacked out (DCT, JBIG2, JPX), including
+    /// the part outside the area.
+    /// </summary>
+    internal int ImagesDroppedWhole { get; private set; }
+
+    internal void RecordImagesDroppedWhole(int count) => ImagesDroppedWhole += count;
+
     private readonly HashSet<PdfDictionary> _formattedFields = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>

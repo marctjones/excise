@@ -255,6 +255,12 @@ public static class RedactedCopySafetyPolicy
                 .Append(PdfDocumentRedactionExtensions.DecorationRemovalRow(document.RedactionLedger.DecorationsRemoved))
                 .ToList();
 
+        // #2142: an area redaction that dropped an image whole removed more than the area.
+        if (document.RedactionLedger.ImagesDroppedWhole > 0)
+            profileRemovals = profileRemovals
+                .Append(RedactionReport.WholeImageRemovalRow(document.RedactionLedger.ImagesDroppedWhole))
+                .ToList();
+
         if (options.RunCarrierAudit)
         {
             // Runs after any surgical scrub so it reports what survived, not

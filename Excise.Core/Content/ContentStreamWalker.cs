@@ -417,6 +417,25 @@ internal sealed class ContentStreamWalker
     /// <summary>Current text matrix (§9.4.2).</summary>
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);
 
+    /// <summary>
+    /// The §9.4.4 text rendering matrix at the pen:
+    /// <c>[Tfs·Th 0 0 Tfs 0 Trise] × Tm × CTM</c>. Read in a sink's
+    /// <c>OnGlyph</c>, before the walker advances the pen, it maps the glyph's
+    /// text space (after <c>/FontMatrix</c>) to user space.
+    /// </summary>
+    internal ContentTransform TextRenderingMatrix =>
+        new ContentTransform(_fontSize * _horizontalScaling / 100.0, 0, 0, _fontSize, 0, _textRise)
+            .Multiply(Tm).Multiply(Ctm);
+
+    /// <summary>How many graphics states <c>q</c> has saved and <c>Q</c> not yet restored.</summary>
+    internal int GraphicsStateDepth => _stateStack.Count;
+
+    /// <summary>Current line width (§8.4.3.2), in user space.</summary>
+    internal double LineWidth => _state.LineWidth;
+
+    /// <summary>Current miter limit (§8.4.3.5).</summary>
+    internal double MiterLimit => _state.MiterLimit;
+
     /// <summary>Transform a point from user space through the CTM.</summary>
     public (double x, double y) TransformPoint(double x, double y)
     {
