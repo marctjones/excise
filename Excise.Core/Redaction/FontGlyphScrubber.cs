@@ -270,6 +270,25 @@ internal static class FontGlyphScrubber
 
     // ---- what a font is --------------------------------------------------------
 
+    /// <summary>
+    /// The renderer's <c>cidUseUnicodeCmap</c> condition for a CIDFontType2
+    /// whose /CIDToGIDMap is identity: /ToUnicode is the name /Identity-H or
+    /// /Identity-V and the /Encoding maps codes to CIDs as identity (#2261).
+    /// </summary>
+    private static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
+        => font.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V"
+           && Text.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
+
+    /// <summary>Whether the sfnt table directory of <paramref name="data"/> lists <paramref name="tag"/>.</summary>
+    private static bool HasSfntTable(byte[] data, string tag)
+    {
+        if (data.Length < 12) return false;
+        var count = (data[4] << 8) | data[5];
+        for (var i = 0; i < count && 12 + 16 * i + 4 <= data.Length; i++)
+            if (System.Text.Encoding.ASCII.GetString(data, 12 + 16 * i, 4) == tag) return true;
+        return false;
+    }
+
     private static FontInfo Describe(PdfDocument document, object key, PdfDictionary font)
     {
         var name = font.GetNameOrNull("BaseFont") ?? "(unnamed)";
@@ -316,7 +335,47 @@ internal static class FontGlyphScrubber
                         info.Refusal = "its CIDFontType2 program is not a /FontFile2";
                         return info;
                     }
-                    info.GidsOf = (_, cid) => new[] { cid };
+                    if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
+                    {
+                        // #2261: with /ToUnicode /Identity-H|V and identity code→CID
+                        // and CID→GID, excise's renderer draws each CID through the
+                        // program's Unicode cmap (SkiaRenderer cidUseUnicodeCmap),
+                        // falling back to GID = CID, while the spec and other
+                        // viewers (mutool) draw GID = CID. A CID's glyphs are both.
+                        if (!Decoded(info.Program, out var program))
+                        {
+                            info.Refusal = "its TrueType program could not be read";
+                            return info;
+                        }
+
+                        var unicodeCmap = (IReadOnlyDictionary<int, int>)new Dictionary<int, int>();
+                        if (HasSfntTable(program, "cmap"))
+                        {
+                            TrueTypeFontFile parsed;
+                            try
+                            {
+                                parsed = TrueTypeFontFile.Parse(program);
+                            }
+                            catch (Exception ex) when (ex is not OutOfMemoryException)
+                            {
+                                info.Refusal = "its TrueType program could not be read";
+                                return info;
+                            }
+                            if (parsed.HasSymbolCmap)
+                            {
+                                info.Refusal = "its glyphs are chosen through a symbol cmap under /ToUnicode /Identity";
+                                return info;
+                            }
+                            unicodeCmap = parsed.Cmap;
+                        }
+
+                        info.GidsOf = (_, cid) =>
+                            unicodeCmap.TryGetValue(cid, out var gid) && gid != 0 && gid != cid ? new[] { gid, cid } : new[] { cid };
+                    }
+                    else
+                    {
+                        info.GidsOf = (_, cid) => new[] { cid };
+                    }
                 }
                 else if (cidSubtype == "CIDFontType0")
                 {

@@ -175,15 +175,10 @@ internal partial class RenderContext
                 // .notdef-only blanks. On a CIDFontType0 the map is honoured
                 // only when the program is a non-CID-keyed CFF; a CID-keyed
                 // CFF's charset governs glyph selection (#515, #2232).
-                try
-                {
-                    cidToGidMap = Excise.Core.Fonts.CidToGidMapPolicy.ReadApplicableStreamMap(cidFont, _page.Document.Resolve);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    cidToGidMap = null;
+                // An unreadable map stream draws as identity CID = GID;
+                // extraction reads it through the same rule (#2261).
+                if (!Excise.Core.Fonts.CidToGidMapPolicy.TryReadApplicableStreamMap(cidFont, _page.Document.Resolve, out cidToGidMap))
                     diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
-                }
 
                 var toUnicodeName = fontDict.GetNameOrNull("ToUnicode");
                 cidUseUnicodeCmap =

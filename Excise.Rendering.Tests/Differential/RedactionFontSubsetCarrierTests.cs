@@ -341,8 +341,9 @@ internal sealed record FontCarrierHit(
 /// Reads font carriers through qpdf only: the object structure from its QDF
 /// rewrite, stream bodies through <see cref="QpdfReferenceTool.FilteredStreamData"/>,
 /// and the CMap / sfnt / CFF bytes with the small readers below. Covers the
-/// fixtures' font kinds: Type0 with Identity CID-to-GID, and simple TrueType
-/// through its cmap (formats 0, 4 and 6).
+/// fixtures' font kinds: Type0 with Identity CID-to-GID (a /ToUnicode stream,
+/// or /ToUnicode /Identity-H|V: GID = CID and the program's cmap), and simple
+/// TrueType through its cmap (formats 0, 4 and 6).
 /// </summary>
 internal static class FontCarrierProbe
 {
@@ -382,18 +383,26 @@ internal static class FontCarrierProbe
                 (Name(descendant, "CIDToGIDMap") ?? "Identity").Should().Be("Identity", "the probe reads Identity CID-to-GID only");
 
             var outlines = Ref(fd!, "FontFile2") != null ? GlyfLengths(program) : CffCharStringLengths(program);
-            var cmap = subtype == "TrueType" ? SfntCmap(program) : null;
+            // /ToUnicode /Identity-H|V on a Type0 font: the code is the Unicode
+            // value and the renderer draws it through the program's cmap (#2261).
+            var identityToUnicode = subtype == "Type0" && Name(dict, "ToUnicode") is "Identity-H" or "Identity-V";
+            var cmap = subtype == "TrueType" || identityToUnicode ? SfntCmap(program) : null;
             var widths = WidthCodes(descendant, subtype!);
 
             foreach (var ch in term.Distinct())
             {
-                var codes = toUnicode.Where(kv => kv.Value.Contains(ch)).Select(kv => kv.Key).OrderBy(c => c).ToList();
+                var codes = identityToUnicode
+                    ? new List<int> { ch }
+                    : toUnicode.Where(kv => kv.Value.Contains(ch)).Select(kv => kv.Key).OrderBy(c => c).ToList();
                 var gids = new SortedSet<int>();
                 foreach (var code in codes)
                 {
-                    if (cmap == null) gids.Add(code);
-                    else foreach (var cc in new[] { code, 0xF000 | code })
-                        if (cmap.TryGetValue(cc, out var g)) gids.Add(g);
+                    // Under /ToUnicode /Identity a code's glyph is both its cmap
+                    // glyph (excise's renderer) and GID = CID (the spec, mutool).
+                    if (cmap == null || identityToUnicode) gids.Add(code);
+                    if (cmap != null)
+                        foreach (var cc in new[] { code, 0xF000 | code })
+                            if (cmap.TryGetValue(cc, out var g)) gids.Add(g);
                 }
                 var nonEmpty = gids.Where(g => g < outlines.Count && outlines[g] > (Ref(fd!, "FontFile2") != null ? 0 : 2)).ToList();
                 hits.Add(new FontCarrierHit(
