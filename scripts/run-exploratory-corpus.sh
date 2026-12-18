@@ -38,7 +38,10 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
 CHUNKS=14
-CONFIG="Debug"
+CONFIG="Debug"                # selects the report folder (Excise.Rendering.Tests/bin/$CONFIG)
+# The scanner itself is always built Release: in Debug the JIT inlines nothing and the
+# compare phase runs about 4x slower, with identical results (measured 2026-12-17).
+TOOLS_CONFIG="Release"
 TINY=0
 PER_CHUNK_PARALLEL="0"        # 0 = excise auto-picks (ProcessorCount/2)
 PDF_TIMEOUT_MS="15000"        # mutool per-page timeout
@@ -249,12 +252,12 @@ PY
     echo "▶ tiny mode: corpus symlinked to $TINY_DIR ($tiny_count PDFs)"
 fi
 
-echo "▶ Building Excise.RenderTools ($CONFIG)"
+echo "▶ Building Excise.RenderTools ($TOOLS_CONFIG)"
 # Build once. Each chunk then runs the published binary directly,
 # avoiding the ~3-min `dotnet test` VSTest startup tax per invocation.
 # Net effect: 14 chunks now take ~2 min total instead of 65+.
-dotnet build -c "$CONFIG" tools/Excise.RenderTools/Excise.RenderTools.csproj >/dev/null
-EXCISE_RENDER_TOOLS_BIN="$ROOT/tools/Excise.RenderTools/bin/$CONFIG/net10.0/Excise.RenderTools"
+dotnet build -c "$TOOLS_CONFIG" tools/Excise.RenderTools/Excise.RenderTools.csproj >/dev/null
+EXCISE_RENDER_TOOLS_BIN="$ROOT/tools/Excise.RenderTools/bin/$TOOLS_CONFIG/net10.0/Excise.RenderTools"
 if [[ ! -x "$EXCISE_RENDER_TOOLS_BIN" ]]; then
     echo "✗ Excise.RenderTools binary not found at $EXCISE_RENDER_TOOLS_BIN" >&2
     exit 1

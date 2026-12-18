@@ -17,7 +17,9 @@ PAGE_MODE="sample"
 ORACLES="all"
 PARALLEL="0"
 PDF_TIMEOUT_MS="120000"
-CONFIG="Debug"
+# Release by default: a Debug scanner runs its compare phase about 4x slower, with
+# identical results (measured 2026-12-17).
+CONFIG="Release"
 DOWNLOAD=0
 INCLUDE_LARGE=0
 
@@ -38,7 +40,8 @@ Options:
   --oracles <set>        none, ghostscript, pdfbox, pdfium, all. Default: all.
   --parallel <n>         Excise.RenderTools corpus-scan parallelism. Default: 0 auto.
   --pdf-timeout-ms <n>   Per-PDF oracle timeout. Default: 120000.
-  --release              Use Release build.
+  --debug                Build Excise.RenderTools in Debug (slower). Default: Release.
+  --release              Build Excise.RenderTools in Release (the default).
   -h, --help             Show this help.
 
 Outputs:
@@ -65,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --pdf-timeout-ms) PDF_TIMEOUT_MS="$2"; shift 2 ;;
         --pdf-timeout-ms=*) PDF_TIMEOUT_MS="${1#*=}"; shift ;;
         --release) CONFIG="Release"; shift ;;
+        --debug) CONFIG="Debug"; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
