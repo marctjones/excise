@@ -260,9 +260,12 @@ public class GuiExpectedEffectTests
         window.Show();
         try
         {
-            await vm.LoadDocumentAsync(path);
+            // Scale BEFORE the load: set after it, a first render already in flight at dpr 1 can
+            // land with nothing re-rendering at the new scale, leaving the surface blank (seen in
+            // ~1 run in 3 at dpr 2, hidden while the settle wait silently timed out).
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.RenderScalingOverride = dpr;
+            await vm.LoadDocumentAsync(path);
 
             var panels = new Dictionary<Panel, Control>
             {
@@ -296,13 +299,13 @@ public class GuiExpectedEffectTests
 
                 double inkBefore = 0;
                 var visBefore = new Dictionary<Panel, bool>();
-                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkBefore = ink, visBefore);
+                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkBefore = ink, visBefore, mustBeInked: true);
 
                 await Dispatcher_Execute(window, viewer, cmd);
 
                 double inkAfter = 0;
                 var visAfter = new Dictionary<Panel, bool>();
-                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkAfter = ink, visAfter);
+                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkAfter = ink, visAfter, mustBeInked: false);
 
                 checkedCount++;
 
@@ -374,9 +377,12 @@ public class GuiExpectedEffectTests
         window.Show();
         try
         {
-            await vm.LoadDocumentAsync(path);
+            // Scale BEFORE the load: set after it, a first render already in flight at dpr 1 can
+            // land with nothing re-rendering at the new scale, leaving the surface blank (seen in
+            // ~1 run in 3 at dpr 2, hidden while the settle wait silently timed out).
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.RenderScalingOverride = dpr;
+            await vm.LoadDocumentAsync(path);
 
             var panels = new Dictionary<Panel, Control>
             {
@@ -423,7 +429,7 @@ public class GuiExpectedEffectTests
                 var countBefore = vm.TotalPages;
                 double inkBefore = 0;
                 var visBefore = new Dictionary<Panel, bool>();
-                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkBefore = ink, visBefore);
+                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkBefore = ink, visBefore, mustBeInked: true);
 
                 await Dispatcher_Execute(window, viewer, cmd);
 
@@ -431,7 +437,7 @@ public class GuiExpectedEffectTests
                 var countAfter = vm.TotalPages;
                 double inkAfter = 0;
                 var visAfter = new Dictionary<Panel, bool>();
-                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkAfter = ink, visAfter);
+                await Dispatcher_InvokeCapture(window, viewer, panels, ink => inkAfter = ink, visAfter, mustBeInked: false);
 
                 // 0. ANTI-VACUITY: the guard did not turn this into a no-op.
                 if (mutation == "order" && orderAfter == orderBefore)
@@ -500,43 +506,33 @@ public class GuiExpectedEffectTests
     private static async Task Dispatcher_Execute(Window window, PdfViewerControl viewer, ICommand cmd)
     {
         cmd.Execute(null);
-        for (int i = 0; i < 4; i++)
-        {
-            // RunJobs first: a command that flags IsLoading via a POSTED dispatcher
-            // job (rather than synchronously inside Execute) has not set it yet
-            // until something drains the queue — checking before this would read
-            // stale state and return before the render even starts (#1771).
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            if (!viewer.IsLoading && viewer.ContinuousPart.ContinuousInFlightCount == 0) return;
-            await Task.Delay(40);
-        }
+        // UntilAsync drains the dispatcher (RunJobs) before each check, so a command that flags
+        // IsLoading via a POSTED job has set it by the time the condition is read (#1771).
+        var settled = await UiWait.UntilAsync(
+            () => !viewer.IsLoading && viewer.ContinuousPart.ContinuousInFlightCount == 0,
+            window, TimeSpan.FromSeconds(20));
+        settled.Should().BeTrue("the viewer must finish loading/rendering after a command executes");
     }
 
     /// <summary>Capture the page-surface ink (settled) and each panel's effective
     /// visibility in one settled sample. Waits for the viewer to finish loading
     /// (a page-mutating command such as rotate re-renders asynchronously) before
     /// sampling, so a mid-render blank frame is never mistaken for a blanked page.
-    /// Checks BEFORE sleeping (#1771): a frame already inked pays no delay.</summary>
+    /// The wait is on the real condition, an inked frame, and fails loudly on timeout (#1771).</summary>
     private async Task Dispatcher_InvokeCapture(
         Window window, PdfViewerControl viewer, Dictionary<Panel, Control> panels,
-        Action<double> setInk, Dictionary<Panel, bool> vis)
+        Action<double> setInk, Dictionary<Panel, bool> vis, bool mustBeInked)
     {
         double ink = 0;
-        var deadline = Environment.TickCount64 + 20000;
-        while (true)
+        var settled = await UiWait.UntilAsync(() =>
         {
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            if (!viewer.IsLoading)                        // let the (re-)render finish
-            {
-                using var bmp = Capture(viewer);
-                ink = InkFraction(bmp);
-                if (ink > 0.002) break;                   // settled into an inked frame
-            }
-            if (Environment.TickCount64 >= deadline) break;
-            await Task.Delay(80);
-        }
+            if (viewer.IsLoading) return false;           // let the (re-)render finish
+            using var bmp = Capture(viewer);
+            ink = InkFraction(bmp);
+            return ink > 0.002;                           // settled into an inked frame
+        }, window, TimeSpan.FromSeconds(20));
+        // The "after" sample may legitimately stay blank: the caller's ink-collapse check reports that.
+        if (mustBeInked) settled.Should().BeTrue("the page surface must show ink once the viewer has settled");
         setInk(ink);
         foreach (var (p, c) in panels)
             vis[p] = c.IsEffectivelyVisible;
@@ -558,19 +554,14 @@ public class GuiExpectedEffectTests
 
     private static async Task<SKBitmap> CaptureWhenInkedAsync(Window window, PdfViewerControl viewer, int timeoutMs = 30000)
     {
-        var deadline = Environment.TickCount64 + timeoutMs;
         SKBitmap? last = null;
-        while (true)
+        var inked = await UiWait.UntilAsync(() =>
         {
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
             last?.Dispose();
             last = Capture(viewer);
-            if (InkFraction(last) > 0.002) return last;
-            if (Environment.TickCount64 >= deadline) break;
-            await Task.Delay(100);
-        }
-        last.Should().NotBeNull("viewer produced no capture");
+            return InkFraction(last) > 0.002;
+        }, window, TimeSpan.FromMilliseconds(timeoutMs));
+        inked.Should().BeTrue("viewer produced no inked capture");
         return last!;
     }
 
