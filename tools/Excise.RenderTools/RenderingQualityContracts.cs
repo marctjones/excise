@@ -30,7 +30,7 @@ partial class Program
     /// Explicit file wins; otherwise tests/corpus-passwords.tsv, looked up from the working directory
     /// and then the tool's own location, so a worktree run finds its own copy.
     /// </summary>
-    internal static IReadOnlyDictionary<string, string>? ResolveRenderQualityPasswordManifest(FileInfo? explicitFile, bool optOut)
+    internal static IReadOnlyDictionary<string, string>? ResolveDefaultPasswordManifest(FileInfo? explicitFile, bool optOut)
     {
         if (optOut)
             return null;
@@ -45,7 +45,7 @@ partial class Program
                     return LoadCorpusPasswordManifest(new FileInfo(candidate));
             }
         }
-        Console.Error.WriteLine("render-quality-scan: tests/corpus-passwords.tsv not found; encrypted pages will report PASSWORD_REQUIRED. Pass --password-manifest or --no-password-manifest.");
+        Console.Error.WriteLine("tests/corpus-passwords.tsv not found; encrypted pages will report PASSWORD_REQUIRED. Pass --password-manifest or --no-password-manifest.");
         return null;
     }
 
@@ -263,7 +263,7 @@ partial class Program
 
             try
             {
-                var keys = ResolveRenderQualityPasswordManifest(passwordManifestFile, noPasswordManifest);
+                var keys = ResolveDefaultPasswordManifest(passwordManifestFile, noPasswordManifest);
                 var ok = RunRenderQualityScan(
                     corpus.FullName,
                     contracts.FullName,
