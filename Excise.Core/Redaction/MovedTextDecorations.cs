@@ -72,13 +72,14 @@ internal static class MovedTextDecorations
                 case "S" or "s" or "f" or "F" or "f*" or "B" or "B*" or "b" or "b*"
                     when !clips && path.Count > 0 && op.BoundingBox is { } box
                          && op.GraphicsTransform is { } ctm
-                         && ledger.DecorationShift(box) is { } shiftAt:
+                         && ledger.DecorationShift(box) is var (alongY, shiftAt):
                 {
                     output ??= operations.Take(path[0]).ToList();
                     var b = box.Normalize();
-                    var left = b.Left + shiftAt(b.Left);
-                    var right = b.Right + shiftAt(b.Right);
-                    if (right - left >= MinWidth && Stretch(ctm, b.Left, b.Right, left, right) is { } cm)
+                    var (lo, hi) = alongY ? (b.Bottom, b.Top) : (b.Left, b.Right);
+                    var left = lo + shiftAt(lo);
+                    var right = hi + shiftAt(hi);
+                    if (right - left >= MinWidth && Stretch(ctm, alongY, lo, hi, left, right) is { } cm)
                     {
                         output.Add(new ContentOperator("q"));
                         output.Add(cm);
@@ -110,15 +111,18 @@ internal static class MovedTextDecorations
     }
 
     /// <summary>
-    /// The <c>cm</c> that maps page-space x from [<paramref name="from0"/>,
+    /// The <c>cm</c> that maps page-space x (or y, <paramref name="alongY"/>,
+    /// for a quarter-turned line, #2062) from [<paramref name="from0"/>,
     /// <paramref name="from1"/>] onto [<paramref name="to0"/>, <paramref name="to1"/>]
     /// for a path drawn under <paramref name="ctm"/>: M with M·CTM = CTM·P.
     /// </summary>
-    private static ContentOperator? Stretch(ContentTransform ctm, double from0, double from1, double to0, double to1)
+    private static ContentOperator? Stretch(ContentTransform ctm, bool alongY, double from0, double from1, double to0, double to1)
     {
         if (!ctm.TryInvert(out var inverse)) return null;
-        var sx = from1 - from0 > 1e-6 ? (to1 - to0) / (from1 - from0) : 1.0;
-        var page = new ContentTransform(sx, 0, 0, 1, to0 - sx * from0, 0);
+        var k = from1 - from0 > 1e-6 ? (to1 - to0) / (from1 - from0) : 1.0;
+        var page = alongY
+            ? new ContentTransform(1, 0, 0, k, 0, to0 - k * from0)
+            : new ContentTransform(k, 0, 0, 1, to0 - k * from0, 0);
         var m = ctm.Multiply(page).Multiply(inverse);
         return ContentOperator.Transform(m.A, m.B, m.C, m.D, m.E, m.F);
     }
@@ -137,17 +141,20 @@ internal static class MovedTextDecorations
                 !rect[2].TryGetNumber(out var x1) || !rect[3].TryGetNumber(out var y1))
                 continue;
             var box = new PdfRectangle(x0, y0, x1, y1).Normalize();
-            if (ledger.DecorationShift(box) is not { } shiftAt) continue;
+            if (ledger.DecorationShift(box) is not var (alongY, shiftAt)) continue;
 
-            double Moved(double x) => x + shiftAt(x);
-            annot.Set("Rect", new PdfArray(
-                new PdfReal(Moved(box.Left)), new PdfReal(box.Bottom),
-                new PdfReal(Math.Max(Moved(box.Right), Moved(box.Left))), new PdfReal(box.Top)));
+            double Moved(double v) => v + shiftAt(v);
+            annot.Set("Rect", alongY
+                ? new PdfArray(new PdfReal(box.Left), new PdfReal(Moved(box.Bottom)),
+                               new PdfReal(box.Right), new PdfReal(Math.Max(Moved(box.Top), Moved(box.Bottom))))
+                : new PdfArray(new PdfReal(Moved(box.Left)), new PdfReal(box.Bottom),
+                               new PdfReal(Math.Max(Moved(box.Right), Moved(box.Left))), new PdfReal(box.Top)));
             if (Resolve(annot.GetOptional("QuadPoints")) is PdfArray quads)
             {
                 var moved = new List<PdfObject>(quads.Count);
+                var axis = alongY ? 1 : 0;
                 for (var k = 0; k < quads.Count; k++)
-                    moved.Add(k % 2 == 0 && quads[k].TryGetNumber(out var x) ? new PdfReal(Moved(x)) : quads[k]);
+                    moved.Add(k % 2 == axis && quads[k].TryGetNumber(out var v) ? new PdfReal(Moved(v)) : quads[k]);
                 annot.Set("QuadPoints", new PdfArray(moved));
             }
         }

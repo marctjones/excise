@@ -76,6 +76,10 @@ internal sealed class WidthClosureLedger
         public required double Unit { get; init; }
         /// <summary>Index of the redaction area that removed the run's first glyph.</summary>
         public required int Area { get; init; }
+        /// <summary>#2062: on a quarter-turned line; on no <see cref="Line"/>, and
+        /// its <see cref="Width"/>, <see cref="Unit"/> and <see cref="Reserve"/> run
+        /// along its baseline, not along x.</summary>
+        public bool Turned { get; init; }
         /// <summary>Page-space gap the policy keeps in place of the run.</summary>
         public double Reserve { get; set; }
         public double Closure => Width - Reserve;
@@ -156,6 +160,8 @@ internal sealed class WidthClosureLedger
     }
 
     private readonly Dictionary<int, List<Run>> _runsByOp = new();
+    /// <summary>#2062: page-space extent of each quarter-turned operator that lost a run, before removal.</summary>
+    private readonly Dictionary<int, PdfRectangle> _turnedInk = new();
     private IReadOnlyList<ContentOperator> _operations = Array.Empty<ContentOperator>();
     private IReadOnlyList<Letter> _letters = Array.Empty<Letter>();
     private Func<ContentOperator, IEnumerable<Letter>> _lettersOf = _ => Array.Empty<Letter>();
@@ -168,6 +174,9 @@ internal sealed class WidthClosureLedger
     /// <summary>#1904: whether the marker is drawn where the ledger moves its run (RedactText's
     /// fixed-size marker) rather than at a place the caller fixed (an area redaction's rectangle).</summary>
     private bool _markerFollowsText;
+    /// <summary>#2062: the gap a policy keeps along a quarter-turned line, given
+    /// the area, the glyphs removed in it and their advance; null closes it.</summary>
+    private Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? _keepTurned;
 
     /// <summary>What the policy could not do, one row per line (#1751): reported, never skipped.</summary>
     internal IReadOnlyCollection<string> Notes => _notes;
@@ -185,6 +194,9 @@ internal sealed class WidthClosureLedger
     /// reported.</param>
     /// <param name="page">The page box, the farthest a growing line may reach.</param>
     /// <param name="lettersOf">The page glyphs a text-showing operator draws.</param>
+    /// <param name="keepTurned">#2062: the gap kept along a quarter-turned line, given
+    /// the area, the glyphs removed in it and their advance along the line; null
+    /// closes it. Such a line is closed inside its own run only, and reported.</param>
     internal static WidthClosureLedger Build(
         IReadOnlyList<ContentOperator> operations,
         IReadOnlyList<Letter> letters,
@@ -195,12 +207,14 @@ internal sealed class WidthClosureLedger
         WidthPolicy policy,
         PdfRectangle? page,
         Func<ContentOperator, IEnumerable<Letter>> lettersOf,
-        bool markerFollowsText = true)
+        bool markerFollowsText = true,
+        Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = null)
     {
         var ledger = new WidthClosureLedger
         {
             _policy = policy,
             _markerFollowsText = markerFollowsText,
+            _keepTurned = keepTurned,
             _operations = operations,
             _letters = letters,
             _lettersOf = lettersOf,
@@ -208,7 +222,7 @@ internal sealed class WidthClosureLedger
         };
         foreach (var removal in removals)
             ledger.AddRuns(removal, letters, areas, strategy, page);
-        if (keep != null)
+        if (keep != null || keepTurned != null)
             ledger.Keep(areas, keep);
         foreach (var line in ledger._lines)
             ledger.Align(line);
@@ -224,10 +238,21 @@ internal sealed class WidthClosureLedger
     /// same gap in its own pen chain (see <see cref="Removed"/>).
     /// </summary>
     private void Keep(
-        IReadOnlyList<GlyphArea> areas, Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double> keep)
+        IReadOnlyList<GlyphArea> areas, Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep)
     {
         foreach (var group in _runsByOp.Values.SelectMany(r => r).Where(r => r.Area >= 0).GroupBy(r => r.Area))
         {
+            if (group.First().Turned)
+            {
+                // #2062: the gap is kept at the area's first run, in its own pen chain.
+                var first = group.First();
+                _anchors[group.Key] = first;
+                if (_keepTurned != null)
+                    first.Reserve = Math.Max(0, _keepTurned(areas[group.Key].Box, group.SelectMany(r => r.Letters).ToList(),
+                                                            group.Sum(r => r.Width)));
+                continue;
+            }
+            if (keep == null) continue;
             var runs = group.OrderBy(r => r.StartX).ToList();
             var removed = runs.SelectMany(r => r.Letters).ToList();
             var width = _lines.Sum(line => Removed(line.Runs.Where(r => r.Area == group.Key)).Sum(span => span.Width));
@@ -508,15 +533,33 @@ internal sealed class WidthClosureLedger
             _notes.Add($"line at y={Baseline(removal.ToRemove):F1}: rotated, skewed, vertical or zero-size " +
                        "text; its gap was closed inside its own text run only, so text placed separately " +
                        "after it on the line did not move");
+            // #2062: a quarter-turned run still keeps its policy's gap, along its line.
+            if (_keepTurned != null && TurnedUnitOf(removal.Op) is double turned)
+            {
+                _runsByOp[removal.Index] = ContiguousRuns(removal, areas, strategy, turned, isTurned: true).ToList();
+                if (removal.Op.BoundingBox is { } opBox) _turnedInk[removal.Index] = opBox.Normalize();
+            }
             return;
         }
 
-        var removed = new HashSet<LetterMatch>(removal.ToRemove, ReferenceEqualityComparer.Instance);
         var runs = new List<Run>();
         _runsByOp[removal.Index] = runs;
+        foreach (var run in ContiguousRuns(removal, areas, strategy, unit, isTurned: false))
+        {
+            runs.Add(run);
+            LineAt(run.First, run.Letters, letters, page).Runs.Add(run);
+        }
+    }
 
-        // Contiguous = adjacent in the operator's own glyph order. A ligature
-        // is several matches of ONE letter; its advance is counted once.
+    /// <summary>
+    /// The operator's removed runs. Contiguous = adjacent in the operator's own
+    /// glyph order. A ligature is several matches of ONE letter; its advance is
+    /// counted once.
+    /// </summary>
+    private static IEnumerable<Run> ContiguousRuns(
+        Removal removal, IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy, double unit, bool isTurned)
+    {
+        var removed = new HashSet<LetterMatch>(removal.ToRemove, ReferenceEqualityComparer.Instance);
         var i = 0;
         while (i < removal.Matches.Count)
         {
@@ -537,7 +580,7 @@ internal sealed class WidthClosureLedger
                 i++;
             }
 
-            var run = new Run
+            yield return new Run
             {
                 First = first,
                 Letters = runLetters,
@@ -545,9 +588,8 @@ internal sealed class WidthClosureLedger
                 Width = thousandths * unit,
                 Unit = unit,
                 Area = IndexOf(areas, a => strategy.Selects(first, a)),
+                Turned = isTurned,
             };
-            runs.Add(run);
-            LineAt(first, runLetters, letters, page).Runs.Add(run);
         }
     }
 
@@ -678,18 +720,43 @@ internal sealed class WidthClosureLedger
     /// by standing apart from its line. Areas whose marker does not move are
     /// left out.
     /// </summary>
-    internal IReadOnlyDictionary<int, double> MarkerShifts()
+    internal IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts()
     {
-        var result = new Dictionary<int, double>();
+        var result = new Dictionary<int, (double, double)>();
         foreach (var (area, run) in _anchors)
         {
+            if (run.Turned)
+            {
+                // #2062: a turned run moves only inside its own pen chain, along
+                // its baseline, by the runs before it that closed.
+                if (_runsByOp.Values.FirstOrDefault(r => r.Contains(run)) is not { } chain) continue;
+                var (dx, dy) = Direction(run);
+                var along = TurnedShiftAt(chain, Along(run, dx, dy), dx, dy);
+                if (Math.Abs(along) > Eps) result[area] = (along * dx, along * dy);
+                continue;
+            }
             var line = _lines.FirstOrDefault(l => l.Runs.Contains(run));
             if (line == null) continue;
             var shift = line.ShiftAt(run.StartX);
-            if (Math.Abs(shift) > Eps) result[area] = shift;
+            if (Math.Abs(shift) > Eps) result[area] = (shift, 0);
         }
         return result;
     }
+
+    /// <summary>#2062: the page-space direction a turned run's baseline advances along.</summary>
+    private static (int Dx, int Dy) Direction(Run run) =>
+        ((int)Math.Round(Math.Cos(run.First.BaselineAngle)), (int)Math.Round(Math.Sin(run.First.BaselineAngle)));
+
+    /// <summary>#2062: how far along its baseline (dx, dy) a turned run starts.</summary>
+    private static double Along(Run run, int dx, int dy) => dx * run.First.StartX + dy * run.First.StartY;
+
+    /// <summary>
+    /// #2062: the shift, along the baseline (dx, dy), of a point
+    /// <paramref name="s"/> along it in one turned operator's pen chain: back
+    /// by every run before it, less the room each keeps.
+    /// </summary>
+    private static double TurnedShiftAt(IEnumerable<Run> chain, double s, int dx, int dy) =>
+        -chain.Where(r => r.Turned && Along(r, dx, dy) < s - Eps).Sum(r => r.Closure);
 
     /// <summary>
     /// #1906 — how the x of a decoration drawn for text on an affected line
@@ -702,7 +769,7 @@ internal sealed class WidthClosureLedger
     /// reaching past the line's ink (a table border, a sentence highlight), or
     /// one that does not move.
     /// </summary>
-    internal Func<double, double>? DecorationShift(PdfRectangle box)
+    internal (bool AlongY, Func<double, double> ShiftAt)? DecorationShift(PdfRectangle box)
     {
         box = box.Normalize();
         foreach (var line in _lines)
@@ -713,7 +780,26 @@ internal sealed class WidthClosureLedger
             var (left, right) = line.Ink;
             if (box.Left < left - 0.5 * em || box.Right > right + 0.5 * em) continue;
             if (Math.Abs(line.ShiftAt(box.Left)) < Eps && Math.Abs(line.ShiftAt(box.Right)) < Eps) return null;
-            return line.ShiftAt;
+            return (false, line.ShiftAt);
+        }
+        // #2062: on a quarter-turned line, within the operator that lost a run.
+        foreach (var (index, ink) in _turnedInk)
+        {
+            var chain = _runsByOp[index];
+            if (chain.Count == 0) continue;
+            var (dx, dy) = Direction(chain[0]);
+            var em = chain[0].Unit * 1000;
+            var alongY = dy != 0;
+            var (lo, hi) = alongY ? (box.Bottom, box.Top) : (box.Left, box.Right);
+            var (acrossLo, acrossHi) = alongY ? (box.Left, box.Right) : (box.Bottom, box.Top);
+            var (inkLo, inkHi) = alongY ? (ink.Bottom, ink.Top) : (ink.Left, ink.Right);
+            var (bandLo, bandHi) = alongY ? (ink.Left, ink.Right) : (ink.Bottom, ink.Top);
+            if (acrossHi - acrossLo > 1.8 * em || acrossLo < bandLo - 0.6 * em || acrossHi > bandHi + 0.6 * em) continue;
+            if (lo < inkLo - 0.5 * em || hi > inkHi + 0.5 * em) continue;
+            var sign = alongY ? dy : dx;
+            double ShiftAt(double p) => sign * TurnedShiftAt(chain, sign * p, dx, dy);
+            if (Math.Abs(ShiftAt(lo)) < Eps && Math.Abs(ShiftAt(hi)) < Eps) return null;
+            return (alongY, ShiftAt);
         }
         return null;
     }
@@ -723,7 +809,7 @@ internal sealed class WidthClosureLedger
     /// carries past its end: its closed runs, and its widened word spaces.
     /// </summary>
     internal double InternalShift(int index) =>
-        (_runsByOp.TryGetValue(index, out var runs) ? -runs.Sum(r => r.Closure) : 0)
+        (_runsByOp.TryGetValue(index, out var runs) ? -runs.Where(r => !r.Turned).Sum(r => r.Closure) : 0)
         + _lines.Sum(line => line.SpacesByOp.TryGetValue(index, out var n) ? n * line.Stretch : 0);
 
     /// <summary>#1752: the rewritten operand of the Tw operator at <paramref name="index"/>, if it re-justifies a line.</summary>
@@ -798,6 +884,27 @@ internal sealed class WidthClosureLedger
         var m = tm.Multiply(ctm);
         if (!(m.A > 0) || Math.Abs(m.B) > 1e-6 * m.A || Math.Abs(m.C) > 1e-6 * Math.Abs(m.D)) return null;
         var unit = state.FontSize * (state.HorizontalScaling / 100.0) * m.A / 1000.0;
+        return unit > 1e-9 && double.IsFinite(unit) ? unit : null;
+    }
+
+    /// <summary>
+    /// #2062: <see cref="UnitOf"/> for text turned by a quarter turn (its
+    /// baseline along −x, +y or −y in page space) and not skewed: the page-space
+    /// length of one TJ unit along the baseline. Null for upright text (that is
+    /// <see cref="UnitOf"/>'s) and for any other direction.
+    /// </summary>
+    internal static double? TurnedUnitOf(ContentOperator op)
+    {
+        if (op.TextState is not { IsVerticalWriting: false } state) return null;
+        if (op.TextTransform is not { } tm || op.GraphicsTransform is not { } ctm) return null;
+        var m = tm.Multiply(ctm);
+        var along = Math.Sqrt(m.A * m.A + m.B * m.B);
+        var across = Math.Sqrt(m.C * m.C + m.D * m.D);
+        if (!(along > 0) || !(across > 0)) return null;
+        var onAxis = Math.Abs(m.A) <= 1e-6 * along || Math.Abs(m.B) <= 1e-6 * along;
+        if (!onAxis || m.A > 1e-6 * along) return null;
+        if (Math.Abs(m.A * m.C + m.B * m.D) > 1e-6 * along * across) return null;
+        var unit = state.FontSize * (state.HorizontalScaling / 100.0) * along / 1000.0;
         return unit > 1e-9 && double.IsFinite(unit) ? unit : null;
     }
 

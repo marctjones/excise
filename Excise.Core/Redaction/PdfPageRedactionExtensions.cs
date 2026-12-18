@@ -204,7 +204,7 @@ public static class PdfPageRedactionExtensions
         bool markerIsArea = false,
         bool removeWordDecorations = false,
         bool areasAreTextRuns = false,
-        System.Collections.Generic.IDictionary<int, double>? markerShifts = null)
+        System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -580,7 +580,7 @@ public static class PdfPageRedactionExtensions
         bool markerIsArea = false,
         bool removeWordDecorations = false,
         bool areasAreTextRuns = false,
-        System.Collections.Generic.IDictionary<int, double>? markerShifts = null)
+        System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -685,7 +685,7 @@ public static class PdfPageRedactionExtensions
 
     /// <summary>#1904: hand the caller how far each area's marker moves with its re-anchored line.</summary>
     private static void CopyMarkerShifts(
-        GlyphRemover remover, System.Collections.Generic.IDictionary<int, double>? markerShifts)
+        GlyphRemover remover, System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts)
     {
         if (markerShifts == null) return;
         foreach (var (area, shift) in remover.MarkerShifts) markerShifts[area] = shift;

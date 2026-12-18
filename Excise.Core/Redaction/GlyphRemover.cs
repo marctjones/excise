@@ -120,7 +120,7 @@ internal class GlyphRemover
     /// (page-space x) that area's marker must move to stay beside its re-anchored
     /// line. Areas that do not move are absent.
     /// </summary>
-    internal IReadOnlyDictionary<int, double> MarkerShifts { get; private set; } = new Dictionary<int, double>();
+    internal IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts { get; private set; } = new Dictionary<int, (double Dx, double Dy)>();
 
     /// <summary>
     /// #1906 — the width ledger of the last pass, when it closed width: where the
@@ -200,12 +200,22 @@ internal class GlyphRemover
                 WidthPolicy.QuantizeGap => (_, removed, _, width) => QuantizedGap(removed, width),
                 _ => null,
             };
+            // #2062: along a quarter-turned line, the marker's length (2 rendered
+            // ems, or an area's own extent along the line) or the bucket.
+            Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = Width switch
+            {
+                WidthPolicy.FixedMarker => (area, removed, _) => MarkerRight == null
+                    ? PdfDocumentRedactionExtensions.FixedMarkerLength(removed)
+                    : PdfDocumentRedactionExtensions.ExtentAlongLine(area, removed),
+                WidthPolicy.QuantizeGap => (_, removed, width) => QuantizedGap(removed, width),
+                _ => null,
+            };
             ledger = WidthClosureLedger.Build(
                 operations, letters, removals.Values.ToList(), redactionAreas, strategy,
                 keep, Width, PageBox,
                 op => _letterFinder.FindOperationLetters(
                     op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter),
-                MarkerFollowsText);
+                MarkerFollowsText, keepTurned);
             WidthNotes.AddRange(ledger.Notes);
             MarkerShifts = ledger.MarkerShifts();
             Ledger = ledger;
@@ -248,7 +258,7 @@ internal class GlyphRemover
     /// </summary>
     private static double QuantizedGap(IReadOnlyList<Letter> removed, double width)
     {
-        var heights = removed.Select(l => l.GlyphRectangle.Normalize().Height).Where(h => h > 0).OrderBy(h => h).ToList();
+        var heights = removed.Select(PdfDocumentRedactionExtensions.CellHeight).Where(h => h > 0).OrderBy(h => h).ToList();
         if (heights.Count == 0 || !(width > 0)) return 0;
         var em = heights[heights.Count / 2];
         return Math.Ceiling(width / em - 1e-9) * em;

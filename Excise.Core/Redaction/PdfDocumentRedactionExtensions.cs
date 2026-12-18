@@ -345,15 +345,15 @@ public static class PdfDocumentRedactionExtensions
                         // drawn on top of it, states the width the box was widened
                         // to blur. Matched against imageAreas (the word's own
                         // extent), never the widened marker.
-                        var markerShifts = new Dictionary<int, double>();
+                        var markerShifts = new Dictionary<int, (double Dx, double Dy)>();
                         imageCounts += page.RedactAreasInternal(contentAreas, imageAreas, options.Strategy, scrubDocumentCarriers: false, width: options.Width, removeAttachments: false,
                             removeWordDecorations: true, markerShifts: markerShifts);
                         // #1904: a centred, right-aligned or justified line was
                         // re-anchored around its kept gap; its marker moves with it.
                         if (options.FixedMarker)
                             for (var m = 0; m < markerAreas.Count; m++)
-                                if (markerContentArea[m] >= 0 && markerShifts.TryGetValue(markerContentArea[m], out var dx))
-                                    markerAreas[m] = Shifted(markerAreas[m], dx);
+                                if (markerContentArea[m] >= 0 && markerShifts.TryGetValue(markerContentArea[m], out var shift))
+                                    markerAreas[m] = Shifted(markerAreas[m], shift.Dx, shift.Dy);
                     }
 
                     // A box whose width equals the removed run is itself a
@@ -1364,10 +1364,10 @@ public static class PdfDocumentRedactionExtensions
     /// run-boundary/alignment-aware machinery is #1751/#1752/#1753, explicitly
     /// out of scope here.</para>
     /// </remarks>
-    private static PdfRectangle Shifted(PdfRectangle box, double dx)
+    private static PdfRectangle Shifted(PdfRectangle box, double dx, double dy)
     {
         var b = box.Normalize();
-        return new PdfRectangle(b.Left + dx, b.Bottom, b.Right + dx, b.Top);
+        return new PdfRectangle(b.Left + dx, b.Bottom + dy, b.Right + dx, b.Top + dy);
     }
 
     internal static PdfRectangle FixedMarkerBoxFor(
@@ -1385,7 +1385,70 @@ public static class PdfDocumentRedactionExtensions
         if (!(em > 0)) return bbox;
 
         var width = FixedMarkerEms * em;
+        // #2062: on a quarter-turned line the marker lies along the baseline,
+        // from where the removed run starts, and across it spans the line.
+        if (QuarterTurn(matchLetters) is var (dx, dy) && (dx, dy) != (1, 0))
+        {
+            var start = RunStart(matchLetters, dx, dy);
+            return dy != 0
+                ? new PdfRectangle(box.Left, Math.Min(start, start + dy * width), box.Right, Math.Max(start, start + dy * width))
+                : new PdfRectangle(start - width, box.Bottom, start, box.Top);
+        }
         return new PdfRectangle(box.Left, box.Bottom, box.Left + width, box.Top);
+    }
+
+    /// <summary>#2062: the length a FixedMarker keeps along a line, two rendered ems of its glyphs.</summary>
+    internal static double FixedMarkerLength(IReadOnlyList<Letter> letters) =>
+        letters.Count == 0 ? 0 : FixedMarkerEms * RenderedEm(letters);
+
+    /// <summary>
+    /// #2062: how far <paramref name="area"/> reaches along a quarter-turned
+    /// line from where <paramref name="letters"/> start: an area redaction's
+    /// marker is the area itself, and the line keeps room up to its far edge.
+    /// </summary>
+    internal static double ExtentAlongLine(PdfRectangle area, IReadOnlyList<Letter> letters)
+    {
+        if (letters.Count == 0 || QuarterTurn(letters) is not var (dx, dy)) return 0;
+        var a = area.Normalize();
+        var start = RunStart(letters, dx, dy);
+        return dx == 1 ? a.Right - start : dx == -1 ? start - a.Left : dy == 1 ? a.Top - start : start - a.Bottom;
+    }
+
+    /// <summary>
+    /// #2062: the page-space direction (one of (1,0), (0,1), (−1,0), (0,−1))
+    /// every glyph of <paramref name="letters"/> advances along, or null when
+    /// they do not share one quarter turn.
+    /// </summary>
+    private static (int Dx, int Dy)? QuarterTurn(IReadOnlyList<Letter> letters)
+    {
+        if (letters.Count == 0) return null;
+        (int, int)? Of(Letter l)
+        {
+            var (c, s) = (Math.Cos(l.BaselineAngle), Math.Sin(l.BaselineAngle));
+            if (Math.Abs(c) > 1 - 1e-6) return ((int)Math.Round(c), 0);
+            if (Math.Abs(s) > 1 - 1e-6) return (0, (int)Math.Round(s));
+            return null;
+        }
+        var first = Of(letters[0]);
+        return first != null && letters.All(l => Of(l) == first) ? first : null;
+    }
+
+    /// <summary>Where a run of quarter-turned glyphs begins along its baseline: its first pen position.</summary>
+    private static double RunStart(IReadOnlyList<Letter> letters, int dx, int dy) =>
+        dx == 1 ? letters.Min(l => l.StartX)
+        : dx == -1 ? letters.Max(l => l.StartX)
+        : dy == 1 ? letters.Min(l => l.StartY)
+        : letters.Max(l => l.StartY);
+
+    /// <summary>
+    /// A glyph cell's extent across its baseline: its page-space height, or
+    /// for text turned by a quarter turn its width (#2062). One rendered em of
+    /// the glyph's size.
+    /// </summary>
+    internal static double CellHeight(Letter letter)
+    {
+        var r = letter.GlyphRectangle.Normalize();
+        return Math.Abs(Math.Sin(letter.BaselineAngle)) > Math.Abs(Math.Cos(letter.BaselineAngle)) ? r.Width : r.Height;
     }
 
     /// <summary>
@@ -1411,7 +1474,7 @@ public static class PdfDocumentRedactionExtensions
     internal static double RenderedEm(IReadOnlyList<Letter> letters)
     {
         var tf = letters.Max(l => l.FontSize);
-        var heights = letters.Select(l => l.GlyphRectangle.Normalize().Height)
+        var heights = letters.Select(CellHeight)
             .Where(h => h > 0).OrderBy(h => h).ToList();
         return heights.Count == 0 ? tf : Math.Max(tf, heights[heights.Count / 2]);
     }
