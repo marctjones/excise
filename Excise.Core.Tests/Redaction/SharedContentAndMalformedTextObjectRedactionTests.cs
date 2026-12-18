@@ -86,22 +86,82 @@ public class SharedContentAndMalformedTextObjectRedactionTests
     public void ASurvivor_IsNotCountedAsRemoved()
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
-        // A ' outside every text object: the operand split does not model ',
-        // and a reconstruction there would move later text, so it survives and
-        // must be reported, not counted (once per pass) as removed.
+        // A ' outside every text object with a stray extra operand: the operand
+        // split refuses an operand list it does not model, and a reconstruction
+        // there would move later text, so it survives and must be reported, not
+        // counted (once per pass) as removed. (Before #2249 any orphan ' did.)
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream,
-            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET (Hello, world!) '");
+            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET (stray) (Hello, world!) '");
         var before = MutoolCount(original, "world");
         before.Should().Be(2, "sanity: MuPDF reads both shows");
 
         using var doc = PdfDocument.Open(original);
         var report = doc.RedactText("world", RedactionOptions.Default);
         var after = MutoolCount(doc.SaveToBytes(), "world");
-        after.Should().Be(1, "the orphan ' is not split; if it ever is, this test needs a new survivor");
+        after.Should().Be(1, "the orphan ' with a stray operand is not split; if it ever is, this test needs a new survivor");
 
         report.Survived.Should().Be(after, "verification agrees with MuPDF on what is left");
         report.VerifiedRemovals.Should().Be(before - after);
         report.IsCleanSuccess.Should().Be(after == 0);
+    }
+
+    // #2249: ' and " shows, outside and inside a text object. Each line has
+    // unmarked text after the term in the same operand, a later Tj on the same
+    // line that draws from the pen the quote operator left, and a later ' line
+    // that steps from the line matrix the quote operator set. " also sets
+    // Tw/Tc, which "Later on" (a space, so Tw counts) draws under.
+    private const string Head = "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye) Tj ";
+    private const string QuoteOrphan = Head + "ET (Hello, world! Keep ) ' (Later on) Tj (Next line) '";
+    private const string DoubleQuoteOrphan = Head + "ET 4 1 (Hello, world! Keep ) \" (Later on) Tj (Next line) '";
+    private const string QuoteInBlock = Head + "(Hello, world! Keep ) ' (Later on) Tj (Next line) ' ET";
+    private const string DoubleQuoteInBlock = Head + "4 1 (Hello, world! Keep ) \" (Later on) Tj (Next line) ' ET";
+
+    private static readonly string[] KeptWords = { "Goodbye", "Hello,", "Keep", "Later", "on", "Next", "line" };
+    // Words a width-closing profile may move along their line: those after the cut on its line.
+    private static readonly string[] ReflowedWords = { "Keep", "Later", "on" };
+
+    [Theory]
+    [InlineData(QuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(DoubleQuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(QuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(DoubleQuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(QuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(DoubleQuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(QuoteInBlock, RedactionProfile.Maximum)]
+    [InlineData(DoubleQuoteInBlock, RedactionProfile.Maximum)]
+    public void QuoteOperatorShows_AreCut_AndLaterTextDoesNotMove(string content, RedactionProfile profile)
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream, content);
+        MutoolCount(original, "world").Should().Be(1, "sanity: MuPDF reads the quoted show");
+        var before = MutoolStextOracle.Words(original, 1, 792);
+
+        using var doc = PdfDocument.Open(original);
+        var report = doc.RedactText("world", RedactionOptions.ForProfile(profile));
+        var saved = doc.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, "world").Should().BeEmpty();
+        MutoolTextOracle.ExtractAllPages(saved).Should().NotContain("world");
+        report.Survived.Should().Be(0);
+        report.VerifiedRemovals.Should().Be(1);
+
+        var after = MutoolStextOracle.Words(saved, 1, 792);
+        foreach (var word in KeptWords)
+        {
+            var was = before.Single(w => w.Text == word);
+            after.Where(w => w.Text == word).Should().ContainSingle($"'{word}' is not marked and must survive");
+            var now = after.Single(w => w.Text == word);
+            now.Bottom.Should().BeApproximately(was.Bottom, 0.01, $"'{word}' keeps its line (the T* side effect)");
+            if (profile == RedactionProfile.Standard || !ReflowedWords.Contains(word))
+                now.Left.Should().BeApproximately(was.Left, 0.01, $"'{word}' keeps its place on the line");
+        }
+        if (content.Contains('"'))
+        {
+            // " set Tw 4 and Tc 1; the gap in "Later on" carries both.
+            var gap = after.Single(w => w.Text == "on").Left - after.Single(w => w.Text == "Later").Right;
+            var gapBefore = before.Single(w => w.Text == "on").Left - before.Single(w => w.Text == "Later").Right;
+            gap.Should().BeApproximately(gapBefore, 0.01, "the Tw/Tc that \" set still apply");
+        }
     }
 
     [Theory]

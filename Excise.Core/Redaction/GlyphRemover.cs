@@ -40,7 +40,9 @@ namespace Excise.Core.Text.Segmentation;
 /// <para>
 /// Malformed text objects (#2166): a <c>BT</c> while one is open closes the
 /// previous object implicitly, and a text-showing operator outside every
-/// <c>BT…ET</c> is judged on its own and only split in place.
+/// <c>BT…ET</c> is judged on its own and only split in place. A <c>'</c> or
+/// <c>"</c> splits as <c>T*</c> (after <c>"</c>'s <c>Tw</c>/<c>Tc</c>) plus a
+/// split <c>Tj</c>, which §9.4.3 defines it to be (#2249).
 /// </para>
 /// <para>
 /// Partial glyph rasterization (#278) is DECLINED, not pending. It asks that a
@@ -292,15 +294,22 @@ internal class GlyphRemover
         if (block.Orphan)
         {
             var orphan = operations[block.BtIndex];
-            output.Add(removals.TryGetValue(block.BtIndex, out var orphanRemoval)
-                ? OperandGlyphSplitter.TrySplit(orphan, orphanRemoval.ToRemove, ledger?.RunAdjustment(block.BtIndex))
-                  ?? orphan
-                : orphan);
+            if (!removals.TryGetValue(block.BtIndex, out var orphanRemoval))
+                output.Add(orphan);
+            else if (orphan.Name is "'" or "\"")
+                // #2249: written out as T* (Tw Tc) + split Tj, which is exact (§9.4.3).
+                output.AddRange(OperandGlyphSplitter.TrySplitQuote(
+                    orphan, orphanRemoval.ToRemove, ledger?.RunAdjustment(block.BtIndex)) ?? new[] { orphan });
+            else
+                output.Add(OperandGlyphSplitter.TrySplit(
+                    orphan, orphanRemoval.ToRemove, ledger?.RunAdjustment(block.BtIndex)) ?? orphan);
             return;
         }
 
         var intersectingTextOpIndices = new HashSet<int>();
         var blankedOperators = new Dictionary<int, ContentOperator>();
+        // #2249: ' and " split in place, as their §9.4.3 equivalent sequence.
+        var splitQuotes = new Dictionary<int, IReadOnlyList<ContentOperator>>();
         var reconstructionJobs = new List<ReconstructionJob>();
 
         for (int idx = block.BtIndex; idx <= block.EtIndex; idx++)
@@ -326,6 +335,17 @@ internal class GlyphRemover
             if (splitOp != null)
             {
                 blankedOperators[idx] = splitOp;
+                continue;
+            }
+
+            // #2249: a ' or " splits as T* (with " its Tw/Tc first) plus a split
+            // Tj. Not under a width-closing ledger: its pen bookkeeping (EmitShifted)
+            // positions a quote from its source operand, so there the
+            // reconstruction below, with its compensation, keeps doing it.
+            if (!block.ImplicitEnd && ledger == null
+                && OperandGlyphSplitter.TrySplitQuote(op, removal.ToRemove) is { } quoteSplit)
+            {
+                splitQuotes[idx] = quoteSplit;
                 continue;
             }
 
@@ -368,7 +388,10 @@ internal class GlyphRemover
             // No RESTRUCTURING needed. Copy the block through, substituting any
             // operator whose codes were blanked in place (#1044).
             for (int idx = block.BtIndex; idx <= block.EtIndex; idx++)
-                output.Add(blankedOperators.TryGetValue(idx, out var b) ? b : operations[idx]);
+            {
+                if (splitQuotes.TryGetValue(idx, out var q)) output.AddRange(q);
+                else output.Add(blankedOperators.TryGetValue(idx, out var b) ? b : operations[idx]);
+            }
             return;
         }
 
@@ -405,6 +428,12 @@ internal class GlyphRemover
                 // to the last explicit positioning operator. Emits ONLY
                 // geometry/state operators — never text.
                 EmitRemovedOperatorCompensation(operations, block, idx, output, ledger, pen);
+                continue;
+            }
+
+            if (splitQuotes.TryGetValue(idx, out var splitQuote))
+            {
+                output.AddRange(splitQuote);   // only without a ledger; see above
                 continue;
             }
 
@@ -811,8 +840,8 @@ internal class GlyphRemover
         /// only ever split in place: a reconstructed <c>BT…ET</c> here would reset
         /// the text matrix that later operators outside a text object draw from,
         /// moving text nobody asked to move. A removal the split refuses is left
-        /// in place and reported by verification as still present (<c>'</c> and
-        /// <c>"</c> today; see issue #2249).
+        /// in place and reported by verification as still present. <c>'</c> and
+        /// <c>"</c> split as their §9.4.3 equivalent sequence (#2249).
         /// </summary>
         public bool Orphan { get; init; }
     }
