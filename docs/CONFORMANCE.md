@@ -1,15 +1,15 @@
 # PDF 2.0 conformance testing (#1709)
 
 How excise is tested against ISO 32000-2, what already exists for free, what is
-wired, and what is still to build. Measurements are dated 2026-09-20; re-run
-before quoting one.
+wired, and what is still to build. Measurements are dated 2026-09-20 unless
+stated; re-run before quoting one.
 
-This replaces the capability registry's percentage scorecard as the answer to
-"how conformant is excise". That number counted claims we wrote and tests we
-cited, so it measured our own paperwork; the registry no longer generates a
-percentage (#1739, #1758) and keeps raw counts and per-row state. Conformance is measured here against
-structured data the PDF Association publishes and against tools that are not
-excise.
+The answer to "how conformant is excise" is the derived table in §1a, not a
+percentage. The old capability registry counted claims we wrote and tests we
+cited, so it measured our own paperwork; it was deleted on 2026-12-08, and the
+hand-asserted PDF 2.0 matrix that outlived it was replaced by the table on
+2026-12-18 (#1709). Conformance is measured here against structured data the
+PDF Association publishes and against tools that are not excise.
 
 ## 1. What is being claimed
 
@@ -27,6 +27,71 @@ A tool must not be its own oracle. The reader test needs no external tool
 because we author the fixture bytes and so know the truth; the writer test
 needs an outside parser because otherwise a writer bug and a matching reader
 bug cancel.
+
+## 1a. The conformance table
+
+`test-pdfs/manifests/pdf20-conformance.tsv`, built by
+`scripts/build-pdf20-conformance.py`. Derived: regenerate, never edit.
+
+```bash
+dotnet build Excise.Rendering.Tests        # the generator runs its tests
+python3 scripts/build-pdf20-conformance.py --wiki ../excise.wiki   # a clone of the project wiki
+```
+
+**Rows are the spec's published data, each counted once:** the 3,973 (object,
+key) rows of the Arlington model (`arlington-inventory.json`), the 73 Annex A
+operators, and one row for each ISO table that neither covers (lexical syntax,
+the xref-stream layout, structure types, ICC, Type 4 function operators, inline
+image entries). The FDF tables and the linearization hint tables are excluded,
+per #1741. Each row cites its ISO table, from Arlington's table map in
+`iso32000-2-table-checklist.json`, and the clause that table is in. The clause
+is read from the ISO text in the wiki, as the nearest sub-clause heading above
+the table's caption. One link is hand-authored: operator → table, which follows
+Annex A's index.
+
+**Status is machine output, never a claim.** Without evidence a row is `unknown`.
+
+| axis | rows | observed by | states |
+|---|---|---|---|
+| read | object keys | `ArlingtonKeyObservationTests` (the recorder) over real corpora | `exposed`, `mistyped`, `unknown` |
+| read | operators | `OperatorParseRecognitionTests`, which the generator runs: qpdf confirms the operator is in the fixture, excise must classify it, and an invented operator is the negative control | `recognised`, `not-recognised`, `unknown` |
+| render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build | `matches-reference`, `differs-from-reference`, `unknown` |
+| write | all | nothing yet: the writer-delta check (#1732) is parked | `unknown` |
+
+`exposed` is the weakest word in the table. It means excise's own object API
+returned the key, with a type-compatible value, in a real document. That is
+excise reporting on its own parser. It does not show that the feature is
+handled. The round-trip survival tests are never evidence: excise byte-copies
+unedited content streams, so they pass for invented operators
+(`OperatorRoundTripScopeTests`).
+
+**2026-12-18, excise `e1c19a30`.** 4,076 rows:
+
+| rows | read | render | write |
+|---|---|---|---|
+| 3,973 object keys | 135 exposed (smoke, 10 docs; pdf20, 25 docs), 3,838 unknown | — | 3,973 unknown |
+| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 57 match the reference, 16 unknown | 73 unknown |
+| 30 uncovered tables | 30 unknown | — | 30 unknown |
+
+Of the key rows, 382 cite no ISO table, because they belong to Arlington helper
+objects such as `ArrayOf*`. Another 122 cite a table but have no clause: §13.2
+Multimedia, Tables 277–304, is missing from the wiki text.
+
+**What this replaced, and why the numbers moved.** The registry's headline was
+84.8%, then 59.3% after the round-trip audit, then 74.1%, over 282 capabilities
+migrated from internal matrices. After it was deleted, the remaining
+`pdf20-renderer-requirements.json` marked 91 of its 95 rows `COVERED` by hand:
+73 operators and 22 one-row-per-area entries, with all of clause 11 as one row,
+and `pdf20-operator-evidence.json` citing the vacuous round-trip test for every
+operator. The new table has 4,076 rows. What is observed is 135 keys, 70
+operators parsed, 57 operators rendered against a reference, and nothing
+written. The difference is the denominator: the old rows were our own list,
+and the 3,838 key rows that no corpus document reaches are what that list
+could not show.
+
+The Arlington inventory and the table checklist are frozen inputs: the scripts
+that built them were deleted on 2026-12-08 (`61ed1d2f`). Regenerating either
+means restoring its script from that commit's parent.
 
 ## 2. Layers
 
@@ -149,9 +214,7 @@ use the same profile on both sides and judge the difference.
 
 Organised well: `tests/corpora.tsv` (25 rows) is the registry and
 `scripts/corpus.sh` the dispatcher (`list`, `fetch`, `du`, `verify`, `remove`).
-Every registered destination must be gitignored (`verify` enforces it), and
-`build-pdf-corpus-governance.py` derives a provenance inventory from the
-registry.
+Every registered destination must be gitignored (`verify` enforces it).
 
 Gaps, found 2026-09-20:
 
@@ -166,8 +229,7 @@ Gaps, found 2026-09-20:
   Isartor and PDF/UA filenames encode the clause tested and the expected verdict
   (`6-2-2-t01-fail-a.pdf`), which is parseable but not parsed. There is no single
   table, the formats differ, and `smoke` and `redaction-*` have no per-file record
-  beyond the download script. The governance manifest's per-file hashing
-  (`build-pdf-corpus-governance.py --hash-files`) is off by default.
+  beyond the download script.
 - **Five directories are unregistered:** `pdf20`, `generated-regressions`,
   `sample-pdfs` (all git-tracked, 36 files, 2.9 MB), plus `redaction-adversarial`
   (generated) and `reader-bench`. The registry cannot hold tracked directories
@@ -225,12 +287,12 @@ or anything generic beyond what the excise adapter needs.
 
 Why a subdirectory: it is a separate tool with a separate dependency direction.
 It also keeps the generated corpus and the harness from being mistaken for excise
-tests, which are gated by `tests/gates.tsv` and attributed by the registry.
+tests.
 
 **Existing conformance-related tests do not move.** They are xunit tests coupled
 to excise internals (`Excise.Rendering.Tests/Differential/`, `Excise.Core.Tests/`),
-wired into `tests/gates.tsv` and cited by path in the evidence registry; moving
-them churns both for no gain. `docs/CONFORMANCE.md` is the index that maps them to
+and the conformance table's generator runs some of them by class and method
+name; moving them churns both for no gain. `docs/CONFORMANCE.md` is the index that maps them to
 layers. Download and run scripts stay in `scripts/`, per the existing convention.
 
 ## 7. To build, in order
@@ -256,9 +318,9 @@ starts until a decision in §8 is made. Tracked in milestone **P3.2**.
    excise's writer, valid and invalid variants per row, and a reader harness.
    Start with the predicate-free 72% and add predicates by frequency. Medium.
    Closes: the reader claim, which is untested at 3.4% key coverage.
-5. **Report per ISO table** (#1739), replacing the corpus-observation input of
-   `report-iso-table-status.py` with test results, and retiring the registry
-   percentages.
+5. **Feed the conformance table (§1a) from the tool's results**: the reader
+   harness's per-key verdicts replace corpus exposure as the `read` source,
+   and #1732's verdicts fill the `write` column.
 6. **Hand-authored syntax fixtures** for the six lexical and xref tables (#1740).
 
 Not planned: FDF; Annex L until the XLSX is in hand (decision: #1741).
@@ -267,7 +329,7 @@ Also tracked: the `pdf20/` fixtures are not valid 2.0 (#1730); the tracked third
 
 **Closed, not planned** (2026-09-20, on Marc's direction, because they account for something rather than change what excise does): registering the owned fixtures (#1729), and the TestGrammar deferral (#1742, a dead end; its RCA is in §4 and in the issue, reopen criteria there). What #1729 gave up: the 36 tracked fixtures keep no per-file SHA-256 or stated purpose and `corpus.sh verify` cannot see them. That is partly recovered because the index in #1728 covers every PDF under `test-pdfs/`, tracked or not, and the licence risk it named has one known instance, tracked as #1731.
 
-The route each ISO table belongs to, and the issue that owns its work, are recorded in the checklist data itself (`summary.tracking` in `iso32000-2-table-checklist.json`) and printed by `scripts/report-iso-table-status.py`.
+The route each ISO table belongs to, and the issue that owns its work, are recorded in the checklist data itself (`summary.tracking` in `iso32000-2-table-checklist.json`); the conformance table (§1a) carries the route of every uncovered table.
 
 ## 8. Decisions
 
