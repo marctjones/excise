@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise fill-form` fills dynamic XFA forms** (#2029). The form is laid out, each value is written into its datasets node (created if the data has none, along the field's normal or `dataRef` binding), FormCalc calculations run again, and the pages are laid out again in place: each page dictionary is kept, and its content, resources and generated fields are replaced. A field is named by its AcroForm name or by a SOM path (`xfa.form.…`, `$form.…`). A choice takes its save value or display text, a check box its on value or Off. A date bound to a picture such as `date{MM/DD/YYYY}` takes that form or `YYYY-MM-DD`, and `num{99}` and `text{999}` pictures are applied. Other bind pictures (locale clauses, `num.integer{}`, currency, quoted literals) stay read-only (#2019). A field the form makes read-only, protected, computed with no override, a button, signature, barcode or image is refused with its reason. So is a form with an XML signature, a form excise saved before (#2031), and a fill that would change the page count while the file carries user annotations; a refusal changes nothing. The form packet is reset and `/Perms` DocMDP and UR3 are stripped, and both are reported on stderr. JavaScript never runs. On IMM 5257e and the Ohio expense report, every filled value shows in its box in pdf.js's XFA rendering of the saved file, and IMM stays AES-128 with its empty user password. Changing a value leaves no copy of the old one, clearing leaves nothing, and a redaction after a fill removes the value from every carrier: the inflating byte scanner, qpdf and mutool check each. The app still shows dynamic forms read-only (S3).
+
 ### Fixed
 
 - **The macOS Window menu no longer offers Show or Hide Tab Bar** (#1649). The item was AppKit's own tab-bar toggle, but excise draws its own tab strip inside the window, so choosing it did nothing. Where a newly opened document goes is still the Open Documents preference.

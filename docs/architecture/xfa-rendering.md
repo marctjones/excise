@@ -72,19 +72,25 @@ named below), not to this page.
    and the rest carry on. `initialize` runs first; then `calculate` repeats until the values
    settle, capped at ten passes. XFA 3.3 p407 (Rule 3) orders a merge's calculations before its
    initialize events, repeating calculations whose inputs change; no fixture pins the difference.
-   Scripts run in `ApplyXfaLayout` at open and nowhere else: redaction, save, print-copy
-   creation and the command line never execute one (`FormCalcContainmentTests` reads the
-   sources and fails on a new caller). `XfaLayoutOptions.RunFormCalc` turns it off; in the app,
+   Scripts run in the layout pipeline and nowhere else: `ApplyXfaLayout` at open (the GUI and
+   `fill-form`) and `PdfXfaLayout.Relayout` after a dynamic fill (#2029). Redaction, save,
+   print-copy creation and every other command never execute one (`FormCalcContainmentTests`
+   reads the sources and fails on a new caller). `XfaLayoutOptions.RunFormCalc` turns it off; in the app,
    Preferences > Forms sets it (`WindowSettings.RunFormCalc`, `PdfDocumentService.XfaLayoutOptionsForOpen`).
    Not run: JavaScript (#1571), `validate`, `click`, `docReady` and every other event.
-7. **A laid-out dynamic form is display only.** Its values are drawn by AcroForm
-   widgets the layout generates (decision 11, #2028), and every generated field is
-   read-only (`/Ff` bit 1) until the datasets write-back (#2029) exists: an edit to `/V`
-   alone would break K.2. The GUI form overlay leaves generated fields out
-   (`MainWindowViewModel.OverlayFields`). Static XFA forms are fillable: their AcroForm fields are edited as usual and
-   `PdfField.SetValue` writes the same value into the datasets
-   (`XfaStaticDataSync`, #2013). Filling a dynamic form is #1547 phase 3
-   (decision 11; not built). Converting to AcroForm (#1569) is closed. A
+7. **A laid-out dynamic form is fillable through `PdfField.SetValue` (#2029, slice S2).** Its
+   values are drawn by AcroForm widgets the layout generates (decision 11, #2028). A generated
+   field is read-only (`/Ff` bit 1) exactly when the field map says it is not editable
+   (`XfaFieldInfo.ReadOnlyReasons`: an XML signature, `access` not open, a button, barcode,
+   signature or image field, a `calculate` with `override` error or ignore, page-area content,
+   no binding, or a bind picture outside the subset of decision 19). `SetValue` on an editable
+   generated field runs `XfaDynamicFill`: write the data node (created along the normal or
+   `dataRef` path, p199), remerge and run FormCalc, lay out again and update the pages in place
+   (`PdfXfaLayout.Relayout`, decision 13). A refusal leaves the document unchanged. A form
+   saved by excise and reopened is not fillable (#2031). The GUI form overlay still leaves
+   generated fields out (`MainWindowViewModel.OverlayFields`; slice S3). Static XFA forms are
+   fillable: their AcroForm fields are edited as usual and `PdfField.SetValue` writes the same
+   value into the datasets (`XfaStaticDataSync`, #2013). Converting to AcroForm (#1569) is closed. A
    flattened static copy (layout applied, `/XFA` removed) comes from
    `ApplyXfaLayout` + `RemoveXfaForm` through the library API.
 8. **Values are drawn raw.** Picture clauses (`<format><picture>`) are not
@@ -131,7 +137,7 @@ named below), not to this page.
     not drawn gets one hidden zero-size widget on the first page, so the #2012 cut keeps it.
     Each page's `/PieceInfo /Excise /Private` records its generated widgets (`/XfaWidgets`), the
     page ordinal, the layout-engine version and the datasets hash. The datasets stay the stored
-    value; S2 (#2029) writes through them. Widget `/Rect` serves
+    value; a fill (#2029) writes the datasets and regenerates the widgets. Widget `/Rect` serves
     non-XFA viewers only: an XFA processor places a field by the template (p74).
     **Names (#2035).** The full name is the field's SOM expression in the normal syntax: each
     named object `name[i]`, indexed among the same-named objects its SOM parent sees (p73-74);
@@ -169,12 +175,15 @@ named below), not to this page.
     same page index when the page count is unchanged. If the page count would change while user
     annotations exist, or the user added, deleted or reordered pages since the layout, the fill
     is refused with a reason. The XFA specification is silent here; this is a project rule.
-    Not built (dynamic fill).
+    Built (#2029): each page dictionary is kept (outlines, links and `/Dest` into it stay
+    valid); its `/Contents`, `/Resources`, page boxes and generated widgets are replaced; pages
+    the new layout no longer needs are removed from the end and new ones appended. A page whose
+    `/PieceInfo` ordinal no longer equals its index, or a nonzero `/Rotate`, refuses the fill.
 14. **The `form` packet is reset when excise writes the datasets.** XFA 3.3 defines no syntax
     for the saved Form DOM (p81-82); Adobe products re-merge template and data on open and then
     apply the saved Form DOM content (p1263), so a stale non-empty `form` packet could override
     the new data. A non-empty `form` packet is replaced by an empty element and reported; an
-    empty one is left byte-identical (`XfaStaticDataSync`). Acrobat-side state it held
+    empty one is left byte-identical (`XfaStaticDataSync`, for static and dynamic fills). Acrobat-side state it held
     (calculation overrides, validation overrides) is dropped with it.
 15. **The XFA 3.3 specification is local only.** Adobe's `xfa_spec_3_3.pdf` (1584 pages,
     January 2012) is kept at `test-pdfs/archives/xfa_spec_3_3.pdf`, which is gitignored and is
@@ -208,8 +217,13 @@ named below), not to this page.
     (XFA 3.3 p152, p163-164); decision 8 (values drawn raw) holds until slice S6, which applies
     the form's `format` picture to the drawn rendition only. With it comes one redaction rule: a
     hit on a field's drawn value scrubs that field's `/V`, `/AP` and every field bound to the
-    same data node whole, never by substring. Fields whose bind picture excise cannot apply are
-    read-only until then, and `/Perms` is stripped and reported on every save of a laid-out
+    same data node whole, never by substring. Bind pictures (p176: the datasets hold the
+    picture's local form) are applied for a subset (`XfaBindPicture`, #2029): `date{}` with
+    `YYYY`, `MM`, `DD` and the separators `- / . space`, `num{9..}` and `text{9..}` with `|`
+    alternatives. Input matching the picture is stored as typed; canonical input (`YYYY-MM-DD`,
+    a number) is formatted through it; anything else is refused. Fields whose bind picture is
+    outside the subset (locale clauses, `num.integer{}`, currency, quoted literals, times) are
+    read-only (#2019), and `/Perms` is stripped and reported on every save of a laid-out
     dynamic form (decision 12 extended). That part is built (#2024): `ApplyXfaLayout` registers
     the decision 12 strip on `LaidOut` and on `AlreadyLaidOut`, after the #2012 page cut, so the
     certification field whose widget sat on a placeholder page is pruned first and one field per
@@ -444,9 +458,11 @@ propagates out of `ApplyXfaLayout`; the app (`PdfDocumentService.LayOutDynamicXf
 opens the document with its own pages. A stack overflow cannot be caught, which is why every
 recursion over script-shaped input is either depth-checked or a loop.
 
-**Where scripts run.** Only in `PdfXfaLayout.ApplyXfaLayout`, and only when
-`XfaLayoutOptions.RunFormCalc` is set; `FormCalcContainmentTests` fails on a new caller.
-Redaction, save, printing and the command line never run a script.
+**Where scripts run.** Only in `PdfXfaLayout.ApplyXfaLayout` and in `PdfXfaLayout.Relayout`
+after a dynamic fill (#2029), and only when `XfaLayoutOptions.RunFormCalc` is set.
+`FormCalcContainmentTests` fails on a new caller: on the command line only `fill-form` lays a
+form out, and only `XfaDynamicFill` lays one out again. Redaction, save and printing never run
+a script.
 
 **How output reaches redaction.** A value a script writes is laid out as ordinary page text,
 so it is found, removed and verified like any other text; redaction of a laid-out form also

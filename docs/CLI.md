@@ -92,6 +92,17 @@ excise fill-form blank-w9.pdf w9-filled.pdf --field Name=Acme --field EIN=12-345
 # A checkbox or radio value is Off or one of the field's own states (often Yes);
 # any other value is refused with the allowed list
 excise fill-form application.pdf filled.pdf --field Agree=Yes --field Plan=/Monthly
+# A dynamic XFA form is laid out, filled and laid out again (#2029). A field is named by its
+# AcroForm name or by a SOM path (xfa.form.form1.Page1.Name, $form..., form1[0].Page1[0]...).
+# A choice takes its display text or its save value; a date bound to a picture such as
+# date{MM/DD/YYYY} takes either that form or YYYY-MM-DD. FormCalc calculations run again;
+# JavaScript never runs. A field excise cannot fill (read-only, a button, signature or image,
+# a bind picture outside the supported subset, #2019) is refused with its reason, and so is
+# a form with an XML signature. The output says, on stderr, that the form packet was reset
+# and which certification (/Perms DocMDP, UR3) was removed.
+excise fill-form imm5257e.pdf filled.pdf \
+  --field form1[0].Page1[0].PersonalDetails[0].Name[0].FamilyName[0]=Doe \
+  --field 'xfa.form.form1.Page1.PersonalDetails.Sex.Sex=Female'
 
 # Add a text field to an existing PDF
 excise add-field invoice.pdf invoice-with-form.pdf \
