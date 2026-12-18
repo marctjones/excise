@@ -124,12 +124,20 @@ public class RedactionWidthAlignmentTests : IDisposable
         string layout, string narrow, string wide)
         => PageDoesNotDependOnTheRemovedWidth(layout, narrow, wide);
 
-    private void PageDoesNotDependOnTheRemovedWidth(string layout, string narrowSecret, string wideSecret)
+    /// <summary>A secret drawn with the fi ligature glyph, searched by its text.</summary>
+    [Theory]
+    [InlineData("centred")]
+    [InlineData("justified")]
+    public void FixedMarker_Ligature_TheRedactedPageDoesNotDependOnTheRemovedWidth(string layout) =>
+        PageDoesNotDependOnTheRemovedWidth(layout, "of\u00AEce", "of\u00AEcialdoms", "office", "officialdoms");
+
+    private void PageDoesNotDependOnTheRemovedWidth(
+        string layout, string narrowSecret, string wideSecret, string? narrowSearch = null, string? wideSearch = null)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        var narrow = RedactFixedMarker(layout, narrowSecret);
-        var wide = RedactFixedMarker(layout, wideSecret);
+        var narrow = RedactFixedMarker(layout, narrowSecret, search: narrowSearch);
+        var wide = RedactFixedMarker(layout, wideSecret, search: wideSearch);
 
         using var a = MutoolReferenceRenderer.RenderPage(narrow, 1, 100);
         using var b = MutoolReferenceRenderer.RenderPage(wide, 1, 100);
@@ -203,8 +211,10 @@ public class RedactionWidthAlignmentTests : IDisposable
     }
 
     /// <summary>Line 2 of <see cref="Paragraph"/> with <paramref name="secret"/> for SECRET, laid out as <paramref name="layout"/>, redacted under <paramref name="policy"/>.</summary>
-    private string RedactFixedMarker(string layout, string secret, WidthPolicy policy = WidthPolicy.FixedMarker)
+    private string RedactFixedMarker(string layout, string secret, WidthPolicy policy = WidthPolicy.FixedMarker, string? search = null)
     {
+        // A ligature row draws the secret with the fi glyph and searches its text.
+        var term = search ?? secret;
         var lines = Paragraph.Select(l => l.Replace(Term, secret)).ToArray();
         if (layout == "justified-term-last") lines[1] = "Pack my box with liquor jugs today " + secret;
         var content = layout switch
@@ -214,16 +224,20 @@ public class RedactionWidthAlignmentTests : IDisposable
             _ => Lines(lines, (_, _) => 50, justifyTo: 490),
         };
         var original = Fixture(content);
+        if (search != null)
+            (MutoolTextExtractor.ExtractPage(WriteTemp(original), 1) ?? "").Should().Contain(term,
+                "mutool must read the ligature as the term, or the oracle below proves nothing");
         byte[] saved;
         using (var doc = PdfDocument.Open(original))
         {
-            doc.RedactText(secret, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+            doc.RedactText(term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
                 .VerifiedRemovals.Should().Be(1);
             doc.RedactionLedger.WidthNotes.Should().BeEmpty("the line was re-anchored, so nothing is left to report");
             saved = doc.SaveToBytes();
         }
         var path = WriteTemp(saved);
-        (MutoolTextExtractor.ExtractPage(path, 1) ?? "").Should().NotContain(secret);
+        (MutoolTextExtractor.ExtractPage(path, 1) ?? "").Should().NotContain(term);
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty();
         Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, secret).Should().BeEmpty();
         return path;
     }
@@ -632,7 +646,8 @@ public class RedactionWidthAlignmentTests : IDisposable
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Fmt(PageWidth)} 792] /Contents 4 0 R " +
             "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
             $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            // Byte 174 draws the fi ligature, for the ligature rows.
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [174 /fi] >> >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>",
         };
         using var ms = new MemoryStream();
