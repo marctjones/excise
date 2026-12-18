@@ -1452,6 +1452,10 @@ internal partial class RenderContext
                 _state.CurrentTransform = Concat(_state.CurrentTransform, matrix);
             }
 
+            // §8.7.2: a pattern selected inside this form lives in the form's
+            // space (#2229); savedState restores the outer base on return.
+            _state.ContentStreamBase = _state.CurrentTransform;
+
             var bboxArray = ResolveArray(formStream, "BBox");
             if (bboxArray != null && bboxArray.Count >= 4)
             {

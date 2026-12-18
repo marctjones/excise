@@ -23,6 +23,31 @@ internal class GraphicsState
     public string? FillPatternName { get; set; }
 
     /// <summary>
+    /// The pattern selected by <c>SCN</c> under a <c>/Pattern</c> stroking colour space
+    /// (§8.7.3.1), or null for a plain stroke colour. <see cref="StrokeColor"/> then holds
+    /// the tint of an uncoloured pattern (#2229).
+    /// </summary>
+    public string? StrokePatternName { get; set; }
+
+    /// <summary>
+    /// §8.7.2: pattern space maps to the default coordinate space of the content stream
+    /// the pattern is selected in. For the page that is the space <see cref="CurrentTransform"/>
+    /// starts from (identity); for a form XObject it is the form's space when it is painted,
+    /// the CTM at <c>Do</c> times the form's <c>/Matrix</c>. Set on form entry; restored with
+    /// the rest of the state when the form returns.
+    /// </summary>
+    public SKMatrix ContentStreamBase { get; set; } = SKMatrix.Identity;
+
+    /// <summary>
+    /// <see cref="ContentStreamBase"/> captured when <c>scn</c> / <c>SCN</c> selected
+    /// <see cref="FillPatternName"/> / <see cref="StrokePatternName"/>, so a pattern selected
+    /// on the page and painted inside a form keeps page space, as mutool, Ghostscript and
+    /// pdftocairo draw it.
+    /// </summary>
+    public SKMatrix FillPatternBase { get; set; } = SKMatrix.Identity;
+    public SKMatrix StrokePatternBase { get; set; } = SKMatrix.Identity;
+
+    /// <summary>
     /// Rendering intent (§8.6.5.8), read through the same
     /// <see cref="Excise.Core.ColorSpaces.PdfRenderingIntents.FromName"/> the content-stream
     /// walker uses. The default is the §8.4.1 initial value, RelativeColorimetric (#2224).
@@ -127,6 +152,10 @@ internal class GraphicsState
             FillColorSpace = FillColorSpace,
             StrokeColorSpace = StrokeColorSpace,
             FillPatternName = FillPatternName,
+            StrokePatternName = StrokePatternName,
+            ContentStreamBase = ContentStreamBase,
+            FillPatternBase = FillPatternBase,
+            StrokePatternBase = StrokePatternBase,
             RenderingIntent = RenderingIntent,
             FillColorSource = FillColorSource,
             StrokeColorSource = StrokeColorSource,
