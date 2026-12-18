@@ -404,9 +404,10 @@ public sealed class RedactionBenchmarkRunner
     /// handles strangeness rather than how it handles the insurance
     /// certificate someone actually needs redacted (#1038's document).
     /// </summary>
-    // corpus-passwords: the first 15 itext fixtures include five password-protected ones (PdfEncryptingTest__cmp_encryptWithPassword*, user password 'user')
-    //   that this runner records as 'open:' error rows, because its opens, ExtractAllPages and the competitor adapters take no password.
-    //   Supplying keys changes the population of a history-tracked grade and needs password plumbing per adapter: #1936.
+    // corpus-passwords: an encrypted fixture with a key in tests/corpus-passwords.tsv is opened by excise with that key (Excise.TestSupport.CorpusPasswords)
+    //   since #1936; this changes the population of the graded bench (the itext PdfEncryptingTest__cmp_encryptWithPassword* fixtures that need a key are
+    //   measured, not 'open:' errors). The oracles read a qpdf-decrypted copy of the input and of excise's (still encrypted) output, so a key never
+    //   goes missing silently into an empty "after". The competitor adapters take no password: they get one row saying so.
     private static readonly (string Name, int Take)[] Corpora =
     {
         ("smoke", 20), ("federal", 20), ("local-real-world", 10),
@@ -828,7 +829,25 @@ public sealed class RedactionBenchmarkRunner
     private Row? MeasureKnownTerm(string path, string corpus, string tool, string term, string difficulty)
     {
         if (tool == "excise-flatten-ocr") return null;
+        var key = KeyNeeded(path);
+        if (key == null) return MeasureKnownTermCore(path, path, null, corpus, tool, term, difficulty);
+
         var name = Path.GetFileName(path);
+        if (tool != "excise")
+            return new Row { Tool = tool, Document = name, Corpus = corpus, Term = term, Error = PasswordNoAdapterError };
+        var plain = Path.Combine(Path.GetTempPath(), $"excise-bench-plain-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            if (!QpdfReferenceTool.Decrypt(path, plain, key))
+                return new Row { Tool = tool, Document = name, Corpus = corpus, Term = term, Error = PasswordNoOracleCopyError };
+            return MeasureKnownTermCore(plain, path, key, corpus, tool, term, difficulty);
+        }
+        finally { try { File.Delete(plain); } catch { } }
+    }
+
+    private Row? MeasureKnownTermCore(string path, string sourcePath, string? password, string corpus, string tool, string term, string difficulty)
+    {
+        var name = Path.GetFileName(sourcePath);
         int pageCount;
         string before;
         try
@@ -843,12 +862,58 @@ public sealed class RedactionBenchmarkRunner
             return new Row { Tool = tool, Document = name, Corpus = corpus, Term = term,
                              Error = $"open: {ex.GetType().Name}" };
         }
-        return MeasureCase(path, corpus, name, term, before, pageCount, tool, difficulty);
+        return MeasureCase(path, corpus, name, term, before, pageCount, tool, difficulty, sourcePath, password);
     }
+
+    private const string PasswordNoAdapterError = "open: password-protected; adapter takes no password";
+    private const string PasswordNoOracleCopyError = "open: password-protected; qpdf could not decrypt the copy the oracles read";
+
+    /// <summary>
+    /// The user password on file for <paramref name="path"/> when the document NEEDS one (a non-empty key in
+    /// tests/corpus-passwords.tsv), else null. A document whose user password is empty opens without a key.
+    /// </summary>
+    private static string? KeyNeeded(string path)
+        => CorpusPasswords.For(path) is { Length: > 0 } key ? key : null;
 
     private IEnumerable<Row> MeasureDocument(string path, string corpus, string tool)
     {
+        var key = KeyNeeded(path);
+        if (key == null) return MeasureDocumentCore(path, path, null, corpus, tool);
+        return MeasureEncryptedDocument(path, key, corpus, tool);
+    }
+
+    /// <summary>
+    /// Excise opens the original with the key; every oracle reads a qpdf-decrypted copy (qpdf is not excise),
+    /// so "before" and "after" are real text rather than an empty read of ciphertext.
+    /// </summary>
+    private IEnumerable<Row> MeasureEncryptedDocument(string path, string key, string corpus, string tool)
+    {
         var name = Path.GetFileName(path);
+        if (tool == "excise-flatten-ocr")
+            yield break;   // measured only on its image-baked case, as in MeasureDocumentCore
+        if (tool != "excise")
+        {
+            yield return new Row { Tool = tool, Document = name, Corpus = corpus, Error = PasswordNoAdapterError };
+            yield break;
+        }
+
+        var plain = Path.Combine(Path.GetTempPath(), $"excise-bench-plain-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            if (!QpdfReferenceTool.Decrypt(path, plain, key))
+            {
+                yield return new Row { Tool = tool, Document = name, Corpus = corpus, Error = PasswordNoOracleCopyError };
+                yield break;
+            }
+            foreach (var row in MeasureDocumentCore(plain, path, key, corpus, tool))
+                yield return row;
+        }
+        finally { try { File.Delete(plain); } catch { } }
+    }
+
+    private IEnumerable<Row> MeasureDocumentCore(string path, string sourcePath, string? password, string corpus, string tool)
+    {
+        var name = Path.GetFileName(sourcePath);
         if (tool == "excise-flatten-ocr" &&
             (corpus != "redaction-adversarial" || !name.StartsWith("image-baked-text--", StringComparison.Ordinal)))
             yield break;
@@ -887,7 +952,7 @@ public sealed class RedactionBenchmarkRunner
             var token = Path.GetFileNameWithoutExtension(name);
             var sep = token.IndexOf("--", StringComparison.Ordinal);
             if (sep >= 0) token = token[(sep + 2)..];
-            yield return MeasureCase(path, corpus, name, token, before, pageCount, tool);
+            yield return MeasureCase(path, corpus, name, token, before, pageCount, tool, "", sourcePath, password);
             yield break;
         }
 
@@ -897,11 +962,12 @@ public sealed class RedactionBenchmarkRunner
         if (before.Length < 200) yield break;
 
         foreach (var term in RedactionCollateralHarness.SampleTerms(before))
-            yield return MeasureCase(path, corpus, name, term, before, pageCount, tool);
+            yield return MeasureCase(path, corpus, name, term, before, pageCount, tool, "", sourcePath, password);
     }
 
     private Row MeasureCase(string path, string corpus, string name, string term,
-                            string before, int pageCount, string tool, string difficulty = "")
+                            string before, int pageCount, string tool, string difficulty = "",
+                            string? exciseSource = null, string? password = null)
     {
         var output = Path.Combine(Path.GetTempPath(), $"excise-bench-{Guid.NewGuid():N}.pdf");
         try
@@ -913,11 +979,22 @@ public sealed class RedactionBenchmarkRunner
             {
                 if (tool == "excise")
                 {
-                    using var doc = PdfDocument.Open(path);
+                    // With a key, excise redacts the ORIGINAL (encrypted) file and saves it encrypted again;
+                    // the oracles below read a qpdf-decrypted copy of that output (never an empty read of ciphertext).
+                    using var doc = password == null
+                        ? PdfDocument.Open(path)
+                        : PdfDocument.Open(File.ReadAllBytes(exciseSource ?? path), new PdfOpenOptions { UserPassword = password });
                     var report = doc.RedactText(term, RedactionOptions.Default);
                     reported = report.VerifiedRemovals;
                     cleanSuccess = report.IsCleanSuccess;
                     doc.Save(output);
+                    if (password != null)
+                    {
+                        var plainOut = output + ".plain";
+                        if (!QpdfReferenceTool.Decrypt(output, plainOut, password))
+                            throw new InvalidOperationException("password-protected output could not be decrypted by qpdf for the oracles; case unmeasured");
+                        File.Move(plainOut, output, overwrite: true);
+                    }
                 }
                 else if (tool == "excise-flatten-ocr")
                 {

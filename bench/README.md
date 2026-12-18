@@ -31,7 +31,7 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | Run | Measures |
 |---|---|
 | `run-render-quality-scan.sh` | rendering against the reference renderers over the contracted corpus |
-| `run-annotation-bench.sh` | annotation rendering against every available reference renderer |
+| `run-annotation-bench.sh` | annotation rendering against every available reference renderer; opens encrypted fixtures with `tests/corpus-passwords.tsv` and lists any it cannot open as `NOT OPENED` |
 
 ## Redaction
 
@@ -40,6 +40,11 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | `REDACTION_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*RedactionBenchmarkRunner'` | the redaction security grade, with the competitor redactors |
 | `bench-width-policy.py` | what a redaction's width policy does to the page and what it leaves behind |
 | `archive-bench-run.sh`, `show-bench-history.sh` | keep and show the history of redaction bench runs |
+
+Population change, 2026-12-18 (#1936): from this commit excise opens the encrypted fixtures that have a key in
+`tests/corpus-passwords.tsv`, including the five itext `PdfEncryptingTest__cmp_encryptWithPassword*`, which earlier
+runs recorded as `open:` errors. The oracles read a qpdf-decrypted copy; the competitor adapters take no password and
+record "password-protected; adapter takes no password". History lines before and after this commit are not like for like.
 
 ## Inputs and helpers
 
