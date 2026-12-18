@@ -17,9 +17,10 @@ namespace Excise.Rendering.Tests.Differential.Xfa;
 /// that are not excise: the inflating byte scanner, qpdf's decoded dump of every object, mutool text and
 /// mutool pixels. Change A to B leaves no trace of A, clearing leaves nothing, and a redaction after a
 /// fill removes the value from every carrier (decisions 5 and 17), hidden and <c>dataRef</c> copies
-/// included. Each oracle has a planted failure that turns it red. pdf.js's XFA layer reads filled IMM
-/// 5257e and Ohio by <c>scripts/xfa-pdfjs-field-boxes.mjs</c> (the owner decision on #2036); that run is
-/// recorded on #2029, not repeated here.
+/// included. Each oracle has a planted failure that turns it red. The pdf.js check is a manual run, not
+/// a test here: fill with <c>excise fill-form</c>, empty <c>/AcroForm /Fields</c> in a test copy with
+/// mutool (pdf.js ignores the XFA while AcroForm fields exist; owner decision on #2036, never shipped),
+/// then read each control's box and value with <c>scripts/xfa-pdfjs-field-boxes.mjs</c>.
 /// </summary>
 [Trait("Kind", "Oracle")]
 public class XfaDynamicFillOracleTests : IDisposable

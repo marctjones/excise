@@ -125,8 +125,9 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>
     /// The page's fields the form overlay offers for editing. Fields excise generated for a dynamic
-    /// XFA form (#2028) are left out: they are display only until the datasets write-back (S2), and
-    /// the page already shows their appearance, so an overlay box would only cover it.
+    /// XFA form (#2028) are left out: the app does not fill them until slice S3 (the library and
+    /// <c>fill-form</c> do, #2029), and the page already shows their appearance, so an overlay box
+    /// would only cover it.
     /// </summary>
     internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
     {
