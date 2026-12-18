@@ -64,10 +64,29 @@ public class MatchingNormalizationSearchTests
                 new[] { 's', 'e', separator, 'c', 'r', 'e', 't' }, "secret", null!);
         }
 
-        // Latin ligatures (#722): "o" + ﬃ (folds to THREE letters) + "ce".
-        data.Add("Latin ligature", new[] { 0x006F, 0xFB03, 0x0063, 0x0065 }, "office", "office");
+        // Latin ligatures (#722) are not here: since #2242 extraction itself spells
+        // a ligature out, so the stored text already holds the plain needle. See
+        // SearchInPage_LigatureSpelledOutByExtraction_FindsWord (#2263); the fold
+        // itself is pinned below extraction in Core's LatinLigatureFoldingTests.
 
         return data;
+    }
+
+    [Fact]
+    public void SearchInPage_LigatureSpelledOutByExtraction_FindsWord()
+    {
+        // "o" + U+FB03 (ffi) + "ce", stored through /ToUnicode.
+        using var doc = PdfDocument.Open(ToUnicodePdfFixture.Build(new[] { 0x006F, 0xFB03, 0x0063, 0x0065 }));
+        var page = doc.GetPage(1);
+
+        page.Text.Should().Contain("office", "#2242: extraction spells the ffi ligature out");
+        page.Text.Should().NotContain("\uFB03", "the ligature code point must not survive extraction");
+
+        var matches = NewService().SearchInPage(page, "office", pageIndex: 0);
+
+        matches.Should().NotBeEmpty("a plain needle must find the spelled-out word");
+        matches[0].Width.Should().BeGreaterThan(0, "the match must map back to word bounds");
+        matches[0].MatchedText.Should().Be("office");
     }
 
     [Theory]
