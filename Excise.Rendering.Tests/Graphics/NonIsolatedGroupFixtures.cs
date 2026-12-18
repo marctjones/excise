@@ -149,6 +149,45 @@ public static class NonIsolatedGroupFixtures
     }
 
     /// <summary>
+    /// #2243, page-level form of <see cref="NestedInIsolatedGroup"/> with a soft
+    /// mask over a partial backdrop: the page paints a red bar at <c>/ca 0.5</c>
+    /// (the page group's backdrop is transparent, so a0 = 0.5 there), then
+    /// invokes the same NON-isolated group (blue rect x 20..150, <c>/BM /Multiply</c>)
+    /// under a 0.5 <c>/Luminosity</c> soft mask. The bar runs on to x 180, so
+    /// <see cref="NestedBackdropOnly"/> is backdrop the group never paints.
+    ///
+    /// <para><paramref name="lightenOverOpaque"/> swaps in an OPAQUE black bar and
+    /// a plain white rect, so L − B is positive in colour where the alpha does not
+    /// change: the lerp must be able to lighten its backdrop, not only darken it.</para>
+    /// </summary>
+    public static byte[] PageLevelSoftMaskOverPartialBackdrop(bool lightenOverOpaque = false)
+    {
+        var groupContent = lightenOverOpaque
+            ? "1 1 1 rg 20 40 130 30 re f"
+            : "/G gs 0 0 1 rg 20 40 130 30 re f";
+        var bar = lightenOverOpaque
+            ? "q 0 0 0 rg 20 45 160 20 re f Q"
+            : "q /H gs 1 0 0 rg 20 45 160 20 re f Q";
+        const string mask = "0.5 g 0 0 200 100 re f";
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /H 6 0 R /M 9 0 R >> >> >>",
+            Stream("", bar + " /M gs /F Do"),
+            "<< /Type /ExtGState /BM /Multiply >>",
+            "<< /Type /ExtGState /ca 0.5 >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>", groupContent),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>", mask),
+            "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
+        };
+        return Assemble(objects);
+    }
+
+    /// <summary>
     /// A yellow page with a mid-grey bar, then a NON-isolated group invoked with
     /// <c>/BM /Multiply</c> under a 0.5 <c>/Luminosity</c> soft mask. The group
     /// paints a blue rect (x 20..150) at <c>/ca 0.5</c> (<paramref name="screenInside"/>

@@ -27,7 +27,7 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
     {
         "page-omitted", "page-false", "page-true", "annot-omitted", "page-half-alpha",
         "nested-plain-opaque", "nested-plain-partial", "nested-half-opaque", "nested-half-partial",
-        "nested-mask-opaque", "nested-mask-partial", "mask-multiply-normal-inside",
+        "nested-mask-opaque", "nested-mask-partial", "page-mask-partial", "mask-multiply-normal-inside",
     };
 
     [Theory]
@@ -73,7 +73,10 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
         "nested-half-opaque" => (NestedInIsolatedGroup(NestedInvocation.HalfAlpha, false), [NestedOverWash]),
         "nested-half-partial" => (NestedInIsolatedGroup(NestedInvocation.HalfAlpha, true), [NestedOverWash, NestedBackdropOnly]),
         "nested-mask-opaque" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, false), [NestedOverWash]),
-        "nested-mask-partial" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, true), [NestedOverWash]),
+        // NestedBackdropOnly here and in page-mask-partial is #2243: excise
+        // (255, 96, 96), MuPDF and Ghostscript about (255, 128, 128).
+        "nested-mask-partial" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, true), [NestedOverWash, NestedBackdropOnly]),
+        "page-mask-partial" => (PageLevelSoftMaskOverPartialBackdrop(), [NestedOverWash, NestedBackdropOnly]),
         "mask-multiply-normal-inside" => (SoftMaskedGroupUnderMultiply(screenInside: false), [OverText, NestedBackdropOnly]),
         _ => throw new ArgumentOutOfRangeException(nameof(fixture)),
     };

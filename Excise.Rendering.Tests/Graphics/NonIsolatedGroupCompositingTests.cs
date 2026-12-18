@@ -128,18 +128,60 @@ public sealed class NonIsolatedGroupCompositingTests
     /// A seeded layer composited back with plain SrcOver at <c>/ca</c> counts
     /// that backdrop again — 0.5·0.5 + 0.75·0.5 = 0.625 red, (255, 96, 96).
     ///
-    /// <para>The soft-mask branch is not a row here: it still composites with
-    /// SrcOver and over-covers exactly this way (#2243).</para>
+    /// <para>The soft-mask row is #2243: its layer was masked with DstIn and
+    /// composited back with SrcOver, f·L + (1 − f·aL)·B, which at mask 0.5 gives
+    /// the same (255, 96, 96).</para>
     /// </summary>
     [Theory]
     [InlineData(NestedInvocation.Plain)]
     [InlineData(NestedInvocation.HalfAlpha)]
+    [InlineData(NestedInvocation.SoftMask)]
     public void NestedNonIsolatedGroup_LeavesUnpaintedPartialBackdropAlone(NestedInvocation inner)
     {
         using var page = RenderWithExcise(NestedInIsolatedGroup(inner, partialBackdrop: true));
 
         AssertPixel(page, NestedBackdropOnly, new SKColor(255, 128, 128),
             $"inner group {inner} paints nothing here, so the half-alpha red backdrop must be unchanged (#2234)");
+    }
+
+    /// <summary>
+    /// #2243 at page level: the page group's backdrop is transparent (#890), so
+    /// a red bar painted at <c>/ca 0.5</c> has a0 = 0.5. A non-isolated group
+    /// under a 0.5 luminosity mask composites by §11.4.4 as B + f·(L − B), f = 0.5.
+    /// <list type="bullet">
+    /// <item>Past the group's rect, L = B: the bar is unchanged, (0.5, 0, 0) at
+    ///   alpha 0.5 over white → (255, 128, 128). SrcOver drew (255, 96, 96).</item>
+    /// <item>Over the rect, L = Multiply(red, blue) over B with as = 1 →
+    ///   (0, 0, 0.5) at alpha 1; B + 0.5·(L − B) = (0.25, 0, 0.25) at alpha 0.75,
+    ///   over white → (0.5, 0.25, 0.5) = (128, 64, 128).</item>
+    /// </list>
+    /// </summary>
+    [Fact]
+    public void PageLevelSoftMaskedGroup_OverPartialBackdrop_LerpsWithTheMask()
+    {
+        using var page = RenderWithExcise(PageLevelSoftMaskOverPartialBackdrop());
+
+        AssertPixel(page, NestedBackdropOnly, new SKColor(255, 128, 128),
+            "the group paints nothing here, so the half-alpha red bar must be unchanged (#2243)");
+        AssertPixel(page, NestedOverWash, new SKColor(128, 64, 128),
+            "B + 0.5·(L − B) with L = Multiply(red, blue) over the half-alpha bar (#2243)");
+    }
+
+    /// <summary>
+    /// #2243, the other sign: a white rect in the soft-masked non-isolated group
+    /// over an OPAQUE black bar. B + 0.5·(white − black) is mid-grey (128); the
+    /// group cannot lighten its backdrop unless the per-pixel difference keeps its
+    /// positive colour while the alpha stays 1. Past the rect the bar stays black.
+    /// </summary>
+    [Fact]
+    public void PageLevelSoftMaskedGroup_LightensAnOpaqueBackdrop()
+    {
+        using var page = RenderWithExcise(PageLevelSoftMaskOverPartialBackdrop(lightenOverOpaque: true));
+
+        AssertPixel(page, NestedOverWash, new SKColor(128, 128, 128),
+            "black + 0.5·(white − black) (#2243)");
+        AssertPixel(page, NestedBackdropOnly, new SKColor(0, 0, 0),
+            "the group paints nothing here, so the black bar is unchanged (#2243)");
     }
 
     /// <summary>
