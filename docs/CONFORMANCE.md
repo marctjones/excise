@@ -40,10 +40,9 @@ python3 scripts/build-pdf20-conformance.py --wiki ../excise.wiki   # a clone of 
 
 **Rows are the spec's published data, each counted once:** the 3,973 (object,
 key) rows of the Arlington model (`arlington-inventory.json`), the 73 Annex A
-operators, and one row for each ISO table that neither covers (lexical syntax,
-the xref-stream layout, structure types, ICC, Type 4 function operators, inline
-image entries). The FDF tables and the linearization hint tables are excluded,
-per #1741. Each row cites its ISO table, from Arlington's table map in
+operators, the operator variants (below), and one row for each ISO table that
+neither covers (lexical syntax, the xref-stream layout, structure types, ICC,
+Type 4 function operators, inline image entries). Each row cites its ISO table, from Arlington's table map in
 `iso32000-2-table-checklist.json`, and the clause that table is in. The clause
 is read from the ISO text in the wiki, as the nearest sub-clause heading above
 the table's caption. One link is hand-authored: operator → table. Each of the 73 was checked against
@@ -59,7 +58,74 @@ appears in, not the key's own table, so every stream key also cites Table 5.
 | read | object keys | `ArlingtonKeyObservationTests` (the recorder) over real corpora | `exposed`, `mistyped`, `unknown` |
 | read | operators | `OperatorParseRecognitionTests`, which the generator runs: qpdf confirms the operator is in the fixture, excise must classify it, and an invented operator is the negative control | `recognised`, `not-recognised`, `unknown` |
 | render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build. A probe that only asserts "output unchanged" credits nothing: with `ri`, `i`, `n`, `h`, `BDC` and `EMC` routed to the ignored default, four such probes still passed | `matches-reference`, `differs-from-reference`, `unknown` |
+| render | operator variants | `OperatorVariantConformanceTests` (below) | `matches-reference`, `differs-from-reference`, `unknown` |
+| render | operators with variants | their in-scope variants: all match, or some match and none differ | `matches-reference`, `partial`, `differs-from-reference`, `unknown` |
 | write | all | nothing yet: the writer-delta check (#1732) is parked | `unknown` |
+
+**Scope is a decision, kept apart from status.** `test-pdfs/manifests/pdf20-scope.tsv`
+is hand-authored: one row per opt-out, as `selector  out  reason  #issue`, where
+the selector is `table:N`, `key:Object.Key`, `operator:op` or `variant:op:value`.
+An out-of-scope row stays in the table with its reason in `scope_reason`, and the
+header counts it apart; status counts are over in-scope rows. A table that is out
+takes with it every key whose cited tables are all out. The build fails on a
+selector that matches no row. Today it holds only the #1741 decisions: the FDF
+tables (244–249, 251–254) and the linearization hint tables (F.2–F.12). Opting
+out of anything else is a decision for an issue, then a row here; never a row
+added to move a number.
+
+### Operator variants: the synthetic suite
+
+One operator row hides partial support: `Tr` passing for mode 3 says nothing
+about mode 7. So an operator whose operand or resource the spec enumerates has
+one row per value, each citing the table that defines it (`VARIANTS` in the
+generator): `Tr` 0–7 (Table 104), `J` and `j` 0–2 (Tables 53, 54), `cs`/`CS` per
+colour space family (Table 61), `scn`/`SCN` per pattern kind (Tables 74, 75), `sh`
+per shading type 1–7 (Tables 78–83, 85), `Do` image and form (Tables 87, 93), and
+`Tf` per font type (Table 108). A variant with no fixture says why (ICCBased: no
+ICC profile is tracked; MMType1: no multiple-master font) and stays `unknown`.
+
+The fixtures are in `Excise.Rendering.Tests/Differential/Conformance/Pdf20/`:
+`OperatorVariantCases.cs` builds one PDF 2.0 page per variant byte by byte
+(`Pdf20Fixture`, not excise's writer), and `OperatorVariantConformanceTests`
+(`Kind=Oracle`, not in the push gate) runs each through three checks:
+
+1. **The fixture can fail.** Every case is a pair: the variant, and a control
+   showing what a renderer that ignored it would draw. mutool must render them
+   at least 64 apart (`CellGrid.ControlMargin`, the largest per-channel
+   difference of any 10×10-pixel cell mean). For `Tr`, `J` and `j`, each value
+   must also render 64 apart from every sibling value. A failure here is
+   prefixed `NON-DISCRIMINATING FIXTURE:` and the generator refuses to build.
+2. **The references agree.** mutool and pdftocairo within 32. Otherwise the
+   case is skipped with both distances, and the row reads `unknown`: there is
+   nothing to hold excise to (today: `DeviceCMYK`, `DeviceN`).
+3. **excise matches.** excise within 32 of mutool. Because the control is at
+   least 64 away, an excise that drew the control cannot pass.
+
+Fonts are embedded from tracked files (Liberation Sans Bold, Inconsolata CFF,
+Libertinus Serif), so the references draw the same outline and the case
+measures the font machinery, not substitution. `CellGridTests` checks the
+comparison itself: a one-pixel shift stays under the tolerance, a missing cap or
+a wrong colour clears the margin. The generator fails if it did not pass.
+
+An initial value (`Tr:0`, `cs:DeviceGray`, `CS:DeviceGray`) passes for an excise
+that ignores the operator, and no control can change that. It is credited only
+when a non-initial sibling of the same operator matches too.
+
+Each check was shown able to fail on 2026-12-18 by routing operators to the
+ignored default in `ContentOperatorRoute`. With `J j Tr sh Do` and then
+`cs CS scn SCN Tf` mutated, every variant failed except those three initial
+values. The first runs found three fixtures that could not fail. `J:2` and
+`j:2` were preset by an ExtGState to the value under test. `cs:CalGray` used
+gamma 2.2, which cancels against sRGB. And a bare CFF that Skia cannot open had
+gone unchecked. The generator was checked the same way: a non-discriminating
+failure, a dropped theory row, a failed comparator test, an id outside the
+catalogue and an unused scope selector each stop the build.
+
+**To cover more of the spec,** add a value to `VARIANTS` with its table, and a
+case under the same id in `OperatorVariantCases.cs`: the variant, and the
+control that an excise ignoring it would draw. Run the class alone with
+`--filter-class '*OperatorVariantConformanceTests'`, then regenerate the table.
+A new operator is the same: a `VARIANTS` entry per value it enumerates.
 
 `exposed` is the weakest word in the table. It means excise's own object API
 returned the key, with a type-compatible value, in a real document. That is
@@ -68,13 +134,14 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-18, excise `f04d6f9f`.** 4,076 rows:
+**2026-12-18, excise `f5819125` plus the variant suite.** 4,154 rows, 21 of them out of scope:
 
 | rows | read | render | write |
 |---|---|---|---|
 | 3,973 object keys | 135 exposed (smoke, 10 docs; pdf20, 25 docs), 3,838 unknown | — | 3,973 unknown |
-| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 52 match the reference, 21 unknown | 73 unknown |
-| 30 uncovered tables | 30 unknown | — | 30 unknown |
+| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 51 match the reference, 3 partial (`cs`, `CS`: CMYK, DeviceN, ICCBased unknown; `Tf`: MMType1), 19 unknown | 73 unknown |
+| 57 operator variants | — | 50 match the reference, 7 unknown | 57 unknown |
+| 30 uncovered tables in scope, 21 out | 30 unknown | — | 30 unknown |
 
 Of the key rows, 382 cite no ISO table, because they belong to Arlington helper
 objects such as `ArrayOf*`. Another 122 cite a table but have no clause: §13.2
@@ -87,7 +154,8 @@ migrated from internal matrices. After it was deleted, the remaining
 73 operators and 22 one-row-per-area entries, with all of clause 11 as one row,
 and `pdf20-operator-evidence.json` citing the vacuous round-trip test for every
 operator. The new table has 4,076 rows. What is observed is 135 keys, 70
-operators parsed, 52 operators rendered against a reference, and nothing
+operators parsed, 51 operators rendered against a reference (52 before the
+variant rows: an operator is no longer credited for one variant), and nothing
 written. The difference is the denominator: the old rows were our own list,
 and the 3,838 key rows that no corpus document reaches are what that list
 could not show.

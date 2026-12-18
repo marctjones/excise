@@ -25,11 +25,21 @@ THE STATUS is machine output, never a claim:
           level: it says the bytes were read, not that the feature is handled.
           operators: OperatorParseRecognitionTests, run now. 'recognised' means qpdf
           confirmed the operator is in the fixture and excise classified it.
-  render  operators only: the mutool/pdftocairo pixel differentials, run now.
-          The test -> operator link is the one hand-authored input (RENDER_PROBES).
+  render  operators and their variants: the mutool/pdftocairo pixel
+          differentials, run now. A variant row (Tr:4, sh:6, cs:Lab, ...) is
+          one value of an operand or one kind of resource the spec enumerates
+          (VARIANTS); its status is OperatorVariantConformanceTests' outcome for
+          that id. An operator with variants takes its status from them:
+          'matches-reference' only when every in-scope variant matches,
+          'partial' when some do and none differ.
   write   nothing observes it yet (the writer-delta check #1732 is parked), so
           every row is 'unknown'.
 No evidence means 'unknown'. Nothing here ever reads 'supported'.
+
+THE SCOPE column is a decision, not an observation: test-pdfs/manifests/
+pdf20-scope.tsv lists what excise opts out of, each with its reason and issue.
+A row it does not name is 'in'. An out-of-scope row stays in the table, so the
+opt-out is visible, and the header counts it apart.
 """
 
 from __future__ import annotations
@@ -146,13 +156,39 @@ RENDER_PROBES = {
 PARSE_CLASS = "OperatorParseRecognitionTests"
 PARSE_THEORY = "EachAnnexAOperator_IsSeenByQpdf_AndRecognisedByExcisesParser"
 
-# Decisions recorded on #1741: tables excluded from the denominator.
-EXCLUDED_TABLES = {
-    **{t: "FDF: excise has no FDF code (#1741)" for t in
-       ["244", "245", "246", "247", "248", "249", "251", "252", "253", "254"]},
-    **{f"F.{n}": "linearization hint table: a reader may ignore it (Annex F), excise does not write it (#1741)"
-       for n in range(2, 13)},
+SCOPE_FILE = MANIFESTS / "pdf20-scope.tsv"
+
+# ---- operator variants -------------------------------------------------------
+# What the spec enumerates for an operator, each value with the ISO table that
+# defines it. The fixture for an id lives in OperatorVariantCases.cs under the
+# same id; an entry with a reason has no fixture, and the reason is the row's
+# evidence. Hand-authored like OPERATOR_TABLES; the build fails when this and
+# the test disagree in either direction.
+VARIANT_CLASS = "OperatorVariantConformanceTests"
+VARIANT_THEORY = "Variant_RendersAsTheReferenceRenderersDo"
+COMPARATOR_CLASS = "CellGridTests"
+NON_DISCRIMINATING = "NON-DISCRIMINATING FIXTURE:"
+COLOUR_FAMILIES = ["DeviceGray", "DeviceRGB", "DeviceCMYK", "CalGray", "CalRGB", "Lab", "ICCBased",
+                   "Indexed", "Pattern", "Separation", "DeviceN"]
+VARIANTS: dict[str, tuple[list[str], str | None]] = {
+    **{f"Tr:{m}": (["104"], None) for m in range(8)},
+    **{f"J:{v}": (["53"], None) for v in range(3)},
+    **{f"j:{v}": (["54"], None) for v in range(3)},
+    **{f"{op}:{fam}": (["61"], "no fixture: no ICC profile is tracked in the repository" if fam == "ICCBased" else None)
+       for op in ("cs", "CS") for fam in COLOUR_FAMILIES},
+    **{f"{op}:{kind}": ([table], None) for op in ("scn", "SCN")
+       for kind, table in (("tiling-coloured", "74"), ("tiling-uncoloured", "74"), ("shading", "75"))},
+    **{f"sh:{t}": ([str(77 + t)], None) for t in range(1, 7)},
+    "sh:7": (["83", "85"], None),
+    "Do:Image": (["87"], None),
+    "Do:Form": (["93"], None),
+    **{f"Tf:{t}": (["108"], None) for t in ("Type1", "TrueType", "Type3", "Type0-CIDFontType0", "Type0-CIDFontType2")},
+    "Tf:MMType1": (["108"], "no fixture: no multiple-master font program is tracked in the repository"),
 }
+# The initial value of the state the operator sets: an excise that ignored the
+# operator would pass. Credited only when a non-initial sibling matches too.
+INITIAL_VALUE_VARIANTS = {"Tr:0": "9.3.6", "cs:DeviceGray": "8.6.8", "CS:DeviceGray": "8.6.8"}
+
 NON_KEY_ROUTES = {"hand-authored-syntax", "arlington-gap", "arlington-builtin", "unrouted"}
 
 
@@ -217,8 +253,35 @@ def run_tests(results: Path, classes: list[str], report: str, reuse: bool) -> Pa
 
 def outcomes(ctrf: Path) -> dict[str, str]:
     """Fully qualified test name (with theory arguments) -> passed/failed/skipped."""
-    tests = json.loads(ctrf.read_text(encoding="utf-8"))["results"]["tests"]
-    return {t["name"]: t["status"] for t in tests}
+    return {name: t["status"] for name, t in tests_of(ctrf).items()}
+
+
+def tests_of(ctrf: Path) -> dict[str, dict]:
+    """Fully qualified test name -> the CTRF record (status, message, extra.reason)."""
+    return {t["name"]: t for t in json.loads(ctrf.read_text(encoding="utf-8"))["results"]["tests"]}
+
+
+def theory_argument(name: str, prefix: str) -> str:
+    """The argument is a C# literal inside an escaped display name: \\"y\\" for y,
+    \\"\\\\\\"\\" for the " operator. Unescape twice."""
+    arg = name[len(prefix):-1].removeprefix('\\"').removesuffix('\\"')
+    return re.sub(r"\\(.)", r"\1", re.sub(r"\\(.)", r"\1", arg))
+
+
+def load_scope() -> list[dict]:
+    """The opt-out decisions: selector, scope, reason, issue. Hand-authored."""
+    rows = []
+    for n, line in enumerate(SCOPE_FILE.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#") or line.startswith("selector\t"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 4 or parts[1] != "out" or not re.fullmatch(r"#\d+", parts[3]):
+            fail(f"{SCOPE_FILE.name}:{n}: want selector<TAB>out<TAB>reason<TAB>#issue, got {line!r}")
+        kind, _, value = parts[0].partition(":")
+        if kind not in ("table", "key", "operator", "variant") or not value:
+            fail(f"{SCOPE_FILE.name}:{n}: selector must be table:N, key:Obj.Key, operator:op or variant:id")
+        rows.append({"kind": kind, "value": value, "reason": parts[2], "issue": parts[3], "used": False})
+    return rows
 
 
 def main() -> int:
@@ -232,6 +295,7 @@ def main() -> int:
     ap.add_argument("--output", default=str(OUTPUT))
     args = ap.parse_args()
 
+    scope = load_scope()
     inventory = load("arlington-inventory.json")
     checklist = load("iso32000-2-table-checklist.json")
     clause_of, wiki_rev = table_clauses(Path(args.wiki))
@@ -277,7 +341,7 @@ def main() -> int:
             read, evidence = "unknown", "-"
         clause, cited = cite(tables_of_object.get(e["object"], []))
         rows.append(["object-key", f"{e['object']}.{e['key']}", clause, cited, e["sinceVersion"],
-                     "yes" if e["newInPdf20"] else "no", read, evidence, "-", "-", "unknown"])
+                     "yes" if e["newInPdf20"] else "no", read, evidence, "-", "-", "unknown", "in", ""])
     if len(keys) != inventory["summary"]["keys"]:
         fail(f"{len(keys)} keys, the inventory says {inventory['summary']['keys']}")
     stale = set(seen) - keys
@@ -300,15 +364,14 @@ def main() -> int:
     results.mkdir(parents=True, exist_ok=True)
     parse = outcomes(run_tests(results, [PARSE_CLASS], "operator-parse.ctrf.json", args.reuse_results))
     render = outcomes(run_tests(results, list(RENDER_PROBES), "operator-render.ctrf.json", args.reuse_results))
+    variant_tests = tests_of(run_tests(results, [VARIANT_CLASS, COMPARATOR_CLASS],
+                                       "operator-variants.ctrf.json", args.reuse_results))
 
     parse_by_op: dict[str, str] = {}
     prefix = f"{TEST_NS}{PARSE_CLASS}.{PARSE_THEORY}(op: "
     for name, status in parse.items():
         if name.startswith(prefix):
-            # The argument is a C# literal inside an escaped display name:
-            # \"y\" for y, \"\\\"\" for the " operator. Unescape twice.
-            op = name[len(prefix):-1].removeprefix('\\"').removesuffix('\\"')
-            op = re.sub(r"\\(.)", r"\1", re.sub(r"\\(.)", r"\1", op))
+            op = theory_argument(name, prefix)
             if op not in op_table:
                 fail(f"{PARSE_CLASS} tests '{op}', which is not an Annex A operator")
             parse_by_op[op] = status
@@ -326,39 +389,136 @@ def main() -> int:
                     fail(f"{test} credits '{op}', which is not an Annex A operator")
                 render_by_op[op].append((test, render[name]))
 
+    # ---- operator variants: OperatorVariantConformanceTests, run now ----
+    comparator = {n: t["status"] for n, t in variant_tests.items() if f".{COMPARATOR_CLASS}." in n}
+    if not comparator or any(st != "passed" for st in comparator.values()):
+        fail(f"{COMPARATOR_CLASS} did not pass ({comparator}): the variant verdicts rest on that comparison")
+    vprefix = f"{TEST_NS}Pdf20.{VARIANT_CLASS}.{VARIANT_THEORY}(variant: "
+    variant_outcome: dict[str, dict] = {}
+    for name, t in variant_tests.items():
+        if f".{VARIANT_CLASS}." not in name:
+            continue
+        if not name.startswith(vprefix):
+            # A theory that failed as a whole (its data threw) has no argument.
+            fail(f"{name} {t['status']}: {(t.get('message') or '')[:300]}")
+        vid = theory_argument(name, vprefix)
+        if vid not in VARIANTS:
+            fail(f"{VARIANT_CLASS} tests '{vid}', which VARIANTS does not list")
+        if VARIANTS[vid][1]:
+            fail(f"{VARIANT_CLASS} tests '{vid}', which VARIANTS says has no fixture ({VARIANTS[vid][1]})")
+        if NON_DISCRIMINATING in (t.get("message") or ""):
+            fail(f"the fixture for {vid} cannot fail: {t['message'][:300]}")
+        variant_outcome[vid] = t
+    missing = [v for v, (_, reason) in VARIANTS.items() if not reason and v not in variant_outcome]
+    if missing:
+        fail(f"no {VARIANT_CLASS} result for {missing} (renamed, deleted, or dropped by #1701)")
+    for vid in VARIANTS:
+        if vid.split(":")[0] not in op_table:
+            fail(f"variant {vid} names no Annex A operator")
+
+    scoped: dict[tuple[str, str], dict] = {}
+    for d in scope:
+        scoped[(d["kind"], d["value"])] = d
+
+    def scope_of(kind: str, value: str) -> tuple[str, str]:
+        d = scoped.get((kind, value))
+        if not d:
+            return "in", ""
+        d["used"] = True
+        return "out", f"{d['reason']} ({d['issue']})"
+
+    variant_rows: dict[str, list[list[str]]] = collections.defaultdict(list)
+    passed_ids = {v for v, t in variant_outcome.items() if t["status"] == "passed"}
+    for vid, (vtables, no_case) in VARIANTS.items():
+        t = variant_outcome.get(vid)
+        if no_case:
+            rend, ev = "unknown", no_case
+        elif t["status"] == "passed":
+            rend, ev = "matches-reference", f"{VARIANT_CLASS} passed"
+            op = vid.split(":")[0]
+            if vid in INITIAL_VALUE_VARIANTS and not any(
+                    p.split(":")[0] == op and p != vid and p not in INITIAL_VALUE_VARIANTS for p in passed_ids):
+                rend = "unknown"
+                ev = (f"{VARIANT_CLASS} passed, but {vid} is the initial value (\u00a7{INITIAL_VALUE_VARIANTS[vid]}): "
+                      "an excise ignoring the operator passes too; no non-initial sibling matches")
+        elif t["status"] == "failed":
+            rend, ev = "differs-from-reference", f"{VARIANT_CLASS} failed: {(t.get('message') or '').splitlines()[0][:200]}"
+        else:
+            rend, ev = "unknown", f"{VARIANT_CLASS} {t['status']}: {t.get('extra', {}).get('reason', '')}"
+        sc, sc_ev = scope_of("variant", vid)
+        clause, cited = cite(vtables)
+        variant_rows[vid.split(":")[0]].append(
+            ["variant", vid, clause, cited, "-", "-", "-", "-", rend, ev.replace("\t", " "), "unknown", sc, sc_ev])
+
     for op, table in sorted(op_table.items(), key=lambda kv: (float(kv[1]), kv[0])):
         status = parse_by_op.get(op)
         read = {"passed": "recognised", "failed": "not-recognised"}.get(status, "unknown")
         read_ev = f"{PARSE_CLASS} {status}" if status else "-"
         probes = render_by_op.get(op, [])
-        if any(s == "failed" for _, s in probes):
+        variants = [r for r in variant_rows.get(op, []) if r[11] == "in"]
+        vstates = collections.Counter(r[8] for r in variants)
+        if any(s == "failed" for _, s in probes) or vstates["differs-from-reference"]:
             rend = "differs-from-reference"
+        elif variants:
+            # An operator with variants is only as covered as its variants.
+            if vstates["matches-reference"] == len(variants):
+                rend = "matches-reference"
+            elif vstates["matches-reference"]:
+                rend = "partial"
+            else:
+                rend = "unknown"
         elif probes and all(s == "passed" for _, s in probes):
             rend = "matches-reference"
         else:
             rend = "unknown"
-        rend_ev = "; ".join(f"{t} {s}" for t, s in probes) or "-"
+        evidence = []
+        if variants:
+            evidence.append(f"variants {vstates['matches-reference']}/{len(variants)} match" +
+                            "".join(f", {n} {s}" for s, n in sorted(vstates.items()) if s != "matches-reference"))
+        evidence += [f"{t} {s}" for t, s in probes]
+        rend_ev = "; ".join(evidence) or "-"
         clause, cited = cite([table])
-        rows.append(["operator", op, clause, cited, "-", "-", read, read_ev, rend, rend_ev, "unknown"])
+        sc, sc_ev = scope_of("operator", op)
+        rows.append(["operator", op, clause, cited, "-", "-", read, read_ev, rend, rend_ev, "unknown", sc, sc_ev])
+        rows += variant_rows.get(op, [])
 
     # ---- spec tables that neither an Arlington key nor an operator row covers ----
-    excluded = []
     for e in checklist["entries"]:
         t, route = e["table"], e["coveredBy"]
-        if t in EXCLUDED_TABLES:
-            excluded.append(t)
-            continue
         own_obligation = route == "annex-a-operators" and t not in OPERATOR_TABLES and t not in ANNEX_A_FOLDED
         if route in NON_KEY_ROUTES or own_obligation:
             clause, cited = cite([t])
+            sc, sc_ev = scope_of("table", t)
             rows.append(["table", e["caption"].replace("\t", " "), clause, cited, "-", "-",
-                         "unknown", f"route: {route}", "-", "-", "unknown"])
+                         "unknown", f"route: {route}", "-", "-", "unknown", sc, sc_ev])
+
+    # ---- scope of object keys: named directly, or every table they cite is out ----
+    out_tables = {d["value"]: d for d in scope if d["kind"] == "table"}
+    for d in out_tables.values():
+        if d["value"] not in tables:
+            fail(f"{SCOPE_FILE.name}: table:{d['value']} is not an ISO 32000-2 table in the checklist")
+    for r in rows:
+        if r[0] != "object-key":
+            continue
+        sc, sc_ev = scope_of("key", r[1])
+        cited = [] if r[3] == "-" else r[3].split(",")
+        if sc == "in" and cited and all(t in out_tables for t in cited):
+            for t in cited:
+                out_tables[t]["used"] = True
+            sc, sc_ev = "out", "; ".join(sorted({f"table {t}: {out_tables[t]['reason']} ({out_tables[t]['issue']})"
+                                                 for t in cited}))
+        r[11], r[12] = sc, sc_ev
+    unused = [f"{d['kind']}:{d['value']}" for d in scope if not d["used"]]
+    if unused:
+        fail(f"{SCOPE_FILE.name} names rows the table does not have: {unused}")
 
     # ---- write ----
-    counts = collections.Counter((r[0], "read", r[6]) for r in rows)
-    counts.update((r[0], "render", r[8]) for r in rows if r[8] != "-")
-    counts.update((r[0], "write", r[10]) for r in rows)
+    in_scope = [r for r in rows if r[11] == "in"]
+    counts = collections.Counter((r[0], "read", r[6]) for r in in_scope if r[6] != "-")
+    counts.update((r[0], "render", r[8]) for r in in_scope if r[8] != "-")
+    counts.update((r[0], "write", r[10]) for r in in_scope)
     kinds = collections.Counter(r[0] for r in rows)
+    out_kinds = collections.Counter(r[0] for r in rows if r[11] == "out")
     head = git_head() if not args.reuse_results else f"REUSED REPORTS from {results} (not run on {git_head()})"
     lines = [
         "# PDF 2.0 conformance (#1709). DERIVED by scripts/build-pdf20-conformance.py: regenerate, never edit.",
@@ -368,23 +528,28 @@ def main() -> int:
         f"# Arlington {inventory['source']['revision'][:12]}; clauses from excise.wiki {wiki_rev}; "
         f"tests run on excise {head}; key observations: {', '.join(corpora)}.",
         f"# Rows: {sum(kinds.values())} = {kinds['object-key']} object keys + {kinds['operator']} operators + "
-        f"{kinds['table']} uncovered tables; {len(excluded)} tables excluded by #1741 (FDF, linearization hints).",
+        f"{kinds['variant']} operator variants + {kinds['table']} uncovered tables.",
+        f"# Scope: {len(rows) - sum(out_kinds.values())} in; {sum(out_kinds.values())} out by decision "
+        f"({', '.join(f'{n} {k}' for k, n in sorted(out_kinds.items())) or 'none'}), from {SCOPE_FILE.name}. "
+        "Status counts below are in-scope rows only.",
         f"# Citations: {sum(1 for r in rows if r[3] == '-')} rows cite no ISO table (Arlington helper objects such as "
         f"ArrayOf*); {sum(1 for r in rows if r[2] == '-')} have no clause (those, plus tables the wiki text lacks, "
         f"e.g. 13.2 Multimedia).",
     ]
-    for kind in ("object-key", "operator", "table"):
+    for kind in ("object-key", "operator", "variant", "table"):
         parts = []
         for axis in ("read", "render", "write"):
             states = {s: n for (k, a, s), n in counts.items() if k == kind and a == axis}
             if states:
                 parts.append(axis + " " + ", ".join(f"{s} {n}" for s, n in sorted(states.items())))
         lines.append(f"# {kind}: " + "; ".join(parts))
-    lines.append("kind\tfeature\tclause\tiso_table\tsince\tnew_in_2_0\tread\tread_evidence\trender\trender_evidence\twrite")
-    lines += ["\t".join(r) for r in rows]
+    lines.append("kind\tfeature\tclause\tiso_table\tsince\tnew_in_2_0\tread\tread_evidence\trender\trender_evidence"
+                 "\twrite\tscope\tscope_reason")
+    lines += ["\t".join(c or "-" for c in r) for r in rows]
     Path(args.output).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(l for l in lines if l.startswith("# Rows") or l.startswith("# object") or
-                    l.startswith("# operator") or l.startswith("# table")))
+                    l.startswith("# Scope") or l.startswith("# operator") or l.startswith("# variant") or
+                    l.startswith("# table")))
     print(f"wrote {Path(args.output).relative_to(ROOT) if Path(args.output).is_relative_to(ROOT) else args.output}")
     return 0
 
