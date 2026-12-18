@@ -654,7 +654,7 @@ internal static class InteractiveRedactionScrubber
         var replaced = new Dictionary<string, PdfReference>();
         // Clean: written by this redaction, already free of the term.
         if (!state.Clean.Contains(normal)
-            && (valueMayBeRestated || !IsFree(page, normal, defaultResources, term, state)))
+            && (valueMayBeRestated || !IsFree(page, normal, defaultResources, term, caseSensitive, separators, state)))
         {
             if (!state.Rewritten.TryGetValue(normal, out var replacement))
             {
@@ -730,11 +730,12 @@ internal static class InteractiveRedactionScrubber
 
     /// <summary>#2059: <paramref name="normal"/> shown not to draw the term, decided once per stream.</summary>
     private static bool IsFree(
-        PdfPage page, PdfStream normal, PdfDictionary? defaultResources, string term, TermScrubState state)
+        PdfPage page, PdfStream normal, PdfDictionary? defaultResources, string term, bool caseSensitive,
+        SeparatorMatching separators, TermScrubState state)
     {
         if (state.Free.Contains(normal)) return true;
         if (state.Rewritten.ContainsKey(normal)) return false;
-        if (!AppearanceStreamRedactor.ProvablyFree(page, normal, defaultResources, term)) return false;
+        if (!AppearanceStreamRedactor.ProvablyFree(page, normal, defaultResources, term, caseSensitive, separators)) return false;
         state.Free.Add(normal);
         return true;
     }
