@@ -601,6 +601,11 @@ public class CidGlyphSelectionMatrixTests
         {
             using (var before = MutoolReferenceRenderer.RenderPage(paths[0], 1, Dpi))
                 InkFractionIn(before!, term).Should().BeGreaterThan(0.05, "fixture sanity: MuPDF draws the term");
+            // poppler has no Unicode for these codes and echoes each CID's low
+            // byte: A, B (CIDs 0x24, 0x25) read as "$%" and C as "&". That makes it an
+            // independent check that the term's codes leave the content stream.
+            OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
+            PdftotextTextExtractor.ExtractPage(paths[0], 1).Should().Contain("$%", "control: poppler reads the raw codes").And.Contain("&");
 
             using var doc = PdfDocument.Open(pdf);
             var report = doc.RedactText("AB", RedactionOptions.Default with { DrawBox = false });
@@ -610,6 +615,10 @@ public class CidGlyphSelectionMatrixTests
             var saved = doc.SaveToBytes();
             PageText(saved).Should().Be("K  C", "only the term goes; both spaces stay");
             paths.Add(WriteTemp(saved));
+
+            var popplerAfter = PdftotextTextExtractor.ExtractPage(paths[1], 1);
+            popplerAfter.Should().NotContain("$").And.NotContain("%", "the term's codes must leave the stream");
+            popplerAfter.Should().Contain("&", "C's code survives");
 
             using var after = MutoolReferenceRenderer.RenderPage(paths[1], 1, Dpi);
             InkFractionIn(after!, term).Should().BeLessThan(0.001,
