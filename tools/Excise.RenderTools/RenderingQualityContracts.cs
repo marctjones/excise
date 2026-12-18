@@ -24,6 +24,43 @@ partial class Program
         "EXCISE_SIDE_GAP each make the command exit non-zero (#1519). " +
         "Without it the scan only reports.";
 
+    /// <summary>
+    /// The keys for encrypted contract pages (#2258). Without them every encrypted page reports
+    /// PASSWORD_REQUIRED and is judged against its contract without any renderer seeing it.
+    /// Explicit file wins; otherwise tests/corpus-passwords.tsv, looked up from the working directory
+    /// and then the tool's own location, so a worktree run finds its own copy.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, string>? ResolveDefaultPasswordManifest(FileInfo? explicitFile, bool optOut)
+    {
+        if (optOut)
+            return null;
+        if (explicitFile is not null)
+            return LoadCorpusPasswordManifest(explicitFile);
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                var candidate = Path.Combine(dir.FullName, "tests", "corpus-passwords.tsv");
+                if (File.Exists(candidate))
+                    return LoadCorpusPasswordManifest(new FileInfo(candidate));
+            }
+        }
+        Console.Error.WriteLine("tests/corpus-passwords.tsv not found; encrypted pages will report PASSWORD_REQUIRED. Pass --password-manifest or --no-password-manifest.");
+        return null;
+    }
+
+    internal static IReadOnlyDictionary<string, string>? MergePasswordManifests(
+        IReadOnlyDictionary<string, string>? manifest,
+        IReadOnlyDictionary<string, string>? contractPasswords)
+    {
+        if (manifest is null) return contractPasswords;
+        if (contractPasswords is null) return manifest;
+        var merged = new Dictionary<string, string>(manifest, StringComparer.Ordinal);
+        foreach (var (path, password) in contractPasswords)
+            merged[path] = password;
+        return merged;
+    }
+
     static Command CreateRenderQualityScanCommand()
     {
         var corpusArg = new Argument<DirectoryInfo>("corpus") { Description = "Directory of PDFs to scan" };
@@ -36,6 +73,15 @@ partial class Program
         {
             Description = "Directory containing per-PDF rendering quality contract JSON files",
             DefaultValueFactory = _ => new DirectoryInfo("test-pdfs/rendering-contracts"),
+        };
+        var passwordManifestOption = new Option<FileInfo?>("--password-manifest")
+        {
+            Description = "TSV of corpus-relative PDF passwords (path<TAB>userPassword). Defaults to tests/corpus-passwords.tsv found from the working directory or the tool's location (#2258); a password written in a contract wins over the manifest.",
+        };
+        var noPasswordManifestOption = new Option<bool>("--no-password-manifest")
+        {
+            Description = "Do not read any password manifest: encrypted pages report PASSWORD_REQUIRED without being rendered.",
+            DefaultValueFactory = _ => false,
         };
         var contractPathContainsOption = new Option<string?>("--contract-path-contains")
         {
@@ -142,6 +188,8 @@ partial class Program
             corpusArg,
             outputOption,
             contractsOption,
+            passwordManifestOption,
+            noPasswordManifestOption,
             contractPathContainsOption,
             contractRootCauseOption,
             contractOwnerOption,
@@ -170,6 +218,8 @@ partial class Program
             var corpus = parseResult.GetValue(corpusArg)!;
             var output = parseResult.GetValue(outputOption)!;
             var contracts = parseResult.GetValue(contractsOption)!;
+            var passwordManifestFile = parseResult.GetValue(passwordManifestOption);
+            var noPasswordManifest = parseResult.GetValue(noPasswordManifestOption);
             var contractPathContains = parseResult.GetValue(contractPathContainsOption);
             var contractRootCause = parseResult.GetValue(contractRootCauseOption);
             var contractOwner = parseResult.GetValue(contractOwnerOption);
@@ -221,6 +271,7 @@ partial class Program
 
             try
             {
+                var keys = ResolveDefaultPasswordManifest(passwordManifestFile, noPasswordManifest);
                 var ok = RunRenderQualityScan(
                     corpus.FullName,
                     contracts.FullName,
@@ -244,7 +295,8 @@ partial class Program
                         contractPathContains,
                         contractRootCause,
                         contractOwner,
-                        contractIssue));
+                        contractIssue),
+                    keys);
                 Environment.ExitCode = ok ? 0 : 1;
             }
             catch (Exception ex)
@@ -344,7 +396,8 @@ partial class Program
         string? progressOutputPath = null,
         bool incrementalRawOutput = false,
         int largePdfShardPages = 0,
-        RenderingQualityContractFilter? contractFilter = null)
+        RenderingQualityContractFilter? contractFilter = null,
+        IReadOnlyDictionary<string, string>? manifestPasswords = null)
     {
         var contractSet = RenderingQualityContractSet.Load(contractsDir);
         if (contractFilter is { IsEmpty: false })
@@ -357,7 +410,7 @@ partial class Program
             }
         }
         var pageManifest = contractSet.CreatePageManifest();
-        var passwordManifest = contractSet.CreatePasswordManifest();
+        var passwordManifest = MergePasswordManifests(manifestPasswords, contractSet.CreatePasswordManifest());
         var expectations = contractSet.CreateExpectationManifest();
         var rawPath = string.IsNullOrWhiteSpace(rawOutputPath)
             ? Path.Combine(

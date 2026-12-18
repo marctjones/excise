@@ -568,6 +568,22 @@ partial class Program
             return true;
         }
 
+        // The manifest also holds bare file names (itext/pdfium fixtures), which
+        // excise's own CorpusPasswords matches by name; do the same, and let a
+        // qualified entry match only the end of the path.
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        foreach (var (key, value) in passwords)
+        {
+            var k = key.Replace('\\', '/');
+            var bare = !k.Contains('/', StringComparison.Ordinal);
+            if (bare ? string.Equals(k, name, StringComparison.OrdinalIgnoreCase)
+                     : path.EndsWith(k, StringComparison.OrdinalIgnoreCase))
+            {
+                password = value;
+                return true;
+            }
+        }
+
         password = string.Empty;
         return false;
     }

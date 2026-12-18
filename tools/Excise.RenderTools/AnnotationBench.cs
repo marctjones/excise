@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Rendering;
 using Excise.Rendering.Differential;
@@ -115,10 +116,21 @@ partial class Program
             DefaultValueFactory = _ => 3,
         };
 
+        var passwordManifestOption = new Option<FileInfo?>("--password-manifest")
+        {
+            Description = "TSV of corpus-relative PDF passwords. Defaults to tests/corpus-passwords.tsv (#1936).",
+        };
+        var noPasswordManifestOption = new Option<bool>("--no-password-manifest")
+        {
+            Description = "Open no encrypted document: each one is reported NOT OPENED.",
+            DefaultValueFactory = _ => false,
+        };
+
         var command = new Command("annotation-bench",
             "Score excise's annotation rendering against the reference renderers, per annotation")
         {
             corpusOption, outOption, dpiOption, maxFilesOption, maxPagesOption, oraclesOption,
+            passwordManifestOption, noPasswordManifestOption,
         };
 
         command.SetAction(parseResult =>
@@ -129,14 +141,17 @@ partial class Program
             var maxFiles = parseResult.GetValue(maxFilesOption);
             var maxPages = parseResult.GetValue(maxPagesOption);
             var oracles = parseResult.GetValue(oraclesOption)!;
-            Environment.ExitCode = RunAnnotationBench(corpora, outFile, dpi, maxFiles, maxPages, oracles);
+            var keys = ResolveDefaultPasswordManifest(
+                parseResult.GetValue(passwordManifestOption), parseResult.GetValue(noPasswordManifestOption));
+            Environment.ExitCode = RunAnnotationBench(corpora, outFile, dpi, maxFiles, maxPages, oracles, keys);
         });
 
         return command;
     }
 
     private static int RunAnnotationBench(
-        string[] corpora, FileInfo? outFile, int dpi, int maxFiles, int maxPagesPerPdf, string oracleSpec)
+        string[] corpora, FileInfo? outFile, int dpi, int maxFiles, int maxPagesPerPdf, string oracleSpec,
+        IReadOnlyDictionary<string, string>? passwords = null)
     {
         var available = AvailableAnnotationOracles();
         var wanted = oracleSpec.Trim().ToLowerInvariant() switch
@@ -160,36 +175,43 @@ partial class Program
         }
 
         var rows = new List<BenchRow>();
+        var unopened = new List<(string Path, string Reason)>();
         var files = 0;
 
         foreach (var corpus in corpora)
         {
             if (!Directory.Exists(corpus)) { Console.Error.WriteLine($"skip: {corpus} not found"); continue; }
-            // corpus-passwords: a password-protected fixture in pdfium/ or pdfjs/ is dropped by the 'cannot open' continue below, and its oracles take no password.
-            //   Whether to add the keys or make the omission a row is the decision recorded in #1936.
+            // corpus-passwords: keys come from tests/corpus-passwords.tsv (default; --no-password-manifest opts out) and go to excise and to every oracle.
+            //   A document that still cannot be opened is a NOT OPENED line and an UNOPENED row with the reason, never dropped (#1936).
             foreach (var path in Directory.EnumerateFiles(corpus, "*.pdf", SearchOption.AllDirectories)
                                           .OrderBy(x => x, StringComparer.Ordinal))
             {
-                if (maxFiles > 0 && files >= maxFiles) break;
-
+                var password = PasswordFor(passwords, path);
                 List<(int Page, List<PdfAnnotation> Annots)> annotated;
-                try { annotated = AnnotatedPages(path, maxPagesPerPdf); }
+                try { annotated = AnnotatedPages(path, maxPagesPerPdf, password); }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    // Cannot open is a parser question, not an annotation one.
+                    // Cannot open is a parser question, not an annotation one, but it must stay visible:
+                    // an encrypted file with no key would otherwise shrink the population without a trace.
+                    var reason = ex is PdfEncryptionNotSupportedException || ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
+                        ? (password is null ? "encrypted; no key on file in the password manifest" : "encrypted; the key on file was refused")
+                        : $"{ex.GetType().Name}: {ex.Message}";
+                    reason = reason.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+                    Console.WriteLine($"NOT OPENED {path}: {reason}");
+                    unopened.Add((path, reason));
                     continue;
                 }
                 if (annotated.Count == 0) continue;
 
                 files++;
                 foreach (var (pageNo, annots) in annotated)
-                    rows.AddRange(BenchPage(path, pageNo, annots, dpi, available));
+                    rows.AddRange(BenchPage(path, pageNo, annots, dpi, available, password));
 
                 if (files % 25 == 0) Console.WriteLine($"  ... {files} documents, {rows.Count} annotations");
             }
         }
 
-        Report(rows, files, outFile);
+        Report(rows, files, outFile, unopened);
         return 0;
     }
 
@@ -204,22 +226,25 @@ partial class Program
         return list;
     }
 
-    private static SKBitmap? RenderAnnotationOracle(string name, string path, int page, int dpi) => name switch
+    private static string? PasswordFor(IReadOnlyDictionary<string, string>? passwords, string path)
+        => passwords is not null && TryGetCorpusPassword(passwords, path.Replace('\\', '/'), out var password) ? password : null;
+
+    private static SKBitmap? RenderAnnotationOracle(string name, string path, int page, int dpi, string? password) => name switch
     {
-        "mutool" => MutoolReferenceRenderer.RenderPage(path, page, dpi),
-        "pdftocairo" => PdftocairoReferenceRenderer.RenderPage(path, page, dpi),
-        "ghostscript" => GhostscriptReferenceRenderer.RenderPage(path, page, dpi),
+        "mutool" => MutoolReferenceRenderer.RenderPage(path, page, dpi, 30_000, password),
+        "pdftocairo" => PdftocairoReferenceRenderer.RenderPage(path, page, dpi, 30_000, password),
+        "ghostscript" => GhostscriptReferenceRenderer.RenderPage(path, page, dpi, 30_000, password),
         // Without FPDF_ANNOT pdfium inks nothing on an annotation, and that
         // zero is not a vote (#1007/#1020).
-        "pdfium" => PdfiumNativeReferenceRenderer.RenderPage(path, page, dpi, null, renderAnnotations: true),
-        "pdfbox" => PdfBoxReferenceRenderer.RenderPage(path, page, dpi),
+        "pdfium" => PdfiumNativeReferenceRenderer.RenderPage(path, page, dpi, password, renderAnnotations: true),
+        "pdfbox" => PdfBoxReferenceRenderer.RenderPage(path, page, dpi, 30_000, password),
         _ => throw new ArgumentException($"unknown oracle '{name}'"),
     };
 
-    private static List<(int Page, List<PdfAnnotation> Annots)> AnnotatedPages(string path, int maxPages)
+    private static List<(int Page, List<PdfAnnotation> Annots)> AnnotatedPages(string path, int maxPages, string? password)
     {
         var result = new List<(int, List<PdfAnnotation>)>();
-        using var doc = PdfDocument.Open(File.ReadAllBytes(path));
+        using var doc = PdfDocument.Open(File.ReadAllBytes(path), OpenOptionsFor(password));
         for (var p = 1; p <= doc.PageCount && result.Count < maxPages; p++)
         {
             var annots = doc.GetPage(p).GetAnnotations()
@@ -231,7 +256,7 @@ partial class Program
     }
 
     private static IEnumerable<BenchRow> BenchPage(
-        string path, int pageNo, List<PdfAnnotation> annots, int dpi, List<string> oracleNames)
+        string path, int pageNo, List<PdfAnnotation> annots, int dpi, List<string> oracleNames, string? password)
     {
         var rows = new List<BenchRow>();
 
@@ -239,7 +264,7 @@ partial class Program
         foreach (var name in oracleNames)
         {
             SKBitmap? b = null;
-            try { b = RenderAnnotationOracle(name, path, pageNo, dpi); }
+            try { b = RenderAnnotationOracle(name, path, pageNo, dpi, password); }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 // A silent drop would shrink the oracle set (and the page count) behind the totals.
@@ -253,7 +278,7 @@ partial class Program
         List<int> apLengths = new();
         try
         {
-            using var doc = PdfDocument.Open(File.ReadAllBytes(path));
+            using var doc = PdfDocument.Open(File.ReadAllBytes(path), OpenOptionsFor(password));
             var page = doc.GetPage(pageNo);
             pageHeight = page.CropBox.Height;
             apLengths = annots.Select(a => AppearanceLength(doc, a)).ToList();
@@ -322,6 +347,8 @@ partial class Program
         return rows;
     }
 
+    private static PdfOpenOptions OpenOptionsFor(string? password) => new() { UserPassword = password };
+
     private static bool HasAppearance(PdfAnnotation a) => a.RawDictionary.GetOptional("AP") != null;
 
     private static HashSet<(int X, int Y)> RectWindow(PdfRectangle r, double pageHeight, double scale)
@@ -364,18 +391,22 @@ partial class Program
         return counts.Where(kv => kv.Value * 2 > sets.Count).Select(kv => kv.Key).ToHashSet();
     }
 
-    private static void Report(List<BenchRow> rows, int files, FileInfo? outFile)
+    private static void Report(List<BenchRow> rows, int files, FileInfo? outFile, List<(string Path, string Reason)> unopened)
     {
         if (outFile != null)
         {
-            var sb = new StringBuilder("file\tpage\tindex\tsubtype\thasAP\tgroup\tvoters\tmajorityTiles\tourTiles\tmissing\textra\tverdict\n");
+            var sb = new StringBuilder("file\tpage\tindex\tsubtype\thasAP\tgroup\tvoters\tmajorityTiles\tourTiles\tmissing\textra\tverdict\treason\n");
             foreach (var r in rows)
                 sb.Append(CultureInfo.InvariantCulture,
-                    $"{r.File}\t{r.Page}\t{r.Index}\t{r.Subtype}\t{r.HasAp}\t{(r.HasAp ? "A" : "B")}\t{r.Voters}\t{r.MajorityTiles}\t{r.OurTiles}\t{r.Missing}\t{r.Extra}\t{r.Verdict}\n");
+                    $"{r.File}\t{r.Page}\t{r.Index}\t{r.Subtype}\t{r.HasAp}\t{(r.HasAp ? "A" : "B")}\t{r.Voters}\t{r.MajorityTiles}\t{r.OurTiles}\t{r.Missing}\t{r.Extra}\t{r.Verdict}\t\n");
+            foreach (var (path, reason) in unopened)
+                sb.Append(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(path)}\t0\t0\t\t\t\t0\t0\t0\t0\t0\tUNOPENED\t{reason}\n");
             Directory.CreateDirectory(outFile.DirectoryName ?? ".");
             File.WriteAllText(outFile.FullName, sb.ToString());
             Console.WriteLine($"\nwrote {rows.Count} rows to {outFile.FullName}");
         }
+        if (unopened.Count > 0)
+            Console.WriteLine($"\n{unopened.Count} document(s) NOT OPENED (listed above; UNOPENED rows in the TSV)");
 
         Console.WriteLine($"\n=== annotation bench: {files} documents, {rows.Count} annotations ===");
         foreach (var group in new[] { true, false })
