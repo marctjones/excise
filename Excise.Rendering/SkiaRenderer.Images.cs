@@ -1207,6 +1207,11 @@ internal partial class RenderContext
         if (!TryInvertAffine(matrix, out var inverse))
             return;
 
+        // #2250. The image itself is already in the bitmap (drawn just before
+        // this call), so the sync covers only what was there before it plus the
+        // image; the composite below then overwrites the image's own pixels.
+        SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom);
+
         var paintAlpha = imagePaint.Color.Alpha / 255.0;
         var isNormalBlend = imagePaint.BlendMode == SKBlendMode.SrcOver;
         PdfSeparableBlendMode blend = default;

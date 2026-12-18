@@ -559,6 +559,7 @@ internal partial class RenderContext
         if (right <= left || bottom <= top)
             return true;
 
+        SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom);
         var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
             path, matrix, left, top, right, bottom,
             style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
