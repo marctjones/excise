@@ -16,6 +16,12 @@ namespace Excise.Rendering.Fonts;
 /// <c>glyf</c> in glyph order with a long-format <c>loca</c>, which every
 /// backend reads.
 ///
+/// A <c>loca</c> that points past the end of <c>glyf</c> (pdf.js issue4398:
+/// the last glyph ends 2 bytes beyond it) is rewritten the same way, with
+/// FreeType's bounds: the last glyph is clamped to <c>glyf</c>, any other
+/// glyph that crosses the end is empty (#2235). The macOS backend otherwise
+/// rejects the glyph, and a composite built from it draws nothing.
+///
 /// Returns null, leaving the program byte-identical, for a well-formed
 /// <c>loca</c>, a non-TrueType program or anything it cannot parse.
 /// </summary>
@@ -80,11 +86,12 @@ internal static class TrueTypeLocaRepair
             if (i > 0 && offsets[i] < offsets[i - 1]) monotonic = false;
         }
 
-        if (monotonic) return null;
+        var glyfTable = tables[glyf];
+        var pastGlyf = offsets.Any(o => o > glyfTable.Length);
+        if (monotonic && !pastGlyf) return null;
 
         // Each glyph ends at the next offset in (offset, index) order: equal
         // offsets leave the lower index empty, as a monotonic loca would.
-        var glyfTable = tables[glyf];
         var order = Enumerable.Range(0, entries).OrderBy(i => offsets[i]).ThenBy(i => i).ToArray();
         var ends = new long[entries];
         for (int k = 0; k < order.Length; k++)
@@ -96,8 +103,14 @@ internal static class TrueTypeLocaRepair
         for (int gid = 0; gid < glyphCount; gid++)
         {
             BinaryPrimitives.WriteUInt32BigEndian(newLoca.AsSpan(gid * 4), (uint)newGlyf.Length);
-            var start = Math.Min(offsets[gid], glyfTable.Length);
-            var end = Math.Min(ends[gid], glyfTable.Length);
+            // A glyph that starts or ends past glyf is empty, except the last
+            // glyph, whose end is clamped to glyf: FreeType's
+            // tt_face_get_location, which the references draw with (#2235).
+            var start = offsets[gid];
+            var end = ends[gid] > glyfTable.Length && gid == glyphCount - 1
+                ? glyfTable.Length
+                : ends[gid];
+            if (start > glyfTable.Length || end > glyfTable.Length) end = start;
             if (end > start)
             {
                 newGlyf.Write(font, glyfTable.Offset + (int)start, (int)(end - start));

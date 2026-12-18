@@ -31,8 +31,10 @@ namespace Excise.Rendering.Tests.Fonts;
 ///    an identity fall-through into the CFF's unrelated glyph-order space
 ///    (which drew an arbitrary WRONG glyph before this slice) — verified
 ///    to match poppler and Ghostscript pixel-for-pixel.
-///  - /CIDToGIDMap on a CIDFontType0 descendant is ignored (§9.7.4.2:
-///    CIDFontType2 only) — matching poppler; the charset governs.
+///  - /CIDToGIDMap on a CIDFontType0 descendant whose CFF is CID-keyed is
+///    ignored (§9.7.4.2: CIDFontType2 only) — matching poppler; the charset
+///    governs. With a non-CID-keyed CFF there is no charset of CIDs, and a
+///    map stream selects the glyph index, as MuPDF and poppler do (#2232).
 ///  - Layout is driven by /W//DW keyed by CID regardless of what the CID
 ///    resolves to, so a missing glyph still consumes its full advance and
 ///    neighbouring positions never drift — drifting positions would also
@@ -472,6 +474,69 @@ public class CidGlyphSelectionMatrixTests
             "and draw the glyph at index CID — a blank page means the fallback was lost");
     }
 
+    [Fact]
+    public void NameKeyedCff_AsCidFontType0_HonoursCidToGidMapStream()
+    {
+        // #2232: a non-CID-keyed CFF has no CID charset, so a /CIDToGIDMap
+        // stream is the only CID → glyph mapping there is. CID 7 mapped to
+        // the glyph of 'A' must draw exactly what CID == GID of 'A' draws.
+        var cff = LoadFixtureFont("Inconsolata.cff");
+        Assert.SkipWhen(cff == null, "Inconsolata.cff fixture missing.");
+        var info = CoreCffParser.Parse(cff!);
+        Assert.SkipWhen(info == null || info.IsCidKeyed, "fixture unexpectedly unusable as name-keyed CFF.");
+        Assert.SkipWhen(!info!.GlyphNameToIndex.TryGetValue("A", out var gidOfA) || gidOfA == 7,
+            "fixture has no usable 'A' glyph.");
+
+        var mapped = CidType0Pdf(cff!,
+            codesHex: Hex4(7), wEntry: "7 [500]",
+            cidToGidMap: MapStream(100, (7, (ushort)gidOfA)));
+        var direct = CidType0Pdf(cff!,
+            codesHex: Hex4(gidOfA), wEntry: $"{gidOfA} [500]");
+        var unmapped = CidType0Pdf(cff!,
+            codesHex: Hex4(7), wEntry: "7 [500]");
+
+        using var mappedBmp = Render(mapped);
+        using var directBmp = Render(direct);
+        using var unmappedBmp = Render(unmapped);
+
+        InkFraction(mappedBmp).Should().BeGreaterThan(0.005);
+        DifferentialMetrics.Compare(mappedBmp, directBmp).DifferingPixelFraction.Should().BeLessThan(0.001,
+            "the map stream must select the glyph of 'A' for CID 7");
+        DifferentialMetrics.Compare(mappedBmp, unmappedBmp).DifferingPixelFraction.Should().BeGreaterThan(0.001,
+            "without the map CID 7 is glyph 7, which is not 'A'");
+
+        // Extraction reads the same glyph (no /ToUnicode: the glyph's name).
+        PageText(mapped).Should().Be("A", "extraction must follow the map the renderer draws by");
+        PageText(direct).Should().Be("A");
+
+        // A CID beyond the stream is its own glyph index, drawn and read alike.
+        // 'A' sits at GID 65 in this font, which a code-as-Unicode guess would
+        // also read as "A", so use a glyph whose index is not its code point.
+        var (gid, expected) = info.GlyphNameToIndex
+            .Where(e => e.Value >= 5)
+            .Select(e => (Gid: e.Value, Text: Excise.Core.Fonts.GlyphNames.ToUnicode(e.Key)))
+            .Where(e => e.Text is { Length: 1 } t && char.IsLetter(t[0]) && t[0] != e.Gid)
+            .OrderBy(e => e.Gid)
+            .FirstOrDefault();
+        Assert.SkipWhen(expected == null, "fixture has no letter whose glyph index differs from its code point.");
+        var beyond = CidType0Pdf(cff!,
+            codesHex: Hex4(gid), wEntry: $"{gid} [500]",
+            cidToGidMap: MapStream(5));
+        var beyondDirect = CidType0Pdf(cff!,
+            codesHex: Hex4(gid), wEntry: $"{gid} [500]");
+        using var beyondBmp = Render(beyond);
+        using var beyondDirectBmp = Render(beyondDirect);
+        InkFraction(beyondBmp).Should().BeGreaterThan(0.005);
+        DifferentialMetrics.Compare(beyondBmp, beyondDirectBmp).DifferingPixelFraction.Should().BeLessThan(0.001);
+        PageText(beyond).Should().Be(expected);
+    }
+
+    private static string PageText(byte[] pdf)
+    {
+        using var doc = PdfDocument.Open(pdf);
+        return doc.GetPage(1).Text.Trim();
+    }
+
     // ==== fixtures ============================================================
 
     private static string Hex4(int cid) => cid.ToString("X4");
@@ -529,7 +594,8 @@ public class CidGlyphSelectionMatrixTests
     /// Identity-H Type0 font over an embedded CIDFontType0 whose program is
     /// <paramref name="cff"/> (/FontFile3 /Subtype /CIDFontType0C), same page
     /// layout as <see cref="CidType2Pdf"/>. <paramref name="cidToGidMap"/>
-    /// optionally attaches a (spec-invalid, must-be-ignored) map stream.
+    /// optionally attaches a map stream: ignored for a CID-keyed CFF, the
+    /// CID → glyph index map for a name-keyed one (#2232).
     /// </summary>
     private static byte[] CidType0Pdf(
         byte[] cff, string codesHex, string wEntry, byte[]? cidToGidMap = null)
