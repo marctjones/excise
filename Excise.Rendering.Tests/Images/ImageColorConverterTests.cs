@@ -78,6 +78,51 @@ public sealed class ImageColorConverterTests
         ImageColorConverter.For(lab).Should().BeNull();
     }
 
+    // #2231: a tint transform keeps the lattice only when the lattice reproduces it.
+    // A CMYK + spot style mix (products of the inputs) does; an 8-period sine across
+    // one colorant does not: every node a = k/16 samples sin(180 k) = 0.
+    [Theory]
+    [InlineData("{ pop pop }", "Continuous3DLattice")]
+    [InlineData("{ 1 exch sub mul 1 exch sub mul }", "Continuous3DLattice")]
+    [InlineData("{ pop pop 2880 mul sin 1 add 2 div }", "ExactTintTransform")]
+    public void GetImageColorConverter_DeviceN_KeepsTheLatticeOnlyWhereItReproducesTheTintTransform(
+        string program, string expectedStrategy)
+    {
+        using var doc = PdfDocument.Open(CreateMinimalPdf());
+        var colorSpace = DeviceNGray(doc, program);
+
+        var converter = ImageColorConverter.For(colorSpace);
+
+        converter.Should().NotBeNull();
+        converter!.Strategy.Should().Be(expectedStrategy);
+        foreach (var a in new[] { 0.0, 0.25, 33 / 255.0, 0.5, 200 / 255.0, 1.0 })
+        {
+            double[] values = [a, 0.5, 0.75];
+            var (r, _, _) = colorSpace.ToRgb(values);
+            converter.ToRgb(values).R.Should().BeCloseTo((byte)Math.Clamp(r * 255, 0, 255), 4,
+                $"a = {a}: the converter must match the exact tint transform");
+        }
+    }
+
+    private static PdfColorSpace DeviceNGray(PdfDocument doc, string program)
+    {
+        var function = new PdfDictionary
+        {
+            [new PdfName("FunctionType")] = new PdfInteger(4),
+            [new PdfName("Domain")] = new PdfArray(
+                new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1)),
+            [new PdfName("Range")] = new PdfArray(new PdfInteger(0), new PdfInteger(1)),
+        };
+        var functionRef = doc.AddIndirectObject(new PdfStream(function, System.Text.Encoding.ASCII.GetBytes(program)));
+        return PdfColorSpace.Parse(
+            new PdfArray(
+                new PdfName("DeviceN"),
+                new PdfArray(new PdfName("A"), new PdfName("B"), new PdfName("C")),
+                new PdfName("DeviceGray"),
+                functionRef),
+            doc);
+    }
+
     [Fact]
     public void GetImageColorConverter_ReusesConverterForColorSpaceInstance()
     {
