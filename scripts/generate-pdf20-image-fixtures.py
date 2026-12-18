@@ -9,6 +9,7 @@ by unit tests or optional external corpora.
 from __future__ import annotations
 
 import argparse
+import hashlib
 from pathlib import Path
 
 
@@ -41,7 +42,8 @@ def pdf_bytes(objects: list[tuple[int, str]]) -> bytes:
     body.extend(b"0000000000 65535 f \n")
     for number in range(1, max_object + 1):
         body.extend(f"{offsets[number]:010d} 00000 n \n".encode("ascii"))
-    body.extend(f"trailer << /Size {max_object + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode("ascii"))
+    file_id = hashlib.md5(bytes(body[:xref])).hexdigest()  # deterministic /ID (required by PDF 2.0, #1730)
+    body.extend(f"trailer << /Size {max_object + 1} /Root 1 0 R /ID [<{file_id}> <{file_id}>] >>\nstartxref\n{xref}\n%%EOF\n".encode("ascii"))
     return bytes(body)
 
 

@@ -9,110 +9,110 @@
   "summary": {
     "modelKeys": 3973,
     "objectsVisited": 4,
-    "keysSurfacedAtLeastOnce": 7,
+    "keysSurfacedAtLeastOnce": 8,
     "keysWithATypeMismatch": 0,
     "ambiguousLinkSites": 0
   },
   "perDocument": [
     {
       "file": "ascii85-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "asciihex-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "brotli-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "ccitt-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "color-key-mask-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "crypt-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "dct-colotransform-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "devicecmyk-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "devicen-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "explicit-mask-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "filter-array-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "flate-predictor-png-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "flate-predictor-tiff-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "huge-image-dimensions.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "iccbased-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "image-mask.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "indexed-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "interpolate-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "jbig2-globals-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "jpx-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "lab-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "lzw-earlychange-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "runlength-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "separation-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     },
     {
       "file": "soft-mask-image.pdf",
-      "keysSurfaced": 7
+      "keysSurfaced": 8
     }
   ],
   "objectsVisited": {
@@ -139,6 +139,17 @@
       "Key": "Type",
       "Type": "name",
       "SinceVersion": "1.0",
+      "NewInPdf20": false,
+      "AlwaysInScope": false,
+      "Occurrences": 25,
+      "Documents": 25,
+      "TypeMismatches": 0
+    },
+    {
+      "Object": "FileTrailer",
+      "Key": "ID",
+      "Type": "array",
+      "SinceVersion": "1.1",
       "NewInPdf20": false,
       "AlwaysInScope": false,
       "Occurrences": 25,
@@ -581,17 +592,6 @@
       "SinceVersion": "1.1",
       "NewInPdf20": false,
       "AlwaysInScope": true,
-      "Occurrences": 0,
-      "Documents": 0,
-      "TypeMismatches": 0
-    },
-    {
-      "Object": "FileTrailer",
-      "Key": "ID",
-      "Type": "array",
-      "SinceVersion": "1.1",
-      "NewInPdf20": false,
-      "AlwaysInScope": false,
       "Occurrences": 0,
       "Documents": 0,
       "TypeMismatches": 0
