@@ -26,6 +26,15 @@ namespace Excise.Core.Text.Segmentation;
 ///     (<see cref="UnexecutedOperands"/>).</item>
 /// </list>
 ///
+/// <para>#2257: three more values hold text that nothing executes. A NAME in
+/// one of those dead places (and a key of a dead dictionary) is masked like a
+/// string; a name an operator executes is not, since it names a resource. A
+/// keyword that is no operator and holds the term is dropped with its own
+/// operands: masked, it could spell a real operator (<c>TSECRETj</c>), and
+/// dropped alone, its operands would pass to the next operator, which the
+/// keyword had cut them off from. A comment holding the term is dropped: the
+/// operator whose span carries it is re-serialized.</para>
+///
 /// <para>Defined by complement: every string is dead except the one a show
 /// draws. A drawn string is never touched here; that is the glyph pipeline's,
 /// and masking it would be removal without it.</para>
@@ -52,13 +61,21 @@ internal static class UnexecutedOperandScrubber
     /// <summary>The stream with its dead strings masked, or null when none held the term.</summary>
     internal static ContentStream? Mask(ContentStream content, System.Func<string?, string?> apply)
     {
-        var changed = false;
+        // The tail is not written back; dropping it is the scrub. The writer
+        // copies a stream whose operators are all unchanged WHOLE, tail
+        // included when it is blank or comments (#2257), so a tail that held
+        // the term also re-serializes the last operator.
+        MaskUnexecuted(content.UnexecutedTail, apply, out var tailChanged);
+        var changed = tailChanged;
+
         var result = new List<ContentOperator>(content.Operators.Count);
-        foreach (var op in content.Operators)
+        for (var i = 0; i < content.Operators.Count; i++)
         {
+            var op = content.Operators[i];
             var before = MaskUnexecuted(op.UnexecutedBefore, apply, out var beforeChanged);
             var operands = MaskDeadOperands(op, apply, out var operandsChanged);
-            if (!beforeChanged && !operandsChanged)
+            var lastBeforeChangedTail = tailChanged && i == content.Operators.Count - 1;
+            if (!beforeChanged && !operandsChanged && !lastBeforeChangedTail)
             {
                 result.Add(op);
                 continue;
@@ -69,10 +86,6 @@ internal static class UnexecutedOperandScrubber
                 if (keyword != null) result.Add(new ContentOperator(keyword, masked));
             result.Add(new ContentOperator(op.Name, operands) { InlineImageData = op.InlineImageData });
         }
-
-        // The tail is not written back; dropping it is the scrub.
-        MaskUnexecuted(content.UnexecutedTail, apply, out var tailChanged);
-        changed |= tailChanged;
 
         return changed
             ? new ContentStream(result)
@@ -103,12 +116,38 @@ internal static class UnexecutedOperandScrubber
         if (runs == null) return masked;
         foreach (var run in runs)
         {
+            if (run.Comment is { } comment)
+            {
+                // Never written back: a re-serialized operator drops it.
+                changed |= CommentHoldsTerm(comment, apply);
+                continue;
+            }
+
             var operands = new PdfObject[run.Operands.Count];
             for (var i = 0; i < operands.Length; i++)
-                operands[i] = MaskObject(run.Operands[i], apply, ref changed);
-            masked.Add((run.Keyword, operands));
+                operands[i] = MaskObject(run.Operands[i], apply, ref changed, names: true);
+            var keyword = run.Keyword;
+            if (keyword is not (null or "ID" or "EI") && apply(keyword) != null)
+            {
+                changed = true;
+                keyword = null;   // dropped, and its operands with it
+            }
+            masked.Add((keyword, operands));
         }
         return masked;
+    }
+
+    /// <summary>
+    /// Whether the comment's text, after its <c>%</c>, holds the term, read as
+    /// Latin-1 and, when it is not ASCII, as UTF-8.
+    /// </summary>
+    private static bool CommentHoldsTerm(byte[] comment, System.Func<string?, string?> apply)
+    {
+        var body = comment.AsSpan(comment.Length > 0 && comment[0] == (byte)'%' ? 1 : 0);
+        var latin1 = System.Text.Encoding.Latin1.GetString(body);
+        var holds = apply(latin1) != null;
+        if (System.Text.Ascii.IsValid(body)) return holds;
+        return apply(System.Text.Encoding.UTF8.GetString(body)) != null || holds;
     }
 
     private static PdfObject[] MaskDeadOperands(ContentOperator op, System.Func<string?, string?> apply, out bool changed)
@@ -124,7 +163,17 @@ internal static class UnexecutedOperandScrubber
                 operands[i] = op.Operands[i];
                 if (op.Operands[i] is PdfDictionary parameters)
                     foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageKeys.Contains(k)).ToList())
-                        parameters[key] = MaskObject(parameters.GetOptional(key)!, apply, ref changed);
+                    {
+                        // A key holding the term goes with its value: masked, it
+                        // could spell a key the image reads (/WSECRET -> /W).
+                        if (apply(key) != null)
+                        {
+                            changed = true;
+                            parameters.Remove(key);
+                            continue;
+                        }
+                        parameters[key] = MaskObject(parameters.GetOptional(key)!, apply, ref changed, names: true);
+                    }
             }
             return operands;
         }
@@ -144,11 +193,13 @@ internal static class UnexecutedOperandScrubber
                 // Its direct strings are drawn; anything nested is not.
                 for (var e = 0; e < shown.Count; e++)
                     if (shown[e] is not PdfString)
-                        shown[e] = MaskObject(shown[e], apply, ref changed);
+                        shown[e] = MaskObject(shown[e], apply, ref changed, names: true);
                 operands[i] = shown;
             }
             else
-                operands[i] = MaskObject(operand, apply, ref changed);
+                // A name the operator executes names a resource; one outside
+                // its window is dead (#2257).
+                operands[i] = MaskObject(operand, apply, ref changed, names: !executed);
         }
         return operands;
     }
@@ -163,10 +214,11 @@ internal static class UnexecutedOperandScrubber
 
     /// <summary>
     /// <paramref name="obj"/> with the term masked in it and in every string it
-    /// holds. A string is replaced; an array or dictionary is edited in place
-    /// (it belongs to this one parsed operator).
+    /// holds, and, when <paramref name="names"/> (a dead place, #2257), in every
+    /// name and dictionary key. A string or name is replaced; an array or
+    /// dictionary is edited in place (it belongs to this one parsed operator).
     /// </summary>
-    private static PdfObject MaskObject(PdfObject obj, System.Func<string?, string?> apply, ref bool changed)
+    private static PdfObject MaskObject(PdfObject obj, System.Func<string?, string?> apply, ref bool changed, bool names)
     {
         switch (obj)
         {
@@ -174,13 +226,27 @@ internal static class UnexecutedOperandScrubber
                 if (apply(s.Value) is not { } replacement) return s;
                 changed = true;
                 return new PdfString(replacement);
+            case PdfName n when names:
+                if (apply(n.Value) is not { } renamed) return n;
+                changed = true;
+                return new PdfName(renamed);
             case PdfArray array:
                 for (var i = 0; i < array.Count; i++)
-                    array[i] = MaskObject(array[i], apply, ref changed);
+                    array[i] = MaskObject(array[i], apply, ref changed, names);
                 return array;
             case PdfDictionary dict:
                 foreach (var key in dict.Keys.Select(k => k.Value).ToList())
-                    dict[key] = MaskObject(dict.GetOptional(key)!, apply, ref changed);
+                {
+                    var value = MaskObject(dict.GetOptional(key)!, apply, ref changed, names);
+                    if (names && apply(key) is { } renamedKey)
+                    {
+                        changed = true;
+                        dict.Remove(key);
+                        dict[renamedKey] = value;
+                    }
+                    else
+                        dict[key] = value;
+                }
                 return dict;
             default:
                 return obj;

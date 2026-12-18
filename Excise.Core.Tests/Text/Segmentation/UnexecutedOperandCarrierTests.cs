@@ -42,7 +42,22 @@ public class UnexecutedOperandCarrierTests
         "/Span (SECRET file) BDC " + Shown + "EMC",              // a string where BDC takes its properties
         "(SECRET file) <<>> BDC " + Shown + "EMC",               // a string where BDC takes its tag
         Shown + "/Tag (SECRET file) DP",
+        // #2257: comments, names and keywords nothing executes.
+        Shown + "% SECRET file\n0 0 m",                         // a comment between operators
+        Shown + "\n% SECRET file",                              // after the last operator
+        "% SECRET file\n" + Shown,                              // before the first
+        "BT /F1 12 Tf 72 700 Td [(Hello) % SECRET file\n( public)] TJ ET",   // inside an array
+        Shown + Utf8("% café SECRET file\n") + "0 0 m",          // a UTF-8 comment
+        Shown + "/SECRET 1 0 0 1 0 0 cm",                        // a name no operator takes
+        Shown + "<</SECRET 1>> 1 0 0 1 0 0 cm",                  // a key of a dictionary no operator takes
+        Shown + "q 10 0 0 10 50 50 cm BI /W 1 /H 1 /BPC 8 /CS /G /SECRET 1 ID x EI Q",   // an undefined inline image key
+        Shown + "BX (a) SECRET EX 0 0 m",                        // a keyword that is no operator
+        // Dropping only the keyword would hand (Other words) to the Tj, which
+        // MuPDF and Poppler both show then; the word comparison catches it.
+        "BT /F1 12 Tf 72 700 Td (Hello public) Tj BX (Other words) SECRET Tj EX ET",
     };
+
+    private static string Utf8(string text) => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
 
     // MuPDF reports a syntax error in each of these and exits 1, before and
     // after (the masked operands keep their place), so neither MuPDF helper
@@ -53,6 +68,7 @@ public class UnexecutedOperandCarrierTests
         Shown + "(SECRET file) xyz 0 0 m",                       // an unknown keyword outside BX..EX
         Shown + "(SECRET file) EI 0 0 m",                        // ended by a stray EI
         "BT /F1 12 Tf 72 700 Td [(Hello public) [(SECRET file)]] TJ ET",   // nested in a TJ array
+        Shown + "1 SECRET 0 0 m",                                // a keyword that is no operator, outside BX..EX
     };
 
     [Theory]
@@ -113,6 +129,28 @@ public class UnexecutedOperandCarrierTests
         SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
         MutoolTextOracle.ExtractAllPages(saved).Should().NotContain(Term);
         report.Carriers.Should().Contain(c => c.Carrier == Row && c.Scrubbed, "the stray dictionary is dead");
+    }
+
+    [Fact]
+    public void ANameAnOperatorExecutes_IsNotRenamed()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        // /SECRET names the page's font: renaming it would leave Tf a dangling
+        // resource. Resource names are not this carrier (#2257).
+        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+            "BT /SECRET 12 Tf 72 700 Td (Hello public) Tj ET /x 1 0 0 1 0 0 cm",
+            extraFontResources: "/SECRET 5 0 R");
+        var before = MutoolStextOracle.Words(pdf, 1, 792);
+        before.Select(w => w.Text).Should().Contain("Hello", "input-side control: the font resolves");
+
+        using var document = PdfDocument.Open(pdf);
+        document.RedactText(Term, RedactionOptions.ForProfile(RedactionProfile.Maximum));
+        var saved = document.SaveToBytes();
+
+        MutoolStextOracle.Words(saved, 1, 792).Select(w => (w.Text, Math.Round(w.Left, 2)))
+            .Should().Equal(before.Select(w => (w.Text, Math.Round(w.Left, 2))));
+        using var reopened = PdfDocument.Open(saved);
+        Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes()).Should().Contain("/SECRET 12 Tf");
     }
 
     [Fact]

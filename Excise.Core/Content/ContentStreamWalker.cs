@@ -123,6 +123,14 @@ internal interface IContentStreamSink
     /// bytes are still in the file. The objects are the walker's; copy to keep.
     /// </summary>
     void OnUnexecutedOperands(string? keyword, List<PdfObject> operands);
+
+    /// <summary>
+    /// A comment (§7.2.4), from its <c>%</c> to the end of its line, in the
+    /// stream being walked (not in a form a <c>Do</c> walks into): nothing
+    /// executes it, but its bytes are in the file (#2257). Delivered before the
+    /// next operator or inline image, whose source span holds it, or at the end.
+    /// </summary>
+    void OnComment(ReadOnlySpan<byte> comment);
 }
 
 /// <summary>
@@ -148,6 +156,11 @@ internal sealed class ContentStreamWalker
     // Not readonly: RunNested swaps in a form XObject's bytes and swaps them
     // back, so one walker (one state machine) covers the whole nested walk.
     private byte[] _content;
+
+    // #2257: comments since the last operator, as (start, end) in _content;
+    // not recorded while a nested walk has swapped in a form's bytes.
+    private List<(int Start, int End)>? _pendingComments;
+    private bool _walkingNested;
     private readonly PdfPage? _page;
     private int _pos;
 
@@ -475,6 +488,8 @@ internal sealed class ContentStreamWalker
         _cancellationToken = cancellationToken;
         _nestingDepth = 0;
         _pos = 0;
+        _pendingComments?.Clear();
+        _walkingNested = false;
         WalkOperators(ref sink);
     }
 
@@ -516,6 +531,7 @@ internal sealed class ContentStreamWalker
         var savedStackFloor = _stateStackFloor;
         var savedTextState = CaptureTextState();
         var savedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f);
+        var savedWalkingNested = _walkingNested;
         var pushedResources = false;
 
         try
@@ -539,6 +555,7 @@ internal sealed class ContentStreamWalker
             _pos = 0;
             _nestingDepth = 0;
             _stateStackFloor = savedStackDepth;
+            _walkingNested = true;
             WalkOperators(ref sink);
         }
         finally
@@ -554,6 +571,7 @@ internal sealed class ContentStreamWalker
 
             _content = savedContent;
             _pos = savedPos;
+            _walkingNested = savedWalkingNested;
             _nestingDepth = savedNesting;
             _state = savedState;
             RestoreTextState(savedTextState);
@@ -594,6 +612,7 @@ internal sealed class ContentStreamWalker
                 }
                 else
                 {
+                    FlushComments(ref sink);
                     sink.OnOperator(op, operands);
                     if (TrackState)
                         ExecuteOperator(op, Arguments(op, operands), ref sink);
@@ -622,8 +641,18 @@ internal sealed class ContentStreamWalker
             }
         }
 
-        // Operands no operator followed (#2256).
+        // Operands no operator followed (#2256), and comments (#2257).
         if (operands.Count > 0) sink.OnUnexecutedOperands(null, operands);
+        FlushComments(ref sink);
+    }
+
+    private void FlushComments<TSink>(ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        if (_pendingComments is not { Count: > 0 } comments) return;
+        foreach (var (start, end) in comments)
+            sink.OnComment(_content.AsSpan(start, end - start));
+        comments.Clear();
     }
 
     #region Operator execution
@@ -1656,6 +1685,7 @@ internal sealed class ContentStreamWalker
             Array.Copy(_content, dataStart, imageData, 0, dataEnd - dataStart);
         }
 
+        FlushComments(ref sink);
         sink.OnInlineImage(imageParams, imageData);
     }
 
@@ -2243,8 +2273,10 @@ internal sealed class ContentStreamWalker
             else if (c == '%')
             {
                 // Skip comment to end of line
+                var start = _pos;
                 while (_pos < _content.Length && _content[_pos] != '\n' && _content[_pos] != '\r')
                     _pos++;
+                if (!_walkingNested) (_pendingComments ??= []).Add((start, _pos));
             }
             else
             {

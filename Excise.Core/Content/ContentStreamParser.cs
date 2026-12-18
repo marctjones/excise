@@ -182,10 +182,13 @@ public class ContentStreamParser
 
         public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) =>
             (owner._pendingUnexecuted ??= []).Add(new UnexecutedOperands(keyword, operands.ToArray()));
+
+        public void OnComment(ReadOnlySpan<byte> comment) =>
+            (owner._pendingUnexecuted ??= []).Add(new UnexecutedOperands(null, [], comment.ToArray()));
     }
 
-    // #2256: operands no operator took, waiting for the next recorded operator,
-    // whose source span holds their bytes.
+    // #2256: operands no operator took, and (#2257) comments, waiting for the
+    // next recorded operator, whose source span holds their bytes.
     private List<UnexecutedOperands>? _pendingUnexecuted;
 
     private void TakeUnexecuted(ContentOperator op)

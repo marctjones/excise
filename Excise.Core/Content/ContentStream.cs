@@ -293,6 +293,9 @@ public class ContentStream
 /// Objects a content stream lists as operands that no operator takes (#2256),
 /// with the <see cref="Keyword"/> that ended them: no ISO 32000-2 operator, a
 /// stray <c>ID</c>/<c>EI</c>, or null (before a <c>BI</c>, or at the end of the
-/// stream), which a rewrite does not write back as an operator.
+/// stream), which a rewrite does not write back as an operator. Or a
+/// <see cref="Comment"/> (#2257), its bytes from <c>%</c> to the end of the
+/// line, with no keyword and no operands: a rewrite does not write it back.
 /// </summary>
-internal sealed record UnexecutedOperands(string? Keyword, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands);
+internal sealed record UnexecutedOperands(
+    string? Keyword, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands, byte[]? Comment = null);
