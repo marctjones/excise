@@ -77,7 +77,7 @@ internal sealed class DocumentSecurityActions
         }
 
         var isEncrypted = _documentService.IsEncrypted;
-        var dialogViewModel = new SecurityDialogViewModel(
+        using var dialogViewModel = new SecurityDialogViewModel(
             isEncrypted,
             verifyCurrentPassword: _documentService.VerifyPassword,
             applyAsync: ApplySecurityWithPickerAsync,

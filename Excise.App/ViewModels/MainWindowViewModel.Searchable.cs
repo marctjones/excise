@@ -45,7 +45,7 @@ internal partial class MainWindowViewModel
 
         var tesseractAvailable = new PdfOcrService().IsAvailable();
 
-        var dialogViewModel = new MakeSearchableDialogViewModel(
+        using var dialogViewModel = new MakeSearchableDialogViewModel(
             tesseractAvailable,
             RunMakeSearchableAsync);
         dialogViewModel.Completed += (_, result) => _ = OnMakeSearchableCompletedAsync(result);

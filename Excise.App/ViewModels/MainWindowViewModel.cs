@@ -24,7 +24,7 @@ using Excise.Core.Security;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     internal const int DefaultViewerRenderDpi = 120;
 

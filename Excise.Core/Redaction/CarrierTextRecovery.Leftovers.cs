@@ -568,7 +568,7 @@ public static partial class CarrierTextRecovery
     {
         var result = new List<(int End, long XrefOffset)>();
         using var ms = new MemoryStream(bytes, writable: false);
-        var parser = new XRefParser(ms);
+        using var parser = new XRefParser(ms);
         long start;
         PdfDictionary trailer;
         try

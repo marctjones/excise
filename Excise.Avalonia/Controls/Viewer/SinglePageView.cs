@@ -56,7 +56,7 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(LoadingOverlay), typeof(Grid), IsRequired = true)]
 [TemplatePart(nameof(ErrorOverlay), typeof(Grid), IsRequired = true)]
 [TemplatePart(nameof(ErrorMessageText), typeof(TextBlock), IsRequired = true)]
-internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, ITypewriterEditSink
+internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, ITypewriterEditSink, IDisposable
 {
     private PdfViewerControl _viewer = null!;
     private IViewerState _state = null!;
@@ -186,6 +186,12 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         get => _state.ErrorMessage;
         set => _viewer.SetErrorMessageFromSinglePageView(value);
     }
+
+    /// <summary>
+    /// End of life (#2165): unlike <see cref="Detach"/> this is final. Releases the render
+    /// lifetime and its whole bitmap cache.
+    /// </summary>
+    public void Dispose() => _singlePageRenderLifetime.Dispose();
 
     /// <summary>
     /// The viewer left the visual tree. A detached single-page viewer must not publish an

@@ -122,6 +122,18 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     }
 
     /// <summary>
+    /// End of life (#2165): detaches, then releases the document token source and the
+    /// render gate. Not for a viewer that may be re-attached.
+    /// </summary>
+    public void Dispose()
+    {
+        Detach();
+        _continuousDocCts.Dispose();
+        // The gate is not disposed: renders still waiting on it release it themselves, and
+        // SemaphoreSlim owns no handle until AvailableWaitHandle is read, which nothing does.
+    }
+
+    /// <summary>
     /// The viewer left the visual tree: hard-stop all continuous work so a closed viewer
     /// cannot touch a disposed document (#848), drop the scroll subscriptions and the
     /// container hooks, and cancel in-flight cell renders. <see cref="OnAttached"/> restores

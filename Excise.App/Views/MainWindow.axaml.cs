@@ -203,7 +203,12 @@ internal partial class MainWindow : Window
         this.DataContextChanged += OnDataContextChanged;
         // #1551: a closed window lets go of its session, so the session's
         // memory can be released with it.
-        this.Closed += (_, _) => UnbindViewModel();
+        this.Closed += (_, _) =>
+        {
+            UnbindViewModel();
+            // #2165: the viewer owns bitmap caches and token sources; the window's end is its end.
+            (_pdfViewerControl ?? this.FindControl<PdfViewerControl>("PdfViewerControl"))?.Dispose();
+        };
         this.Opened += (_, _) =>
         {
             _isNativeWindowOpened = true;

@@ -64,7 +64,7 @@ internal static class PdfDocumentOpenPipeline
     private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef)
         AssembleCrossReferences(Stream stream)
     {
-        var xrefParser = new XRefParser(stream);
+        using var xrefParser = new XRefParser(stream);
         var (trailer, xref) = xrefParser.ParseRootXRef();
         var fullXRef = new Dictionary<int, XRefEntry>(xref);
         var currentTrailer = trailer;

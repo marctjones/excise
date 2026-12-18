@@ -102,7 +102,7 @@ namespace Excise.Avalonia.Controls
         Warn = 1,
         Critical = 2,
     }
-    public class PdfViewerControl : Avalonia.Controls.UserControl
+    public class PdfViewerControl : Avalonia.Controls.UserControl, System.IDisposable
     {
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
@@ -190,6 +190,7 @@ namespace Excise.Avalonia.Controls
         public void ClearPendingRedactions() { }
         public void ClearSearchHighlights() { }
         public void ClearSelectionHighlight() { }
+        public void Dispose() { }
         public Excise.Avalonia.Controls.PdfViewerRenderDiagnostics GetRenderDiagnostics() { }
         public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Core.Document.PdfRectangle rect) { }
         public Excise.Avalonia.Controls.PdfViewerViewportDiagnostics GetViewportDiagnostics() { }
