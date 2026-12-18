@@ -18,6 +18,13 @@ internal sealed class ImageColorConverter
     private readonly float[]? _lattice;
     private readonly int _components;
 
+    // #2231: exact conversions of byte-quantised sample tuples, for the
+    // tinted spaces that do not go through the lattice. Shared by the
+    // parallel row bands (#1208), so concurrent; bounded so a 16-bit or
+    // photographic image cannot grow it without limit.
+    private const int MaxExactCacheEntries = 1 << 18;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<uint, int>? _exactCache;
+
     private ImageColorConverter(
         PdfColorSpace colorSpace,
         string strategy,
@@ -30,6 +37,8 @@ internal sealed class ImageColorConverter
         _components = components;
         _byteTable = byteTable;
         _lattice = lattice;
+        if (byteTable == null && lattice == null)
+            _exactCache = new System.Collections.Concurrent.ConcurrentDictionary<uint, int>();
     }
 
     internal string Strategy { get; }
@@ -59,8 +68,44 @@ internal sealed class ImageColorConverter
         if (_lattice != null)
             return LatticeToRgb(_lattice, _components, values);
 
+        if (_exactCache != null && TryByteKey(values, out var key))
+        {
+            if (_exactCache.TryGetValue(key, out var packed))
+                return ((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+
+            var exact = ExactToRgb(values);
+            if (_exactCache.Count < MaxExactCacheEntries)
+                _exactCache.TryAdd(key, (exact.R << 16) | (exact.G << 8) | exact.B);
+            return exact;
+        }
+
+        return ExactToRgb(values);
+    }
+
+    private (byte R, byte G, byte B) ExactToRgb(ReadOnlySpan<double> values)
+    {
         var (r, g, b) = _colorSpace.ToRgb(values.ToArray());
         return ToByteRgb(r, g, b);
+    }
+
+    // A tuple of at most four values that are each exactly n/255 (what an
+    // 8-bit sample decodes to) packs into one key without losing anything.
+    private static bool TryByteKey(ReadOnlySpan<double> values, out uint key)
+    {
+        key = 0;
+        if (values.Length is 0 or > 4)
+            return false;
+
+        foreach (var value in values)
+        {
+            var scaled = value * 255;
+            var rounded = Math.Round(scaled);
+            if (rounded < 0 || rounded > 255 || rounded / 255 != value)
+                return false;
+            key = (key << 8) | (uint)rounded;
+        }
+
+        return true;
     }
 
     internal (byte R, byte G, byte B) ToRgb(int sample)
@@ -99,6 +144,23 @@ internal sealed class ImageColorConverter
                 "IndexedExactByteTable",
                 1,
                 BuildIndexedByteTable(colorSpace),
+                null);
+        }
+
+        // #2231: a Separation/DeviceN tint transform is an arbitrary function
+        // (a PostScript calculator, a sampled or stitched table), not a smooth
+        // ICC-like map. A 17-point lattice loses everything between its nodes:
+        // an 8-period sine across one axis samples to a flat grey. Convert these
+        // exactly, per distinct sample tuple. One-component spaces already use
+        // an exact 256-entry table.
+        if (colorSpace.Type is PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN &&
+            colorSpace.Components is 3 or 4)
+        {
+            return new ImageColorConverter(
+                colorSpace,
+                "ExactTintTransform",
+                colorSpace.Components,
+                null,
                 null);
         }
 
