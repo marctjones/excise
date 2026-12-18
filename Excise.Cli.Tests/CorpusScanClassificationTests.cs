@@ -1862,6 +1862,36 @@ public class CorpusScanClassificationTests
     /// A square bitmap whose first <paramref name="inkedTiles"/> tiles of the
     /// scanner's 32x32 grid are solid black and the rest white.
     /// </summary>
+    [Fact]
+    public void OraclePairInkLocality_SameBitmapAtTwoTileCounts_UsesTheGridForEach()
+    {
+        // A page's ink grid is computed once per bitmap and tile count and reused across
+        // the page's comparisons. Here one bitmap is compared at 32 tiles (against a page
+        // its own size) and then at 8 (against a small copy). A grid reused across tile
+        // counts reads the 32-tile grid's top rows as the 8-tile grid and finds ink
+        // missing where both pages have it.
+        using var page = MakeLowerRightInkBitmap(320);
+        using var sameSize = MakeLowerRightInkBitmap(320);
+        using var small = MakeLowerRightInkBitmap(64);
+
+        RenderProgram.OraclePairInkLocalityDisagrees(page, sameSize).Should().BeFalse();
+        RenderProgram.OraclePairInkLocalityDisagrees(page, small).Should().BeFalse(
+            "both pages carry the same ink in the same place; only the tile count differs");
+    }
+
+    private static SkiaSharp.SKBitmap MakeLowerRightInkBitmap(int size)
+    {
+        var bitmap = new SkiaSharp.SKBitmap(size, size);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        {
+            canvas.Clear(SkiaSharp.SKColors.White);
+            using var paint = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black };
+            canvas.DrawRect(size / 2f, size / 2f, size / 2f, size / 2f, paint);
+        }
+
+        return bitmap;
+    }
+
     private static SkiaSharp.SKBitmap MakeBitmap(int inkedTiles, int size = 320)
     {
         const int grid = 32;

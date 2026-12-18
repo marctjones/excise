@@ -48,6 +48,70 @@ public class DifferentialMetricsTests
         report.MaxAbsoluteError.Should().Be(expected.MaxAbsoluteError);
     }
 
+    [Theory]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Premul)]
+    [InlineData(SKColorType.Bgra8888, SKAlphaType.Premul)]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Unpremul)]
+    [InlineData(SKColorType.Bgra8888, SKAlphaType.Unpremul)]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Opaque)]
+    [InlineData(SKColorType.Bgra8888, SKAlphaType.Opaque)]
+    public void ReadPacked32Pixel_MatchesGetPixelForEveryAlphaAndChannel(SKColorType colorType, SKAlphaType alphaType)
+    {
+        // Row = alpha, column = stored channel value. Premultiplied memory never holds a
+        // channel above its alpha, so those cells repeat the largest valid value.
+        using var bitmap = new SKBitmap(256, 256, colorType, alphaType);
+        var pixels = bitmap.GetPixelSpan();
+        var bytes = new byte[pixels.Length];
+        for (int alpha = 0; alpha < 256; alpha++)
+        {
+            var storedAlpha = alphaType == SKAlphaType.Opaque ? 255 : alpha;
+            for (int value = 0; value < 256; value++)
+            {
+                var channel = alphaType == SKAlphaType.Premul ? Math.Min(value, alpha) : value;
+                var offset = alpha * bitmap.RowBytes + value * 4;
+                bytes[offset] = (byte)channel;
+                bytes[offset + 1] = (byte)(255 - channel);
+                bytes[offset + 2] = (byte)(channel / 2);
+                bytes[offset + 3] = (byte)storedAlpha;
+            }
+        }
+        System.Runtime.InteropServices.Marshal.Copy(bytes, 0, bitmap.GetPixels(), bytes.Length);
+
+        DifferentialMetrics.TryGetPacked32Layout(bitmap, out var layout).Should().BeTrue();
+        var span = bitmap.GetPixelSpan();
+        var mismatches = 0;
+        for (int y = 0; y < 256; y++)
+        for (int x = 0; x < 256; x++)
+        {
+            if (DifferentialMetrics.ReadPacked32Pixel(span, bitmap.RowBytes, x, y, layout) != bitmap.GetPixel(x, y))
+                mismatches++;
+        }
+
+        mismatches.Should().Be(0);
+    }
+
+    [Fact]
+    public void Compare_MixedLayoutsMatchGetPixelSemantics()
+    {
+        // An excise render (premultiplied BGRA) against a decoded reference PNG (opaque RGBA)
+        // must give the GetPixel answer through the fast path too.
+        using var a = new SKBitmap(3, 1, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var b = new SKBitmap(3, 1, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        a.SetPixel(0, 0, new SKColor(100, 20, 0, 128));
+        a.SetPixel(1, 0, new SKColor(250, 250, 250, 255));
+        a.SetPixel(2, 0, new SKColor(0, 0, 0, 0));
+        b.SetPixel(0, 0, new SKColor(0, 20, 100, 255));
+        b.SetPixel(1, 0, new SKColor(10, 200, 250, 255));
+        b.SetPixel(2, 0, new SKColor(80, 0, 0, 255));
+
+        var expected = CompareWithGetPixel(a, b);
+        var report = DifferentialMetrics.Compare(a, b);
+
+        report.DifferingPixels.Should().Be(expected.DifferingPixels);
+        report.MeanAbsoluteError.Should().BeApproximately(expected.MeanAbsoluteError, 0.0001);
+        report.MaxAbsoluteError.Should().Be(expected.MaxAbsoluteError);
+    }
+
     private static SKBitmap CreateBitmap(SKColorType colorType, SKColor color)
     {
         var bitmap = new SKBitmap(2, 2, colorType, SKAlphaType.Premul);

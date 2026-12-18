@@ -421,11 +421,40 @@ partial class Program
     /// Dark-pixel fraction per tile on a <paramref name="tiles"/>-square grid,
     /// so bitmaps of different pixel dimensions index the same tiles.
     /// </summary>
+    /// <remarks>
+    /// One page asks for the same bitmap's grid many times (each reference against
+    /// excise, every reference pair, the majority vote), so grids are kept per bitmap
+    /// and tile count for as long as the bitmap lives. Callers never mutate a bitmap
+    /// after it is rendered or decoded. The returned array is shared: read it only.
+    /// </remarks>
     private static double[]? ComputeInkTileFractions(SkiaSharp.SKBitmap bmp, int tiles)
+    {
+        var grids = InkTileGridCache.GetOrCreateValue(bmp);
+        lock (grids)
+        {
+            if (grids.TryGetValue(tiles, out var cached))
+                return cached;
+            var grid = ComputeInkTileFractionsUncached(bmp, tiles);
+            grids[tiles] = grid;
+            return grid;
+        }
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SkiaSharp.SKBitmap, Dictionary<int, double[]?>>
+        InkTileGridCache = new();
+
+    private static double[]? ComputeInkTileFractionsUncached(SkiaSharp.SKBitmap bmp, int tiles)
     {
         int w = bmp.Width, h = bmp.Height;
         if (w <= 0 || h <= 0)
             return null;
+
+        // Read pixel memory directly when the layout allows; GetPixel is one native call
+        // per pixel and dominated the scan's compare phase.
+        var packed = DifferentialMetrics.TryGetPacked32Layout(bmp, out var layout)
+            && bmp.GetPixels() != IntPtr.Zero;
+        var pixels = packed ? bmp.GetPixelSpan() : default;
+        var rowBytes = bmp.RowBytes;
 
         var fractions = new double[tiles * tiles];
         for (int ty = 0; ty < tiles; ty++)
@@ -445,7 +474,10 @@ partial class Program
                     for (int x = x0; x < x1; x++)
                     {
                         total++;
-                        if (IsInkPixel(bmp.GetPixel(x, y))) dark++;
+                        var pixel = packed
+                            ? DifferentialMetrics.ReadPacked32Pixel(pixels, rowBytes, x, y, layout)
+                            : bmp.GetPixel(x, y);
+                        if (IsInkPixel(pixel)) dark++;
                     }
                 }
                 fractions[ty * tiles + tx] = total == 0 ? 0 : dark / (double)total;
@@ -719,12 +751,23 @@ partial class Program
         var right = -1;
         var bottom = -1;
 
+        var actualPacked = DifferentialMetrics.TryGetPacked32Layout(actual, out var actualLayout)
+            && actual.GetPixels() != IntPtr.Zero;
+        var referencePacked = DifferentialMetrics.TryGetPacked32Layout(reference, out var referenceLayout)
+            && reference.GetPixels() != IntPtr.Zero;
+        var actualPixels = actualPacked ? actual.GetPixelSpan() : default;
+        var referencePixels = referencePacked ? reference.GetPixelSpan() : default;
+
         for (var y = 0; y < height; y++)
         {
             for (var x = 0; x < width; x++)
             {
-                var actualPixel = actual.GetPixel(x, y);
-                var referencePixel = reference.GetPixel(x, y);
+                var actualPixel = actualPacked
+                    ? DifferentialMetrics.ReadPacked32Pixel(actualPixels, actual.RowBytes, x, y, actualLayout)
+                    : actual.GetPixel(x, y);
+                var referencePixel = referencePacked
+                    ? DifferentialMetrics.ReadPacked32Pixel(referencePixels, reference.RowBytes, x, y, referenceLayout)
+                    : reference.GetPixel(x, y);
                 if (IsVisualVectorDarkPixel(actualPixel))
                     actualDarkPixels++;
                 if (IsVisualVectorDarkPixel(referencePixel))

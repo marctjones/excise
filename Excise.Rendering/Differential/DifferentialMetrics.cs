@@ -97,13 +97,11 @@ internal static class DifferentialMetrics
     {
         report = default!;
 
-        var colorType = a.ColorType;
-        if (colorType != b.ColorType ||
-            a.AlphaType != b.AlphaType ||
-            colorType is not (SKColorType.Rgba8888 or SKColorType.Bgra8888))
-        {
+        // Each bitmap is read in its own layout: an excise render (premultiplied) and a
+        // decoded reference PNG (opaque) differ in alpha type, and requiring them to match
+        // sent every excise-vs-reference comparison down the per-pixel GetPixel loop.
+        if (!TryGetPacked32Layout(a, out var aLayout) || !TryGetPacked32Layout(b, out var bLayout))
             return false;
-        }
 
         var aPixels = a.GetPixels();
         var bPixels = b.GetPixels();
@@ -119,9 +117,10 @@ internal static class DifferentialMetrics
         var bBase = (byte*)bPixels;
         var aRowBytes = a.RowBytes;
         var bRowBytes = b.RowBytes;
-        var redOffset = colorType == SKColorType.Rgba8888 ? 0 : 2;
-        var blueOffset = colorType == SKColorType.Rgba8888 ? 2 : 0;
-        var alphaType = a.AlphaType;
+        int aRed = aLayout.RedOffset, aBlue = aLayout.BlueOffset;
+        int bRed = bLayout.RedOffset, bBlue = bLayout.BlueOffset;
+        var aAlphaType = aLayout.AlphaType;
+        var bAlphaType = bLayout.AlphaType;
 
         for (int y = 0; y < h; y++)
         {
@@ -130,12 +129,13 @@ internal static class DifferentialMetrics
             for (int x = 0; x < w; x++)
             {
                 var offset = x * 4;
-                int aR = ReadColorChannel(aRow, offset + redOffset, offset + 3, alphaType);
-                int aG = ReadColorChannel(aRow, offset + 1, offset + 3, alphaType);
-                int aB = ReadColorChannel(aRow, offset + blueOffset, offset + 3, alphaType);
-                int bR = ReadColorChannel(bRow, offset + redOffset, offset + 3, alphaType);
-                int bG = ReadColorChannel(bRow, offset + 1, offset + 3, alphaType);
-                int bB = ReadColorChannel(bRow, offset + blueOffset, offset + 3, alphaType);
+                byte aAlpha = aRow[offset + 3], bAlpha = bRow[offset + 3];
+                int aR = UnpremultiplyChannel(aRow[offset + aRed], aAlpha, aAlphaType);
+                int aG = UnpremultiplyChannel(aRow[offset + 1], aAlpha, aAlphaType);
+                int aB = UnpremultiplyChannel(aRow[offset + aBlue], aAlpha, aAlphaType);
+                int bR = UnpremultiplyChannel(bRow[offset + bRed], bAlpha, bAlphaType);
+                int bG = UnpremultiplyChannel(bRow[offset + 1], bAlpha, bAlphaType);
+                int bB = UnpremultiplyChannel(bRow[offset + bBlue], bAlpha, bAlphaType);
                 int dR = Math.Abs(aR - bR);
                 int dG = Math.Abs(aG - bG);
                 int dB = Math.Abs(aB - bB);
@@ -159,23 +159,75 @@ internal static class DifferentialMetrics
         return true;
     }
 
-    private static unsafe int ReadColorChannel(
-        byte* row,
-        int colorOffset,
-        int alphaOffset,
-        SKAlphaType alphaType)
-    {
-        var channel = row[colorOffset];
-        if (alphaType != SKAlphaType.Premul)
-            return channel;
+    /// <summary>Where a packed 32-bit pixel keeps red and blue, and how its colour relates to alpha.</summary>
+    internal readonly record struct Packed32Layout(int RedOffset, int BlueOffset, SKAlphaType AlphaType);
 
-        var alpha = row[alphaOffset];
-        if (alpha == 255)
+    /// <summary>
+    /// The layout of <paramref name="bitmap"/> when it is one of the two packed 32-bit
+    /// colour types the direct-memory readers handle; false for any other colour or
+    /// alpha type, whose callers fall back to <see cref="SKBitmap.GetPixel"/>.
+    /// </summary>
+    internal static bool TryGetPacked32Layout(SKBitmap bitmap, out Packed32Layout layout)
+    {
+        layout = default;
+        if (bitmap.AlphaType is not (SKAlphaType.Premul or SKAlphaType.Unpremul or SKAlphaType.Opaque))
+            return false;
+        switch (bitmap.ColorType)
+        {
+            case SKColorType.Rgba8888:
+                layout = new Packed32Layout(0, 2, bitmap.AlphaType);
+                return true;
+            case SKColorType.Bgra8888:
+                layout = new Packed32Layout(2, 0, bitmap.AlphaType);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// A stored colour channel as <see cref="SKBitmap.GetPixel"/> reports it: divided by
+    /// alpha (rounded) for a premultiplied bitmap, unchanged otherwise. The exhaustive
+    /// test pins this against GetPixel for every (alpha, channel) pair.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static int UnpremultiplyChannel(byte channel, byte alpha, SKAlphaType alphaType)
+    {
+        if (alphaType != SKAlphaType.Premul || alpha == 255)
             return channel;
         if (alpha == 0)
             return 0;
 
-        return Math.Min(255, (channel * 255 + alpha / 2) / alpha);
+        // Skia's SkUnPreMultiply: a 8.24 fixed-point reciprocal per alpha, rounded, then
+        // applied with rounding. Plain integer division differs from it by one on most
+        // semi-transparent values.
+        return (int)((UnpremultiplyScale[alpha] * channel + (1u << 23)) >> 24);
+    }
+
+    private static readonly uint[] UnpremultiplyScale = BuildUnpremultiplyScale();
+
+    private static uint[] BuildUnpremultiplyScale()
+    {
+        var table = new uint[256];
+        for (uint alpha = 1; alpha < 256; alpha++)
+            table[alpha] = ((255u << 24) + (alpha >> 1)) / alpha;
+        return table;
+    }
+
+    /// <summary>
+    /// Pixel (<paramref name="x"/>, <paramref name="y"/>) of a packed 32-bit bitmap's
+    /// pixel memory, read the way <see cref="SKBitmap.GetPixel"/> reports it.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static SKColor ReadPacked32Pixel(ReadOnlySpan<byte> pixels, int rowBytes, int x, int y, Packed32Layout layout)
+    {
+        var offset = y * rowBytes + x * 4;
+        var alpha = pixels[offset + 3];
+        return new SKColor(
+            (byte)UnpremultiplyChannel(pixels[offset + layout.RedOffset], alpha, layout.AlphaType),
+            (byte)UnpremultiplyChannel(pixels[offset + 1], alpha, layout.AlphaType),
+            (byte)UnpremultiplyChannel(pixels[offset + layout.BlueOffset], alpha, layout.AlphaType),
+            alpha);
     }
 
     /// <summary>
