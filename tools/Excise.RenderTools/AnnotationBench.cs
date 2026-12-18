@@ -186,7 +186,6 @@ partial class Program
             foreach (var path in Directory.EnumerateFiles(corpus, "*.pdf", SearchOption.AllDirectories)
                                           .OrderBy(x => x, StringComparer.Ordinal))
             {
-                if (maxFiles > 0 && files + unopened.Count >= maxFiles) break;
                 var password = PasswordFor(passwords, path);
                 List<(int Page, List<PdfAnnotation> Annots)> annotated;
                 try { annotated = AnnotatedPages(path, maxPagesPerPdf, password); }
@@ -197,6 +196,7 @@ partial class Program
                     var reason = ex is PdfEncryptionNotSupportedException || ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
                         ? (password is null ? "encrypted; no key on file in the password manifest" : "encrypted; the key on file was refused")
                         : $"{ex.GetType().Name}: {ex.Message}";
+                    reason = reason.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
                     Console.WriteLine($"NOT OPENED {path}: {reason}");
                     unopened.Add((path, reason));
                     continue;
@@ -226,21 +226,8 @@ partial class Program
         return list;
     }
 
-    /// <summary>The manifest key for <paramref name="path"/>: matched by file name, and by the directory part when the entry has one.</summary>
     private static string? PasswordFor(IReadOnlyDictionary<string, string>? passwords, string path)
-    {
-        if (passwords is null) return null;
-        var normalised = path.Replace('\\', '/');
-        var name = System.IO.Path.GetFileName(normalised);
-        foreach (var (key, password) in passwords)
-        {
-            var k = key.Replace('\\', '/');
-            if (string.Equals(k, name, StringComparison.OrdinalIgnoreCase) ||
-                (k.Contains('/') && normalised.EndsWith(k, StringComparison.OrdinalIgnoreCase)))
-                return password;
-        }
-        return null;
-    }
+        => passwords is not null && TryGetCorpusPassword(passwords, path.Replace('\\', '/'), out var password) ? password : null;
 
     private static SKBitmap? RenderAnnotationOracle(string name, string path, int page, int dpi, string? password) => name switch
     {
