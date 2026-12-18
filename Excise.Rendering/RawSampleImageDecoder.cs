@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Excise.Core.ColorSpaces;
 using SkiaSharp;
@@ -17,6 +18,10 @@ internal static class RawSampleImageDecoder
     private const int MinimumParallelRows = 256;
     private const long MinimumParallelPixels = 1_000_000;
     private const int BandsPerProcessor = 4;
+
+    // A reduced target row reads every source row it covers (#2228), so far
+    // fewer of them are worth a band; the pixel-count threshold still applies.
+    private const int MinimumParallelReducedRows = 16;
 
     // #2070: per-band colour cache for ConvertCmykRows (4096 entries, 32 KiB).
     private const int CmykCacheBits = 12;
@@ -199,7 +204,7 @@ internal static class RawSampleImageDecoder
             var pixelLength = pixels.Length;
             ForEachRowBand(
                 targetHeight,
-                targetWidth,
+                subsample ? ReductionWorkPerRow(columnTaps!, rowTaps!, targetHeight) : targetWidth,
                 allowParallel: imageColorConverter != null,
                 request.CancellationToken,
                 (startRow, endRow) =>
@@ -228,16 +233,11 @@ internal static class RawSampleImageDecoder
                         return;
                     }
 
-                    var accumulator = new AreaAccumulator(targetWidth);
-                    for (var ty = startRow; ty < endRow; ty++)
-                    {
-                        request.CancellationToken.ThrowIfCancellationRequested();
-                        accumulator.Clear();
-                        for (var tap = rowTaps!.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
-                            accumulator.AddRow(reader, samples, layout.RowStart(rowTaps.Taps[tap]), columnTaps!, rowTaps.Weights[tap]);
-                        accumulator.WriteRow(output.Slice(ty * targetWidth * 4, targetWidth * 4));
-                    }
-                });
+                    ReduceTargetRows(
+                        new ReductionPlan(request, colorSpace, imageColorConverter, layout, columnTaps!, rowTaps!, targetWidth),
+                        reader, samples, rowsOrigin: 0, output, startRow, endRow);
+                },
+                subsample ? MinimumParallelReducedRows : MinimumParallelRows);
         }
         catch (OperationCanceledException)
         {
@@ -251,6 +251,53 @@ internal static class RawSampleImageDecoder
         }
 
         return bitmap;
+    }
+
+    /// <summary>Source bytes the streamed decode buffers at a time (F2 keeps the whole source out of memory).</summary>
+    private const int StreamedChunkBytes = 8 * 1024 * 1024;
+
+    /// <summary>
+    /// Source pixels one reduced target row reads, which is what the parallel
+    /// threshold must weigh: a reduction's work scales with the source, not the
+    /// target (#2228).
+    /// </summary>
+    private static int ReductionWorkPerRow(AreaTaps columnTaps, AreaTaps rowTaps, int targetHeight)
+        => (int)Math.Min(int.MaxValue, (long)columnTaps.Taps.Length * Math.Max(1, rowTaps.Taps.Length / Math.Max(1, targetHeight)));
+
+    private sealed record ReductionPlan(
+        RawSampleImageDecodeRequest Request,
+        PdfColorSpace ColorSpace,
+        ImageColorConverter? Converter,
+        SourceRowLayout Layout,
+        AreaTaps ColumnTaps,
+        AreaTaps RowTaps,
+        int TargetWidth);
+
+    /// <summary>
+    /// Box-filters target rows [<paramref name="startRow"/>, <paramref name="endRow"/>)
+    /// into <paramref name="output"/> (the whole bitmap). Source row sy is read from
+    /// <paramref name="rows"/> at <c>Layout.RowStart(sy) - rowsOrigin</c>: the whole
+    /// sample array for the materialised decode, a chunk of rows for the streamed one.
+    /// Owns its accumulator; the reader must be this call's own.
+    /// </summary>
+    private static void ReduceTargetRows(
+        ReductionPlan plan, SourcePixelReader reader, byte[] rows, long rowsOrigin, Span<byte> output, int startRow, int endRow)
+    {
+        var targetWidth = plan.TargetWidth;
+        var rowTaps = plan.RowTaps;
+        var accumulator = new AreaAccumulator(targetWidth);
+        for (var ty = startRow; ty < endRow; ty++)
+        {
+            plan.Request.CancellationToken.ThrowIfCancellationRequested();
+            accumulator.Clear();
+            for (var tap = rowTaps.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
+            {
+                accumulator.AddRow(
+                    reader, rows, plan.Layout.RowStart(rowTaps.Taps[tap]) - rowsOrigin, plan.ColumnTaps, rowTaps.Weights[tap]);
+            }
+
+            accumulator.WriteRow(output.Slice(ty * targetWidth * 4, targetWidth * 4));
+        }
     }
 
     /// <summary>Source pixels per axis a reduced target pixel reads at most (#2228).</summary>
@@ -360,6 +407,18 @@ internal static class RawSampleImageDecoder
             var offsets = columnTaps.Offsets;
             var taps = columnTaps.Taps;
             var weights = columnTaps.Weights;
+            if (reader.IsBilevel)
+            {
+                AddBilevelRow(reader, samples, rowStart, offsets, taps, weights, rowWeight);
+                return;
+            }
+
+            if (reader.HasLut)
+            {
+                AddLutRow(reader, samples, rowStart, offsets, taps, weights, rowWeight);
+                return;
+            }
+
             for (var tx = 0; tx < targetWidth; tx++)
             {
                 int red = 0, green = 0, blue = 0, alpha = 0;
@@ -371,6 +430,74 @@ internal static class RawSampleImageDecoder
                     red += r * weight;
                     green += g * weight;
                     blue += b * weight;
+                    alpha += 255 * weight;
+                }
+
+                var i = tx * 4;
+                _sums[i] += red * rowWeight;
+                _sums[i + 1] += green * rowWeight;
+                _sums[i + 2] += blue * rowWeight;
+                _sums[i + 3] += alpha * rowWeight;
+            }
+        }
+
+        /// <summary>
+        /// 1 bpc: a footprint has only two colours, so weigh its 1-bits and mix the
+        /// two table entries once per target pixel instead of once per source pixel.
+        /// </summary>
+        private void AddBilevelRow(
+            SourcePixelReader reader, ReadOnlySpan<byte> samples, long rowStart,
+            int[] offsets, int[] taps, int[] weights, int rowWeight)
+        {
+            var zero = reader.BilevelEntry(0);
+            var one = reader.BilevelEntry(1);
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                int ones = 0, all = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var sx = taps[tap];
+                    var byteIndex = rowStart + (sx >> 3);
+                    var bit = byteIndex < samples.Length ? (samples[(int)byteIndex] >> (7 - (sx & 7))) & 1 : 0;
+                    var weight = weights[tap];
+                    ones += bit * weight;
+                    all += weight;
+                }
+
+                var zeros = all - ones;
+                var i = tx * 4;
+                Mix(i, zero, zeros, rowWeight);
+                Mix(i, one, ones, rowWeight);
+            }
+        }
+
+        private void Mix(int i, uint entry, int weight, int rowWeight)
+        {
+            if (weight == 0 || (entry & SourcePixelReader.LutKeyed) != 0)
+                return;
+            var w = weight * rowWeight;
+            _sums[i] += (int)((entry >> 16) & 0xFF) * w;
+            _sums[i + 1] += (int)((entry >> 8) & 0xFF) * w;
+            _sums[i + 2] += (int)(entry & 0xFF) * w;
+            _sums[i + 3] += 255 * w;
+        }
+
+        private void AddLutRow(
+            SourcePixelReader reader, ReadOnlySpan<byte> samples, long rowStart,
+            int[] offsets, int[] taps, int[] weights, int rowWeight)
+        {
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                int red = 0, green = 0, blue = 0, alpha = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var entry = reader.LutEntry(samples, rowStart, taps[tap]);
+                    if ((entry & SourcePixelReader.LutKeyed) != 0)
+                        continue;
+                    var weight = weights[tap];
+                    red += (int)((entry >> 16) & 0xFF) * weight;
+                    green += (int)((entry >> 8) & 0xFF) * weight;
+                    blue += (int)(entry & 0xFF) * weight;
                     alpha += 255 * weight;
                 }
 
@@ -428,6 +555,26 @@ internal static class RawSampleImageDecoder
         private uint _memoKey;
         private byte _memoRed, _memoGreen, _memoBlue;
 
+        // A pixel that is one sample of at most 8 bits (1-bit scans, gray,
+        // Indexed, Separation) has at most 256 colours: each is converted once,
+        // on first sight, and looked up after. The conversion is a pure function
+        // of the sample (/Decode, colour space and colour key are fixed per
+        // request), so this is the slow path's answer exactly. A reduction reads
+        // every source pixel (#2228), so this is what keeps it near the cost of
+        // reading the samples. 1 bpc reads one sample whatever the component
+        // count, so it qualifies whatever the count.
+        private const uint LutFilled = 1u << 31;
+        internal const uint LutKeyed = 1u << 30;
+        private readonly uint[]? _lut =
+            (request.BitsPerComponent == 1 || (request.ComponentsPerPixel == 1 && request.BitsPerComponent is 2 or 4 or 8))
+                ? new uint[1 << request.BitsPerComponent]
+                : null;
+
+        // 8-bit DeviceGray and DeviceRGB without /Decode or a colour key: the
+        // samples ARE the device bytes, as TryDecodeFast copies them at 1:1.
+        private readonly bool _directRgb = request.BitsPerComponent == 8 && request.DecodeArray == null &&
+            request.ColorKeyMask == null && request.ComponentsPerPixel == 3 && colorSpace.Type == PdfColorSpaceType.DeviceRGB;
+
         /// <summary>
         /// Pixel <paramref name="sx"/> of the row at <paramref name="rowStart"/> in
         /// <paramref name="samples"/>. Past the end of the data an 8 bpc or packed
@@ -446,6 +593,16 @@ internal static class RawSampleImageDecoder
                     return false;
 
                 var baseOffset = (int)byteOffset;
+                if (_lut != null)
+                    return Lookup(samples[baseOffset], out red, out green, out blue);
+                if (_directRgb)
+                {
+                    red = samples[baseOffset];
+                    green = samples[baseOffset + 1];
+                    blue = samples[baseOffset + 2];
+                    return false;
+                }
+
                 // #2070: a pixel whose sample bytes equal the previous converted
                 // pixel's gets that pixel's colour. Only with the cached
                 // converter, which is a pure function of the samples.
@@ -485,6 +642,9 @@ internal static class RawSampleImageDecoder
                 if (bitOffset + (_components * _bitsPerComponent) > (long)samples.Length * 8)
                     return false;
 
+                if (_lut != null)
+                    return Lookup(ReadPackedImageSample(samples, checked((int)bitOffset), _bitsPerComponent), out red, out green, out blue);
+
                 for (var component = 0; component < _components; component++)
                 {
                     SetSample(component, ReadPackedImageSample(
@@ -501,12 +661,78 @@ internal static class RawSampleImageDecoder
                 var sample = byteIndex < samples.Length
                     ? (samples[(int)byteIndex] >> (7 - (sx & 7))) & 1
                     : 0;
-                SetSample(0, sample);
-                ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
-                return IsKeyed();
+                return Lookup(sample, out red, out green, out blue);
             }
 
             return false;
+        }
+
+        public bool HasLut => _lut != null;
+
+        public bool IsBilevel => _bitsPerComponent == 1;
+
+        /// <summary>The table entry for a 1 bpc sample (0 or 1).</summary>
+        public uint BilevelEntry(int sample)
+        {
+            if ((_lut![sample] & LutFilled) == 0)
+                Lookup(sample, out _, out _, out _);
+            return _lut[sample];
+        }
+
+        /// <summary>
+        /// <see cref="Read"/> for a reader with a sample table, as one packed entry
+        /// (<see cref="LutKeyed"/>, then 8-bit red, green, blue), small enough to
+        /// inline into the reduction's inner loop. Same reads past the end of the data.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public uint LutEntry(ReadOnlySpan<byte> samples, long rowStart, int sx)
+        {
+            int sample;
+            if (_bitsPerComponent == 1)
+            {
+                var byteIndex = rowStart + (sx >> 3);
+                sample = byteIndex < samples.Length ? (samples[(int)byteIndex] >> (7 - (sx & 7))) & 1 : 0;
+            }
+            else if (_bitsPerComponent == 8)
+            {
+                var byteIndex = rowStart + sx;
+                if (byteIndex >= samples.Length)
+                    return LutFilled; // opaque black
+                sample = samples[(int)byteIndex];
+            }
+            else
+            {
+                var bitOffset = (rowStart * 8) + ((long)sx * _bitsPerComponent);
+                if (bitOffset + _bitsPerComponent > (long)samples.Length * 8)
+                    return LutFilled; // opaque black
+                sample = ReadPackedImageSample(samples, checked((int)bitOffset), _bitsPerComponent);
+            }
+
+            var entry = _lut![sample];
+            if ((entry & LutFilled) == 0)
+            {
+                Lookup(sample, out _, out _, out _);
+                entry = _lut[sample];
+            }
+
+            return entry;
+        }
+
+        private bool Lookup(int sample, out byte red, out byte green, out byte blue)
+        {
+            var entry = _lut![sample];
+            if ((entry & LutFilled) == 0)
+            {
+                SetSample(0, sample);
+                ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
+                entry = LutFilled | (IsKeyed() ? LutKeyed : 0) | ((uint)red << 16) | ((uint)green << 8) | blue;
+                _lut[sample] = entry;
+            }
+
+            red = (byte)(entry >> 16);
+            green = (byte)(entry >> 8);
+            blue = (byte)entry;
+            return (entry & LutKeyed) != 0;
         }
 
         private void SetSample(int component, int sample)
@@ -548,12 +774,13 @@ internal static class RawSampleImageDecoder
         int columns,
         bool allowParallel,
         CancellationToken cancellationToken,
-        RowRangeAction action)
+        RowRangeAction action,
+        int minimumParallelRows = MinimumParallelRows)
     {
         var processors = Environment.ProcessorCount;
         if (!allowParallel ||
             processors < 2 ||
-            rows < MinimumParallelRows ||
+            rows < minimumParallelRows ||
             (long)rows * columns < MinimumParallelPixels)
         {
             action(0, rows);
@@ -624,7 +851,7 @@ internal static class RawSampleImageDecoder
     /// the last row it needs (the caller falls back to the materialised path, so a
     /// truncated stream keeps #878's semantics).
     /// </summary>
-    internal static SKBitmap? DecodeStreamedSubsampled(Stream source, RawSampleImageDecodeRequest request)
+    internal static unsafe SKBitmap? DecodeStreamedSubsampled(Stream source, RawSampleImageDecodeRequest request)
     {
         request.CancellationToken.ThrowIfCancellationRequested();
         if (request.ColorSpace == null || request.Width <= 0 || request.Height <= 0 || request.ComponentsPerPixel <= 0)
@@ -640,13 +867,31 @@ internal static class RawSampleImageDecoder
             return null;
 
         var layout = SourceRowLayout.For(request.Width, request.ComponentsPerPixel, request.BitsPerComponent);
-        var columnTaps = AreaTaps.Build(targetWidth, request.Width);
-        var rowTaps = AreaTaps.Build(targetHeight, request.Height);
-        var converter = request.DecodeArray == null ? ImageColorConverter.For(request.ColorSpace) : null;
-        var reader = new SourcePixelReader(request, request.ColorSpace, converter);
-        var accumulator = new AreaAccumulator(targetWidth);
-        var row = new byte[checked((int)layout.RowBytes)];
-        var bufferedRow = -1;
+        var plan = new ReductionPlan(
+            request,
+            request.ColorSpace,
+            request.DecodeArray == null ? ImageColorConverter.For(request.ColorSpace) : null,
+            layout,
+            AreaTaps.Build(targetWidth, request.Width),
+            AreaTaps.Build(targetHeight, request.Height),
+            targetWidth);
+        var rowTaps = plan.RowTaps;
+        int FirstRow(int ty) => rowTaps.Taps[rowTaps.Offsets[ty]];
+        int LastRow(int ty) => rowTaps.Taps[rowTaps.Offsets[ty + 1] - 1];
+
+        // Source rows are buffered a chunk at a time: up to StreamedChunkBytes,
+        // and never less than one target row's span. Row taps never decrease,
+        // from one target row to the next too (a straddling source row may serve
+        // two), so a chunk keeps the rows the next one still needs and reads on.
+        var rowBytes = checked((int)layout.RowBytes);
+        var widestSpan = 1;
+        for (var ty = 0; ty < targetHeight; ty++)
+            widestSpan = Math.Max(widestSpan, LastRow(ty) - FirstRow(ty) + 1);
+        var capacityRows = Math.Min(request.Height, Math.Max(widestSpan, StreamedChunkBytes / Math.Max(1, rowBytes)));
+        var buffer = new byte[checked(capacityRows * rowBytes)];
+        var bufferFirst = 0; // source row held at buffer row 0
+        var bufferCount = 0;
+        var nextSourceRow = 0; // next row the stream yields
 
         var bitmap = new SKBitmap(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul);
         var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
@@ -658,31 +903,67 @@ internal static class RawSampleImageDecoder
 
         try
         {
-            for (var ty = 0; ty < targetHeight; ty++)
+            var pixelAddress = bitmap.GetPixels();
+            var pixelLength = pixels.Length;
+            var chunkStart = 0;
+            while (chunkStart < targetHeight)
             {
                 request.CancellationToken.ThrowIfCancellationRequested();
-                accumulator.Clear();
-                for (var tap = rowTaps.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
+                var first = FirstRow(chunkStart);
+                var chunkEnd = chunkStart + 1;
+                while (chunkEnd < targetHeight && LastRow(chunkEnd) - first < capacityRows)
+                    chunkEnd++;
+                var last = LastRow(chunkEnd - 1);
+
+                // Keep the rows already held that this chunk needs; drop the rest.
+                var keep = Math.Max(0, bufferFirst + bufferCount - first);
+                if (keep > 0)
+                    Buffer.BlockCopy(buffer, (first - bufferFirst) * rowBytes, buffer, 0, keep * rowBytes);
+                bufferFirst = first;
+                bufferCount = keep;
+                while (nextSourceRow <= last)
                 {
-                    // Row taps never decrease, from one target row to the next
-                    // too (a straddling source row may serve two), so one
-                    // buffered row is enough.
-                    var sy = rowTaps.Taps[tap];
-                    while (bufferedRow < sy)
+                    var into = nextSourceRow - bufferFirst;
+                    if (into < 0)
                     {
-                        if (!ReadExactly(source, row))
+                        // A row no target taps (past 16:1 the taps skip rows).
+                        if (!ReadExactly(source, buffer, 0, rowBytes))
+                        {
+                            bitmap.Dispose();
+                            return null;
+                        }
+                    }
+                    else
+                    {
+                        if (!ReadExactly(source, buffer, into * rowBytes, rowBytes))
                         {
                             bitmap.Dispose();
                             return null;
                         }
 
-                        bufferedRow++;
+                        bufferCount = into + 1;
                     }
 
-                    accumulator.AddRow(reader, row, 0, columnTaps, rowTaps.Weights[tap]);
+                    nextSourceRow++;
                 }
 
-                accumulator.WriteRow(pixels.Slice(ty * targetWidth * 4, targetWidth * 4));
+                var rowsOrigin = (long)bufferFirst * rowBytes;
+                var bandStart = chunkStart;
+                ForEachRowBand(
+                    chunkEnd - chunkStart,
+                    ReductionWorkPerRow(plan.ColumnTaps, rowTaps, targetHeight),
+                    allowParallel: plan.Converter != null,
+                    request.CancellationToken,
+                    (startRow, endRow) => ReduceTargetRows(
+                        plan,
+                        new SourcePixelReader(request, plan.ColorSpace, plan.Converter),
+                        buffer,
+                        rowsOrigin,
+                        new Span<byte>((void*)pixelAddress, pixelLength),
+                        bandStart + startRow,
+                        bandStart + endRow),
+                    MinimumParallelReducedRows);
+                chunkStart = chunkEnd;
             }
         }
         catch (OperationCanceledException)
@@ -700,12 +981,12 @@ internal static class RawSampleImageDecoder
         return bitmap;
     }
 
-    private static bool ReadExactly(Stream source, byte[] buffer)
+    private static bool ReadExactly(Stream source, byte[] buffer, int offset, int count)
     {
         var filled = 0;
-        while (filled < buffer.Length)
+        while (filled < count)
         {
-            var read = source.Read(buffer, filled, buffer.Length - filled);
+            var read = source.Read(buffer, offset + filled, count - filled);
             if (read <= 0) return false;
             filled += read;
         }
