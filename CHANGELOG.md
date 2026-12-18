@@ -58,6 +58,7 @@ semantic versioning.
 
 - **A producer-sampled real-world rendering corpus** (#2198). 222 public GovDocs1 and SafeDocs PDFs (1,212 pages, about 48 producer families) are fetched by `scripts/download-producer-sample.sh` and covered by rendering contracts. The first scan flagged 72 pages, which led to #2239–#2242; see `docs/corpus-reports/real-world-corpus-2026-12-17.md`.
 - `scripts/check-extraction-parity.sh` works in a git worktree and no longer overwrites the main checkout's report (#2221). Three missing corpus passwords are recorded (#2211).
+- **Restore fails on a high or critical NuGet advisory, publish included** (#2111). NuGet's audit covers every package, transitive ones too. A high (NU1903) or critical (NU1904) advisory now fails `dotnet publish`, which used to report it only as a warning. When the advisory data cannot be fetched (offline), restore now warns (NU1900) instead of failing every build.
 
 ## [3.21.0] - 2026-12-17
 

@@ -4,6 +4,21 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <!-- #2111: restore audits every package, transitive ones included, against the
+       GitHub Advisory Database. High (NU1903) and critical (NU1904) advisories fail
+       every restore, publish included (TreatWarningsAsErrors is off while publishing).
+       Low and moderate (NU1901, NU1902) fail a plain build through
+       TreatWarningsAsErrors and warn in a publish. NU1900 means the advisory data
+       could not be fetched (offline, nuget.org down): it stays a warning so an
+       offline restore still works. A reviewed exception is a NuGetAuditSuppress item
+       with the advisory URL and the reason the vulnerable path does not ship. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+  </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.1.2" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
