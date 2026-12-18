@@ -82,6 +82,12 @@ ANNEX_A_FOLDED = {"104": "Tr", "50": None, "A.1": None}   # 50 and A.1 are index
 # the build fails rather than read as 'unknown' by accident. Never list
 # AuthoritativeOperatorInventory_SurvivesRoundTrip_ConfirmedByQpdf: excise
 # byte-copies unedited streams, so it passes for invented operators too.
+# A probe whose assertion is "output unchanged" cannot fail when excise ignores
+# the operator, so it credits nothing. Checked 2026-12-18 by routing ri, i, n, h,
+# BDC and EMC to the ignored default: RenderingIntent_ri_AndFlatness_i, NoOpPathPaint_n,
+# MarkedContent_BDC_EMC_DoNotAlterRendering and the h in the LVYH fixture all still
+# passed, so ri, i, n, h and EMC have no render probe; BDC keeps the OCG-off one,
+# which failed.
 RENDER_PROBES = {
     "OperatorVerificationParityTests": {
         "NonzeroFill_F_DonutIsSolid_MatchesIndependentRenderers": ["f"],
@@ -98,7 +104,7 @@ RENDER_PROBES = {
         "AxialShading_Sh_GradientDirection_MatchesIndependentRenderers": ["sh"],
         "LineWidth_w_ThickensTheStrokedBand_MatchesMutool": ["w"],
         "MiterLimit_M_ClampsASharpJoinToABevel_MatchesMutool": ["M"],
-        "RenderingIntent_ri_AndFlatness_i_AreOutputNeutral_MatchesMutool": ["ri", "i"],
+        "RenderingIntent_ri_AndFlatness_i_AreOutputNeutral_MatchesMutool": [],
         "ExtGState_gs_AppliesFillAlphaAndLineWidth_MatchesMutool": ["gs"],
         "CubicBezier_c_ApexFollowsTheCurveNotTheControlPoints_MatchesMutool": ["c"],
         "Rectangle_re_PlacesTheBoxAtTheRequestedCorner_MatchesMutool": ["re"],
@@ -107,7 +113,7 @@ RENDER_PROBES = {
         "FillThenStroke_B_And_BStar_DifferOnlyInTheFillRule_MatchesMutool": ["B", "B*"],
         "CloseFillStroke_b_StrokesTheClosingSegmentUnlike_B_MatchesMutool": ["b"],
         "CloseFillStroke_bStar_UsesTheEvenOddRuleUnlike_b_MatchesMutool": ["b*"],
-        "NoOpPathPaint_n_LeavesThePageBlank_MatchesMutool": ["n"],
+        "NoOpPathPaint_n_LeavesThePageBlank_MatchesMutool": [],
         "CmykColor_k_And_K_ProduceTheRightHue_MatchesMutoolOrdering": ["k", "K"],
         "TextRise_Ts_LiftsTheBaseline_MatchesMutool": ["Ts"],
         "TextPosition_Td_OffsetsFromTheLineStart_MatchesMutool": ["Td"],
@@ -117,7 +123,7 @@ RENDER_PROBES = {
         "ShowTextArray_TJ_AppliesTheArrayAdjustment_MatchesMutool": ["TJ"],
         "NextLineShowText_Apostrophe_StepsDownByTheLeading_MatchesMutool": ["'"],
         "NextLineShowText_Quote_SetsSpacingAndStepsDown_MatchesMutool": ['"'],
-        "MarkedContent_BDC_EMC_DoNotAlterRendering_MatchesMutool": ["BDC", "EMC"],
+        "MarkedContent_BDC_EMC_DoNotAlterRendering_MatchesMutool": [],
         "MarkedContent_BDC_WithAnOffOptionalContentGroup_HidesTheContent_MatchesMutool": ["BDC"],
     },
     "RendererRequirementVerificationOperatorTests": {
@@ -127,7 +133,7 @@ RENDER_PROBES = {
         "RoundLineJoin_StaysBoundedUnlikeAMiterSpike_AgreesWithIndependentRenderer": ["j"],
         "MiterLimit_ForcesBevelWhenRatioExceedsLimit_AgreesWithIndependentRenderer": ["M"],
         "DashPattern_LeavesGapsInStroke_AgreesWithIndependentRenderer": ["d"],
-        "PathConstructionPrimitives_ClosedPathViaLVYH_MatchesIndependentRenderer": ["m", "l", "v", "y", "h"],
+        "PathConstructionPrimitives_ClosedPathViaLVYH_MatchesIndependentRenderer": ["m", "l", "v", "y"],
         "StrokeOnly_S_LeavesInteriorUnpainted_MatchesIndependentRenderer": ["S"],
         "FillOnly_f_PaintsSolidInterior_MatchesIndependentRenderer": ["f"],
         "FillEvenOdd_StarFixture_LeavesCenterUnpaintedUnlikeNonzero_AgreesWithIndependentRenderer": ["f*"],
@@ -187,10 +193,15 @@ def table_clauses(wiki: Path) -> tuple[dict[str, str], str]:
     return found, rev
 
 
-def run_tests(results: Path, classes: list[str], report: str) -> Path:
+def run_tests(results: Path, classes: list[str], report: str, reuse: bool) -> Path:
+    """Run the classes now, so the outcomes belong to the tree the header names.
+    --reuse-results keeps an earlier report, and the header then says so."""
     out = results / report
-    if out.exists():
+    if reuse:
+        if not out.exists():
+            fail(f"--reuse-results: no {out}")
         return out
+    out.unlink(missing_ok=True)
     if not TEST_HOST.exists():
         fail(f"{TEST_HOST} not built: dotnet build Excise.Rendering.Tests, or pass --results with CTRF reports")
     cmd = [str(TEST_HOST), "--report-ctrf", "--report-ctrf-filename", report,
@@ -215,7 +226,9 @@ def main() -> int:
     ap.add_argument("--wiki", default=os.environ.get("EXCISE_WIKI", str(ROOT.parent / "excise.wiki")),
                     help="clone of the excise wiki (ISO 32000-2 text by clause)")
     ap.add_argument("--results", default=str(ROOT / "logs" / "pdf20-conformance"),
-                    help="directory for the CTRF test reports; existing reports there are reused")
+                    help="directory for the CTRF test reports")
+    ap.add_argument("--reuse-results", action="store_true",
+                    help="use the reports already in --results instead of running the tests (header says so)")
     ap.add_argument("--output", default=str(OUTPUT))
     args = ap.parse_args()
 
@@ -285,8 +298,8 @@ def main() -> int:
 
     results = Path(args.results)
     results.mkdir(parents=True, exist_ok=True)
-    parse = outcomes(run_tests(results, [PARSE_CLASS], "operator-parse.ctrf.json"))
-    render = outcomes(run_tests(results, list(RENDER_PROBES), "operator-render.ctrf.json"))
+    parse = outcomes(run_tests(results, [PARSE_CLASS], "operator-parse.ctrf.json", args.reuse_results))
+    render = outcomes(run_tests(results, list(RENDER_PROBES), "operator-render.ctrf.json", args.reuse_results))
 
     parse_by_op: dict[str, str] = {}
     prefix = f"{TEST_NS}{PARSE_CLASS}.{PARSE_THEORY}(op: "
@@ -346,7 +359,7 @@ def main() -> int:
     counts.update((r[0], "render", r[8]) for r in rows if r[8] != "-")
     counts.update((r[0], "write", r[10]) for r in rows)
     kinds = collections.Counter(r[0] for r in rows)
-    head = git_head()
+    head = git_head() if not args.reuse_results else f"REUSED REPORTS from {results} (not run on {git_head()})"
     lines = [
         "# PDF 2.0 conformance (#1709). DERIVED by scripts/build-pdf20-conformance.py: regenerate, never edit.",
         "# Rows: ISO 32000-2 as published data (Arlington tsv/2.0 keys, Annex A operators, uncovered ISO tables).",
@@ -379,8 +392,9 @@ def main() -> int:
 def git_head() -> str:
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
                           capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
-                           capture_output=True, text=True).stdout.strip()
+    # Only product code decides what the tests ran against.
+    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no",
+                            "--", ":(glob)Excise.*/**"], capture_output=True, text=True).stdout.strip()
     return head + ("+dirty" if dirty else "")
 
 

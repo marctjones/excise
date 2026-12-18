@@ -46,8 +46,11 @@ image entries). The FDF tables and the linearization hint tables are excluded,
 per #1741. Each row cites its ISO table, from Arlington's table map in
 `iso32000-2-table-checklist.json`, and the clause that table is in. The clause
 is read from the ISO text in the wiki, as the nearest sub-clause heading above
-the table's caption. One link is hand-authored: operator → table, which follows
-Annex A's index.
+the table's caption. One link is hand-authored: operator → table. Each of the 73 was checked against
+the body of the table it names. Annex A's own text in the wiki points `c`, `BT`
+and `BMC` at the wrong tables (60, 107 and 351), and the map follows the
+defining tables (58, 105 and 352). Key rows cite every table their object
+appears in, not the key's own table, so every stream key also cites Table 5.
 
 **Status is machine output, never a claim.** Without evidence a row is `unknown`.
 
@@ -55,7 +58,7 @@ Annex A's index.
 |---|---|---|---|
 | read | object keys | `ArlingtonKeyObservationTests` (the recorder) over real corpora | `exposed`, `mistyped`, `unknown` |
 | read | operators | `OperatorParseRecognitionTests`, which the generator runs: qpdf confirms the operator is in the fixture, excise must classify it, and an invented operator is the negative control | `recognised`, `not-recognised`, `unknown` |
-| render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build | `matches-reference`, `differs-from-reference`, `unknown` |
+| render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build. A probe that only asserts "output unchanged" credits nothing: with `ri`, `i`, `n`, `h`, `BDC` and `EMC` routed to the ignored default, four such probes still passed | `matches-reference`, `differs-from-reference`, `unknown` |
 | write | all | nothing yet: the writer-delta check (#1732) is parked | `unknown` |
 
 `exposed` is the weakest word in the table. It means excise's own object API
@@ -65,12 +68,12 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-18, excise `e1c19a30`.** 4,076 rows:
+**2026-12-18, excise `f04d6f9f`.** 4,076 rows:
 
 | rows | read | render | write |
 |---|---|---|---|
 | 3,973 object keys | 135 exposed (smoke, 10 docs; pdf20, 25 docs), 3,838 unknown | — | 3,973 unknown |
-| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 57 match the reference, 16 unknown | 73 unknown |
+| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 52 match the reference, 21 unknown | 73 unknown |
 | 30 uncovered tables | 30 unknown | — | 30 unknown |
 
 Of the key rows, 382 cite no ISO table, because they belong to Arlington helper
@@ -84,7 +87,7 @@ migrated from internal matrices. After it was deleted, the remaining
 73 operators and 22 one-row-per-area entries, with all of clause 11 as one row,
 and `pdf20-operator-evidence.json` citing the vacuous round-trip test for every
 operator. The new table has 4,076 rows. What is observed is 135 keys, 70
-operators parsed, 57 operators rendered against a reference, and nothing
+operators parsed, 52 operators rendered against a reference, and nothing
 written. The difference is the denominator: the old rows were our own list,
 and the 3,838 key rows that no corpus document reaches are what that list
 could not show.
