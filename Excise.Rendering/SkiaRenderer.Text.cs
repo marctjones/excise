@@ -124,9 +124,17 @@ internal partial class RenderContext
         var hasEmbeddedProgram = embedded != null;
         var hasRawType1Program = embedded != null && fontDict != null
             && _embeddedRawType1FontDicts.Contains(fontDict);
+        // #2241: a non-embedded simple font's substitute is chosen from its name
+        // and descriptor, and each glyph is fitted to the PDF's width for it.
+        var bareBaseFont = StripSubsetPrefix(resolvedFont.BaseFont);
+        SubstituteFontTraits? substituteTraits = embedded == null && !resolvedFont.IsType0 && !resolvedFont.IsType3
+            ? SubstituteFontTraits.From(bareBaseFont, fontDict, _page.Document.Resolve, fontWidths, firstChar, codeToGlyphName)
+            : null;
+        var fitGlyphsToWidths = substituteTraits is { Symbolic: false } && !IsSymbolFamilyName(bareBaseFont);
         var typeface = embedded ?? GetTypeface(
             resolvedFont.BaseFont,
             suppressSyntheticStyleForMissingType0: resolvedFont.IsType0,
+            traits: substituteTraits,
             // A Type 1 face on its built-in StandardEncoding is covered by the
             // bundled faces (#2191): its ligatures and accents must not push
             // the choice to another family.
@@ -256,8 +264,15 @@ internal partial class RenderContext
             cffCidToGlyph,
             diagnostics,
             substituteDecoder,
-            substituteOrderingMap);
+            substituteOrderingMap,
+            fitGlyphsToWidths);
     }
+
+    private static string StripSubsetPrefix(string baseFont)
+        => baseFont.Length >= 8 && baseFont[6] == '+' ? baseFont[7..] : baseFont;
+
+    private static bool IsSymbolFamilyName(string bareName)
+        => Starts(bareName, "Symbol") || bareName.Contains("Dingbat") || bareName.Contains("Wingding");
 
     // The CIDFont's registered ordering, by the walker's precedence: the
     // descendant's /CIDSystemInfo, then the registered /Encoding CMap name, then
@@ -1659,17 +1674,24 @@ internal partial class RenderContext
     internal static SKTypeface GetTypeface(
         string baseFont,
         bool suppressSyntheticStyleForMissingType0 = false,
-        IEnumerable<int>? requiredCodePoints = null)
+        IEnumerable<int>? requiredCodePoints = null,
+        SubstituteFontTraits? traits = null)
     {
         // PDF subset fonts wear a 6-letter+'+' prefix (e.g. GFEDCB+MyriadPro-Semibold).
         // Strip it before matching — otherwise even "ZapfDingbats" subsets fall
         // through to Sans-Serif and the glyphs come out as missing-glyph boxes.
-        var bareName = baseFont;
-        if (bareName.Length >= 8 && bareName[6] == '+')
-            bareName = bareName.Substring(7);
+        var bareName = StripSubsetPrefix(baseFont);
 
         var style = SKFontStyle.Normal;
-        if (!suppressSyntheticStyleForMissingType0)
+        if (traits is { } t)
+        {
+            // #2241: a simple font's descriptor and name together (SubstituteFontTraits).
+            style = t.Bold && t.Italic ? SKFontStyle.BoldItalic
+                : t.Bold ? SKFontStyle.Bold
+                : t.Italic ? SKFontStyle.Italic
+                : SKFontStyle.Normal;
+        }
+        else if (!suppressSyntheticStyleForMissingType0)
         {
             if ((bareName.Contains("Bold") || bareName.Contains("Medi"))
                 && (bareName.Contains("Italic") || bareName.Contains("Oblique") || bareName.Contains("Ital")))
@@ -1721,7 +1743,9 @@ internal partial class RenderContext
                 "OpenSymbol",
                 "Symbola",
                 "DejaVu Sans");
-        else if (IsCondensedFontName(bareName))
+        else if (traits is { Symbolic: false } && InstalledFamilyFace(bareName, style, requiredCodePoints) is { } installed)
+            return installed;
+        else if (IsCondensedFontName(bareName) || traits is { Symbolic: false, Condensed: true })
             return GetTypefaceWithGlyphCoverage(
                 style,
                 ['A', 'a', 'e', 'i', 'n', 't'],
@@ -1734,6 +1758,17 @@ internal partial class RenderContext
                 "Noto Sans Condensed",
                 "DejaVu Sans Condensed",
                 "Arial");
+        else if (traits is { Symbolic: false } textTraits)
+        {
+            // #2241: an unknown text family takes the standard face of its class
+            // (ISO 32000-2 §9.8.2 FixedPitch and Serif flags), through the same
+            // system-or-bundled choice as the standard fonts, so the substitute is
+            // a Helvetica-, Times- or Courier-metric face on every OS. Each glyph
+            // is then fitted to its /Widths entry (SubstituteGlyphScale).
+            (family, bundledFamily) = textTraits.FixedPitch ? ("Courier New", BundledStandardFonts.Family.Courier)
+                : textTraits.Serif ? ("Times New Roman", BundledStandardFonts.Family.Times)
+                : ("Helvetica", BundledStandardFonts.Family.Helvetica);
+        }
         else
             family = "Sans-Serif";
 
@@ -1812,6 +1847,53 @@ internal partial class RenderContext
 
         return codePoints;
     }
+
+    private static Dictionary<string, string>? _installedFamilies;
+
+    /// <summary>
+    /// #2241: the installed face of the family a non-embedded font names
+    /// (<c>Verdana,Bold</c> → Verdana Bold), matched on the family part of the
+    /// base name with spaces and case ignored, in the requested weight and slant.
+    /// Null when no installed family has that name or it lacks the style, and the
+    /// caller synthesises a substitute from the descriptor. Layout does not depend
+    /// on it: glyphs are placed at the PDF's /Widths whichever face draws them.
+    /// </summary>
+    private static SKTypeface? InstalledFamilyFace(string bareName, SKFontStyle style, IEnumerable<int>? requiredCodePoints)
+    {
+        var cut = bareName.IndexOfAny([',', '-']);
+        var wanted = NormalizeFamilyName(cut > 0 ? bareName[..cut] : bareName);
+        if (wanted.Length == 0)
+            return null;
+
+        SKTypeface? typeface;
+        lock (_typefaceLoadLock)
+        {
+            if (_installedFamilies == null)
+            {
+                var families = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var family in SKFontManager.Default.GetFontFamilies())
+                    families.TryAdd(NormalizeFamilyName(family), family);
+                _installedFamilies = families;
+            }
+
+            if (!_installedFamilies.TryGetValue(wanted, out var installedName))
+                return null;
+
+            // A rejected face is not disposed: SkiaSharp may hand back a cached wrapper.
+            typeface = SKTypeface.FromFamilyName(installedName, style);
+            if (typeface == null
+                || NormalizeFamilyName(typeface.FamilyName) != wanted
+                || (style.Weight >= (int)SKFontStyleWeight.SemiBold) != (typeface.FontWeight >= (int)SKFontStyleWeight.SemiBold)
+                || (style.Slant != SKFontStyleSlant.Upright) != (typeface.FontSlant != SKFontStyleSlant.Upright))
+                return null;
+        }
+
+        // Outside the lock: Covers takes the font-manager lock itself.
+        return requiredCodePoints == null || BundledStandardFonts.Covers(typeface, requiredCodePoints) ? typeface : null;
+    }
+
+    private static string NormalizeFamilyName(string name)
+        => name.Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant();
 
     private static bool IsCondensedFontName(string fontName)
         => fontName.Contains("Condensed", StringComparison.OrdinalIgnoreCase)
@@ -2108,9 +2190,8 @@ internal partial class RenderContext
                     var naturalGlyphWidth = glyphOutlineForWidth is { IsEmpty: false } outline
                         ? Math.Min(outline.TightBounds.Width, naturalAdvanceWidth > 0f ? naturalAdvanceWidth : float.MaxValue)
                         : naturalAdvanceWidth;
-                    var fallbackGlyphScale = pdfGlyphWidth > 0f && naturalGlyphWidth > 0f
-                        ? Math.Min(1f, pdfGlyphWidth / naturalGlyphWidth)
-                        : 1f;
+                    var fallbackGlyphScale = SubstituteGlyphScale(
+                        pdfGlyphWidth, naturalAdvanceWidth, naturalGlyphWidth, currentFont.FitGlyphsToWidths);
 
                     if (fillText)
                     {
@@ -2288,6 +2369,24 @@ internal partial class RenderContext
             LinearMetrics = true,
             Subpixel = true
         };
+    }
+
+    /// <summary>
+    /// The horizontal scale that draws a substitute glyph in the space the PDF gives
+    /// it. A text face (#2241) maps the glyph's advance onto its /Widths entry, wider
+    /// or narrower: /Widths "shall be consistent with the actual widths given in the
+    /// font program" (ISO 32000-2 §9.6.2.1), so the font the PDF names fills exactly
+    /// that width, and a substitute must too or a wide face such as Verdana drawn in
+    /// Helvetica shows gaps inside words. MuPDF and PDFium fit the same way. A symbol
+    /// face is only narrowed, by the smaller of its ink and its advance (#1502).
+    /// </summary>
+    internal static float SubstituteGlyphScale(float pdfWidth, float advanceWidth, float inkOrAdvanceWidth, bool fitToWidth)
+    {
+        if (fitToWidth && pdfWidth > 0f && advanceWidth > 0f)
+            return pdfWidth / advanceWidth;
+        return pdfWidth > 0f && inkOrAdvanceWidth > 0f
+            ? Math.Min(1f, pdfWidth / inkOrAdvanceWidth)
+            : 1f;
     }
 
     private void DrawFallbackGlyph(string glyphText, float cursor, float horizontalScale, SKFont font, SKPaint paint)
