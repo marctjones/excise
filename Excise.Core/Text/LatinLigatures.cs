@@ -13,12 +13,12 @@ namespace Excise.Core.Text;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Folding is for MATCHING only. Extraction (<c>page.Text</c>, letters,
-/// operator text) keeps the raw ligature code points: glyph-level removal
-/// pairs operator characters with letters one-to-one on the raw values, and
-/// extraction parity is measured against independent extractors that also
-/// report the raw <c>/ToUnicode</c> mapping. Callers fold both the needle
-/// and the haystack view they search — never the stored text.
+/// Letters and operator text keep the raw ligature code points: glyph-level
+/// removal pairs operator characters with letters one-to-one on the raw
+/// values. Joined text (<c>page.Text</c>, copy, <c>excise text</c>) is folded
+/// by <c>TextSelectionEngine.JoinText</c>, as MuPDF and poppler spell
+/// ligatures out (#2242); it is never mapped back to letters by index.
+/// Searchers fold both the needle and the haystack view they search.
 /// </para>
 /// <para>
 /// The fold is the Unicode compatibility decomposition (NFKC) of each

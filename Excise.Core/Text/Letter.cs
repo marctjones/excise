@@ -152,11 +152,17 @@ public class Letter
     /// <summary>
     /// #2008: the user-space direction this glyph advances along, in radians
     /// counterclockwise from +x, as the content-stream walker computed it from
-    /// Tm × CTM and the sign of Th. 0 for upright text and for synthetic
+    /// Tm × CTM and the signs of Th and Tfs. 0 for upright text and for synthetic
     /// letters (form values, annotation text). A line turned by its matrix
     /// runs along this direction, so line grouping reads it in that frame.
     /// </summary>
     internal double BaselineAngle { get; set; }
+
+    /// <summary>#2242: the character spacing (<c>Tc</c>) the pen moved after
+    /// this glyph, in user space along its advance. It is tracking the producer
+    /// declared, not blank between words, so the copy word-gap rule leaves it
+    /// out of the gap it measures.</summary>
+    internal double CharSpacingAfter { get; set; }
 
     /// <summary>
     /// #2041: the widget annotation whose normal appearance drew this glyph, for a letter read

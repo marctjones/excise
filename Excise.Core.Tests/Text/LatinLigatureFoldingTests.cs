@@ -121,16 +121,17 @@ public class LatinLigatureFoldingTests
     }
 
     [Fact]
-    public void Extraction_PreservesRawLigatures()
+    public void Extraction_LettersKeepRawLigatures_PageTextSpellsThemOut()
     {
-        // Folding is for MATCHING only. page.Text must keep the raw ligature
-        // code points: glyph-level removal pairs operator chars to letters
-        // one-to-one on raw values, and extraction parity is measured against
-        // independent extractors that report the raw /ToUnicode mapping.
+        // Letters keep the raw ligature code point: glyph-level removal pairs
+        // operator chars to letters one-to-one on raw values. Joined page text
+        // spells it out, as MuPDF and poppler do (#2242).
         var pdf = RtlPdfFixtures.SingleTj(new[] { 'o', 0xFB03, 'c', 'e' }, visualOrder: false);
         using var doc = PdfDocument.Open(pdf);
 
-        doc.GetPage(1).Text.Should().Be("o" + (char)0xFB03 + "ce",
-            "extraction must return the ligature code point as stored, unfolded");
+        string.Concat(doc.GetPage(1).Letters.Select(l => l.Value)).Should().Be("o" + (char)0xFB03 + "ce",
+            "letters must carry the ligature code point as stored, unfolded");
+        doc.GetPage(1).Text.Should().Be("office",
+            "page text must read the word a reader types");
     }
 }
