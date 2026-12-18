@@ -58,20 +58,35 @@ internal static class AppearanceStreamRedactor
     ///     its encoding alone (no <c>/ToUnicode</c>), or, when it has one, through
     ///     a standard encoding the codes themselves spell (no <c>/Differences</c>,
     ///     no embedded program's built-in encoding);</item>
+    ///   <item>no code a <c>/ToUnicode</c> font shows lies outside ASCII, the only
+    ///     range where the Latin-1 byte read agrees with every standard encoding:
+    ///     a folding rule matches <c>strasse</c> in a StandardEncoding <c>ß</c>
+    ///     (0xFB) and <c>resume</c> in a MacRoman <c>é</c> (0x8E);</item>
     ///   <item>neither the shown codes read as Latin-1 nor the extracted letters
-    ///     contain the term, compared loosely (letters and digits only, case
-    ///     folded), so a formatted or spaced copy counts as holding it;</item>
+    ///     hold the term by the redaction's own rule (<see cref="TermMatch"/>:
+    ///     <paramref name="caseSensitive"/>, accents, separators), nor by that
+    ///     rule's matching space with everything but letters and digits left out,
+    ///     so a formatted or spaced copy counts as holding it;</item>
     ///   <item>no letter is unmapped (empty, U+FFFD, a control).</item>
     /// </list>
+    /// #2259: the comparison was its own (letters and digits upper-cased, no
+    /// accent or full case fold), so a value the redaction cut (<c>Résumé</c> for
+    /// <c>resume</c>, <c>Straße</c> for <c>strasse</c>) kept an appearance that
+    /// still drew it.
     /// A stream that draws no text at all is free. Anything else is false:
     /// the caller then rewrites or drops, the leak-safe moves.
     /// </summary>
     internal static bool ProvablyFree(
-        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, string term)
+        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, string term, bool caseSensitive,
+        SeparatorMatching separators)
     {
-        var looseTerm = Loose(term);
+        var looseTerm = LettersAndDigits(TermMatch.Needle(term, caseSensitive, separators));
         if (looseTerm.Length == 0) return false;
-        var asciiTerm = looseTerm.All(char.IsAscii);
+        var asciiTerm = term.Where(char.IsLetterOrDigit).All(char.IsAscii);
+        bool Draws(string text) =>
+            TermMatch.Holds(text, [term], caseSensitive, wholeWord: false, separators)
+            || LettersAndDigits(TermMatch.MatchSpace(text, caseSensitive, separators))
+                .Contains(looseTerm, System.StringComparison.Ordinal);
         try
         {
             var document = page.Document;
@@ -84,7 +99,15 @@ internal static class AppearanceStreamRedactor
 
             var fonts = document.Resolve(resources?.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary;
             var fontSet = false;
+            var toUnicodeFont = false;
             var shown = new System.Text.StringBuilder();
+            // False when the codes cannot be read twice (see the summary).
+            bool Show(byte[] codes)
+            {
+                if (toUnicodeFont && codes.Any(b => b >= 0x80)) return false;
+                shown.Append(System.Text.Encoding.Latin1.GetString(codes));
+                return true;
+            }
             foreach (var op in operators)
             {
                 if (op.InlineImageData != null) return false;
@@ -97,36 +120,38 @@ internal static class AppearanceStreamRedactor
                             || !CodesReadTwice(document, fonts.GetOptional(name.Value), asciiTerm))
                             return false;
                         fontSet = true;
+                        toUnicodeFont = document.Resolve(fonts.GetOptional(name.Value)!) is PdfDictionary set
+                                        && set.GetOptional("ToUnicode") != null;
                         break;
                     case "Tj" or "'" or "\"" or "TJ":
                         if (!fontSet) return false;
                         foreach (var operand in op.Operands)
                         {
-                            if (operand is PdfString s)
-                                shown.Append(System.Text.Encoding.Latin1.GetString(s.Bytes));
-                            else if (operand is PdfArray array)
-                                foreach (var item in array.OfType<PdfString>())
-                                    shown.Append(System.Text.Encoding.Latin1.GetString(item.Bytes));
+                            if (operand is PdfString s && !Show(s.Bytes))
+                                return false;
+                            if (operand is PdfArray array && array.OfType<PdfString>().Any(item => !Show(item.Bytes)))
+                                return false;
                         }
                         break;
                 }
             }
             if (shown.Length == 0) return true;
-            if (Loose(shown.ToString()).Contains(looseTerm, System.StringComparison.Ordinal)) return false;
+            if (Draws(shown.ToString())) return false;
 
             var letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(content, resources);
             if (letters.Any(l => l.IsCidFont || string.IsNullOrEmpty(l.Value)
                                  || l.Value.Any(c => c == '�' || char.IsControl(c))))
                 return false;
-            return !Loose(string.Concat(letters.Select(l => l.Value))).Contains(looseTerm, System.StringComparison.Ordinal);
+            return !Draws(string.Concat(letters.Select(l => l.Value)));
         }
         catch { return false; }
     }
 
-    /// <summary>Letters and digits only, upper-cased: the comparison form of <see cref="ProvablyFree"/>.</summary>
-    private static string Loose(string value)
-        => new(value.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+    /// <summary>Letters and digits only: what is left of a matching-space key when
+    /// formatting and spacing are set aside.</summary>
+    private static string LettersAndDigits(string value)
+        => new(value.Where(char.IsLetterOrDigit).ToArray());
 
     /// <summary>
     /// A simple, non-Type3 font whose codes mean the same thing to the extractor
