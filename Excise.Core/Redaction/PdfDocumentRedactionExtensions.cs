@@ -107,8 +107,6 @@ public static class PdfDocumentRedactionExtensions
                 Profile = options.Profile,
             };
 
-        int totalMatches = 0;
-
         // #1920: what every font draws before anything is removed; compared with
         // what it draws at the end, so only characters this redaction stopped
         // drawing everywhere leave the fonts.
@@ -360,8 +358,11 @@ public static class PdfDocumentRedactionExtensions
 
                     // #1101: count what this page's window shows, not the full
                     // shared canvas. Removal above already took every match.
-                    totalMatches += pageVisibleMatches;
-                    pageLocated += pageVisibleMatches;
+                    // #2166: a later pass re-locates what an earlier pass failed
+                    // to remove, never a new occurrence, so summing the passes
+                    // counted each survivor once per pass and the headline
+                    // claimed removals that never landed. Pass 0 sees them all.
+                    pageLocated = Math.Max(pageLocated, pageVisibleMatches);
                 }
             }
 
@@ -405,7 +406,7 @@ public static class PdfDocumentRedactionExtensions
         // guarantee re-established by every front end is a guarantee that holds
         // until someone writes a new front end.
         //
-        // Runs even when totalMatches is 0: "redact this term" means remove it
+        // Runs even when no page matched: "redact this term" means remove it
         // from the document, and a term present only in the title is exactly
         // the case a page-content match count cannot see.
         //

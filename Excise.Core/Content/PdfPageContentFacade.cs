@@ -252,7 +252,9 @@ public partial class PdfPage
     {
         var contentsObj = _pageDict.GetOptional("Contents");
 
-        if (contentsObj == null)
+        // #2166: another page draws this content; give this page its own stream
+        // rather than rewriting (or truncating) what that page shows.
+        if (contentsObj == null || ContentsSharedWithAnotherPage())
         {
             // Create a new content stream as a proper indirect object —
             // PDF streams are not valid inline in a dictionary.
@@ -383,6 +385,10 @@ public partial class PdfPage
         // the same order, or there is no honest slot to write chunk k into.
         var currentContentsObj = _pageDict.GetOptional("Contents");
         if (currentContentsObj == null || _document.Resolve(currentContentsObj) is not PdfArray array)
+            return false;
+        // #2166: shared elements are another page's content; the single-stream
+        // write gives this page a stream of its own.
+        if (ContentsSharedWithAnotherPage())
             return false;
 
         var streamIndices = new List<int>();
