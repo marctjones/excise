@@ -494,8 +494,9 @@ internal sealed class GlyphUnicodeDecoder
     /// <summary>
     /// Re-keys a GID-keyed map by CID through a <c>/CIDToGIDMap</c> stream that
     /// <see cref="CidToGidMapPolicy"/> says applies: a non-CID-keyed CFF under a
-    /// CIDFontType0 (#2232). Same rule as the TrueType path above: in-range
-    /// CIDs only, GID 0 maps nothing.
+    /// CIDFontType0 (#2232). The renderer's rule: an in-range entry is the
+    /// glyph (GID 0 maps nothing), and a CID beyond the stream is its own
+    /// glyph index, as mutool, poppler and Ghostscript draw it.
     /// </summary>
     private static Dictionary<int, string>? RekeyByCid(Dictionary<int, string>? byGid, ushort[]? cidToGid)
     {
@@ -506,6 +507,11 @@ internal sealed class GlyphUnicodeDecoder
         {
             if (cidToGid[cid] != 0 && byGid.TryGetValue(cidToGid[cid], out var unicode))
                 byCid[cid] = unicode;
+        }
+        foreach (var (gid, unicode) in byGid)
+        {
+            if (gid >= cidToGid.Length)
+                byCid[gid] = unicode;
         }
         return byCid;
     }

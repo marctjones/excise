@@ -504,6 +504,37 @@ public class CidGlyphSelectionMatrixTests
             "the map stream must select the glyph of 'A' for CID 7");
         DifferentialMetrics.Compare(mappedBmp, unmappedBmp).DifferingPixelFraction.Should().BeGreaterThan(0.001,
             "without the map CID 7 is glyph 7, which is not 'A'");
+
+        // Extraction reads the same glyph (no /ToUnicode: the glyph's name).
+        PageText(mapped).Should().Be("A", "extraction must follow the map the renderer draws by");
+        PageText(direct).Should().Be("A");
+
+        // A CID beyond the stream is its own glyph index, drawn and read alike.
+        // 'A' sits at GID 65 in this font, which a code-as-Unicode guess would
+        // also read as "A", so use a glyph whose index is not its code point.
+        var (gid, expected) = info.GlyphNameToIndex
+            .Where(e => e.Value >= 5)
+            .Select(e => (Gid: e.Value, Text: Excise.Core.Fonts.GlyphNames.ToUnicode(e.Key)))
+            .Where(e => e.Text is { Length: 1 } t && char.IsLetter(t[0]) && t[0] != e.Gid)
+            .OrderBy(e => e.Gid)
+            .FirstOrDefault();
+        Assert.SkipWhen(expected == null, "fixture has no letter whose glyph index differs from its code point.");
+        var beyond = CidType0Pdf(cff!,
+            codesHex: Hex4(gid), wEntry: $"{gid} [500]",
+            cidToGidMap: MapStream(5));
+        var beyondDirect = CidType0Pdf(cff!,
+            codesHex: Hex4(gid), wEntry: $"{gid} [500]");
+        using var beyondBmp = Render(beyond);
+        using var beyondDirectBmp = Render(beyondDirect);
+        InkFraction(beyondBmp).Should().BeGreaterThan(0.005);
+        DifferentialMetrics.Compare(beyondBmp, beyondDirectBmp).DifferingPixelFraction.Should().BeLessThan(0.001);
+        PageText(beyond).Should().Be(expected);
+    }
+
+    private static string PageText(byte[] pdf)
+    {
+        using var doc = PdfDocument.Open(pdf);
+        return doc.GetPage(1).Text.Trim();
     }
 
     // ==== fixtures ============================================================
