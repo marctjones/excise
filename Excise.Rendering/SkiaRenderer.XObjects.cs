@@ -268,12 +268,28 @@ internal partial class RenderContext
 
         if (invocationState.SoftMask != null)
         {
+            // #2255: the #2226 bitmap, composited plainly into the masked layer;
+            // the mask, /ca and /BM stay on that layer. Isolated groups only: the
+            // child bitmap starts empty, the isolated result.
+            Action drawGroup = DrawFormContent;
+            if (isolated &&
+                FormMayPaintOverprintedProcessColorantImage(formStream, group) &&
+                TryGetLayerBounds(layerBounds, out var overprintBounds))
+            {
+                drawGroup = () =>
+                {
+                    using var plainPaint = new SKPaint { IsAntialias = _options.AntiAlias };
+                    if (!TryRenderOverprintGroupIntoChildBitmap(formStream, invocationState, overprintBounds, plainPaint))
+                        DrawFormContent();
+                };
+            }
+
             var savedState = _state;
             try
             {
                 _state = invocationState.Clone();
                 RenderWithCurrentSoftMask(
-                    DrawFormContent,
+                    drawGroup,
                     paint,
                     layerBounds,
                     // Seed only under a Normal invocation: under any other /BM,
