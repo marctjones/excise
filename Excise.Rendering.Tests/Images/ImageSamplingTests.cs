@@ -81,6 +81,31 @@ public class ImageSamplingTests
         sampling.Mipmap.Should().Be(mipmap);
     }
 
+    /// <summary>
+    /// #2228 for a stencil mask: 400 px of 1-px painted lines every 4 px,
+    /// filled red and drawn 100 pt wide, with the default /Decode and with
+    /// /Decode [1 0] (the painting sample inverted). mutool draws green and
+    /// blue 182-192, pdftocairo 191-192; Ghostscript point-samples it away.
+    /// Point sampling drew pure red or pure white columns.
+    /// </summary>
+    [Theory]
+    [InlineData((byte)0x77, "")]
+    [InlineData((byte)0x88, "/Decode [1 0] ")]
+    public void Reduced_StencilMask_IsCoverageAveraged(byte rowByte, string decode)
+    {
+        var samples = Enumerable.Repeat(rowByte, 50 * 400).ToArray();
+        using var bitmap = Render(ImagePdf(
+            $"/Width 400 /Height 400 /ImageMask true {decode}", samples, 100, "1 0 0 rg ", flate: true), release: false);
+
+        for (var x = 0; x < 100; x++)
+        {
+            var pixel = bitmap.GetPixel(x, 50);
+            ((int)pixel.Red).Should().Be(255, $"column {x}");
+            ((int)pixel.Green).Should().BeInRange(180, 196, $"column {x}: the references draw 182-192");
+            ((int)pixel.Blue).Should().BeInRange(180, 196, $"column {x}: the references draw 182-192");
+        }
+    }
+
     private static byte[] Checker4()
         => Enumerable.Range(0, 16).Select(i => (byte)(((i % 4) + (i / 4)) % 2 == 0 ? 0 : 255)).ToArray();
 
@@ -96,6 +121,9 @@ public class ImageSamplingTests
     }
 
     private static byte[] GrayImagePdf(int width, int height, byte[] samples, int size, string extra, bool flate = false)
+        => ImagePdf($"/Width {width} /Height {height} /ColorSpace /DeviceGray /BitsPerComponent 8 {extra}", samples, size, "", flate);
+
+    private static byte[] ImagePdf(string imageEntries, byte[] samples, int size, string contentPrefix, bool flate = false)
     {
         var data = samples;
         var filter = "";
@@ -108,7 +136,7 @@ public class ImageSamplingTests
             filter = " /Filter /FlateDecode";
         }
 
-        var content = $"q {size} 0 0 {size} 0 0 cm /Im1 Do Q\n";
+        var content = $"q {contentPrefix}{size} 0 0 {size} 0 0 cm /Im1 Do Q\n";
         var objects = new[]
         {
             "<< /Type /Catalog /Pages 2 0 R >>",
@@ -116,8 +144,7 @@ public class ImageSamplingTests
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {size} {size}] /Contents 4 0 R " +
                 "/Resources << /XObject << /Im1 5 0 R >> >> >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
-            $"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceGray " +
-                $"/BitsPerComponent 8 {extra}{filter} /Length {data.Length} >>\nstream\n" +
+            $"<< /Type /XObject /Subtype /Image {imageEntries}{filter} /Length {data.Length} >>\nstream\n" +
                 Encoding.Latin1.GetString(data) + "\nendstream",
         };
 

@@ -841,20 +841,15 @@ internal partial class RenderContext
         // DCT/JPX), so its cache key must vary with target size the same
         // way — otherwise a bitmap decoded small for a thumbnail draw would
         // be wrongly reused for a later full-resolution draw of the same
-        // XObject. ImageMask stencils are excluded: they never reach
-        // RawSampleImageDecoder (CreateImageMaskBitmapFromPackedBits always
-        // decodes at full source resolution), so folding a target size into
-        // their key would only manufacture cache misses without changing
-        // what gets decoded. The DCT/JPX branch keeps using the
-        // budget-capped EstimateImageDecodeSize (matches DecodeImageBitmap's
-        // routing exactly); the raw-sample branch uses the uncapped
-        // EstimateDeviceTargetSize, matching what CreateBitmapFromRawData
-        // actually asks RawSampleImageDecoder to decode.
-        var (targetWidth, targetHeight) = isImageMask
-            ? (width, height)
-            : usesSoftMaskBudgetCappedEstimate
-                ? EstimateImageDecodeSize(width, height)
-                : EstimateDeviceTargetSize(width, height);
+        // XObject. ImageMask stencils included: a reduced stencil is averaged
+        // at decode too (TryCreateReducedImageMaskBitmap, #2228). The DCT/JPX
+        // branch keeps using the budget-capped EstimateImageDecodeSize
+        // (matches DecodeImageBitmap's routing exactly); the raw-sample branch
+        // uses the uncapped EstimateDeviceTargetSize, matching what
+        // CreateBitmapFromRawData actually asks RawSampleImageDecoder to decode.
+        var (targetWidth, targetHeight) = usesSoftMaskBudgetCappedEstimate && !isImageMask
+            ? EstimateImageDecodeSize(width, height)
+            : EstimateDeviceTargetSize(width, height);
         var fillAlpha = isImageMask
             ? (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255)
             : (byte)0;
@@ -2013,7 +2008,8 @@ internal partial class RenderContext
         int componentsPerPixel = 3;
 
         if (bitsPerComponent == 1 && isImageMask)
-            return CreateImageMaskBitmapFromPackedBits(data, width, height, stream);
+            return TryCreateReducedImageMaskBitmap(data, width, height, stream)
+                ?? CreateImageMaskBitmapFromPackedBits(data, width, height, stream);
 
         if (!isImageMask)
         {
@@ -2157,6 +2153,56 @@ internal partial class RenderContext
             bitmap.Dispose();
             return null;
         }
+    }
+
+    /// <summary>
+    /// A stencil mask drawn smaller than its samples, averaged at decode to its
+    /// device size (#2228) like every other raw image. Each device pixel's alpha
+    /// is the fraction of its footprint that paints, so scanned text keeps its
+    /// thin strokes. It also keeps the memory bound: the full-size RGBA bitmap a
+    /// 100 Mpx scan would need, and the mip chain Skia would build to reduce it,
+    /// are never made. The mask is read as 1-bit DeviceGray whose non-painting
+    /// sample is colour-keyed out, then the coverage is filled with the current
+    /// colour and alpha. Null when the draw is not a reduction, or when /Decode
+    /// makes both or neither sample paint; the full-size path handles those.
+    /// </summary>
+    private SKBitmap? TryCreateReducedImageMaskBitmap(
+        byte[] data,
+        int width,
+        int height,
+        Excise.Core.Primitives.PdfStream stream)
+    {
+        if (width <= 0 || height <= 0)
+            return null;
+        var (targetWidth, targetHeight) = EstimateDeviceTargetSize(width, height);
+        if (targetWidth >= width && targetHeight >= height)
+            return null;
+        var paintBits = ResolveImageMaskPaintBits(stream);
+        if (paintBits.PaintWhenZero == paintBits.PaintWhenOne)
+            return null;
+        var clearBit = paintBits.PaintWhenZero ? 1 : 0;
+
+        var coverage = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            data, width, height, 1, PdfColorSpace.DeviceGray, 1, null, [clearBit, clearBit],
+            _cancellationToken, targetWidth, targetHeight));
+        if (coverage == null)
+            return null;
+
+        // Premultiplied fill colour scaled by each pixel's coverage alpha.
+        var fill = _state.FillColor;
+        var fillAlpha = Math.Clamp(_state.FillAlpha, 0, 1);
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(coverage);
+        for (var i = 0; i + 3 < pixels.Length; i += 4)
+        {
+            var a = pixels[i + 3] * fillAlpha;
+            pixels[i] = (byte)Math.Round(fill.Red * a / 255.0);
+            pixels[i + 1] = (byte)Math.Round(fill.Green * a / 255.0);
+            pixels[i + 2] = (byte)Math.Round(fill.Blue * a / 255.0);
+            pixels[i + 3] = (byte)Math.Round(a);
+        }
+
+        coverage.NotifyPixelsChanged();
+        return coverage;
     }
 
     private SKBitmap? CreateImageMaskBitmapFromPackedBits(
