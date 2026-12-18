@@ -198,6 +198,10 @@ public class SeparatorMatchingTests
         TermMatch.Holds("c a f \u00e9", ["CAFE"], false, false, Ignoring).Should().BeTrue(
             "case and accents follow the rule it was made from");
         TermMatch.Holds("S E C R E X", ["SECRET"], false, false, Ignoring).Should().BeFalse();
+        TermMatch.Holds("a single entry", ["lee"], false, false, Ignoring).Should().BeFalse(
+            "a spaced spelling counts only as a whole run: 'le e' starts and ends inside words");
+        TermMatch.Holds("KESTRELS and more", ["KESTREL"], false, false, Ignoring).Should().BeTrue(
+            "and the rule without it still applies: a substring hit stays a hit");
     }
 
     [Fact]

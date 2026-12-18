@@ -231,9 +231,24 @@ internal static class TermMatch
     /// fold, where a soft hyphen, a ligature, a curly quote, a typographic dash or a doubled
     /// space does not hide it (#1871), with whole-word judged on the raw neighbours.
     /// </summary>
+    /// <remarks>
+    /// Under <see cref="SeparatorMatching.IgnoreSeparators"/>: a hit under the same rule
+    /// without it, or the term's letters with separators left out, bounded by non-word
+    /// characters in the raw text. <c>S E C R E T</c> is that; <c>le e</c> in
+    /// <c>single entry</c> is not, which is what keeps a removed <c>Lee</c> from
+    /// re-forming across the words around it (#2246).
+    /// </remarks>
     internal static bool Holds(
         string? value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
-        SeparatorMatching separators = default)
+        SeparatorMatching separators = default) =>
+        separators.IgnoreSeparators
+            ? HoldsUnder(value, terms, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
+              || HoldsUnder(value, terms, caseSensitive, wholeWord: true, separators)
+            : HoldsUnder(value, terms, caseSensitive, wholeWord, separators);
+
+    private static bool HoldsUnder(
+        string? value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
+        SeparatorMatching separators)
     {
         if (string.IsNullOrEmpty(value)) return false;
         string? folded = null;
@@ -282,6 +297,13 @@ internal static class TermMatch
     /// ones, or when there are none, the spans whose fold is the term's; null when neither.
     /// </summary>
     private static string? Cut(
+        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators) =>
+        separators.IgnoreSeparators
+            ? CutUnder(value, term, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
+              ?? CutUnder(value, term, caseSensitive, wholeWord: true, separators)
+            : CutUnder(value, term, caseSensitive, wholeWord, separators);
+
+    private static string? CutUnder(
         string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
     {
         if (string.IsNullOrEmpty(term)) return null;

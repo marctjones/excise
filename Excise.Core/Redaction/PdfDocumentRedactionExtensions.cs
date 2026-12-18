@@ -735,8 +735,11 @@ public static class PdfDocumentRedactionExtensions
         bool Holds(Excise.Core.Text.NestedTextCarrier c)
         {
             if (c.Text == null || term == null) return true;
-            // Over-report rather than miss: the carrier's spacing is not the page's (#2246).
-            return TermMatch.Holds(c.Text, [term], caseSensitive, wholeWord: false, separators.IgnoringSeparators);
+            var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            // Over-report rather than miss: the carrier's spacing is not the page's.
+            return c.Text.Contains(term, comparison) ||
+                   RemoveWhitespace(c.Text).Contains(RemoveWhitespace(term), comparison) ||
+                   TermMatch.Holds(c.Text, [term], caseSensitive, wholeWord: false, separators);
         }
 
         return drawn
@@ -758,6 +761,8 @@ public static class PdfDocumentRedactionExtensions
                 return new CarrierResult(label, false, what + "; it was left in place and the saved file keeps it");
             })
             .ToList();
+
+        static string RemoveWhitespace(string s) => new(s.Where(ch => !char.IsWhiteSpace(ch)).ToArray());
     }
 
     /// <summary>The document-level carriers the term is scrubbed from and
