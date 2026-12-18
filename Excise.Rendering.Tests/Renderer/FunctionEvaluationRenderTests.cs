@@ -59,23 +59,29 @@ public sealed class FunctionEvaluationRenderTests
     }
 
     /// <summary>
-    /// A shading whose function cannot be evaluated is not painted: mutool,
-    /// Ghostscript and pdftoppm all leave the green underneath (probes sh_unknownop,
-    /// sh_type99). Before, excise painted it black.
+    /// A shading whose function cannot be evaluated is not painted, through
+    /// <c>sh</c> or as a shading-pattern fill: mutool, Ghostscript and pdftoppm all
+    /// leave the green underneath (probes sh_unknownop, sh_type99, pat_unknownop).
+    /// Before, excise painted it black.
     /// </summary>
     [Theory]
-    [InlineData("calc")]
-    [InlineData("type99")]
-    public void UnusableShadingFunction_PaintsNothing(string kind)
+    [InlineData("calc", false)]
+    [InlineData("type99", false)]
+    [InlineData("calc", true)]
+    public void UnusableShadingFunction_PaintsNothing(string kind, bool asPattern)
     {
         var function = kind == "calc"
             ? Calculator("0 1", "0 1 0 1 0 1", "{ foo dup dup }")
             : Ascii("<< /FunctionType 99 /Domain [0 1] >>");
         var pdf = Pdf(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 50] /Resources << /Shading << /Sh 5 0 R >> >> /Contents 4 0 R >>",
-            "0 1 0 rg 0 0 100 50 re f q 10 10 80 30 re W n /Sh sh Q",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 50] " +
+            "/Resources << /Shading << /Sh 5 0 R >> /Pattern << /P0 7 0 R >> >> /Contents 4 0 R >>",
+            asPattern
+                ? "0 1 0 rg 0 0 100 50 re f 1 0 0 rg /Pattern cs /P0 scn 10 10 80 30 re f"
+                : "0 1 0 rg 0 0 100 50 re f q 10 10 80 30 re W n /Sh sh Q",
             Ascii("<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [10 0 90 0] /Function 6 0 R >>"),
-            function);
+            function,
+            Ascii("<< /PatternType 2 /Shading 5 0 R >>"));
 
         using var bitmap = Render(pdf);
 
