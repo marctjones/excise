@@ -247,6 +247,10 @@ internal partial class RenderContext
         var isolated = IsIsolatedTransparencyGroup(group);
         var knockout = IsKnockoutTransparencyGroup(group);
         var normalInvocation = invocationState.BlendMode == SKBlendMode.SrcOver;
+        // #2244: only here does the isolated layer differ from §11.4.4. Gated on
+        // the contents so ordinary groups keep the single layer.
+        var removeBackdropUnderBlend = !isolated && !knockout && !normalInvocation &&
+            FormContentsMayBlend(formStream);
 
         // #2234, §11.4.4 NOTE 5: a non-isolated, non-knockout group composited
         // with Normal at alpha 1 and no mask is transparent to grouping; its
@@ -282,7 +286,8 @@ internal partial class RenderContext
                     // group's own /ca belongs to the composite of the finished
                     // group (§11.6.6), so it goes on the layer. Every other
                     // caller has its alpha in the content already (#1393).
-                    layerAlpha: invocationState.FillAlpha);
+                    layerAlpha: invocationState.FillAlpha,
+                    removeBackdropUnderBlend: removeBackdropUnderBlend);
             }
             finally
             {
@@ -313,14 +318,13 @@ internal partial class RenderContext
         // needed. NonIsolatedGroupCompositingTests pins it with partial alpha
         // inside the group over a non-empty backdrop.
         //
-        // Still ISOLATED here (#2244), with reasons:
+        // Still ISOLATED here, with reasons:
         // - /I true: correct by definition.
         // - /K true: the RGB path implements no knockout at all; such a group
-        //   keeps the plain isolated layer it always had (#2234 left it alone).
-        // - a non-Normal invocation /BM: the composite needs the group's own
-        //   alpha agn next to the backdrop-inclusive colour, i.e. two rasters.
-        //   The isolated layer is exact there whenever the group's own contents
-        //   are Normal, which is the common case.
+        //   keeps the plain isolated layer it always had (#2244, open).
+        // - a non-Normal invocation /BM: exact whenever the group's contents
+        //   are Normal; when they may blend, TryRenderNonIsolatedGroupUnderBlend
+        //   below removes the backdrop instead (#2244).
         if (!isolated && !knockout && normalInvocation)
         {
             using var lerp = SKBlender.CreateArithmetic(
@@ -338,6 +342,12 @@ internal partial class RenderContext
             return;
         }
 
+        if (removeBackdropUnderBlend &&
+            TryRenderNonIsolatedGroupUnderBlend(DrawFormContent, bounds, paint, drawMask: null))
+        {
+            return;
+        }
+
         _canvas.SaveLayer(bounds, paint);
         try
         {
@@ -348,6 +358,73 @@ internal partial class RenderContext
             _canvas.Restore();
         }
     }
+
+    /// <summary>
+    /// True when a non-Normal blend mode may be set while <paramref name="formStream"/>
+    /// runs: an <c>/ExtGState</c> with a <c>/BM</c> other than Normal or
+    /// Compatible in its resources, or in those of a form XObject or tiling
+    /// pattern it can reach. Only a cost gate for #2244: the backdrop-removal
+    /// composite is exact for Normal contents too, so a form without its own
+    /// <c>/Resources</c> (which inherits the caller's) answers true.
+    /// </summary>
+    private bool FormContentsMayBlend(Excise.Core.Primitives.PdfStream formStream)
+    {
+        var visited = new HashSet<Excise.Core.Primitives.PdfObject>(ReferenceEqualityComparer.Instance);
+        return StreamResourcesMayBlend(formStream, visited, depth: 0, inheritsIfMissing: true);
+    }
+
+    private bool StreamResourcesMayBlend(
+        Excise.Core.Primitives.PdfStream stream,
+        HashSet<Excise.Core.Primitives.PdfObject> visited,
+        int depth,
+        bool inheritsIfMissing)
+    {
+        if (depth > 16 || !visited.Add(stream))
+            return false;
+
+        if (ResolveOrNull(stream.GetOptional("Resources")) is not Excise.Core.Primitives.PdfDictionary resources)
+            return inheritsIfMissing;
+
+        if (ResolveOrNull(resources.GetOptional("ExtGState")) is Excise.Core.Primitives.PdfDictionary extGStates)
+        {
+            foreach (var key in extGStates.Keys.Select(k => k.Value))
+            {
+                if (ResolveOrNull(extGStates.GetOptional(key)) is Excise.Core.Primitives.PdfDictionary gs &&
+                    BlendEntryIsNonNormal(ResolveOrNull(gs.GetOptional("BM"))))
+                {
+                    return true;
+                }
+            }
+        }
+
+        foreach (var category in new[] { "XObject", "Pattern" })
+        {
+            if (ResolveOrNull(resources.GetOptional(category)) is not Excise.Core.Primitives.PdfDictionary entries)
+                continue;
+            foreach (var key in entries.Keys.Select(k => k.Value))
+            {
+                if (ResolveOrNull(entries.GetOptional(key)) is Excise.Core.Primitives.PdfStream child &&
+                    (category == "Pattern" ||
+                     string.Equals(child.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal)) &&
+                    StreamResourcesMayBlend(child, visited, depth + 1, inheritsIfMissing: category == "XObject"))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private Excise.Core.Primitives.PdfObject? ResolveOrNull(Excise.Core.Primitives.PdfObject? value)
+        => value == null ? null : _page.Document.Resolve(value);
+
+    private static bool BlendEntryIsNonNormal(Excise.Core.Primitives.PdfObject? blend) => blend switch
+    {
+        Excise.Core.Primitives.PdfName name => name.Value is not ("Normal" or "Compatible"),
+        Excise.Core.Primitives.PdfArray array => array.Any(e => e is Excise.Core.Primitives.PdfName n && n.Value is not ("Normal" or "Compatible")),
+        _ => false,
+    };
 
     /// <summary>
     /// The device-pixel rectangle of <c>_rootBitmap</c> a contained group layer
@@ -833,9 +910,10 @@ internal partial class RenderContext
 
         var isAlphaMask = string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
 
-        var maskMatrix = ReferenceEquals(invocationState.SoftMaskOwner, this) &&
-                         invocationState.SoftMaskDeviceMatrix is { } gsTimeMatrix
-            ? gsTimeMatrix
+        var maskInGsTimeSpace = ReferenceEquals(invocationState.SoftMaskOwner, this) &&
+                                invocationState.SoftMaskDeviceMatrix is not null;
+        var maskMatrix = maskInGsTimeSpace
+            ? invocationState.SoftMaskDeviceMatrix!.Value
             : invocationMatrix;
         maskMatrix.TransX -= left;
         maskMatrix.TransY -= top;
@@ -847,7 +925,8 @@ internal partial class RenderContext
             maskMatrix,
             invocationState,
             maskDictionary,
-            alphaSubtype: isAlphaMask);
+            alphaSubtype: isAlphaMask,
+            maskUserTransform: maskInGsTimeSpace ? invocationState.SoftMaskUserTransform : null);
         if (maskBitmap == null)
             return false;
 

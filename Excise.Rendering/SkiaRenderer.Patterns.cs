@@ -92,7 +92,7 @@ internal partial class RenderContext
             var fillColor = _state.FillColor;
             var fillAlpha = _state.FillAlpha;
             var fillBase = _state.FillPatternBase;
-            var softMask = (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskOwner);
+            var softMask = (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner);
             // The mask is applied once, by this layer: a tiling cell clones the
             // state, and its own draws would otherwise apply it a second time.
             _state.ClearSoftMask();
@@ -112,7 +112,7 @@ internal partial class RenderContext
                 _state.FillColor = fillColor;
                 _state.FillAlpha = fillAlpha;
                 _state.FillPatternBase = fillBase;
-                (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskOwner) = softMask;
+                (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner) = softMask;
             }
         }, layerSource);
         return rendered;
@@ -188,9 +188,12 @@ internal partial class RenderContext
             _canvas.Concat(in patternMatrix);
             _state.FillPatternName = null;
             _state.StrokePatternName = null;
-            // The cell runs with CurrentTransform left at the painting CTM, so a
-            // pattern selected inside it keeps the page-space base it always had.
-            _state.ContentStreamBase = SKMatrix.Identity;
+            // §8.7.2 NOTE 1: a pattern used within another pattern maps to the
+            // outer pattern's space. The cell's canvas now IS that space while
+            // CurrentTransform stays at the painting CTM, so the base is that
+            // CTM: inv(CTM) x base is the identity, and an inner pattern's
+            // /Matrix lands in the cell (#2247). MuPDF and Ghostscript agree.
+            _state.ContentStreamBase = _state.CurrentTransform;
             if (paintType == 2)
             {
                 _state.StrokeColor = savedState.FillColor;

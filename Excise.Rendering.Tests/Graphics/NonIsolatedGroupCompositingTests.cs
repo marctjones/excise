@@ -196,10 +196,8 @@ public sealed class NonIsolatedGroupCompositingTests
     /// Multiply(grey, blue) = (0, 0, 0.5), result 0.75·0.5 + 0.25·(0, 0, 0.5) =
     /// (0.375, 0.375, 0.5) → (96, 96, 128). Develop drew (80, 80, 111).</para>
     ///
-    /// <para>The <c>/BM /Screen</c>-inside variant's painted pixel is NOT pinned:
-    /// a non-Normal blend inside a group composited with a non-Normal /BM needs
-    /// two rasters, and the isolated layer draws it (64, 64, 127) against
-    /// MuPDF's and Ghostscript's (95, 95, 127) (#2244).</para>
+    /// <para>The <c>/BM /Screen</c>-inside variant is
+    /// <see cref="GroupUnderNonNormalBlend_BlendInsideSeesTheBackdrop"/>.</para>
     /// </summary>
     [Fact]
     public void SoftMaskedGroupUnderMultiply_IsCompositedIsolated()
@@ -213,6 +211,35 @@ public sealed class NonIsolatedGroupCompositingTests
         using var screenInside = RenderWithExcise(SoftMaskedGroupUnderMultiply(screenInside: true));
         AssertPixel(screenInside, NestedBackdropOnly, new SKColor(128, 128, 128),
             "where the group paints nothing the backdrop is unchanged, whatever blend is inside (#2234)");
+    }
+
+    /// <summary>
+    /// #2244: a non-isolated group invoked with /BM /Multiply whose blue rect
+    /// is itself /BM /Screen. §11.4.4: the rect screens over the group's
+    /// backdrop, the backdrop is removed again, and the result multiplies onto
+    /// the backdrop. Over the grey bar Screen(0.5 grey, blue) = (0.5, 0.5, 1),
+    /// opaque so the removal is a no-op, and Multiply with the grey gives
+    /// (0.25, 0.25, 0.5) → (64, 64, 128); under the 0.5 mask that is lerped
+    /// half way from the grey, (96, 96, 128). Over the yellow page
+    /// Screen(yellow, blue) = white and Multiply(yellow, white) = yellow. An
+    /// isolated layer gave (0, 0, 128), (64, 64, 128) and black there: the
+    /// Screen saw no backdrop. Unpainted grey stays (128, 128, 128).
+    /// MuPDF and Ghostscript draw these within one level.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 64)]
+    [InlineData(true, 96)]
+    public void GroupUnderNonNormalBlend_BlendInsideSeesTheBackdrop(bool masked, byte overGrey)
+    {
+        using var page = RenderWithExcise(GroupUnderBlendWithBlendInside(
+            masked ? MultiplyWithHalfMask : "<< /Type /ExtGState /BM /Multiply >>",
+            "<< /Type /ExtGState /BM /Screen >>"));
+        AssertPixel(page, OverText, new SKColor(overGrey, overGrey, 128),
+            "Screen inside sees the grey, then the group multiplies onto it (#2244)");
+        AssertPixel(page, GroupOnly, new SKColor(255, 255, 0),
+            "Screen(yellow, blue) is white, which multiplies to yellow (#2244)");
+        AssertPixel(page, NestedBackdropOnly, new SKColor(128, 128, 128),
+            "where the group paints nothing the backdrop is unchanged (#2244)");
     }
 
     private static void AssertPixel(SKBitmap page, SKPointI at, SKColor expected, string because)

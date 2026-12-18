@@ -1303,6 +1303,7 @@ internal partial class RenderContext
                 // the DeviceCMYK group path (#1395) and the Skia layer path
                 // (RenderFormSoftMaskBitmap, #2172).
                 _state.SoftMaskDeviceMatrix = _canvas.TotalMatrix;
+                _state.SoftMaskUserTransform = _state.CurrentTransform;
                 _state.SoftMaskOwner = this;
             }
             // Note: full soft mask (transparency group) rendering not yet supported
@@ -1384,7 +1385,8 @@ internal partial class RenderContext
         SKPaint sourcePaint,
         SKRect? preferredBounds = null,
         bool seedBackdrop = false,
-        float layerAlpha = 1f)
+        float layerAlpha = 1f,
+        bool removeBackdropUnderBlend = false)
     {
         if (_state.SoftMask == null)
         {
@@ -1461,6 +1463,21 @@ internal partial class RenderContext
             if (blender != null)
                 maskPaint.Blender = blender;
             _canvas.DrawBitmap(maskBitmap, maskBounds, maskPaint);
+        }
+
+        // #2244: a non-isolated group under a non-Normal invocation /BM
+        // whose contents blend too. The mask is applied to the
+        // backdrop-removed group like any isolated group's.
+        if (removeBackdropUnderBlend)
+        {
+            using var invocationPaint = new SKPaint
+            {
+                BlendMode = sourcePaint.BlendMode,
+                Color = SKColors.White.WithAlpha((byte)Math.Clamp(layerAlpha * 255f, 0f, 255f)),
+                IsAntialias = sourcePaint.IsAntialias,
+            };
+            if (TryRenderNonIsolatedGroupUnderBlend(drawAction, maskBounds, invocationPaint, DrawMask))
+                return;
         }
 
         // A non-isolated group's backdrop is the PARENT layer's pixels in
@@ -1569,6 +1586,139 @@ internal partial class RenderContext
             _canvas.RestoreToCount(outerSaveCount);
             restoreBlender.Dispose();
         }
+    }
+
+    /// <summary>
+    /// #2244: composite a NON-isolated group under a non-Normal invocation
+    /// blend mode, exactly. §11.4.4 composites the group's elements onto the
+    /// backdrop (a0, C0), giving (an, Cn), removes the backdrop,
+    ///
+    /// <code>    C = Cn + (Cn − C0)·(a0/agn − a0)</code>
+    ///
+    /// and composites (agn, C) with the invocation's /BM, /ca and mask. With
+    /// premultiplied P0 = a0·C0 and Pn = an·Cn, and an = a0 + agn − a0·agn,
+    /// multiplying by agn gives, for any a0,
+    ///
+    /// <code>    agn·C = (Pn − P0) + agn·P0</code>
+    ///
+    /// so the backdrop-removed group is an ordinary premultiplied pixel and
+    /// Skia's own blend mode and the DstIn mask finish the job as they do for
+    /// an isolated group. agn is the group's alpha alone: blend modes never
+    /// change alpha, so a second, transparent-backdrop pass of the group gives
+    /// it. The isolated layer used before is the same thing with Pn − P0
+    /// replaced by the isolated colour, exact only when the contents are all
+    /// Normal: a Multiply inside then saw no backdrop.
+    ///
+    /// <para>The signed Pn − P0 (|Pn − P0| ≤ agn) travels biased, as in
+    /// <see cref="RenderNonIsolatedThroughSoftMask"/>:</para>
+    /// <list type="number">
+    /// <item>X, seeded with P0, restored with the invocation paint.</item>
+    /// <item>Y inside X, seeded with P0, restored through
+    ///   <see cref="GroupBackdropRemoval.Removal"/>.</item>
+    /// <item>Z inside Y, seeded, the group drawn (Pn), restored through
+    ///   <see cref="GroupBackdropRemoval.Difference"/>: E = h·(Pn − P0) + k,
+    ///   opaque.</item>
+    /// <item>W inside Y, transparent, the group drawn again (agn), restored
+    ///   through <see cref="GroupBackdropRemoval.GroupAlpha"/>:
+    ///   (h·(Pn − P0) + k·agn, agn), valid premultiplied since k − h ≥ 0 and
+    ///   k + h ≤ 1.</item>
+    /// <item>Y onto X: ((src − agn·k)/h + agn·P0, agn), replacing the seed.</item>
+    /// </list>
+    /// <para>Where the group paints nothing every step gives (0, 0), so X
+    /// restores nothing there and the backdrop stays byte for byte.</para>
+    /// </summary>
+    private bool TryRenderNonIsolatedGroupUnderBlend(
+        Action drawAction,
+        SKRect bounds,
+        SKPaint invocationPaint,
+        Action<SKBlendMode, SKBlender?>? drawMask)
+    {
+        // In the alpha-only pass of an enclosing group only agn is read, and
+        // no blend mode changes alpha, so a nested group's isolated layer is
+        // exact there. Recursing would draw N nested groups 2^N times.
+        if (_groupAlphaPassDepth > 0 ||
+            GroupBackdropRemoval.Difference == null ||
+            GroupBackdropRemoval.GroupAlpha == null ||
+            GroupBackdropRemoval.Removal == null)
+        {
+            return false;
+        }
+
+        var outerSaveCount = SaveGroupLayer(bounds, invocationPaint, initializeWithBackdrop: true);
+        try
+        {
+            using var removalPaint = new SKPaint { Blender = GroupBackdropRemoval.Removal };
+            _canvas.SaveLayer(new SKCanvasSaveLayerRec
+            {
+                Paint = removalPaint,
+                Flags = SKCanvasSaveLayerRecFlags.InitializeWithPrevious,
+            });
+
+            using var differencePaint = new SKPaint { Blender = GroupBackdropRemoval.Difference };
+            var differenceSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec
+            {
+                Paint = differencePaint,
+                Flags = SKCanvasSaveLayerRecFlags.InitializeWithPrevious,
+            });
+            try
+            {
+                drawAction();
+            }
+            finally
+            {
+                _canvas.RestoreToCount(differenceSaveCount);
+            }
+
+            using var alphaPaint = new SKPaint { Blender = GroupBackdropRemoval.GroupAlpha };
+            var alphaSaveCount = _canvas.SaveLayer(alphaPaint);
+            _groupAlphaPassDepth++;
+            try
+            {
+                drawAction();
+            }
+            finally
+            {
+                _groupAlphaPassDepth--;
+                _canvas.RestoreToCount(alphaSaveCount);
+            }
+
+            // Y onto X.
+            _canvas.Restore();
+            drawMask?.Invoke(SKBlendMode.DstIn, null);
+        }
+        finally
+        {
+            _canvas.RestoreToCount(outerSaveCount);
+        }
+
+        return true;
+    }
+
+    /// <summary>Nesting depth of <see cref="TryRenderNonIsolatedGroupUnderBlend"/>'s alpha-only pass.</summary>
+    private int _groupAlphaPassDepth;
+
+    /// <summary>
+    /// The three runtime blenders of <see cref="TryRenderNonIsolatedGroupUnderBlend"/>
+    /// (#2244). h = k − 1/255 = 127/255 keeps every carrier inside [0, 1]
+    /// with k + h = 1; k = 128/255 is an exact 8-bit level, so an unpainted
+    /// pixel comes out exactly (0, 0).
+    /// </summary>
+    private static class GroupBackdropRemoval
+    {
+        private const string K = "(128.0 / 255.0)";
+        private const string H = "(127.0 / 255.0)";
+
+        public static readonly SKBlender? Difference = Compile(
+            $"half4 main(half4 src, half4 dst) {{ return half4((src.rgb - dst.rgb) * {H} + {K}, 1.0); }}");
+
+        public static readonly SKBlender? GroupAlpha = Compile(
+            $"half4 main(half4 src, half4 dst) {{ return half4(dst.rgb - {K} * (1.0 - src.a), src.a); }}");
+
+        public static readonly SKBlender? Removal = Compile(
+            $"half4 main(half4 src, half4 dst) {{ return half4((src.rgb - src.a * {K}) / {H} + src.a * dst.rgb, src.a); }}");
+
+        private static SKBlender? Compile(string sksl)
+            => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
     }
 
     /// <summary>
