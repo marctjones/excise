@@ -564,15 +564,27 @@ public class PdfDocumentRedactionExtensionsTests
     }
 
     [Fact]
-    public void FindTextMatches_PdfTexKernedWordGaps_StillMatchesTheFusedSpelling()
+    public void RedactText_PdfTexKernedWordGaps_StillRemovesTheFusedSpelling()
     {
         // The looser word-gap pass only adds matches: a term without the space
-        // still finds the run the strict search text has always found.
+        // still finds (and removes) the run the strict search text has always found,
+        // and the 10-unit kern inside 'work' is not read as a word gap.
         using var doc = OpenDoc(PdfTexKernedLine);
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "DEXare", false)
             .Should().ContainSingle();
         PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "work", false)
             .Should().ContainSingle("the 10-unit kern inside 'work' is not a word gap");
+
+        doc.RedactText("DEXare", RedactionOptions.Default with { DrawBox = false }).VerifiedRemovals.Should().Be(1);
+        doc.RedactText("work", RedactionOptions.Default with { DrawBox = false }).VerifiedRemovals.Should().Be(1);
+
+        var saved = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "DEX").Should().BeEmpty("the fused-spelling match must be gone from the stream");
+        var after = Normalize(MutoolTextOracle.ExtractAllPages(saved));
+        after.Should().NotContain("DEX").And.NotContain("are").And.NotContain("ork",
+            "MuPDF must not read either redacted run");
+        after.Should().Contain("and").And.Contain("doing").And.Contain("in this stage", "the neighbours survive");
     }
 
     [Fact]
