@@ -2,6 +2,8 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Cli;
+using Excise.Cli.Commands;
+using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Xunit;
 
@@ -142,6 +144,39 @@ public class AddFieldCommandTests : IDisposable
         var f = doc.GetAcroForm()!.FindField("Country")!;
         f.FieldType.Should().Be(PdfFieldType.Choice);
         f.Options.Should().BeEquivalentTo(new[] { "US", "UK" });
+    }
+
+    [Fact]
+    public void RunAddField_Date_OnPlainPdf_WritesAFDate_NoNote()
+    {
+        var input = TempPath(".pdf");
+        var output = TempPath(".pdf");
+        File.WriteAllBytes(input, BarePdf());
+
+        var result = FormMutationHandler.AddField(new AddFieldRequest(input, output, "Date", "dob", 1,
+            "72,700,200,720", null, Array.Empty<string>(), false),
+            TestContext.Current.CancellationToken);
+
+        result.Notes.Should().BeEmpty();
+        Encoding.Latin1.GetString(File.ReadAllBytes(output)).Should().Contain("AFDate_FormatEx");
+    }
+
+    [Fact]
+    public void RunAddField_Date_OnPdfA_OmitsJavaScript_AndSaysSo()
+    {
+        var input = TempPath(".pdf");
+        var output = TempPath(".pdf");
+        File.WriteAllBytes(input, PdfDocumentBuilder.Create().Heading("Archive")
+            .PdfA(PdfAConformance.PdfA2B).SaveToBytes());
+
+        var result = FormMutationHandler.AddField(new AddFieldRequest(input, output, "Date", "dob", 1,
+            "72,700,200,720", null, Array.Empty<string>(), false),
+            TestContext.Current.CancellationToken);
+
+        result.Notes.Should().ContainSingle().Which.Should().Contain("PDF/A").And.Contain("auto-formatted");
+        using var doc = PdfDocument.Open(File.ReadAllBytes(output));
+        doc.GetAcroForm()!.FindField("dob").Should().NotBeNull();
+        Encoding.Latin1.GetString(File.ReadAllBytes(output)).Should().NotContain("AFDate_");
     }
 
     [Fact]

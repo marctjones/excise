@@ -97,6 +97,10 @@ excise fill-form application.pdf filled.pdf --field Agree=Yes --field Plan=/Mont
 excise add-field invoice.pdf invoice-with-form.pdf \
   --type Text --name CustomerNote --page 1 --rect "72,200,540,260"   # the name must be new; the rectangle on the page
 
+# Add a date field. In a PDF/A file it is added without the AFDate format
+# actions (PDF/A forbids JavaScript), and the command says so
+excise add-field archive.pdf archive-with-date.pdf --type Date --name Dob --page 1 --rect "72,300,200,320"
+
 # Auto-detect form fields on a Word-exported PDF and apply them
 excise autodetect-fields exported-from-word.pdf form-ready.pdf --apply
 

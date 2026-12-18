@@ -82,6 +82,7 @@ internal static class FormMutationHandler
             "adding form fields",
             request.IgnorePermissions);
 
+        var notes = new List<string>();
         switch (request.Type.ToLowerInvariant())
         {
             case "text":
@@ -108,13 +109,21 @@ internal static class FormMutationHandler
                     request.Options,
                     defaultValue: request.Value);
                 break;
+            case "date":
+                // PDF/A forbids the AFDate JavaScript; AddDateField omits it for a
+                // PDF/A document, so say the date will not be auto-formatted (#1508).
+                if (!document.DateFieldIsAutoFormatted())
+                    notes.Add("This document is PDF/A, which forbids JavaScript: the date field was added " +
+                              "without the AFDate actions, so the date will not be auto-formatted.");
+                document.AddDateField(request.PageNumber, rectangle, request.Name, defaultValue: request.Value);
+                break;
             case "signature":
             case "sig":
                 document.AddSignatureField(request.PageNumber, rectangle, request.Name);
                 break;
             default:
                 throw new ArgumentException(
-                    $"Unknown field type '{request.Type}'. Use Text, Checkbox, Choice, or Signature.");
+                    $"Unknown field type '{request.Type}'. Use Text, Checkbox, Choice, Date, or Signature.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -125,7 +134,8 @@ internal static class FormMutationHandler
             request.Type,
             request.Name,
             request.PageNumber,
-            rectangle);
+            rectangle,
+            notes);
     }
 
     internal static AutodetectFieldsResult Autodetect(
@@ -234,7 +244,8 @@ internal sealed record AddFieldResult(
     string FieldType,
     string FieldName,
     int PageNumber,
-    PdfRectangle Rectangle);
+    PdfRectangle Rectangle,
+    IReadOnlyList<string> Notes);
 
 internal readonly record struct AutodetectFieldsRequest(
     string InputPath,
