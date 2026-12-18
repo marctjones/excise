@@ -16,7 +16,9 @@ namespace Excise.Core.Text.Segmentation;
 ///     <c>(x) (Hello) Tj</c>;</item>
 ///   <item>a string in an operator that takes none: no ISO 32000-2 operator but
 ///     the text shows and the <c>BDC</c>/<c>DP</c> property list (the
-///     <see cref="MarkedContentCarrierScrubber"/>'s) takes a string;</item>
+///     <see cref="MarkedContentCarrierScrubber"/>'s) takes a string; a string
+///     where a <c>BDC</c> takes its tag is dead too;</item>
+///   <item>an inline image parameter under a key §8.9.7 does not define;</item>
 ///   <item>a string nested in a show's operand that the show does not draw:
 ///     <c>[(Hello) [(x)]] TJ</c>, <c>[(x)] Tj</c>;</item>
 ///   <item>operands ended by a keyword that is no operator, or by a stray
@@ -113,10 +115,17 @@ internal static class UnexecutedOperandScrubber
     {
         changed = false;
         var operands = new PdfObject[op.Operands.Count];
-        // An inline image's dictionary is its parameters, not a string carrier.
+        // An inline image's parameters: only a key §8.9.7 does not define is a
+        // string carrier. /CS may hold an /Indexed lookup string, the image's own.
         if (op.Name == "BI")
         {
-            for (var i = 0; i < operands.Length; i++) operands[i] = op.Operands[i];
+            for (var i = 0; i < operands.Length; i++)
+            {
+                operands[i] = op.Operands[i];
+                if (op.Operands[i] is PdfDictionary parameters)
+                    foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageKeys.Contains(k)).ToList())
+                        parameters[key] = MaskObject(parameters.GetOptional(key)!, apply, ref changed);
+            }
             return operands;
         }
 
@@ -126,8 +135,8 @@ internal static class UnexecutedOperandScrubber
         {
             var operand = op.Operands[i];
             var executed = i >= start && i <= last;
-            if (executed && op.Name is "BDC" or "DP")
-                operands[i] = operand;   // the marked-content carrier's
+            if (executed && i == last && op.Name is "BDC" or "DP" && operand is PdfDictionary)
+                operands[i] = operand;   // the property list: the marked-content carrier's
             else if (executed && i == last && op.Name is "Tj" or "'" or "\"" && operand is PdfString)
                 operands[i] = operand;   // drawn
             else if (executed && i == last && op.Name == "TJ" && operand is PdfArray shown)
@@ -143,6 +152,14 @@ internal static class UnexecutedOperandScrubber
         }
         return operands;
     }
+
+    // ISO 32000-2 Table 91 and its abbreviations (Table 92), and /L (§8.9.7).
+    private static readonly HashSet<string> InlineImageKeys = new(System.StringComparer.Ordinal)
+    {
+        "BPC", "BitsPerComponent", "CS", "ColorSpace", "D", "Decode", "DP", "DecodeParms",
+        "F", "Filter", "H", "Height", "IM", "ImageMask", "Intent", "I", "Interpolate",
+        "W", "Width", "L", "Length",
+    };
 
     /// <summary>
     /// <paramref name="obj"/> with the term masked in it and in every string it

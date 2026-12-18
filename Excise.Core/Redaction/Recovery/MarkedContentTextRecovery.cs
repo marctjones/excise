@@ -183,13 +183,13 @@ internal static class MarkedContentTextRecovery
     private static (PdfDictionary? Props, bool Named, string? Name) ResolveProperties(
         PdfDocument document, ContentOperator bdc, PdfDictionary? properties)
     {
-        var inline = bdc.Operands.OfType<PdfDictionary>().FirstOrDefault();
+        var inline = bdc.MarkedContentProperties as PdfDictionary;
         if (inline != null) return (inline, false, null);
 
         // The named form: /Span /P1 BDC, where /P1 is a key in
         // /Resources /Properties. The tag is operand 0, the name operand 1.
-        if (properties == null || bdc.Operands.Count < 2) return (null, false, null);
-        if (bdc.Operands[1] is not PdfName name) return (null, false, null);
+        if (properties == null) return (null, false, null);
+        if (bdc.MarkedContentProperties is not PdfName name) return (null, false, null);
         var resolved = document.Resolve(properties.GetOptional(name.Value) ?? PdfNull.Instance);
         return resolved is PdfDictionary dict ? (dict, true, name.Value) : (null, false, null);
     }

@@ -37,6 +37,11 @@ public class UnexecutedOperandCarrierTests
         "BT /F1 12 Tf 72 700 Td [(Hello public)] (SECRET file) TJ ET",     // after a TJ's array
         Shown + "<5345435245542066696c65> 1 0 0 1 0 0 cm",       // hex
         Shown + "(S\\105CRET file) 1 0 0 1 0 0 cm",             // an octal escape
+        Shown + "q 10 0 0 10 50 50 cm (SECRET file) BI /W 1 /H 1 /BPC 8 /CS /G ID x EI Q",          // before BI
+        Shown + "q 10 0 0 10 50 50 cm BI /W 1 /H 1 /BPC 8 /CS /G /Note (SECRET file) ID x EI Q",   // a key §8.9.7 does not define
+        "/Span (SECRET file) BDC " + Shown + "EMC",              // a string where BDC takes its properties
+        "(SECRET file) <<>> BDC " + Shown + "EMC",               // a string where BDC takes its tag
+        Shown + "/Tag (SECRET file) DP",
     };
 
     // MuPDF reports a syntax error in each of these and exits 1, before and
@@ -89,6 +94,25 @@ public class UnexecutedOperandCarrierTests
         var stream = Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes());
         stream.Should().Contain("xyz").And.Contain("BX").And.Contain("EX", "only the term leaves, not the operator");
         stream.Should().Contain("file", "Strip cuts the term, not the whole string");
+    }
+
+    [Fact]
+    public void AStrayDictionaryBeforeABdc_IsNotReadAsItsPropertyList()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        // §14.6.2: BDC takes the last two operands, so the property list is the
+        // SECOND dictionary. MuPDF reads its /ActualText as the span's text.
+        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+            "<</K (SECRET key)>> /Span <</ActualText (SECRET file)>> BDC " + Shown + "EMC");
+        MutoolTextOracle.ExtractAllPages(pdf).Should().Contain(Term, "input-side control: MuPDF reads the executed list");
+
+        using var document = PdfDocument.Open(pdf);
+        var report = document.RedactText(Term, RedactionOptions.Default);
+        var saved = document.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        MutoolTextOracle.ExtractAllPages(saved).Should().NotContain(Term);
+        report.Carriers.Should().Contain(c => c.Carrier == Row && c.Scrubbed, "the stray dictionary is dead");
     }
 
     [Fact]

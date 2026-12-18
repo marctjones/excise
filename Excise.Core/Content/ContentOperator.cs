@@ -192,6 +192,16 @@ public class ContentOperator
     }
 
     /// <summary>
+    /// The properties operand a <c>BDC</c> or <c>DP</c> executes with: the second
+    /// of <c>tag properties BDC</c> (§14.6.2), an inline dictionary or a NAME in
+    /// <c>/Resources /Properties</c>; null for any other operator or a short
+    /// operand list. From <see cref="ExecutedOperands"/>, so a stray dictionary
+    /// before the operator's own is not read as its property list (#2256).
+    /// </summary>
+    internal PdfObject? MarkedContentProperties =>
+        Name is "BDC" or "DP" && ExecutedOperands is { Count: 2 } executed ? executed[1] : null;
+
+    /// <summary>
     /// Operands no operator took that came between the previous recorded
     /// operator and this one (#2256), in stream order; null when there were
     /// none. Their bytes are inside this operator's source span, so a verbatim

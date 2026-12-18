@@ -118,8 +118,8 @@ internal interface IContentStreamSink
     /// Objects the stream lists as operands that no operator takes (#2256): those
     /// ended by a <paramref name="keyword"/> that is no ISO 32000-2 operator (no
     /// reader executes it; inside <c>BX</c>…<c>EX</c> or not), or by a stray
-    /// <c>ID</c>/<c>EI</c>, and, with a null keyword, those left at the end of
-    /// the stream. Nothing draws them, so only a carrier scrub needs them: their
+    /// <c>ID</c>/<c>EI</c>, and, with a null keyword, those before a <c>BI</c>
+    /// and those left at the end of the stream. Nothing draws them, so only a carrier scrub needs them: their
     /// bytes are still in the file. The objects are the walker's; copy to keep.
     /// </summary>
     void OnUnexecutedOperands(string? keyword, List<PdfObject> operands);
@@ -581,6 +581,8 @@ internal sealed class ContentStreamWalker
                 {
                     // Inline image — parse the image dict + binary data in one shot
                     // so that the raw pixel bytes never enter the general token stream
+                    // Operands before BI are no image's (#2256); null: not written back as an operator.
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(null, operands);
                     ParseInlineImage(ref sink);
                     operands.Clear();
                 }

@@ -117,16 +117,16 @@ internal static class MarkedContentCarrierScrubber
         unreadable = 0;
         for (var p = 1; p <= document.PageCount; p++)
         {
-            var page = document.GetPage(p);
             try
             {
+                var page = document.GetPage(p);   // a page tree that cannot be walked is an unreadable page
                 if (mayHold != null && !mayHold(page.GetContentStreamBytes())) continue;
                 var content = page.GetContentStream(trackSourceSpans: true, computeOperatorMetadata: false);
                 if (edit(content) is not { } edited) continue;
                 page.SetContentStream(edited);
                 changed = true;
             }
-            catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { unreadable++; }
+            catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.OperationCanceledException)) { unreadable++; }
         }
 
         foreach (var stream in streams)
@@ -145,7 +145,7 @@ internal static class MarkedContentCarrierScrubber
                 stream.DecodedData = new ContentStreamWriter().Write(edited, bytes);
                 changed = true;
             }
-            catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { unreadable++; }
+            catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.OperationCanceledException)) { unreadable++; }
         }
         return changed;
     }
@@ -158,7 +158,7 @@ internal static class MarkedContentCarrierScrubber
     {
         var changed = false;
         foreach (var op in ops)
-            if (op.Name is "BDC" or "DP" && op.Operands.OfType<PdfDictionary>().FirstOrDefault() is { } props)
+            if (op.MarkedContentProperties is PdfDictionary props)
                 changed |= Mask(document, props, apply);
         return changed;
     }
@@ -283,7 +283,7 @@ internal static class MarkedContentCarrierScrubber
         {
             if (op.Name is not ("BDC" or "DP")) continue;
 
-            var props = op.Operands.OfType<PdfDictionary>().FirstOrDefault();
+            var props = op.MarkedContentProperties as PdfDictionary;
             PdfName? propertyName = null;
             if (props == null)
             {
@@ -349,14 +349,14 @@ internal static class MarkedContentCarrierScrubber
     /// the tag (<c>/Span</c>) and must not be mistaken for it.
     /// </summary>
     private static PdfName? NamedPropertyList(ContentOperator bdc) =>
-        bdc.Operands.Count >= 2 ? bdc.Operands[1] as PdfName : null;
+        bdc.MarkedContentProperties as PdfName;
 
     /// <summary>
     /// The property list a <c>BDC</c> or <c>DP</c> carries: inline, or by NAME
     /// through <paramref name="properties"/> (#1599, #1849).
     /// </summary>
     internal static PdfDictionary? PropertyList(ContentOperator op, PdfDocument doc, PdfDictionary? properties) =>
-        op.Operands.OfType<PdfDictionary>().FirstOrDefault()
+        op.MarkedContentProperties as PdfDictionary
         ?? (NamedPropertyList(op) is { } name
             ? doc.Resolve(properties?.GetOptional(name.Value) ?? PdfNull.Instance) as PdfDictionary
             : null);

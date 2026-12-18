@@ -354,8 +354,10 @@ internal sealed record RedactionCarrierAudit(
                 count += UnexecutedOperandScrubber.CountHolding(
                     content, s => !string.IsNullOrWhiteSpace(s) && Matches(s, terms, separators));
                 return null;
-            }, out _);   // a stream it cannot read, the term stage reports (Unexamined)
-            return count;
+            }, out var unreadable);
+            // A stream it cannot read was not examined either; an area redaction
+            // has no term stage to report it.
+            return count + unreadable;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
