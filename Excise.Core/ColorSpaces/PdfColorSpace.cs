@@ -351,7 +351,7 @@ public sealed class PdfColorSpace
     /// into such a space and keep the previous colour (#2239), and a renderer
     /// should do the same instead of painting <see cref="ToRgb"/>'s fallback.
     /// </summary>
-    public bool IsUsable => _isUsable ??= ComputeIsUsable();
+    internal bool IsUsable => _isUsable ??= ComputeIsUsable();
 
     private bool ComputeIsUsable() => Type switch
     {
