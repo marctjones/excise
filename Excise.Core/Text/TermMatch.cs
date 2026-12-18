@@ -81,11 +81,11 @@ internal static class TermMatch
     /// compare in a <see cref="MatchingKey"/> rather than the text itself.
     /// </summary>
     internal static bool IsKeyed(bool caseSensitive, SeparatorMatching separators) =>
-        !caseSensitive || separators.IgnoreAccents;
+        !caseSensitive || separators.IgnoreAccents || separators.IgnoreSeparators;
 
     /// <summary>The <see cref="MatchingKey"/> of <paramref name="text"/> under this rule.</summary>
     internal static string KeyOf(string text, bool caseSensitive, SeparatorMatching separators) =>
-        MatchingKey.Of(text, foldCase: !caseSensitive, separators.IgnoreAccents);
+        MatchingKey.Of(text, foldCase: !caseSensitive, separators.IgnoreAccents, separators.IgnoreSeparators);
 
     /// <summary>
     /// <paramref name="text"/> in the matching space, <see cref="MatchingNormalization.Fold(string)"/>
@@ -107,14 +107,14 @@ internal static class TermMatch
         public readonly (string Key, int[] Source)?[] ByRule = new (string, int[])?[RuleCount];
     }
 
-    private const int RuleCount = 4;
+    private const int RuleCount = 8;
 
     private static (string Key, int[] Source) KeyMap(string value, bool caseSensitive, SeparatorMatching separators)
     {
         var maps = KeyMaps_.GetValue(value, _ => new KeyMaps());
-        var rule = (caseSensitive ? 0 : 1) | (separators.IgnoreAccents ? 2 : 0);
+        var rule = (caseSensitive ? 0 : 1) | (separators.IgnoreAccents ? 2 : 0) | (separators.IgnoreSeparators ? 4 : 0);
         if (maps.ByRule[rule] is { } known) return known;
-        var built = MatchingKey.Map(value, foldCase: !caseSensitive, separators.IgnoreAccents);
+        var built = MatchingKey.Map(value, foldCase: !caseSensitive, separators.IgnoreAccents, separators.IgnoreSeparators);
         maps.ByRule[rule] = built;
         return built;
     }
@@ -181,6 +181,8 @@ internal static class TermMatch
         // A stripped accent belongs to the letter before it: a match never starts on
         // one, or 'x' would take the accent of the letter before it ('é' + 'x').
         if (separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
+        // Nor, when separators are left out, on a separator: the span starts at the letter.
+        if (separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
         var flexible = IsFlexible(needle, separators);
 
         // A window of 4× the needle is the safe upper bound on the raw text that

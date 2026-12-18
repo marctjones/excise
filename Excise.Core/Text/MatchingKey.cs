@@ -50,14 +50,14 @@ internal static class MatchingKey
     /// <summary>
     /// The key of <paramref name="text"/>; the same instance when nothing changes.
     /// </summary>
-    internal static string Of(string text, bool foldCase, bool ignoreAccents = false)
+    internal static string Of(string text, bool foldCase, bool ignoreAccents = false, bool dropSeparators = false)
     {
-        if (string.IsNullOrEmpty(text) || (!foldCase && !ignoreAccents)) return text;
+        if (string.IsNullOrEmpty(text) || (!foldCase && !ignoreAccents && !dropSeparators)) return text;
         StringBuilder? sb = null;
         for (var i = 0; i < text.Length; i++)
         {
             var width = UnicodeCaseFolding.CodePointWidth(text, i);
-            var piece = Piece(text, i, width, foldCase, ignoreAccents);
+            var piece = Piece(text, i, width, foldCase, ignoreAccents, dropSeparators);
             if (piece == null)
             {
                 sb?.Append(text, i, width);
@@ -75,16 +75,17 @@ internal static class MatchingKey
     /// <summary>
     /// The key of <paramref name="text"/> with, per key character, the index in
     /// <paramref name="text"/> of the code point it came from. A stripped accent
-    /// has no key character.
+    /// has no key character, nor does a separator under <paramref name="dropSeparators"/>.
     /// </summary>
-    internal static (string Key, int[] Source) Map(string text, bool foldCase, bool ignoreAccents = false)
+    internal static (string Key, int[] Source) Map(
+        string text, bool foldCase, bool ignoreAccents = false, bool dropSeparators = false)
     {
         var sb = new StringBuilder(text.Length + 8);
         var source = new List<int>(text.Length + 8);
         for (var i = 0; i < text.Length; i++)
         {
             var width = UnicodeCaseFolding.CodePointWidth(text, i);
-            var piece = Piece(text, i, width, foldCase, ignoreAccents);
+            var piece = Piece(text, i, width, foldCase, ignoreAccents, dropSeparators);
             if (piece == null) sb.Append(text, i, width);
             else sb.Append(piece);
             for (var k = source.Count; k < sb.Length; k++) source.Add(i);
@@ -94,9 +95,10 @@ internal static class MatchingKey
     }
 
     /// <summary>The key of the code point at <paramref name="i"/>, or null when it keys as itself.</summary>
-    private static string? Piece(string text, int i, int width, bool foldCase, bool ignoreAccents)
+    private static string? Piece(string text, int i, int width, bool foldCase, bool ignoreAccents, bool dropSeparators)
     {
         var c = text[i];
+        if (dropSeparators && width == 1 && TermMatch.IsSeparator(c)) return string.Empty;
         if (width == 1 && c < 0x80)
             return foldCase && c is >= 'A' and <= 'Z' ? ((char)(c + 32)).ToString() : null;
 
