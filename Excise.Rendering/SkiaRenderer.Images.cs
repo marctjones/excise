@@ -2305,69 +2305,19 @@ internal partial class RenderContext
         return (bit == 0 ? d0 : d1) < 0.5;
     }
 
+    /// <summary>
+    /// Which source bits of a stencil mask paint. ISO 32000-2 §8.9.6.2: the
+    /// filters' output samples go through /Decode (default [0 1]) and a decoded
+    /// 0 paints. Nothing else takes part: /BlackIs1 (§7.4.6) only chooses which
+    /// bit the CCITT FILTER writes for a black run, and CcittFaxFilterDecoder has
+    /// already applied it, so reading it again here inverted every
+    /// /BlackIs1 true mask without a /Decode (#2240). JBIG2Decode output is
+    /// already 0 = black at the filter boundary (Jbig2Decoder), so it needs no
+    /// case either. mutool, Ghostscript and pdftocairo agree on all nine
+    /// /BlackIs1 x /Decode combinations (ImageMaskPolarityTests).
+    /// </summary>
     private static ImageMaskPaintBits ResolveImageMaskPaintBits(Excise.Core.Primitives.PdfStream stream)
-    {
-        if (HasExplicitImageMaskDecode(stream))
-            return new ImageMaskPaintBits(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
-
-        if (TryGetCcittImageBlackIsOne(stream, out var blackIsOne))
-            return blackIsOne
-                ? new ImageMaskPaintBits(PaintWhenZero: false, PaintWhenOne: true)
-                : new ImageMaskPaintBits(PaintWhenZero: true, PaintWhenOne: false);
-
-        if (HasStreamFilter(stream, "JBIG2Decode"))
-        {
-            // The JBIG2 decoder returns normalized PDF one-bit image samples:
-            // 1 is white/background and 0 is black/foreground. For an image
-            // mask without an explicit /Decode, the foreground is the stencil.
-            return new ImageMaskPaintBits(PaintWhenZero: true, PaintWhenOne: false);
-        }
-
-        return new ImageMaskPaintBits(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
-    }
-
-    private static bool HasExplicitImageMaskDecode(Excise.Core.Primitives.PdfStream stream)
-        => stream.GetOptional("Decode") is Excise.Core.Primitives.PdfArray decode && decode.Count >= 2;
-
-    private static bool TryGetCcittImageBlackIsOne(
-        Excise.Core.Primitives.PdfStream stream,
-        out bool blackIsOne)
-    {
-        var filters = stream.Filters;
-        var decodeParams = stream.DecodeParams;
-        for (int i = filters.Count - 1; i >= 0; i--)
-        {
-            if (!IsNamedFilter(filters[i], "CCITTFaxDecode"))
-                continue;
-
-            var parms = i < decodeParams.Count
-                ? decodeParams[i]
-                : decodeParams.Count == 1 ? decodeParams[0] : null;
-            blackIsOne = parms?.GetBool("BlackIs1", false) ?? false;
-            return true;
-        }
-
-        blackIsOne = false;
-        return false;
-    }
-
-    private static bool HasStreamFilter(Excise.Core.Primitives.PdfStream stream, string filterName)
-    {
-        foreach (var filter in stream.Filters)
-        {
-            if (IsNamedFilter(filter, filterName))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static bool IsNamedFilter(string actual, string expected)
-        => string.Equals(actual, expected, StringComparison.Ordinal) ||
-           (string.Equals(expected, "CCITTFaxDecode", StringComparison.Ordinal) &&
-            string.Equals(actual, "CCF", StringComparison.Ordinal)) ||
-           (string.Equals(expected, "JBIG2Decode", StringComparison.Ordinal) &&
-            string.Equals(actual, "JBIG2", StringComparison.Ordinal));
+        => new(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
 
     private readonly record struct ImageMaskPaintBits(bool PaintWhenZero, bool PaintWhenOne)
     {
