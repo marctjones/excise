@@ -125,12 +125,15 @@ internal interface IContentStreamSink
     void OnUnexecutedOperands(string? keyword, List<PdfObject> operands);
 
     /// <summary>
-    /// A comment (§7.2.4), from its <c>%</c> to the end of its line, in the
-    /// stream being walked (not in a form a <c>Do</c> walks into): nothing
-    /// executes it, but its bytes are in the file (#2257). Delivered before the
-    /// next operator or inline image, whose source span holds it, or at the end.
+    /// Bytes the walk read past without producing an object (#2257): a comment
+    /// (§7.2.4), from its <c>%</c> to the end of its line, or a token an array
+    /// or dictionary dropped (a bareword element, a key that is not a name, a
+    /// value that is no object). In the stream being walked, not in a form a
+    /// <c>Do</c> walks into. Nothing executes them, but they are in the file.
+    /// Delivered before the next operator or inline image, whose source span
+    /// holds them, or at the end.
     /// </summary>
-    void OnComment(ReadOnlySpan<byte> comment);
+    void OnSkippedBytes(ReadOnlySpan<byte> skipped);
 }
 
 /// <summary>
@@ -157,8 +160,9 @@ internal sealed class ContentStreamWalker
     // back, so one walker (one state machine) covers the whole nested walk.
     private byte[] _content;
 
-    // #2257: comments since the last operator, as (start, end) in _content;
-    // not recorded while a nested walk has swapped in a form's bytes.
+    // #2257: comments and dropped tokens since the last operator, as (start,
+    // end) in _content; not recorded while a nested walk has swapped in a
+    // form's bytes.
     private List<(int Start, int End)>? _pendingComments;
     private bool _walkingNested;
     private readonly PdfPage? _page;
@@ -651,8 +655,15 @@ internal sealed class ContentStreamWalker
     {
         if (_pendingComments is not { Count: > 0 } comments) return;
         foreach (var (start, end) in comments)
-            sink.OnComment(_content.AsSpan(start, end - start));
+            sink.OnSkippedBytes(_content.AsSpan(start, end - start));
         comments.Clear();
+    }
+
+    private void RecordSkipped(int start, int end)
+    {
+        // A parser can step one past the end of a truncated stream.
+        end = Math.Min(end, _content.Length);
+        if (!_walkingNested && start >= 0 && end > start) (_pendingComments ??= []).Add((start, end));
     }
 
     #region Operator execution
@@ -1534,8 +1545,13 @@ internal sealed class ContentStreamWalker
                 break;
             }
 
+            var keyStart = _pos;
             var keyToken = ParseToken();
-            if (keyToken is not PdfName keyName) continue;
+            if (keyToken is not PdfName keyName)
+            {
+                RecordSkipped(keyStart, _pos);
+                continue;
+            }
             var rawKey = keyName.Value;
 
             // Determine the canonical (abbreviated) storage key and
@@ -2276,7 +2292,7 @@ internal sealed class ContentStreamWalker
                 var start = _pos;
                 while (_pos < _content.Length && _content[_pos] != '\n' && _content[_pos] != '\r')
                     _pos++;
-                if (!_walkingNested) (_pendingComments ??= []).Add((start, _pos));
+                RecordSkipped(start, _pos);
             }
             else
             {
@@ -2484,6 +2500,7 @@ internal sealed class ContentStreamWalker
                 // Dropping them shifts every later element: an inline image's
                 // `/DP [null <<…>>]` then handed its predictor to the first
                 // filter instead of the second and drew noise (#2199).
+                var itemStart = _pos;
                 var item = ParseToken();
                 var element = item switch
                 {
@@ -2495,6 +2512,8 @@ internal sealed class ContentStreamWalker
                 };
                 if (element != null)
                     result.Add(element);
+                else
+                    RecordSkipped(itemStart, _pos);
             }
 
             return result;
@@ -2526,9 +2545,13 @@ internal sealed class ContentStreamWalker
                     break;
                 }
 
+                var keyStart = _pos;
                 var keyToken = ParseToken();
                 if (keyToken is not PdfName key)
+                {
+                    RecordSkipped(keyStart, _pos);
                     continue;
+                }
 
                 SkipWhitespaceAndComments();
                 if (_pos + 1 < _content.Length && _content[_pos] == '>' && _content[_pos + 1] == '>')
@@ -2538,6 +2561,7 @@ internal sealed class ContentStreamWalker
                     break;
                 }
 
+                var valueStart = _pos;
                 var valueToken = ParseToken();
                 var value = valueToken switch
                 {
@@ -2549,6 +2573,8 @@ internal sealed class ContentStreamWalker
                 };
                 if (value != null)
                     result[key] = value;
+                else
+                    RecordSkipped(valueStart, _pos);
             }
 
             return result;

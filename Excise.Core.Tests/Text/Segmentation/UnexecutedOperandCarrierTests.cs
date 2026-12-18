@@ -55,6 +55,11 @@ public class UnexecutedOperandCarrierTests
         // Dropping only the keyword would hand (Other words) to the Tj, which
         // MuPDF and Poppler both show then; the word comparison catches it.
         "BT /F1 12 Tf 72 700 Td (Hello public) Tj BX (Other words) SECRET Tj EX ET",
+        Shown + "/SECRET w",                                     // a name in a slot that takes a number
+        Shown + "1 0 0 1 0 /SECRET cm",
+        Shown + "[/SECRET] 0 d",
+        Shown + "<</SECRET 1>> w",
+        Shown + "<</K SECRET>> 1 0 0 1 0 0 cm",                  // a bareword a dictionary drops
     };
 
     private static string Utf8(string text) => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
@@ -69,6 +74,8 @@ public class UnexecutedOperandCarrierTests
         Shown + "(SECRET file) EI 0 0 m",                        // ended by a stray EI
         "BT /F1 12 Tf 72 700 Td [(Hello public) [(SECRET file)]] TJ ET",   // nested in a TJ array
         Shown + "1 SECRET 0 0 m",                                // a keyword that is no operator, outside BX..EX
+        "% SECRET file",                                         // a stream that is only a comment (draws nothing)
+        "BT /F1 12 Tf 72 700 Td [(Hello public) SECRET] TJ ET",  // a bareword an array drops
     };
 
     [Theory]
@@ -132,6 +139,50 @@ public class UnexecutedOperandCarrierTests
     }
 
     [Fact]
+    public void ACommentInAFormXObject_LeavesTheFile()
+    {
+        const string form = "% SECRET file\n0 0 m";
+        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
+            extraObjects: $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length {form.Length} >>\n"
+                + $"stream\n{form}\nendstream\nendobj\n",
+            extraResources: "/XObject << /Fm0 6 0 R >>");
+        AssertScrubbed(pdf, RedactionProfile.Standard, compareDrawn: true);
+    }
+
+    [Fact]
+    public void ReportOnly_KeepsACommentAndSaysItHoldsTheTerm()
+    {
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "% SECRET file\n0 0 m"));
+        var report = document.RedactText(Term, RedactionOptions.Default with
+        {
+            CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.UnexecutedOperands, CarrierScrubMode.ReportOnly),
+        });
+
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row).Which.Scrubbed.Should().BeFalse();
+        report.IsCleanSuccess.Should().BeFalse();
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), Term).Should().NotBeEmpty();
+    }
+
+    // Values this carrier does not rewrite: a marked-content tag (executed; not
+    // a resource, but renaming it changes the structure), a number, and a hex
+    // string whose letters are not hex digits (the decoded value is not the
+    // term the bytes spell). The backstop reports each; none is reported clean.
+    [Theory]
+    [InlineData("/SECRET BMC " + Shown + "EMC", Term)]
+    [InlineData(Shown + "123456789 1 0 0 1 0 0 cm", "123456789")]
+    [InlineData(Shown + "<SECRET> 1 0 0 1 0 0 cm", Term)]
+    public void AValueTheScrubCannotReach_IsReportedNotClean(string content, string term)
+    {
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(content));
+        var report = document.RedactText(term, RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), term).Should().NotBeEmpty("control: the term really stays");
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row)
+            .Which.RefusedReason.Should().Contain("still hold the term");
+        report.IsCleanSuccess.Should().BeFalse();
+    }
+
+    [Fact]
     public void ANameAnOperatorExecutes_IsNotRenamed()
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
@@ -144,13 +195,16 @@ public class UnexecutedOperandCarrierTests
         before.Select(w => w.Text).Should().Contain("Hello", "input-side control: the font resolves");
 
         using var document = PdfDocument.Open(pdf);
-        document.RedactText(Term, RedactionOptions.ForProfile(RedactionProfile.Maximum));
+        var report = document.RedactText(Term, RedactionOptions.ForProfile(RedactionProfile.Maximum));
         var saved = document.SaveToBytes();
 
         MutoolStextOracle.Words(saved, 1, 792).Select(w => (w.Text, Math.Round(w.Left, 2)))
             .Should().Equal(before.Select(w => (w.Text, Math.Round(w.Left, 2))));
         using var reopened = PdfDocument.Open(saved);
         Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes()).Should().Contain("/SECRET 12 Tf");
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row)
+            .Which.RefusedReason.Should().Contain("still hold the term", "the name stays, so the row must say so");
+        report.IsCleanSuccess.Should().BeFalse();
     }
 
     [Fact]

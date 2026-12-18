@@ -116,10 +116,10 @@ internal static class UnexecutedOperandScrubber
         if (runs == null) return masked;
         foreach (var run in runs)
         {
-            if (run.Comment is { } comment)
+            if (run.Skipped is { } skipped)
             {
                 // Never written back: a re-serialized operator drops it.
-                changed |= CommentHoldsTerm(comment, apply);
+                changed |= SkippedHoldsTerm(skipped, apply);
                 continue;
             }
 
@@ -138,16 +138,38 @@ internal static class UnexecutedOperandScrubber
     }
 
     /// <summary>
-    /// Whether the comment's text, after its <c>%</c>, holds the term, read as
-    /// Latin-1 and, when it is not ASCII, as UTF-8.
+    /// Whether skipped bytes (a comment after its <c>%</c>, or a dropped token)
+    /// hold the term, read as Latin-1 and, when they are not ASCII, as UTF-8.
     /// </summary>
-    private static bool CommentHoldsTerm(byte[] comment, System.Func<string?, string?> apply)
+    private static bool SkippedHoldsTerm(byte[] skipped, System.Func<string?, string?> apply)
     {
-        var body = comment.AsSpan(comment.Length > 0 && comment[0] == (byte)'%' ? 1 : 0);
-        var latin1 = System.Text.Encoding.Latin1.GetString(body);
-        var holds = apply(latin1) != null;
-        if (System.Text.Ascii.IsValid(body)) return holds;
-        return apply(System.Text.Encoding.UTF8.GetString(body)) != null || holds;
+        var body = skipped.AsSpan(skipped.Length > 0 && skipped[0] == (byte)'%' ? 1 : 0);
+        return TextHolds(body, value => apply(value) != null);
+    }
+
+    // One reading per value, so the audit counts it once: UTF-8 when the bytes
+    // are valid UTF-8 (ASCII included), else Latin-1. An ASCII term matches
+    // either way.
+    private static bool TextHolds(System.ReadOnlySpan<byte> bytes, System.Func<string, bool> holds) =>
+        holds(System.Text.Unicode.Utf8.IsValid(bytes)
+            ? System.Text.Encoding.UTF8.GetString(bytes)
+            : System.Text.Encoding.Latin1.GetString(bytes));
+
+    /// <summary>
+    /// The backstop: how many content streams still hold the term in their
+    /// bytes, read as Latin-1 and UTF-8, after the scrub. A shape this scrubber
+    /// does not reach (a resource name, a marked-content tag, a malformed hex
+    /// string, a number) is then reported, never reported clean.
+    /// </summary>
+    internal static int CountStreamsHolding(PdfDocument document, System.Func<string, bool> holds)
+    {
+        var count = 0;
+        MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes =>
+        {
+            if (TextHolds(bytes, holds)) count++;
+            return false;
+        }, _ => null, out _);
+        return count;
     }
 
     private static PdfObject[] MaskDeadOperands(ContentOperator op, System.Func<string?, string?> apply, out bool changed)
@@ -197,12 +219,27 @@ internal static class UnexecutedOperandScrubber
                 operands[i] = shown;
             }
             else
-                // A name the operator executes names a resource; one outside
-                // its window is dead (#2257).
-                operands[i] = MaskObject(operand, apply, ref changed, names: !executed);
+                // A name in a slot that takes one names a resource or a tag;
+                // any other name is dead (#2257).
+                operands[i] = MaskObject(operand, apply, ref changed,
+                    names: !(executed && operand is PdfName && TakesName(op.Name, i - start, count)));
         }
         return operands;
     }
+
+    /// <summary>
+    /// Whether operand <paramref name="slot"/> of an executed window of
+    /// <paramref name="count"/> takes a name (ISO 32000-2 Tables 57, 58, 74, 77,
+    /// 352): a resource, a colour space, a rendering intent or a marked-content
+    /// tag or property list. Masking one would break what it names.
+    /// </summary>
+    private static bool TakesName(string op, int slot, int count) => op switch
+    {
+        "Tf" or "Do" or "gs" or "cs" or "CS" or "sh" or "ri" or "BMC" or "MP" => slot == 0,
+        "BDC" or "DP" => slot is 0 or 1,
+        "scn" or "SCN" => slot == count - 1,
+        _ => false,
+    };
 
     // ISO 32000-2 Table 91 and its abbreviations (Table 92), and /L (§8.9.7).
     private static readonly HashSet<string> InlineImageKeys = new(System.StringComparer.Ordinal)

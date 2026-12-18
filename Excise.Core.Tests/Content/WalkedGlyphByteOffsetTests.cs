@@ -32,7 +32,7 @@ public class WalkedGlyphByteOffsetTests
         public void OnTextShowEnd() { }
         public void OnTjAdjustment(double adjustment) { }
         public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
-        public void OnComment(System.ReadOnlySpan<byte> comment) { }
+        public void OnSkippedBytes(System.ReadOnlySpan<byte> skipped) { }
     }
 
     private static List<List<WalkedGlyph>> Walk(PdfPage page)

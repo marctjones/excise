@@ -180,7 +180,8 @@ internal sealed record RedactionCarrierAudit(
         if (UnexecutedOperandStringCount > 0)
         {
             lines.Add(
-                $"{UnexecutedOperandStringCount} string(s) in page content that no operator draws were not examined — " +
+                $"{UnexecutedOperandStringCount} value(s) in page content that no operator draws or executes " +
+                "(strings, names, comments, unknown keywords) were not examined — " +
                 "no viewer shows them, but they are in the file, and they carry no position.");
         }
 
