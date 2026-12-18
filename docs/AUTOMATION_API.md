@@ -30,8 +30,9 @@ excise batch workflow.json --json --progress --output report.json
 workflow document-open steps.
 
 `info --json` includes `xfaForm`: `none`, `static` (XFA data alongside usable
-AcroForm fields, which excise fills), or `dynamic` (a form only an XFA engine
-can display; excise shows its placeholder page). See #1547.
+AcroForm fields, which excise fills), or `dynamic` (a form whose pages an XFA
+engine builds; `info` reports the file as stored, while the GUI and `fill-form`
+lay it out first). See #1547.
 Password values are accepted as inputs but are not written to JSON reports
 or progress events.
 

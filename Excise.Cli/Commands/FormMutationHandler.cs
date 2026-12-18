@@ -24,8 +24,18 @@ internal static class FormMutationHandler
             "filling form fields",
             request.IgnorePermissions);
 
-        var form = document.GetAcroForm()
-            ?? throw new InvalidOperationException("Document has no /AcroForm — nothing to fill.");
+        // #2029: a dynamic XFA form (catalog /NeedsRendering true) is laid out as opening it in the GUI
+        // does, FormCalc included (JavaScript never runs), so its fields exist to be filled; each value
+        // set then writes the form's datasets and lays it out again. Any other document: one catalog read.
+        var layoutNotes = new List<string>();
+        var layout = Excise.Core.Xfa.PdfXfaLayout.ApplyXfaLayout(document, cancellationToken: cancellationToken);
+        if (layout.Status == Excise.Core.Xfa.XfaLayoutStatus.Failed)
+            throw new InvalidOperationException($"The dynamic XFA form could not be laid out, so it cannot be filled: {layout.FailureReason}");
+        if (layout.Status == Excise.Core.Xfa.XfaLayoutStatus.LaidOut)
+            layoutNotes.AddRange(layout.Omissions.Select(o => $"XFA layout: {o}"));
+
+        if (document.GetAcroForm() == null)
+            throw new InvalidOperationException("Document has no /AcroForm — nothing to fill.");
 
         var updated = 0;
         foreach (var raw in request.Fields)
@@ -40,7 +50,13 @@ internal static class FormMutationHandler
 
             var name = raw[..separator];
             var value = raw[(separator + 1)..];
+            // Read the fields afresh for every assignment: filling an XFA field lays the form out again,
+            // which replaces its generated fields. A dynamic XFA field may also be named by a SOM
+            // expression (indices optional, "xfa.form." in front, #2029).
+            var form = document.GetAcroForm()
+                ?? throw new InvalidOperationException("Document has no /AcroForm — nothing to fill.");
             var field = form.FindField(name)
+                ?? (Excise.Core.Xfa.XfaDynamicFill.ResolveSomPath(document, name) is { } somName ? form.FindField(somName) : null)
                 ?? throw new KeyNotFoundException($"Field '{name}' not found in document.");
             field.SetValue(value);
             updated++;
@@ -57,7 +73,12 @@ internal static class FormMutationHandler
         SavePreservingEncryption(document, outputPath);
         // #2013: fields whose static-XFA datasets value could not be updated.
         // #2024 (decision 12): what the filled save removed of the form's certification.
+        // #2029: what filling a dynamic XFA form reported (form packet reset, layout omissions).
         var xfaNotes = (document.XfaStaticDataSync?.Notes ?? (IEnumerable<string>)Array.Empty<string>())
+            .Concat(layoutNotes)
+            .Concat(document.XfaFillSession?.Notes.Select(n => n.StartsWith("XFA", StringComparison.Ordinal) ? n : $"XFA layout: {n}")
+                ?? Enumerable.Empty<string>())
+            .Distinct()
             .Concat(Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals))
             .ToArray();
         return new FillFormResult(input.FullName, outputPath, updated, request.Flatten, xfaNotes);

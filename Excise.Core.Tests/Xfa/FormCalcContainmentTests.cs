@@ -4,9 +4,9 @@ using Xunit;
 namespace Excise.Core.Tests.Xfa;
 
 /// <summary>
-/// #1570: scripts run when a form is opened and nowhere else. Redaction, save, print-copy creation and
-/// the command line must never execute one, and nothing outside the XFA layout may reach the
-/// interpreter. This reads the sources, so a new caller fails here and has to be argued for.
+/// #1570: scripts run when a form is opened, or laid out again after a fill (#2029), and nowhere else.
+/// Redaction, save, print-copy creation and every command but <c>fill-form</c> must never execute one,
+/// and nothing outside the XFA layout may reach the interpreter. This reads the sources, so a new caller fails here and has to be argued for.
 /// </summary>
 public class FormCalcContainmentTests
 {
@@ -48,11 +48,40 @@ public class FormCalcContainmentTests
     }
 
     [Fact]
-    public void RedactionSaveAndTheCommandLineDoNotLayOutForms()
+    public void RedactionAndSaveDoNotLayOutForms()
     {
-        var offenders = Sources("Excise.Core/Redaction", "Excise.Cli")
-            .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal))
+        var offenders = Sources("Excise.Core/Redaction", "Excise.Core/Writing")
+            .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal) || s.Text.Contains("Relayout(", StringComparison.Ordinal))
             .Select(s => s.Path).ToList();
-        offenders.Should().BeEmpty("layout runs scripts, and only opening a document may do that");
+        offenders.Should().BeEmpty("layout runs scripts, and only opening (or filling) a document may do that");
+    }
+
+    /// <summary>
+    /// #2029 (XFA Phase 3 S2): <c>fill-form</c> fills a dynamic XFA form, which needs the form laid out first,
+    /// exactly as opening it in the GUI does (FormCalc only; JavaScript never runs). That one command
+    /// handler is the only command-line caller; every other command (redact, text, render, info...) still
+    /// never lays out a form and so never runs a script.
+    /// </summary>
+    [Fact]
+    public void OnlyFillFormLaysOutFormsOnTheCommandLine()
+    {
+        var offenders = Sources("Excise.Cli")
+            .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal)
+                        && Path.GetFileName(s.Path) != "FormMutationHandler.cs")
+            .Select(s => s.Path).ToList();
+        offenders.Should().BeEmpty("layout runs scripts; on the command line only fill-form may lay out a form (#2029)");
+        var handler = Sources("Excise.Cli").Single(s => Path.GetFileName(s.Path) == "FormMutationHandler.cs");
+        System.Text.RegularExpressions.Regex.Matches(handler.Text, @"ApplyXfaLayout\(").Count.Should().Be(1,
+            "fill-form lays the form out once, before it sets any value");
+    }
+
+    [Fact]
+    public void OnlyTheFillPathLaysAFormOutAgain()
+    {
+        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia")
+            .Where(s => s.Text.Contains("PdfXfaLayout.Relayout(", StringComparison.Ordinal)
+                        && Path.GetFileName(s.Path) != "XfaDynamicFill.cs")
+            .Select(s => s.Path).ToList();
+        offenders.Should().BeEmpty("a re-layout runs scripts and is part of filling a field only (#2029)");
     }
 }

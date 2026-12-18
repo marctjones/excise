@@ -157,42 +157,16 @@ public static class PdfXfaLayout
 
         var budget = new XfaBudget(options.TimeLimit, cancellationToken);
         var report = new XfaReport();
-
-        List<XfaPage> pages;
-        XfaFormNode form;
-        bool xmlSignature;
-        string datasetsHash;
-        try
-        {
-            if (!XfaPackets.TryRead(document, out var packets, out var reason))
-                return Failed(document, reason, report);
-
-            datasetsHash = DatasetsHash(packets!.Datasets);
-            var template = new XfaTemplate(packets.Template, budget, report);
-            var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
-            form = merge.Merge(template.Root);
-            xmlSignature = packets.HasXmlSignature;
-            if (options.RunFormCalc)
-                XfaScripts.Run(form, budget, report, cancellationToken);
-            var layout = new XfaLayout(budget, report);
-            var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
-            var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
-            pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
-        }
-        catch (XfaLayoutException ex)
-        {
-            return Failed(document, ex.Message, report);
-        }
+        if (!TryCompute(document, options, budget, report, cancellationToken, out var computed, out var reason))
+            return Failed(document, reason, report);
 
         // Only now touch the document, and undo everything on failure.
         int original = document.PageCount;
         var writer = new XfaPdfWriter(document, budget, report, options.ImageDecoder, options.EmitWidgets);
         try
         {
-            var written = writer.Write(pages);
-            var stamp = new PdfString(PdfDate.Format(DateTimeOffset.UtcNow));
-            foreach (var page in written)
-                Mark(page, stamp);
+            var written = writer.Write(computed.Pages);
+            MarkAll(written);
             for (int i = original - 1; i >= 0; i--)
                 document.Pages.RemoveAt(i);
         }
@@ -206,39 +180,9 @@ public static class PdfXfaLayout
             return Failed(document, ex.Message, report);
         }
 
-        // After the removal, so each page carries its final number (PdfCoordinateMapper checks it).
-        // The pages are already in place: a map that runs out of budget leaves no field described,
-        // which reads as "nothing editable", never as a wrong field.
-        IReadOnlyList<XfaFieldInfo> fields;
-        try
-        {
-            fields = XfaFieldMap.Build(form, pages, document.Pages.ToList(), xmlSignature, budget);
-        }
-        catch (XfaLayoutException ex)
-        {
-            report.Note($"field map not built: {ex.Message}");
-            fields = Array.Empty<XfaFieldInfo>();
-        }
-
-        // #2028: the fields K.2 asks for. Every value a widget does not take stays on its page, so a
-        // failure here costs the widgets, never a value.
-        var taken = new HashSet<(XfaFormNode, int)>();
-        int generated = 0;
-        if (options.EmitWidgets && fields.Count > 0)
-        {
-            try
-            {
-                (taken, generated) = XfaWidgetWriter.Emit(document, fields, writer.FieldValues, datasetsHash, budget, report);
-            }
-            catch (XfaLayoutException ex)
-            {
-                report.Note($"AcroForm fields not generated: {ex.Message}");
-                taken.Clear();
-                generated = 0;
-            }
-        }
-        writer.Finish(taken.Contains);
+        var (fields, generated) = FinishPages(document, computed, writer, options, budget, report);
         var certified = StripCertificationOnSave(document);
+        document.XfaFillSession = new XfaFillSession(options, computed.Form, fields);
 
         return new XfaLayoutResult
         {
@@ -253,6 +197,190 @@ public static class PdfXfaLayout
             Fields = fields,
             GeneratedFieldCount = generated,
         };
+    }
+
+    /// <summary>The pure part of a layout: packets read, template merged with the data, FormCalc run, pages paginated.</summary>
+    private sealed record Computed(List<XfaPage> Pages, XfaFormNode Form, bool XmlSignature, string DatasetsHash);
+
+    private static bool TryCompute(
+        PdfDocument document, XfaLayoutOptions options, XfaBudget budget, XfaReport report, CancellationToken cancellationToken,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Computed? computed, out string reason)
+    {
+        computed = null;
+        try
+        {
+            if (!XfaPackets.TryRead(document, out var packets, out reason))
+                return false;
+
+            var datasetsHash = DatasetsHash(packets!.Datasets);
+            var template = new XfaTemplate(packets.Template, budget, report);
+            var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
+            var form = merge.Merge(template.Root);
+            if (options.RunFormCalc)
+                XfaScripts.Run(form, budget, report, cancellationToken);
+            var layout = new XfaLayout(budget, report);
+            var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
+            var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
+            var pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
+            computed = new Computed(pages, form, packets.HasXmlSignature, datasetsHash);
+            return true;
+        }
+        catch (XfaLayoutException ex)
+        {
+            reason = ex.Message;
+            return false;
+        }
+    }
+
+    private static void MarkAll(IEnumerable<PdfPage> written)
+    {
+        var stamp = new PdfString(PdfDate.Format(DateTimeOffset.UtcNow));
+        foreach (var page in written)
+            Mark(page, stamp);
+    }
+
+    /// <summary>
+    /// With the written pages in their final place: the field map, the generated AcroForm fields, and
+    /// the page content streams. Nothing here fails the layout: a map that runs out of budget leaves no
+    /// field described (read as "nothing editable", never as a wrong field), and every value a widget
+    /// does not take stays on its page, so a failure costs the widgets, never a value.
+    /// </summary>
+    private static (IReadOnlyList<XfaFieldInfo> Fields, int Generated) FinishPages(
+        PdfDocument document, Computed computed, XfaPdfWriter writer, XfaLayoutOptions options, XfaBudget budget, XfaReport report)
+    {
+        IReadOnlyList<XfaFieldInfo> fields;
+        try
+        {
+            fields = XfaFieldMap.Build(computed.Form, computed.Pages, document.Pages.ToList(), computed.XmlSignature, budget);
+        }
+        catch (XfaLayoutException ex)
+        {
+            report.Note($"field map not built: {ex.Message}");
+            fields = Array.Empty<XfaFieldInfo>();
+        }
+
+        // #2028: the fields K.2 asks for.
+        var taken = new HashSet<(XfaFormNode, int)>();
+        int generated = 0;
+        if (options.EmitWidgets && fields.Count > 0)
+        {
+            try
+            {
+                (taken, generated) = XfaWidgetWriter.Emit(document, fields, writer.FieldValues, computed.DatasetsHash, budget, report);
+            }
+            catch (XfaLayoutException ex)
+            {
+                report.Note($"AcroForm fields not generated: {ex.Message}");
+                taken.Clear();
+                generated = 0;
+            }
+        }
+        writer.Finish(taken.Contains);
+        return (fields, generated);
+    }
+
+    /// <summary>
+    /// #2029 (XFA Phase 3 S2): lay a filled form out again after its datasets changed, updating the pages
+    /// IN PLACE. Called by <see cref="XfaDynamicFill"/> only, through the same pipeline as
+    /// <see cref="ApplyXfaLayout"/>: the template is merged afresh with the stored datasets (a remerge,
+    /// XFA 3.3 p214), FormCalc runs as it does on open (JavaScript never runs), and the pages are
+    /// paginated. Then each page dictionary both layouts share is kept (outlines, links and user
+    /// annotations keep pointing at it) and gets new <c>/Contents</c>, <c>/Resources</c> and generated
+    /// widgets; extra pages are appended or trailing ones removed. User annotations stay on their page
+    /// index (decision 13 of docs/architecture/xfa-rendering.md).
+    /// </summary>
+    /// <remarks>
+    /// Refused, with the document unchanged, when the pages are not the ones the layout wrote (a page
+    /// added, removed, reordered or rotated since), when the page count would change while a page carries
+    /// a user annotation, or when the layout fails. The replaced content streams, widgets and appearance
+    /// streams become unreachable and the save drops them; removed widgets are recorded with the #2012
+    /// save cut too.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The re-layout was refused or failed; the reason is the message.</exception>
+    internal static IReadOnlyList<string> Relayout(PdfDocument document, XfaFillSession session, CancellationToken cancellationToken = default)
+    {
+        var options = session.Options;
+        var existing = document.Pages.ToList();
+        for (int i = 0; i < existing.Count; i++)
+        {
+            if (!IsMarked(document, existing[i])
+                || XfaWidgetWriter.Record(document, existing[i]) is not { } record
+                || document.Resolve(record.GetOptional(XfaWidgetWriter.PageOrdinalKey) ?? PdfNull.Instance) is not PdfInteger { Value: var ordinal }
+                || ordinal != i)
+            {
+                throw new InvalidOperationException(
+                    "the form cannot be laid out again: pages were added, removed or reordered since excise laid it out.");
+            }
+            if (document.Resolve(existing[i].Dictionary.GetOptional("Rotate") ?? PdfNull.Instance) is PdfObject rotate
+                && rotate.TryGetNumber(out var degrees) && degrees % 360 != 0)
+            {
+                throw new InvalidOperationException(
+                    $"the form cannot be laid out again: page {i + 1} was rotated since excise laid it out.");
+            }
+        }
+
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
+        var report = new XfaReport();
+        if (!TryCompute(document, options, budget, report, cancellationToken, out var computed, out var reason))
+            throw new InvalidOperationException($"the form could not be laid out again: {reason}");
+
+        int newCount = computed.Pages.Count;
+        if (newCount != existing.Count)
+        {
+            var generatedWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+            foreach (var page in existing)
+                generatedWidgets.UnionWith(XfaWidgetWriter.GeneratedWidgets(document, page));
+            for (int i = 0; i < existing.Count; i++)
+            {
+                if (document.Resolve(existing[i].Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots
+                    && annots.Any(a => document.Resolve(a) is not PdfDictionary d || !generatedWidgets.Contains(d)))
+                {
+                    throw new InvalidOperationException(
+                        $"the form would now take {newCount} page(s) instead of {existing.Count}, and page {i + 1} carries an " +
+                        "annotation that is not part of the form, which could not be kept on its page.");
+                }
+            }
+        }
+
+        // Everything a failure must put back: each page's own entries, and the field tree.
+        var pageEntries = existing.Select(p => p.Dictionary.Select(kv => (kv.Key, kv.Value)).ToList()).ToList();
+        var acroForm = document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+        var fieldsEntry = acroForm?.GetOptional("Fields");
+
+        var writer = new XfaPdfWriter(document, budget, report, options.ImageDecoder, options.EmitWidgets);
+        try
+        {
+            XfaWidgetWriter.DetachGenerated(document);
+            var written = writer.Write(computed.Pages, existing.Take(Math.Min(existing.Count, newCount)).ToList());
+            MarkAll(written);
+        }
+        catch (Exception ex)
+        {
+            while (document.PageCount > existing.Count)
+                document.Pages.RemoveAt(document.PageCount - 1);
+            for (int i = 0; i < existing.Count; i++)
+            {
+                var dict = existing[i].Dictionary;
+                foreach (var key in dict.Keys.ToList())
+                    dict.Remove(key);
+                foreach (var (key, value) in pageEntries[i])
+                    dict[key] = value;
+            }
+            if (acroForm != null && fieldsEntry != null)
+                acroForm["Fields"] = fieldsEntry;
+            if (ex is not XfaLayoutException)
+                throw;
+            throw new InvalidOperationException($"the form could not be laid out again: {ex.Message}", ex);
+        }
+
+        // Trailing pages the new layout no longer uses (none carries a user annotation, checked above).
+        // Removed before the field map so it sees the final page list; their records go with them.
+        for (int i = existing.Count - 1; i >= newCount; i--)
+            document.Pages.RemoveAt(i);
+
+        var (fields, _) = FinishPages(document, computed, writer, options, budget, report);
+        session.Update(computed.Form, fields);
+        return report.Notes;
     }
 
     /// <summary>
@@ -448,7 +576,7 @@ public static class PdfXfaLayout
         => document.Catalog.GetOptional("NeedsRendering") is { } value
            && document.Resolve(value) is PdfBoolean { Value: true };
 
-    private static bool HasXfaEntry(PdfDocument document)
+    internal static bool HasXfaEntry(PdfDocument document)
         => document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
            && acroForm.GetOptional("XFA") != null;
 

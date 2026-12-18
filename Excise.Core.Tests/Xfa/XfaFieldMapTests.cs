@@ -493,14 +493,20 @@ public class XfaFieldMapTests
     }
 
     [Fact]
-    public void BindPicture_MakesTheFieldReadOnly()
+    public void BindPicture_OutsideTheSubset_MakesTheFieldReadOnly_InsideItDoesNot()
     {
-        var result = LayOut(Text("When", "<bind match=\"once\"><picture>date{YYYY-MM-DD}</picture></bind>") + Text("Plain"),
-            XfaTestForms.Data("<When>2026-10-08</When><Plain/>"));
+        var result = LayOut(Text("When", "<bind match=\"once\"><picture>date{YYYY-MM-DD}</picture></bind>")
+                + Text("Count", "<bind match=\"once\"><picture>num.integer{}</picture></bind>") + Text("Plain"),
+            XfaTestForms.Data("<When>2026-10-08</When><Count>1</Count><Plain/>"));
 
         var when = Single(result, "form1[0].When[0]");
         when.HasBindPicture.Should().BeTrue();
-        when.Editable.Should().BeFalse("no bind picture is applied yet (#2019)");
+        when.BindPicture.Should().NotBeNull();
+        when.Editable.Should().BeTrue("date{YYYY-MM-DD} is in the subset excise writes through (#2029)");
+        var count = Single(result, "form1[0].Count[0]");
+        count.HasBindPicture.Should().BeTrue();
+        count.Editable.Should().BeFalse("num.integer{} is not applied yet (#2019)");
+        count.ReadOnlyReasons.Should().ContainSingle(r => r.Contains("#2019", StringComparison.Ordinal));
         Single(result, "form1[0].Plain[0]").Editable.Should().BeTrue();
     }
 

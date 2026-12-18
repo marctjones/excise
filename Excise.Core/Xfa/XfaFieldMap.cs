@@ -139,8 +139,14 @@ internal sealed record XfaFieldInfo
     /// </summary>
     public string? CreatablePath { get; init; }
 
-    /// <summary>A <c>bind picture</c> (p176-177): excise applies none yet (#2019).</summary>
+    /// <summary>A <c>bind picture</c> (p176-177).</summary>
     public bool HasBindPicture { get; init; }
+
+    /// <summary>
+    /// The bind picture when it is in the subset a user value can be written through (#2019, #2029);
+    /// null when there is none or excise cannot apply it.
+    /// </summary>
+    public XfaBindPicture? BindPicture { get; init; }
 
     /// <summary>The form carries an XML signature (p559-562); its signed data must not change.</summary>
     public bool XmlSignature { get; init; }
@@ -154,13 +160,31 @@ internal sealed record XfaFieldInfo
     /// merge never binds), and a widget that takes a value from the user: buttons, barcodes,
     /// signatures and image fields never do here (#2035).
     /// </summary>
-    public bool Editable => Access == XfaAccess.Open
-        && UiKind is not ("button" or "barcode" or "signature" or "imageEdit")
-        && !CalculateBlocksUserValue
-        && Binding != XfaBindingKind.None
-        && !HasBindPicture
-        && !XmlSignature
-        && !InPageArea;
+    public bool Editable => ReadOnlyReasons.Count == 0;
+
+    /// <summary>Why a user may not set this value, one phrase per reason; empty when <see cref="Editable"/>.</summary>
+    public IReadOnlyList<string> ReadOnlyReasons
+    {
+        get
+        {
+            var reasons = new List<string>();
+            if (XmlSignature)
+                reasons.Add("the form carries an XML signature, whose signed data must not change (XFA 3.3 p559)");
+            if (Access != XfaAccess.Open)
+                reasons.Add($"its access is {Access switch { XfaAccess.ReadOnly => "readOnly", XfaAccess.Protected => "protected", _ => "nonInteractive" }} (on the field or an enclosing subform, p727)");
+            if (UiKind is "button" or "barcode" or "signature" or "imageEdit")
+                reasons.Add($"a {UiKind} takes no value from the user");
+            if (CalculateBlocksUserValue)
+                reasons.Add($"its value is calculated (calculate override=\"{(CalculateOverride == XfaCalculateOverride.Ignore ? "ignore" : "error")}\", p641)");
+            if (InPageArea)
+                reasons.Add("it is page-area content, which is never bound to data");
+            else if (Binding == XfaBindingKind.None)
+                reasons.Add("it is not bound to data (bind match=\"none\" or a nameless field), so its value cannot be saved");
+            if (HasBindPicture && BindPicture == null)
+                reasons.Add("its bind picture is one excise cannot apply yet (#2019)");
+            return reasons;
+        }
+    }
 }
 
 /// <summary>Builds <see cref="XfaLayoutResult.Fields"/> from the merged form and its pages.</summary>
@@ -347,6 +371,7 @@ internal static class XfaFieldMap
                     ? CreatablePath(node, chain, binding)
                     : null,
                 HasBindPicture = !string.IsNullOrWhiteSpace(e.Child("bind")?.Child("picture")?.Value),
+                BindPicture = XfaBindPicture.TryCreate(e.Child("bind")?.Child("picture")?.Value),
                 XmlSignature = _xmlSignature,
                 InPageArea = pageArea,
             };

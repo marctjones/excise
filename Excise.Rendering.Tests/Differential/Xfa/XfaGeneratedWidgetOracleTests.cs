@@ -246,7 +246,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Forms))]
-    public void Corpus_QpdfReadsOneReadOnlyFieldPerXfaField_NamedBySom_WithTheXfaValue(string form)
+    public void Corpus_QpdfReadsOneFieldPerXfaField_NamedBySom_WithTheXfaValue_ReadOnlyUnlessEditable(string form)
     {
         RequireTools();
         var bytes = Corpus(form);
@@ -274,10 +274,12 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
                 failures.Add($"{entry.SomPath}: /V {found[0].Value ?? "(none)"}, XFA value {expected.Value ?? "(none)"}");
         }
         var generated = new HashSet<string>(entries.Select(e => e.SomPath), StringComparer.Ordinal);
+        var editable = entries.Where(e => e.Editable).Select(e => e.SomPath).ToHashSet(StringComparer.Ordinal);
         foreach (var widget in widgets.Where(w => generated.Contains(w.FullName)))
         {
-            if ((widget.FieldFlags & 1) == 0)
-                failures.Add($"{widget.FullName}: not read-only (S1 is display only)");
+            // #2029: read-only exactly when the field map says a user may not set the value.
+            if (((widget.FieldFlags & 1) == 0) != editable.Contains(widget.FullName))
+                failures.Add($"{widget.FullName}: read-only flag {widget.FieldFlags & 1}, field map editable {editable.Contains(widget.FullName)}");
             if (widget.HasAction || widget.HasAdditionalActions)
                 failures.Add($"{widget.FullName}: widget carries /A or /AA (K.2 rule 3)");
             if (widget.FullName.Split('.').Any(s => s.Length == 0))
@@ -363,7 +365,9 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
         reopened.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken).Status
             .Should().Be(XfaLayoutStatus.AlreadyLaidOut, "decision 4: the record keeps the pages");
         reopened.GetAcroForm()!.Fields.Select(f => f.FullName).Distinct().Should().HaveCount(saved.Count);
-        reopened.GetAcroForm()!.Fields.Should().OnlyContain(f => f.IsReadOnly);
+        var editable = FieldEntries(result).ToDictionary(e => e.SomPath, e => e.Editable);
+        reopened.GetAcroForm()!.Fields.Should().OnlyContain(f => f.IsReadOnly == !editable[f.FullName],
+            "#2029: a generated field is read-only exactly when the map says it is not editable");
     }
 
     [Fact]

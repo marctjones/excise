@@ -18,6 +18,9 @@
 // value U+001F label U+001E, concatenated in order (the lists hold whole country tables; the hash
 // keeps the fixture small and still detects any difference). The hidden " " option pdf.js inserts
 // when no item matches the field's value is viewer chrome, not an item, and is left out.
+// Each box also carries the value pdf.js shows in it ("value"): the text of a text control, the
+// selected option values of a list (newline-joined), "on" or "" for a check box, and for an exclusion
+// group the xfaName of its checked member. The fill acceptance of #2029 reads it from a filled copy.
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -71,6 +74,17 @@ window.measure = async () => {
         x: +(r.left - origin.left).toFixed(2), y: +(r.top - origin.top).toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) };
       const select = el.classList.contains("xfaField") ? el.querySelector("select") : null;
       if (select) box.options = [...select.options].filter(o => !o.hidden).map(o => [o.value, o.textContent]);
+      // What the field shows (#2029, the fill oracle): a text control's value, the selected options of a
+      // list, whether a check box is on, and for an exclusion group the name of its checked member.
+      if (box.kind === "exclGroup") {
+        const on = [...el.querySelectorAll("input[type=radio], input[type=checkbox]")].find(i => i.checked);
+        box.value = on ? (on.closest(".xfaField")?.getAttribute("xfaname") ?? "?") : "";
+      } else if (select) {
+        box.value = [...select.selectedOptions].filter(o => !o.hidden).map(o => o.value).join("\\n");
+      } else {
+        const control = el.querySelector("input, textarea");
+        if (control) box.value = control.type === "checkbox" || control.type === "radio" ? (control.checked ? "on" : "") : control.value;
+      }
       boxes.push(box);
     }
     pages.push({ w: +origin.width.toFixed(2), h: +origin.height.toFixed(2), boxes });

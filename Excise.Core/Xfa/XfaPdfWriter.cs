@@ -69,16 +69,21 @@ internal sealed class XfaPdfWriter
     }
 
     /// <summary>
-    /// Append one PDF page per laid-out page; returns the new pages. Without separated field values
+    /// One PDF page per laid-out page; returns them. Laid-out page <c>i</c> is written into
+    /// <paramref name="reuse"/>[i] when there is one (#2029: a re-layout keeps each page dictionary, so
+    /// outlines, links and annotations that point at it stay valid; its size, content and resources are
+    /// replaced) and into a new page appended to the document otherwise. Without separated field values
     /// the content streams are final; with them, <see cref="Finish"/> writes them.
     /// </summary>
-    public List<PdfPage> Write(IReadOnlyList<XfaPage> pages)
+    public List<PdfPage> Write(IReadOnlyList<XfaPage> pages, IReadOnlyList<PdfPage>? reuse = null)
     {
         var result = new List<PdfPage>(pages.Count);
         for (int i = 0; i < pages.Count; i++)
         {
             var page = pages[i];
-            var pdfPage = _document.Pages.AddBlank(page.Area.Width, page.Area.Height);
+            var pdfPage = reuse != null && i < reuse.Count
+                ? Reset(reuse[i], page.Area.Width, page.Area.Height)
+                : _document.Pages.AddBlank(page.Area.Width, page.Area.Height);
             var content = new PageContent(pdfPage, page.Area.Height, FallbackFont);
             foreach (var paint in page.Paints)
             {
@@ -104,6 +109,26 @@ internal sealed class XfaPdfWriter
             result.Add(pdfPage);
         }
         return result;
+    }
+
+    /// <summary>
+    /// A page excise laid out before, emptied for a new layout: the keys <see cref="PageCollection.AddBlank"/>
+    /// writes are set as it sets them, the old content and resources go, and so do the page boxes a
+    /// layout never writes (the caller refuses a page a user rotated).
+    /// </summary>
+    private static PdfPage Reset(PdfPage page, double width, double height)
+    {
+        var dict = page.Dictionary;
+        var mediaBox = new PdfArray();
+        mediaBox.Add(0.0);
+        mediaBox.Add(0.0);
+        mediaBox.Add(width);
+        mediaBox.Add(height);
+        dict["MediaBox"] = mediaBox;
+        dict["Resources"] = new PdfDictionary();
+        foreach (var key in new[] { "Contents", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Group", "Thumb" })
+            dict.Remove(key);
+        return page;
     }
 
     /// <summary>

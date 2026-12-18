@@ -5,8 +5,10 @@ namespace Excise.Core.Xfa;
 
 /// <summary>
 /// Runs a dynamic form's FormCalc <c>initialize</c> and <c>calculate</c> scripts against the merged form,
-/// before layout (#1570). Called from <see cref="PdfXfaLayout.ApplyXfaLayout"/> at open and from nowhere
-/// else: redaction, save, print-copy creation and the command line never run a script.
+/// before layout (#1570). Called from the layout pipeline of <see cref="PdfXfaLayout"/> only: at open
+/// (<see cref="PdfXfaLayout.ApplyXfaLayout"/>, which the GUI and <c>fill-form</c> call) and when a filled
+/// form is laid out again (<c>PdfXfaLayout.Relayout</c>, #2029). Redaction, save, print-copy creation and
+/// every other command never run a script.
 /// </summary>
 /// <remarks>
 /// A script can write two things, a field's value and any object's presence, and nothing else. Each script
