@@ -10,11 +10,21 @@ namespace Excise.Avalonia.Controls;
 /// viewer bitmaps. Navigation and display binding deliberately remain in
 /// <see cref="PdfViewerControl"/>; this type owns only resource lifetime.
 /// </summary>
+/// <remarks>
+/// Two bounds, both enforced on insert and when lowered (#1614): a count of
+/// entries, and a byte budget over the sizes <c>bytesOf</c> reports at insert.
+/// An entry the caller keeps (the bitmap on screen) and the entry being added
+/// are never evicted, so one oversized page can leave the cache over budget
+/// until the next insert.
+/// </remarks>
 internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     where TBitmap : class, IDisposable
 {
     private readonly object _gate = new();
     private int _cacheCapacity;
+    private long _byteBudget;
+    private long _residentBytes;
+    private readonly Func<TBitmap, long> _bytesOf;
     private readonly LinkedList<CacheEntry> _cache = new();
     private CancellationTokenSource? _activeRenderSource;
     private long _activeGeneration;
@@ -22,12 +32,17 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     private long _cacheMisses;
     private bool _disposed;
 
-    internal SinglePageRenderLifetime(int cacheCapacity)
+    internal SinglePageRenderLifetime(int cacheCapacity, long byteBudget = long.MaxValue,
+        Func<TBitmap, long>? bytesOf = null)
     {
         if (cacheCapacity <= 0)
             throw new ArgumentOutOfRangeException(nameof(cacheCapacity));
+        if (byteBudget <= 0)
+            throw new ArgumentOutOfRangeException(nameof(byteBudget));
 
         _cacheCapacity = cacheCapacity;
+        _byteBudget = byteBudget;
+        _bytesOf = bytesOf ?? (static _ => 0);
     }
 
     /// <summary>
@@ -141,12 +156,13 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
                 if (!node.Value.Matches(pageNumber, dpi, rotation))
                     continue;
 
-                node.Value.Bitmap.Dispose();
-                _cache.Remove(node);
+                RemoveAndDisposeNoLock(node);
                 break;
             }
 
-            _cache.AddFirst(new CacheEntry(pageNumber, dpi, rotation, bitmap, dipSize));
+            long bytes = _bytesOf(bitmap);
+            _cache.AddFirst(new CacheEntry(pageNumber, dpi, rotation, bitmap, dipSize, bytes));
+            _residentBytes += bytes;
             // The entry being added is never evicted by its own insert.
             TrimToCapacityNoLock(b => ReferenceEquals(b, bitmap) || keep?.Invoke(b) == true);
         }
@@ -172,22 +188,88 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
         }
     }
 
+    /// <summary>
+    /// Change the byte budget (#1614). Lowering it disposes least-recently-used
+    /// entries until the cache fits, sparing only what <paramref name="keep"/>
+    /// accepts, as <see cref="SetCapacity"/> does. Returns how many were disposed.
+    /// </summary>
+    internal int SetByteBudget(long byteBudget, Func<TBitmap, bool>? keep)
+    {
+        if (byteBudget <= 0)
+            throw new ArgumentOutOfRangeException(nameof(byteBudget));
+
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            _byteBudget = byteBudget;
+            return TrimToCapacityNoLock(keep);
+        }
+    }
+
+    /// <summary>
+    /// Evict down to both bounds now, sparing what <paramref name="keep"/> accepts. The
+    /// viewer calls it once a new page is on screen: the insert had to spare the page
+    /// that was still shown, and at high zoom that one page is the whole budget.
+    /// Returns how many entries were disposed.
+    /// </summary>
+    internal int EnforceBounds(Func<TBitmap, bool>? keep)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+                return 0;
+            return TrimToCapacityNoLock(keep);
+        }
+    }
+
+    /// <summary>
+    /// Whether an entry of <paramref name="bytes"/> fits in the byte budget next to
+    /// every cached entry <paramref name="protect"/> accepts, so inserting it would
+    /// evict none of them. Render-ahead asks this before rendering a neighbour: at
+    /// high zoom the next page alone can exceed what is left, and rendering it would
+    /// only evict the page on screen's other neighbour, or itself on the next turn.
+    /// </summary>
+    /// <param name="bytes">Size of the entry that would be added.</param>
+    /// <param name="protect">(page, dpi, bitmap) of a cached entry: true for one that must stay.</param>
+    internal bool FitsAlongside(long bytes, Func<int, int, TBitmap, bool> protect)
+    {
+        ArgumentNullException.ThrowIfNull(protect);
+        lock (_gate)
+        {
+            if (_disposed)
+                return false;
+            long protectedBytes = 0;
+            foreach (var entry in _cache)
+            {
+                if (protect(entry.PageNumber, entry.Dpi, entry.Bitmap))
+                    protectedBytes += entry.Bytes;
+            }
+            return protectedBytes + bytes <= _byteBudget;
+        }
+    }
+
     private int TrimToCapacityNoLock(Func<TBitmap, bool>? keep)
     {
         int disposed = 0;
         var node = _cache.Last;
-        while (node != null && _cache.Count > _cacheCapacity)
+        while (node != null && (_cache.Count > _cacheCapacity || _residentBytes > _byteBudget))
         {
             var previous = node.Previous;
             if (keep == null || !keep(node.Value.Bitmap))
             {
-                _cache.Remove(node);
-                node.Value.Bitmap.Dispose();
+                RemoveAndDisposeNoLock(node);
                 disposed++;
             }
             node = previous;
         }
         return disposed;
+    }
+
+    private void RemoveAndDisposeNoLock(LinkedListNode<CacheEntry> node)
+    {
+        _cache.Remove(node);
+        _residentBytes -= node.Value.Bytes;
+        node.Value.Bitmap.Dispose();
     }
 
     /// <summary>
@@ -214,8 +296,7 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
                 if (!keep(node.Value.Bitmap))
                 {
                     bytes += bytesOf(node.Value.Bitmap);
-                    _cache.Remove(node);
-                    node.Value.Bitmap.Dispose();
+                    RemoveAndDisposeNoLock(node);
                     count++;
                 }
                 node = next;
@@ -236,18 +317,13 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     }
 
     /// <summary>
-    /// Bytes held by the cached bitmaps, sized by the caller (the generic
-    /// bitmap type does not know its own pixel format). Report-only.
+    /// Bytes held by the cached bitmaps, as <c>bytesOf</c> sized them at insert
+    /// (the generic bitmap type does not know its own pixel format).
     /// </summary>
-    internal long ResidentBytes(Func<TBitmap, long> bytesOf)
+    internal long ResidentBytes()
     {
         lock (_gate)
-        {
-            long total = 0;
-            foreach (var entry in _cache)
-                total += bytesOf(entry.Bitmap);
-            return total;
-        }
+            return _residentBytes;
     }
 
     internal CacheDiagnostics GetCacheDiagnostics()
@@ -257,6 +333,7 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
             return new CacheDiagnostics(
                 EntryCount: _cache.Count,
                 Capacity: _cacheCapacity,
+                ByteBudget: _byteBudget,
                 Hits: _cacheHits,
                 Misses: _cacheMisses,
                 IsDisposed: _disposed);
@@ -314,12 +391,13 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
         foreach (var entry in _cache)
             entry.Bitmap.Dispose();
         _cache.Clear();
+        _residentBytes = 0;
     }
 
     private void ThrowIfDisposed()
         => ObjectDisposedException.ThrowIf(_disposed, this);
 
-    private sealed record CacheEntry(int PageNumber, int Dpi, int Rotation, TBitmap Bitmap, Size DipSize)
+    private sealed record CacheEntry(int PageNumber, int Dpi, int Rotation, TBitmap Bitmap, Size DipSize, long Bytes)
     {
         public bool Matches(int pageNumber, int dpi, int rotation) =>
             PageNumber == pageNumber && Dpi == dpi && Rotation == rotation;
@@ -328,6 +406,7 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     internal readonly record struct CacheDiagnostics(
         int EntryCount,
         int Capacity,
+        long ByteBudget,
         long Hits,
         long Misses,
         bool IsDisposed);

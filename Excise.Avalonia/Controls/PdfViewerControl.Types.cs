@@ -538,6 +538,7 @@ public readonly struct PdfViewerRenderDiagnostics
         long singlePageHits,
         long singlePageMisses,
         long singlePageCacheResidentBytes,
+        long singlePageByteBudget,
         int continuousEntryCount,
         long continuousResidentBytes,
         long continuousByteBudget,
@@ -550,6 +551,7 @@ public readonly struct PdfViewerRenderDiagnostics
         SinglePageHits = singlePageHits;
         SinglePageMisses = singlePageMisses;
         SinglePageCacheResidentBytes = singlePageCacheResidentBytes;
+        SinglePageByteBudget = singlePageByteBudget;
         ContinuousEntryCount = continuousEntryCount;
         ContinuousResidentBytes = continuousResidentBytes;
         ContinuousByteBudget = continuousByteBudget;
@@ -578,6 +580,9 @@ public readonly struct PdfViewerRenderDiagnostics
     /// memory in single-page view, where this cache is the dominant live holder.
     /// </summary>
     public long SinglePageCacheResidentBytes { get; }
+
+    /// <summary>Single-page LRU byte budget (#1614), the bound next to <see cref="SinglePageCapacity"/>.</summary>
+    public long SinglePageByteBudget { get; }
 
     /// <summary>Continuous-view tiles currently retained by its LRU.</summary>
     public int ContinuousEntryCount { get; }

@@ -238,8 +238,124 @@ public sealed class SinglePageRenderLifetimeTests
         zero.Should().Throw<ArgumentOutOfRangeException>();
     }
 
-    private sealed class TrackedBitmap : IDisposable
+    /// <summary>
+    /// #1614: the count alone let six device-pixel pages hold 316 MiB at zoom 2 on a
+    /// dpr-2 display. The byte budget evicts least-recently-used entries on insert,
+    /// never the one being added or the one on screen.
+    /// </summary>
+    [Fact]
+    public void Add_OverTheByteBudget_EvictsLeastRecentFirst_ButNeverTheNewOrTheShownEntry()
     {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 250, bytesOf: b => b.Bytes);
+        var shown = new TrackedBitmap(100);
+        var older = new TrackedBitmap(100);
+        lifetime.Add(pageNumber: 1, dpi: 96, shown, new Size(10, 10));
+        lifetime.Add(pageNumber: 2, dpi: 96, older, new Size(10, 10));
+        lifetime.ResidentBytes().Should().Be(200);
+
+        // Page 1 is now the LRU tail, but it is the bitmap on screen.
+        var incoming = new TrackedBitmap(100);
+        lifetime.Add(pageNumber: 3, dpi: 96, incoming, new Size(10, 10), keep: b => ReferenceEquals(b, shown));
+
+        shown.IsDisposed.Should().BeFalse("the bitmap on screen is never evicted");
+        older.IsDisposed.Should().BeTrue("the least-recently-used entry that is not on screen goes first");
+        incoming.IsDisposed.Should().BeFalse("an insert never evicts itself");
+        lifetime.ResidentBytes().Should().Be(200);
+        lifetime.GetCacheDiagnostics().EntryCount.Should().Be(2);
+
+        // One entry bigger than the whole budget is still cached, alone with the page on screen.
+        var huge = new TrackedBitmap(1000);
+        lifetime.Add(pageNumber: 4, dpi: 96, huge, new Size(10, 10), keep: b => ReferenceEquals(b, shown));
+        incoming.IsDisposed.Should().BeTrue();
+        huge.IsDisposed.Should().BeFalse();
+        shown.IsDisposed.Should().BeFalse();
+        lifetime.ResidentBytes().Should().Be(1100);
+    }
+
+    [Fact]
+    public void EnforceBounds_AfterTheShownPageMoves_DropsThePageTheInsertHadToSpare()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 150, bytesOf: b => b.Bytes);
+        var previous = new TrackedBitmap(100);
+        var next = new TrackedBitmap(100);
+        lifetime.Add(pageNumber: 1, dpi: 96, previous, new Size(10, 10));
+        lifetime.Add(pageNumber: 2, dpi: 96, next, new Size(10, 10), keep: b => ReferenceEquals(b, previous));
+        previous.IsDisposed.Should().BeFalse("fixture: page 1 was on screen during the insert");
+
+        lifetime.EnforceBounds(b => ReferenceEquals(b, next)).Should().Be(1);
+
+        previous.IsDisposed.Should().BeTrue();
+        next.IsDisposed.Should().BeFalse();
+        lifetime.ResidentBytes().Should().Be(100);
+    }
+
+    [Fact]
+    public void SetByteBudget_Lowering_EvictsAtOnce_KeepsTheShownEntry_AndDisposesWhatItDrops()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 1000, bytesOf: b => b.Bytes);
+        var a = new TrackedBitmap(100);
+        var shown = new TrackedBitmap(100);
+        var c = new TrackedBitmap(100);
+        lifetime.Add(pageNumber: 1, dpi: 96, a, new Size(10, 10));
+        lifetime.Add(pageNumber: 2, dpi: 96, shown, new Size(10, 10));
+        lifetime.Add(pageNumber: 3, dpi: 96, c, new Size(10, 10));
+
+        int disposed = lifetime.SetByteBudget(150, keep: b => ReferenceEquals(b, shown));
+
+        disposed.Should().Be(2);
+        a.IsDisposed.Should().BeTrue();
+        c.IsDisposed.Should().BeTrue("no insert is being protected: only the bitmap on screen is spared");
+        shown.IsDisposed.Should().BeFalse();
+        lifetime.ResidentBytes().Should().Be(100);
+        lifetime.GetCacheDiagnostics().ByteBudget.Should().Be(150);
+
+        Action zero = () => lifetime.SetByteBudget(0, keep: null);
+        zero.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void ResidentBytes_FollowsReplacementTrimAndInvalidation()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 10_000, bytesOf: b => b.Bytes);
+        lifetime.Add(pageNumber: 1, dpi: 96, new TrackedBitmap(100), new Size(10, 10));
+        lifetime.Add(pageNumber: 1, dpi: 96, new TrackedBitmap(300), new Size(10, 10));
+        lifetime.ResidentBytes().Should().Be(300, "a replaced entry's bytes leave with it");
+
+        var kept = new TrackedBitmap(50);
+        lifetime.Add(pageNumber: 2, dpi: 96, kept, new Size(10, 10));
+        lifetime.Trim(b => ReferenceEquals(b, kept), b => b.Bytes).Should().Be((1, 300L));
+        lifetime.ResidentBytes().Should().Be(50);
+
+        lifetime.InvalidateCache();
+        lifetime.ResidentBytes().Should().Be(0);
+    }
+
+    /// <summary>
+    /// Render-ahead asks before rendering a neighbour whether it fits next to the page on
+    /// screen and the other neighbour; at high zoom it does not, and rendering it would
+    /// only evict one of them.
+    /// </summary>
+    [Fact]
+    public void FitsAlongside_CountsOnlyTheProtectedEntries()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 300, bytesOf: b => b.Bytes);
+        lifetime.Add(pageNumber: 1, dpi: 96, new TrackedBitmap(100), new Size(10, 10));
+        lifetime.Add(pageNumber: 5, dpi: 96, new TrackedBitmap(100), new Size(10, 10));
+        lifetime.Add(pageNumber: 6, dpi: 96, new TrackedBitmap(100), new Size(10, 10));
+
+        lifetime.FitsAlongside(100, (page, _, _) => page >= 5).Should().BeTrue("page 1 is evictable");
+        lifetime.FitsAlongside(101, (page, _, _) => page >= 5).Should().BeFalse();
+        lifetime.FitsAlongside(300, (_, _, _) => false).Should().BeTrue();
+    }
+
+    private sealed class TrackedBitmap(long bytes = 0) : IDisposable
+    {
+        internal long Bytes { get; } = bytes;
         internal bool IsDisposed { get; private set; }
 
         public void Dispose() => IsDisposed = true;

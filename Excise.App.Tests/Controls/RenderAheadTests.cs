@@ -511,6 +511,45 @@ public class RenderAheadTests
         }
     }
 
+    /// <summary>
+    /// #1614: when the single-page byte budget holds only two and a half pages (zoom 2 or
+    /// more on a dpr-2 display), reading forward still finds the next page rendered ahead.
+    /// The next page may displace the previous one; the previous one is then not rendered
+    /// back over it, so nothing renders in a loop and the cache stays inside its budget.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task SinglePage_UnderATightByteBudget_TheNextPageStillRendersAhead_AndDisplacesThePrevious()
+    {
+        var (window, viewer, image) = ShowSinglePageViewer(MultiPagePdf(6));
+        try
+        {
+            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, "page 1 rendered");
+            await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: 1);
+            var shown = (WriteableBitmap)image.Source!;
+            long pageBytes = (long)shown.PixelSize.Width * shown.PixelSize.Height * 4;
+            long budget = pageBytes * 5 / 2;
+            viewer.SinglePageCacheByteBudget = budget;
+
+            for (int page = 2; page <= 4; page++)
+            {
+                viewer.CurrentPage = page;
+                await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, $"page {page} shown");
+                await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: page);
+
+                viewer.SinglePagePart.SinglePageCacheContainsForTests(page + 1).Should().BeTrue(
+                    $"on page {page} the next page is rendered ahead");
+                viewer.SinglePagePart.SinglePageCacheContainsForTests(page).Should().BeTrue("the page on screen stays");
+                viewer.SinglePagePart.SinglePageCacheContainsForTests(page - 1).Should().BeFalse(
+                    "the next page displaced the previous one, which is not rendered back");
+                viewer.GetRenderDiagnostics().SinglePageCacheResidentBytes.Should().BeLessThanOrEqualTo(budget);
+            }
+        }
+        finally
+        {
+            Close(window, viewer);
+        }
+    }
+
     [FixedAvaloniaFact]
     public async Task SinglePage_NavigatingElsewhereCancels_NavigatingOntoItJoins_AndCloseCancels()
     {

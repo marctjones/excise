@@ -407,6 +407,20 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     }
 
     /// <summary>
+    /// The cache's byte budget (#1614); lowering it disposes least-recently-used bitmaps at
+    /// once, never the one on screen.
+    /// </summary>
+    internal long CacheByteBudget
+    {
+        get => _singlePageRenderLifetime.GetCacheDiagnostics().ByteBudget;
+        set
+        {
+            var shown = PdfImage?.Source as WriteableBitmap;
+            _singlePageRenderLifetime.SetByteBudget(value, bitmap => ReferenceEquals(bitmap, shown));
+        }
+    }
+
+    /// <summary>
     /// Release every cached bitmap except the one on screen (#1478). Reference identity with
     /// the Image's source IS the never-drop rule. When the page has settled, that bitmap is
     /// the current page at the current device DPI; while a render is in flight it is whatever
@@ -431,6 +445,5 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal long SinglePagePublishCount => _singlePagePublishCount;
 
     /// <summary>Bytes held by the single-page LRU (BGRA, 4 bytes per pixel).</summary>
-    internal long SinglePageCacheResidentBytes() =>
-        _singlePageRenderLifetime.ResidentBytes(b => (long)b.PixelSize.Width * b.PixelSize.Height * 4);
+    internal long SinglePageCacheResidentBytes() => _singlePageRenderLifetime.ResidentBytes();
 }

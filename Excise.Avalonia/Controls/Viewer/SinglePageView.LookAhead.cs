@@ -157,12 +157,32 @@ internal sealed partial class SinglePageView
                 continue;
             if (_singlePageRenderLifetime.Contains(target, spec.DeviceDpi, page.Rotation))
                 continue;
+            // #1614: at high zoom one page can be most of the byte budget. The next
+            // page may displace the previous one; the previous page may not displace
+            // the next, and neither may displace the page on screen.
+            if (!LookAheadFits(spec, target))
+                continue;
 
             StartSinglePageLookAhead(doc, page, target, spec);
             return;
         }
 
         _singlePageLookAheadDone = true;
+    }
+
+    private bool LookAheadFits(SinglePageRenderSpec spec, int target)
+    {
+        long bytes = ContinuousTileByteSize(
+            (int)Math.Ceiling(spec.WidthPt * spec.DeviceDpi / 72.0),
+            (int)Math.Ceiling(spec.HeightPt * spec.DeviceDpi / 72.0));
+        var shown = PdfImage?.Source as WriteableBitmap;
+        // Targets are tried next page first, so only the previous page protects
+        // the next one.
+        int next = CurrentPage + 1;
+        bool protectNext = target != next;
+        return _singlePageRenderLifetime.FitsAlongside(bytes, (pageNumber, dpi, bitmap) =>
+            ReferenceEquals(bitmap, shown)
+            || (protectNext && pageNumber == next && dpi == spec.DeviceDpi));
     }
 
     private void StartSinglePageLookAhead(

@@ -44,15 +44,18 @@ public class PdfViewerViewportDiagnosticsTests
             // type that returned constants instead of the live viewer state.
             fresh.SinglePageCapacity.Should().Be(viewer.SinglePageCacheCapacity);
             fresh.ContinuousByteBudget.Should().Be(viewer.ContinuousTileCacheByteBudget);
+            fresh.SinglePageByteBudget.Should().Be(viewer.SinglePageCacheByteBudget);
 
             // ...and a value that is NOT the default must show up, which a
             // constant-returning diagnostics type cannot do.
             viewer.SinglePageCacheCapacity = viewer.SinglePageCacheCapacity + 2;
             viewer.ContinuousTileCacheByteBudget = viewer.ContinuousTileCacheByteBudget / 2 + 1;
+            viewer.SinglePageCacheByteBudget = viewer.SinglePageCacheByteBudget / 2 + 1;
 
             var configured = viewer.GetRenderDiagnostics();
             configured.SinglePageCapacity.Should().Be(fresh.SinglePageCapacity + 2);
             configured.ContinuousByteBudget.Should().Be(fresh.ContinuousByteBudget / 2 + 1);
+            configured.SinglePageByteBudget.Should().Be(fresh.SinglePageByteBudget / 2 + 1);
             return true;
         });
     }
