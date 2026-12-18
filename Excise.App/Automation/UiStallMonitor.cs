@@ -111,6 +111,7 @@ internal sealed class UiStallMonitor : IDisposable
     private readonly DispatcherTimer _timer;
     private readonly UiStallTracker _tracker;
     private readonly Stopwatch _clock;
+    private readonly MacAppNapOptOut _appNap;
 
     /// <summary>The tracker's clock: read by the monitor's ticks and by the sampler's open-gap check.</summary>
     internal static (UiStallTracker Tracker, Stopwatch Clock) CreateTracker(TimeSpan interval)
@@ -123,11 +124,18 @@ internal sealed class UiStallMonitor : IDisposable
     {
         _tracker = tracker;
         _clock = clock;
+        // App Nap coalesces a backgrounded app's timers (~250 ms for the 50 ms heartbeat) and
+        // would be reported as UI stalls; hold the opt-out only while measuring (#2078).
+        _appNap = MacAppNapOptOut.Begin("Excise UI-stall measurement");
         _timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = interval };
         _timer.Tick += (_, _) => _tracker.Tick(_clock.Elapsed.TotalMilliseconds);
         _tracker.Start(_clock.Elapsed.TotalMilliseconds);
         _timer.Start();
     }
 
-    public void Dispose() => _timer.Stop();
+    public void Dispose()
+    {
+        _timer.Stop();
+        _appNap.Dispose();
+    }
 }

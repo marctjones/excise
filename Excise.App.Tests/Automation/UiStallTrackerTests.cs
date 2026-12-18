@@ -160,4 +160,17 @@ public class UiStallTrackerTests
         doc.RootElement.GetProperty("uiStallMaxMs").GetDouble().Should().Be(0);
         doc.RootElement.GetProperty("uiStallsOver100").GetInt32().Should().Be(0);
     }
+
+    [Fact]
+    public void AppNapOptOut_IsHeldOnMacOnlyWhileMeasuring_AndReleasedOnDispose()
+    {
+        // #2078: macOS App Nap coalesces a backgrounded run's timers; the monitor holds an
+        // activity assertion while it measures and gives it back afterwards.
+        var optOut = MacAppNapOptOut.Begin("Excise test");
+        optOut.IsHeld.Should().Be(OperatingSystem.IsMacOS(),
+            "the assertion is taken on macOS and is an inert no-op everywhere else");
+        optOut.Dispose();
+        optOut.IsHeld.Should().BeFalse("Dispose ends the activity");
+        optOut.Dispose(); // idempotent
+    }
 }
