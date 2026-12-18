@@ -317,12 +317,13 @@ public sealed class RawSampleImageDecoderIccAndParallelTests
     [Fact]
     public void ParallelSubsampledGeneralPath_MatchesSerialSingleRowDecodes()
     {
-        // A subsampled decode picks source row sy for target row ty; the serial
-        // oracle decodes that one source row to a one-row target of the same
-        // width, whose column mapping is identical. The row formula mirrors
-        // RawSampleImageDecoder.MapTargetToSource.
+        // A reduced decode averages target row ty over source rows
+        // [ty*H/T, (ty+1)*H/T) (#2228). At exactly 2:1 those are rows 2ty and
+        // 2ty+1, weighted equally and shared with no other target row, so the
+        // serial oracle decodes exactly those two rows to a one-row target of
+        // the same width, whose column taps and weights are identical.
         const int sourceWidth = 1700;
-        const int sourceHeight = 1500;
+        const int sourceHeight = LargeHeight * 2;
         var samples = VariedSamples(sourceWidth, sourceHeight, 1, seed: 13);
         var request = new RawSampleImageDecodeRequest(
             Samples: samples,
@@ -343,11 +344,12 @@ public sealed class RawSampleImageDecoderIccAndParallelTests
         full!.Height.Should().Be(LargeHeight);
         AssertEveryRowMatchesASingleRowDecode(full!, LargeWidth, row =>
         {
-            var sourceRow = Math.Clamp((int)(((row + 0.5) * sourceHeight) / LargeHeight), 0, sourceHeight - 1);
+            var firstRow = (int)((long)row * sourceHeight / LargeHeight);
+            var endRow = Math.Max(firstRow + 1, (int)((long)(row + 1) * sourceHeight / LargeHeight));
             return request with
             {
-                Samples = samples.AsSpan(sourceRow * sourceWidth, sourceWidth).ToArray(),
-                Height = 1,
+                Samples = samples.AsSpan(firstRow * sourceWidth, (endRow - firstRow) * sourceWidth).ToArray(),
+                Height = endRow - firstRow,
                 TargetHeight = 1,
             };
         });

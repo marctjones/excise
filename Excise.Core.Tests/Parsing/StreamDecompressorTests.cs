@@ -1789,6 +1789,25 @@ public class StreamDecompressorTests
         result.Should().Equal(new byte[] { 0xF0 });
     }
 
+    /// <summary>
+    /// #2240, §7.4.6: an explicit /BlackIs1 false is the default, black runs
+    /// are 0. Absent and true are pinned by the tests around this one.
+    /// </summary>
+    [Fact]
+    public void ApplyFilter_CCITTFax_Group4_ExplicitBlackIs1False_UsesZeroForBlack()
+    {
+        var decompressor = new StreamDecompressor();
+        var data = new byte[] { 0b00110110, 0b11000000 };
+
+        var parms = new PdfDictionary();
+        parms.SetInt("K", -1);
+        parms.SetInt("Columns", 8);
+        parms.SetInt("Rows", 1);
+        parms.SetBool("BlackIs1", false);
+
+        decompressor.ApplyFilter("CCITTFaxDecode", data, parms).Should().Equal(new byte[] { 0xF0 });
+    }
+
     [Fact]
     public void ApplyFilter_CCITTFax_Group4_HorizontalMode_BlackTerminating52_IsNotDecodedAsMakeup()
     {

@@ -84,6 +84,8 @@ internal partial class RenderContext
                 return;
             }
 
+            var interpolate = imageStream.GetBool("Interpolate");
+
             // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning
             using var paint = new SKPaint
             {
@@ -127,7 +129,7 @@ internal partial class RenderContext
                             }
                         }
 
-                        DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint);
+                        DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint, interpolate);
                         CompositeImageIntoDeviceCmykBackdrop(bitmapToDraw, width, height, paint);
                     }
                 }
@@ -198,10 +200,48 @@ internal partial class RenderContext
     /// pixel copy: the same <c>DrawImage(image, dest, paint)</c> call on a shared
     /// image (<see cref="ShareAsImage"/>).
     /// </summary>
-    private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null)
+    private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null, bool interpolate = false)
     {
         using var image = ShareAsImage(bitmap);
-        _canvas.DrawImage(image, dest, paint);
+        _canvas.DrawImage(image, dest, ImageSampling(_canvas.TotalMatrix, bitmap.Width, bitmap.Height, dest, interpolate), paint);
+    }
+
+    /// <summary>
+    /// How an image's pixels are sampled when drawn to <paramref name="dest"/>
+    /// under <paramref name="deviceFromLocal"/>, by the device length of each
+    /// image axis (so rotation counts):
+    /// <list type="bullet">
+    /// <item>Drawn SMALLER on either axis, by at least a whole device pixel:
+    /// linear with linear mipmaps, an average over each pixel's footprint
+    /// (#2228). Point sampling drops whole source rows and columns, so thin
+    /// lines vanish and scanned text breaks up. ISO 32000-2 leaves the sample
+    /// to device mapping to the processor; mutool, pdftocairo and pdfium
+    /// average whatever /Interpolate says (Ghostscript only when it is true).</item>
+    /// <item>Drawn LARGER with /Interpolate true: bilinear (#2227). §8.9.5.3
+    /// asks for interpolation when source samples cover many device pixels;
+    /// mutool, Ghostscript and pdftocairo all honour it.</item>
+    /// <item>Otherwise nearest. /Interpolate false or absent leaves enlargement
+    /// to the processor, and at 4x and 10x all three references keep hard sample
+    /// edges. Below 2x they split (Ghostscript nearest, mutool and pdftocairo
+    /// smooth), and nearest is the spec-plain reading. Within a pixel of 1:1
+    /// (an image already decoded at its device size) nearest copies pixels.</item>
+    /// </list>
+    /// </summary>
+    internal static SKSamplingOptions ImageSampling(
+        SKMatrix deviceFromLocal, int bitmapWidth, int bitmapHeight, SKRect dest, bool interpolate)
+    {
+        var deviceWidth = Math.Abs(dest.Width) * Math.Sqrt(
+            ((double)deviceFromLocal.ScaleX * deviceFromLocal.ScaleX) + ((double)deviceFromLocal.SkewY * deviceFromLocal.SkewY));
+        var deviceHeight = Math.Abs(dest.Height) * Math.Sqrt(
+            ((double)deviceFromLocal.SkewX * deviceFromLocal.SkewX) + ((double)deviceFromLocal.ScaleY * deviceFromLocal.ScaleY));
+
+        if (deviceWidth + 1 <= bitmapWidth || deviceHeight + 1 <= bitmapHeight)
+            return new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+
+        if (interpolate && (deviceWidth >= bitmapWidth + 1 || deviceHeight >= bitmapHeight + 1))
+            return new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
+
+        return new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None);
     }
 
     private bool TryDrawImageMaskWithPattern(
@@ -801,20 +841,15 @@ internal partial class RenderContext
         // DCT/JPX), so its cache key must vary with target size the same
         // way — otherwise a bitmap decoded small for a thumbnail draw would
         // be wrongly reused for a later full-resolution draw of the same
-        // XObject. ImageMask stencils are excluded: they never reach
-        // RawSampleImageDecoder (CreateImageMaskBitmapFromPackedBits always
-        // decodes at full source resolution), so folding a target size into
-        // their key would only manufacture cache misses without changing
-        // what gets decoded. The DCT/JPX branch keeps using the
-        // budget-capped EstimateImageDecodeSize (matches DecodeImageBitmap's
-        // routing exactly); the raw-sample branch uses the uncapped
-        // EstimateDeviceTargetSize, matching what CreateBitmapFromRawData
-        // actually asks RawSampleImageDecoder to decode.
-        var (targetWidth, targetHeight) = isImageMask
-            ? (width, height)
-            : usesSoftMaskBudgetCappedEstimate
-                ? EstimateImageDecodeSize(width, height)
-                : EstimateDeviceTargetSize(width, height);
+        // XObject. ImageMask stencils included: a reduced stencil is averaged
+        // at decode too (TryCreateReducedImageMaskBitmap, #2228). The DCT/JPX
+        // branch keeps using the budget-capped EstimateImageDecodeSize
+        // (matches DecodeImageBitmap's routing exactly); the raw-sample branch
+        // uses the uncapped EstimateDeviceTargetSize, matching what
+        // CreateBitmapFromRawData actually asks RawSampleImageDecoder to decode.
+        var (targetWidth, targetHeight) = usesSoftMaskBudgetCappedEstimate && !isImageMask
+            ? EstimateImageDecodeSize(width, height)
+            : EstimateDeviceTargetSize(width, height);
         var fillAlpha = isImageMask
             ? (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255)
             : (byte)0;
@@ -874,7 +909,7 @@ internal partial class RenderContext
         if (IsFullyOpaqueSoftMask(maskStream, maskWidth, maskHeight))
         {
             var directDest = new SKRect(0, 0, width, height);
-            DrawBitmapShared(bitmap, directDest, imagePaint);
+            DrawBitmapShared(bitmap, directDest, imagePaint, imageStream.GetBool("Interpolate"));
             CompositeImageIntoDeviceCmykBackdrop(bitmap, width, height, imagePaint);
             return true;
         }
@@ -897,13 +932,13 @@ internal partial class RenderContext
 
         var dest = new SKRect(0, 0, width, height);
         if ((maskedBitmap.Width != bitmap.Width || maskedBitmap.Height != bitmap.Height) &&
-            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint))
+            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate")))
         {
             CompositeImageIntoDeviceCmykBackdrop(maskedBitmap, width, height, imagePaint);
             return true;
         }
 
-        DrawBitmapShared(maskedBitmap, dest, imagePaint);
+        DrawBitmapShared(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate"));
         CompositeImageIntoDeviceCmykBackdrop(maskedBitmap, width, height, imagePaint);
         return true;
     }
@@ -938,7 +973,7 @@ internal partial class RenderContext
         return ClampSoftMaskTargetSize(maskWidth, maskHeight, targetWidth, targetHeight);
     }
 
-    private bool TryDrawSoftMaskedImageInDeviceSpace(SKBitmap bitmap, SKRect dest, SKPaint imagePaint)
+    private bool TryDrawSoftMaskedImageInDeviceSpace(SKBitmap bitmap, SKRect dest, SKPaint imagePaint, bool interpolate)
     {
         var matrix = _canvas.TotalMatrix;
         const float epsilon = 0.001f;
@@ -958,7 +993,7 @@ internal partial class RenderContext
         try
         {
             _canvas.SetMatrix(SKMatrix.Identity);
-            DrawBitmapShared(bitmap, deviceDest, imagePaint);
+            DrawBitmapShared(bitmap, deviceDest, imagePaint, interpolate);
         }
         finally
         {
@@ -1081,14 +1116,14 @@ internal partial class RenderContext
         };
 
         _canvas.SaveLayer(dest, layerPaint);
-        DrawBitmapShared(bitmap, dest);
+        DrawBitmapShared(bitmap, dest, interpolate: imageStream.GetBool("Interpolate"));
 
         using var maskPaint = new SKPaint
         {
             BlendMode = SKBlendMode.DstIn,
             IsAntialias = _options.AntiAlias
         };
-        DrawBitmapShared(maskBitmap, dest, maskPaint);
+        DrawBitmapShared(maskBitmap, dest, maskPaint, maskStream.GetBool("Interpolate"));
         _canvas.Restore();
 
         using var maskedForBackdrop = CreateImageBitmapWithAlphaMask(bitmap, maskBitmap);
@@ -1958,22 +1993,12 @@ internal partial class RenderContext
         if (source == null)
             return null;
 
-        byte[]? grid;
-        try
-        {
-            grid = RawSampleImageDecoder.BuildSubsampledGrid(
-                source, width, height, componentsPerPixel, bitsPerComponent, targetWidth, targetHeight, _cancellationToken);
-        }
-        catch (Exception ex) when (ex is System.IO.InvalidDataException or System.IO.IOException)
-        {
-            return null; // a stream cannot retry another inflate strategy; the materialised path can
-        }
-        if (grid == null)
-            return null;
-
-        return RawSampleImageDecoder.DecodePreSubsampled(new RawSampleImageDecodeRequest(
-            grid, targetWidth, targetHeight, bitsPerComponent, pdfColorSpace, componentsPerPixel,
-            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken));
+        // Null on any failure, a stream that cannot inflate included: a stream
+        // cannot retry another inflate strategy; the materialised path can.
+        return RawSampleImageDecoder.DecodeStreamedSubsampled(source, new RawSampleImageDecodeRequest(
+            Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
+            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
+            targetWidth, targetHeight));
     }
 
     private SKBitmap? CreateBitmapFromRawData(byte[] data, int width, int height, int bitsPerComponent, string colorSpace, Excise.Core.Primitives.PdfStream stream)
@@ -1983,7 +2008,8 @@ internal partial class RenderContext
         int componentsPerPixel = 3;
 
         if (bitsPerComponent == 1 && isImageMask)
-            return CreateImageMaskBitmapFromPackedBits(data, width, height, stream);
+            return TryCreateReducedImageMaskBitmap(data, width, height, stream)
+                ?? CreateImageMaskBitmapFromPackedBits(data, width, height, stream);
 
         if (!isImageMask)
         {
@@ -2127,6 +2153,56 @@ internal partial class RenderContext
             bitmap.Dispose();
             return null;
         }
+    }
+
+    /// <summary>
+    /// A stencil mask drawn smaller than its samples, averaged at decode to its
+    /// device size (#2228) like every other raw image. Each device pixel's alpha
+    /// is the fraction of its footprint that paints, so scanned text keeps its
+    /// thin strokes. It also keeps the memory bound: the full-size RGBA bitmap a
+    /// 100 Mpx scan would need, and the mip chain Skia would build to reduce it,
+    /// are never made. The mask is read as 1-bit DeviceGray whose non-painting
+    /// sample is colour-keyed out, then the coverage is filled with the current
+    /// colour and alpha. Null when the draw is not a reduction, or when /Decode
+    /// makes both or neither sample paint; the full-size path handles those.
+    /// </summary>
+    private SKBitmap? TryCreateReducedImageMaskBitmap(
+        byte[] data,
+        int width,
+        int height,
+        Excise.Core.Primitives.PdfStream stream)
+    {
+        if (width <= 0 || height <= 0)
+            return null;
+        var (targetWidth, targetHeight) = EstimateDeviceTargetSize(width, height);
+        if (targetWidth >= width && targetHeight >= height)
+            return null;
+        var paintBits = ResolveImageMaskPaintBits(stream);
+        if (paintBits.PaintWhenZero == paintBits.PaintWhenOne)
+            return null;
+        var clearBit = paintBits.PaintWhenZero ? 1 : 0;
+
+        var coverage = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            data, width, height, 1, PdfColorSpace.DeviceGray, 1, null, [clearBit, clearBit],
+            _cancellationToken, targetWidth, targetHeight));
+        if (coverage == null)
+            return null;
+
+        // Premultiplied fill colour scaled by each pixel's coverage alpha.
+        var fill = _state.FillColor;
+        var fillAlpha = Math.Clamp(_state.FillAlpha, 0, 1);
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(coverage);
+        for (var i = 0; i + 3 < pixels.Length; i += 4)
+        {
+            var a = pixels[i + 3] * fillAlpha;
+            pixels[i] = (byte)Math.Round(fill.Red * a / 255.0);
+            pixels[i + 1] = (byte)Math.Round(fill.Green * a / 255.0);
+            pixels[i + 2] = (byte)Math.Round(fill.Blue * a / 255.0);
+            pixels[i + 3] = (byte)Math.Round(a);
+        }
+
+        coverage.NotifyPixelsChanged();
+        return coverage;
     }
 
     private SKBitmap? CreateImageMaskBitmapFromPackedBits(
@@ -2305,69 +2381,19 @@ internal partial class RenderContext
         return (bit == 0 ? d0 : d1) < 0.5;
     }
 
+    /// <summary>
+    /// Which source bits of a stencil mask paint. ISO 32000-2 §8.9.6.2: the
+    /// filters' output samples go through /Decode (default [0 1]) and a decoded
+    /// 0 paints. Nothing else takes part: /BlackIs1 (§7.4.6) only chooses which
+    /// bit the CCITT FILTER writes for a black run, and CcittFaxFilterDecoder has
+    /// already applied it, so reading it again here inverted every
+    /// /BlackIs1 true mask without a /Decode (#2240). JBIG2Decode output is
+    /// already 0 = black at the filter boundary (Jbig2Decoder), so it needs no
+    /// case either. mutool, Ghostscript and pdftocairo agree on all nine
+    /// /BlackIs1 x /Decode combinations (ImageMaskPolarityTests).
+    /// </summary>
     private static ImageMaskPaintBits ResolveImageMaskPaintBits(Excise.Core.Primitives.PdfStream stream)
-    {
-        if (HasExplicitImageMaskDecode(stream))
-            return new ImageMaskPaintBits(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
-
-        if (TryGetCcittImageBlackIsOne(stream, out var blackIsOne))
-            return blackIsOne
-                ? new ImageMaskPaintBits(PaintWhenZero: false, PaintWhenOne: true)
-                : new ImageMaskPaintBits(PaintWhenZero: true, PaintWhenOne: false);
-
-        if (HasStreamFilter(stream, "JBIG2Decode"))
-        {
-            // The JBIG2 decoder returns normalized PDF one-bit image samples:
-            // 1 is white/background and 0 is black/foreground. For an image
-            // mask without an explicit /Decode, the foreground is the stencil.
-            return new ImageMaskPaintBits(PaintWhenZero: true, PaintWhenOne: false);
-        }
-
-        return new ImageMaskPaintBits(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
-    }
-
-    private static bool HasExplicitImageMaskDecode(Excise.Core.Primitives.PdfStream stream)
-        => stream.GetOptional("Decode") is Excise.Core.Primitives.PdfArray decode && decode.Count >= 2;
-
-    private static bool TryGetCcittImageBlackIsOne(
-        Excise.Core.Primitives.PdfStream stream,
-        out bool blackIsOne)
-    {
-        var filters = stream.Filters;
-        var decodeParams = stream.DecodeParams;
-        for (int i = filters.Count - 1; i >= 0; i--)
-        {
-            if (!IsNamedFilter(filters[i], "CCITTFaxDecode"))
-                continue;
-
-            var parms = i < decodeParams.Count
-                ? decodeParams[i]
-                : decodeParams.Count == 1 ? decodeParams[0] : null;
-            blackIsOne = parms?.GetBool("BlackIs1", false) ?? false;
-            return true;
-        }
-
-        blackIsOne = false;
-        return false;
-    }
-
-    private static bool HasStreamFilter(Excise.Core.Primitives.PdfStream stream, string filterName)
-    {
-        foreach (var filter in stream.Filters)
-        {
-            if (IsNamedFilter(filter, filterName))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static bool IsNamedFilter(string actual, string expected)
-        => string.Equals(actual, expected, StringComparison.Ordinal) ||
-           (string.Equals(expected, "CCITTFaxDecode", StringComparison.Ordinal) &&
-            string.Equals(actual, "CCF", StringComparison.Ordinal)) ||
-           (string.Equals(expected, "JBIG2Decode", StringComparison.Ordinal) &&
-            string.Equals(actual, "JBIG2", StringComparison.Ordinal));
+        => new(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
 
     private readonly record struct ImageMaskPaintBits(bool PaintWhenZero, bool PaintWhenOne)
     {

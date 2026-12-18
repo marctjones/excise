@@ -119,33 +119,115 @@ public sealed class RawSampleImageDecoderTests
         bitmap.GetPixel(0, 1).Should().Be(SKColors.White);
     }
 
-    [Fact]
-    public void SubsamplingUsesNearestNeighborSampleNeverAnAverage()
+    /// <summary>
+    /// #2228: #2228's repro, 400 px of 1-px black lines every 4 px reduced to
+    /// 100 px. mutool and pdftocairo draw 191 (the area average, 3/4 white);
+    /// point sampling drew 255 because every picked sample missed the lines.
+    /// Gray at 8 and 1 bpc.
+    /// </summary>
+    [Theory]
+    [InlineData(8)]
+    [InlineData(1)]
+    public void Reduction_AveragesTheFootprint_ThinLinesBecomeGrey(int bitsPerComponent)
     {
-        // #1403: a 2x2 checkerboard of the two extremes (0, 255) downsampled
-        // to 1x1. A box-filter average would produce ~127/128 — a value that
-        // never occurred in the source. For an Indexed color space that
-        // sample is a PALETTE INDEX, and averaging two indices can land on a
-        // completely unrelated palette entry, so nearest-neighbor must
-        // instead pick ONE real source sample.
+        const int source = 400;
+        var samples = bitsPerComponent == 8
+            ? Enumerable.Range(0, source * 4).Select(i => (byte)(i % 4 == 0 ? 0 : 255)).ToArray()
+            : Enumerable.Repeat((byte)0b0111_0111, source / 8 * 4).ToArray();
+
         using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
-            Samples: new byte[] { 0, 255, 255, 0 },
+            Samples: samples,
+            Width: source,
+            Height: 4,
+            BitsPerComponent: bitsPerComponent,
+            ColorSpace: PdfColorSpace.DeviceGray,
+            ComponentsPerPixel: 1,
+            DecodeArray: null,
+            ColorKeyMask: null,
+            TargetWidth: 100,
+            TargetHeight: 1));
+
+        bitmap.Should().NotBeNull();
+        for (var x = 0; x < 100; x++)
+            ((int)bitmap!.GetPixel(x, 0).Red).Should().BeInRange(189, 193, $"column {x}: the references draw 191");
+    }
+
+    /// <summary>
+    /// #2228: a footprint wider than <see cref="RawSampleImageDecoder.MaxAreaTapsPerAxis"/>
+    /// is still averaged, from jittered samples (the cost bound, #1403). 1-px lines
+    /// every 4 px reduced 32:1: evenly spaced taps every 2 px would never touch a
+    /// line and draw 255; the true average is 191.
+    /// </summary>
+    [Fact]
+    public void Reduction_PastTheTapBound_StillAverages()
+    {
+        const int source = 3200;
+        var samples = Enumerable.Range(0, source).Select(i => (byte)(i % 4 == 0 ? 0 : 255)).ToArray();
+
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples, source, 1, 8, PdfColorSpace.DeviceGray, 1, DecodeArray: null, ColorKeyMask: null,
+            TargetWidth: 100, TargetHeight: 1));
+
+        var mean = Enumerable.Range(0, 100).Average(x => (double)bitmap!.GetPixel(x, 0).Red);
+        mean.Should().BeInRange(181, 201, "the taps must see the lines in proportion, not miss them");
+    }
+
+    /// <summary>
+    /// The average is over COLOURS, after the palette lookup: an Indexed sample is a
+    /// palette index, and the mean of indices 0 and 2 is entry 1, an unrelated colour.
+    /// Red and blue average to purple whatever entry 1 holds.
+    /// </summary>
+    [Fact]
+    public void Reduction_OfAnIndexedImage_AveragesPaletteColoursNotIndices()
+    {
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var indexed = PdfColorSpace.Parse(
+            new Excise.Core.Primitives.PdfArray(
+                new Excise.Core.Primitives.PdfName("Indexed"),
+                new Excise.Core.Primitives.PdfName("DeviceRGB"),
+                new Excise.Core.Primitives.PdfInteger(2),
+                new Excise.Core.Primitives.PdfString(new byte[] { 255, 0, 0, 0, 255, 0, 0, 0, 255 }, isHex: true)),
+            document);
+
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            Samples: new byte[] { 0, 2, 2, 0 },
             Width: 2,
             Height: 2,
             BitsPerComponent: 8,
-            ColorSpace: PdfColorSpace.DeviceGray,
+            ColorSpace: indexed,
             ComponentsPerPixel: 1,
             DecodeArray: null,
             ColorKeyMask: null,
             TargetWidth: 1,
             TargetHeight: 1));
 
-        bitmap.Should().NotBeNull();
-        bitmap!.Width.Should().Be(1);
-        bitmap.Height.Should().Be(1);
-        var pixel = bitmap.GetPixel(0, 0);
-        (pixel.Red == 0 || pixel.Red == 255).Should().BeTrue(
-            $"nearest-neighbor subsampling must reproduce a real source sample, not blend them (got {pixel.Red})");
+        var pixel = bitmap!.GetPixel(0, 0);
+        ((int)pixel.Red).Should().BeInRange(127, 128);
+        ((int)pixel.Green).Should().Be(0, "palette entry 1 (green) must not appear");
+        ((int)pixel.Blue).Should().BeInRange(127, 128);
+    }
+
+    /// <summary>
+    /// A colour-keyed pixel (§8.9.6.4) contributes transparency to the average, so
+    /// half a footprint keyed out is half transparent, premultiplied.
+    /// </summary>
+    [Fact]
+    public void Reduction_WithAColourKey_AveragesCoverage()
+    {
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            Samples: new byte[] { 0, 200 },
+            Width: 2,
+            Height: 1,
+            BitsPerComponent: 8,
+            ColorSpace: PdfColorSpace.DeviceGray,
+            ComponentsPerPixel: 1,
+            DecodeArray: null,
+            ColorKeyMask: [200, 200],
+            TargetWidth: 1,
+            TargetHeight: 1));
+
+        var premultiplied = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap!).ToArray();
+        premultiplied.Should().Equal(new byte[] { 0, 0, 0, 128 }, "black at half coverage; the keyed grey adds nothing");
     }
 
     [Fact]
