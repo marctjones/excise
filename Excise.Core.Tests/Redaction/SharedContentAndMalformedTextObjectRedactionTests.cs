@@ -82,8 +82,11 @@ public class SharedContentAndMalformedTextObjectRedactionTests
         report.VerifiedRemovals.Should().Be(2);
     }
 
-    [Fact]
-    public void ASurvivor_IsNotCountedAsRemoved()
+    [Theory]
+    [InlineData("/x /y (Hello, world!) \"")]
+    // #2254: MuPDF draws a " with too few operands; it has no aw/ac to write.
+    [InlineData("(Hello, world!) 5 \"")]
+    public void ASurvivor_IsNotCountedAsRemoved(string orphanShow)
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // A " outside every text object whose aw/ac are names: there is no Tw/Tc
@@ -93,14 +96,14 @@ public class SharedContentAndMalformedTextObjectRedactionTests
         // pass) as removed. (Before #2249 any orphan ' did; before #2252 one with
         // a stray leading operand did.)
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream,
-            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET /x /y (Hello, world!) \"");
+            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET " + orphanShow);
         var before = MutoolCount(original, "world");
         before.Should().Be(2, "sanity: MuPDF reads both shows");
 
         using var doc = PdfDocument.Open(original);
         var report = doc.RedactText("world", RedactionOptions.Default);
         var after = MutoolCount(doc.SaveToBytes(), "world");
-        after.Should().Be(1, "the orphan \" with name operands is not split; if it ever is, this test needs a new survivor");
+        after.Should().Be(1, "the orphan \" is not split; if it ever is, this test needs a new survivor");
 
         report.Survived.Should().Be(after, "verification agrees with MuPDF on what is left");
         report.VerifiedRemovals.Should().Be(before - after);
@@ -167,6 +170,41 @@ public class SharedContentAndMalformedTextObjectRedactionTests
     [InlineData(StrayQuoteInBlock, RedactionProfile.Maximum)]
     [InlineData(StrayDoubleQuoteInBlock, RedactionProfile.Maximum)]
     public void ShowsWithAStrayLeadingOperand_AreCut_AndLaterTextDoesNotMove(string content, RedactionProfile profile)
+        => AssertTermCut_AndKeptWordsStay(content, profile);
+
+    // #2254: a stray AFTER the operand. MuPDF draws the last string (TJ: the
+    // last array) and skips what follows; Poppler and Ghostscript reject the
+    // type and draw nothing, so MuPDF is the oracle that sees this text.
+    private const string TrailingTjOrphan = Head + "ET ( Hello, world! Keep ) 5 Tj (Later on) Tj (Next line) '";
+    private const string TrailingNameTjOrphan = Head + "ET ( Hello, world! Keep ) /N Tj (Later on) Tj (Next line) '";
+    private const string TrailingTJOrphan = Head + "ET [( Hello, world! Keep )] (x) TJ (Later on) Tj (Next line) '";
+    private const string TrailingQuoteOrphan = Head + "ET (Hello, world! Keep ) 5 ' (Later on) Tj (Next line) '";
+    private const string TrailingDoubleQuoteOrphan = Head + "ET 4 1 (Hello, world! Keep ) 5 \" (Later on) Tj (Next line) '";
+    private const string TrailingTjInBlock = Head + "( Hello, world! Keep ) 5 Tj (Later on) Tj (Next line) ' ET";
+    private const string TrailingTJInBlock = Head + "[( Hello, world! Keep )] 5 TJ (Later on) Tj (Next line) ' ET";
+    private const string TrailingQuoteInBlock = Head + "(Hello, world! Keep ) 5 ' (Later on) Tj (Next line) ' ET";
+    private const string TrailingDoubleQuoteInBlock = Head + "4 1 (Hello, world! Keep ) 5 \" (Later on) Tj (Next line) ' ET";
+
+    [Theory]
+    [InlineData(TrailingTjOrphan, RedactionProfile.Standard)]
+    [InlineData(TrailingNameTjOrphan, RedactionProfile.Standard)]
+    [InlineData(TrailingTJOrphan, RedactionProfile.Standard)]
+    [InlineData(TrailingQuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(TrailingDoubleQuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(TrailingTjInBlock, RedactionProfile.Standard)]
+    [InlineData(TrailingTJInBlock, RedactionProfile.Standard)]
+    [InlineData(TrailingQuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(TrailingDoubleQuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(TrailingTjOrphan, RedactionProfile.Maximum)]
+    [InlineData(TrailingNameTjOrphan, RedactionProfile.Maximum)]
+    [InlineData(TrailingTJOrphan, RedactionProfile.Maximum)]
+    [InlineData(TrailingQuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(TrailingDoubleQuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(TrailingTjInBlock, RedactionProfile.Maximum)]
+    [InlineData(TrailingTJInBlock, RedactionProfile.Maximum)]
+    [InlineData(TrailingQuoteInBlock, RedactionProfile.Maximum)]
+    [InlineData(TrailingDoubleQuoteInBlock, RedactionProfile.Maximum)]
+    public void ShowsWithAStrayTrailingOperand_AreCut_AndLaterTextDoesNotMove(string content, RedactionProfile profile)
         => AssertTermCut_AndKeptWordsStay(content, profile);
 
     /// <summary>

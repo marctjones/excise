@@ -167,19 +167,20 @@ public class ContentOperator
     /// <summary>
     /// The string a text-showing operator draws, as the undecoded character codes
     /// in its operand; null for any other operator or when there is none. Read
-    /// from the END of the stack, as <see cref="ContentStreamWalker"/> trims it
-    /// (§9.4.3), so this agrees with what the walker draws.
+    /// from <see cref="ExecutedOperands"/>, so this agrees with what
+    /// <see cref="ContentStreamWalker"/> draws.
     /// </summary>
     internal string? RawTextOperand
     {
         get
         {
+            if (Category != OperatorCategory.TextShowing) return null;
+            var operands = ExecutedOperands;
             switch (Name)
             {
-                case "Tj" or "'" when Operands.Count >= 1:
-                case "\"" when Operands.Count >= 3:
-                    return (Operands[^1] as PdfString)?.Value;
-                case "TJ" when Operands.Count >= 1 && Operands[^1] is PdfArray arr:
+                case "Tj" or "'" or "\"" when operands.Count >= 1:
+                    return (operands[^1] as PdfString)?.Value;
+                case "TJ" when operands.Count >= 1 && operands[^1] is PdfArray arr:
                     var sb = new System.Text.StringBuilder();
                     foreach (var item in arr)
                         if (item is PdfString s) sb.Append(s.Value);
@@ -191,19 +192,24 @@ public class ContentOperator
     }
 
     /// <summary>
-    /// The operands this operator executes with: the last n, where n is the
-    /// arity ISO 32000-2 fixes, as <see cref="ContentStreamWalker"/> trims them
-    /// (§7.8.2). Every operand when the arity is variable or there are no
-    /// extra ones. <see cref="Operands"/> keeps the stray leading objects so an
-    /// untouched operator round-trips; code that rewrites an operator from its
-    /// operands reads this, or it rewrites a different operator than the one
-    /// that was drawn and located (#2252). MuPDF, Poppler and Ghostscript all
-    /// draw <c>(stray) (Hello) Tj</c> as <c>Hello</c>.
+    /// The operands this operator executes with, as
+    /// <see cref="ContentStreamWalker.ExecutedWindow"/> picks them: the last n
+    /// of a fixed arity, and for a text show the window ending at its last
+    /// string (<c>TJ</c>: array). <see cref="Operands"/> keeps every object
+    /// so an untouched operator round-trips; code that rewrites an operator
+    /// from its operands reads this, or it rewrites a different operand than
+    /// the one that was drawn and located (#2252, #2254).
     /// </summary>
-    internal IReadOnlyList<PdfObject> ExecutedOperands =>
-        ContentStreamWalker.FixedArity(Name) is int arity && Operands.Count > arity
-            ? Operands.Skip(Operands.Count - arity).ToArray()
-            : Operands;
+    internal IReadOnlyList<PdfObject> ExecutedOperands
+    {
+        get
+        {
+            var (start, count) = ContentStreamWalker.ExecutedWindow(Name, Operands);
+            return start == 0 && count == Operands.Count
+                ? Operands
+                : Operands.Skip(start).Take(count).ToArray();
+        }
+    }
 
     /// <summary>
     /// Creates a new content operator with no operands.

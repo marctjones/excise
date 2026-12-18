@@ -629,9 +629,9 @@ internal sealed class ContentStreamWalker
     /// mis-execution into data loss on rewrite, which for redaction output is
     /// the worse failure.</para>
     /// </summary>
-    private readonly struct OperandView(List<PdfObject> items, int offset)
+    private readonly struct OperandView(List<PdfObject> items, int offset, int count)
     {
-        public int Count => items.Count - offset;
+        public int Count => count;
         public PdfObject this[int index] => items[offset + index];
     }
 
@@ -665,17 +665,48 @@ internal sealed class ContentStreamWalker
     };
 
     /// <summary>
-    /// The operand count ISO 32000-2 fixes for <paramref name="name"/>, or null
-    /// when it is variable or unknown. The one table both this walk and
-    /// <see cref="ContentOperator.ExecutedOperands"/> trim by (#2252).
+    /// The operands <paramref name="name"/> executes with, as a window onto
+    /// <paramref name="operands"/>: the last n, where n is the arity ISO 32000-2
+    /// fixes, or every operand when the arity is variable. The one rule both
+    /// this walk and <see cref="ContentOperator.ExecutedOperands"/> use, so what
+    /// redaction rewrites is what was drawn and located (#2252).
+    ///
+    /// <para>A text show's window ends at its LAST operand of the type it draws:
+    /// a string for <c>Tj</c>, <c>'</c> and <c>"</c>, an array for <c>TJ</c>.
+    /// Objects of another type after it are skipped (#2254). MuPDF keeps the
+    /// last string and the last array in slots of their own and draws
+    /// <c>(Hello) 5 Tj</c>, <c>(Hello) /N Tj</c> and <c>[(Hello)] (x) TJ</c>.
+    /// Poppler and Ghostscript reject the operand type and draw nothing.
+    /// Redaction must see what any major reader draws, so the walk takes
+    /// MuPDF's reading. With nothing of that type, the plain trailing
+    /// window stands (and draws nothing). A <c>"</c> with fewer than three
+    /// operands in its window gets 0 for the missing <c>aw</c>/<c>ac</c>,
+    /// as MuPDF does.</para>
     /// </summary>
-    internal static int? FixedArity(string name) =>
-        OperatorArity.TryGetValue(name, out var arity) ? arity : null;
+    internal static (int Start, int Count) ExecutedWindow(string name, IReadOnlyList<PdfObject> operands)
+    {
+        if (!OperatorArity.TryGetValue(name, out var arity)) return (0, operands.Count);
+        var end = operands.Count;   // exclusive
+        if (name is "Tj" or "'" or "\"" or "TJ")
+        {
+            for (var i = operands.Count - 1; i >= 0; i--)
+            {
+                if (name == "TJ" ? operands[i] is PdfArray : operands[i] is PdfString)
+                {
+                    end = i + 1;
+                    break;
+                }
+            }
+        }
+        var start = Math.Max(0, end - arity);
+        return (start, end - start);
+    }
 
-    private static OperandView Arguments(string name, List<PdfObject> operands) =>
-        OperatorArity.TryGetValue(name, out var arity) && operands.Count > arity
-            ? new OperandView(operands, operands.Count - arity)
-            : new OperandView(operands, 0);
+    private static OperandView Arguments(string name, List<PdfObject> operands)
+    {
+        var (start, count) = ExecutedWindow(name, operands);
+        return new OperandView(operands, start, count);
+    }
 
     private void ExecuteOperator<TSink>(string name, OperandView operands, ref TSink sink)
         where TSink : struct, IContentStreamSink
@@ -999,13 +1030,15 @@ internal sealed class ContentStreamWalker
                 return true;
 
             case "\"":
-                if (operands.Count >= 3)
+                if (operands.Count >= 1)
                 {
-                    _wordSpacing = GetNumber(operands[0]);
-                    _charSpacing = GetNumber(operands[1]);
+                    // aw ac string; a short window (#2254) reads 0 for what is
+                    // missing, from the end: (s) is aw 0 ac 0, 5 (s) is aw 5 ac 0.
+                    _wordSpacing = operands.Count >= 2 ? GetNumber(operands[0]) : 0;
+                    _charSpacing = operands.Count >= 3 ? GetNumber(operands[1]) : 0;
                     MoveToNextTextLine();
                     sink.OnTextShowBegin();
-                    ShowTextObject(operands[2], ref sink);
+                    ShowTextObject(operands[operands.Count - 1], ref sink);
                     sink.OnTextShowEnd();
                 }
                 return true;
