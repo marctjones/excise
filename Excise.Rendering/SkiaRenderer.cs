@@ -1440,11 +1440,16 @@ internal partial class RenderContext
             IsAntialias = sourcePaint.IsAntialias
         };
 
-        _canvas.SaveLayer(maskBounds, layerPaint);
+        // A non-isolated group's layer starts as a copy of its backdrop: the
+        // PARENT layer's pixels in maskBounds, which is the backdrop of a nested
+        // group as well as of a page-level one (#2234; this used to repaint the
+        // root page bitmap, which inside an enclosing layer is the wrong
+        // backdrop and cost a page-sized draw per group). Exactness: see
+        // RenderFormGroupThroughSkiaLayer — with a mask the composite at Restore
+        // is exact for an opaque backdrop (a0 = 1); for 0 < a0 < 1 it over-covers.
+        var layerSaveCount = SaveGroupLayer(maskBounds, layerPaint, seedBackdrop);
         try
         {
-            if (seedBackdrop)
-                SeedNonIsolatedGroupBackdrop();
             drawAction();
             // An /Alpha mask is the group's own alpha, already in the bitmap's
             // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
@@ -1472,7 +1477,7 @@ internal partial class RenderContext
         }
         finally
         {
-            _canvas.Restore();
+            _canvas.RestoreToCount(layerSaveCount);
         }
     }
 
@@ -1517,85 +1522,38 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// Paint the current page raster into the layer that has just been opened,
-    /// so a NON-ISOLATED transparency group's contents blend against the
-    /// group's backdrop rather than against nothing (ISO 32000-2 §11.6.6,
-    /// §11.4.4). Skia's <c>SaveLayer</c> starts fully transparent, which is
-    /// isolated behaviour; without this a <c>/BM</c> set inside the group has
-    /// no backdrop to act on.
+    /// Open a group layer over <paramref name="localBounds"/>, optionally
+    /// initialised with the pixels beneath it — the parent layer's, or the
+    /// page's — which is a non-isolated group's backdrop (§11.4.4, #2234).
+    /// Returns the save count to <c>RestoreToCount</c>.
     ///
-    /// <para><b>⚠️ Only the soft-mask branch of
-    /// <c>RenderFormXObjectAtInvocation</c> calls this, and that is deliberate.
-    /// Do not extend it to the plain layer path.</b> #1394 (CLOSED) covered
-    /// seeding only; the §11.4.4 backdrop-REMOVAL step is #1504, and #1504
-    /// implements it for the DeviceCMYK CHILD-CONTEXT path
-    /// (<c>CompositeDeviceCmykGroupBitmap</c>) and NOT here — because on a Skia
-    /// layer removal cannot be expressed at all. Seeding writes the backdrop
-    /// alpha <c>a0</c> into the layer's single alpha channel, and §11.4.4's
-    /// result alpha is the group's OWN accumulated alpha <c>agn</c>, which is
-    /// unrecoverable from <c>an = Union(a0, agn)</c> the moment <c>a0 = 1</c>.
-    /// Recovering it needs a second raster of the same content. The child path
-    /// escapes this because the seed goes into the retained CMYK backdrop while
-    /// the group bitmap's alpha stays <c>agn</c>.</para>
-    ///
-    /// <para><b>And seeding here does not need removal in the common case.</b>
-    /// For <c>a0 = 1</c> and a Normal invocation blend it is algebraically
-    /// identical to the spec. With group content <c>(Cs, as, B)</c>, mask
-    /// <c>m</c> and layer alpha <c>a</c>, <c>Restore</c> produces
-    /// <c>C0 + a*m*as*(B(C0,Cs) - C0)</c>; §11.4.4 gives <c>Cn = C0 +
-    /// as*(B - C0)</c>, then removal <c>C = Cn + (Cn - C0)*(1/as - 1) = B</c>,
-    /// composited at <c>as*m*a</c> onto <c>C0</c> — the same expression, for any
-    /// content blend. It works because <c>Restore</c> pairs the layer's own
-    /// colour with the layer's own alpha; the CMYK composite pairs <c>Cn</c>
-    /// (backdrop included) with <c>agn</c> (backdrop excluded), and THAT
-    /// inconsistent pair is what double-counts.</para>
-    ///
-    /// <para><b>Residual cases on this path</b>, both needing the second raster
-    /// above: a non-Normal invocation <c>/BM</c> (Restore then blends a layer
-    /// that still contains <c>C0</c> against <c>C0</c>), and <c>a0 &lt; 1</c>
-    /// (the layer composites back at <c>an</c>, not <c>agn</c>, so the group
-    /// covers more than its own shape). On a DeviceCMYK page the first now goes
-    /// to the child path — #1504 deleted the routing rule that used to send it
-    /// here — and the second does not arise, since such a page's root bitmap is
-    /// cleared opaque. Both remain live on RGB pages.</para>
-    ///
-    /// <para><b>⚠️ The 2026-09-09 measurement previously quoted here is not
-    /// evidence about removal.</b> It read, in the <c>issue13520</c> test
-    /// region, mutool 887 / ghostscript 762 (two oracles agreeing) against
-    /// excise seeded 71 and excise isolated 4079, and was taken on develop —
-    /// where a DeviceCMYK group's fills escaped the layer entirely (#1395), so
-    /// the layer held the pre-fill page copy and <c>Restore</c> painted it back
-    /// over the escaped fills. The numbers are confounded by that defect and
-    /// say nothing about seeding with or without removal. pdftocairo's 3048 is
-    /// still worth keeping in mind for a different reason: it is the outlier
-    /// that shares excise's isolated-group defect, so agreeing with it is a
-    /// warning, not a result (#1373).</para>
-    ///
-    /// <para>A synthetic probe cannot see any of this. On four probes whose
-    /// group paints an opaque rect over the sample point — <c>agn = 1</c>, where
-    /// removal is a no-op — seeding matched Ghostscript and mutool exactly. A
-    /// discriminating fixture needs PARTIAL alpha inside the group over a
-    /// non-empty backdrop; see
-    /// <c>DeviceCmykNonIsolatedGroupBackdropRemovalTests</c>.</para>
-    ///
-    /// <para><b>Second known limitation.</b> The seed is the ROOT page raster,
-    /// so a non-isolated group nested inside another layer sees the page rather
-    /// than the enclosing layer's accumulated contents.</para>
+    /// <para>⚠️ The layer is bounded by a device-space clip, NOT by
+    /// <c>SKCanvasSaveLayerRec.Bounds</c>: in SkiaSharp 3.119.4 a layer opened
+    /// with <c>Bounds</c> set composites nothing back for any paint without a
+    /// blender (measured on a 20x20 raster: a red rect drawn into it never
+    /// reached the canvas, with or without <c>InitializeWithPrevious</c>).
+    /// The clip is rounded out in device space so an antialiased edge pixel
+    /// of the group is not cut.</para>
     /// </summary>
-    private void SeedNonIsolatedGroupBackdrop()
+    private int SaveGroupLayer(SKRect localBounds, SKPaint paint, bool initializeWithBackdrop)
     {
-        if (_rootBitmap == null)
-            return;
-
-        _canvas.Save();
+        var saveCount = _canvas.Save();
+        var matrix = _canvas.TotalMatrix;
+        var device = matrix.MapRect(localBounds);
+        var deviceRect = new SKRect(
+            MathF.Floor(device.Left), MathF.Floor(device.Top),
+            MathF.Ceiling(device.Right), MathF.Ceiling(device.Bottom));
         _canvas.ResetMatrix();
-        using var backdropPaint = new SKPaint
+        _canvas.ClipRect(deviceRect, SKClipOperation.Intersect, antialias: false);
+        _canvas.SetMatrix(in matrix);
+        _canvas.SaveLayer(new SKCanvasSaveLayerRec
         {
-            BlendMode = SKBlendMode.Src,
-            IsAntialias = false
-        };
-        _canvas.DrawBitmap(_rootBitmap, 0, 0, backdropPaint);
-        _canvas.Restore();
+            Paint = paint,
+            Flags = initializeWithBackdrop
+                ? SKCanvasSaveLayerRecFlags.InitializeWithPrevious
+                : SKCanvasSaveLayerRecFlags.None,
+        });
+        return saveCount;
     }
 
     private static SKBlendMode MapBlendMode(string pdfName) => pdfName switch

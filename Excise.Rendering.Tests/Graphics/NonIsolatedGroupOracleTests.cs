@@ -1,0 +1,88 @@
+using AwesomeAssertions;
+using Excise.Rendering.Differential;
+using SkiaSharp;
+using Xunit;
+using static Excise.Rendering.Tests.Graphics.NonIsolatedGroupFixtures;
+
+namespace Excise.Rendering.Tests.Graphics;
+
+/// <summary>
+/// #2234 — the <see cref="NonIsolatedGroupCompositingTests"/> fixtures against
+/// MuPDF and Ghostscript, which must agree with each other before their answer
+/// is the target. Not pdftocairo: it draws a page-level non-isolated group as
+/// isolated, excise's own defect, so agreeing with it would be a warning.
+///
+/// <para>The highlight's <c>/I true</c> annotation row is left out on purpose:
+/// Ghostscript draws a Highlight annotation's group as if non-isolated (black
+/// over the text, and nothing outside the text) while MuPDF draws it isolated
+/// as the spec says; the Unit test pins the spec answer.</para>
+/// </summary>
+[Trait("Kind", "Oracle")]
+public sealed class NonIsolatedGroupOracleTests : IDisposable
+{
+    private const int Tolerance = 4;
+    private readonly List<string> _temp = new();
+
+    public static TheoryData<string> Fixtures() => new()
+    {
+        "page-omitted", "page-false", "page-true", "annot-omitted", "page-half-alpha",
+        "nested-plain-opaque", "nested-plain-partial", "nested-half-opaque", "nested-half-partial",
+        "nested-mask-opaque", "nested-mask-partial",
+    };
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void MatchesMuPdfAndGhostscript(string fixture)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
+
+        var (bytes, points) = Build(fixture);
+        var path = Path.Combine(Path.GetTempPath(), $"excise-2234-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(path, bytes);
+        _temp.Add(path);
+
+        using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var gs = GhostscriptReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var excise = RenderWithExcise(bytes);
+        mutool.Should().NotBeNull();
+        gs.Should().NotBeNull();
+
+        foreach (var at in points)
+        {
+            var m = mutool!.GetPixel(at.X, at.Y);
+            var g = gs!.GetPixel(at.X, at.Y);
+            Distance(m, g).Should().BeLessThanOrEqualTo(Tolerance,
+                $"{fixture} at {at}: MuPDF {m} and Ghostscript {g} must agree before they are the target");
+            var e = excise.GetPixel(at.X, at.Y);
+            Distance(e, m).Should().BeLessThanOrEqualTo(Tolerance,
+                $"{fixture} at {at}: excise {e}, MuPDF {m}, Ghostscript {g} (#2234)");
+        }
+    }
+
+    private static (byte[] Pdf, SKPointI[] Points) Build(string fixture) => fixture switch
+    {
+        "page-omitted" => (MultiplyHighlight(Isolation.Omitted), [OverText, GroupOnly]),
+        "page-false" => (MultiplyHighlight(Isolation.False), [OverText, GroupOnly]),
+        "page-true" => (MultiplyHighlight(Isolation.True), [OverText, GroupOnly]),
+        // Over the text only: Ghostscript does not paint this Highlight outside it.
+        "annot-omitted" => (MultiplyHighlight(Isolation.Omitted, Invocation.AnnotationAppearance), [OverText]),
+        "page-half-alpha" => (MultiplyHighlight(Isolation.Omitted, groupAlpha: 0.5), [OverText, GroupOnly]),
+        "nested-plain-opaque" => (NestedInIsolatedGroup(NestedInvocation.Plain, false), [NestedOverWash]),
+        "nested-plain-partial" => (NestedInIsolatedGroup(NestedInvocation.Plain, true), [NestedOverWash]),
+        "nested-half-opaque" => (NestedInIsolatedGroup(NestedInvocation.HalfAlpha, false), [NestedOverWash]),
+        "nested-half-partial" => (NestedInIsolatedGroup(NestedInvocation.HalfAlpha, true), [NestedOverWash]),
+        "nested-mask-opaque" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, false), [NestedOverWash]),
+        "nested-mask-partial" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, true), [NestedOverWash]),
+        _ => throw new ArgumentOutOfRangeException(nameof(fixture)),
+    };
+
+    private static int Distance(SKColor a, SKColor b)
+        => Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));
+
+    public void Dispose()
+    {
+        foreach (var p in _temp) { try { File.Delete(p); } catch { } }
+        GC.SuppressFinalize(this);
+    }
+}

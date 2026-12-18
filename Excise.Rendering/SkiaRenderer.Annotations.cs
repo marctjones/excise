@@ -141,7 +141,25 @@ internal partial class RenderContext
                 request.AntiAlias);
             var fitMatrix = request.FitMatrix;
             _canvas.Concat(in fitMatrix);
-            RenderFormXObject(request.Appearance);
+            // §12.5.5: the appearance is drawn as a form XObject, so a /Group on
+            // it is a transparency group like any invoked with `Do` — the same
+            // entry decides isolation (#2234). It is invoked at Normal, alpha 1,
+            // no mask: a supplied appearance carries its own transparency and
+            // /CA is not applied to it (#2218).
+            var savedState = _state;
+            try
+            {
+                _state = _state.Clone();
+                _state.BlendMode = SKBlendMode.SrcOver;
+                _state.FillAlpha = 1;
+                _state.StrokeAlpha = 1;
+                _state.ClearSoftMask();
+                RenderFormXObjectAtInvocation(request.Appearance);
+            }
+            finally
+            {
+                _state = savedState;
+            }
         }
         catch (OperationCanceledException)
         {

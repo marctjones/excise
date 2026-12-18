@@ -244,6 +244,24 @@ internal partial class RenderContext
             }
         }
 
+        var isolated = IsIsolatedTransparencyGroup(group);
+        var knockout = IsKnockoutTransparencyGroup(group);
+        var normalInvocation = invocationState.BlendMode == SKBlendMode.SrcOver;
+
+        // #2234, §11.4.4 NOTE 5: a non-isolated, non-knockout group composited
+        // with Normal at alpha 1 and no mask is transparent to grouping; its
+        // objects composite onto the backdrop exactly as if ungrouped. So no
+        // layer: the objects draw onto whatever the canvas holds now (the page,
+        // or the enclosing group's layer), and a /BM inside acts on it. This is
+        // the common shape (an annotation appearance invoking its /Group form,
+        // Illustrator's grouped objects) and also the cheapest.
+        if (!isolated && !knockout && normalInvocation &&
+            invocationState.SoftMask == null && invocationState.FillAlpha >= 1f)
+        {
+            DrawFormContent();
+            return;
+        }
+
         if (invocationState.SoftMask != null)
         {
             var savedState = _state;
@@ -254,7 +272,12 @@ internal partial class RenderContext
                     DrawFormContent,
                     paint,
                     layerBounds,
-                    seedBackdrop: group?.GetBool("I") == false,
+                    // Seed only under a Normal invocation: under any other /BM,
+                    // Restore would blend a layer that already holds the
+                    // backdrop against that same backdrop (see
+                    // RenderWithCurrentSoftMask). The isolated layer is exact
+                    // there whenever the group's own contents are Normal.
+                    seedBackdrop: !isolated && normalInvocation,
                     // DrawFormContent draws the group at full alpha; the
                     // group's own /ca belongs to the composite of the finished
                     // group (§11.6.6), so it goes on the layer. Every other
@@ -274,37 +297,47 @@ internal partial class RenderContext
             return;
         }
 
-        // ⚠️ This layer is ISOLATED, and §11.6.6 says it should not be: /I
-        // defaults to FALSE, so a group is non-isolated unless it says
-        // otherwise, and a /BM used inside it must act on the group's backdrop.
-        // Skia's SaveLayer starts fully transparent, so it does not. #1394
-        // filed that and is CLOSED, but it covered only the SEEDING half; the
-        // §11.4.4 backdrop-REMOVAL step is #1504.
+        // #2234: a non-isolated, non-knockout group under a Normal invocation
+        // with /ca < 1 (no mask). §11.4.4 composites the group's objects onto
+        // its backdrop (a0, C0), giving (an, Cn), then removes the backdrop and
+        // composites the result at ca. Worked through in premultiplied form,
+        // with any blend modes inside the group and ANY backdrop alpha a0, that
+        // whole sequence reduces to a linear interpolation:
         //
-        // #1504 implements removal for the DeviceCMYK CHILD-CONTEXT path
-        // (CompositeDeviceCmykGroupBitmap). It deliberately does NOT extend
-        // seeding to this plain layer path, and the reason is no longer "it
-        // overshoots" — it is that removal cannot be EXPRESSED here. Skia's
-        // SaveLayer keeps one alpha channel, so seeding writes the backdrop
-        // alpha a0 into it and the group's own accumulated alpha agn (§11.4.4's
-        // result alpha) becomes unrecoverable the moment a0 = 1. Removal needs
-        // both. The child path can do it because the seed goes into the
-        // RETAINED CMYK backdrop while the group bitmap's alpha stays agn.
+        //     result = (1 - ca) * a0*C0 + ca * an*Cn
         //
-        // What IS provable about the soft-mask branch above, which does seed:
-        // for a0 = 1 and a Normal invocation blend, seeding WITHOUT removal is
-        // algebraically identical to the spec, because Restore composites the
-        // layer at the layer's OWN alpha and colour — a consistent pair — where
-        // the CMYK composite pairs Cn (backdrop included) with agn (backdrop
-        // excluded). See SeedNonIsolatedGroupBackdrop for the derivation and
-        // the two residual cases.
+        // so a layer initialised with the backdrop (the PARENT layer's pixels,
+        // which is the group's backdrop even when nested, unlike a copy of the
+        // root page) and restored through an arithmetic lerp is exact. The
+        // removal step that a single-alpha Skia layer cannot express is never
+        // needed. NonIsolatedGroupCompositingTests pins it with partial alpha
+        // inside the group over a non-empty backdrop.
         //
-        // A synthetic probe does NOT catch any of this: with a group that
-        // paints an opaque rect over the sample point, agn = 1 and removal is a
-        // no-op, so seeding looks exactly right (it matched gs and mutool on
-        // four such probes). A discriminating fixture needs PARTIAL alpha
-        // inside the group over a non-empty backdrop — see
-        // DeviceCmykNonIsolatedGroupBackdropRemovalTests.
+        // Still ISOLATED here, with reasons:
+        // - /I true: correct by definition.
+        // - /K true: the RGB path implements no knockout at all; such a group
+        //   keeps the plain isolated layer it always had (#2234 left it alone).
+        // - a non-Normal invocation /BM: the composite needs the group's own
+        //   alpha agn next to the backdrop-inclusive colour, i.e. two rasters.
+        //   The isolated layer is exact there whenever the group's own contents
+        //   are Normal, which is the common case.
+        if (!isolated && !knockout && normalInvocation)
+        {
+            using var lerp = SKBlender.CreateArithmetic(
+                0f, invocationState.FillAlpha, 1f - invocationState.FillAlpha, 0f, true);
+            using var lerpPaint = new SKPaint { Blender = lerp, IsAntialias = _options.AntiAlias };
+            var layerSaveCount = SaveGroupLayer(bounds, lerpPaint, initializeWithBackdrop: true);
+            try
+            {
+                DrawFormContent();
+            }
+            finally
+            {
+                _canvas.RestoreToCount(layerSaveCount);
+            }
+            return;
+        }
+
         _canvas.SaveLayer(bounds, paint);
         try
         {
@@ -341,6 +374,28 @@ internal partial class RenderContext
             return null;
 
         return new SKRectI(left, top, right, bottom);
+    }
+
+    /// <summary>
+    /// §11.6.6 Table 145 <c>/I</c>: a group is isolated only when it says
+    /// <c>/I true</c>. The default is FALSE, and CLAUDE.md rule 7 applies: an
+    /// absent <c>/I</c> is a non-isolated group (#2234, pinned by a fixture
+    /// that omits it). The one reading of <c>/I</c> for page content,
+    /// annotation appearances and the DeviceCMYK child path.
+    /// </summary>
+    private bool IsIsolatedTransparencyGroup(Excise.Core.Primitives.PdfDictionary? group)
+        => ResolveGroupBool(group, "I");
+
+    /// <summary>§11.6.6 Table 145 <c>/K</c>: knockout only when <c>/K true</c>; default false.</summary>
+    private bool IsKnockoutTransparencyGroup(Excise.Core.Primitives.PdfDictionary? group)
+        => ResolveGroupBool(group, "K");
+
+    private bool ResolveGroupBool(Excise.Core.Primitives.PdfDictionary? group, string key)
+    {
+        var value = group?.GetOptional(key);
+        if (value == null)
+            return false;
+        return (_page.Document.Resolve(value) ?? value) is Excise.Core.Primitives.PdfBoolean { Value: true };
     }
 
     private bool IsTransparencyGroupForm(Excise.Core.Primitives.PdfStream formStream)
@@ -561,8 +616,8 @@ internal partial class RenderContext
             child._state.ClearSoftMask();
             child._isContainedGroupChild = isContainedEntry;
 
-            var isIsolated = group.GetBool("I");
-            var isKnockout = group.GetBool("K");
+            var isIsolated = IsIsolatedTransparencyGroup(group);
+            var isKnockout = IsKnockoutTransparencyGroup(group);
 
             // A non-isolated group composited with a non-Normal invocation /BM
             // needs THIS context's retained CMYK backdrop to agree with what is
