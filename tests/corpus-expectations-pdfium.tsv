@@ -164,7 +164,7 @@ bug_631912.pdf	1	PASS
 bug_634394.pdf	1	PASS
 bug_634716.pdf	1	PASS
 bug_642.pdf	1	PASS
-bug_644.pdf	1	MALFORMED_PDF
+bug_644.pdf	1	PASS
 bug_650.pdf	1	PASS
 bug_664284.pdf	1	PASS
 bug_674771.pdf	1	PASS
