@@ -17,6 +17,10 @@ public sealed class PdfColorSpace
     private readonly byte[]? _indexedLookup;
     private readonly PdfColorSpace? _alternateSpace;
     private readonly PdfObject? _tintTransform;
+    // #2238: the tint transform's own entries (/Range, /Functions, array elements)
+    // may be indirect, so it is evaluated with the document's resolver.
+    private readonly Func<PdfObject, PdfObject>? _resolve;
+    private bool? _isUsable;
     private readonly double[]? _whitePoint;
     private readonly double[]? _calGamma;
     private readonly double[]? _calMatrix;
@@ -48,8 +52,10 @@ public sealed class PdfColorSpace
         double[]? whitePoint = null, double[]? calGamma = null, double[]? calMatrix = null,
         double[]? labRange = null,
         PdfIccProfile? iccProfile = null,
-        PdfIccProfile? iccOutputIntentProfile = null)
+        PdfIccProfile? iccOutputIntentProfile = null,
+        Func<PdfObject, PdfObject>? resolve = null)
     {
+        _resolve = resolve;
         Type = type;
         Components = components;
         _indexedBase = indexedBase;
@@ -72,6 +78,7 @@ public sealed class PdfColorSpace
         _indexedLookup = root._indexedLookup;
         _alternateSpace = root._alternateSpace?.WithRenderingIntent(intent);
         _tintTransform = root._tintTransform;
+        _resolve = root._resolve;
         _whitePoint = root._whitePoint;
         _calGamma = root._calGamma;
         _calMatrix = root._calMatrix;
@@ -320,7 +327,7 @@ public sealed class PdfColorSpace
 
         var alternateSpace = Parse(arr[2], doc);
         var tintTransform = doc.Resolve(arr[3]);
-        return new PdfColorSpace(PdfColorSpaceType.Separation, 1, alternateSpace: alternateSpace, tintTransform: tintTransform);
+        return new PdfColorSpace(PdfColorSpaceType.Separation, 1, alternateSpace: alternateSpace, tintTransform: tintTransform, resolve: doc.Resolve);
     }
 
     private static PdfColorSpace ParseDeviceN(PdfArray arr, PdfDocument doc)
@@ -334,8 +341,26 @@ public sealed class PdfColorSpace
             alternateSpace = Parse(arr[2], doc);
 
         PdfObject? tintTransform = arr.Count >= 4 ? doc.Resolve(arr[3]) : null;
-        return new PdfColorSpace(PdfColorSpaceType.DeviceN, n, alternateSpace: alternateSpace, tintTransform: tintTransform);
+        return new PdfColorSpace(PdfColorSpaceType.DeviceN, n, alternateSpace: alternateSpace, tintTransform: tintTransform, resolve: doc.Resolve);
     }
+
+    /// <summary>
+    /// False when the space cannot produce colours: a Separation or DeviceN whose
+    /// tint transform is unusable (<see cref="PdfFunctionEvaluator.IsUsable"/>), or
+    /// a space built on such a one. Ghostscript and pdftoppm ignore <c>cs</c>/<c>scn</c>
+    /// into such a space and keep the previous colour (#2239), and a renderer
+    /// should do the same instead of painting <see cref="ToRgb"/>'s fallback.
+    /// </summary>
+    public bool IsUsable => _isUsable ??= ComputeIsUsable();
+
+    private bool ComputeIsUsable() => Type switch
+    {
+        PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN =>
+            _alternateSpace == null ||
+            (_alternateSpace.IsUsable && PdfFunctionEvaluator.IsUsable(_tintTransform, _resolve)),
+        PdfColorSpaceType.Indexed => _indexedBase?.IsUsable ?? true,
+        _ => true
+    };
 
     /// <summary>
     /// Convert n-component values (0..1 each) to (R, G, B) each 0..1.
@@ -463,9 +488,13 @@ public sealed class PdfColorSpace
             return (values.Length >= 1) ? (1 - values[0], 1 - values[0], 1 - values[0]) : (0, 0, 0);
 
         var t = values.Length > 0 ? values[0] : 0;
-        var evaluated = PdfFunctionEvaluator.Evaluate(_tintTransform, values);
+        var evaluated = PdfFunctionEvaluator.Evaluate(_tintTransform, values, _resolve);
         if (evaluated == null || evaluated.Length == 0)
         {
+            // Only an unusable tint transform gets here (run-time errors are
+            // tolerated by the evaluator). Renderers check IsUsable first and
+            // ignore the colour, as the references do; this fallback is for
+            // consumers that ask for a colour regardless.
             if (_alternateSpace.Components == values.Length && values.Length > 0)
                 return _alternateSpace.ToRgb(values);
 

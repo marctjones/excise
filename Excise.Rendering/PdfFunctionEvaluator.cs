@@ -17,4 +17,7 @@ internal static class PdfFunctionEvaluator
 
     public static double[]? Evaluate(PdfObject? funcObj, double[] inputs, PdfDocument document) =>
         CorePdfFunctionEvaluator.Evaluate(funcObj, inputs, document.Resolve);
+
+    public static bool IsUsable(PdfObject? funcObj, PdfDocument document) =>
+        CorePdfFunctionEvaluator.IsUsable(funcObj, document.Resolve);
 }

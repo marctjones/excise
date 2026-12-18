@@ -35,6 +35,9 @@ internal partial class RenderContext
             return false;
 
         var shadingType = shading.GetInt("ShadingType", 0);
+        if (HasUnusableShadingFunction(shading))
+            return true;   // handled: the references paint nothing, not a solid fallback
+
         var rendered = shadingType switch
         {
             1 or 2 or 3 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderShadingPattern(path, pattern, shading)),
@@ -1140,6 +1143,8 @@ internal partial class RenderContext
             return;
 
         var shadingType = shading.GetInt("ShadingType", 0);
+        if (HasUnusableShadingFunction(shading))
+            return;
 
         // §11.6.4.3: the graphics state's soft mask applies to `sh` as to any
         // other painting operator. It was never consulted here, so a masked
@@ -1151,6 +1156,22 @@ internal partial class RenderContext
             IsAntialias = _options.AntiAlias
         };
         RenderWithCurrentSoftMask(() => PaintShading(shading, shadingType), layerSource);
+    }
+
+    /// <summary>
+    /// A shading whose /Function no reference renderer can evaluate (unknown
+    /// /FunctionType, a Type 4 program that does not compile, ...) is not painted:
+    /// mutool, Ghostscript and pdftoppm all leave it out (#2239 probes). Before this
+    /// the gradient paths substituted component 0 for every colour, i.e. black.
+    /// </summary>
+    private bool HasUnusableShadingFunction(Excise.Core.Primitives.PdfDictionary shading)
+    {
+        var function = shading.GetOptional("Function");
+        if (function == null || PdfFunctionEvaluator.IsUsable(function, _page.Document))
+            return false;
+
+        _options.Diagnostics?.Add("Shading /Function cannot be evaluated; shading not drawn.");
+        return true;
     }
 
     private void PaintShading(Excise.Core.Primitives.PdfDictionary shading, int shadingType)
@@ -1605,6 +1626,9 @@ internal partial class RenderContext
         return true;
     }
 
+    private PdfObject? ResolveFunctionValue(PdfObject? value)
+        => value == null ? null : _page.Document.Resolve(value);
+
     private double[]? GetNumberArray(Excise.Core.Primitives.PdfArray? arr)
     {
         if (arr == null)
@@ -1669,8 +1693,9 @@ internal partial class RenderContext
         var colorSpace = ResolveShadingColorSpace(shading);
         var funcRef = shading.GetOptional("Function");
         var funcObj = funcRef != null ? _page.Document.Resolve(funcRef) : null;
-        var domain = GetNumberArray(shading.GetOptional("Domain") as Excise.Core.Primitives.PdfArray)
-                     ?? GetNumberArray((funcObj as Excise.Core.Primitives.PdfDictionary)?.GetOptional("Domain") as Excise.Core.Primitives.PdfArray)
+        // #2238: either /Domain may be an indirect array.
+        var domain = GetNumberArray(ResolveFunctionValue(shading.GetOptional("Domain")) as Excise.Core.Primitives.PdfArray)
+                     ?? GetNumberArray(ResolveFunctionValue((funcObj as Excise.Core.Primitives.PdfDictionary)?.GetOptional("Domain")) as Excise.Core.Primitives.PdfArray)
                      ?? new[] { 0.0, 1.0 };
         var domainMin = domain.Length >= 2 ? domain[0] : 0.0;
         var domainMax = domain.Length >= 2 ? domain[1] : 1.0;
@@ -1842,6 +1867,12 @@ internal partial class RenderContext
             return null;
 
         var cs = ResolveColorSpace(colorSpace);
+        // #2239: a Separation/DeviceN whose tint transform no reference renderer
+        // can evaluate selects no colour; the previous colour stays (Ghostscript,
+        // pdftoppm), rather than painting whatever ToRgb would fall back to.
+        if (cs is { IsUsable: false })
+            return null;
+
         if (cs != null && cs.Type != PdfColorSpaceType.Pattern)
         {
             var (r, g, b) = cs.WithRenderingIntent(_state.RenderingIntent).ToRgb(values);
