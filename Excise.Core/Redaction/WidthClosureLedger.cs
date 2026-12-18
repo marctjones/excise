@@ -135,6 +135,8 @@ internal sealed class WidthClosureLedger
         /// glyph on its baseline either side, or the page's edge (#1754).</summary>
         public required double LeftLimit { get; init; }
         public required double Limit { get; init; }
+        /// <summary>#1751: the line ends in a dot leader and more text follows it on the baseline.</summary>
+        public bool LeaderBeforeText { get; init; }
         public required List<Letter> Letters { get; init; }
         public List<Run> Runs { get; } = new();
 
@@ -335,6 +337,13 @@ internal sealed class WidthClosureLedger
                 _notes.Add($"line at y={line.Y:F1}: justified, but none of its word spaces is set by an " +
                            "operator of its own, so it was not re-justified and ends " +
                            $"{closed:F1} pt short of its right margin");
+                break;
+            // #1751: a leader fills up to the text after it on the baseline (a
+            // form's answer column, a page number). Closed from its start, it
+            // now stops short of that text by the closed width.
+            case Alignment.Left when line.LeaderBeforeText:
+                _notes.Add($"line at y={line.Y:F1}: ends in a dot leader, which now stops {closed:F1} pt " +
+                           "short of the text after it on the line");
                 break;
         }
     }
@@ -634,6 +643,9 @@ internal sealed class WidthClosureLedger
                 ? row[hi + 1].StartX - 0.25 * em
                 : page?.Normalize().Right ?? double.PositiveInfinity,
             Letters = row.GetRange(lo, hi - lo + 1),
+            LeaderBeforeText = hi + 1 < row.Count &&
+                               row.GetRange(lo, hi - lo + 1).LastOrDefault(l => !string.IsNullOrWhiteSpace(l.Value)) is { } end &&
+                               IsLeader(end),
         };
         _lines.Add(result);
         return result;
@@ -645,6 +657,9 @@ internal sealed class WidthClosureLedger
     /// turn: word spacing (Tw) or character spacing (Tc) widens those, and a
     /// justified line is still one line. Each span as an inclusive index range.
     /// </summary>
+    /// <summary>#1751: a glyph a dot leader is made of.</summary>
+    private static bool IsLeader(Letter letter) => letter.Value is "." or "\u00B7" or "\u2024" or "\u2025" or "\u2026";
+
     private static IEnumerable<(int Lo, int Hi)> Spans(List<Letter> row, double em, Dictionary<Letter, int> operatorOf)
     {
         var lo = 0;
@@ -654,7 +669,12 @@ internal sealed class WidthClosureLedger
             var sameOperator = i > 0 &&
                                operatorOf.TryGetValue(row[i - 1], out var a) &&
                                operatorOf.TryGetValue(row[i], out var b) && a == b;
-            if (i > lo && !sameOperator && row[i].StartX - reach > ColumnGapEms * em)
+            // #1751: a dot leader is one fill with the text it follows, however
+            // far apart its dots are set. Split, the dots before the cut moved
+            // with the closed line and the rest stayed, and the broken pitch (or
+            // the gap before the leader) stated the closed width.
+            var leader = i > 0 && IsLeader(row[i]) && (IsLeader(row[i - 1]) || (i + 1 < row.Count && IsLeader(row[i + 1])));
+            if (i > lo && !sameOperator && !leader && row[i].StartX - reach > ColumnGapEms * em)
             {
                 yield return (lo, i - 1);
                 lo = i;

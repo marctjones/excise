@@ -422,6 +422,63 @@ public class RedactionWidthAlignmentTests : IDisposable
             "the gap is closed from the entry's start");
     }
 
+    /// <summary>
+    /// #1751 (irs-1040 p.1) — a form question ends in a dot leader set one dot
+    /// per operator, 12 pt apart, filling up to the answer column. The line was
+    /// cut between two dots: the dots before the cut moved with the closed
+    /// question and the rest stayed, so one leader space was wider by exactly
+    /// the closed width, with no note. The leader now moves as one, keeping its
+    /// pitch; it stops short of the answer column, and that is reported.
+    /// </summary>
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    public void ADotLeader_MovesAsOne_AndItsShortEndIsReported(WidthPolicy policy)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        var question = $"Did you sell any {Term} assets this year? (See instructions.) ";
+        var end = 50 + NaturalWidth(question);
+        var dots = new StringBuilder();
+        // One dot per operator, 12 pt apart: the first Td steps from the line's
+        // start to the leader, each next one from the dot before.
+        var first = Math.Ceiling((end + 6 - 50) / 12) * 12;
+        for (var x = first; 50 + x < 480; x += 12)
+            dots.Append($"{Fmt(x == first ? first : 12)} 0 Td (.) Tj ");
+        var content = $"BT /F1 12 Tf 50 {Fmt(Top)} Td ({question}) Tj {dots}ET\n" +
+                      $"BT /F1 12 Tf 500 {Fmt(Top)} Td (Yes) Tj ET\n";
+        var original = Fixture(content);
+        byte[] saved;
+        using (var doc = PdfDocument.Open(original))
+        {
+            doc.RedactText(Term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+                .VerifiedRemovals.Should().Be(1);
+            doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("dot leader");
+            saved = doc.SaveToBytes();
+        }
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        var afterPath = WriteTemp(saved);
+        (MutoolTextExtractor.ExtractPage(afterPath, 1) ?? "").Should().NotContain(Term);
+
+        var y = 792 - Top;
+        // The leader: the dots after the question's closing parenthesis.
+        List<double> Dots(string path)
+        {
+            var line = Glyphs(path).Where(g => Math.Abs(g.Y - y) < 3).ToList();
+            var paren = line.Last(g => g.Char == ")").X;
+            return line.Where(g => g.Char == "." && g.X > paren).Select(g => g.X).OrderBy(x => x).ToList();
+        }
+        var before = Dots(WriteTemp(original));
+        var after = Dots(afterPath);
+        before.Count.Should().BeGreaterThan(3);
+        after.Should().HaveCount(before.Count);
+        var shift = after[0] - before[0];
+        shift.Should().BeLessThan(-10, "the leader moved with its closed question");
+        after.Zip(before, (a, b) => a - b).Should().OnlyContain(d => Math.Abs(d - shift) < 0.05,
+            "every dot moves by the same amount, so the leader keeps its pitch");
+        Glyphs(afterPath).Single(g => g.Char == "Y").X.Should().BeApproximately(500, 0.05, "the answer column stays");
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private (List<MutoolGlyphPositions.Glyph> Before, List<MutoolGlyphPositions.Glyph> After, double Closed)
