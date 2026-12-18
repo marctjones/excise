@@ -18,6 +18,21 @@ treated as the highest priority.
 - **Malformed input that hangs, exhausts memory or crashes** the parser, renderer or CLI.
 - **Encryption or signature handling** that accepts what it should refuse, or discloses what it should protect.
 
+## Security invariants
+
+These are the promises a report can hold excise to. A break in any of them is a vulnerability.
+
+- **Redaction removes, it does not cover.** After a redacted save, the removed text appears nowhere in the file's
+  bytes (streams decompressed), and an independent extractor such as `mutool` or `pdftotext` cannot read it. The
+  black box is only the visual confirmation.
+- **Nothing is skipped silently.** A carrier excise cannot scrub is reported, never left out. A redaction count
+  matches what the saved file lost.
+- **Encryption round-trips.** A document opened encrypted saves encrypted. The password is used only to decrypt and
+  re-encrypt, and it is not written into the saved file.
+- **Untrusted input fails safely.** A malformed or hostile PDF is refused with an error, within a time and memory
+  bound, rather than hanging, exhausting memory or crashing. excise does not run document JavaScript. It runs only a
+  restricted FormCalc subset for XFA forms, with budgets, and that can be turned off in Preferences.
+
 ## What does not count
 
 Content in a place excise reports as one it cannot scrub is a documented limit, not a vulnerability; see
