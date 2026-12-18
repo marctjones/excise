@@ -2573,6 +2573,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// already filtered it, but a click handler for a security-sensitive
     /// action doesn't get to assume its only caller is trustworthy).
     /// </summary>
+    /// <summary>
+    /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
+    /// outside the document is ignored.
+    /// </summary>
+    internal void FollowInternalLink(int pageNumber)
+    {
+        var idx = pageNumber - 1;
+        if (idx < 0 || idx >= TotalPages) return;
+        CurrentPageIndex = idx;
+    }
+
     private async Task OpenExternalLinkAsync(string uri)
     {
         // #1205: the URI comes from the document, and this dialog is where the

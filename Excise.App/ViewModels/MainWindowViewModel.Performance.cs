@@ -135,6 +135,58 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// The first window to show this session restores window.json's preferences into it: view
+    /// modes, panes, text and redaction options, printing, document opening, appearance and
+    /// FormCalc. The window then subscribes, restores the annotation palette, and calls
+    /// <see cref="ApplyPersistedPerformanceSettings"/>; that order is what lets the performance
+    /// restore reach the viewer through the path a Preferences save takes.
+    /// </summary>
+    internal void ApplyPersistedPreferences(WindowSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
+        ApplyAttachmentsPanePreference(settings.AttachmentsSidebarVisible);
+        if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
+                settings.ReadingOrderStrategy, out var strategy))
+            ApplyReadingOrderStrategyPreference(strategy);
+        if (Enum.TryParse<Excise.Core.Text.WhitespaceMode>(
+                settings.WhitespaceMode, out var whitespaceMode))
+            ApplyWhitespaceModePreference(whitespaceMode);
+        RedactionPreferences = settings.Redaction;
+        ApplyPrintScalingPreference(settings.PrintScaling);
+        ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
+        ApplyAppearancePreference(settings.Appearance); // #2002
+        RunFormCalc = settings.RunFormCalc;
+        ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
+    }
+
+    /// <summary>
+    /// The last step of restoring window.json: the performance settings, then
+    /// <see cref="WindowPreferencesApplied"/>.
+    /// </summary>
+    internal void ApplyPersistedPerformanceSettings(WindowSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ApplyPerformanceSettings(PerformanceSettings.FromWindowSettings(settings), fromPersistedStartup: true);
+        WindowPreferencesApplied = true;
+    }
+
+    /// <summary>
+    /// What a closing window writes for the session it shows: the view modes and panes it
+    /// restores next launch, and every preference. <paramref name="annotationPaletteWasVisible"/>
+    /// is read by the window before it closes the palette.
+    /// </summary>
+    internal void WriteWindowStateTo(WindowSettings settings, bool annotationPaletteWasVisible)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.ContinuousScrollEnabled = ContinuousScrollPreference;
+        settings.AttachmentsSidebarVisible = IsAttachmentsSidebarVisible;
+        settings.AnnotationToolbarVisible = IsAnnotationToolbarVisible;
+        settings.AnnotationPaletteVisible = annotationPaletteWasVisible;
+        WritePreferencesTo(settings);
+    }
+
+    /// <summary>
     /// Copy every Preferences-owned value into <paramref name="settings"/>.
     /// Window geometry and document state are not touched; their writers own them.
     /// </summary>

@@ -262,7 +262,39 @@ internal partial class MainWindowViewModel : IAnnotationHost
     void IAnnotationHost.DisarmStickyNoteTool() => IsStickyNoteToolActive = false;
 
     /// <summary>
-    /// Called by MainWindow's OnTextSelected, right after it updates
+    /// The viewer finished a text selection: record its area, line rectangles and text, and
+    /// apply an armed markup tool to it.
+    /// </summary>
+    internal async Task OnTextSelectedAsync(
+        PdfPageRect? pageArea,
+        IReadOnlyList<PdfRectangle> lineRectangles,
+        string? text)
+    {
+        // The viewer binds the rect to its page and coordinate space. Rebuilding
+        // it here as single-page DIPs at the default DPI on CurrentPage put every
+        // continuous-view markup off by the zoom factor, and on the wrong page
+        // when the selection was not on the viewport's current page (#1796).
+        CurrentTextSelectionPageArea = pageArea;
+        // #2009: after the area, which resets them; markup writes one quad per line.
+        CurrentTextSelectionLineRectangles = lineRectangles;
+        // #1645: selecting text does NOT copy it. This used to call
+        // SetSelectedTextAndCopyAsync, which put every selection on the OS
+        // clipboard and into Clipboard History — so an ordinary click, which is
+        // a one-character selection, overwrote whatever the user had copied.
+        // Worse for a redaction tool: it pushed fragments of the document onto
+        // a clipboard every other app can read, with no action from the user.
+        // The selection still powers highlight annotations and search; text
+        // reaches the clipboard only from an explicit Copy.
+        SelectedText = string.IsNullOrEmpty(text) ? string.Empty : text;
+
+        // #1792 follow-up: if a markup tool is armed, the selection finishing
+        // (this handler firing at all IS that moment) applies it immediately —
+        // no separate "select, then click Add" step.
+        await HandleTextSelectionFinishedForMarkupAsync();
+    }
+
+    /// <summary>
+    /// Called by <see cref="OnTextSelectedAsync"/>, right after it updates
     /// SelectedText/CurrentTextSelectionPageArea from a finished selection —
     /// dispatches to whichever Add*FromSelection method
     /// <see cref="MarkupAnnotationKind"/> currently selects, if the mode is
