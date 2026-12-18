@@ -151,7 +151,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleAnnotationAuditMode, "Reveal Hidden Annotations (Audit)",
             "Draw annotations the file marks Hidden or NoView. Off by default: it shows what no conforming viewer shows, and never affects an export.", null),
         View(PdfCommandIds.ToggleExtendedContent, "Show Extended Layer Content",
-            "Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Off by default; always on in Redaction Mode.", null),
+            "Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Off by default; always on in Redaction Mode and while a redaction mark is pending.", null),
         View(PdfCommandIds.ToggleFormFieldHighlighting, "Highlight Form Fields",
             "Tint fillable fields so they are easy to spot. Viewer chrome only — never included in an exported image.", null),
         View(PdfCommandIds.ToggleClipboardHistory, "Show Clipboard History", "Show or hide clipboard and redaction history."),

@@ -52,7 +52,18 @@ internal static class UnbalancedFormMarkedContentFixtures
         "/OC /MC0 BDC\nBT /F1 12 Tf 100 600 Td (FORMJUNK) Tj ET",
         transparencyGroupForm: false);
 
-    private static byte[] Build(string pageContent, string formContent, bool transparencyGroupForm) => Build(
+    /// <summary>
+    /// A form that invokes itself, called inside a hidden span. The extended view walks a
+    /// form met in hidden content instead of skipping it, so it must reach the form-depth
+    /// guard and return rather than overflow the stack. VISIBLE (y=650) follows the span.
+    /// </summary>
+    public static byte[] SelfInvokingFormInHiddenContent() => Build(
+        "/OC /MC0 BDC\n/Fx Do\nEMC\nBT /F1 12 Tf 100 650 Td (VISIBLE) Tj ET",
+        "/Fx Do",
+        transparencyGroupForm: false,
+        formXObjects: "/XObject << /Fx 7 0 R >> ");
+
+    private static byte[] Build(string pageContent, string formContent, bool transparencyGroupForm, string formXObjects = "") => Build(
         "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -62,7 +73,7 @@ internal static class UnbalancedFormMarkedContentFixtures
         "<< /Type /OCG /Name (Alpha) >>",
         Stream(formContent, "/Type /XObject /Subtype /Form /BBox [0 0 612 792] " +
             (transparencyGroupForm ? "/Group << /S /Transparency >> " : "") +
-            "/Resources << /Font << /F1 5 0 R >> /Properties << /MC0 6 0 R >> >> "));
+            "/Resources << /Font << /F1 5 0 R >> " + formXObjects + "/Properties << /MC0 6 0 R >> >> "));
 
     private static string Stream(string content, string entries = "")
     {

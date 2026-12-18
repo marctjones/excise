@@ -153,6 +153,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);
         Permissions.PropertyChanged += OnPermissionsPropertyChanged;
+        // #2088: pending marks are redactions under review, so they force the extended view.
+        RedactionWorkflow.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(RedactionWorkflowManager.HasPendingRedactions))
+                this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+        };
         _dialogService = dialogService;
         _signatureWorkflowService = signatureWorkflowService;
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
@@ -740,10 +746,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// What the viewer renders (#2088): the extended view when the user asked for it, and
-    /// ALWAYS in redaction mode, whatever the toggle says, so a reviewer marking redactions
-    /// never misses text another viewer would show a recipient.
+    /// ALWAYS while redactions are being marked or reviewed, whatever the toggle says, so a
+    /// reviewer never misses text another viewer would show a recipient. That is redaction
+    /// mode, and also any pending mark: Redact Selection marks outside the mode, and marks
+    /// outlive it until they are applied or cleared.
     /// </summary>
-    public bool ShowsExtendedOptionalContent => IsExtendedContentViewEnabled || IsRedactionMode;
+    public bool ShowsExtendedOptionalContent =>
+        IsExtendedContentViewEnabled || IsRedactionMode || RedactionWorkflow.HasPendingRedactions;
 
     /// <summary>
     /// Tint fillable form fields — Acrobat's "Highlight Existing Fields".

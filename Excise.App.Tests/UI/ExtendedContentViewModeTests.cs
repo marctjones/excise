@@ -85,6 +85,88 @@ public sealed class ExtendedContentViewModeTests : IDisposable
         HiddenSecretInk(viewer).Should().Be(0);
     }
 
+    /// <summary>Ink in the HIDDENSECRET row of the bitmap the single-page view is SHOWING.</summary>
+    private static int DisplayedHiddenSecretInk(PdfViewerControl viewer) => DisplayedInk(viewer, "HIDDENSECRET");
+
+    private static int DisplayedInk(PdfViewerControl viewer, string text)
+    {
+        if (viewer.SinglePagePart.PdfImage?.Source is not global::Avalonia.Media.Imaging.WriteableBitmap shown)
+            return -1;
+        var row = UnbalancedFormMarkedContentFixtures.StrayEmcRows.Single(r => r.Text == text);
+        global::Avalonia.Platform.ILockedFramebuffer fb;
+        try { fb = shown.Lock(); }
+        // A settings change drops the single-page cache, the shown bitmap with it, before the
+        // new render is published (as OnRenderVersionChanged does): not re-rendered yet.
+        catch (ObjectDisposedException) { return -1; }
+        using var _ = fb;
+        var scale = fb.Size.Height / 792.0;
+        int top = (int)((792 - row.PdfY - 11) * scale), bottom = (int)((792 - row.PdfY + 3) * scale);
+        int left = (int)(95 * scale), right = Math.Min(fb.Size.Width, (int)(260 * scale)), ink = 0;
+        var line = new byte[fb.RowBytes];
+        for (var y = Math.Max(0, top); y < Math.Min(fb.Size.Height, bottom); y++)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(fb.Address + y * fb.RowBytes, line, 0, fb.RowBytes);
+            for (var x = left; x < right; x++)
+                if (line[x * 4] < 128 && line[x * 4 + 1] < 128 && line[x * 4 + 2] < 128) ink++;
+        }
+        return ink;
+    }
+
+    private static async Task<int> ShownInkOnceSettledAsync(
+        MainWindow window, PdfViewerControl viewer, Func<int, bool> until)
+    {
+        var deadline = Environment.TickCount64 + 15000;
+        int ink;
+        while (true)
+        {
+            window.UpdateLayout();
+            ink = DisplayedHiddenSecretInk(viewer);
+            if (ink >= 0 && !viewer.IsLoading && until(ink))
+                return ink;
+            if (Environment.TickCount64 > deadline)
+                return ink;
+            await Task.Delay(50);
+        }
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheDisplayedPage_ShowsTheExtendedView_OnceRedactionModeIsEntered()
+    {
+        // The page is first shown (and cached) in single-page view under the spec reading.
+        // Entering redaction mode must re-render it, not reuse that cached bitmap.
+        var (window, vm, viewer) = await OpenAsync();
+        vm.ViewMode = PdfViewMode.SinglePage;
+        (await ShownInkOnceSettledAsync(window, viewer, _ => DisplayedInk(viewer, "VISIBLE") > 20)).Should().Be(0,
+            "the default view hides HIDDENSECRET (§14.6)");
+        DisplayedInk(viewer, "VISIBLE").Should().BeGreaterThan(20, "the measurement must see the row that always paints");
+
+        vm.ToggleRedactionModeCommand.Execute().Subscribe();
+        (await ShownInkOnceSettledAsync(window, viewer, ink => ink > 20)).Should().BeGreaterThan(20,
+            "in redaction mode the page on screen must show what MuPDF shows a recipient");
+
+        vm.ToggleRedactionModeCommand.Execute().Subscribe();
+        vm.ViewMode = PdfViewMode.SinglePage;
+        (await ShownInkOnceSettledAsync(window, viewer, ink => ink == 0)).Should().Be(0,
+            "leaving redaction mode returns the page on screen to the spec reading");
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task APendingMark_ForcesTheExtendedView_OutsideRedactionMode()
+    {
+        // Redact Selection marks without entering redaction mode, and marks outlive the
+        // mode: while any mark is pending, it is under review.
+        var (window, vm, viewer) = await OpenAsync();
+        vm.IsRedactionMode.Should().BeFalse();
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.VisualPoints(1, 100, 88, 100, 14), "HIDDENSECRET");
+        window.UpdateLayout();
+        viewer.ShowExtendedOptionalContent.Should().BeTrue("a pending mark is a redaction under review");
+        HiddenSecretInk(viewer).Should().BeGreaterThan(50);
+
+        vm.RedactionWorkflow.ClearPending();
+        window.UpdateLayout();
+        viewer.ShowExtendedOptionalContent.Should().BeFalse("with no mark pending, the user's choice decides");
+    }
+
     [FixedAvaloniaFact(Timeout = 30000)]
     public async Task TheViewMenuToggle_RendersTheExtendedView_AndRedactionModeKeepsIt()
     {

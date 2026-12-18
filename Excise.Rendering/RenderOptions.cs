@@ -140,7 +140,7 @@ public record RenderOptions
     /// <para>On, paint is suppressed only where BOTH readings hide it, so the view shows
     /// anything any of those viewers paints. Text hidden under both readings stays hidden:
     /// this is not "show every layer". The text extractor and visible-only redaction already
-    /// treat such text as visible (#1894), so the GUI forces this on in redaction mode,
+    /// treat such text as visible (#1894), so the GUI forces this on in redaction mode and while a mark is pending,
     /// where a reviewer must see whatever a recipient's viewer would show.</para>
     ///
     /// <para>A form met inside hidden content is walked (paint suppressed) instead of

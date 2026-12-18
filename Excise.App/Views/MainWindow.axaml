@@ -560,10 +560,10 @@
                           Command="{Binding ToggleAnnotationAuditModeCommand}"
                           access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
                 <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
-                     what MuPDF and Ghostscript paint. Redaction mode forces it on. -->
+                     what MuPDF and Ghostscript paint. Redaction mode and pending marks force it on. -->
                 <MenuItem x:Name="ViewExtendedContentMenuItem"
                           Header="Show E_xtended Layer Content"
-                          ToolTip.Tip="Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Always on in Redaction Mode."
+                          ToolTip.Tip="Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Always on in Redaction Mode and while a redaction mark is pending."
                           ToggleType="CheckBox"
                           IsChecked="{Binding IsExtendedContentViewEnabled, Mode=OneWay}"
                           Command="{Binding ToggleExtendedContentViewCommand}"

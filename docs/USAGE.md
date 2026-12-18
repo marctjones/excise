@@ -138,9 +138,11 @@ read the same file differently and can show text that excise hides.
 `View → Show Extended Layer Content` also shows anything those viewers show. Text
 that every reading hides stays hidden: this does not switch on every layer.
 
-**Redaction Mode always uses the extended view**, whatever the menu item says, so
-you see any text a recipient's viewer might show while you mark redactions. Search
-and redaction already treat that text as visible.
+**While you mark or review redactions the view is always extended**, whatever the
+menu item says: in Redaction Mode, and whenever a redaction mark is pending (Redact
+Selection marks without entering the mode). So you see any text a recipient's viewer
+might show. Search and redaction already treat that text as visible. Thumbnails,
+exported images and printing keep the standard reading.
 
 ## Keyboard shortcuts
 

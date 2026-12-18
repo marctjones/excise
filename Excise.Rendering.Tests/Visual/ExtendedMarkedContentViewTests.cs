@@ -68,6 +68,15 @@ public sealed class ExtendedMarkedContentViewTests
     }
 
     [Fact]
+    public void ExtendedView_ReturnsFromAFormThatInvokesItselfInsideHiddenContent()
+    {
+        // The hidden-content walk goes through RenderFormXObject, whose depth guard stops
+        // the self-invocation; the text after the span still paints.
+        var ink = InkInRow(Render(SelfInvokingFormInHiddenContent(), extended: true), 650);
+        ink.Should().BeGreaterThan(Painted, "the render must return and paint the visible row");
+    }
+
+    [Fact]
     public void TheOptionIsOffByDefault() =>
         new RenderOptions().ShowExtendedOptionalContent.Should().BeFalse(
             "the default view is the spec reading (#2088)");

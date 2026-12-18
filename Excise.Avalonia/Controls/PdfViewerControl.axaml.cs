@@ -824,6 +824,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             }
             else
             {
+                // The same key problem in single-page view: without the drop,
+                // the re-render is a cache hit on the bitmap rendered with the
+                // old settings (#2088: entering redaction mode kept showing the
+                // §14.6 render). As OnRenderVersionChanged does.
+                InvalidatePageCache();
                 _ = RenderCurrentPageAsync();
             }
         }
