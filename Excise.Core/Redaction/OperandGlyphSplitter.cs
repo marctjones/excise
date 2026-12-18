@@ -39,6 +39,38 @@ namespace Excise.Core.Text.Segmentation;
 /// </summary>
 internal static class OperandGlyphSplitter
 {
+    /// <summary>
+    /// #2249 — split a <c>'</c> or <c>"</c> show by writing it out as its
+    /// §9.4.3 equivalent: <c>string '</c> is <c>T* string Tj</c>, and
+    /// <c>aw ac string "</c> is <c>aw Tw ac Tc string '</c>. The <c>Tj</c> is
+    /// then split like any other. The line move, the leading it uses, the
+    /// <c>Tw</c>/<c>Tc</c> that persist, and the pen every later operator
+    /// starts from are exactly the original's. Null where <see cref="TrySplit"/>
+    /// refuses, or the operator is not a well-formed <c>'</c>/<c>"</c>.
+    /// </summary>
+    public static IReadOnlyList<ContentOperator>? TrySplitQuote(
+        ContentOperator op,
+        IReadOnlyList<LetterMatch> toRemove,
+        Func<Letter, double, double?>? runAdjustment = null)
+    {
+        var operandCount = op.Name switch { "'" => 1, "\"" => 3, _ => 0 };
+        if (operandCount == 0 || op.Operands.Count != operandCount || op.Operands[^1] is not PdfString)
+            return null;
+
+        var show = new ContentOperator("Tj", new[] { op.Operands[^1] }) { BoundingBox = op.BoundingBox };
+        if (TrySplit(show, toRemove, runAdjustment) is not { } split) return null;
+
+        var result = new List<ContentOperator>(4);
+        if (op.Name == "\"")
+        {
+            result.Add(new ContentOperator("Tw", new[] { op.Operands[0] }));
+            result.Add(new ContentOperator("Tc", new[] { op.Operands[1] }));
+        }
+        result.Add(new ContentOperator("T*"));
+        result.Add(split);
+        return result;
+    }
+
     /// <param name="runAdjustment">The TJ number that replaces one contiguous
     /// removed run, given the run's first letter and its total advance in TJ
     /// units; null emits none. Null keeps the #1045 default: the run's advance.</param>
