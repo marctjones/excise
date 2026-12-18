@@ -157,7 +157,7 @@ public sealed class NonIsolatedGroupCompositingTests
     /// <para>The <c>/BM /Screen</c>-inside variant's painted pixel is NOT pinned:
     /// a non-Normal blend inside a group composited with a non-Normal /BM needs
     /// two rasters, and the isolated layer draws it (64, 64, 127) against
-    /// MuPDF's and Ghostscript's (95, 95, 127). See the remainder on #2234.</para>
+    /// MuPDF's and Ghostscript's (95, 95, 127) (#2244).</para>
     /// </summary>
     [Fact]
     public void SoftMaskedGroupUnderMultiply_IsCompositedIsolated()

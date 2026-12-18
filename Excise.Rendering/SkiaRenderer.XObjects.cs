@@ -313,7 +313,7 @@ internal partial class RenderContext
         // needed. NonIsolatedGroupCompositingTests pins it with partial alpha
         // inside the group over a non-empty backdrop.
         //
-        // Still ISOLATED here, with reasons:
+        // Still ISOLATED here (#2244), with reasons:
         // - /I true: correct by definition.
         // - /K true: the RGB path implements no knockout at all; such a group
         //   keeps the plain isolated layer it always had (#2234 left it alone).
