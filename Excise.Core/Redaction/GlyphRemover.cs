@@ -811,7 +811,8 @@ internal class GlyphRemover
         /// only ever split in place: a reconstructed <c>BT…ET</c> here would reset
         /// the text matrix that later operators outside a text object draw from,
         /// moving text nobody asked to move. A removal the split refuses is left
-        /// in place and reported by verification as still present.
+        /// in place and reported by verification as still present (<c>'</c> and
+        /// <c>"</c> today; see issue #2249).
         /// </summary>
         public bool Orphan { get; init; }
     }

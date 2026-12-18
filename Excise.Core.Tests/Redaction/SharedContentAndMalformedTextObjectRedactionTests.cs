@@ -48,21 +48,31 @@ public class SharedContentAndMalformedTextObjectRedactionTests
                 "only the term goes, on both pages");
     }
 
-    [Theory]
     // A3: one stream, the first BT never closed before the second opens.
-    [InlineData("BT 20 50 Td /F1 12 Tf (Hello, world!) Tj BT 20 100 Td (Goodbye, world!) Tj ET")]
+    private const string NestedBt = "BT 20 50 Td /F1 12 Tf (Hello, world!) Tj BT 20 100 Td (Goodbye, world!) Tj ET";
     // T1: a show with no BT at all, then a proper text object.
-    [InlineData("/F1 12 Tf (Hello, world!) Tj BT /F1 12 Tf 20 100 Td (Goodbye, world!) Tj ET")]
+    private const string NoBt = "/F1 12 Tf (Hello, world!) Tj BT /F1 12 Tf 20 100 Td (Goodbye, world!) Tj ET";
     // T2: a show after ET.
-    [InlineData("BT /F1 12 Tf 20 100 Td (Goodbye, world!) Tj ET (Hello, world!) Tj")]
-    public void TextShownOutsideAClosedTextObject_IsRemoved(string content)
+    private const string AfterEt = "BT /F1 12 Tf 20 100 Td (Goodbye, world!) Tj ET (Hello, world!) Tj";
+
+    [Theory]
+    [InlineData(NestedBt, WidthPolicy.OvershootPreserveLayout)]
+    [InlineData(NoBt, WidthPolicy.OvershootPreserveLayout)]
+    [InlineData(AfterEt, WidthPolicy.OvershootPreserveLayout)]
+    // Width-closing runs the orphan split under the ledger's adjustment.
+    [InlineData(NestedBt, WidthPolicy.CloseGap)]
+    [InlineData(NoBt, WidthPolicy.CloseGap)]
+    [InlineData(AfterEt, WidthPolicy.CloseGap)]
+    [InlineData(NoBt, WidthPolicy.FixedMarker)]
+    [InlineData(AfterEt, WidthPolicy.FixedMarker)]
+    public void TextShownOutsideAClosedTextObject_IsRemoved(string content, WidthPolicy width)
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream, content);
         MutoolCount(original, "world").Should().Be(2, "sanity: MuPDF reads both shows");
 
         using var doc = PdfDocument.Open(original);
-        var report = doc.RedactText("world", RedactionOptions.Default);
+        var report = doc.RedactText("world", RedactionOptions.Default with { Width = width });
         var saved = doc.SaveToBytes();
 
         SavedPdfLeakScanner.FindTerm(saved, "world").Should().BeEmpty();
@@ -87,6 +97,7 @@ public class SharedContentAndMalformedTextObjectRedactionTests
         using var doc = PdfDocument.Open(original);
         var report = doc.RedactText("world", RedactionOptions.Default);
         var after = MutoolCount(doc.SaveToBytes(), "world");
+        after.Should().Be(1, "the orphan ' is not split; if it ever is, this test needs a new survivor");
 
         report.Survived.Should().Be(after, "verification agrees with MuPDF on what is left");
         report.VerifiedRemovals.Should().Be(before - after);

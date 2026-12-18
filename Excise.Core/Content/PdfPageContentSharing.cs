@@ -1,3 +1,4 @@
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
@@ -19,38 +20,46 @@ namespace Excise.Core.Document;
 public partial class PdfPage
 {
     /// <summary>
-    /// True when any object this page's <c>/Contents</c> resolves through (the
-    /// stream, the array, or an array element) is also in another page's.
+    /// True when any object this page's <c>/Contents</c> names (the stream,
+    /// the array, or an array element) is also named by another page's.
+    /// Compared by object number, so no other page's stream is loaded. A page
+    /// tree that cannot be walked counts as shared: a stream of this page's
+    /// own is correct either way.
     /// </summary>
     private bool ContentsSharedWithAnotherPage()
     {
-        var mine = ContentsObjects(_pageDict);
+        var mine = ContentsObjectNumbers(_pageDict);
         if (mine.Count == 0) return false;
 
-        foreach (var other in _document.GetPages())
+        try
         {
-            if (ReferenceEquals(other._pageDict, _pageDict)) continue;
-            foreach (var obj in ContentsObjects(other._pageDict))
-                if (mine.Contains(obj)) return true;
+            foreach (var other in _document.GetPages())
+            {
+                if (ReferenceEquals(other._pageDict, _pageDict)) continue;
+                foreach (var number in ContentsObjectNumbers(other._pageDict))
+                    if (mine.Contains(number)) return true;
+            }
+        }
+        catch (PdfParseException ex) when (!ex.IsResourceGuard)
+        {
+            return true;
         }
         return false;
     }
 
-    private HashSet<PdfObject> ContentsObjects(PdfDictionary pageDict)
+    private HashSet<int> ContentsObjectNumbers(PdfDictionary pageDict)
     {
-        var objects = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        var numbers = new HashSet<int>();
         var contents = pageDict.GetOptional("Contents");
-        if (contents == null) return objects;
-
-        var resolved = _document.Resolve(contents);
-        if (resolved == null) return objects;
-        objects.Add(resolved);
-        if (resolved is PdfArray array)
-        {
+        if (contents is PdfReference reference)
+            numbers.Add(reference.ObjectNum);
+        // A stream is resolved only to learn it is not an array; nothing is decoded.
+        var array = contents as PdfArray
+            ?? (contents is PdfReference r && _document.Resolve(r) is PdfArray resolved ? resolved : null);
+        if (array != null)
             foreach (var element in array)
-                if (_document.Resolve(element) is PdfStream stream)
-                    objects.Add(stream);
-        }
-        return objects;
+                if (element is PdfReference elementRef)
+                    numbers.Add(elementRef.ObjectNum);
+        return numbers;
     }
 }
