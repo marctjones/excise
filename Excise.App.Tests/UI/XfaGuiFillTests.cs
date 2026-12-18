@@ -247,12 +247,15 @@ public sealed class XfaGuiFillTests : IDisposable
     public async Task Ohio_NumberAndCounty_FilledThroughTheOverlay_SavesAndReopens()
     {
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var (vm, _) = await Open("ohio-expense-report.pdf");
         var sink = new ViewModelSink(vm);
         var document = vm.PdfCoreDocument!;
 
         const string County = "ElectCollect[0].CountyName[0]";
         await Pick(vm, sink, County, "Ashland");
+        var countyPage = Enumerable.Range(1, vm.TotalPages)
+            .First(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Any(f => f.FullName.EndsWith(County, StringComparison.Ordinal)));
         var number = Enumerable.Range(1, vm.TotalPages)
             .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Select(f => (Page: p, Field: f)))
             .First(x => x.Field.FieldType == PdfFieldType.Text && x.Field.XfaEditInfo is { Editable: true } info
@@ -268,6 +271,8 @@ public sealed class XfaGuiFillTests : IDisposable
         var check = QpdfReferenceTool.Check(output);
         check.Should().NotBeNull();
         check!.Value.Success.Should().BeTrue(check.Value.Output);
+        MutoolTextExtractor.ExtractPage(output, countyPage).Should().Contain("Ashland");
+        MutoolTextExtractor.ExtractPage(output, number.Page).Should().Contain("12.5");
 
         var (reopened, _) = await OpenPath(output);
         Value(reopened.PdfCoreDocument!, County).Should().Be("Ashland");
@@ -275,14 +280,17 @@ public sealed class XfaGuiFillTests : IDisposable
     }
 
     /// <summary>
-    /// The window, in either view (continuous is the default): Tab commits the field, the fill
-    /// rebuilds the page's inputs on the replaced fields, and the focus the Tab moved is given back to
-    /// the next field's new input (#2030: it would otherwise land nowhere).
+    /// The window, in either view (continuous is the default): Tab out of the (multiline) family
+    /// name, or Enter in a single-line field, commits it; the fill rebuilds the page's inputs on the
+    /// replaced fields, and the focus is given back to the new input of the field that had it: the
+    /// next field after a Tab, the same field after Enter (#2030: it would otherwise land nowhere).
     /// </summary>
     [FixedAvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Window_TabCommits_RebuildsTheInputs_AndTheFocusStaysOnTheNextField(bool continuous)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Window_CommitRebuildsTheInputs_AndTheFocusStaysWhereTheKeyPutIt(bool continuous, bool enter)
     {
         var (vm, _) = await Open("imm5257e.pdf");
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
@@ -292,37 +300,49 @@ public sealed class XfaGuiFillTests : IDisposable
             vm.ApplyContinuousScrollPreference(continuous);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
-            TextBox? Box(string name) => viewer.GetVisualDescendants().OfType<TextBox>()
-                .FirstOrDefault(c => c.Tag is PdfField f && f.FullName == name && c.IsEffectivelyVisible && c.Bounds.Width > 0);
+            IEnumerable<TextBox> Boxes() => viewer.GetVisualDescendants().OfType<TextBox>()
+                .Where(c => c.Tag is PdfField && c.IsEffectivelyVisible && c.Bounds.Width > 0);
+            TextBox? Box(string name) => Boxes().FirstOrDefault(c => ((PdfField)c.Tag!).FullName == name);
             for (int i = 0; i < 100 && Box(FamilyName) == null; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var before = Box(FamilyName)!;
-            before.Should().NotBeNull("fixture sanity: the name box is on screen");
+            // Enter: the topmost editable single-line text field on screen, with a value its hints accept.
+            var target = enter
+                ? Boxes().Where(c => c.IsEnabled && !((PdfField)c.Tag!).IsMultiline)
+                    .OrderBy(c => c.TranslatePoint(default, window)!.Value.Y)
+                    .Select(c => ((PdfField)c.Tag!).FullName).First()
+                : FamilyName;
+            var before = Box(target)!;
+            before.Should().NotBeNull("fixture sanity: the box is on screen");
+            var hints = ((PdfField)before.Tag!).XfaEditInfo!.Hints;
+            var text = hints.Any(h => h.StartsWith("A date", StringComparison.Ordinal)) ? "2020-01-31"
+                : hints.Any(h => h.StartsWith("A number", StringComparison.Ordinal) || h.StartsWith("A whole", StringComparison.Ordinal)) ? "12"
+                : "Hopper";
             var center = before.TranslatePoint(new Point(before.Bounds.Width / 2, before.Bounds.Height / 2), window);
             window.MouseDown(center!.Value, MouseButton.Left);
             window.MouseUp(center.Value, MouseButton.Left);
-            before.IsKeyboardFocusWithin.Should().BeTrue("fixture sanity: the click gave the name box the focus");
-            before.Text = "Hopper";
-            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            before.IsKeyboardFocusWithin.Should().BeTrue("fixture sanity: the click gave the box the focus");
+            before.Text = text;
+            window.KeyPressQwerty(enter ? PhysicalKey.Enter : PhysicalKey.Tab, RawInputModifiers.None);
             await vm.FormFields.XfaRefresh;
-            Value(vm.PdfCoreDocument!, FamilyName).Should().Be("Hopper", "Tab out of the box committed it");
-            for (int i = 0; i < 100 && (Box(FamilyName) is not { } b || ReferenceEquals(b, before)
+            Value(vm.PdfCoreDocument!, target).Should().Be(text, enter ? "Enter in a single-line box committed it" : "Tab out of the box committed it");
+            for (int i = 0; i < 100 && (Box(target) is not { } b || ReferenceEquals(b, before)
                      || !viewer.GetVisualDescendants().OfType<TextBox>().Any(t => t.IsKeyboardFocusWithin)); i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var after = Box(FamilyName)!;
+            var after = Box(target)!;
             after.Should().NotBeSameAs(before, "the fill replaced the field, so its input was rebuilt");
-            after.Text.Should().Be("Hopper");
+            after.Text.Should().Be(text);
             var focused = viewer.GetVisualDescendants().OfType<TextBox>().SingleOrDefault(c => c.IsKeyboardFocusWithin);
-            focused.Should().NotBeNull("the Tab that committed the name moved the focus to the next field, and the rebuild gave it back");
-            ((PdfField)focused!.Tag!).FullName.Should().Be(GivenName, "top to bottom, then left to right: the given name follows the family name");
+            focused.Should().NotBeNull("the rebuild gave the focus back");
+            ((PdfField)focused!.Tag!).FullName.Should().Be(enter ? target : GivenName,
+                enter ? "Enter commits in place" : "top to bottom, then left to right: the given name follows the family name");
         }
         finally
         {

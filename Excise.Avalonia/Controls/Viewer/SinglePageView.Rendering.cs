@@ -178,7 +178,7 @@ internal sealed partial class SinglePageView
         // The hidden single-page layer is redrawn in continuous view too; it must not take the
         // viewer's focus memo, which belongs to the continuous slot's inputs then (#2030).
         var focused = FormFieldInputFactory.CaptureFocus(layer.Children)
-            ?? (ViewMode == PdfViewMode.SinglePage ? _viewer.PendingFormFieldFocus : null);
+            ?? (ViewMode != PdfViewMode.Continuous ? _viewer.PendingFormFieldFocus : null);
         layer.Children.Clear();
 
         var fields = FormFields;
