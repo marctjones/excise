@@ -32,10 +32,14 @@ namespace Excise.Core.Text.Segmentation;
 /// glyphs the document never drew (a fully embedded font, a /ToUnicode for
 /// every code) does not single out the removed characters, and emptying their
 /// entries would: such a carrier is left as it is.</para>
-/// <para><b>Report, never skip.</b> A font this cannot edit safely (Type1,
-/// Type3, a CID font with a /CIDToGIDMap stream, a CFF with subroutines, an
-/// unknown sfnt table, a font some unreadable stream may draw with...) is
-/// returned as a refused carrier and left entirely unedited.</para>
+/// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type1
+/// font's /FontFile3 CFF program, Type3, a CID font with a /CIDToGIDMap stream,
+/// a CFF with subroutines, an unknown sfnt table, a font some unreadable stream
+/// may draw with...) is returned as a refused carrier and left entirely
+/// unedited.</para>
+/// <para><b>Type 1 (#2167).</b> A /FontFile program names its glyphs, so a
+/// removed glyph's /CharStrings entry, built-in encoding line, /CharSet name
+/// and /Differences entry are deleted (<see cref="Type1GlyphEditor"/>).</para>
 /// <para>Every edited object is re-registered with the document so an
 /// eviction cannot restore the original (F3, #1207).</para>
 /// </remarks>
@@ -49,6 +53,8 @@ internal static class FontGlyphScrubber
         public PdfDictionary? CidFont;
         public PdfStream? Program;
         public bool ProgramIsBareCff;
+        public Type1GlyphEditor.Glyphs? Type1;            // a /FontFile Type1 program: glyphs by /CharStrings index
+        public int? Length1, Length2;
         public PdfStream? ToUnicode;
         public bool IsCid;
         public string? Refusal;
@@ -129,6 +135,7 @@ internal static class FontGlyphScrubber
         var toUnicodeEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
         var widthEdits = new Dictionary<FontInfo, (PdfDictionary Owner, string Key, PdfArray Value)>();
         var blankedByProgram = new Dictionary<PdfStream, IReadOnlySet<int>>(ReferenceEqualityComparer.Instance);
+        var type1Edits = new Dictionary<PdfStream, Type1GlyphEditor.Edit>(ReferenceEqualityComparer.Instance);
 
         foreach (var program in plans.Where(p => p.Program != null && !refused.ContainsKey(p)).Select(p => p.Program!).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfStream>())
         {
@@ -137,12 +144,13 @@ internal static class FontGlyphScrubber
                 ?? (fieldOnly.Any(f => ReferenceEquals(f.Program, program)) ? "a form field's font shares its program" : null);
             if (why != null) { RefuseUsers(users, plans, refused, why); continue; }
 
-            var edit = EditProgram(program, users, out var blanked, out var refusal);
+            var edit = EditProgram(program, users, out var blanked, out var type1Edit, out var refusal);
             if (refusal != null) { RefuseUsers(users, plans, refused, refusal); continue; }
             if (edit != null)
             {
                 programEdits[program] = edit;
                 blankedByProgram[program] = blanked!;
+                if (type1Edit != null) type1Edits[program] = type1Edit;
             }
         }
 
@@ -176,6 +184,25 @@ internal static class FontGlyphScrubber
             if (edit != null) widthEdits[plan] = edit.Value;
         }
 
+        // #2167: a Type1 font's /Differences names the removed glyphs too.
+        var differencesEdits = new Dictionary<PdfDictionary, PdfArray>(ReferenceEqualityComparer.Instance);
+        foreach (var encoding in plans.Where(p => p.Type1 != null && !refused.ContainsKey(p))
+                     .Select(p => document.Resolve(p.Font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfDictionary)
+                     .Where(e => e != null).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfDictionary>())
+        {
+            var users = infos.Values.Where(i => ReferenceEquals(document.Resolve(i.Font.GetOptional("Encoding") ?? PdfNull.Instance), encoding)).ToList();
+            if (fieldOnly.Any(f => ReferenceEquals(document.Resolve(f.Font.GetOptional("Encoding") ?? PdfNull.Instance), encoding)))
+            {
+                RefuseUsers(users, plans, refused, "a form field's font shares its /Encoding");
+                continue;
+            }
+            var drop = users.SelectMany(u => u.RemovedCodes).ToHashSet();
+            drop.ExceptWith(users.SelectMany(u => u.CodesKept));
+            var edited = EditDifferences(document, encoding, drop, users.SelectMany(u => u.CodesBefore).ToHashSet(), out var refusal);
+            if (refusal != null) { RefuseUsers(users, plans, refused, refusal); continue; }
+            if (edited != null) differencesEdits[encoding] = edited;
+        }
+
         // A refusal blocks every carrier its font owns, and so every font sharing one.
         bool changed;
         do
@@ -199,9 +226,32 @@ internal static class FontGlyphScrubber
             if (plan.Program != null && programEdits.Remove(plan.Program, out var program))
             {
                 plan.Program.DecodedData = program;
-                if (!plan.ProgramIsBareCff && plan.Program.ContainsKey("Length1"))
+                if (type1Edits.TryGetValue(plan.Program, out var type1))
+                {
+                    // A /FontFile's lengths are its three segments (§9.9 Table 125).
+                    plan.Program.SetInt("Length1", type1.Length1);
+                    plan.Program.SetInt("Length2", type1.Length2);
+                    plan.Program.SetInt("Length3", type1.Length3);
+                    EditCharSet(document, plan, type1.RemovedNames);
+                }
+                else if (!plan.ProgramIsBareCff && plan.Program.ContainsKey("Length1"))
                     plan.Program.SetInt("Length1", program.Length);
                 Register(document, plan.Program);
+            }
+            if (document.Resolve(plan.Font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding
+                && differencesEdits.Remove(encoding, out var differences)
+                && infos.Values.Where(i => ReferenceEquals(document.Resolve(i.Font.GetOptional("Encoding") ?? PdfNull.Instance), encoding))
+                    .All(i => !refused.ContainsKey(i)))
+            {
+                // An indirect array is replaced in place, so the old names are not left in an orphan object.
+                if (encoding.GetOptional("Differences") is PdfReference arrayRef)
+                    document.ReplaceIndirectObject(arrayRef.ObjectNum, differences);
+                else
+                {
+                    encoding.Set("Differences", differences);
+                    if (encoding.IsIndirect) Register(document, encoding);
+                    else if (plan.Key is int fontNumber) document.ReplaceIndirectObject(fontNumber, plan.Font);
+                }
             }
             if (plan.ToUnicode != null && toUnicodeEdits.Remove(plan.ToUnicode, out var cmap))
             {
@@ -434,8 +484,43 @@ internal static class FontGlyphScrubber
             case "MMType1":
             {
                 var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
-                if (descriptor != null && HasOtherProgram(document, descriptor))
-                    info.Refusal = $"its embedded {subtype} program is not edited by the redaction";
+                if (descriptor == null) return info;
+                var fontFile = document.Resolve(descriptor.GetOptional("FontFile") ?? PdfNull.Instance) as PdfStream;
+                if (fontFile == null)
+                {
+                    if (HasOtherProgram(document, descriptor))
+                        info.Refusal = $"its embedded {subtype} program is a /FontFile3 (CFF) program, which the redaction does not edit";
+                    return info;
+                }
+                if (subtype == "MMType1")
+                {
+                    info.Refusal = "its embedded MMType1 program is not edited by the redaction";
+                    return info;
+                }
+                info.Program = fontFile;
+                info.Length1 = IntOf(document, fontFile, "Length1");
+                info.Length2 = IntOf(document, fontFile, "Length2");
+                if (!Decoded(fontFile, out var program))
+                {
+                    info.Refusal = "its font program could not be decoded";
+                    return info;
+                }
+                var glyphs = Type1GlyphEditor.ReadGlyphs(program, info.Length1, info.Length2, out var why);
+                var encoding = SimpleFontEncoding.Build(document.Resolve, font);
+                if (glyphs == null || encoding == null)
+                {
+                    info.Refusal = why ?? "its encoding could not be read";
+                    return info;
+                }
+                info.Type1 = glyphs;
+                var index = new Dictionary<string, int>(StringComparer.Ordinal);
+                for (var i = 0; i < glyphs.Names.Count; i++) index.TryAdd(glyphs.Names[i], i);
+                // A code's glyph is the one its effective encoding names; the
+                // program's own encoding is the other reading a viewer may use.
+                var builtIn = Type1BuiltInEncoding.Parse(program);
+                info.GidsOf = (code, _) =>
+                    new[] { encoding.GlyphName(code), code is >= 0 and < 256 ? builtIn?[code] : null }
+                        .Where(n => n != null && index.ContainsKey(n)).Select(n => index[n!]).Distinct().ToArray();
                 return info;
             }
             case "Type3":
@@ -452,11 +537,15 @@ internal static class FontGlyphScrubber
 
     // ---- the program -----------------------------------------------------------
 
-    private static byte[]? EditProgram(PdfStream program, List<FontInfo> users, out IReadOnlySet<int>? blanked, out string? refusal)
+    private static byte[]? EditProgram(PdfStream program, List<FontInfo> users, out IReadOnlySet<int>? blanked,
+        out Type1GlyphEditor.Edit? type1Edit, out string? refusal)
     {
         blanked = null;
+        type1Edit = null;
         refusal = null;
         if (!Decoded(program, out var data)) { refusal = "its font program could not be decoded"; return null; }
+        if (users.Any(u => u.Type1 != null))
+            return EditType1Program(data, users, out blanked, out type1Edit, out refusal);
 
         var candidates = new HashSet<int>();
         var keep = new HashSet<int> { 0 };
@@ -501,6 +590,96 @@ internal static class FontGlyphScrubber
         IEnumerable<int> Gids(FontInfo u, int code) =>
             u.IsCid ? Array.Empty<int>() : u.GidsOf!(code, code);
     }
+
+    /// <summary>#2167: a /FontFile Type1 program; glyphs are /CharStrings indices.</summary>
+    private static byte[]? EditType1Program(byte[] data, List<FontInfo> users, out IReadOnlySet<int>? blanked,
+        out Type1GlyphEditor.Edit? type1Edit, out string? refusal)
+    {
+        blanked = null;
+        type1Edit = null;
+        refusal = null;
+        if (users.Any(u => u.Type1 == null || u.GidsOf == null))
+        {
+            refusal = "a font sharing its Type1 program could not be mapped to glyphs";
+            return null;
+        }
+
+        var glyphs = users[0].Type1!;
+        var candidates = new HashSet<int>();
+        var keep = new HashSet<int>();
+        var drawnBefore = new HashSet<int>();
+        foreach (var u in users)
+        {
+            foreach (var code in u.RemovedCodes) candidates.UnionWith(u.GidsOf!(code, code));
+            foreach (var code in u.CodesKept) keep.UnionWith(u.GidsOf!(code, code));
+            foreach (var code in u.CodesBefore) drawnBefore.UnionWith(u.GidsOf!(code, code));
+        }
+        candidates.ExceptWith(keep);
+        if (candidates.Count == 0) return null;
+
+        var outlines = new HashSet<int>(glyphs.Outlines);
+        for (var i = 0; i < glyphs.Names.Count; i++)
+            if (glyphs.Names[i] == ".notdef") outlines.Remove(i);
+        // A fully embedded font: the removed glyphs are among many never drawn.
+        if (!SfntGlyphEditor.TracksUsage(outlines, drawnBefore)) return null;
+
+        var edit = Type1GlyphEditor.RemoveGlyphs(data, users[0].Length1, users[0].Length2, candidates, keep, drawnBefore, out refusal);
+        if (edit == null) return null;
+        blanked = edit.Removed;
+        type1Edit = edit;
+        return edit.Data;
+    }
+
+    /// <summary>The descriptor's /CharSet without <paramref name="removedNames"/>.</summary>
+    private static void EditCharSet(PdfDocument document, FontInfo plan, IReadOnlyList<string> removedNames)
+    {
+        if (document.Resolve(plan.Font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary descriptor
+            || document.Resolve(descriptor.GetOptional("CharSet") ?? PdfNull.Instance) is not PdfString charSet)
+            return;
+        var drop = removedNames.ToHashSet(StringComparer.Ordinal);
+        var names = System.Text.Encoding.Latin1.GetString(charSet.Bytes)
+            .Split('/', StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+        var kept = names.Where(n => !drop.Contains(n)).ToList();
+        if (kept.Count == names.Count) return;
+        descriptor.Set("CharSet", new PdfString(System.Text.Encoding.Latin1.GetBytes(string.Concat(kept.Select(n => "/" + n)))));
+        if (descriptor.IsIndirect) Register(document, descriptor);
+    }
+
+    /// <summary>
+    /// <paramref name="encoding"/>'s /Differences without the entries of <paramref name="drop"/>;
+    /// null when nothing changes or the array lists mostly codes never drawn.
+    /// </summary>
+    private static PdfArray? EditDifferences(PdfDocument document, PdfDictionary encoding, HashSet<int> drop,
+        HashSet<int> drawnBefore, out string? refusal)
+    {
+        refusal = null;
+        if (drop.Count == 0 || document.Resolve(encoding.GetOptional("Differences") ?? PdfNull.Instance) is not PdfArray differences)
+            return null;
+        var entries = new List<(int Code, PdfObject Name)>();
+        var code = -1;
+        foreach (var item in differences)
+        {
+            var value = document.Resolve(item);
+            if (value.TryGetNumber(out var n)) { code = (int)n; continue; }
+            if (value is not PdfName || code < 0) { refusal = "its /Differences could not be read"; return null; }
+            entries.Add((code++, item));
+        }
+        if (!entries.Any(e => drop.Contains(e.Code))) return null;
+        if (!SfntGlyphEditor.TracksUsage(entries.Select(e => e.Code), drawnBefore)) return null;
+
+        var output = new PdfArray();
+        var next = -1;
+        foreach (var (c, name) in entries.Where(e => !drop.Contains(e.Code)))
+        {
+            if (c != next) output.Add((PdfObject)new PdfInteger(c));
+            output.Add(name);
+            next = c + 1;
+        }
+        return output;
+    }
+
+    private static int? IntOf(PdfDocument document, PdfDictionary dict, string key) =>
+        document.Resolve(dict.GetOptional(key) ?? PdfNull.Instance).TryGetNumber(out var n) && n is >= 0 and <= int.MaxValue ? (int)n : null;
 
     // ---- widths ----------------------------------------------------------------
 
