@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Run the PDF 2.0 renderer-first conformance gate.
+# Check image/filter coverage of the generated PDF 2.0 fixtures.
 #
-# This is the reproducible entry point for the renderer conformance dashboard:
-# it regenerates local PDF 2.0 image fixtures, builds their feature inventory,
-# merges that inventory with the broader image/filter inventory, validates the
-# curated PDF 2.0 matrix, and runs the renderer coverage audit.
+# Regenerates the test-pdfs/pdf20 image fixtures, builds their feature
+# inventory (optionally merged with the broader image/filter inventory) and
+# fails if pdf-image-feature-matrix.json has a requirement no fixture covers.
+# What excise does with the rest of ISO 32000-2 is the derived table built by
+# scripts/build-pdf20-conformance.py (#1709), not a gate.
 
 set -euo pipefail
 
@@ -16,14 +17,12 @@ BASE_IMAGE_INVENTORY="logs/image-conformance/inventory.json"
 PDF20_FIXTURE_DIR="test-pdfs/pdf20"
 PDF20_IMAGE_DIR="logs/image-conformance/pdf20-fixtures"
 IMAGE_COVERAGE="logs/image-conformance/normative/coverage-audit.json"
-PDF20_COVERAGE="logs/pdf20/pdf20-renderer-coverage.json"
-RUN_TESTS=0
 REBUILD_BASE_IMAGE_INVENTORY=0
 INCLUDE_BASE_IMAGE_INVENTORY=0
 
 usage() {
     cat <<'EOF'
-Run the PDF 2.0 renderer-first conformance gate.
+Check image/filter coverage of the generated PDF 2.0 fixtures.
 
 Usage:
   scripts/run-pdf20-renderer-conformance.sh [options]
@@ -36,13 +35,11 @@ Options:
                                  Default: logs/image-conformance/inventory.json
   --rebuild-base-image-inventory Rebuild the broad test-pdfs image inventory first.
                                  This can be slow on a large local corpus.
-  --run-tests                    Also run the focused xUnit matrix guard tests.
   -h, --help                     Show this help.
 
 Outputs:
   logs/image-conformance/pdf20-fixtures/inventory.json
   logs/image-conformance/normative/coverage-audit.json
-  logs/pdf20/pdf20-renderer-coverage.json
 EOF
 }
 
@@ -52,13 +49,12 @@ while [[ $# -gt 0 ]]; do
         --base-image-inventory) BASE_IMAGE_INVENTORY="$2"; shift 2 ;;
         --base-image-inventory=*) BASE_IMAGE_INVENTORY="${1#*=}"; shift ;;
         --rebuild-base-image-inventory) REBUILD_BASE_IMAGE_INVENTORY=1; shift ;;
-        --run-tests) RUN_TESTS=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
 done
 
-mkdir -p "$PDF20_IMAGE_DIR" "$(dirname "$IMAGE_COVERAGE")" "$(dirname "$PDF20_COVERAGE")"
+mkdir -p "$PDF20_IMAGE_DIR" "$(dirname "$IMAGE_COVERAGE")"
 
 echo "generating PDF 2.0 image/filter fixtures"
 "$SCRIPT_DIR/generate-pdf20-image-fixtures.py" --output-dir "$PDF20_FIXTURE_DIR"
@@ -95,23 +91,5 @@ if [[ "$INCLUDE_BASE_IMAGE_INVENTORY" == "1" ]]; then
 fi
 "$SCRIPT_DIR/audit-image-feature-coverage.py" "${IMAGE_AUDIT_ARGS[@]}"
 
-echo "validating PDF 2.0 renderer matrix"
-"$SCRIPT_DIR/curate-pdf20-requirements.py" \
-    --matrix test-pdfs/manifests/pdf20-renderer-requirements.json
-
-echo "auditing PDF 2.0 renderer coverage"
-"$SCRIPT_DIR/audit-pdf20-renderer-coverage.py" \
-    --output "$PDF20_COVERAGE" \
-    --image-coverage-report "$IMAGE_COVERAGE" \
-    --fail-on-hard-gate
-
-if [[ "$RUN_TESTS" == "1" ]]; then
-    echo "running focused PDF 2.0 matrix tests"
-    dotnet test --project Excise.Core.Tests/Excise.Core.Tests.csproj \
-        --filter-class "*Pdf20RendererRequirementMatrixTests"
-fi
-
 echo
-echo "PDF 2.0 renderer conformance gate passed"
-echo "  image/filter coverage: $IMAGE_COVERAGE"
-echo "  renderer coverage:     $PDF20_COVERAGE"
+echo "PDF 2.0 image/filter coverage passed: $IMAGE_COVERAGE"
