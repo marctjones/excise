@@ -1446,7 +1446,8 @@ internal partial class RenderContext
         // root page bitmap, which inside an enclosing layer is the wrong
         // backdrop and cost a page-sized draw per group). Exactness: see
         // RenderFormGroupThroughSkiaLayer — with a mask the composite at Restore
-        // is exact for an opaque backdrop (a0 = 1); for 0 < a0 < 1 it over-covers.
+        // is exact for an opaque backdrop (a0 = 1); for 0 < a0 < 1 it over-covers
+        // where the group paints nothing (#2243).
         var layerSaveCount = SaveGroupLayer(maskBounds, layerPaint, seedBackdrop);
         try
         {

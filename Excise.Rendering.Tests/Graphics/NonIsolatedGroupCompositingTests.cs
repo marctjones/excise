@@ -120,6 +120,28 @@ public sealed class NonIsolatedGroupCompositingTests
             + "inner group onto the enclosing group's layer (#2234)");
     }
 
+    /// <summary>
+    /// Where a non-isolated group paints nothing, compositing it must leave its
+    /// backdrop exactly as it was (§11.4.4: removal takes the backdrop back out
+    /// before the group is composited onto it). The backdrop here is the
+    /// enclosing group's red bar at alpha 0.5 over white paper: (255, 128, 128).
+    /// A seeded layer composited back with plain SrcOver at <c>/ca</c> counts
+    /// that backdrop again — 0.5·0.5 + 0.75·0.5 = 0.625 red, (255, 96, 96).
+    ///
+    /// <para>The soft-mask branch is not a row here: it still composites with
+    /// SrcOver and over-covers exactly this way (#2243).</para>
+    /// </summary>
+    [Theory]
+    [InlineData(NestedInvocation.Plain)]
+    [InlineData(NestedInvocation.HalfAlpha)]
+    public void NestedNonIsolatedGroup_LeavesUnpaintedPartialBackdropAlone(NestedInvocation inner)
+    {
+        using var page = RenderWithExcise(NestedInIsolatedGroup(inner, partialBackdrop: true));
+
+        AssertPixel(page, NestedBackdropOnly, new SKColor(255, 128, 128),
+            $"inner group {inner} paints nothing here, so the half-alpha red backdrop must be unchanged (#2234)");
+    }
+
     private static void AssertPixel(SKBitmap page, SKPointI at, SKColor expected, string because)
     {
         var actual = page.GetPixel(at.X, at.Y);

@@ -22,6 +22,9 @@ public static class NonIsolatedGroupFixtures
     /// <summary>In the left half of the nested fixtures, over the grey page wash.</summary>
     public static readonly SKPointI NestedOverWash = new(50, 45);
 
+    /// <summary>In the nested fixtures, on the red bar past the inner group's rect: backdrop only.</summary>
+    public static readonly SKPointI NestedBackdropOnly = new(170, 45);
+
     public enum Isolation
     {
         /// <summary>No <c>/I</c> key: §11.6.6 Table 145 default, non-isolated.</summary>
@@ -110,7 +113,9 @@ public static class NonIsolatedGroupFixtures
     /// </summary>
     public static byte[] NestedInIsolatedGroup(NestedInvocation inner, bool partialBackdrop)
     {
-        const string innerContent = "/G gs 0 0 1 rg 20 40 160 30 re f";
+        // x 20..150: the red bar (x 20..180) runs past it, so NestedBackdropOnly
+        // samples the enclosing group's backdrop where the inner group paints nothing.
+        const string innerContent = "/G gs 0 0 1 rg 20 40 130 30 re f";
         // The red bar is in its own q/Q so its /ca does not reach the inner invocation.
         var outerContent = "q q " + (partialBackdrop ? "/H gs " : "") + "1 0 0 rg 20 45 160 20 re f Q "
             + inner switch
