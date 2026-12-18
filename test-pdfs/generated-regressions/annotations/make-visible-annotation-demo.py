@@ -1,4 +1,4 @@
-import zlib, sys
+import hashlib, zlib, sys
 
 # One page, plain text, then one of each VISIBLE annotation type.
 # Deliberately NO /AP on the markup annotations: the appearance is excise's own
@@ -103,7 +103,8 @@ out += b"xref\n0 %d\n" % n
 out += b"0000000000 65535 f \n"
 for num in range(1, n):
     out += b"%010d 00000 n \n" % offsets.get(num, 0)
-out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (n, xref)
+fid = hashlib.md5(bytes(out[:xref])).hexdigest().encode()  # deterministic /ID (#1730)
+out += b"trailer\n<< /Size %d /Root 1 0 R /ID [<%s> <%s>] >>\nstartxref\n%d\n%%%%EOF\n" % (n, fid, fid, xref)
 
 open(sys.argv[1], "wb").write(bytes(out))
 print(f"wrote {sys.argv[1]}  ({len(annots)} annotations, {len(out)} bytes)")

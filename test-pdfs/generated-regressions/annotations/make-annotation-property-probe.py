@@ -1,4 +1,4 @@
-import zlib, sys
+import hashlib, zlib, sys
 # One Text annotation per /Name value, plus opacity and border-style probes.
 NAMES = ["Comment","Key","Note","Help","NewParagraph","Paragraph","Insert"]
 content=[]
@@ -39,5 +39,6 @@ for n in sorted(objs):
 x=len(out); N=max(objs)+1
 out+=b"xref\n0 %d\n0000000000 65535 f \n"%N
 for n in range(1,N): out+=b"%010d 00000 n \n"%off.get(n,0)
-out+=b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"%(N,x)
+fid=hashlib.md5(bytes(out[:x])).hexdigest().encode()  # deterministic /ID (#1730)
+out+=b"trailer\n<< /Size %d /Root 1 0 R /ID [<%s> <%s>] >>\nstartxref\n%d\n%%%%EOF\n"%(N,fid,fid,x)
 open(sys.argv[1],"wb").write(bytes(out)); print("wrote",sys.argv[1],len(ann),"annots")
