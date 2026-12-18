@@ -10,12 +10,19 @@
   "Pages": {
     "1": {
       "Confidence": "MEDIUM",
-      "ImprovementPriority": "P1",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
       "Issue": 2239,
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw DIFF, perceptual INK_AND_COLOUR_DIFF, font-aware INK_DIFF+COLOUR_DIFF+GLYPH_PLACEMENT_DIFF+TEXT_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "DEVICEN_TYPE4_TINT_BLACK"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Measured 2026-12-17 @125a4ee3 against all five references (mutool, pdftocairo, Ghostscript, PDFBox, PDFium): perceptual OK, font-aware OK, 5/5 agreeing. Was DEVICEN_TYPE4_TINT_BLACK, fixed under #2239.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "DEVICEN_TYPE4_TINT_BLACK",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured 2026-12-17 with all five reference renderers available."
+      }
     },
     "2": {
       "Confidence": "MEDIUM",
@@ -34,12 +41,19 @@
     },
     "3": {
       "Confidence": "MEDIUM",
-      "ImprovementPriority": "P1",
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
       "Issue": 2239,
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "DEVICEN_TYPE4_TINT_BLACK"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Measured 2026-12-17 @125a4ee3 against all five references (mutool, pdftocairo, Ghostscript, PDFBox, PDFium): perceptual OK, font-aware OK, 5/5 agreeing. Was DEVICEN_TYPE4_TINT_BLACK, fixed under #2239.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "DEVICEN_TYPE4_TINT_BLACK",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured 2026-12-17 with all five reference renderers available."
+      }
     },
     "4": {
       "Confidence": "MEDIUM",
