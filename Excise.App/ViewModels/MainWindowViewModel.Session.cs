@@ -251,6 +251,9 @@ internal partial class MainWindowViewModel
         collection.CollectionChanged += _recentFilesChangedHandler;
     }
 
+    /// <summary>Ends the session (#2165); the session's DI scope calls this too. Idempotent.</summary>
+    public void Dispose() => ReleaseSessionResources();
+
     /// <summary>
     /// The session is ending: close its document without a prompt (the
     /// caller already asked), and release what the view model owns directly.

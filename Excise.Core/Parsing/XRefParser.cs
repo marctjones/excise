@@ -9,7 +9,7 @@ namespace Excise.Core.Parsing;
 /// Parser for PDF cross-reference tables and streams.
 /// ISO 32000-2:2020 Section 7.5.
 /// </summary>
-internal class XRefParser
+internal sealed class XRefParser : IDisposable
 {
     private readonly Stream _stream;
     private readonly PdfLexer _lexer;
@@ -52,6 +52,12 @@ internal class XRefParser
         _stream = stream ?? throw new ArgumentNullException(nameof(stream));
         _lexer = new PdfLexer(stream, ownsStream: false);
     }
+
+    /// <summary>
+    /// Disposes the lexer only. The lexer is built with <c>ownsStream: false</c>, so this
+    /// never closes the caller's stream (#2165).
+    /// </summary>
+    public void Dispose() => _lexer.Dispose();
 
     /// <summary>
     /// Find the startxref position by scanning from the end of file.

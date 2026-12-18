@@ -11,7 +11,7 @@ namespace Excise.Avalonia.Controls;
 /// The continuous view's tile-cache budget, eviction, trims and gauges (#1478, #1491, #1551).
 /// The viewer composes these with the single-page cache into its public cache API.
 /// </summary>
-internal sealed partial class ContinuousPageView
+internal sealed partial class ContinuousPageView : IDisposable
 {
     /// <summary>The host-configured tile budget, behind the viewer's <c>ContinuousTileCacheByteBudget</c>.</summary>
     internal long ContinuousCacheByteBudgetSetting

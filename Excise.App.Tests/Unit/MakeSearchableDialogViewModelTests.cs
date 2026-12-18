@@ -176,4 +176,29 @@ public class MakeSearchableDialogViewModelTests
 
         vm.CanEditOptions.Should().BeFalse("after completion, options stay locked until the dialog is reopened");
     }
+
+    [Fact]
+    public async Task Dispose_CancelsARunningOcrPass_AndIsIdempotent()
+    {
+        var started = new TaskCompletionSource();
+        CancellationToken seen = default;
+        var vm = new MakeSearchableDialogViewModel(
+            tesseractAvailable: true,
+            runOcr: async (_, _, _, ct) =>
+            {
+                seen = ct;
+                started.SetResult();
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+                return MakeResult();
+            });
+
+        var run = vm.StartCommand.Execute().ToTask();
+        await started.Task;
+
+        vm.Dispose();
+        vm.Dispose();
+
+        seen.IsCancellationRequested.Should().BeTrue("a dialog closed mid-run must not leave the OCR pass running (#2165)");
+        await run; // StartAsync absorbs the cancellation; the run must end rather than hang
+    }
 }

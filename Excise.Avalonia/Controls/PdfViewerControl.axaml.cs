@@ -26,7 +26,7 @@ namespace Excise.Avalonia.Controls;
 /// <summary>
 /// Reusable PDF viewer control with zoom, pan, and overlay support.
 /// </summary>
-public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewerState
+public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewerState, IDisposable
 {
     #region Dependency Properties
 
@@ -656,6 +656,18 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
             control.SinglePagePart.RedrawTypewriterLayer();
         });
+    }
+
+    /// <summary>
+    /// End of life (#2165): releases what the two views own (render gate, token source, bitmap
+    /// caches). The viewer has no other end-of-life hook; the host calls this when its window
+    /// closes. A viewer that may be re-attached must not be disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        SinglePagePart.Dispose();
+        ContinuousPart.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private void OnDetachedFromVisualTreeHandler(object? sender, VisualTreeAttachmentEventArgs e)

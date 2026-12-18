@@ -17,7 +17,7 @@ namespace Excise.App.ViewModels;
 /// an open document — see <c>MainWindowViewModel.Searchable.cs</c> for the
 /// delegate that wires this up to the real <see cref="PdfSearchableConverter"/>.
 /// </summary>
-internal sealed class MakeSearchableDialogViewModel : ReactiveObject
+internal sealed class MakeSearchableDialogViewModel : ReactiveObject, IDisposable
 {
     /// <summary>
     /// A short list of common tesseract language codes, offered as presets.
@@ -173,7 +173,29 @@ internal sealed class MakeSearchableDialogViewModel : ReactiveObject
         CancelCommand = ReactiveCommand.Create(CancelOrClose);
     }
 
-    private void UpdateCanStart() => _canStart.OnNext(!IsRunning && !IsDone && TesseractAvailable);
+    private bool _disposed;
+
+    private void UpdateCanStart()
+    {
+        if (!_disposed)
+            _canStart.OnNext(!IsRunning && !IsDone && TesseractAvailable);
+    }
+
+    /// <summary>
+    /// Called by whoever shows the dialog once it has closed (#2165): cancels and releases a
+    /// run's token source and completes the canExecute subject.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+        _canStart.OnCompleted();
+        _canStart.Dispose();
+    }
 
     private async Task StartAsync()
     {

@@ -29,7 +29,7 @@ namespace Excise.App.ViewModels;
 /// reason these are two separate, separately-gated commands rather than one
 /// that guesses from field state.
 /// </summary>
-internal sealed class SecurityDialogViewModel : ReactiveObject
+internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
 {
     public static IReadOnlyList<PdfEncryptionAlgorithm> Algorithms { get; } = new[]
     {
@@ -221,8 +221,27 @@ internal sealed class SecurityDialogViewModel : ReactiveObject
         CloseCommand = ReactiveCommand.Create(CloseOrIgnore);
     }
 
+    private bool _disposed;
+
+    /// <summary>
+    /// Called by whoever shows the dialog once it has closed (#2165): completes and
+    /// releases the two canExecute subjects.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _canApply.OnCompleted();
+        _canApply.Dispose();
+        _canRemove.OnCompleted();
+        _canRemove.Dispose();
+    }
+
     private void UpdateCanExecute()
     {
+        if (_disposed)
+            return;
         _canApply.OnNext(CanApply);
         _canRemove.OnNext(CanRemove);
         // The XAML binds IsEnabled to CanApply/CanRemove directly (see

@@ -143,7 +143,7 @@ public class SkiaRenderer
         // use by a sibling form, pattern, mask, or transparency group.
         using var resourceScope = new RenderResourceScope(
             options.ReleaseDecodedImageSamples, options.ImageSampleStreamSink);
-        var context = new RenderContext(
+        using var context = new RenderContext(
             canvas,
             page,
             options,
@@ -316,8 +316,15 @@ public sealed class RenderResourceLimitException : InvalidOperationException
 /// <summary>
 /// Context for rendering PDF content stream operators.
 /// </summary>
-internal partial class RenderContext
+internal partial class RenderContext : IDisposable
 {
+    /// <summary>
+    /// Releases the typefaces and the DeviceCMYK state this context owns (#2165).
+    /// Idempotent: <see cref="Render"/> already releases them when it finishes, and
+    /// every nested context calls <c>DisposeOwnedResources</c> directly.
+    /// </summary>
+    public void Dispose() => DisposeOwnedResources();
+
     // SkiaSharp's font subsystem is not safe under concurrent typeface creation:
     // SKTypeface.FromData and SKTypeface.FromFamilyName both reach into a process-wide
     // native font manager whose cache can corrupt or deadlock when two managed threads
