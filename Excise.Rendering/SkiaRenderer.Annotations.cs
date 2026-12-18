@@ -141,7 +141,29 @@ internal partial class RenderContext
                 request.AntiAlias);
             var fitMatrix = request.FitMatrix;
             _canvas.Concat(in fitMatrix);
-            RenderFormXObject(request.Appearance);
+            // §12.5.5: "If the appearance's stream dictionary does not contain a
+            // Group entry, it shall be treated as a non-isolated, non-knockout
+            // transparency group. Otherwise, the isolated and knockout values
+            // specified in the group dictionary ... shall be used." So the
+            // appearance goes through the same group entry as a `Do` (#2234).
+            // MuPDF honours an appearance's /I true; Ghostscript and pdftocairo
+            // do not. It is invoked at Normal, alpha 1, no mask: a supplied
+            // appearance carries its own transparency and /CA is not applied to
+            // it (#2218).
+            var savedState = _state;
+            try
+            {
+                _state = _state.Clone();
+                _state.BlendMode = SKBlendMode.SrcOver;
+                _state.FillAlpha = 1;
+                _state.StrokeAlpha = 1;
+                _state.ClearSoftMask();
+                RenderFormXObjectAtInvocation(request.Appearance);
+            }
+            finally
+            {
+                _state = savedState;
+            }
         }
         catch (OperationCanceledException)
         {

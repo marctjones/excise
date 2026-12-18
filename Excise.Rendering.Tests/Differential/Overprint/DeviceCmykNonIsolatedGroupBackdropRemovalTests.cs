@@ -14,7 +14,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 ///
 /// <para><b>Why the existing fixtures are blind to this.</b>
 /// <see cref="DeviceCmykSoftMaskedGroupTests"/> and the four probes recorded in
-/// <c>SeedNonIsolatedGroupBackdrop</c>'s doc comment all paint an OPAQUE object
+/// the former <c>SeedNonIsolatedGroupBackdrop</c> doc comment all paint an OPAQUE object
 /// inside the group. The group alpha <c>agn</c> is then 1, the removal factor
 /// <c>a0/agn - a0</c> is 0, and removal is a no-op by construction — seeding
 /// with no removal looks exactly right. The discriminating variable is
