@@ -29,9 +29,9 @@ public class CidCMapParserTests
 
         var cmap = CidCMap.Parse(cmapData);
 
-        cmap.Mapping[0x0020].Should().Be(0x0003);
-        cmap.Mapping[0x0043].Should().Be(0x0026);
-        cmap.Mapping[0x0068].Should().Be(0x004b);
+        cmap.Mapping[(0x0020, 2)].Should().Be(0x0003);
+        cmap.Mapping[(0x0043, 2)].Should().Be(0x0026);
+        cmap.Mapping[(0x0068, 2)].Should().Be(0x004b);
         cmap.Decode([0x00, 0x43, 0x00, 0x68, 0x00, 0x20])
             .Should().Equal(0x0026, 0x004b, 0x0003);
     }
@@ -91,8 +91,8 @@ public class CidCMapParserTests
             endcidchar
             """);
 
-        cmap.Mapping[0x0041].Should().Be(7);
-        cmap.Mapping[0x0042].Should().Be(10);
+        cmap.Mapping[(0x0041, 2)].Should().Be(7);
+        cmap.Mapping[(0x0042, 2)].Should().Be(10);
     }
 
     [Fact]
@@ -102,31 +102,34 @@ public class CidCMapParserTests
     }
 
     [Fact]
-    public void Decode_NoCodespacesDeclared_DefaultsToTwoByteIdentity()
+    public void Decode_NoCodespacesDeclared_DecodesTwoBytesAndUnmappedCodesAreCidZero()
     {
-        // A CMap with mappings but no begincodespacerange must decode
-        // 2 bytes at a time per the Identity default.
+        // A CMap with mappings but no begincodespacerange is malformed and the
+        // spec defines no default codespace; excise keeps decoding 2 bytes at a
+        // time so its 2-byte mappings stay reachable. An unmapped code is CID 0
+        // (§9.7.6.3), not its own value. #2181
         var cmap = CidCMap.Parse("1 begincidchar <0041> 900 endcidchar");
-        cmap.Decode([0x00, 0x41, 0x00, 0x99]).Should().Equal(900, 0x0099);
+        cmap.DecodeDetailed([0x00, 0x41, 0x00, 0x99]).Should().Equal((0x0041, 900, 2), (0x0099, 0, 2));
     }
 
     [Fact]
-    public void Decode_ByteOutsideEveryCodespace_FallsBackWithoutLosingData()
+    public void Decode_ByteOutsideEveryCodespace_IsAOneByteInvalidCode()
     {
-        // 0xFF is outside the declared 1-byte <00> <7f> codespace AND no
-        // codespace's lead-byte range claims it, so the invalid code
-        // consumes exactly ONE byte (Adobe TN #5014 undefined-code
-        // handling, matching mutool/pdf.js) — the decoder must not pair it
-        // with the following valid byte, and must not loop or drop input.
+        // 0xFF is outside the only codespace <00> <7f>: an invalid code of
+        // one byte (see Decode_InvalidCode_TakesTheLengthOfTheBestPartialMatch),
+        // with no character mapping, so CID 0. The decoder must not pair it
+        // with the following byte, and must not loop or drop input.
         var cmap = CidCMap.Parse("""
             1 begincodespacerange
             <00> <7f>
             endcodespacerange
+            1 begincidrange
+            <00> <7f> 0
+            endcidrange
             """);
 
-        cmap.Decode([0x41, 0xFF, 0x41]).Should().Equal(0x41, 0xFF, 0x41);
-        // Trailing single out-of-space byte: 1-byte fallback.
-        cmap.Decode([0xFF]).Should().Equal(0xFF);
+        cmap.DecodeDetailed([0x41, 0xFF, 0x41]).Should().Equal((0x41, 0x41, 1), (0xFF, 0, 1), (0x41, 0x41, 1));
+        cmap.DecodeDetailed([0xFF]).Should().Equal((0xFF, 0, 1));
     }
 
     [Fact]
@@ -146,7 +149,7 @@ public class CidCMapParserTests
             endcidchar
             """);
 
-        cmap.Mapping[0x41].Should().Be(5);
+        cmap.Mapping[(0x41, 1)].Should().Be(5);
         cmap.Decode([0x41]).Should().Equal(5);
     }
 
@@ -165,8 +168,8 @@ public class CidCMapParserTests
             endcidchar
             """);
 
-        cmap.Mapping.Should().NotContainKey(0x41);
-        cmap.Mapping[0x50].Should().Be(77);
+        cmap.Mapping.Should().NotContainKey((0x41, 1));
+        cmap.Mapping[(0x50, 1)].Should().Be(77);
     }
 
     [Fact]
@@ -190,9 +193,9 @@ public class CidCMapParserTests
             endbfrange
             """);
 
-        cmap.Mapping[0x41].Should().Be(0x0100);
-        cmap.Mapping[0x42].Should().Be(0x0101);
-        cmap.Mapping.Should().NotContainKey(0x43, "the array ran out — no invented mappings");
+        cmap.Mapping[(0x41, 1)].Should().Be(0x0100);
+        cmap.Mapping[(0x42, 1)].Should().Be(0x0101);
+        cmap.Mapping.Should().NotContainKey((0x43, 1), "the array ran out — no invented mappings");
     }
 
     [Fact]
@@ -209,7 +212,7 @@ public class CidCMapParserTests
             endcidchar
             """);
 
-        cmap.Mapping[0x0A].Should().Be(-1);
+        cmap.Mapping[(0x0A, 1)].Should().Be(-1);
     }
 
     [Fact]
@@ -226,8 +229,8 @@ public class CidCMapParserTests
         // Sections cut off mid-pair/mid-triple (real-world truncated
         // streams) must parse to whatever was complete, without exceptions.
         var truncatedPairs = CidCMap.Parse("2 begincidchar <41> 1 <42>");
-        truncatedPairs.Mapping[0x41].Should().Be(1);
-        truncatedPairs.Mapping.Should().NotContainKey(0x42);
+        truncatedPairs.Mapping[(0x41, 1)].Should().Be(1);
+        truncatedPairs.Mapping.Should().NotContainKey((0x42, 1));
 
         var truncatedTriple = CidCMap.Parse("1 begincidrange <41> <43>");
         truncatedTriple.Mapping.Should().BeEmpty();
@@ -246,57 +249,81 @@ public class CidCMapParserTests
     [Fact]
     public void Decode_CodespaceMatchIsByteWise_NotScalar()
     {
-        // GBK-EUC-H-shaped mixed-width codespaces, plus a crafted 1-byte
-        // space wide enough to catch what the 2-byte space rejects.
+        // 90ms-RKSJ-shaped: 1-byte <00> <80>, 2-byte <8140> <FEFE>. The
+        // cidrange covers <81FF> SCALAR-wise, but <81FF> is not in the
+        // codespace byte-wise (0xFF is outside the trailing-byte range
+        // [0x40, 0xFE]), so it is an invalid code: CID 0, not 100 + 0xBF.
         var cmap = CidCMap.Parse("""
             2 begincodespacerange
-            <00> <FF>
+            <00> <80>
             <8140> <FEFE>
             endcodespacerange
-            2 begincidchar
-            <81> 900
-            <FF> 901
+            1 begincidchar
+            <41> 7
             endcidchar
             1 begincidrange
-            <8141> <8149> 100
+            <8140> <81FF> 100
             endcidrange
             """);
 
-        // <8141>: byte 0 ∈ [81,FE], byte 1 ∈ [40,FE] → one 2-byte code.
-        cmap.DecodeDetailed([0x81, 0x41]).Should().Equal((0x8141, 100, 2));
+        // <8141>: byte 0 ∈ [81,FE], byte 1 ∈ [40,FE] → one valid 2-byte code.
+        cmap.DecodeDetailed([0x81, 0x41]).Should().Equal((0x8141, 101, 2));
 
-        // <81FF>: scalar-wise inside [0x8140, 0xFEFE] — the historical bug —
-        // but byte 1 (0xFF) is OUTSIDE [0x40, 0xFE], so the 2-byte space
-        // must NOT claim it. Both bytes fall to the 1-byte codespace and hit
-        // their cidchar mappings.
-        cmap.DecodeDetailed([0x81, 0xFF]).Should().Equal((0x81, 900, 1), (0xFF, 901, 1));
+        // <81FF>: the lead byte partially matches the 2-byte range, so the
+        // invalid code is 2 bytes long (§9.7.6.3 (b)) and maps to CID 0.
+        cmap.DecodeDetailed([0x81, 0xFF]).Should().Equal((0x81FF, 0, 2));
 
-        // Mixed stream around the invalid pair keeps byte-exact segmentation.
-        cmap.DecodeDetailed([0x81, 0x41, 0x81, 0xFF, 0x81, 0x49])
-            .Should().Equal((0x8141, 100, 2), (0x81, 900, 1), (0xFF, 901, 1), (0x8149, 108, 2));
+        // A mixed stream around the invalid pair keeps byte-exact segmentation.
+        cmap.DecodeDetailed([0x81, 0x41, 0x81, 0xFF, 0x41, 0x81, 0x49])
+            .Should().Equal((0x8141, 101, 2), (0x81FF, 0, 2), (0x41, 7, 1), (0x8149, 109, 2));
     }
 
     [Fact]
-    public void Decode_ByteWiseInvalidCode_ConsumesLeadByteCodespaceWidth()
+    public void Decode_InvalidCode_TakesTheLengthOfTheBestPartialMatch()
     {
-        // Only a 2-byte codespace: an invalid code whose LEAD byte the
-        // codespace claims consumes the codespace's full width (Adobe TN
-        // #5014 undefined-code handling); a lead byte nothing claims
-        // consumes exactly one byte.
+        // Only a 2-byte codespace. §9.7.6.3 (b): an invalid code whose LEAD
+        // byte the range claims consumes the range's width. A lead byte no
+        // range claims consumes ONE byte, as mutool, pdftotext and Ghostscript
+        // do; §9.7.6.3 (a) would take the shortest code length (2 here) and
+        // swallow the next code's lead. Invalid codes map to CID 0.
         var cmap = CidCMap.Parse("""
             1 begincodespacerange
             <8140> <FEFE>
             endcodespacerange
+            1 begincidrange
+            <8140> <8150> 1
+            endcidrange
             """);
 
-        // 0x81 ∈ [81,FE] → the invalid pair <81FF> is consumed as 2 bytes.
         cmap.DecodeDetailed([0x81, 0xFF, 0x81, 0x41])
-            .Should().Equal((0x81FF, 0x81FF, 2), (0x8141, 0x8141, 2));
+            .Should().Equal((0x81FF, 0, 2), (0x8141, 2, 2));
+        cmap.DecodeDetailed([0xFF, 0x81, 0x41, 0x81, 0x42])
+            .Should().Equal((0xFF, 0, 1), (0x8141, 2, 2), (0x8142, 3, 2));
+    }
 
-        // 0xFF ∉ [81,FE] → single-byte consumption, and the following byte
-        // is re-examined on its own instead of being swallowed.
-        cmap.DecodeDetailed([0xFF, 0x41])
-            .Should().Equal((0xFF, 0xFF, 1), (0x41, 0x41, 1));
+    [Fact]
+    public void Decode_InvalidCode_LongestPartialMatchWins_TiesGoToShorterCodes()
+    {
+        // §9.7.6.3 (b), by hand:
+        //   <81 41 FF>: the 2-byte range <8240> <82FE> matches 0 leading bytes,
+        //   the 3-byte range <814000> <81FEFE> matches 2 → a 3-byte invalid code.
+        //   <81 20 ..>: with <8140> <81FE> and <814000> <81FEFE> both matching
+        //   exactly 1 leading byte, the tie goes to the shorter codes → 2 bytes.
+        var longest = CidCMap.Parse("""
+            2 begincodespacerange
+            <8240> <82FE>
+            <814000> <81FEFE>
+            endcodespacerange
+            """);
+        longest.DecodeDetailed([0x81, 0x41, 0xFF]).Should().Equal((0x8141FF, 0, 3));
+
+        var tie = CidCMap.Parse("""
+            2 begincodespacerange
+            <8140> <81FE>
+            <814000> <81FEFE>
+            endcodespacerange
+            """);
+        tie.DecodeDetailed([0x81, 0x20, 0x81, 0x41]).Should().Equal((0x8120, 0, 2), (0x8141, 0, 2));
     }
 
     [Fact]
@@ -306,12 +333,15 @@ public class CidCMapParserTests
             1 begincodespacerange
             <8140> <FEFE>
             endcodespacerange
+            1 begincidrange
+            <8140> <8150> 1
+            endcidrange
             """);
 
         // A dangling lead byte at end-of-input cannot form a 2-byte code;
-        // it must be consumed as a 1-byte fallback, not dropped.
+        // it is consumed as what is left (1 byte), not dropped, and is CID 0.
         cmap.DecodeDetailed([0x81, 0x41, 0x81])
-            .Should().Equal((0x8141, 0x8141, 2), (0x81, 0x81, 1));
+            .Should().Equal((0x8141, 2, 2), (0x81, 0, 1));
     }
 
     [Fact]
@@ -351,8 +381,8 @@ public class CidCMapParserTests
             """);
 
         cmap.Mapping.Count.Should().BeLessThanOrEqualTo(65536);
-        cmap.Mapping[0].Should().Be(5);
-        cmap.Mapping[0xFFFF].Should().Be(5 + 0xFFFF, "the cap keeps a full 64K prefix intact");
+        cmap.Mapping[(0, 4)].Should().Be(5);
+        cmap.Mapping[(0xFFFF, 4)].Should().Be(5 + 0xFFFF, "the cap keeps a full 64K prefix intact");
     }
 
     [Fact(Timeout = 30000)]
@@ -369,7 +399,7 @@ public class CidCMapParserTests
             """);
 
         cmap.Mapping.Count.Should().Be(65536);
-        cmap.Mapping[0xFFFF].Should().Be(0xFFFF);
+        cmap.Mapping[(0xFFFF, 2)].Should().Be(0xFFFF);
     }
 
     [Fact(Timeout = 30000)]
@@ -394,5 +424,183 @@ public class CidCMapParserTests
             // Decoding arbitrary bytes over whatever survived must also work.
             cmap.Decode([0x41, 0xFF, 0x00]).Should().NotBeNull();
         }
+    }
+
+    // ── #2181: §9.7.6.2–9.7.6.3 lookup rules ────────────────────────────────
+    //
+    // Expected CIDs are worked out from ISO 32000-2 by hand. Each fixture
+    // leaves out the operator whose default it pins.
+
+    [Fact]
+    public void Decode_MappingsAreKeyedByCodeLength()
+    {
+        // §9.7.6.2: a code "shall be looked up in the character code mappings
+        // for codes of that length". The 1-byte code <29> and the 2-byte
+        // mapping <0029> are different codes.
+        var cmap = CidCMap.Parse("""
+            2 begincodespacerange
+            <00> <7F>
+            <8000> <FFFF>
+            endcodespacerange
+            2 begincidchar
+            <29> 7
+            <0029> 41
+            endcidchar
+            """);
+        cmap.DecodeDetailed([0x29]).Should().Equal((0x29, 7, 1));
+
+        var twoByteMappingOnly = CidCMap.Parse("""
+            2 begincodespacerange
+            <00> <7F>
+            <8000> <FFFF>
+            endcodespacerange
+            1 begincidchar
+            <0029> 41
+            endcidchar
+            """);
+        // No 1-byte mapping and no notdef mapping: CID 0, not the 2-byte <0029>'s CID 41.
+        twoByteMappingOnly.DecodeDetailed([0x29]).Should().Equal((0x29, 0, 1));
+    }
+
+    [Fact]
+    public void Decode_OneByteCodeUnderTwoByteCodespace_IsCidZero()
+    {
+        // The #2181 probe: a 1-byte string <29> under a 2-byte-only CMap is an
+        // invalid code cut short by the end of the string. It must not reach
+        // the 2-byte cidrange that covers <0029> (CID 41, 'H' in Japan1).
+        var cmap = CidCMap.Parse("""
+            1 begincodespacerange
+            <0000> <FFFF>
+            endcodespacerange
+            1 begincidrange
+            <0020> <007E> 1
+            endcidrange
+            """);
+        cmap.DecodeDetailed([0x29]).Should().Equal((0x29, 0, 1));
+        cmap.DecodeDetailed([0x00, 0x29]).Should().Equal((0x0029, 10, 2));
+    }
+
+    [Fact]
+    public void Decode_UnmappedCodeWithoutNotdefMapping_IsCidZero()
+    {
+        // §9.7.6.3: "If the CMap does not contain either a character mapping
+        // or a notdef mapping for the code ... the glyph for CID 0 shall be
+        // substituted." No notdef block here.
+        var cmap = CidCMap.Parse("""
+            1 begincodespacerange
+            <00> <FF>
+            endcodespacerange
+            1 begincidrange
+            <41> <5A> 34
+            endcidrange
+            """);
+        cmap.Decode([0x41, 0x61, 0x5A]).Should().Equal(34, 0, 59);
+    }
+
+    [Fact]
+    public void Decode_NotdefCharAndNotdefRange_MapUnmappedCodes()
+    {
+        // §9.7.6.3: unmapped codes take their notdef mapping. Every code of a
+        // notdefrange maps to the SAME CID (it does not increment), a notdef
+        // mapping never overrides a character mapping, and notdef mappings
+        // are keyed by code length like character mappings.
+        var cmap = CidCMap.Parse("""
+            2 begincodespacerange
+            <00> <7F>
+            <8000> <FFFF>
+            endcodespacerange
+            1 begincidrange
+            <41> <5A> 34
+            endcidrange
+            2 beginnotdefrange
+            <00> <1F> 1
+            <40> <42> 3
+            endnotdefrange
+            2 beginnotdefchar
+            <7F> 2
+            <0005> 9
+            endnotdefchar
+            """);
+
+        cmap.DecodeDetailed([0x05, 0x1F, 0x7F, 0x41, 0x60, 0x80, 0x05])
+            .Should().Equal((0x05, 1, 1), (0x1F, 1, 1), (0x7F, 2, 1), (0x41, 34, 1), (0x60, 0, 1), (0x8005, 0, 2));
+        cmap.NotdefRanges.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void Decode_InvalidCode_TakesItsNotdefMapping()
+    {
+        // §9.7.6.3: for an invalid code "a substitute glyph is chosen as just
+        // described" — the notdef mappings, then CID 0.
+        var cmap = CidCMap.Parse("""
+            1 begincodespacerange
+            <8140> <FEFE>
+            endcodespacerange
+            1 beginnotdefrange
+            <8100> <81FF> 5
+            endnotdefrange
+            """);
+        cmap.DecodeDetailed([0x81, 0xFF, 0x82, 0xFF]).Should().Equal((0x81FF, 5, 2), (0x82FF, 0, 2));
+    }
+
+    [Fact]
+    public void Decode_OverlappingCodespaces_MatchShortestFirst()
+    {
+        // §9.7.6.2 matches the first byte against the 1-byte ranges before
+        // reading a second byte. Overlapping ranges are malformed ("shall not
+        // overlap"), but producers write <00> <FF> beside <0000> <FFFF>: the
+        // 1-byte range claims every byte. mutool reads it so; pdftotext and
+        // Ghostscript let the 2-byte range win, in either declaration order.
+        var cmap = CidCMap.Parse("""
+            2 begincodespacerange
+            <0000> <FFFF>
+            <00> <FF>
+            endcodespacerange
+            1 begincidrange
+            <00> <FF> 0
+            endcidrange
+            """);
+        cmap.DecodeDetailed([0x00, 0x41]).Should().Equal((0x00, 0, 1), (0x41, 0x41, 1));
+    }
+
+    [Fact]
+    public void Parse_NoWModeEntry_IsHorizontal()
+    {
+        // §9.7.5.3 Table 120: WMode "Default value: 0".
+        CidCMap.Parse("""
+            1 begincodespacerange
+            <00> <FF>
+            endcodespacerange
+            """).WMode.Should().Be(0);
+    }
+
+    [Fact]
+    public void Parse_UseCMap_InheritsTheNotdefMappingsOfTheBase()
+    {
+        // 90ms-RKSJ-H declares `<00> <1f> 231` as a notdefrange; an embedded
+        // CMap built on it with usecmap inherits it, and its own entries win.
+        var cmap = CidCMap.Parse("""
+            /90ms-RKSJ-H usecmap
+            1 begincidchar
+            <41> 5
+            endcidchar
+            """, static name => PredefinedCMapProvider.TryGetEncodingCMap(name));
+
+        cmap.DecodeDetailed([0x05, 0x41, 0x42])
+            .Should().Equal((0x05, 231, 1), (0x41, 5, 1), (0x42, 265, 1));
+    }
+
+    [Fact]
+    public void Parse_UseCMapIdentityH_MapsEveryTwoByteCodeToItsOwnCid_OwnEntriesWin()
+    {
+        // Identity-H maps each 2-byte code to the CID of equal value; a CMap
+        // that uses it overrides only the codes it lists.
+        var cmap = CidCMap.Parse("""
+            /Identity-H usecmap
+            1 begincidchar
+            <0041> 900
+            endcidchar
+            """);
+        cmap.Decode([0x00, 0x41, 0x12, 0x34]).Should().Equal(900, 0x1234);
     }
 }

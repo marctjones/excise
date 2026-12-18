@@ -32,19 +32,20 @@ namespace Excise.Core.Tests.Text;
 /// </summary>
 public class CMapCodespaceEdgeCaseTests
 {
-    // Mixed-width codespaces: every byte is a valid 1-byte code, AND
-    // [81..FE][40..FE] pairs are valid 2-byte codes. Per spec the 2-byte
-    // space wins where it matches byte-wise; anything else is 1-byte.
+    // Mixed-width codespaces that do not overlap (§9.7.6.2 "shall not
+    // overlap"; 90ms-RKSJ-H's layout): bytes 00..80 are 1-byte codes,
+    // [81..FE][40..FE] pairs are 2-byte codes. <81FF> is inside
+    // [0x8140, 0xFEFE] as a number but not byte-wise: an invalid 2-byte code.
     private const string MixedWidthEncodingCMap = @"
 /CIDInit /ProcSet findresource begin
 12 dict begin
 begincmap
 2 begincodespacerange
-<00> <FF>
+<00> <80>
 <8140> <FEFE>
 endcodespacerange
 1 begincidrange
-<00> <FF> 0
+<00> <80> 0
 endcidrange
 1 begincidchar
 <8141> 500
@@ -55,24 +56,24 @@ end
 end
 ";
 
-    // Code-keyed ToUnicode: the secret "SECRET" is spelled by 1-byte codes
-    // 41 81 FF 42 43 44 — the 81/FF pair is the scalar-vs-byte-wise
-    // discriminator: scalar matching folds them into one bogus 2-byte code
-    // 0x81FF ("S?RET", secret unfindable); byte-wise matching resolves both
-    // through the 1-byte codespace ("SECRET").
+    // Code-keyed ToUnicode: the secret "SECRET" is spelled with mixed code
+    // lengths, 41 8141 43 42 45 44 — the E is a 2-byte code between 1-byte
+    // codes, so a decoder that reads a fixed stride or the wrong codespace
+    // first cannot find it.
     private const string SecretToUnicode = @"
 /CIDInit /ProcSet findresource begin
 12 dict begin
 begincmap
-1 begincodespacerange
-<00> <FF>
+2 begincodespacerange
+<00> <80>
+<8140> <FEFE>
 endcodespacerange
 9 beginbfchar
 <41> <0053>
-<81> <0045>
-<FF> <0043>
+<8141> <0045>
+<43> <0043>
 <42> <0052>
-<43> <0045>
+<45> <0045>
 <44> <0054>
 <58> <0058>
 <59> <0059>
@@ -86,30 +87,30 @@ end
 end
 ";
 
-    // 41 81 FF 42 43 44 → "SECRET", 20 → " ", 58 59 5A → "XYZ".
-    private const string ContentCodesHex = "4181FF4243442058595A";
+    // 41 8141 43 42 45 44 → "SECRET", 20 → " ", 58 59 5A → "XYZ".
+    private const string ContentCodesHex = "41814143424544" + "2058595A";
 
     [Fact]
     public void Extract_EmbeddedMixedWidthCMap_SegmentsByteWise()
     {
-        var pdf = BuildPdf(ContentCodesHex + "8141");
+        var pdf = BuildPdf(ContentCodesHex + "81FF");
 
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var letters = new TextExtractor(doc.GetPage(1)).ExtractLetters();
 
-        // 6 secret letters + space + XYZ + the 2-byte code = 11 glyphs.
+        // 6 secret letters + space + XYZ + the invalid 2-byte code = 11 glyphs.
         letters.Should().HaveCount(11);
         string.Concat(letters.Take(10).Select(l => l.Value)).Should().Be("SECRET XYZ");
 
         // Source char-code preservation (redaction re-encodes kept glyphs
         // byte-exactly): the original codes and their byte lengths survive.
         letters.Select(l => l.CharacterCode).Should().Equal(
-            0x41, 0x81, 0xFF, 0x42, 0x43, 0x44, 0x20, 0x58, 0x59, 0x5A, 0x8141);
+            0x41, 0x8141, 0x43, 0x42, 0x45, 0x44, 0x20, 0x58, 0x59, 0x5A, 0x81FF);
         letters.Select(l => l.CodeByteLength).Should().Equal(
-            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2);
+            1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2);
 
-        // The one byte-wise VALID 2-byte code went through its cidchar
-        // mapping, proving the 2-byte codespace still claims what is its own.
+        // <81FF> is byte-wise outside the 2-byte codespace: an invalid code
+        // whose lead byte claims the 2-byte width (§9.7.6.3), not two 1-byte codes.
         letters[10].IsCidFont.Should().BeTrue();
     }
 
@@ -134,12 +135,11 @@ end
     }
 
     [Fact]
-    public void RedactText_EmbeddedMixedWidthCMap_RemovesSecretThatScalarMatchingCouldNotFind()
+    public void RedactText_EmbeddedMixedWidthCMap_RemovesSecretSpelledWithMixedCodeLengths()
     {
-        // End-to-end redaction-security proof for the byte-wise fix: under
-        // scalar matching the 81/FF pair collapsed into one bogus 2-byte
-        // code, extraction read "S?RET", RedactText("SECRET") matched
-        // NOTHING and reported success — the definition of a silent leak.
+        // End-to-end: a secret spelled with 1- and 2-byte codes must be found
+        // and removed. A mis-segmented secret is matched by NOTHING while
+        // RedactText reports success — the definition of a silent leak.
         var pdf = BuildPdf(ContentCodesHex);
         var input = Path.Combine(Path.GetTempPath(), $"cmap-edge-{Guid.NewGuid():N}.pdf");
         var output = Path.Combine(Path.GetTempPath(), $"cmap-edge-red-{Guid.NewGuid():N}.pdf");
@@ -149,7 +149,7 @@ end
             using (var doc = PdfDocument.Open(input))
             {
                 doc.RedactText("SECRET", RedactionOptions.Default).VerifiedRemovals.Should().Be(1,
-                    "byte-wise codespace matching must make the mixed-width-encoded secret findable");
+                    "codespace matching must make the mixed-width-encoded secret findable");
                 doc.Save(output);
             }
 

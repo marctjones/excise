@@ -39,14 +39,18 @@ public class CMapTokenizerQuirksTests
         cmap.CodespaceRanges.Select(r => (r.Low, r.High, r.Bytes))
             .Should().Equal((0x00, 0x7F, 1), (0x8140, 0xFEFE, 2));
         cmap.WMode.Should().Be(1);
-        cmap.Mapping.Should().BeEquivalentTo(new Dictionary<int, int>
+        // Keys carry the code length its hex string spelled (#2181): <0004> is
+        // a 2-byte code, <0G2> and <5> are 1-byte codes.
+        cmap.Mapping.Should().BeEquivalentTo(new Dictionary<(int, int), int>
         {
-            [0x01] = 0x41, [0x02] = 0x42, [0x04] = 0x44, [0x05] = 0x43,
-            [0x10] = 0x45, [0x11] = 0x46,
-            [0x20] = 0x61, [0x21] = 0x62, [0x22] = 0x63,
+            [(0x01, 1)] = 0x41, [(0x02, 1)] = 0x42, [(0x0004, 2)] = 0x44, [(0x05, 1)] = 0x43,
+            [(0x10, 1)] = 0x45, [(0x11, 1)] = 0x46,
+            [(0x20, 1)] = 0x61, [(0x21, 1)] = 0x62, [(0x22, 1)] = 0x63,
         });
+        // 0x12 (past the bfrange array) and 0x30 (its "2beginbfchar" lexes as a
+        // number, so the block is never opened) have no mapping: CID 0 (§9.7.6.3).
         cmap.Decode([0x01, 0x05, 0x11, 0x12, 0x21, 0x30])
-            .Should().Equal(0x41, 0x43, 0x46, 0x12, 0x62, 0x30);
+            .Should().Equal(0x41, 0x43, 0x46, 0, 0x62, 0);
     }
 
     [Fact]

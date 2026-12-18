@@ -1762,7 +1762,7 @@ internal sealed class ContentStreamWalker
                         // writing (§9.7.5.2). #515
                         if (embedded.WMode == 1)
                             _isVerticalWriting = true;
-                        if (embedded.CodespaceRanges.Count > 0 || embedded.Mapping.Count > 0)
+                        if (!embedded.IsEmpty)
                             _registeredEncodingCMap = embedded;
                     }
                     catch (Exception ex) when (ex is not OutOfMemoryException)

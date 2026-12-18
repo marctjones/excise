@@ -41,8 +41,8 @@ public class RegisteredCMapTests
     {
         var cmap = PredefinedCMapProvider.TryGetEncodingCMap("UniGB-UCS2-H");
         cmap.Should().NotBeNull();
-        cmap!.Mapping[0x4E2D].Should().Be(4559, "UniGB-UCS2-H maps U+4E2D 中 to Adobe-GB1 CID 4559");
-        cmap.Mapping[0x6587].Should().Be(3795, "UniGB-UCS2-H maps U+6587 文 to Adobe-GB1 CID 3795");
+        cmap!.Mapping[(0x4E2D, 2)].Should().Be(4559, "UniGB-UCS2-H maps U+4E2D 中 to Adobe-GB1 CID 4559");
+        cmap.Mapping[(0x6587, 2)].Should().Be(3795, "UniGB-UCS2-H maps U+6587 文 to Adobe-GB1 CID 3795");
     }
 
     [Fact]
@@ -57,9 +57,9 @@ public class RegisteredCMapTests
     {
         var v = PredefinedCMapProvider.TryGetEncodingCMap("UniJIS-UCS2-V");
         v.Should().NotBeNull();
-        v!.Mapping[0x3042].Should().Be(843,
+        v!.Mapping[(0x3042, 2)].Should().Be(843,
             "あ has no vertical variant — UniJIS-UCS2-V must inherit it from UniJIS-UCS2-H via usecmap");
-        v.Mapping[0x3001].Should().Be(7887,
+        v.Mapping[(0x3001, 2)].Should().Be(7887,
             "、 HAS a vertical variant — the -V CMap's own entry must override the inherited 634");
         v.CodespaceRanges.Should().NotBeEmpty("codespaces are inherited from the base CMap too");
     }

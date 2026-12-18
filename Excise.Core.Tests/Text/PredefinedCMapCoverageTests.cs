@@ -117,7 +117,7 @@ public class PredefinedCMapCoverageTests
         var v = PredefinedCMapProvider.TryGetEncodingCMap("V");
         v.Should().NotBeNull();
         v!.WMode.Should().Be(1, "Adobe-Japan1's V CMap declares /WMode 1");
-        v.Mapping[0x2422].Should().Be(843,
+        v.Mapping[(0x2422, 2)].Should().Be(843,
             "あ (JIS 0x2422) has no vertical variant — V inherits CID 843 from H via usecmap");
     }
 
