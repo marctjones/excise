@@ -8,9 +8,10 @@ using Xunit;
 namespace Excise.Rendering.Tests.Differential.Overprint;
 
 /// <summary>
-/// #2226: an image in a <c>/DeviceN [/Black]</c> space (DeviceGray alternate)
+/// #2226 and #2253: an image in a <c>/DeviceN [/Black]</c> space (DeviceGray alternate)
 /// painted with <c>/op true</c> over an orange fill inside a <c>/CS /DeviceCMYK</c>
-/// transparency group, on a page with no page group. Overprint (§8.6.7) changes
+/// transparency group, on a page with no page group (#2226) and on a page that is
+/// itself a DeviceCMYK group (#2253). Overprint (§8.6.7) changes
 /// only the colorants the image names, so K takes the image's tint and the
 /// orange's C, M and Y stay: brown. Painting the image through its DeviceGray
 /// alternate knocks the orange out: grey. That grey is what Altona's
@@ -34,12 +35,14 @@ public sealed class ProcessColorantImageOverprintOracleTests
     private static readonly (int X, int Y) OrangeOnly = (30, 30);
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void BlackDeviceNImageUnderOverprint_KeepsTheOrangeUnderneath(bool nestedLikeAltona)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void BlackDeviceNImageUnderOverprint_KeepsTheOrangeUnderneath(bool nestedLikeAltona, bool deviceCmykPageGroup)
     {
-        var overprint = BuildPdf(overprint: true, nestedLikeAltona);
-        var knockout = BuildPdf(overprint: false, nestedLikeAltona);
+        var overprint = BuildPdf(overprint: true, nestedLikeAltona, deviceCmykPageGroup);
+        var knockout = BuildPdf(overprint: false, nestedLikeAltona, deviceCmykPageGroup);
         var (mutoolOp, gsOp) = RenderOracles(overprint);
         var (mutoolKo, gsKo) = RenderOracles(knockout);
 
@@ -61,13 +64,15 @@ public sealed class ProcessColorantImageOverprintOracleTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void BlackDeviceNImageWithoutOverprint_StillKnocksOut(bool nestedLikeAltona)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void BlackDeviceNImageWithoutOverprint_StillKnocksOut(bool nestedLikeAltona, bool deviceCmykPageGroup)
     {
-        var knockout = BuildPdf(overprint: false, nestedLikeAltona);
+        var knockout = BuildPdf(overprint: false, nestedLikeAltona, deviceCmykPageGroup);
         var (mutoolKo, _) = RenderOracles(knockout);
-        var (mutoolOp, _) = RenderOracles(BuildPdf(overprint: true, nestedLikeAltona));
+        var (mutoolOp, _) = RenderOracles(BuildPdf(overprint: true, nestedLikeAltona, deviceCmykPageGroup));
 
         // Only the side is asserted. excise paints a knocked-out DeviceN image through
         // its DeviceGray alternate (grey 127), the references paint /Black as process K
@@ -114,13 +119,15 @@ public sealed class ProcessColorantImageOverprintOracleTests
     }
 
     /// <summary>
-    /// No page /Group. An isolated /CS /DeviceCMYK group holds an orange fill and a
+    /// No page /Group unless <paramref name="deviceCmykPageGroup"/>, which makes
+    /// the page itself a <c>/CS /DeviceCMYK</c> transparency group (#2253): there
+    /// the image reaches the retained CMYK backdrop instead of a Skia layer. An isolated /CS /DeviceCMYK group holds an orange fill and a
     /// 50% <c>/DeviceN [/Black]</c> image clipped to its lower half. With
     /// <paramref name="nestedLikeAltona"/> the fill and image sit one level deeper,
     /// in a non-isolated /CS /DeviceCMYK group invoked under /BM /Multiply, which
     /// is the shape of Altona's form 266 inside 267.
     /// </summary>
-    private static byte[] BuildPdf(bool overprint, bool nestedLikeAltona)
+    private static byte[] BuildPdf(bool overprint, bool nestedLikeAltona, bool deviceCmykPageGroup)
     {
         var paintingForm =
             "0 0.64 1 0 k 20 20 160 160 re f\n" +
@@ -135,6 +142,7 @@ public sealed class ProcessColorantImageOverprintOracleTests
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R " +
+            (deviceCmykPageGroup ? "/Group << /S /Transparency /CS /DeviceCMYK >> " : string.Empty) +
             "/Resources << /XObject << /F1 5 0 R >> >> >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
             nestedLikeAltona
