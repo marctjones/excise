@@ -246,6 +246,8 @@ internal partial class RenderContext
                 resamplePaint);
         }
 
+        if (intoCmykBackdrop)
+            SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom); // #2250
         _canvas.Flush();
         var rootPixels = GetRootPixelSpan();
         var rootRowBytes = _rootBitmap.RowBytes;

@@ -670,6 +670,9 @@ internal partial class RenderContext
         if (pixels > _options.MaxPixelCount)
             return false;
 
+        // #2250: the group seeds from, and composites onto, this backdrop.
+        SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom);
+
         byte[]? maskPlane = null;
         if (entry == DeviceCmykGroupEntry.SoftMaskedGroup &&
             !TryRasterizeDeviceCmykGroupSoftMask(invocationState, parentMatrix, left, top, width, height, out maskPlane))
@@ -1013,6 +1016,32 @@ internal partial class RenderContext
             SyncDeviceCmykBackdropFromRootBitmap(left, top, width, height);
     }
 
+    /// <summary>
+    /// Folds RGB paint on the PAGE bitmap into the retained CMYK backdrop over
+    /// <c>[left, right) x [top, bottom)</c>, just before a DeviceCMYK path reads
+    /// that backdrop there (#2250).
+    ///
+    /// <para>On a page whose own group is DeviceCMYK, everything Skia paints in
+    /// RGB (shadings, patterns, DeviceRGB/Gray fills, text) lands only in the
+    /// bitmap. A child group folds such paint in before it composites
+    /// (#1511, #2201); the page never completes, so nothing did. The next CMYK
+    /// paint then composited against the backdrop as it was before that paint:
+    /// a <c>0 0 0 1 K</c> hairline over a dark shading wrote the hairline over
+    /// white back into the bitmap, a light seam (pdf.js bug1703683).</para>
+    ///
+    /// <para>Pixels the CMYK paths wrote agree with the backdrop and the sync
+    /// keeps them (its 12-unit tolerance), so CMYK-exact colour survives. Page
+    /// bitmap only: a group bitmap keeps its own sync points (#1510), and a
+    /// knockout group's backdrop holds its initial backdrop on purpose.</para>
+    /// </summary>
+    private void SyncPageDeviceCmykBackdropBeforeRead(int left, int top, int right, int bottom)
+    {
+        if (_isDeviceCmykGroupBitmap || _deviceCmyk.IsInKnockoutGroup || right <= left || bottom <= top)
+            return;
+
+        SyncDeviceCmykBackdropFromRootBitmap(left, top, right - left, bottom - top);
+    }
+
     private void SyncDeviceCmykBackdropFromRootBitmap(int left, int top, int width, int height)
     {
         if (_rootBitmap == null || _deviceCmyk.Backdrop == null)
@@ -1036,6 +1065,13 @@ internal partial class RenderContext
         var rootRowBytes = _rootBitmap.RowBytes;
         var rootPixels = GetRootPixelSpan();
 
+        // The retained colour's bitmap RGB, memoised for the last colour seen:
+        // backdrop regions are mostly runs of one colour, and since #2250 this
+        // runs before every page-level CMYK paint.
+        var memoRetained = new DeviceCmykColor(double.NaN, 0, 0, 0);
+        var memoAlpha = double.NaN;
+        (byte R, byte G, byte B) memoRgb = default;
+
         for (var y = 0; y < height; y++)
         {
             var parentY = top + y;
@@ -1057,11 +1093,18 @@ internal partial class RenderContext
                 var straightB = UnpremultiplyChannel(rootPixels[offset + 2], rawAlpha);
 
                 var retained = _deviceCmyk.Backdrop.Get(parentX, parentY);
-                var (retainedR, retainedG, retainedB) = DeviceCmykBackdropToBitmapRgb(
-                    retained, _deviceCmyk.Backdrop.GetAlpha(parentX, parentY));
-                if (Math.Abs(straightR - ToByte(retainedR)) +
-                    Math.Abs(straightG - ToByte(retainedG)) +
-                    Math.Abs(straightB - ToByte(retainedB)) <= 12)
+                var retainedAlpha = _deviceCmyk.Backdrop.GetAlpha(parentX, parentY);
+                if (retained != memoRetained || retainedAlpha != memoAlpha)
+                {
+                    var (retainedR, retainedG, retainedB) = DeviceCmykBackdropToBitmapRgb(retained, retainedAlpha);
+                    memoRetained = retained;
+                    memoAlpha = retainedAlpha;
+                    memoRgb = (ToByte(retainedR), ToByte(retainedG), ToByte(retainedB));
+                }
+
+                if (Math.Abs(straightR - memoRgb.R) +
+                    Math.Abs(straightG - memoRgb.G) +
+                    Math.Abs(straightB - memoRgb.B) <= 12)
                 {
                     continue;
                 }

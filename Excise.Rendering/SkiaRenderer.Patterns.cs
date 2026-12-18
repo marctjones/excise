@@ -1209,8 +1209,9 @@ internal partial class RenderContext
     /// anything dirty, because the resulting sync is not free — it rewrites
     /// backdrop pixels. Inside #1395's CONTAINED entries the mark changes
     /// nothing (those sync unconditionally and hand
-    /// <c>CompleteChildGroup</c> a no-op), and an <c>sh</c> on the PAGE sets a
-    /// flag nothing consumes, since only a child group completes.</para>
+    /// <c>CompleteChildGroup</c> a no-op). On the PAGE the flag is not read: the
+    /// page never completes, so its CMYK paths fold RGB paint in before they read
+    /// the backdrop instead (<c>SyncPageDeviceCmykBackdropBeforeRead</c>, #2250).</para>
     /// </summary>
     private void RenderShading(string nameOperand)
     {
