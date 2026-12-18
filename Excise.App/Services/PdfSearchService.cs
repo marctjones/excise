@@ -495,35 +495,70 @@ internal class PdfSearchService
         searchTerm = NormalizeNeedle(searchTerm);
         if (searchTerm.Length == 0) return matches;
 
-        int index = 0;
-        // The matched text can be longer or shorter than the term: a separator
-        // run in the term matches the text's own run (open- source for open source).
-        while ((index = TermMatch.IndexOf(pageText, searchTerm, caseSensitive, wholeWord, index,
-                   separators, out var length)) != -1)
-        {
-            if (TryFindWordBoundsAtPosition(
-                wordSpans,
-                index,
-                length,
-                out var firstWord,
-                out var lastWord))
-            {
-                matches.Add(new SearchMatch
-                {
-                    PageIndex = pageIndex,
-                    MatchedText = pageText.Substring(index, length),
-                    X = firstWord.BoundingBox.Left,
-                    Y = firstWord.BoundingBox.Bottom,
-                    Width = lastWord.BoundingBox.Right - firstWord.BoundingBox.Left,
-                    Height = Math.Max(firstWord.BoundingBox.Height, lastWord.BoundingBox.Height),
-                    Context = GetContext(pageText, index, length)
-                });
-            }
+        var found = new List<(int From, int To)>();
+        Collect(pageText, wordSpans, skipOverlapping: false);
 
-            index += Math.Max(1, length);
+        // #2242: a term with a space in it is searched again over the words cut
+        // at every kerned word gap (pdfTeX's TJ word space, no space glyph), as
+        // redaction matching is. The pass only adds: a hit the first pass found is
+        // not reported twice, and a term without a space never reaches it.
+        if (searchTerm.Any(char.IsWhiteSpace) && words.Any(w => w.Parts != null))
+        {
+            var (looseText, looseSpans) = BuildSearchableText(words, looseWordGaps: true);
+            Collect(looseText, looseSpans, skipOverlapping: true);
         }
 
         return matches;
+
+        void Collect(string text, List<WordSpan> spans, bool skipOverlapping)
+        {
+            int index = 0;
+            // The matched text can be longer or shorter than the term: a separator
+            // run in the term matches the text's own run (open- source for open source).
+            while ((index = TermMatch.IndexOf(text, searchTerm, caseSensitive, wholeWord, index,
+                       separators, out var length)) != -1)
+            {
+                var core = (From: CoreIndex(spans, index), To: CoreIndex(spans, index + length - 1));
+                if (!(skipOverlapping && found.Exists(f => f.From <= core.To && core.From <= f.To))
+                    && TryFindWordBoundsAtPosition(
+                    spans,
+                    index,
+                    length,
+                    out var firstWord,
+                    out var lastWord))
+                {
+                    found.Add(core);
+                    matches.Add(new SearchMatch
+                    {
+                        PageIndex = pageIndex,
+                        MatchedText = text.Substring(index, length),
+                        X = firstWord.BoundingBox.Left,
+                        Y = firstWord.BoundingBox.Bottom,
+                        Width = lastWord.BoundingBox.Right - firstWord.BoundingBox.Left,
+                        Height = Math.Max(firstWord.BoundingBox.Height, lastWord.BoundingBox.Height),
+                        Context = GetContext(text, index, length)
+                    });
+                }
+
+                index += Math.Max(1, length);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A haystack index as an offset into the page's words joined with no
+    /// separator: the same for the two haystacks of <see cref="SearchSubstring"/>,
+    /// so a hit both find is recognised as one. An inserted separator reads as
+    /// the next word's first character.
+    /// </summary>
+    private static int CoreIndex(List<WordSpan> spans, int index)
+    {
+        foreach (var span in spans)
+        {
+            if (index < span.Start) return span.Core;
+            if (index < span.End) return span.Core + (index - span.Start);
+        }
+        return spans.Count == 0 ? 0 : spans[^1].Core + (spans[^1].End - spans[^1].Start);
     }
 
     /// <summary>
@@ -570,10 +605,15 @@ internal class PdfSearchService
     /// A term that only matched BECAUSE of a missing space no longer matches;
     /// that is the intended direction.
     /// </summary>
-    private static (string Text, List<WordSpan> Spans) BuildSearchableText(IReadOnlyList<IndexedWord> words)
+    /// <param name="looseWordGaps">#2242: cut each word into its
+    /// <see cref="IndexedWord.Parts"/>, one span each, joined by a space; a word
+    /// whose folded parts do not spell its folded text stays whole.</param>
+    private static (string Text, List<WordSpan> Spans) BuildSearchableText(
+        IReadOnlyList<IndexedWord> words, bool looseWordGaps = false)
     {
         var sb = new StringBuilder();
         var spans = new List<WordSpan>(words.Count);
+        var core = 0;
 
         foreach (var word in words)
         {
@@ -584,11 +624,29 @@ internal class PdfSearchService
             if (wordText.Length == 0)
                 continue;
 
+            if (looseWordGaps && word.Parts is { } parts)
+            {
+                var partTexts = parts.Select(part => MatchingNormalization.Fold(part.Text)).ToArray();
+                if (string.Concat(partTexts) == wordText)
+                {
+                    for (var p = 0; p < parts.Length; p++)
+                    {
+                        if (partTexts[p].Length == 0) continue;
+                        if (sb.Length > 0) sb.Append(' ');
+                        spans.Add(new WordSpan(sb.Length, sb.Length + partTexts[p].Length, parts[p], core));
+                        sb.Append(partTexts[p]);
+                        core += partTexts[p].Length;
+                    }
+                    continue;
+                }
+            }
+
             if (sb.Length > 0)
                 sb.Append(' ');
 
-            spans.Add(new WordSpan(sb.Length, sb.Length + wordText.Length, word));
+            spans.Add(new WordSpan(sb.Length, sb.Length + wordText.Length, word, core));
             sb.Append(wordText);
+            core += wordText.Length;
         }
 
         return (sb.ToString(), spans);
@@ -625,7 +683,8 @@ internal class PdfSearchService
         return found;
     }
 
-    private readonly record struct WordSpan(int Start, int End, IndexedWord Word);
+    /// <param name="Core">Offset of the span's first character in the words joined with no separator (<see cref="CoreIndex"/>).</param>
+    private readonly record struct WordSpan(int Start, int End, IndexedWord Word, int Core);
 
     /// <summary>
     /// Get surrounding context for a match
