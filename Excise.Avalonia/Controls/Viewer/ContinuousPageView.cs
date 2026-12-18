@@ -107,6 +107,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     private bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
     private bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
     private bool HighlightFormFields => _state.HighlightFormFields;
+    private bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
 
     private void OnScrollViewerViewportChanged(Size viewport) => ViewportChanged?.Invoke(viewport);
 

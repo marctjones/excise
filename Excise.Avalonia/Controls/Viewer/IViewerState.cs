@@ -43,6 +43,8 @@ internal interface IViewerState
     bool ShowFieldAndLinkAnnotations { get; }
     bool RevealHiddenAnnotations { get; }
     bool HighlightFormFields { get; }
+    // Not an annotation flag: the #2088 extended optional-content view, captured the same way.
+    bool ShowExtendedOptionalContent { get; }
 
     // The host's per-page collections the single-page overlays draw (#1842 step 7).
     IEnumerable<PdfAnnotation>? Annotations { get; }

@@ -559,6 +559,15 @@
                           IsChecked="{Binding IsAnnotationAuditModeEnabled, Mode=OneWay}"
                           Command="{Binding ToggleAnnotationAuditModeCommand}"
                           access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
+                <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
+                     what MuPDF and Ghostscript paint. Redaction mode forces it on. -->
+                <MenuItem x:Name="ViewExtendedContentMenuItem"
+                          Header="Show E_xtended Layer Content"
+                          ToolTip.Tip="Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Always on in Redaction Mode."
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsExtendedContentViewEnabled, Mode=OneWay}"
+                          Command="{Binding ToggleExtendedContentViewCommand}"
+                          access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
                 <MenuItem x:Name="ViewClipboardMenuItem"
                           Header="Show _Clipboard History"
                           ToggleType="CheckBox"
@@ -1756,6 +1765,7 @@
                                                ShowCommentAnnotations="{Binding AreCommentAnnotationsVisible}"
                                                ShowFieldAndLinkAnnotations="{Binding AreFieldAndLinkAnnotationsVisible}"
                                                RevealHiddenAnnotations="{Binding IsAnnotationAuditModeEnabled}"
+                                               ShowExtendedOptionalContent="{Binding ShowsExtendedOptionalContent}"
                                                HighlightFormFields="{Binding AreFormFieldsHighlighted}"
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"

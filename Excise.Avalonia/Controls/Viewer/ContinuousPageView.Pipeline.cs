@@ -1219,6 +1219,7 @@ internal sealed partial class ContinuousPageView
                 var showFields = ShowFieldAndLinkAnnotations;
                 var revealHidden = RevealHiddenAnnotations;
                 var highlightFields = HighlightFormFields;
+                var extendedOptionalContent = ShowExtendedOptionalContent;
                 var renderStarting = ContinuousBandRenderStartingForTests;
                 var skBitmap = await Task.Run(() =>
                 {
@@ -1241,6 +1242,7 @@ internal sealed partial class ContinuousPageView
                         ShowFieldAndLinkAnnotations = showFields,
                         RevealHiddenAnnotations = revealHidden,
                         HighlightFormFields = highlightFields,
+                        ShowExtendedOptionalContent = extendedOptionalContent,
                         // #1468: the ONE caller that opts OUT, and deliberately.
                         // The viewer draws a page as several band renders, so
                         // releasing after each would re-inflate a large image once

@@ -51,6 +51,7 @@ public class AnnotationDisplayControlTests : IDisposable
         { "ViewFieldAndLinkAnnotationsMenuItem", "view.toggleFieldAndLinkAnnotations" },
         { "ViewHighlightFormFieldsMenuItem",     "view.toggleFormFieldHighlighting" },
         { "ViewAnnotationAuditMenuItem",         "view.toggleAnnotationAuditMode" },
+        { "ViewExtendedContentMenuItem",         "view.toggleExtendedContent" },
     };
 
     [FixedAvaloniaTheory]

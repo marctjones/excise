@@ -231,6 +231,20 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
+    /// EXTENDED VIEW (#2088): paint optional content that any reading of a form
+    /// XObject's unbalanced marked content paints, not only the §14.6 reading.
+    /// Off by default. See <see cref="Excise.Rendering.RenderOptions.ShowExtendedOptionalContent"/>.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowExtendedOptionalContentProperty =
+        AvaloniaProperty.Register<PdfViewerControl, bool>(nameof(ShowExtendedOptionalContent));
+
+    public bool ShowExtendedOptionalContent
+    {
+        get => GetValue(ShowExtendedOptionalContentProperty);
+        set => SetValue(ShowExtendedOptionalContentProperty, value);
+    }
+
+    /// <summary>
     /// Tint fillable form fields. Off by default — viewer chrome, never
     /// exported.
     /// </summary>
@@ -792,6 +806,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             || change.Property == ShowCommentAnnotationsProperty
             || change.Property == ShowFieldAndLinkAnnotationsProperty
             || change.Property == RevealHiddenAnnotationsProperty
+            || change.Property == ShowExtendedOptionalContentProperty
             || change.Property == HighlightFormFieldsProperty)
         {
             ContinuousPart.InvalidateContinuousCache();

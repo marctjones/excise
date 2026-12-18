@@ -110,7 +110,10 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         switch (tool)
         {
             case ActiveTool.TextSelection: this.RaisePropertyChanged(nameof(IsTextSelectionMode)); break;
-            case ActiveTool.Redaction: this.RaisePropertyChanged(nameof(IsRedactionMode)); break;
+            case ActiveTool.Redaction:
+                this.RaisePropertyChanged(nameof(IsRedactionMode));
+                this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent)); // #2088
+                break;
             case ActiveTool.FormAuthoring: this.RaisePropertyChanged(nameof(IsFormAuthoringMode)); break;
             case ActiveTool.Typewriter: this.RaisePropertyChanged(nameof(IsTypewriterMode)); break;
             case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;

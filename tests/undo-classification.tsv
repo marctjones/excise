@@ -128,6 +128,7 @@ view.toggleAnnotations	NotMutating	-
 view.toggleCommentAnnotations	NotMutating	-
 view.toggleFieldAndLinkAnnotations	NotMutating	-
 view.toggleAnnotationAuditMode	NotMutating	-
+view.toggleExtendedContent	NotMutating	-
 view.toggleFormFieldHighlighting	NotMutating	-
 view.toggleClipboardHistory	NotMutating	-
 view.toggleAnnotationToolbar	NotMutating	-

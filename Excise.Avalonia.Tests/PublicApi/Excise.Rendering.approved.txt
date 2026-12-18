@@ -23,6 +23,7 @@ namespace Excise.Rendering
         public bool RenderAnnotations { get; init; }
         public bool RevealHiddenAnnotations { get; init; }
         public bool ShowCommentAnnotations { get; init; }
+        public bool ShowExtendedOptionalContent { get; init; }
         public bool ShowFieldAndLinkAnnotations { get; init; }
     }
     public sealed class RenderResourceLimitException : System.InvalidOperationException

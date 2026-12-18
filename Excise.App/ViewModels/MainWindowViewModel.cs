@@ -97,6 +97,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _areCommentAnnotationsVisible = true;
     private bool _areFieldAndLinkAnnotationsVisible = true;
     private bool _isAnnotationAuditModeEnabled;
+    private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
     // #1654: off by default. An empty Clipboard History panel cost 250 px of
     // every launch, and while #1645 was live it filled with fragments of the
@@ -712,6 +713,37 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public void ToggleAnnotationAuditMode() =>
         IsAnnotationAuditModeEnabled = !IsAnnotationAuditModeEnabled;
+
+    /// <summary>
+    /// View ▸ Show Extended Layer Content (#2088): the user's choice to paint optional
+    /// content that any reading of a form XObject's unbalanced marked content paints.
+    /// </summary>
+    /// <remarks>
+    /// OFF by default: the default view follows ISO 32000-2 §14.6, as Poppler and PDFium
+    /// do. MuPDF and Ghostscript read the same file differently and paint more. The viewer
+    /// is bound to <see cref="ShowsExtendedOptionalContent"/>, not to this.
+    /// </remarks>
+    public bool IsExtendedContentViewEnabled
+    {
+        get => _isExtendedContentViewEnabled;
+        set
+        {
+            if (_isExtendedContentViewEnabled == value)
+                return;
+            this.RaiseAndSetIfChanged(ref _isExtendedContentViewEnabled, value);
+            this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+        }
+    }
+
+    public void ToggleExtendedContentView() =>
+        IsExtendedContentViewEnabled = !IsExtendedContentViewEnabled;
+
+    /// <summary>
+    /// What the viewer renders (#2088): the extended view when the user asked for it, and
+    /// ALWAYS in redaction mode, whatever the toggle says, so a reviewer marking redactions
+    /// never misses text another viewer would show a recipient.
+    /// </summary>
+    public bool ShowsExtendedOptionalContent => IsExtendedContentViewEnabled || IsRedactionMode;
 
     /// <summary>
     /// Tint fillable form fields — Acrobat's "Highlight Existing Fields".
@@ -2352,6 +2384,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         this.RaisePropertyChanged(nameof(CurrentRedactionArea));
         this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
+        this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
         this.RaisePropertyChanged(nameof(SaveButtonText));
     }

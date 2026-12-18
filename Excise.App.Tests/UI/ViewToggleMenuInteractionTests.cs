@@ -41,6 +41,7 @@ public class ViewToggleMenuInteractionTests
     [InlineData("ViewFieldAndLinkAnnotationsMenuItem", "ToggleFieldAndLinkAnnotationsCommand", "AreFieldAndLinkAnnotationsVisible")]
     [InlineData("ViewHighlightFormFieldsMenuItem", "ToggleFormFieldHighlightingCommand", "AreFormFieldsHighlighted")]
     [InlineData("ViewAnnotationAuditMenuItem", "ToggleAnnotationAuditModeCommand", "IsAnnotationAuditModeEnabled")]
+    [InlineData("ViewExtendedContentMenuItem", "ToggleExtendedContentViewCommand", "IsExtendedContentViewEnabled")]
     [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "RevealHiddenText")]
     [InlineData("RevealRasterizedHiddenMenuItem", "ToggleRevealRasterizedHiddenCommand", "RevealRasterizedHidden")]
     [InlineData("ViewClipboardMenuItem", "ToggleClipboardSidebarCommand", "IsClipboardSidebarVisible")]

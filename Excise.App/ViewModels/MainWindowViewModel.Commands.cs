@@ -136,6 +136,8 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleCommentAnnotationsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleFieldAndLinkAnnotationsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleAnnotationAuditModeCommand { get; private set; } = null!;
+    /// <summary>#2088 — View ▸ Show Extended Layer Content.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleExtendedContentViewCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleFormFieldHighlightingCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleClipboardSidebarCommand { get; private set; } = null!;
     /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
@@ -327,6 +329,7 @@ internal partial class MainWindowViewModel
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);
         ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(ToggleFieldAndLinkAnnotationsVisible);
         ToggleAnnotationAuditModeCommand = ReactiveCommand.Create(ToggleAnnotationAuditMode);
+        ToggleExtendedContentViewCommand = ReactiveCommand.Create(ToggleExtendedContentView);
         ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
         ToggleClipboardSidebarCommand = ReactiveCommand.Create(ToggleClipboardSidebar);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);

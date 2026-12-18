@@ -127,6 +127,29 @@ public record RenderOptions
     public bool HighlightFormFields { get; init; }
 
     /// <summary>
+    /// EXTENDED VIEW of optional content (#2088): paint marked content that either reading
+    /// of a form XObject's unbalanced <c>BDC</c>/<c>EMC</c> paints. Off by default.
+    /// </summary>
+    /// <remarks>
+    /// <para>Off, the renderer follows ISO 32000-2 §14.6, as Poppler and PDFium do: a
+    /// marked-content sequence lies in one content stream, so a form's stray <c>EMC</c>
+    /// cannot close the hidden-layer span its invoker opened, and a span the form leaves
+    /// open closes with it. MuPDF and Ghostscript instead keep one stack across every
+    /// <c>Do</c>, so the same file shows different text in different viewers.</para>
+    ///
+    /// <para>On, paint is suppressed only where BOTH readings hide it, so the view shows
+    /// anything any of those viewers paints. Text hidden under both readings stays hidden:
+    /// this is not "show every layer". The text extractor and visible-only redaction already
+    /// treat such text as visible (#1894), so the GUI forces this on in redaction mode,
+    /// where a reviewer must see whatever a recipient's viewer would show.</para>
+    ///
+    /// <para>A form met inside hidden content is walked (paint suppressed) instead of
+    /// skipped, without transparency-group compositing for anything it reveals. Viewer
+    /// setting: no export or print path sets it.</para>
+    /// </remarks>
+    public bool ShowExtendedOptionalContent { get; init; }
+
+    /// <summary>
     /// Let go of the image sample bytes this render decoded, once they are no
     /// longer needed (#1468). Off by default.
     /// </summary>

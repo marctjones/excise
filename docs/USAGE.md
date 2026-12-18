@@ -128,6 +128,20 @@ alignment); page size/margins via `PageSize` and `PageMargins`. See issue #383.
 
 Useful for auditing third-party redactions before relying on them.
 
+## Show Extended Layer Content
+
+PDF viewers disagree on one malformed construct: a form XObject that leaves a layer
+(optional content) open, or closes one it did not open. By default excise follows
+the PDF standard (ISO 32000-2 §14.6), as Poppler and PDFium do. MuPDF and Ghostscript
+read the same file differently and can show text that excise hides.
+
+`View → Show Extended Layer Content` also shows anything those viewers show. Text
+that every reading hides stays hidden: this does not switch on every layer.
+
+**Redaction Mode always uses the extended view**, whatever the menu item says, so
+you see any text a recipient's viewer might show while you mark redactions. Search
+and redaction already treat that text as visible.
+
 ## Keyboard shortcuts
 
 Press **F1** to view all in-app.

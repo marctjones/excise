@@ -163,6 +163,9 @@ internal static class PdfCommandIds
     /// <summary>Reveal annotations /F Hidden or NoView suppresses (#1021).</summary>
     public const string ToggleAnnotationAuditMode = "view.toggleAnnotationAuditMode";
 
+    /// <summary>Also paint layer content other viewers paint across unbalanced form marked content (#2088).</summary>
+    public const string ToggleExtendedContent = "view.toggleExtendedContent";
+
     /// <summary>Tint fillable form fields (#1021).</summary>
     public const string ToggleFormFieldHighlighting = "view.toggleFormFieldHighlighting";
     public const string ToggleClipboardHistory = "view.toggleClipboardHistory";

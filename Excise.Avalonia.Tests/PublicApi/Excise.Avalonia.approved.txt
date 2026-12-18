@@ -124,6 +124,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<bool> RevealHiddenAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowCommentAnnotationsProperty;
+        public static readonly Avalonia.StyledProperty<bool> ShowExtendedOptionalContentProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowFieldAndLinkAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>?> TypewriterTextOperationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfViewMode> ViewModeProperty;
@@ -155,6 +156,7 @@ namespace Excise.Avalonia.Controls
         public Excise.Avalonia.Controls.PdfViewerTileBudget? SharedTileBudget { get; set; }
         public bool ShowAnnotations { get; set; }
         public bool ShowCommentAnnotations { get; set; }
+        public bool ShowExtendedOptionalContent { get; set; }
         public bool ShowFieldAndLinkAnnotations { get; set; }
         public int SinglePageCacheCapacity { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
