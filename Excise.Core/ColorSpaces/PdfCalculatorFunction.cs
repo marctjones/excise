@@ -7,7 +7,7 @@ namespace Excise.Core.ColorSpaces;
 /// </summary>
 /// <remarks>
 /// <para>Compiling is where a program is judged usable: an unknown operator, an
-/// unbalanced brace, or a procedure that is not the operand of <c>if</c> /
+/// unbalanced or missing brace, or a procedure that is not the operand of <c>if</c> /
 /// <c>ifelse</c> makes <see cref="TryCompile"/> return null. mutool, Ghostscript and
 /// pdftoppm all refuse such a function (#2239 probes), and the callers treat it as
 /// unusable rather than evaluating it to some colour.</para>
@@ -77,27 +77,21 @@ internal sealed class PdfCalculatorFunction
     {
         var tokens = Tokenize(System.Text.Encoding.Latin1.GetString(data));
         var pos = 0;
-        Instruction[]? program;
-        if (pos < tokens.Count && tokens[pos] == "{")
-        {
-            pos++;
-            program = ParseProcedure(tokens, ref pos, depth: 0, topLevel: false);
-            if (program == null || pos < tokens.Count)
-                return null;   // unbalanced, or text after the closing brace
-        }
-        else
-        {
-            // Tolerated: a program whose outer braces were dropped by the producer.
-            program = ParseProcedure(tokens, ref pos, depth: 0, topLevel: true);
-            if (program == null)
-                return null;
-        }
+        // §7.10.5: the program is one procedure. mutool, Ghostscript and pdftoppm
+        // refuse a program without its braces, and Ghostscript and pdftoppm ignore
+        // anything after the closing brace (#2239 probes x_nobraces, x_trailing).
+        if (pos >= tokens.Count || tokens[pos] != "{")
+            return null;
+        pos++;
+        var program = ParseProcedure(tokens, ref pos, depth: 0);
+        if (program == null)
+            return null;
 
         return new PdfCalculatorFunction(program);
     }
 
-    // Parses up to the matching "}" (consumed) or, at top level, to the end.
-    private static Instruction[]? ParseProcedure(List<string> tokens, ref int pos, int depth, bool topLevel)
+    // Parses up to the matching "}" (consumed); null when there is none.
+    private static Instruction[]? ParseProcedure(List<string> tokens, ref int pos, int depth)
     {
         if (depth > MaxNesting)
             return null;
@@ -109,14 +103,14 @@ internal sealed class PdfCalculatorFunction
             var token = tokens[pos++];
             if (token == "}")
             {
-                if (topLevel || pending.Count > 0)
+                if (pending.Count > 0)
                     return null;
                 return body.ToArray();
             }
 
             if (token == "{")
             {
-                var proc = ParseProcedure(tokens, ref pos, depth + 1, topLevel: false);
+                var proc = ParseProcedure(tokens, ref pos, depth + 1);
                 if (proc == null)
                     return null;
                 pending.Add(proc);
@@ -157,8 +151,7 @@ internal sealed class PdfCalculatorFunction
             body.Add(new Instruction(op));
         }
 
-        // Ran out of tokens: fine only for a brace-less top-level program.
-        return topLevel && pending.Count == 0 ? body.ToArray() : null;
+        return null;   // ran out of tokens: unbalanced
     }
 
     private static bool TryParseNumber(string token, out Value value)

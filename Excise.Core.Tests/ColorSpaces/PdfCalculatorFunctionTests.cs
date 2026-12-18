@@ -126,7 +126,7 @@ public class PdfCalculatorFunctionTests
     [InlineData("{ dup dup")]                  // unbalanced
     [InlineData("{ {1} }")]                    // a procedure that is not an if operand
     [InlineData("{ {1} {2} {3} ifelse }")]     // three procedures
-    [InlineData("{ 1 } 2")]                    // text after the closing brace
+    [InlineData("dup dup")]                    // no braces (all three references refuse it)
     public void InvalidProgram_IsUnusable(string program)
     {
         var function = Calculator(program, domain: [0, 1], range: [0, 1, 0, 1, 0, 1]);
@@ -183,6 +183,20 @@ public class PdfCalculatorFunctionTests
         var function = Calculator("{ }", domain: [0, 0.5], range: [0, 10]);
 
         PdfFunctionEvaluator.Evaluate(function, 3.0).Should().Equal(0.5);
+    }
+
+    /// <summary>
+    /// Ghostscript and pdftoppm evaluate <c>{dup dup} 2</c> as <c>{dup dup}</c>
+    /// (probe x_trailing); pdfium's bug_440028542.pdf has <c>{ dup } % comment</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("{ 2 mul } 2")]
+    [InlineData("{ 2 mul } % double it")]
+    public void TextAfterTheClosingBrace_IsIgnored(string program)
+    {
+        var function = Calculator(program, domain: [0, 1], range: [0, 1]);
+
+        PdfFunctionEvaluator.Evaluate(function, 0.25).Should().Equal(0.5);
     }
 
     [Fact]
