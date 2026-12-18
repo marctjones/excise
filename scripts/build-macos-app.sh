@@ -90,6 +90,13 @@ fi
 dotnet publish "${PUBLISH_ARGS[@]}"
 
 if [ "$AOT" = "1" ]; then
+    # #2103: the AOT payload has no deps.json, and the build output that has one is
+    # in the temp artifacts directory removed on exit. Keep that one file so
+    # release.yml can check the bundled runtime version against the pin
+    # (scripts/check-bundled-runtime.py). Outside the bundle: it is not shipped.
+    mkdir -p "$ROOT/artifacts/macos-build"
+    cp "$AOT_ARTIFACTS_DIR/bin/Excise.App/release_$RID/Excise.App.deps.json" "$ROOT/artifacts/macos-build/"
+
     echo "▶ Splitting AOT symbols into $SYMBOLS_OUT"
     rm -rf "$SYMBOLS_OUT"
     mkdir -p "$SYMBOLS_OUT"

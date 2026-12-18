@@ -161,6 +161,12 @@ jobs:
       - name: Build the .deb (Native AOT)
         run: ./scripts/build-deb.sh --version "$VERSION" --arch "$ARCH" --aot --output dist/
 
+      # #2103: the runtime compiled into the package is at least the patched release
+      # pinned in Directory.Build.props. Reads the build output's deps.json (an AOT
+      # payload carries none); offline.
+      - name: The bundled .NET runtime is not older than the pin
+        run: python3 scripts/check-bundled-runtime.py "Excise.App/bin/Release/net10.0/$RID/Excise.App.deps.json" "Excise.Cli/bin/Release/net10.0/$RID/excise.deps.json"
+
       # AOT's failure modes are runtime-only (trimmed reflection, native asset
       # loading), so a successful publish proves little. The CLI needs no display and
       # `render` exercises SkiaSharp's native load and the font stack, which the GUI
@@ -270,6 +276,15 @@ jobs:
       - name: Build the installer (Native AOT)
         shell: pwsh
         run: pwsh ./scripts/build-windows-installer.ps1 -Version "$env:VERSION" -OutputDir dist
+
+      # #2103: the runtime compiled into the package is at least the patched release
+      # pinned in Directory.Build.props. Reads the build output's deps.json (an AOT
+      # payload carries none); offline.
+      - name: The bundled .NET runtime is not older than the pin
+        shell: bash
+        run: |
+          py=$(command -v python || command -v python3)
+          "$py" scripts/check-bundled-runtime.py Excise.App/bin/Release/net10.0/win-x64/Excise.App.deps.json Excise.Cli/bin/Release/net10.0/win-x64/excise.deps.json
 
       - name: Build the portable zip
         shell: pwsh
@@ -414,6 +429,12 @@ jobs:
       # macOS builds here on macos-latest.
       - name: Build the .app (arm64, Native AOT)
         run: scripts/build-macos-app.sh --version "$VERSION" --rid osx-arm64 --aot --output dist
+
+      # #2103: the runtime compiled into the package is at least the patched release
+      # pinned in Directory.Build.props. Reads the build output's deps.json (an AOT
+      # payload carries none); offline.
+      - name: The bundled .NET runtime is not older than the pin
+        run: python3 scripts/check-bundled-runtime.py artifacts/macos-build/Excise.App.deps.json
 
       - name: The built app is the tagged version, signed and self-contained
         # A zip that unpacks is not a build that shipped correctly. This step does
