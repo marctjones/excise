@@ -101,9 +101,9 @@ public class DeviceCmykNestedNonIsolatedGroupBlendTests : IDisposable
     /// <para>So wrapping the <c>/BM /Screen</c> group in an outer non-isolated
     /// group must not change the pixel. The outer invocation carries
     /// <c>/ca 0.99</c> rather than 1 only because <c>/ca</c> 1 with no mask and
-    /// a Normal blend fails <c>GroupInvocationNeedsCompositing</c> and takes the
-    /// plain Skia layer, where no CMYK backdrop is seeded at all and the defect
-    /// cannot arise; 0.99 reaches #1395's child path while leaving the
+    /// a Normal blend fails <c>GroupInvocationNeedsCompositing</c> and is drawn
+    /// with no layer at all (§11.4.4 NOTE 5, #2234), where no CMYK backdrop is
+    /// seeded and the defect cannot arise; 0.99 reaches #1395's child path while leaving the
     /// equivalence intact to within a percent.</para>
     ///
     /// <para>The second assertion is what stops the equality being vacuous: two

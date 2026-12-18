@@ -142,6 +142,37 @@ public sealed class NonIsolatedGroupCompositingTests
             $"inner group {inner} paints nothing here, so the half-alpha red backdrop must be unchanged (#2234)");
     }
 
+    /// <summary>
+    /// A soft-masked non-isolated group invoked with <c>/BM /Multiply</c> is
+    /// composited ISOLATED (#2234): seeding its layer with the backdrop, as
+    /// before, made Restore multiply the backdrop by itself across the whole
+    /// masked box. Where the group paints nothing the grey must stay grey
+    /// (0.5 → 128); develop drew 0.5 × 0.5 at mask 0.5 there, (96, 96, 96).
+    ///
+    /// <para>Where it paints blue at <c>/ca 0.5</c> (Normal inside, so isolated
+    /// and non-isolated agree, §11.4.4): source alpha 0.5 × mask 0.5 = 0.25,
+    /// Multiply(grey, blue) = (0, 0, 0.5), result 0.75·0.5 + 0.25·(0, 0, 0.5) =
+    /// (0.375, 0.375, 0.5) → (96, 96, 128). Develop drew (80, 80, 111).</para>
+    ///
+    /// <para>The <c>/BM /Screen</c>-inside variant's painted pixel is NOT pinned:
+    /// a non-Normal blend inside a group composited with a non-Normal /BM needs
+    /// two rasters, and the isolated layer draws it (64, 64, 127) against
+    /// MuPDF's and Ghostscript's (95, 95, 127). See the remainder on #2234.</para>
+    /// </summary>
+    [Fact]
+    public void SoftMaskedGroupUnderMultiply_IsCompositedIsolated()
+    {
+        using var normalInside = RenderWithExcise(SoftMaskedGroupUnderMultiply(screenInside: false));
+        AssertPixel(normalInside, OverText, new SKColor(96, 96, 128),
+            "blue at /ca 0.5 under mask 0.5, Multiply over grey (#2234)");
+        AssertPixel(normalInside, NestedBackdropOnly, new SKColor(128, 128, 128),
+            "where the group paints nothing the backdrop is unchanged, not multiplied by itself (#2234)");
+
+        using var screenInside = RenderWithExcise(SoftMaskedGroupUnderMultiply(screenInside: true));
+        AssertPixel(screenInside, NestedBackdropOnly, new SKColor(128, 128, 128),
+            "where the group paints nothing the backdrop is unchanged, whatever blend is inside (#2234)");
+    }
+
     private static void AssertPixel(SKBitmap page, SKPointI at, SKColor expected, string because)
     {
         var actual = page.GetPixel(at.X, at.Y);

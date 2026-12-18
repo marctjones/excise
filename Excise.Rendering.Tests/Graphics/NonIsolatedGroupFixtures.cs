@@ -148,6 +148,34 @@ public static class NonIsolatedGroupFixtures
         return Assemble(objects);
     }
 
+    /// <summary>
+    /// A yellow page with a mid-grey bar, then a NON-isolated group invoked with
+    /// <c>/BM /Multiply</c> under a 0.5 <c>/Luminosity</c> soft mask. The group
+    /// paints a blue rect (x 20..150) at <c>/ca 0.5</c> (<paramref name="screenInside"/>
+    /// false) or opaque with <c>/BM /Screen</c> (true). The grey bar runs on to
+    /// x 180, so <see cref="NestedBackdropOnly"/> is grey the group never paints.
+    /// </summary>
+    public static byte[] SoftMaskedGroupUnderMultiply(bool screenInside)
+    {
+        const string groupContent = "/G gs 0 0 1 rg 20 40 130 30 re f";
+        const string mask = "0.5 g 0 0 200 100 re f";
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 6 0 R >> >> >>",
+            Stream("", "1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
+            screenInside ? "<< /Type /ExtGState /BM /Screen >>" : "<< /Type /ExtGState /ca 0.5 >>",
+            "<< /Type /ExtGState /BM /Multiply /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>", groupContent),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>", mask),
+        };
+        return Assemble(objects);
+    }
+
     public static SKBitmap RenderWithExcise(byte[] pdf)
     {
         using var doc = PdfDocument.Open(pdf);
