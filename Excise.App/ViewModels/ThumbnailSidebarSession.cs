@@ -1,8 +1,8 @@
-using Avalonia.Threading;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
+using Excise.App.Services.Host;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -40,6 +40,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     internal static readonly TimeSpan DefaultPrewarmIdleDelay = TimeSpan.FromSeconds(30);
 
     private readonly ILogger _logger;
+    private readonly IUiThread _uiThread;
     private long _lastActivityTicks = Environment.TickCount64;
     private TimeSpan _prewarmIdleDelay = DefaultPrewarmIdleDelay;
     private readonly Dictionary<int, Task> _loadTasks = new();
@@ -54,8 +55,9 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     private CancellationTokenSource? _prewarmCancellation;
     private bool _disposed;
 
-    internal ThumbnailSidebarSession(ILogger logger)
+    internal ThumbnailSidebarSession(ILogger logger, IUiThread? uiThread = null)
     {
+        _uiThread = uiThread ?? AvaloniaUiThread.Instance;
         _logger = logger;
     }
 
@@ -143,7 +145,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
                     return;
                 _windowPassScheduled = true;
             }
-            Dispatcher.UIThread.Post(RunWindowPass, DispatcherPriority.Background);
+            _uiThread.PostBackground(RunWindowPass);
         }
     }
     internal long GenerationForTests => Volatile.Read(ref _generation);
@@ -266,7 +268,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             _windowPassScheduled = true;
         }
 
-        Dispatcher.UIThread.Post(RunWindowPass, DispatcherPriority.Background);
+        _uiThread.PostBackground(RunWindowPass);
     }
 
     /// <summary>
@@ -383,7 +385,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
     private void EvictOutside(int keepFrom, int keepTo)
     {
-        List<global::Avalonia.Media.Imaging.Bitmap>? evicted = null;
+        List<IDisposable>? evicted = null;
         for (var index = 0; index < Items.Count; index++)
         {
             if (index >= keepFrom && index <= keepTo)
@@ -404,9 +406,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             evicted.Count,
             keepFrom,
             keepTo);
-        Dispatcher.UIThread.Post(
-            () => DisposeBitmaps(evicted),
-            DispatcherPriority.Background);
+        _uiThread.PostBackground(() => DisposeBitmaps(evicted));
     }
 
     private async Task PrefetchAsync(IReadOnlyList<int> indices, CancellationToken cancellationToken)
@@ -531,7 +531,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             if (skBitmap is null)
                 return;
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _uiThread.InvokeBackgroundAsync(() =>
             {
                 if (cancellationToken.IsCancellationRequested
                     || generation != Volatile.Read(ref _generation)
@@ -544,7 +544,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
                 }
 
                 item.ThumbnailImage = Excise.Avalonia.Imaging.SkiaInterop.ToAvaloniaBitmap(skBitmap);
-            }, DispatcherPriority.Background, cancellationToken);
+            }, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -578,7 +578,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
     private void ClearItems()
     {
-        List<global::Avalonia.Media.Imaging.Bitmap>? bitmaps = null;
+        List<IDisposable>? bitmaps = null;
         foreach (var item in Items)
         {
             if (item.ThumbnailImage is not { } bitmap)
@@ -590,13 +590,11 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
         if (bitmaps is not null)
         {
-            Dispatcher.UIThread.Post(
-                () => DisposeBitmaps(bitmaps),
-                DispatcherPriority.Background);
+            _uiThread.PostBackground(() => DisposeBitmaps(bitmaps));
         }
     }
 
-    private static void DisposeBitmaps(IEnumerable<global::Avalonia.Media.Imaging.Bitmap> bitmaps)
+    private static void DisposeBitmaps(IEnumerable<IDisposable> bitmaps)
     {
         foreach (var bitmap in bitmaps)
         {

@@ -8,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
@@ -113,7 +114,7 @@ public class XfaFormNoticeTests : IDisposable
         vm.PdfCoreDocument!.HasXfaLayoutPages().Should().BeTrue(
             "the view model shows the laid-out pages, not the placeholder");
         vm.IsXfaNoticeOpen.Should().BeTrue();
-        vm.XfaNoticeSeverity.Should().Be(FAInfoBarSeverity.Informational);
+        vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
         vm.XfaNoticeTitle.Should().Be(MainWindowViewModel.LaidOutXfaNoticeTitle);
         vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.LaidOutXfaNoticeMessage);
         vm.XfaNoticeMessage.Should().Contain("scripts don't run");
@@ -128,7 +129,7 @@ public class XfaFormNoticeTests : IDisposable
 
         vm.XfaFormKind.Should().Be(PdfXfaFormKind.Static);
         vm.IsXfaNoticeOpen.Should().BeTrue();
-        vm.XfaNoticeSeverity.Should().Be(FAInfoBarSeverity.Informational);
+        vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
         vm.XfaNoticeTitle.Should().Be(MainWindowViewModel.StaticXfaNoticeTitle);
         // #2044: a fill keeps the XFA datasets in step, so the notice must not warn of a differing XFA copy.
         vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.StaticXfaNoticeMessage)
@@ -193,7 +194,7 @@ public class XfaFormNoticeTests : IDisposable
             if (fixture == "ohio-expense-report.pdf")
             {
                 vm.HasXfaLayoutWarnings.Should().BeTrue("Ohio has the known clipping report in #1824");
-                vm.XfaNoticeSeverity.Should().Be(FAInfoBarSeverity.Warning);
+                vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Warning);
                 vm.XfaNoticeTitle.Should().Contain("incomplete");
             }
         }

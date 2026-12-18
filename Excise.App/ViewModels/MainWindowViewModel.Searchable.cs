@@ -36,8 +36,7 @@ internal partial class MainWindowViewModel
             return;
         }
 
-        var owner = GetMainWindow();
-        if (owner == null)
+        if (!_dialogs.HasOwner)
         {
             _logger.LogWarning("Could not get main window for Make Searchable dialog");
             return;
@@ -50,12 +49,7 @@ internal partial class MainWindowViewModel
             RunMakeSearchableAsync);
         dialogViewModel.Completed += (_, result) => _ = OnMakeSearchableCompletedAsync(result);
 
-        var window = new Views.MakeSearchableDialog
-        {
-            DataContext = dialogViewModel,
-        };
-
-        await window.ShowDialog(owner);
+        await _dialogs.ShowDialogAsync(dialogViewModel);
     }
 
     /// <summary>
@@ -107,7 +101,7 @@ internal partial class MainWindowViewModel
             }
             catch (OperationCanceledException)
             {
-                await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => OnMakeSearchableCancelledAsync(pagesDone));
+                await _uiThread.InvokeAsync(() => OnMakeSearchableCancelledAsync(pagesDone));
                 throw;
             }
         }, CancellationToken.None);

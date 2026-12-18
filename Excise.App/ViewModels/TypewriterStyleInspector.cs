@@ -1,5 +1,6 @@
 using System;
-using Avalonia.Media;
+using Excise.App.Models;
+using Excise.App.Services;
 using Excise.Core.Editing;
 using Excise.Core.Graphics;
 using ReactiveUI;
@@ -30,7 +31,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
 
     private Guid? _activeTypewriterOperationId;
     private double _typewriterFontSize = PdfTypewriterTextStyle.Default.FontSize;
-    private Color _typewriterColor = Colors.Black;
+    private ArgbColor _typewriterColor = ArgbColor.Black;
     private int _typewriterAlignmentIndex; // 0 Left, 1 Center, 2 Right
     // Guards the sync-from-active-box path so pushing the active box's current
     // style into the inspector properties does not re-apply it back onto the op
@@ -57,7 +58,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
         }
     }
 
-    public Color TypewriterColor
+    public ArgbColor TypewriterColor
     {
         get => _typewriterColor;
         set
@@ -65,13 +66,9 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
             if (_typewriterColor == value)
                 return;
             this.RaiseAndSetIfChanged(ref _typewriterColor, value);
-            this.RaisePropertyChanged(nameof(TypewriterColorBrush));
             ApplyInspectorStyleToActiveBox();
         }
     }
-
-    /// <summary>Preview swatch for the current type-over colour.</summary>
-    public IBrush TypewriterColorBrush => new SolidColorBrush(_typewriterColor);
 
     public int TypewriterAlignmentIndex
     {
@@ -94,7 +91,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(hex))
             return;
-        if (Color.TryParse(hex, out var color))
+        if (ColorText.TryParse(hex, out var color))
             TypewriterColor = color;
     }
 
@@ -126,7 +123,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
         try
         {
             TypewriterFontSize = style.FontSize;
-            TypewriterColor = ToAvaloniaColor(style.Color);
+            TypewriterColor = ToArgbColor(style.Color);
             TypewriterAlignmentIndex = (int)style.Alignment;
         }
         finally
@@ -186,12 +183,12 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
         && a.Alignment == b.Alignment
         && Math.Abs(a.LineSpacing - b.LineSpacing) < 0.0001;
 
-    private static Color ToAvaloniaColor(PdfColor color)
+    private static ArgbColor ToArgbColor(PdfColor color)
     {
         static byte Channel(double value) => (byte)Math.Clamp(Math.Round(value * 255), 0, 255);
-        return Color.FromRgb(Channel(color.R), Channel(color.G), Channel(color.B));
+        return ArgbColor.FromRgb(Channel(color.R), Channel(color.G), Channel(color.B));
     }
 
-    private static PdfColor ToPdfColor(Color color) =>
+    private static PdfColor ToPdfColor(ArgbColor color) =>
         new(color.R / 255.0, color.G / 255.0, color.B / 255.0);
 }

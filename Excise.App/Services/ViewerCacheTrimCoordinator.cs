@@ -9,7 +9,17 @@ using System.Diagnostics;
 namespace Excise.App.Services;
 
 /// <summary>When the viewer's caches may be trimmed (#1478); see <see cref="Models.WindowSettings"/>.</summary>
-internal readonly record struct CacheTrimPolicy(bool OnMemoryPressure, bool SoftTriggers, TimeSpan IdleDelay);
+internal readonly record struct CacheTrimPolicy(bool OnMemoryPressure, bool SoftTriggers, TimeSpan IdleDelay)
+{
+    /// <summary>
+    /// The policy for <paramref name="settings"/>: soft triggers as Preferences → Performance
+    /// sets them, an idle delay of at least a second, and memory pressure as window.json says.
+    /// </summary>
+    public static CacheTrimPolicy For(bool onMemoryPressure, Models.PerformanceSettings settings) =>
+        new(onMemoryPressure,
+            settings.SoftCacheTrims,
+            TimeSpan.FromSeconds(Math.Max(1, settings.IdleTrimSeconds)));
+}
 
 /// <summary>The OS's memory-pressure state, as the libdispatch source reports it.</summary>
 internal enum MemoryPressureLevel

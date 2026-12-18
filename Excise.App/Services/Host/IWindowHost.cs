@@ -20,8 +20,8 @@ namespace Excise.App.Services.Host;
 /// test cannot stand up a desktop lifetime after <c>SetupWithoutStarting</c>),
 /// so a test steers the real production path by overriding the lookup rather
 /// than by faking the platform (#816).
-/// <c>MainWindowViewModel.MainWindowResolver</c> forwards here, so every test
-/// that sets it keeps steering the real adapter. A test sets
+/// A test reaches it as <c>MainWindowViewModel.WindowHost</c>, so setting it
+/// steers the real adapter. A test sets
 /// <see cref="StorageProviderOverride"/> on the host it gives the view model
 /// (#2150: no storage type on the view model).
 /// </para>
@@ -39,11 +39,8 @@ namespace Excise.App.Services.Host;
 /// behaviour.
 /// </description></item>
 /// <item><description>
-/// <c>ShowDialogAsync</c>. The Bates/Security/Searchable/
-/// Preferences/About dialogs still call <c>GetMainWindow()</c> and
-/// <c>ShowDialog(owner)</c> themselves; folding those into this interface is
-/// the design's step 12, and adding an unused member now would be
-/// speculative.
+/// Showing dialogs. That is <see cref="IDialogPresenter"/> (#2150), which resolves its owner
+/// through this host.
 /// </description></item>
 /// </list>
 /// </remarks>

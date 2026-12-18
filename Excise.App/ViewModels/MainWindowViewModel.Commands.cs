@@ -3,6 +3,7 @@ using ReactiveUI;
 using System;
 using System.Reactive;
 using Excise.Core.Security;
+using Excise.App.Services.Input;
 
 namespace Excise.App.ViewModels;
 
@@ -415,5 +416,118 @@ internal partial class MainWindowViewModel
         AboutCommand = ReactiveCommand.Create(ShowAbout);
         ShowShortcutsCommand = ReactiveCommand.Create(ShowKeyboardShortcuts);
         ShowDocumentationCommand = ReactiveCommand.Create(ShowDocumentation);
+    }
+
+    /// <summary>
+    /// Runs the command a window shortcut stands for (#1962: which key is which shortcut, with
+    /// its modifier precedence and editor guards, is <c>WindowShortcutResolver</c>'s). The window
+    /// moves focus into the search box after <see cref="WindowShortcut.ToggleSearch"/>.
+    /// </summary>
+    internal void ExecuteWindowShortcut(WindowShortcut action)
+    {
+        switch (action)
+        {
+            case WindowShortcut.ToggleOutline:
+                ToggleOutlineCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ToggleThumbnails:
+                ToggleThumbnailsCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.OpenFile:
+                OpenFileCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.SaveFile:
+                SaveFileCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.SaveAs:
+                SaveAsCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.CloseDocument:
+                CloseDocumentCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.Print:
+                PrintCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ExportCurrentPage:
+                ExportCurrentPageCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ShowPreferences:
+                ShowPreferencesCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ShowShortcuts:
+                ShowShortcutsCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ToggleSearch:
+                ToggleSearchCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.FindNext:
+                FindNextCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.FindPrevious:
+                FindPreviousCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.CloseSearch:
+                CloseSearchCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ApplyRedaction:
+                ApplyRedactionCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.RotatePageLeft:
+                RotatePageLeftCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ToggleRedactionMode:
+                ToggleRedactionModeCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.RotatePageRight:
+                RotatePageRightCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ZoomActualSize:
+                ZoomActualSizeCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ZoomFitWidth:
+                ZoomFitWidthCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ZoomFitPage:
+                ZoomFitPageCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ZoomIn:
+                ZoomInCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ZoomOut:
+                ZoomOutCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.ToggleTextSelectionMode:
+                ToggleTextSelectionModeCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.NextPage:
+                NextPageCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.PreviousPage:
+                PreviousPageCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.FirstPage:
+                GoToPageCommand?.Execute(0).Subscribe();
+                break;
+            case WindowShortcut.LastPage:
+                var lastPage = TotalPages - 1;
+                if (lastPage >= 0)
+                    GoToPageCommand?.Execute(lastPage).Subscribe();
+                break;
+            case WindowShortcut.Undo:
+                UndoCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.Redo:
+                RedoCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.SelectAllText:
+                SelectAllTextCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.ToggleContinuousView:
+                ToggleContinuousViewCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.CopyText:
+                CopyTextCommand.Execute().Subscribe();
+                break;
+        }
     }
 }

@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using AwesomeAssertions;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.Avalonia.Automation;
 using Excise.Avalonia.Controls;
@@ -536,10 +537,10 @@ public class KeyboardShortcutEffectTests
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         FluentAvalonia.UI.Controls.FAContentDialog? requested = null;
-        vm.KeyboardShortcutsDialogRequested = d => requested = d;
+        ((AvaloniaDialogPresenter)vm.Dialogs).KeyboardShortcutsDialogRequested = d => requested = d;
 
         await window.PressKeyAsync(Key.F1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -558,7 +559,7 @@ public class KeyboardShortcutEffectTests
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.MainWindowResolver = () => window;
+        vm.WindowHost.MainWindowResolver = () => window;
 
         await window.PressKeyAsync(Key.OemComma, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();

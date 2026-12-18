@@ -39,6 +39,9 @@ internal sealed record PerformanceSettings(
     int IdleTrimSeconds,
     int RenderThreads)
 {
+    /// <summary>The continuous-view tile cache budget in bytes, as the viewer takes it.</summary>
+    public long TileCacheBudgetBytes => TileCacheBudgetMb * 1024L * 1024L;
+
     public const int MinTileCacheBudgetMb = 32;
     public const int MaxTileCacheBudgetMb = 1024;
     public const int MinSinglePageCachedPages = 1;

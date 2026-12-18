@@ -82,6 +82,9 @@ internal static class ApplicationComposition
         services.AddScoped<IFilePicker>(provider => new AvaloniaFilePicker(
             provider.GetRequiredService<IWindowHost>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AvaloniaFilePicker>>()));
+        // #2150: the app's modal windows, owned through the same per-session host.
+        services.AddScoped<IDialogPresenter>(provider => new AvaloniaDialogPresenter(
+            provider.GetRequiredService<IWindowHost>()));
         services.AddScoped<IUserDialogService>(provider => new AvaloniaUserDialogService(
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AvaloniaUserDialogService>>(),
             provider.GetRequiredService<IWindowHost>()));
@@ -129,5 +132,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<IWindowHost>(),
             services.GetRequiredService<ITextClipboard>(),
             services.GetRequiredService<ISettingsStore>(),
-            services.GetRequiredService<IRecentFilesStore>());
+            services.GetRequiredService<IRecentFilesStore>(),
+            services.GetRequiredService<IDialogPresenter>());
 }

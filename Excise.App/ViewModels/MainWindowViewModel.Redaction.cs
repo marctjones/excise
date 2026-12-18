@@ -1,4 +1,3 @@
-using Avalonia;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
 using Excise.App.Services;
@@ -13,6 +12,23 @@ internal partial class MainWindowViewModel
     private void ToggleRedactionMode()
     {
         IsRedactionMode = !IsRedactionMode;
+    }
+
+    /// <summary>
+    /// The viewer finished drawing a redaction area: it becomes the current area, and one larger
+    /// than 5 by 5 is marked at once, as if Apply Redaction had been chosen.
+    /// </summary>
+    internal void OnRedactionAreaDrawn(PdfPageRect pageArea)
+    {
+        // The PdfViewerControl provides a page-scoped, tagged rectangle.
+        // The view model backfills legacy Rect/DPI properties from this value.
+        CurrentRedactionPageArea = pageArea;
+
+        // Automatically apply the redaction when selection is completed
+        if (pageArea.Width > 5 && pageArea.Height > 5)
+        {
+            ApplyRedactionCommand.Execute().Subscribe();
+        }
     }
 
     /// <summary>

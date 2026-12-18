@@ -70,12 +70,9 @@ internal partial class MainWindow : Window
         if (_pdfViewerControl == null)
             return;
         if (budget != null)
-            budget.ByteBudget = TileCacheBudgetBytes(_performanceSettings);
+            budget.ByteBudget = _performanceSettings.TileCacheBudgetBytes;
         _pdfViewerControl.SharedTileBudget = budget;
     }
-
-    private static long TileCacheBudgetBytes(PerformanceSettings settings) =>
-        settings.TileCacheBudgetMb * 1024L * 1024L;
 
     /// <summary>
     /// The performance settings last applied to this window's viewer. Starts as
@@ -91,9 +88,7 @@ internal partial class MainWindow : Window
     internal event Action<Excise.App.Services.CacheTrimPolicy>? CacheTrimPolicyChanged;
 
     private Excise.App.Services.CacheTrimPolicy CacheTrimPolicyFor(PerformanceSettings settings) =>
-        new(_windowSettings.CacheTrimOnMemoryPressure,
-            settings.SoftCacheTrims,
-            TimeSpan.FromSeconds(Math.Max(1, settings.IdleTrimSeconds)));
+        Excise.App.Services.CacheTrimPolicy.For(_windowSettings.CacheTrimOnMemoryPressure, settings);
 
     /// <summary>
     /// Push performance settings into the viewer (UI thread): tile budget,
@@ -105,9 +100,9 @@ internal partial class MainWindow : Window
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
         if (_pdfViewerControl != null)
         {
-            _pdfViewerControl.ContinuousTileCacheByteBudget = TileCacheBudgetBytes(settings);
+            _pdfViewerControl.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
             if (_pdfViewerControl.SharedTileBudget is { } shared)
-                shared.ByteBudget = TileCacheBudgetBytes(settings);
+                shared.ByteBudget = settings.TileCacheBudgetBytes;
             _pdfViewerControl.SinglePageCacheCapacity = settings.SinglePageCachedPages;
             _pdfViewerControl.ContinuousRenderConcurrency = settings.RenderThreads;
         }
@@ -336,14 +331,7 @@ internal partial class MainWindow : Window
 
         _settingsStore.Update(settings =>
         {
-            if (viewModel != null)
-            {
-                settings.ContinuousScrollEnabled = viewModel.ContinuousScrollPreference;
-                settings.AttachmentsSidebarVisible = viewModel.IsAttachmentsSidebarVisible;
-                settings.AnnotationToolbarVisible = viewModel.IsAnnotationToolbarVisible;
-                settings.AnnotationPaletteVisible = paletteWasVisible;
-                viewModel.WritePreferencesTo(settings);
-            }
+            viewModel?.WriteWindowStateTo(settings, paletteWasVisible);
             settings.CaptureFrom(this);
         });
         // Cancel any pending toast auto-dismiss so nothing is left queued on
@@ -604,20 +592,7 @@ internal partial class MainWindow : Window
 
     private void ApplyPersistedPreferences(MainWindowViewModel viewModel, WindowSettings settings)
     {
-        viewModel.ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
-        viewModel.ApplyAttachmentsPanePreference(settings.AttachmentsSidebarVisible);
-        if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
-                settings.ReadingOrderStrategy, out var strategy))
-            viewModel.ApplyReadingOrderStrategyPreference(strategy);
-        if (Enum.TryParse<Excise.Core.Text.WhitespaceMode>(
-                settings.WhitespaceMode, out var whitespaceMode))
-            viewModel.ApplyWhitespaceModePreference(whitespaceMode);
-        viewModel.RedactionPreferences = settings.Redaction;
-        viewModel.ApplyPrintScalingPreference(settings.PrintScaling);
-        viewModel.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
-        viewModel.ApplyAppearancePreference(settings.Appearance); // #2002
-        viewModel.RunFormCalc = settings.RunFormCalc;
-        viewModel.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
+        viewModel.ApplyPersistedPreferences(settings);
         // Preferences → Performance: subscribe first so the restore below
         // reaches the viewer through the same path a Save does.
         Subscribe(viewModel);
@@ -629,9 +604,7 @@ internal partial class MainWindow : Window
         // was-on case.
         viewModel.ApplyAnnotationPalettePreference(settings.AnnotationPaletteVisible);
         SetAnnotationPaletteVisibility(viewModel.IsAnnotationPaletteVisible, viewModel);
-        viewModel.ApplyPerformanceSettings(
-            PerformanceSettings.FromWindowSettings(settings), fromPersistedStartup: true);
-        viewModel.WindowPreferencesApplied = true;
+        viewModel.ApplyPersistedPerformanceSettings(settings);
     }
 
     private void Subscribe(MainWindowViewModel viewModel)
@@ -888,22 +861,7 @@ internal partial class MainWindow : Window
         if (_documentTabs is not { Tabs.Count: > 1 } tabs)
             return;
 
-        var control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        var meta = e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        int step = 0;
-
-        if (control && e.Key == Key.Tab)
-            step = shift ? -1 : +1;
-        else if (control && e.Key == Key.PageDown)
-            step = +1;
-        else if (control && e.Key == Key.PageUp)
-            step = -1;
-        else if (OperatingSystem.IsMacOS() && meta && shift && e.Key == Key.OemCloseBrackets)
-            step = +1;
-        else if (OperatingSystem.IsMacOS() && meta && shift && e.Key == Key.OemOpenBrackets)
-            step = -1;
-
+        var step = Excise.App.Services.Input.TabSwitchGesture.Step(e.Key, e.KeyModifiers, OperatingSystem.IsMacOS());
         if (step == 0)
             return;
 
@@ -1209,118 +1167,10 @@ internal partial class MainWindow : Window
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
 
-        ExecuteWindowShortcut(viewModel, action);
+        viewModel.ExecuteWindowShortcut(action);
+        if (action == Excise.App.Services.Input.WindowShortcut.ToggleSearch)
+            FocusSearchAfterShortcut(viewModel);
         e.Handled = true;
-    }
-
-    // UI command adapter only; modifier precedence/editor guards are independently testable (#1962).
-    private void ExecuteWindowShortcut(MainWindowViewModel viewModel, Excise.App.Services.Input.WindowShortcut action)
-    {
-        switch (action)
-        {
-            case Excise.App.Services.Input.WindowShortcut.ToggleOutline:
-                viewModel.ToggleOutlineCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ToggleThumbnails:
-                viewModel.ToggleThumbnailsCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.OpenFile:
-                viewModel.OpenFileCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.SaveFile:
-                viewModel.SaveFileCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.SaveAs:
-                viewModel.SaveAsCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.CloseDocument:
-                viewModel.CloseDocumentCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.Print:
-                viewModel.PrintCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ExportCurrentPage:
-                viewModel.ExportCurrentPageCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ShowPreferences:
-                viewModel.ShowPreferencesCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ShowShortcuts:
-                viewModel.ShowShortcutsCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ToggleSearch:
-                viewModel.ToggleSearchCommand?.Execute().Subscribe();
-                FocusSearchAfterShortcut(viewModel);
-                break;
-            case Excise.App.Services.Input.WindowShortcut.FindNext:
-                viewModel.FindNextCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.FindPrevious:
-                viewModel.FindPreviousCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.CloseSearch:
-                viewModel.CloseSearchCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ApplyRedaction:
-                viewModel.ApplyRedactionCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.RotatePageLeft:
-                viewModel.RotatePageLeftCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ToggleRedactionMode:
-                viewModel.ToggleRedactionModeCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.RotatePageRight:
-                viewModel.RotatePageRightCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ZoomActualSize:
-                viewModel.ZoomActualSizeCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ZoomFitWidth:
-                viewModel.ZoomFitWidthCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ZoomFitPage:
-                viewModel.ZoomFitPageCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ZoomIn:
-                viewModel.ZoomInCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ZoomOut:
-                viewModel.ZoomOutCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ToggleTextSelectionMode:
-                viewModel.ToggleTextSelectionModeCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.NextPage:
-                viewModel.NextPageCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.PreviousPage:
-                viewModel.PreviousPageCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.FirstPage:
-                viewModel.GoToPageCommand?.Execute(0).Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.LastPage:
-                var lastPage = viewModel.TotalPages - 1;
-                if (lastPage >= 0)
-                    viewModel.GoToPageCommand?.Execute(lastPage).Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.Undo:
-                viewModel.UndoCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.Redo:
-                viewModel.RedoCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.SelectAllText:
-                viewModel.SelectAllTextCommand.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.ToggleContinuousView:
-                viewModel.ToggleContinuousViewCommand?.Execute().Subscribe();
-                break;
-            case Excise.App.Services.Input.WindowShortcut.CopyText:
-                viewModel.CopyTextCommand.Execute().Subscribe();
-                break;
-        }
     }
 
     private void FocusSearchAfterShortcut(MainWindowViewModel viewModel)
@@ -1345,15 +1195,7 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        // The PdfViewerControl provides a page-scoped, tagged rectangle.
-        // The view model backfills legacy Rect/DPI properties from this value.
-        viewModel.CurrentRedactionPageArea = e.PageArea;
-
-        // Automatically apply the redaction when selection is completed
-        if (e.PageArea.Width > 5 && e.PageArea.Height > 5)
-        {
-            viewModel.ApplyRedactionCommand.Execute().Subscribe();
-        }
+        viewModel.OnRedactionAreaDrawn(e.PageArea);
     }
 
     /// <summary>
@@ -1363,9 +1205,7 @@ internal partial class MainWindow : Window
     private void OnLinkClicked(object? sender, LinkClickedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel) return;
-        var idx = e.PageNumber - 1;
-        if (idx < 0 || idx >= viewModel.TotalPages) return;
-        viewModel.CurrentPageIndex = idx;
+        viewModel.FollowInternalLink(e.PageNumber);
     }
 
     /// <summary>External (http/https/mailto) link click (#625) — confirmation and navigation live in the VM.</summary>
@@ -1504,27 +1344,7 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        // The viewer binds the rect to its page and coordinate space. Rebuilding
-        // it here as single-page DIPs at the default DPI on CurrentPage put every
-        // continuous-view markup off by the zoom factor, and on the wrong page
-        // when the selection was not on the viewport's current page (#1796).
-        viewModel.CurrentTextSelectionPageArea = e.PageArea;
-        // #2009: after the area, which resets them; markup writes one quad per line.
-        viewModel.CurrentTextSelectionLineRectangles = e.LineRectangles;
-        // #1645: selecting text does NOT copy it. This used to call
-        // SetSelectedTextAndCopyAsync, which put every selection on the OS
-        // clipboard and into Clipboard History — so an ordinary click, which is
-        // a one-character selection, overwrote whatever the user had copied.
-        // Worse for a redaction tool: it pushed fragments of the document onto
-        // a clipboard every other app can read, with no action from the user.
-        // The selection still powers highlight annotations and search; text
-        // reaches the clipboard only from an explicit Copy.
-        viewModel.SelectedText = string.IsNullOrEmpty(e.Text) ? string.Empty : e.Text;
-
-        // #1792 follow-up: if a markup tool is armed, the selection finishing
-        // (this handler firing at all IS that moment) applies it immediately —
-        // no separate "select, then click Add" step.
-        await viewModel.HandleTextSelectionFinishedForMarkupAsync();
+        await viewModel.OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text);
     }
 
     private void OnPageChanged(object? sender, PageChangedEventArgs e)
@@ -1623,14 +1443,7 @@ internal partial class MainWindow : Window
     {
         if (DataContext is not MainWindowViewModel viewModel) return;
         if (sender is not ComboBox cb || cb.SelectedItem is not ComboBoxItem item) return;
-        var content = item.Content?.ToString() ?? "Text";
-        viewModel.FormAuthoringFieldType = content switch
-        {
-            "Checkbox" => Excise.Core.Document.PdfFieldType.Button,
-            "Choice"   => Excise.Core.Document.PdfFieldType.Choice,
-            "Signature"=> Excise.Core.Document.PdfFieldType.Signature,
-            _          => Excise.Core.Document.PdfFieldType.Text,
-        };
+        viewModel.SelectFormAuthoringFieldType(item.Content?.ToString());
     }
 
     /// <summary>

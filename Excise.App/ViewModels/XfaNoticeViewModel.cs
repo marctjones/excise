@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.App.Services;
 using Excise.Core.Document;
-using FluentAvalonia.UI.Controls;
+using Excise.App.Models;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -133,10 +133,10 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
     private string CertifiedSuffix => _xfaCertificationRemovedOnSave ? CertifiedXfaNoticeSuffix : string.Empty;
 
-    public FAInfoBarSeverity XfaNoticeSeverity => _xfaFormKind == PdfXfaFormKind.Dynamic
+    public NoticeSeverity XfaNoticeSeverity => _xfaFormKind == PdfXfaFormKind.Dynamic
         && (!_isXfaFormLaidOut || _hasXfaLayoutWarnings)
-        ? FAInfoBarSeverity.Warning
-        : FAInfoBarSeverity.Informational;
+        ? NoticeSeverity.Warning
+        : NoticeSeverity.Informational;
 
     /// <summary>Classify the open document and show or hide the banner.</summary>
     internal void RefreshXfaNotice()

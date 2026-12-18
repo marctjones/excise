@@ -91,16 +91,14 @@ internal partial class MainWindowViewModel
 
     private async Task<PdfOptimizationPreset?> PromptForReduceFileSizePresetAsync()
     {
-        var owner = GetMainWindow();
-        if (owner == null)
+        if (!_dialogs.HasOwner)
         {
             _logger.LogWarning("Could not get main window for the Reduce File Size dialog");
             return null;
         }
 
         var dialogViewModel = new ReduceFileSizeDialogViewModel();
-        var window = new Views.ReduceFileSizeDialog { DataContext = dialogViewModel };
-        await window.ShowDialog(owner);
+        await _dialogs.ShowDialogAsync(dialogViewModel);
         return dialogViewModel.Confirmed ? dialogViewModel.Selected.Preset : null;
     }
 

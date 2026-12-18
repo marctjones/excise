@@ -79,7 +79,7 @@ public sealed class DialogWindowReleaseTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var owner = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         owner.Show();
-        vm.MainWindowResolver = () => owner;
+        vm.WindowHost.MainWindowResolver = () => owner;
         await vm.LoadDocumentAsync(source);
         var dialogService = new AvaloniaUserDialogService(
             NullLogger<AvaloniaUserDialogService>.Instance,

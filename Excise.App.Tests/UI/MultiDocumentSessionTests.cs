@@ -183,7 +183,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
 
         a.WindowHost.MainWindow.Should().BeSameAs(a.Window);
         b.WindowHost.MainWindow.Should().BeSameAs(b.Window);
-        a.ViewModel.MainWindowResolver().Should().BeSameAs(a.Window,
+        a.ViewModel.WindowHost.MainWindowResolver().Should().BeSameAs(a.Window,
             "the view model's owner lookup forwards to the session's host");
         await Task.CompletedTask;
     }

@@ -1,5 +1,5 @@
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using ReactiveUI;
@@ -23,10 +23,12 @@ namespace Excise.App.ViewModels;
 internal sealed class HiddenTextRevealViewModel : ViewModelBase
 {
     private readonly ILogger _logger;
+    private readonly IUiThread _uiThread;
     private readonly IHiddenTextHost _host;
 
-    public HiddenTextRevealViewModel(ILogger logger, IHiddenTextHost host)
+    public HiddenTextRevealViewModel(ILogger logger, IHiddenTextHost host, IUiThread? uiThread = null)
     {
+        _uiThread = uiThread ?? AvaloniaUiThread.Instance;
         _logger = logger;
         _host = host;
     }
@@ -114,7 +116,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
                 () => ScanHiddenTextHighlights(filePath, pageIndex, includeRasterizedHidden, token),
                 token);
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _uiThread.InvokeAsync(() =>
             {
                 if (!IsCurrentHiddenTextScan(cts, filePath, pageIndex, includeRasterizedHidden))
                     return;
@@ -140,7 +142,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         {
             if (ReferenceEquals(Volatile.Read(ref _hiddenTextRefreshCts), cts))
             {
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await _uiThread.InvokeAsync(() =>
                 {
                     if (!ReferenceEquals(_hiddenTextRefreshCts, cts))
                         return;

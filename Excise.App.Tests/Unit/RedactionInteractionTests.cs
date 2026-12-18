@@ -1,5 +1,6 @@
 using Xunit;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Avalonia;
 using Excise.Core.Document;
 
@@ -18,7 +19,7 @@ public class RedactionInteractionTests
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        var rect = new Rect(10, 20, 100, 50);
+        var rect = new ViewerRect(10, 20, 100, 50);
         vm.CurrentRedactionArea = rect;
 
         vm.CurrentRedactionArea.X.Should().Be(10);

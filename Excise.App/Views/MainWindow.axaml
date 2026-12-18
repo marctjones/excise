@@ -6,6 +6,7 @@
         xmlns:toolbar="using:Excise.App.Controls"
         xmlns:controls="using:Excise.Avalonia.Controls"
         xmlns:views="using:Excise.App.Views"
+        xmlns:conv="using:Excise.App.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
@@ -111,15 +112,15 @@
                           access:CommandAccessibility.CommandId="app.open">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconFolderOpen}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{Binding SaveButtonText, StringFormat='_{0}'}" Command="{Binding SaveFileCommand}" InputGesture="Ctrl+S"
+                <MenuItem Header="{Binding SaveButtonText, StringFormat='_{0}'}" Command="{Binding SaveFileCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+S"
                           access:CommandAccessibility.CommandId="app.save">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSave}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S"
+                <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+S"
                           access:CommandAccessibility.CommandId="app.saveAs"/>
-                <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}"
+                <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
-                <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}"
+                <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
                 <Separator/>
                 <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}">
@@ -131,7 +132,7 @@
                     </MenuItem.Styles>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="_Close Document" Command="{Binding CloseDocumentCommand}" InputGesture="Ctrl+W"
+                <MenuItem Header="_Close Document" Command="{Binding CloseDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+W"
                           access:CommandAccessibility.CommandId="app.closeDocument"/>
                 <MenuItem Header="E_xit" Command="{Binding ExitCommand}" access:CommandAccessibility.CommandId="app.exit" InputGesture="Alt+F4"/>
             </MenuItem>
@@ -145,22 +146,22 @@
                           IsEnabled="{Binding CanRedo}"
                           AutomationProperties.Name="Redo"/>
                 <Separator/>
-                <MenuItem Header="_Find..." Command="{Binding ToggleSearchCommand}" InputGesture="Ctrl+F"
+                <MenuItem Header="_Find..." Command="{Binding ToggleSearchCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+F"
                           access:CommandAccessibility.CommandId="search.open">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSearch}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="Find _Next" Command="{Binding FindNextCommand}" InputGesture="F3"
+                <MenuItem Header="Find _Next" Command="{Binding FindNextCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="F3"
                           access:CommandAccessibility.CommandId="search.next"/>
-                <MenuItem Header="Find _Previous" Command="{Binding FindPreviousCommand}" InputGesture="Shift+F3"
+                <MenuItem Header="Find _Previous" Command="{Binding FindPreviousCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Shift+F3"
                           access:CommandAccessibility.CommandId="search.previous"/>
                 <Separator/>
-                <MenuItem Header="_Select Text Mode" Command="{Binding ToggleTextSelectionModeCommand}"
+                <MenuItem Header="_Select Text Mode" Command="{Binding ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectTextMode">
                     <MenuItem.Icon>
                         <TextBlock Text="✓" IsVisible="{Binding IsTextSelectionMode}"/>
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="_Typewriter Mode" Command="{Binding ToggleTypewriterModeCommand}"
+                <MenuItem Header="_Typewriter Mode" Command="{Binding ToggleTypewriterModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.typewriterMode">
                     <MenuItem.Icon>
                         <TextBlock Text="✓" IsVisible="{Binding IsTypewriterMode}"/>
@@ -223,8 +224,15 @@
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <MenuItem Header="_Copy Selected Text" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
-                          IsEnabled="{Binding IsTextSelectionMode}"
-                          access:CommandAccessibility.CommandId="edit.copyText"/>
+                          access:CommandAccessibility.CommandId="edit.copyText">
+                    <!-- #2048: as the macOS menu, a document AND the mode. -->
+                    <MenuItem.IsEnabled>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsDocumentLoaded"/>
+                            <Binding Path="IsTextSelectionMode"/>
+                        </MultiBinding>
+                    </MenuItem.IsEnabled>
+                </MenuItem>
                 <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
                           IsEnabled="{Binding CanCutFocusedText}"
                           access:CommandAccessibility.CommandId="edit.cut"/>
@@ -318,15 +326,15 @@
 
             <!-- DOCUMENT MENU -->
             <MenuItem Header="_Document">
-                <MenuItem Header="_Add Pages..." Command="{Binding AddPagesCommand}"
+                <MenuItem Header="_Add Pages..." Command="{Binding AddPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.addPages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconAdd}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="Insert Pages _Before Current..." Command="{Binding InsertPagesBeforeCurrentCommand}"
+                <MenuItem Header="Insert Pages _Before Current..." Command="{Binding InsertPagesBeforeCurrentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.insertPagesBefore"/>
-                <MenuItem Header="Insert Pages _After Current..." Command="{Binding InsertPagesAfterCurrentCommand}"
+                <MenuItem Header="Insert Pages _After Current..." Command="{Binding InsertPagesAfterCurrentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.insertPagesAfter"/>
-                <MenuItem Header="_Extract Current Page..." Command="{Binding ExtractCurrentPageCommand}"
+                <MenuItem Header="_Extract Current Page..." Command="{Binding ExtractCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.extractCurrentPage"/>
                 <MenuItem Header="Extract _Selected Pages..." Command="{Binding ExtractSelectedPagesCommand}"
                           IsEnabled="{Binding HasSelectedPages}"
@@ -338,9 +346,9 @@
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.split"/>
                 <Separator/>
-                <MenuItem Header="Move Page _Earlier" Command="{Binding MoveCurrentPageEarlierCommand}"
+                <MenuItem Header="Move Page _Earlier" Command="{Binding MoveCurrentPageEarlierCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.moveCurrentPageEarlier"/>
-                <MenuItem Header="Move Page _Later" Command="{Binding MoveCurrentPageLaterCommand}"
+                <MenuItem Header="Move Page _Later" Command="{Binding MoveCurrentPageLaterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.moveCurrentPageLater"/>
                 <MenuItem Header="Move Selected Pages E_arlier" Command="{Binding MoveSelectedPagesEarlierCommand}"
                           IsEnabled="{Binding CanMoveSelectedPagesEarlier}"
@@ -361,16 +369,16 @@
                           IsEnabled="{Binding HasSelectedPages}"
                           access:CommandAccessibility.CommandId="document.clearPageSelection"/>
                 <Separator/>
-                <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" InputGesture="Ctrl+L"
+                <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" InputGesture="Ctrl+R"
+                <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
-                <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}"
+                <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
                 <Separator/>
-                <MenuItem Header="_Export Current Page..." Command="{Binding ExportCurrentPageCommand}" InputGesture="Ctrl+E"
+                <MenuItem Header="_Export Current Page..." Command="{Binding ExportCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+E"
                           access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
-                <MenuItem Header="Export _All Pages as Images..." Command="{Binding ExportPagesCommand}"
+                <MenuItem Header="Export _All Pages as Images..." Command="{Binding ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.exportAllPages"/>
                 <MenuItem Header="_Print..." Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
                           IsEnabled="{Binding CanPrint}"
@@ -406,15 +414,21 @@
 
             <!-- REDACTION MENU -->
             <MenuItem Header="_Redaction">
-                <MenuItem Header="_Enable Redaction Mode" Command="{Binding ToggleRedactionModeCommand}"
+                <MenuItem Header="_Enable Redaction Mode" Command="{Binding ToggleRedactionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="redaction.toggleMode">
                     <MenuItem.Icon>
                         <TextBlock Text="✓" IsVisible="{Binding IsRedactionMode}"/>
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="_Apply Redaction" Command="{Binding ApplyRedactionCommand}" InputGesture="Enter"
-                          IsEnabled="{Binding IsRedactionMode}"
                           access:CommandAccessibility.CommandId="redaction.apply">
+                    <!-- #2048: as the macOS menu, a document AND the mode. -->
+                    <MenuItem.IsEnabled>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsDocumentLoaded"/>
+                            <Binding Path="IsRedactionMode"/>
+                        </MultiBinding>
+                    </MenuItem.IsEnabled>
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconRedact}" Foreground="{DynamicResource DangerBrush}"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
@@ -475,23 +489,23 @@
 
             <!-- VIEW MENU -->
             <MenuItem Header="_View">
-                <MenuItem Header="_Zoom In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl++"
+                <MenuItem Header="_Zoom In" Command="{Binding ZoomInCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl++"
                           access:CommandAccessibility.CommandId="view.zoomIn"/>
-                <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+-"
+                <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+-"
                           access:CommandAccessibility.CommandId="view.zoomOut"/>
-                <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" InputGesture="Ctrl+D0"
+                <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D0"
                           access:CommandAccessibility.CommandId="view.zoomActualSize"/>
                 <Separator/>
-                <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" InputGesture="Ctrl+D1"
+                <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D1"
                           access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
-                <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" InputGesture="Ctrl+D2"
+                <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D2"
                           access:CommandAccessibility.CommandId="view.zoomFitPage"/>
                 <Separator/>
                 <MenuItem x:Name="ViewContinuousMenuItem"
                           Header="_Continuous Scroll"
                           ToggleType="CheckBox"
                           IsChecked="{Binding IsContinuousView, Mode=OneWay}"
-                          Command="{Binding ToggleContinuousViewCommand}"
+                          Command="{Binding ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           InputGesture="Ctrl+Shift+C"
                           access:CommandAccessibility.CommandId="view.toggleContinuous"/>
                 <Separator/>
@@ -802,7 +816,7 @@
                             <Border Width="10" Height="16" CornerRadius="2"
                                     BorderThickness="1"
                                     BorderBrush="{DynamicResource DividerBrush}"
-                                    Background="{Binding TypewriterColorBrush}"
+                                    Background="{Binding TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
                                     AutomationProperties.Name="Active Typewriter Text Color"/>
                             <TextBlock Classes="toolbar-label" Text="Style" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -1912,7 +1926,7 @@
                 <ui:FAInfoBar x:Name="XfaFormInfoBar"
                               IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
                               IsClosable="True"
-                              Severity="{Binding XfaNoticeSeverity}"
+                              Severity="{Binding XfaNoticeSeverity, Converter={x:Static conv:NoticeSeverityToInfoBarConverter.Instance}}"
                               Title="{Binding XfaNoticeTitle}"
                               Message="{Binding XfaNoticeMessage}"
                               Margin="0"/>
