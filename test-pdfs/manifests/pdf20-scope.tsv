@@ -1,0 +1,28 @@
+# PDF 2.0 scope decisions (#1709): what excise opts out of. HAND-AUTHORED: each row is a
+# decision someone made, with its reason and the issue that records it. Never add a row to make
+# a number look better; an unknown that is in scope stays unknown.
+# selector: table:<ISO table> | key:<Object>.<Key> | operator:<op> | variant:<op>:<value>
+# A table that is out takes with it every object key whose cited tables are all out.
+# scripts/build-pdf20-conformance.py fails on a selector that matches no row.
+selector	scope	reason	issue
+table:244	out	FDF: excise has no FDF code	#1741
+table:245	out	FDF: excise has no FDF code	#1741
+table:246	out	FDF: excise has no FDF code	#1741
+table:247	out	FDF: excise has no FDF code	#1741
+table:248	out	FDF: excise has no FDF code	#1741
+table:249	out	FDF: excise has no FDF code	#1741
+table:251	out	FDF: excise has no FDF code	#1741
+table:252	out	FDF: excise has no FDF code	#1741
+table:253	out	FDF: excise has no FDF code	#1741
+table:254	out	FDF: excise has no FDF code	#1741
+table:F.2	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.3	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.4	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.5	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.6	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.7	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.8	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.9	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.10	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.11	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
+table:F.12	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
