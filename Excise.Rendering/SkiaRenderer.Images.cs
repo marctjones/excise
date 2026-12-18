@@ -54,6 +54,8 @@ internal partial class RenderContext
         var isImageMaskForBpc = imageStream.GetBool("ImageMask");
         var bitsPerComponent = isImageMaskForBpc ? 1 : imageStream.GetInt("BitsPerComponent", 8);
         var colorSpace = ResolveImageColorSpaceFamilyName(imageStream);
+        if (TryDrawProcessColorantImageWithOverprint(imageStream, width, height, bitsPerComponent))
+            return;
 
         SKBitmap? mutableBitmap = null;
         try

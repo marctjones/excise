@@ -348,6 +348,13 @@ internal partial class RenderContext
             return;
         }
 
+        // #2226: same isolated result, in a bitmap an overprinting image can read.
+        if (FormMayPaintOverprintedProcessColorantImage(formStream, group) &&
+            TryRenderOverprintGroupIntoChildBitmap(formStream, invocationState, bounds, paint))
+        {
+            return;
+        }
+
         _canvas.SaveLayer(bounds, paint);
         try
         {
