@@ -386,6 +386,9 @@ internal static class CarrierTrapFixtures
     public static byte[] WithCatalog(string catalog, string page = "", params string[] extra) =>
         Doc(null, page: page, catalog: catalog, extra: extra);
 
+    /// <summary>The page's content with <paramref name="content"/> after its shown line (#2256).</summary>
+    public static byte[] WithPageContent(string content) => Doc(null, extraContent: content);
+
     // ── Builders ────────────────────────────────────────────────────────
 
     /// <summary>

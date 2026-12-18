@@ -135,6 +135,7 @@ public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
         RedactionCarriers.NameTreeKeys,
         RedactionCarriers.Signatures,
         RedactionCarriers.OptionalContent,
+        RedactionCarriers.UnexecutedOperands,
     };
 
     private readonly CarrierScrubMode[] _modes;

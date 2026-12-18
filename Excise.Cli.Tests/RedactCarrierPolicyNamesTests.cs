@@ -81,6 +81,7 @@ public class RedactCarrierPolicyNamesTests
     [InlineData("name-tree-keys", RedactionCarriers.NameTreeKeys)]
     [InlineData("signatures", RedactionCarriers.Signatures)]
     [InlineData("optional-content", RedactionCarriers.OptionalContent)]
+    [InlineData("unexecuted-operands", RedactionCarriers.UnexecutedOperands)]
     public void NewlyListedCarrier_SetsOnlyThatCarrier(string name, RedactionCarriers carrier)
     {
         RedactCommand.TryParseCarrierPolicy(new[] { $"{name}=remove-whole" }, out var policy, out _)

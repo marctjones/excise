@@ -211,6 +211,7 @@ public static class PdfDocumentSanitizer
         Stage(RedactionCarriers.NameTreeKeys, s => ScrubNameTreeKeys(document, s), PdfDocumentDerivedStateScope.CatalogActionsAndNames); // #1852
         Stage(RedactionCarriers.Signatures, s => ScrubSignatures(document, s)); // #1861
         Stage(RedactionCarriers.OptionalContent, s => ScrubOptionalContent(document, s), PdfDocumentDerivedStateScope.OptionalContent); // #1862
+        Stage(RedactionCarriers.UnexecutedOperands, s => ScrubUnexecutedOperands(document, s)); // #2256
 
         if (invalidation != PdfDocumentDerivedStateScope.None)
             document.InvalidateDerivedState(invalidation);
@@ -505,6 +506,20 @@ public static class PdfDocumentSanitizer
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so their marked-content " +
                                "property lists were not examined and may still hold the term";
+        return changed;
+    }
+
+    /// <summary>
+    /// #2256 — strings in a content stream that no operator draws: in no
+    /// reader's text, but in the file's bytes.
+    /// </summary>
+    private static bool ScrubUnexecutedOperands(PdfDocument document, CarrierScrub scrub)
+    {
+        var changed = Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.ScrubTerm(
+            document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
+        if (unreadable > 0)
+            scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
+                               "that no operator draws were not examined and may still hold the term";
         return changed;
     }
 

@@ -1,0 +1,155 @@
+using System.Text;
+using AwesomeAssertions;
+using Excise.Core.Content;
+using Excise.Core.Document;
+using Excise.Core.Operations;
+using Excise.Core.Tests.TestSupport;
+using Excise.Core.Text.Segmentation;
+using Excise.TestSupport;
+using Xunit;
+
+namespace Excise.Core.Tests.Text.Segmentation;
+
+/// <summary>
+/// #2256: a string in a content stream that no operator draws kept the term in
+/// the saved file, and redaction reported success. No reader shows these
+/// strings, so a text oracle cannot see the leak: the oracle is
+/// <see cref="SavedPdfLeakScanner"/>, which inflates streams and decodes every
+/// string object itself (hex and escapes included). MuPDF's words before and
+/// after prove the scrub changed nothing any reader draws.
+/// </summary>
+public class UnexecutedOperandCarrierTests
+{
+    private const string Term = "SECRET";
+    private const string Row = "content-stream strings no operator draws";
+    private const string Shown = "BT /F1 12 Tf 72 700 Td (Hello public) Tj ET ";
+
+    // MuPDF draws each of these without complaint.
+    public static TheoryData<string> Shapes() => new()
+    {
+        Shown + "(SECRET file) 1 0 0 1 0 0 cm",                  // a stray before a fixed arity
+        Shown + "(SECRET file) w 0 0 m",                         // a string where a number goes
+        Shown + "(SECRET file) 0 0 1 scn",                       // in a variable-arity operator
+        Shown + "BX (SECRET file) xyz EX",                       // ended by a keyword that is no operator
+        Shown + "(SECRET file)",                                 // at the end of the stream
+        "BT /F1 12 Tf 72 700 Td <</K (SECRET file)>> (Hello public) Tj ET",
+        "BT /F1 12 Tf 72 700 Td [(SECRET file)] (Hello public) Tj ET",
+        "BT /F1 12 Tf 72 700 Td [(Hello public)] (SECRET file) TJ ET",     // after a TJ's array
+        Shown + "<5345435245542066696c65> 1 0 0 1 0 0 cm",       // hex
+        Shown + "(S\\105CRET file) 1 0 0 1 0 0 cm",             // an octal escape
+    };
+
+    // MuPDF reports a syntax error in each of these and exits 1, before and
+    // after (the masked operands keep their place), so neither MuPDF helper
+    // returns its text: the drawn-text comparison is not available here, the
+    // byte scan still is.
+    public static TheoryData<string> ShapesMuPdfRejects() => new()
+    {
+        Shown + "(SECRET file) xyz 0 0 m",                       // an unknown keyword outside BX..EX
+        Shown + "(SECRET file) EI 0 0 m",                        // ended by a stray EI
+        "BT /F1 12 Tf 72 700 Td [(Hello public) [(SECRET file)]] TJ ET",   // nested in a TJ array
+    };
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void AStringNoOperatorDraws_LeavesTheFile_AndNothingDrawnChanges(string content)
+    {
+        foreach (var profile in new[] { RedactionProfile.Standard, RedactionProfile.Maximum })
+            AssertScrubbed(Excise.Core.Tests.Content.ContentStreamFixture.Build(content), profile, compareDrawn: true);
+    }
+
+    [Theory]
+    [MemberData(nameof(ShapesMuPdfRejects))]
+    public void AStringNoOperatorDraws_InAStreamMuPdfRejects_LeavesTheFile(string content)
+    {
+        foreach (var profile in new[] { RedactionProfile.Standard, RedactionProfile.Maximum })
+            AssertScrubbed(Excise.Core.Tests.Content.ContentStreamFixture.Build(content), profile, compareDrawn: false);
+    }
+
+    [Fact]
+    public void AStringNoOperatorDraws_InAFormXObject_LeavesTheFile()
+    {
+        const string form = "(SECRET file) 1 0 0 1 0 0 cm 0 0 m";
+        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
+            extraObjects: $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length {form.Length} >>\n"
+                + $"stream\n{form}\nendstream\nendobj\n",
+            extraResources: "/XObject << /Fm0 6 0 R >>");
+        AssertScrubbed(pdf, RedactionProfile.Standard, compareDrawn: true);
+    }
+
+    [Fact]
+    public void AnOperatorNoReaderImplements_IsKept_WithTheTermMaskedFromItsOperands()
+    {
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "BX (SECRET file) xyz EX 0 0 m"));
+        document.RedactText(Term, RedactionOptions.Default);
+        var saved = document.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        using var reopened = PdfDocument.Open(saved);
+        var stream = Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes());
+        stream.Should().Contain("xyz").And.Contain("BX").And.Contain("EX", "only the term leaves, not the operator");
+        stream.Should().Contain("file", "Strip cuts the term, not the whole string");
+    }
+
+    [Fact]
+    public void ADrawnString_IsLeftToTheGlyphPipeline()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        // The drawn SECRET is removed as glyphs (and counted); the dead one by this carrier.
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+            "BT /F1 12 Tf 72 700 Td (SECRET public) Tj ET (SECRET file) 1 0 0 1 0 0 cm"));
+        var report = document.RedactText(Term, RedactionOptions.Default);
+        var saved = document.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        MutoolTextOracle.ExtractAllPages(saved).Should().NotContain(Term).And.Contain("public");
+        report.VerifiedRemovals.Should().Be(1, "one occurrence was drawn");
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row).Which.Scrubbed.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ReportOnly_KeepsTheStringAndSaysItHoldsTheTerm()
+    {
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
+        var report = document.RedactText(Term, RedactionOptions.Default with
+        {
+            CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.UnexecutedOperands, CarrierScrubMode.ReportOnly),
+        });
+
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row)
+            .Which.RefusedReason.Should().Contain("HOLDS THE TERM");
+        report.IsCleanSuccess.Should().BeFalse();
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), Term).Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void TheAudit_CountsAStringThatStillHoldsTheTerm()
+    {
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
+        RedactionCarrierAudit.Inspect(document, new[] { Term }).UnexecutedOperandStringCount.Should().Be(1);
+        RedactionCarrierAudit.Inspect(document, new[] { "absent" }).UnexecutedOperandStringCount.Should().Be(0);
+        RedactionCarrierAudit.Inspect(document).UnexecutedOperandStringCount
+            .Should().Be(1, "an area redaction has no term, so every such string is unexamined");
+    }
+
+    private static void AssertScrubbed(byte[] pdf, RedactionProfile profile, bool compareDrawn)
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
+        SavedPdfLeakScanner.FindTerm(pdf, Term).Should().NotBeEmpty("input-side control: the scanner sees the term");
+        var before = compareDrawn ? MutoolStextOracle.Words(pdf, 1, 792) : null;
+        before?.Should().NotBeEmpty("sanity: MuPDF draws the shown text");
+
+        using var document = PdfDocument.Open(pdf);
+        var report = document.RedactText(Term, RedactionOptions.ForProfile(profile));
+        var saved = document.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty($"{profile}: no copy of the term stays in the file");
+        report.Carriers.Should().ContainSingle(c => c.Carrier == Row).Which.Scrubbed.Should().BeTrue();
+
+        if (before == null) return;
+        var after = MutoolStextOracle.Words(saved, 1, 792);
+        after.Select(w => (w.Text, Math.Round(w.Left, 2), Math.Round(w.Bottom, 2)))
+            .Should().Equal(before.Select(w => (w.Text, Math.Round(w.Left, 2), Math.Round(w.Bottom, 2))),
+                "nothing any reader draws changed");
+    }
+}

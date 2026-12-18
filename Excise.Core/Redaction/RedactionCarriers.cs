@@ -83,8 +83,18 @@ public enum RedactionCarriers
     /// </summary>
     OptionalContent = 1 << 14,
 
+    /// <summary>
+    /// Strings in a content stream that no operator draws (#2256): an operand
+    /// outside the operands its operator takes (<c>(x) 1 0 0 1 0 0 cm</c>), a
+    /// string in an operator that takes none, one nested in a show's operand
+    /// that the show does not draw, and operands that end at a keyword which is
+    /// no operator, or at the end of the stream. No reader shows them; the
+    /// file's bytes keep them.
+    /// </summary>
+    UnexecutedOperands = 1 << 15,
+
     /// <summary>Every carrier — the default and the safe choice.</summary>
     All = Info | Xmp | Xfa | Outlines | Annotations | FormFields
         | StructTree | JavaScript | EmbeddedFiles | ActionUris | MarkedContent | PageLabels | NameTreeKeys
-        | Signatures | OptionalContent,
+        | Signatures | OptionalContent | UnexecutedOperands,
 }

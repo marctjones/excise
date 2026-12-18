@@ -42,6 +42,14 @@ public class ContentStream
     internal IReadOnlyList<int>? SourceArrayBoundaries { get; init; }
 
     /// <summary>
+    /// Operands left at the end of the stream with no operator after them
+    /// (#2256); null when there are none. Not written back: a writer that
+    /// re-serializes the stream drops them, and the whole-stream copy keeps
+    /// only a blank or comment tail.
+    /// </summary>
+    internal IReadOnlyList<UnexecutedOperands>? UnexecutedTail { get; init; }
+
+    /// <summary>
     /// Creates a new content stream with the specified operators.
     /// </summary>
     public ContentStream(IEnumerable<ContentOperator> operators)
@@ -280,3 +288,10 @@ public class ContentStream
         return $"ContentStream[{_operators.Count} operators]";
     }
 }
+
+/// <summary>
+/// Objects a content stream lists as operands that no operator takes (#2256),
+/// with the <see cref="Keyword"/> that ended them: no ISO 32000-2 operator, a
+/// stray <c>ID</c>/<c>EI</c>, or null at the end of the stream.
+/// </summary>
+internal sealed record UnexecutedOperands(string? Keyword, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands);

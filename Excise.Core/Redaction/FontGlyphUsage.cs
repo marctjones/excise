@@ -405,5 +405,6 @@ internal sealed class FontGlyphUsage
         public void OnStringEnd(int byteCount) { }
         public void OnTextShowEnd() { }
         public void OnTjAdjustment(double adjustment) { }
+        public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
     }
 }

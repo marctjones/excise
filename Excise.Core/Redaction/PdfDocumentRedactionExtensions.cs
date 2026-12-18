@@ -784,6 +784,7 @@ public static class PdfDocumentRedactionExtensions
         ("/Names and /Dests keys", Excise.Core.Operations.RedactionCarriers.NameTreeKeys),
         ("signature dictionaries and certificates", Excise.Core.Operations.RedactionCarriers.Signatures),
         ("optional-content names and labels", Excise.Core.Operations.RedactionCarriers.OptionalContent),
+        ("content-stream strings no operator draws", Excise.Core.Operations.RedactionCarriers.UnexecutedOperands),
     };
 
     /// <summary>

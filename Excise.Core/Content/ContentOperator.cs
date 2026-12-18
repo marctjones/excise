@@ -192,6 +192,14 @@ public class ContentOperator
     }
 
     /// <summary>
+    /// Operands no operator took that came between the previous recorded
+    /// operator and this one (#2256), in stream order; null when there were
+    /// none. Their bytes are inside this operator's source span, so a verbatim
+    /// copy of it keeps them and a re-serialization drops them.
+    /// </summary>
+    internal IReadOnlyList<UnexecutedOperands>? UnexecutedBefore { get; set; }
+
+    /// <summary>
     /// The operands this operator executes with, as
     /// <see cref="ContentStreamWalker.ExecutedWindow"/> picks them: the last n
     /// of a fixed arity, and for a text show the window ending at its last

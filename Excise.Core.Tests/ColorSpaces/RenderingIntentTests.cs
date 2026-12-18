@@ -66,6 +66,7 @@ public class RenderingIntentTests
         public void OnStringEnd(int byteCount) { }
         public void OnTextShowEnd() { }
         public void OnTjAdjustment(double adjustment) { }
+        public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
     }
 
     /// <summary>The intent the walker holds at each <c>f</c> in <paramref name="content"/>.</summary>

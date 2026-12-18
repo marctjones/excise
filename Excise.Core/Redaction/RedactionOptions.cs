@@ -517,7 +517,8 @@ public sealed record RedactionOptions
             | Operations.RedactionCarriers.PageLabels
             | Operations.RedactionCarriers.NameTreeKeys
             | Operations.RedactionCarriers.Signatures
-            | Operations.RedactionCarriers.OptionalContent,
+            | Operations.RedactionCarriers.OptionalContent
+            | Operations.RedactionCarriers.UnexecutedOperands,
             Operations.CarrierScrubMode.RemoveWhole),
     };
 

@@ -67,14 +67,36 @@ internal static class MarkedContentCarrierScrubber
     internal static bool ScrubTerm(PdfDocument document, System.Func<string?, string?> apply, out int unreadable)
     {
         var changed = false;
-        var streams = new HashSet<PdfStream>(System.Collections.Generic.ReferenceEqualityComparer.Instance);
         foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
-        {
             if (document.Resolve(dict.GetOptional("Properties") ?? PdfNull.Instance) is PdfDictionary lists)
                 foreach (var (_, list) in lists)
                     if (document.Resolve(list) is PdfDictionary props)
                         changed |= Mask(document, props, apply);
 
+        changed |= RewriteEveryContentStream(document, MayHoldPropertyList,
+            content => MaskInline(document, content.Operators, apply) ? content : null, out unreadable);
+        return changed;
+    }
+
+    /// <summary>
+    /// Give every content stream in the document to <paramref name="edit"/> and
+    /// write back each one it returns a stream for (null: unchanged): each
+    /// page's content, and every form XObject, tiling pattern, Type 3 glyph and
+    /// appearance stream reachable from the object graph. A stream whose bytes
+    /// <paramref name="mayHold"/> rules out is not parsed. Each stream is parsed
+    /// with source spans and without operator metadata, so an operator the edit
+    /// leaves alone keeps its bytes. <paramref name="unreadable"/> counts the
+    /// streams that could not be read. Shared by the term stages that read
+    /// content streams (#1854, #2256), so they examine the same streams.
+    /// </summary>
+    internal static bool RewriteEveryContentStream(
+        PdfDocument document, System.Func<byte[], bool>? mayHold,
+        System.Func<ContentStream, ContentStream?> edit, out int unreadable)
+    {
+        var changed = false;
+        var streams = new HashSet<PdfStream>(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+        foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
+        {
             if (dict is PdfStream stream
                 && (stream.GetNameOrNull("Subtype") == "Form" || stream.GetOptional("PatternType") is PdfInteger { Value: 1 }))
                 streams.Add(stream);
@@ -98,10 +120,10 @@ internal static class MarkedContentCarrierScrubber
             var page = document.GetPage(p);
             try
             {
-                if (!MayHoldPropertyList(page.GetContentStreamBytes())) continue;
+                if (mayHold != null && !mayHold(page.GetContentStreamBytes())) continue;
                 var content = page.GetContentStream(trackSourceSpans: true, computeOperatorMetadata: false);
-                if (!MaskInline(document, content.Operators, apply)) continue;
-                page.SetContentStream(content);
+                if (edit(content) is not { } edited) continue;
+                page.SetContentStream(edited);
                 changed = true;
             }
             catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { unreadable++; }
@@ -113,14 +135,14 @@ internal static class MarkedContentCarrierScrubber
             {
                 if (stream.IsFiltered && !stream.TryEnsureDecoded()) { unreadable++; continue; }
                 var bytes = stream.DecodedData;
-                if (!MayHoldPropertyList(bytes)) continue;
+                if (mayHold != null && !mayHold(bytes)) continue;
                 var content = new ContentStreamParser(bytes)
                 {
                     TrackSourceSpans = true,
                     ComputeOperatorMetadata = false,
                 }.Parse();
-                if (!MaskInline(document, content.Operators, apply)) continue;
-                stream.DecodedData = new ContentStreamWriter().Write(content, bytes);
+                if (edit(content) is not { } edited) continue;
+                stream.DecodedData = new ContentStreamWriter().Write(edited, bytes);
                 changed = true;
             }
             catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { unreadable++; }

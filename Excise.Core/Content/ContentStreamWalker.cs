@@ -113,6 +113,16 @@ internal interface IContentStreamSink
 
     /// <summary>A numeric <c>TJ</c> array element, in TJ-adjustment units (§9.4.3).</summary>
     void OnTjAdjustment(double adjustment);
+
+    /// <summary>
+    /// Objects the stream lists as operands that no operator takes (#2256): those
+    /// ended by a <paramref name="keyword"/> that is no ISO 32000-2 operator (no
+    /// reader executes it; inside <c>BX</c>…<c>EX</c> or not), or by a stray
+    /// <c>ID</c>/<c>EI</c>, and, with a null keyword, those left at the end of
+    /// the stream. Nothing draws them, so only a carrier scrub needs them: their
+    /// bytes are still in the file. The objects are the walker's; copy to keep.
+    /// </summary>
+    void OnUnexecutedOperands(string? keyword, List<PdfObject> operands);
 }
 
 /// <summary>
@@ -577,6 +587,7 @@ internal sealed class ContentStreamWalker
                 else if (op is "ID" or "EI")
                 {
                     // Should only appear inside BI handling above; skip if stray
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(op, operands);
                     operands.Clear();
                 }
                 else
@@ -601,9 +612,16 @@ internal sealed class ContentStreamWalker
                 if (keyword == "true") operands.Add(PdfBoolean.True);
                 else if (keyword == "false") operands.Add(PdfBoolean.False);
                 else if (keyword == "null") operands.Add(PdfNull.Instance);
-                else operands.Clear();
+                else
+                {
+                    if (operands.Count > 0) sink.OnUnexecutedOperands(keyword, operands);
+                    operands.Clear();
+                }
             }
         }
+
+        // Operands no operator followed (#2256).
+        if (operands.Count > 0) sink.OnUnexecutedOperands(null, operands);
     }
 
     #region Operator execution
