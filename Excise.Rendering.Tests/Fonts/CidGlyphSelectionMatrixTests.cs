@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Text.Segmentation;
 using Excise.Rendering;
 using Excise.Rendering.Differential;
 using SkiaSharp;
@@ -531,6 +532,125 @@ public class CidGlyphSelectionMatrixTests
         PageText(beyond).Should().Be(expected);
     }
 
+    // ==== CIDFontType2: text past a short map is read as it is drawn (#2251) ===
+
+    // "K AB C" through a 10-entry map: K (CID 5) and the spaces (CID 3) are
+    // in range and remapped; A, B, C are CIDs 36-38, past the map's end, and
+    // draw as GID = CID. Without a /ToUnicode no independent tool reads this
+    // text (mutool gives U+FFFD, pdftotext raw codes), so MuPDF's RENDER is
+    // the oracle: it must draw the same glyphs as an /Identity twin whose
+    // GIDs are DejaVu's K, A, B, C.
+    private const string ShortMapWords = "K AB C";
+    private const string ShortMapWidths = "3 [318] 5 [656] 36 [684 686 698] 46 [656]";
+
+    private static byte[] ShortMapWordsPdf(byte[] ttf) =>
+        CidType2Pdf(ttf, MapStream(10, (3, 3), (5, GidK)), codesHex: "", wEntry: ShortMapWidths,
+            content: "BT /F1 36 Tf 20 40 Td <000500030024002500030026> Tj ET");
+
+    private const ushort GidK = 46; // DejaVuSans 'K' (A=36 .. K=46)
+
+    [Fact]
+    public void ShortMapStream_TextPastTheMap_ExtractsWhatMutoolDraws()
+    {
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        var ttf = LoadFixtureFont("DejaVuSans.ttf");
+        Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
+
+        var pdf = ShortMapWordsPdf(ttf!);
+        var twin = CidType2Pdf(ttf!, "/Identity", codesHex: "", wEntry: ShortMapWidths,
+            content: "BT /F1 36 Tf 20 40 Td <002E00030024002500030026> Tj ET");
+        var paths = new[] { WriteTemp(pdf), WriteTemp(twin) };
+        try
+        {
+            using var drawn = MutoolReferenceRenderer.RenderPage(paths[0], 1, Dpi);
+            using var expected = MutoolReferenceRenderer.RenderPage(paths[1], 1, Dpi);
+            InkFraction(drawn!).Should().BeGreaterThan(0.01, "fixture sanity: MuPDF draws the text");
+            DifferentialMetrics.Compare(drawn!, expected!).DifferingPixelFraction.Should().BeLessThan(0.001,
+                "MuPDF draws K through the map and A, B, C past its end as GID = CID");
+        }
+        finally
+        {
+            foreach (var path in paths)
+                File.Delete(path);
+        }
+
+        PageText(pdf).Should().Be(ShortMapWords,
+            "a glyph that is drawn must be extracted, or search and redaction cannot see it (#2251)");
+    }
+
+    [Fact]
+    public void ShortMapStream_RedactingTextPastTheMap_LeavesNoInkForMutool()
+    {
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        var ttf = LoadFixtureFont("DejaVuSans.ttf");
+        Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
+
+        var pdf = ShortMapWordsPdf(ttf!);
+        PdfRectangle[] term, kept;
+        using (var doc = PdfDocument.Open(pdf))
+        {
+            var letters = doc.GetPage(1).Letters;
+            term = letters.Where(l => l.Value is "A" or "B").Select(l => l.GlyphRectangle).ToArray();
+            kept = letters.Where(l => l.Value is "K" or "C").Select(l => l.GlyphRectangle).ToArray();
+        }
+        term.Should().HaveCount(2);
+        kept.Should().HaveCount(2);
+
+        var paths = new List<string> { WriteTemp(pdf) };
+        try
+        {
+            using (var before = MutoolReferenceRenderer.RenderPage(paths[0], 1, Dpi))
+                InkFractionIn(before!, term).Should().BeGreaterThan(0.05, "fixture sanity: MuPDF draws the term");
+
+            using var doc = PdfDocument.Open(pdf);
+            var report = doc.RedactText("AB", RedactionOptions.Default with { DrawBox = false });
+            report.VerifiedRemovals.Should().Be(1, report.ToString());
+            // The term is hex CIDs with no /ToUnicode, never text bytes, so a
+            // byte scan cannot see it; MuPDF's render is the independent check.
+            var saved = doc.SaveToBytes();
+            PageText(saved).Should().Be("K  C", "only the term goes; both spaces stay");
+            paths.Add(WriteTemp(saved));
+
+            using var after = MutoolReferenceRenderer.RenderPage(paths[1], 1, Dpi);
+            InkFractionIn(after!, term).Should().BeLessThan(0.001,
+                "MuPDF must draw nothing where the redacted glyphs were");
+            foreach (var box in kept)
+                InkFractionIn(after!, new[] { box }).Should().BeGreaterThan(0.05,
+                    "K (through the map) and C (past it) survive");
+        }
+        finally
+        {
+            foreach (var path in paths)
+                File.Delete(path);
+        }
+    }
+
+    /// <summary>Inked fraction of the pixels inside PDF-space boxes on the
+    /// 300x120 fixture page, each shrunk by a fifth so a neighbour's ink
+    /// cannot reach in.</summary>
+    private static double InkFractionIn(SKBitmap bmp, IEnumerable<PdfRectangle> boxes)
+    {
+        const double scale = Dpi / 72.0;
+        const double pageHeight = 120;
+        long ink = 0, total = 0;
+        foreach (var b in boxes)
+        {
+            var dx = (b.Right - b.Left) * 0.2;
+            var dy = (b.Top - b.Bottom) * 0.2;
+            int x0 = Math.Max(0, (int)Math.Ceiling((b.Left + dx) * scale));
+            int x1 = Math.Min(bmp.Width - 1, (int)Math.Floor((b.Right - dx) * scale));
+            int y0 = Math.Max(0, (int)Math.Ceiling((pageHeight - b.Top + dy) * scale));
+            int y1 = Math.Min(bmp.Height - 1, (int)Math.Floor((pageHeight - b.Bottom - dy) * scale));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    total++;
+                    if (IsInk(bmp.GetPixel(x, y))) ink++;
+                }
+        }
+        return total == 0 ? 0 : (double)ink / total;
+    }
+
     private static string PageText(byte[] pdf)
     {
         using var doc = PdfDocument.Open(pdf);
@@ -561,8 +681,9 @@ public class CidGlyphSelectionMatrixTests
     /// string → name (e.g. "/Identity"), null → entry absent.
     /// </summary>
     private static byte[] CidType2Pdf(
-        byte[] ttf, object? cidToGidMap, string codesHex, string wEntry)
+        byte[] ttf, object? cidToGidMap, string codesHex, string wEntry, string? content = null)
     {
+        content ??= $"BT /F1 72 Tf 20 30 Td <{codesHex}> Tj ET";
         var mapEntry = cidToGidMap switch
         {
             byte[] => "/CIDToGIDMap 9 0 R ",
@@ -575,7 +696,7 @@ public class CidGlyphSelectionMatrixTests
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");                                // 2
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R "
               + "/Resources << /Font << /F1 5 0 R >> >> >>");                                // 3
-        pdf.Add("<< >>", Encoding.ASCII.GetBytes($"BT /F1 72 Tf 20 30 Td <{codesHex}> Tj ET")); // 4
+        pdf.Add("<< >>", Encoding.ASCII.GetBytes(content));                                  // 4
         pdf.Add("<< /Type /Font /Subtype /Type0 /BaseFont /TestFont-CID "
               + "/Encoding /Identity-H /DescendantFonts [6 0 R] >>");                        // 5
         pdf.Add("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont "
