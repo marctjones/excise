@@ -38,7 +38,9 @@ namespace Excise.Core.Text.Segmentation;
 /// by rewriting the line's own <c>Tw</c> operator (a Tw bump restored after the
 /// line would state the difference). Left-aligned and unknown lines keep their
 /// start. A justified line none of whose word spaces is set by an operator of
-/// its own is reported, not guessed at.</para>
+/// its own is reported, not guessed at. #1904: a FixedMarker line is
+/// re-anchored too, and its marker follows its run (<see cref="MarkerShifts"/>),
+/// unless the marker is an area redaction's fixed rectangle.</para>
 /// <para>What the ledger cannot move it REPORTS (<see cref="Notes"/>), never
 /// skips silently: a run of rotated or skewed text, and glyphs on the line that
 /// no operator of this content stream draws.</para>
@@ -161,6 +163,11 @@ internal sealed class WidthClosureLedger
     private WidthPolicy _policy;
     private readonly List<Line> _lines = new();
     private readonly HashSet<string> _notes = new(StringComparer.Ordinal);
+    /// <summary>Redaction area → the run its kept gap (and its marker) is anchored at.</summary>
+    private readonly Dictionary<int, Run> _anchors = new();
+    /// <summary>#1904: whether the marker is drawn where the ledger moves its run (RedactText's
+    /// fixed-size marker) rather than at a place the caller fixed (an area redaction's rectangle).</summary>
+    private bool _markerFollowsText;
 
     /// <summary>What the policy could not do, one row per line (#1751): reported, never skipped.</summary>
     internal IReadOnlyCollection<string> Notes => _notes;
@@ -170,8 +177,12 @@ internal sealed class WidthClosureLedger
     /// <param name="keep">The gap a policy keeps for one redaction area, given
     /// the area, the glyphs removed in it, where they start and their total
     /// advance (page space); null closes every gap. Kept once per area.</param>
-    /// <param name="policy">The width policy, for the rows it reports and for
-    /// FixedMarker, whose lines are not re-anchored (see <see cref="Align"/>).</param>
+    /// <param name="policy">The width policy, for the rows it reports.</param>
+    /// <param name="markerFollowsText">#1904: under FixedMarker, true when the caller
+    /// moves each marker by <see cref="MarkerShifts"/>, so its line can be re-anchored
+    /// like any other; false when the marker is fixed where the caller drew it (an area
+    /// redaction's own rectangle), so the line keeps its start and its moved edge is
+    /// reported.</param>
     /// <param name="page">The page box, the farthest a growing line may reach.</param>
     /// <param name="lettersOf">The page glyphs a text-showing operator draws.</param>
     internal static WidthClosureLedger Build(
@@ -183,11 +194,13 @@ internal sealed class WidthClosureLedger
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep,
         WidthPolicy policy,
         PdfRectangle? page,
-        Func<ContentOperator, IEnumerable<Letter>> lettersOf)
+        Func<ContentOperator, IEnumerable<Letter>> lettersOf,
+        bool markerFollowsText = true)
     {
         var ledger = new WidthClosureLedger
         {
             _policy = policy,
+            _markerFollowsText = markerFollowsText,
             _operations = operations,
             _letters = letters,
             _lettersOf = lettersOf,
@@ -220,6 +233,7 @@ internal sealed class WidthClosureLedger
             var width = _lines.Sum(line => Removed(line.Runs.Where(r => r.Area == group.Key)).Sum(span => span.Width));
             var reserve = Math.Max(0, keep(areas[group.Key].Box, removed, runs[0].StartX, width));
             var end = runs[0].StartX + runs[0].Width;
+            _anchors[group.Key] = runs[0];
             foreach (var run in _lines.First(line => line.Runs.Contains(runs[0])).Runs)
                 if (ReferenceEquals(run, runs[0]) || (run.Area == group.Key && Overlays(run, end)))
                     run.Reserve = reserve;
@@ -267,12 +281,13 @@ internal sealed class WidthClosureLedger
         if (line.Runs.Count == 0 || Math.Abs(closed) < Eps) return;
 
         var alignment = Classify(line);
-        if (_policy == WidthPolicy.FixedMarker)
+        if (_policy == WidthPolicy.FixedMarker && !_markerFollowsText)
         {
-            // The marker is drawn where the removed text began, so moving the
-            // text before it would move the text out from beside the marker;
-            // the marker is what shows the redaction. Its line keeps its start,
-            // and an aligned line's far edge still moves by the difference.
+            // An area redaction's marker is the caller's own rectangle, drawn
+            // where the removed text began; moving the text before it would
+            // move the text out from beside the marker. Its line keeps its
+            // start, and an aligned line's far edge still moves by the
+            // difference. RedactText's marker follows its run (#1904).
             if (alignment != Alignment.Left)
                 _notes.Add($"line at y={line.Y:F1}: {alignment.ToString().ToLowerInvariant()} line kept in " +
                            $"place beside its marker; its edge moved by {closed:F1} pt, the removed width " +
@@ -288,7 +303,7 @@ internal sealed class WidthClosureLedger
             case Alignment.Right:
                 line.Base = closed;
                 break;
-            case Alignment.Justified when !Rejustify(line, closed):
+            case Alignment.Justified when !Rejustify(line):
                 _notes.Add($"line at y={line.Y:F1}: justified, but none of its word spaces is set by an " +
                            "operator of its own, so it was not re-justified and ends " +
                            $"{closed:F1} pt short of its right margin");
@@ -321,8 +336,14 @@ internal sealed class WidthClosureLedger
         var rightAligned = Most(r => Near(r.R, right));
         var centred = Most(r => Near((r.L + r.R) / 2, (left + right) / 2));
         var refsShareLeft = refs.Count >= 2 && refs.All(r => Near(r.L, refs[0].L));
+        // A neighbour with both of this line's edges is a justified column even
+        // when the other references disagree: a paragraph's short last line and
+        // a centred heading above it outvoted the full line between them
+        // (scotus-trump-v-us p.2, the page's first body line), which then kept
+        // its start and lost its right margin by the removed width.
+        var sharesBothEdges = refs.Any(r => Near(r.L, left) && Near(r.R, right));
 
-        if (rightAligned && (leftAligned || refsShareLeft)) return Alignment.Justified;
+        if (sharesBothEdges || (rightAligned && (leftAligned || refsShareLeft))) return Alignment.Justified;
         if (rightAligned) return Alignment.Right;
         if (centred && !leftAligned) return Alignment.Centred;
         return Alignment.Left;
@@ -370,14 +391,32 @@ internal sealed class WidthClosureLedger
     /// shown by <c>"</c> (whose operand is its own Tw), keeps its width. False
     /// when no space of the line can be re-justified that way.
     /// </summary>
-    private bool Rejustify(Line line, double closed)
+    /// <remarks>
+    /// What is spread is the distance from the line's new visible end to its old
+    /// right edge, not the closed width alone. They differ when the removed run
+    /// ends the line: the space before it is left trailing, and its old width —
+    /// set by the producer to justify the line WITH the removed word, so a
+    /// function of that word's width — would otherwise stay as the line's
+    /// shortfall. A kept marker's room counts as visible: the marker is drawn
+    /// there (#1904).
+    /// </remarks>
+    private bool Rejustify(Line line)
     {
         var removed = new HashSet<Letter>(line.Runs.SelectMany(r => r.Letters), ReferenceEqualityComparer.Instance);
         var left = line.Ink.Left;
+        double ClosedBefore(double x) =>
+            Removed(line.Runs).Where(span => span.StartX < x - Eps).Sum(span => span.Width - span.Reserve);
+        // What a reader sees last on the line once it closes: a kept glyph, or a marker's room.
+        var visible = line.Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value) && !removed.Contains(l))
+                                  .Select(l => (Start: l.StartX, End: RightOf(l)))
+                                  .Concat(line.Runs.Where(r => r.Reserve > 0).Select(r => (Start: r.StartX, End: r.StartX + r.Reserve)))
+                                  .ToList();
+        if (visible.Count == 0) return false;
+        var last = visible.MaxBy(v => v.End - ClosedBefore(v.Start));
+        var deficit = line.Ink.Right - (last.End - ClosedBefore(last.Start));
         // A word space has a glyph starting after it: a trailing space can start
         // inside the last glyph's box (Tc < 0), and widening it moves nothing.
-        var lastStart = line.Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value) && !removed.Contains(l))
-                                    .Select(l => l.StartX).DefaultIfEmpty(left).Max();
+        var lastStart = last.Start;
         // Tw widens only the single-byte code 32 (§9.3.3). An invisible space
         // (Tr 3 or 7) would take a share of the stretch and show none of it.
         var candidates = line.Letters
@@ -398,7 +437,7 @@ internal sealed class WidthClosureLedger
             spaces.UnionWith(shown);
         }
         if (spaces.Count == 0 || shows.Sum(s => s.Shown) != spaces.Count) return false;
-        var stretch = closed / spaces.Count;
+        var stretch = deficit / spaces.Count;
 
         var counts = new Dictionary<int, int>();
         var rewrites = new Dictionary<int, double>();
@@ -628,6 +667,28 @@ internal sealed class WidthClosureLedger
             runs?.FirstOrDefault(run => ReferenceEquals(run.First, first)) is { Reserve: > 0 } reserved
                 ? -reserved.Reserve / reserved.Unit
                 : null;
+    }
+
+    /// <summary>
+    /// #1904: how far each redaction area's marker moves (page space, along x),
+    /// so it stays where its line put the kept gap: the shift of the run the gap
+    /// is anchored at. A re-anchored line moves its marker with it — centred by
+    /// half the closed width, right-aligned by all of it, justified by the word
+    /// spaces widened before it — so the marker never states the closed width
+    /// by standing apart from its line. Areas whose marker does not move are
+    /// left out.
+    /// </summary>
+    internal IReadOnlyDictionary<int, double> MarkerShifts()
+    {
+        var result = new Dictionary<int, double>();
+        foreach (var (area, run) in _anchors)
+        {
+            var line = _lines.FirstOrDefault(l => l.Runs.Contains(run));
+            if (line == null) continue;
+            var shift = line.ShiftAt(run.StartX);
+            if (Math.Abs(shift) > Eps) result[area] = shift;
+        }
+        return result;
     }
 
     /// <summary>

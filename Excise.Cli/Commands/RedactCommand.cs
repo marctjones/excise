@@ -32,7 +32,8 @@ internal static class RedactCommand
                 "CONTENT-INDEPENDENT SIZE, so the redaction stays visibly marked (#1725) without the " +
                 "box's width leaking the removed run's length (#1715: 0% recall@5, same as --close-width, " +
                 "with a mark). The line keeps exactly the marker's width, so the box covers none of the " +
-                "text that follows it. The line reflows. What --profile maximum uses.",
+                "text that follows it. The line reflows; a centred, right-aligned or justified line keeps " +
+                "its alignment, with the box moved along with it. What --profile maximum uses.",
             DefaultValueFactory = _ => false,
         };
         var preserveLayoutOption = new Option<bool>("--preserve-layout")

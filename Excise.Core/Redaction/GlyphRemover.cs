@@ -105,6 +105,23 @@ internal class GlyphRemover
     /// </summary>
     internal Func<PdfRectangle, IReadOnlyList<Letter>, double>? MarkerRight { get; set; }
 
+    /// <summary>
+    /// #1904 — under <see cref="WidthPolicy.FixedMarker"/>, true when the caller
+    /// moves each marker by <see cref="MarkerShifts"/> after the pass (RedactText's
+    /// fixed-size marker), so a centred, right-aligned or justified line is
+    /// re-anchored like under <see cref="WidthPolicy.CloseGap"/>. False for an area
+    /// redaction, whose marker is the caller's rectangle and stays where it was drawn.
+    /// </summary>
+    internal bool MarkerFollowsText { get; set; } = true;
+
+    /// <summary>
+    /// #1904 — after <see cref="ProcessOperations(IReadOnlyList{ContentOperator}, IReadOnlyList{Letter}, IReadOnlyList{GlyphArea}, GlyphRemovalStrategy)"/>
+    /// under a policy that keeps a marker's room: redaction-area index → how far
+    /// (page-space x) that area's marker must move to stay beside its re-anchored
+    /// line. Areas that do not move are absent.
+    /// </summary>
+    internal IReadOnlyDictionary<int, double> MarkerShifts { get; private set; } = new Dictionary<int, double>();
+
     /// <summary>The page box: how far a line that keeps a wider gap may grow (#1754).</summary>
     internal PdfRectangle? PageBox { get; set; }
 
@@ -181,8 +198,10 @@ internal class GlyphRemover
                 operations, letters, removals.Values.ToList(), redactionAreas, strategy,
                 keep, Width, PageBox,
                 op => _letterFinder.FindOperationLetters(
-                    op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter));
+                    op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter),
+                MarkerFollowsText);
             WidthNotes.AddRange(ledger.Notes);
+            MarkerShifts = ledger.MarkerShifts();
         }
 
         var result = new List<ContentOperator>(operations.Count);

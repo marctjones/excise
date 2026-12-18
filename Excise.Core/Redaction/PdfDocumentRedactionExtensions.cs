@@ -240,6 +240,7 @@ public static class PdfDocumentRedactionExtensions
                     var interactiveAreas = new List<PdfRectangle>();
                     var drawingWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
                     var unattributedAreas = new List<PdfRectangle>();
+                    var markerContentArea = new List<int>();
                     foreach (var (matchLetters, matchLines) in matches)
                     {
                         var bbox = BoundingBoxOf(matchLetters);
@@ -300,6 +301,9 @@ public static class PdfDocumentRedactionExtensions
                         foreach (var line in matchLines)
                         {
                             var lineBox = BoundingBoxOf(line);
+                            // #1904: which content area each marker belongs to, so it
+                            // can follow its line when the glyph pass re-anchors it.
+                            markerContentArea.Add(interactiveOnly ? -1 : contentAreas.Count);
                             if (!interactiveOnly)
                             {
                                 contentAreas.Add(GlyphAreaOf(line, lineBox, options.Strategy));
@@ -341,8 +345,15 @@ public static class PdfDocumentRedactionExtensions
                         // drawn on top of it, states the width the box was widened
                         // to blur. Matched against imageAreas (the word's own
                         // extent), never the widened marker.
+                        var markerShifts = new Dictionary<int, double>();
                         imageCounts += page.RedactAreasInternal(contentAreas, imageAreas, options.Strategy, scrubDocumentCarriers: false, width: options.Width, removeAttachments: false,
-                            removeWordDecorations: true);
+                            removeWordDecorations: true, markerShifts: markerShifts);
+                        // #1904: a centred, right-aligned or justified line was
+                        // re-anchored around its kept gap; its marker moves with it.
+                        if (options.FixedMarker)
+                            for (var m = 0; m < markerAreas.Count; m++)
+                                if (markerContentArea[m] >= 0 && markerShifts.TryGetValue(markerContentArea[m], out var dx))
+                                    markerAreas[m] = Shifted(markerAreas[m], dx);
                     }
 
                     // A box whose width equals the removed run is itself a
@@ -1343,7 +1354,8 @@ public static class PdfDocumentRedactionExtensions
     /// followed the removed run shifts left to sit exactly at
     /// <c>bbox.Left</c>, so anchoring the marker there places it right where
     /// the removed text was, with the reflowed continuation immediately after
-    /// it.</para>
+    /// it. A line the ledger re-anchors (centred, right-aligned, justified)
+    /// moves the marker with its run after the glyph pass (#1904).</para>
     /// <para><b>Known limit, stated rather than hidden:</b> when the fixed
     /// width is WIDER than the line's slack, the marker visually overlaps the
     /// reflowed neighbour — cosmetic only (the box is a drawn overlay; the
@@ -1352,6 +1364,12 @@ public static class PdfDocumentRedactionExtensions
     /// run-boundary/alignment-aware machinery is #1751/#1752/#1753, explicitly
     /// out of scope here.</para>
     /// </remarks>
+    private static PdfRectangle Shifted(PdfRectangle box, double dx)
+    {
+        var b = box.Normalize();
+        return new PdfRectangle(b.Left + dx, b.Bottom, b.Right + dx, b.Top);
+    }
+
     internal static PdfRectangle FixedMarkerBoxFor(
         PdfRectangle bbox,
         IReadOnlyList<Letter> matchLetters)

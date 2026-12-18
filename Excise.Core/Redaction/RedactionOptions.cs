@@ -84,6 +84,13 @@ public enum WidthPolicy
     /// the rest, so the reflowed neighbour starts where the marker ends. A term
     /// split across runs is one area and keeps one marker's room
     /// (<c>WidthClosureLedger</c>).</para>
+    /// <para><b>The line keeps its alignment</b> (#1904). A centred,
+    /// right-aligned or justified line is re-anchored around the marker's
+    /// room, as <see cref="CloseGap"/> re-anchors it, and the marker moves with
+    /// its run, so neither the line's edge nor the marker's place states the
+    /// removed width. An area redaction's marker is the caller's own rectangle
+    /// and stays where it was drawn; there the line keeps its start and an
+    /// aligned line's moved edge is reported.</para>
     /// </remarks>
     FixedMarker,
 

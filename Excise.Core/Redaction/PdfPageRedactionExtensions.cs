@@ -203,7 +203,8 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false)
+        bool areasAreTextRuns = false,
+        System.Collections.Generic.IDictionary<int, double>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -302,6 +303,7 @@ public static class PdfPageRedactionExtensions
             var remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, new[] { glyphArea with { Box = area } }, strategy);
             RecordWidthNotes(page, remover);
+            CopyMarkerShifts(remover, markerShifts);
         }
 
         // Pass 1.5 (#1753): imageArea is the matched word's full extent; a
@@ -573,7 +575,8 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false)
+        bool areasAreTextRuns = false,
+        System.Collections.Generic.IDictionary<int, double>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -586,7 +589,7 @@ public static class PdfPageRedactionExtensions
             return page.RedactAreaInternal(
                 glyphList[0], imageList.Count > 0 ? imageList[0] : list[0],
                 strategy, scrubDocumentCarriers, width, removeAttachments, markerIsArea, removeWordDecorations,
-                areasAreTextRuns);
+                areasAreTextRuns, markerShifts);
         }
 
         // #1572/#1547/#1574/#2037 — see RedactAreaInternal.
@@ -635,6 +638,7 @@ public static class PdfPageRedactionExtensions
             var remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, glyphList, strategy);
             RecordWidthNotes(page, remover);
+            CopyMarkerShifts(remover, markerShifts);
         }
 
         var decorations = runs != null ? RemoveWordDecorations(page, ref working, runs)
@@ -669,7 +673,16 @@ public static class PdfPageRedactionExtensions
         Width = width,
         PageBox = page.CropBox,
         MarkerRight = markerIsArea ? static (area, _) => area.Normalize().Right : null,
+        MarkerFollowsText = !markerIsArea,   // #1904
     };
+
+    /// <summary>#1904: hand the caller how far each area's marker moves with its re-anchored line.</summary>
+    private static void CopyMarkerShifts(
+        GlyphRemover remover, System.Collections.Generic.IDictionary<int, double>? markerShifts)
+    {
+        if (markerShifts == null) return;
+        foreach (var (area, shift) in remover.MarkerShifts) markerShifts[area] = shift;
+    }
 
     /// <summary>
     /// #1905: the extent of the text each area covers, one rectangle per line:
