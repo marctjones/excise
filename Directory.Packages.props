@@ -19,6 +19,15 @@
     <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
   </PropertyGroup>
+  <!-- #2106: banned APIs (BannedSymbols.txt) in the projects whose code ships. Tests,
+       benchmarks, samples and tools are left out: they stage fixtures in the system
+       temp directory and start reference tools by design. Here and not in
+       Directory.Build.targets: NuGet turns GlobalPackageReference items into package
+       references before that file is read. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Excise.Core' Or '$(MSBuildProjectName)' == 'Excise.Rendering' Or '$(MSBuildProjectName)' == 'Excise.Ocr' Or '$(MSBuildProjectName)' == 'Excise.Avalonia' Or '$(MSBuildProjectName)' == 'Excise.App' Or '$(MSBuildProjectName)' == 'Excise.Cli' Or '$(MSBuildProjectName)' == 'Excise.Native'">
+    <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Link="BannedSymbols.txt" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.1.2" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />

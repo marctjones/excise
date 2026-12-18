@@ -73,10 +73,9 @@ public sealed class PdfOcrService
             using var p = Process.Start(new ProcessStartInfo
             {
                 FileName = _tesseractPath,
-                Arguments = "--version",
+                ArgumentList = { "--version" },
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                UseShellExecute = false,
             });
             if (p == null) return false;
             p.WaitForExit(5000);
@@ -168,7 +167,6 @@ public sealed class PdfOcrService
             FileName = _tesseractPath,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            UseShellExecute = false,
         };
         psi.ArgumentList.Add(pngPath);
         psi.ArgumentList.Add("stdout");

@@ -25,7 +25,7 @@ public static class PrivateTemp
 {
     private static readonly Lazy<string> s_root = new(CreateRoot);
 
-    /// <summary>The private directory. Use it where code used <see cref="Path.GetTempPath"/>.</summary>
+    /// <summary>The private directory. Use it where code used <c>Path.GetTempPath()</c>.</summary>
     public static string Root => s_root.Value;
 
     private static string CreateRoot()

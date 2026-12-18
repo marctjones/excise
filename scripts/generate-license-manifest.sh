@@ -80,6 +80,7 @@ for n,v in sorted(seen, key=lambda x: x[0].lower()):
 EXCLUDE_PATTERNS=(
     'Avalonia.Diagnostics'
     'Microsoft.CodeAnalysis.Analyzers'   # build-time analyzer
+    'Microsoft.CodeAnalysis.BannedApiAnalyzers' # build-time analyzer (#2106)
     'Microsoft.NET.ILLink.Tasks'          # build-time trimmer/AOT analyzer task (#1389)
     'Avalonia.BuildServices'              # build-time
     'Fody'                                # build-time weaver
@@ -100,6 +101,7 @@ pkg_lines = """$PKG_LIST""".strip().splitlines()
 exclude = set([
     "Avalonia.Diagnostics",
     "Microsoft.CodeAnalysis.Analyzers",
+    "Microsoft.CodeAnalysis.BannedApiAnalyzers",  # build-time analyzer (#2106), ships nothing
     "Avalonia.BuildServices",
     # The MSBuild task that runs the IL trimmer and the AOT analyzers. Pulled in by
     # <IsAotCompatible>true</IsAotCompatible> on Excise.Cli and Excise.App (#1389); it is a

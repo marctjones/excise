@@ -70,7 +70,12 @@ internal static class UrlOpener
         {
             // ProcessStartInfo with UseShellExecute=true is the
             // cross-platform "open in default handler" idiom.
+            // RS0030 (#2106): shell execute is the point here. The target is a parsed
+            // http, https or mailto URI (Open) or the trusted documentation file
+            // (OpenDocumentation), never a raw document-supplied string.
+#pragma warning disable RS0030
             Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
+#pragma warning restore RS0030
         }
         catch
         {
@@ -85,7 +90,7 @@ internal static class UrlOpener
                     : null;
                 if (opener == null)
                     return;
-                var psi = new ProcessStartInfo { FileName = opener, UseShellExecute = false };
+                var psi = new ProcessStartInfo { FileName = opener };
                 psi.ArgumentList.Add(target);
                 Process.Start(psi);
             }

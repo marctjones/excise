@@ -1,0 +1,28 @@
+// APIs the shipping projects must not call (#2106). Read by
+// Microsoft.CodeAnalysis.BannedApiAnalyzers (wired in Directory.Build.targets);
+// a call is RS0030, an error in a normal build. Fix the call. Where the API is
+// the right one, suppress that line with #pragma warning disable RS0030 and a
+// comment giving the reason. There is no baseline.
+//
+// Not banned, on purpose:
+// - System.Security.Cryptography.MD5 and RC4: ISO 32000 standard security
+//   handler revisions 2-4 (Algorithms 2-7) and the trailer /ID require them.
+// - Process.Start(ProcessStartInfo) and Process.Start(string, IEnumerable<string>):
+//   one argument per list entry, no shell.
+// - "cmd /c", "sh -c" and other shell strings: the analyzer bans symbols, not
+//   string values. Banning ProcessStartInfo.Arguments and the two-string
+//   overloads below leaves ArgumentList as the only way to pass arguments.
+
+T:System.Runtime.Serialization.Formatters.Binary.BinaryFormatter;Unsafe deserialization; removed from .NET
+T:System.Random;Predictable. Use System.Security.Cryptography.RandomNumberGenerator for keys, salts, IVs and IDs
+T:System.Security.Cryptography.SHA1;Broken for security; use SHA-256 or stronger
+T:System.Security.Cryptography.DES;Broken cipher; no PDF security handler uses it
+T:System.Security.Cryptography.TripleDES;Weak cipher; no PDF security handler uses it
+T:System.Security.Cryptography.RC2;Weak cipher; no PDF security handler uses it
+M:System.IO.Path.GetTempFileName;Predictable file in the shared temp directory; use Excise.Core.IO.PrivateTemp (#2096)
+M:System.IO.Path.GetTempPath;Shared temp directory other users can list; use Excise.Core.IO.PrivateTemp.Root (#2096)
+M:System.Diagnostics.Process.Start(System.String);Pass a ProcessStartInfo with ArgumentList
+M:System.Diagnostics.Process.Start(System.String,System.String);Arguments as one string are re-split by the callee; use ArgumentList
+M:System.Diagnostics.ProcessStartInfo.#ctor(System.String,System.String);Arguments as one string are re-split by the callee; use ArgumentList
+P:System.Diagnostics.ProcessStartInfo.Arguments;Arguments as one string are re-split by the callee; use ArgumentList
+P:System.Diagnostics.ProcessStartInfo.UseShellExecute;Shell execute hands the target to the OS shell. The default (false) needs no setting

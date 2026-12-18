@@ -415,7 +415,8 @@ public class ScriptedGuiTests
         var viewModel = MainWindowViewModelTestFactory.Create();
         var sourcePdf = CreateTestPdf();
         var outputPdf = Path.Combine(_testDataDir, $"cleanup-{Guid.NewGuid():N}.pdf");
-        var tempDir = Path.GetTempPath();
+        // The loop writes its intermediates to the private temp directory (#2106).
+        var tempDir = Excise.Core.IO.PrivateTemp.Root;
         var before = Directory.GetFiles(tempDir, "excise_script_redact_*");
 
         await viewModel.LoadDocumentHeadlessAsync(sourcePdf);

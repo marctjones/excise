@@ -167,7 +167,6 @@ internal static class JpxDecoder
             process.StartInfo = new ProcessStartInfo
             {
                 FileName = executable,
-                UseShellExecute = false,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
             };

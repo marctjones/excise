@@ -110,7 +110,6 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                UseShellExecute = false,
                 CreateNoWindow = true,
                 ArgumentList = { "-o", "rss=", "-p", processId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             });

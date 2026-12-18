@@ -97,7 +97,6 @@ internal sealed class CupsProcessRunner : ICupsProcessRunner
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = true,
-            UseShellExecute = false,
             CreateNoWindow = true,
         };
         foreach (var argument in arguments)

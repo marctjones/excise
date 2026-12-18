@@ -37,7 +37,7 @@ internal static class FileManagerReveal
 
         try
         {
-            var info = new ProcessStartInfo(command.FileName) { UseShellExecute = false };
+            var info = new ProcessStartInfo(command.FileName);
             foreach (var argument in command.Arguments)
                 info.ArgumentList.Add(argument);
             using var _ = Process.Start(info);

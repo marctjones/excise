@@ -435,7 +435,9 @@ internal sealed class DocumentScriptingApi
 
                 // Use sequential file-based redaction (like CLI)
                 var currentInput = _host.CurrentFilePath;
-                var tempDir = System.IO.Path.GetTempPath();
+                // #2106: the intermediates are partially redacted copies, so they go in
+                // the per-user private directory, not the shared system temp (#2096).
+                var tempDir = Excise.Core.IO.PrivateTemp.Root;
                 // #1501 item 3: every intermediate this loop creates is a
                 // partially-redacted copy of the document. The old cleanup
                 // only deleted the PREVIOUS intermediate on a non-final pass,
