@@ -886,6 +886,8 @@ public class TextExtractor
             IsVerticalWriting = glyph.IsVerticalWriting,
             // #2008: the direction a turned line runs along, for line grouping.
             BaselineAngle = glyph.BaselineAngle,
+            // #2242: declared tracking after this glyph, for the copy word-gap rule.
+            CharSpacingAfter = glyph.CharSpacingAlongAdvance,
             // #776: the innermost enclosing /MCID span, for the a11y bridge.
             MarkedContentId = appearanceFont == null ? _currentMcid : null,
             // #2041: which widget drew it, so redaction selects that field by

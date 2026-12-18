@@ -66,7 +66,12 @@ internal readonly record struct WalkedGlyph(
     // (§9.4.2, §9.4.4). 0 for upright text, including a show with no Tm, Tz
     // or cm (identity Tm at BT, Th 100, identity CTM). Text a matrix turns
     // writes its line along this direction, not along user-space x.
-    double BaselineAngle);
+    double BaselineAngle,
+    // #2242: the declared character spacing Tc this glyph's advance carries, in
+    // user space along the advance (Tc·Th through Tm × CTM, signed against the
+    // glyph advance). Tracking, not blank: copy subtracts it before judging a
+    // word gap. 0 in vertical writing.
+    double CharSpacingAlongAdvance = 0);
 
 /// <summary>
 /// What a <see cref="ContentStreamWalker"/> consumer implements. Implemented by
@@ -1222,15 +1227,29 @@ internal sealed class ContentStreamWalker
 
         // #2008: the advance direction, from the matrices alone so a zero-width
         // glyph has one too. A degenerate matrix has none; it reads as upright.
-        var (bx, by) = TransformTextVector(_horizontalScaling < 0 ? -1 : 1, 0);
+        // tx = (w0·Tfs + Tc + Tw)·Th (§9.4.4): a negative Tfs reverses the advance
+        // like a negative Th does. A `-140 Tf` under a negative-scale Tm writes
+        // upright text left to right; without the Tfs sign it read as turned by π,
+        // and the join measured every gap from the wrong edge ("S im u ltaneously",
+        // 0086649, #2242).
+        var advanceSign = (_horizontalScaling < 0) != (_fontSize < 0) ? -1 : 1;
+        var (bx, by) = TransformTextVector(advanceSign, 0);
         var baselineAngle = bx == 0 && by == 0 ? 0 : Math.Atan2(by, bx);
+
+        // tx = (w0·Tfs + Tc + Tw)·Th: Tc runs with the glyph advance unless Tfs
+        // reverses it. |(bx, by)| is the matrices' scale along the advance.
+        var charSpacingAlongAdvance = _isVerticalWriting
+            ? 0
+            : _charSpacing * Math.Abs(_horizontalScaling) / 100.0 * Math.Sqrt(bx * bx + by * by)
+              * (_fontSize < 0 ? -1 : 1);
 
         var glyph = new WalkedGlyph(
             charCode, cid, byteLength, unicode,
             x, y, cell, glyphWidth,
             _fontSize, _fontName,
             displacementThousandths, spacing, _isVerticalWriting, _isCidFont,
-            operandByteOffset, tjElementIndex, _textRenderMode, baselineAngle);
+            operandByteOffset, tjElementIndex, _textRenderMode, baselineAngle,
+            charSpacingAlongAdvance);
         sink.OnGlyph(in glyph);
 
         // Advance the text position (§9.4.4).

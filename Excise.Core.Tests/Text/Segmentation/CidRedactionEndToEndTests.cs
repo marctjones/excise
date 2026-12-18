@@ -126,7 +126,7 @@ public class CidRedactionEndToEndTests
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
 
-        page.Text.Should().Contain("KEEP").And.Contain("SECRET");
+        LetterText(page).Should().Contain("KEEP").And.Contain("SECRET");
         var kBefore = page.Letters.First(l => l.Value == "K");
         kBefore.StartX.Should().BeApproximately(72.0, 1e-9);
         var sBefore = page.Letters.First(l => l.Value == "S");
@@ -146,7 +146,7 @@ public class CidRedactionEndToEndTests
         // §9.4.4 position.
         var reopened = PdfDocument.Open(saved);
         var reopenedPage = reopened.GetPage(1);
-        reopenedPage.Text.Should().Contain("KEEP").And.NotContain("SECRET");
+        LetterText(reopenedPage).Should().Contain("KEEP").And.NotContain("SECRET");
         var kAfter = reopenedPage.Letters.First(l => l.Value == "K");
         kAfter.StartX.Should().BeApproximately(72.0, 0.5,
             "kept glyphs must stay where they were before redaction");
@@ -170,7 +170,7 @@ public class CidRedactionEndToEndTests
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
 
-        page.Text.Should().Contain("KEEP").And.Contain("SECRET").And.Contain("DONE");
+        LetterText(page).Should().Contain("KEEP").And.Contain("SECRET").And.Contain("DONE");
         page.Letters.First(l => l.Value == "K").StartX.Should().BeApproximately(72.0, 1e-9);
         page.Letters.First(l => l.Value == "S").StartX.Should().BeApproximately(92.0, 1e-9);
         page.Letters.First(l => l.Value == "D").StartX.Should().BeApproximately(122.0, 1e-9,
@@ -190,7 +190,7 @@ public class CidRedactionEndToEndTests
         // Kept runs — BOTH sides of the removed run — must re-extract at
         // their original, hand-computed spec positions.
         var reopenedPage = PdfDocument.Open(saved).GetPage(1);
-        reopenedPage.Text.Should().Contain("KEEP").And.Contain("DONE").And.NotContain("SECRET");
+        LetterText(reopenedPage).Should().Contain("KEEP").And.Contain("DONE").And.NotContain("SECRET");
         reopenedPage.Letters.First(l => l.Value == "K").StartX.Should().BeApproximately(72.0, 0.5,
             "a kept run BEFORE the redacted run was never at risk and must stay put");
         reopenedPage.Letters.First(l => l.Value == "D").StartX.Should().BeApproximately(122.0, 0.5,
@@ -426,4 +426,12 @@ public class CidRedactionEndToEndTests
         var data = Encoding.Latin1.GetBytes(content);
         return $"<< {dictExtra} /Length {data.Length} >>\nstream\n{content}\nendstream";
     }
+
+    /// <summary>
+    /// The page's glyphs in stream order with no inferred spaces, so a check
+    /// for a removed term cannot pass because page text happened to space a
+    /// survivor out (these fixtures track every glyph by Tc·Th = 0.167 em, #2242).
+    /// </summary>
+    private static string LetterText(PdfPage page) =>
+        string.Concat(page.Letters.Select(l => l.Value));
 }
