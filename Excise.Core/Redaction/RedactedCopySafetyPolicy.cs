@@ -64,14 +64,18 @@ public static class RedactedCopySafetyPolicy
         if (options.RefuseOnUnresolvedRedactAnnotations && unresolvedRedactMarks > 0)
             throw new UnresolvedRedactAnnotationsException(unresolvedRedactMarks);
 
-        var terms = request.RedactionAreas
-            .Select(area => area.CapturedText)
-            .Concat(request.RequestedTerms)
-            .Where(term => !string.IsNullOrWhiteSpace(term))
-            .Select(term => NormalizeForSearch(term!))
-            .Where(term => !string.IsNullOrWhiteSpace(term))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var capturedTerms = CleanTerms(request.RedactionAreas.Select(area => area.CapturedText));
+        var requestedTerms = CleanTerms(request.RequestedTerms);
+        var terms = capturedTerms.Concat(requestedTerms).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        // #2246: an area mark's captured text has the spaces of the selection's
+        // word breaks, so a tracked word reads 'K E S T R E L' while the carriers
+        // spell it 'KESTREL'. Carriers are scrubbed for it with separators left
+        // out; a term the user typed keeps the user's separator rule.
+        var termGroups = new[]
+        {
+            (Terms: capturedTerms, Separators: redaction.Separators.IgnoringSeparators),
+            (Terms: requestedTerms, Separators: redaction.Separators),
+        }.Where(group => group.Terms.Length > 0).ToArray();
 
         if (request.SkippedRedactionAreaCount > 0)
         {
@@ -91,8 +95,12 @@ public static class RedactedCopySafetyPolicy
         }
         else if (options.InspectKeptAttachments)
         {
+            // One pass: it reports every kept file, checked or not. With captured
+            // text in the request its names are read with separators left out
+            // (#2246); no caller sends captured text and typed terms together.
             keptAttachments = AttachmentCarrierScrubber.RedactKept(
-                document, terms, caseSensitive: false, redaction.WholeWord, redaction.Separators, depth: 0,
+                document, terms, caseSensitive: false, redaction.WholeWord,
+                capturedTerms.Length > 0 ? redaction.Separators.IgnoringSeparators : redaction.Separators, depth: 0,
                 (nested, term) => nested.RedactText(term, redaction));
         }
 
@@ -172,20 +180,23 @@ public static class RedactedCopySafetyPolicy
         {
             try
             {
-                var outcome = PdfDocumentSanitizer.ScrubTerms(
-                    document, terms, caseSensitive: false, redaction.Carriers, redaction.CarrierPolicy,
-                    redaction.WholeWord, redaction.Separators);
-
-                // #1169: a carrier the user set to ReportOnly still holds the
-                // term, and a refused mode did nothing at all. Both are the
-                // user's decision to make and neither may pass silently — the
-                // whole point of the option is that the human is told.
-                foreach (var row in outcome.NeedingAttention)
+                foreach (var group in termGroups)
                 {
-                    warnings.Add(row.RefusedReason != null
-                        ? $"Carrier {row.Carrier}: {row.RefusedReason} — the redacted text was NOT removed from it."
-                        : $"Carrier {row.Carrier}: set to {row.Mode} and it CONTAINS the redacted text — " +
-                          "left unchanged on purpose; review it before sharing this copy.");
+                    var outcome = PdfDocumentSanitizer.ScrubTerms(
+                        document, group.Terms, caseSensitive: false, redaction.Carriers, redaction.CarrierPolicy,
+                        redaction.WholeWord, group.Separators);
+
+                    // #1169: a carrier the user set to ReportOnly still holds the
+                    // term, and a refused mode did nothing at all. Both are the
+                    // user's decision to make and neither may pass silently — the
+                    // whole point of the option is that the human is told.
+                    foreach (var row in outcome.NeedingAttention)
+                    {
+                        warnings.Add(row.RefusedReason != null
+                            ? $"Carrier {row.Carrier}: {row.RefusedReason} — the redacted text was NOT removed from it."
+                            : $"Carrier {row.Carrier}: set to {row.Mode} and it CONTAINS the redacted text — " +
+                              "left unchanged on purpose; review it before sharing this copy.");
+                    }
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -392,11 +403,13 @@ public static class RedactedCopySafetyPolicy
             // #1880: matched as the page matcher matches, so a typographic
             // spelling it would have removed does not verify clean; under the
             // redaction's own separator and accent rule, so a spelling it
-            // should have removed ('café' for 'cafe') does not either.
+            // should have removed ('café' for 'cafe') does not either. #2246:
+            // with separators left out, so a survivor the page text reads as
+            // spaced letters ('S E C R E T') does not verify clean.
             var documentText = ExtractDocumentText(document);
             checkedTermCount = checkedTerms.Length;
             remainingTermCount = checkedTerms.Count(term =>
-                TermMatch.Holds(documentText, [term], caseSensitive: false, wholeWord: false, separators));
+                TermMatch.Holds(documentText, [term], caseSensitive: false, wholeWord: false, separators.IgnoringSeparators));
 
             if (remainingTermCount > 0)
             {
@@ -549,6 +562,13 @@ public static class RedactedCopySafetyPolicy
         parts.AddRange(Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(document).Select(hit => hit.Text));
         return string.Join(" ", parts);
     }
+
+    private static string[] CleanTerms(IEnumerable<string?> raw) => raw
+        .Where(term => !string.IsNullOrWhiteSpace(term))
+        .Select(term => NormalizeForSearch(term!))
+        .Where(term => !string.IsNullOrWhiteSpace(term))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
 
     private static string NormalizeForSearch(string value) =>
         Whitespace.Replace(value.Trim(), " ");

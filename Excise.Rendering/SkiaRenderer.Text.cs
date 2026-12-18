@@ -178,35 +178,17 @@ internal partial class RenderContext
                 // veraPDF Test Builder, Word, etc. ship a remapping stream
                 // (2-byte big-endian uint16 per CID); without applying it,
                 // glyph IDs miss every glyph in the subset and pages render
-                // .notdef-only blanks.
-                // §9.7.4.2: /CIDToGIDMap "shall be used only with
-                // CIDFontType2". On a CIDFontType0 descendant the embedded
-                // CFF charset governs glyph selection (CffCidToGlyph below);
-                // honoring a bogus map here would override the correct
-                // charset mapping with producer garbage. #515
-                var cidToGidObj = cidFont.GetNameOrNull("Subtype") == "CIDFontType0"
-                    ? null
-                    : cidFont.GetOptional("CIDToGIDMap");
-                if (cidToGidObj != null)
+                // .notdef-only blanks. On a CIDFontType0 the map is honoured
+                // only when the program is a non-CID-keyed CFF; a CID-keyed
+                // CFF's charset governs glyph selection (#515, #2232).
+                try
                 {
-                    var resolved = _page.Document.Resolve(cidToGidObj);
-                    if (resolved is Excise.Core.Primitives.PdfStream cidStream)
-                    {
-                        try
-                        {
-                            var data = cidStream.DecodedData;
-                            int count = data.Length / 2;
-                            var map = new ushort[count];
-                            for (int i = 0; i < count; i++)
-                                map[i] = (ushort)((data[i * 2] << 8) | data[i * 2 + 1]);
-                            cidToGidMap = map;
-                        }
-                        catch
-                        {
-                            cidToGidMap = null;
-                            diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
-                        }
-                    }
+                    cidToGidMap = Excise.Core.Fonts.CidToGidMapPolicy.ReadApplicableStreamMap(cidFont, _page.Document.Resolve);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    cidToGidMap = null;
+                    diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
                 }
 
                 var toUnicodeName = fontDict.GetNameOrNull("ToUnicode");
@@ -2062,6 +2044,9 @@ internal partial class RenderContext
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
+        // #2229: a pattern stroke collects the glyph outlines and strokes them
+        // through the pattern after the run, as a pattern fill does.
+        SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
 
         // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
         // both arguments rather than a paint that wraps a font.
@@ -2210,7 +2195,9 @@ internal partial class RenderContext
                                 () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, fillPaint));
                         }
                     }
-                    if (strokeText)
+                    if (strokeText && localStrokePatternPath != null)
+                        AddScaledGlyphPath(localStrokePatternPath, GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText), cursor, fallbackGlyphScale);
+                    else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, strokePaint),
                             strokePaint);
@@ -2285,7 +2272,15 @@ internal partial class RenderContext
                             fillGlyphPath, fillPaint,
                             () => _canvas.DrawText(blobToFill, 0, 0, fillPaint));
                     }
-                    if (strokeText)
+                    if (strokeText && localStrokePatternPath != null)
+                    {
+                        using var localPath = positions != null
+                            ? BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
+                            : BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
+                        if (localPath != null && !localPath.IsEmpty)
+                            localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
+                    }
+                    else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => _canvas.DrawText(blob, 0, 0, strokePaint),
                             strokePaint);
@@ -2316,7 +2311,13 @@ internal partial class RenderContext
                         fillGlyphPath, fillPaint,
                         () => _canvas.DrawText(text, 0, 0, font, fillPaint));
                 }
-                if (strokeText)
+                if (strokeText && localStrokePatternPath != null)
+                {
+                    var localPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
+                    if (localPath != null && !localPath.IsEmpty)
+                        localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
+                }
+                else if (strokeText)
                     RenderWithCurrentSoftMask(
                         () => _canvas.DrawText(text, 0, 0, font, strokePaint),
                         strokePaint);
@@ -2329,9 +2330,11 @@ internal partial class RenderContext
 
             _canvas.Restore();
             RenderTextPatternFill(localFillPatternPath, x, y, th, ySign);
+            RenderTextPatternStroke(localStrokePatternPath, x, y, th, ySign);
         }
 
         localFillPatternPath?.Dispose();
+        localStrokePatternPath?.Dispose();
 
         AdvanceSimpleTextMatrix(text, sourceBytes, currentFont, font, measurePaint,
             new SimpleTextLayoutFrame(effectiveSize, sizeSign, xyRatio));
@@ -2556,6 +2559,22 @@ internal partial class RenderContext
         var textMatrix = CreateTextRenderingMatrix(x, y, horizontalScale, ySign);
         localTextPath.Transform(textMatrix, textPath);
         RenderFillPattern(textPath);
+    }
+
+    /// <summary>
+    /// Text render modes 1, 2, 5 and 6 under a <c>/Pattern</c> stroking colour (#2229). The
+    /// glyph outlines are taken to user space first, so the line width applies there as for
+    /// any stroke (§9.3.6), then stroked through the pattern.
+    /// </summary>
+    private void RenderTextPatternStroke(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
+    {
+        if (localTextPath == null || localTextPath.IsEmpty || _state.StrokePatternName == null)
+            return;
+
+        using var textPath = new SKPath();
+        var textMatrix = CreateTextRenderingMatrix(x, y, horizontalScale, ySign);
+        localTextPath.Transform(textMatrix, textPath);
+        RenderStrokePattern(textPath);
     }
 
     private static void AddScaledGlyphPath(SKPath? destination, SKPath? glyphPath, float cursor, float horizontalScale)
@@ -3137,9 +3156,9 @@ internal partial class RenderContext
         // Two parallel arrays: CIDs (used for /W width lookup, which is
         // keyed by CID per spec) and GIDs (what Skia actually draws). The
         // CID → GID resolution depends on the descendant font subtype:
-        //   - CIDFontType2 with /CIDToGIDMap stream → CidToGidMap
-        //     is the array indexed by CID (handles Word / NotoSans / Office
-        //     subsets).
+        //   - CIDFontType2, or CIDFontType0 with a non-CID-keyed CFF, with a
+        //     /CIDToGIDMap stream → CidToGidMap is the array indexed by CID
+        //     (Word / NotoSans / Office subsets, LibreOffice signatures #2232).
         //   - CIDFontType0 (CFF-keyed, Adobe-Japan1 etc.) → the mapping is
         //     inside the embedded CFF charset; CffCidToGlyph holds it.
         //   - CIDFontType2 with /CIDToGIDMap = /Identity (or absent) → CID
@@ -3213,6 +3232,9 @@ internal partial class RenderContext
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
+        // #2229: a pattern stroke collects the glyph outlines and strokes them
+        // through the pattern after the run, as a pattern fill does.
+        SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
 
         // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
         // SKTextBlob (built below) embeds glyph IDs natively, so DrawText
@@ -3260,7 +3282,13 @@ internal partial class RenderContext
                         fillGlyphPath, fillPaint,
                         () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, fillPaint));
                 }
-                if (strokeText)
+                if (strokeText && localStrokePatternPath != null)
+                {
+                    using var localPath = BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
+                    if (localPath != null && !localPath.IsEmpty)
+                        localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
+                }
+                else if (strokeText)
                     RenderWithCurrentSoftMask(
                         () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, strokePaint),
                         strokePaint);
@@ -3286,7 +3314,13 @@ internal partial class RenderContext
                             fillGlyphPath, fillPaint,
                             () => _canvas.DrawText(blobToFill, 0, 0, fillPaint));
                     }
-                    if (strokeText)
+                    if (strokeText && localStrokePatternPath != null)
+                    {
+                        using var localPath = BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
+                        if (localPath != null && !localPath.IsEmpty)
+                            localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
+                    }
+                    else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => _canvas.DrawText(blob, 0, 0, strokePaint),
                             strokePaint);
@@ -3308,9 +3342,11 @@ internal partial class RenderContext
                 y,
                 drawHScale,
                 ySign);
+            RenderTextPatternStroke(localStrokePatternPath, x, y, drawHScale, ySign);
         }
 
         localFillPatternPath?.Dispose();
+        localStrokePatternPath?.Dispose();
 
         if (isVertical)
         {

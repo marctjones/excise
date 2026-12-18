@@ -1251,7 +1251,10 @@ internal partial class RenderContext
 
         if (extGState.ContainsKey("BM"))
         {
-            var bm = extGState.GetNameOrNull("BM") ?? "Normal";
+            // §11.3.5: a name or an array of names; an array selects the first
+            // name a reader recognises, Normal if none (#2230). Read through the
+            // same helper the content-stream walker uses.
+            var bm = Excise.Core.ColorSpaces.PdfBlendModes.FromObject(extGState.GetOptional("BM"), _page.Document);
             _state.BlendMode = MapBlendMode(bm);
         }
 

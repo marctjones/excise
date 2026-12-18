@@ -1601,13 +1601,9 @@ internal sealed class ContentStreamWalker
         // Transparency parameters (§11.6.4)
         if (gsDict.ContainsKey("ca")) _state.FillAlpha   = gsDict.GetNumber("ca", _state.FillAlpha);
         if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.GetNumber("CA", _state.StrokeAlpha);
+        // §11.3.5: a name or an array of names, first recognised one wins (#2230).
         if (gsDict.ContainsKey("BM"))
-        {
-            var bmObj = gsDict.GetOptional("BM");
-            if (bmObj is PdfName bmName) _state.BlendMode = bmName.Value;
-            else if (bmObj is PdfArray bmArr && bmArr.Count > 0 && bmArr[0] is PdfName firstBm)
-                _state.BlendMode = firstBm.Value;
-        }
+            _state.BlendMode = ColorSpaces.PdfBlendModes.FromObject(gsDict.GetOptional("BM"), _page?.Document);
         if (gsDict.ContainsKey("SMask"))
         {
             // SMask=/None disables; otherwise a soft mask dictionary is referenced.

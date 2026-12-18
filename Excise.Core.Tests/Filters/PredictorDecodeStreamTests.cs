@@ -9,9 +9,9 @@ namespace Excise.Core.Tests.Filters;
 /// #1677: <see cref="PdfPredictor.TryOpenDecodeStream"/> undoes a /Predictor one row
 /// at a time so a subsampled image decode never holds the whole unfiltered array.
 /// The oracle is the array path, <see cref="PdfPredictor.ApplyIfNeeded"/>, which every
-/// materialised Flate/LZW decode already runs: for every COMPLETE predictor row the
-/// stream must emit exactly its bytes, and a partial trailing row must end the stream
-/// (the array path's tail quirks stay with the array path).
+/// materialised Flate/LZW decode already runs: the stream must emit exactly its bytes,
+/// a short last row included (#2186; <see cref="PredictorShortRowTests"/> pins both
+/// paths against plaintext).
 /// </summary>
 public class PredictorDecodeStreamTests
 {
@@ -46,7 +46,7 @@ public class PredictorDecodeStreamTests
     [InlineData(2, 1, 16)]
     [InlineData(10, 3, 8)]
     [InlineData(15, 1, 4)]
-    public void APartialTrailingRow_EndsTheStream_BeforeThatRow(int predictor, int colors, int bpc)
+    public void APartialTrailingRow_IsDecoded_AsTheArrayPathDecodesIt(int predictor, int colors, int bpc)
     {
         var parms = Parms(predictor, colors, bpc, columns: 11);
         var (encoded, encodedRowBytes, rowBytes) = RandomFilteredRows(predictor, colors, bpc, 11, rows: 5, seed: 42);
@@ -54,8 +54,13 @@ public class PredictorDecodeStreamTests
 
         var streamed = ReadAllInOddChunks(PdfPredictor.TryOpenDecodeStream(new MemoryStream(truncated), parms)!);
 
-        streamed.Length.Should().Be(rowBytes * 4, "only complete predictor rows are emitted");
-        streamed.Should().Equal(PdfPredictor.ApplyIfNeeded(encoded, parms).AsSpan(0, rowBytes * 4).ToArray());
+        var png = predictor >= 10;
+        var tail = encodedRowBytes - encodedRowBytes / 2 - (png ? 1 : 0);
+        streamed.Length.Should().Be(rowBytes * 4 + tail, "the short last row is decoded, not dropped (#2186)");
+        streamed.Should().Equal(PdfPredictor.ApplyIfNeeded(truncated, parms));
+        streamed.AsSpan(0, rowBytes * 4).ToArray().Should().Equal(
+            PdfPredictor.ApplyIfNeeded(encoded, parms).AsSpan(0, rowBytes * 4).ToArray(),
+            "truncation must not change the rows before it");
     }
 
     [Theory]
@@ -71,17 +76,9 @@ public class PredictorDecodeStreamTests
             "the array path returns these bytes unchanged, so the stream must too");
     }
 
-    [Fact]
-    public void TiffAtADepthTheArrayPathDoesNotUnfilter_PassesThrough()
-    {
-        var inner = new MemoryStream(new byte[] { 1, 2, 3 });
-        PdfPredictor.TryOpenDecodeStream(inner, Parms(2, 1, 4, 4)).Should().BeSameAs(inner);
-    }
-
     [Theory]
-    [InlineData(0, 8, 4)]
-    [InlineData(1, 0, 4)]
-    [InlineData(1, 8, 0)]
+    [InlineData(1, 3, 4)]
+    [InlineData(1, 32, 4)]
     [InlineData(1, 8, int.MaxValue)]
     public void GeometryTheStreamDoesNotTakeOn_IsRefused_SoTheCallerUsesTheArrayPath(int colors, int bpc, int columns)
         => PdfPredictor.TryOpenDecodeStream(new MemoryStream(), Parms(12, colors, bpc, columns)).Should().BeNull();

@@ -61,6 +61,77 @@ internal partial class RenderContext
         return rendered;
     }
 
+    /// <summary>
+    /// Paints the stroke of <paramref name="path"/> with the stroking pattern (#2229).
+    /// §8.7.3.1 treats a pattern stroke like a pattern fill of the stroke's outline, so
+    /// the outline (width, caps, joins, miter limit and dash applied) is filled through
+    /// <see cref="RenderFillPattern"/> with the stroke's pattern, tint and alpha in the
+    /// fill slots. Returns false when the pattern could not be painted, so the caller
+    /// keeps its plain-colour stroke.
+    /// </summary>
+    private bool RenderStrokePattern(SKPath path)
+    {
+        if (_state.StrokePatternName == null)
+            return false;
+
+        using var outline = CreateStrokeOutline(path);
+        if (outline == null)
+            return false;
+
+        var rendered = false;
+        using var layerSource = new SKPaint
+        {
+            BlendMode = _state.BlendMode,
+            IsAntialias = _options.AntiAlias
+        };
+        // Same layer contract as `sh` (#2172): the pattern's draws carry /CA and /BM
+        // themselves; the soft mask applies to the result.
+        RenderWithCurrentSoftMask(() =>
+        {
+            var fillPattern = _state.FillPatternName;
+            var fillColor = _state.FillColor;
+            var fillAlpha = _state.FillAlpha;
+            var fillBase = _state.FillPatternBase;
+            var softMask = (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner);
+            // The mask is applied once, by this layer: a tiling cell clones the
+            // state, and its own draws would otherwise apply it a second time.
+            _state.ClearSoftMask();
+            _state.FillPatternName = _state.StrokePatternName;
+            _state.FillColor = _state.StrokeColor;
+            _state.FillAlpha = _state.StrokeAlpha;
+            _state.FillPatternBase = _state.StrokePatternBase;
+            try
+            {
+                rendered = RenderFillPattern(outline);
+            }
+            finally
+            {
+                // RenderTilingPattern replaces _state with its saved clone, so
+                // restore on whatever _state is now.
+                _state.FillPatternName = fillPattern;
+                _state.FillColor = fillColor;
+                _state.FillAlpha = fillAlpha;
+                _state.FillPatternBase = fillBase;
+                (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner) = softMask;
+            }
+        }, layerSource);
+        return rendered;
+    }
+
+    /// <summary>
+    /// The map from the space a pattern's <c>/Matrix</c> lands in (the default space of the
+    /// content stream that selected it, §8.7.2) to current user space: the inverse CTM, then
+    /// <see cref="GraphicsState.FillPatternBase"/>. On the page the base is identity, so this
+    /// is the inverse CTM alone (#2229).
+    /// </summary>
+    private SKMatrix? PatternSpaceBaseToUser()
+    {
+        var inverseCtm = InvertAffine(_state.CurrentTransform);
+        return inverseCtm.HasValue
+            ? SKMatrix.Concat(inverseCtm.Value, _state.FillPatternBase)
+            : null;
+    }
+
     private bool MarkDeviceCmykBackdropDirtyWhenRendered(bool rendered)
     {
         if (rendered)
@@ -100,10 +171,9 @@ internal partial class RenderContext
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
         var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-        var inverseCtm = InvertAffine(_state.CurrentTransform);
+        var inverseCtm = PatternSpaceBaseToUser();
         if (!inverseCtm.HasValue)
             return false;
-        var patternBase = _state.PatternBaseTransform;
 
         _canvas.Save();
         _resourcesStack.Push(patternResources);
@@ -115,15 +185,15 @@ internal partial class RenderContext
 
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
-            _canvas.Concat(in patternBase);
             _canvas.Concat(in patternMatrix);
             _state.FillPatternName = null;
-            // §8.7.2: the cell is its own content stream whose default space is
-            // this pattern space, so a pattern used inside it maps there. The
-            // canvas now IS that space while CurrentTransform is still the paint
-            // CTM, so anchoring the base at the CTM makes the nested pattern's
-            // inv(CTM) x base the identity (#2247).
-            _state.PatternBaseTransform = _state.CurrentTransform;
+            _state.StrokePatternName = null;
+            // §8.7.2 NOTE 1: a pattern used within another pattern maps to the
+            // outer pattern's space. The cell's canvas now IS that space while
+            // CurrentTransform stays at the painting CTM, so the base is that
+            // CTM: inv(CTM) x base is the identity, and an inner pattern's
+            // /Matrix lands in the cell (#2247). MuPDF and Ghostscript agree.
+            _state.ContentStreamBase = _state.CurrentTransform;
             if (paintType == 2)
             {
                 _state.StrokeColor = savedState.FillColor;
@@ -308,6 +378,7 @@ internal partial class RenderContext
             CopyRenderScopeTo(child);
             child._state = _state.Clone();
             child._state.FillPatternName = null;
+            child._state.StrokePatternName = null;
             child._tilingPatternDepth = _tilingPatternDepth;
 
             foreach (var origin in origins)
@@ -403,29 +474,6 @@ internal partial class RenderContext
             || Math.Abs(bbox.Bottom - yStep) > epsilon;
     }
 
-    /// <summary>
-    /// Map the canvas, which is in the current user space, to the pattern
-    /// space of <paramref name="pattern"/>: undo the CTM back to page space,
-    /// re-enter the parent content stream's default space
-    /// (<see cref="GraphicsState.PatternBaseTransform"/>, §8.7.2, #2247), then
-    /// apply the pattern's <c>/Matrix</c>. A singular CTM keeps the old
-    /// behaviour of skipping the undo.
-    /// </summary>
-    private void ConcatPatternSpace(Excise.Core.Primitives.PdfDictionary pattern)
-    {
-        var inverseCtm = InvertAffine(_state.CurrentTransform);
-        if (inverseCtm.HasValue)
-        {
-            var inv = inverseCtm.Value;
-            _canvas.Concat(in inv);
-            var patternBase = _state.PatternBaseTransform;
-            _canvas.Concat(in patternBase);
-        }
-
-        var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-        _canvas.Concat(in patternMatrix);
-    }
-
     private bool RenderShadingPattern(
         SKPath clipPath,
         Excise.Core.Primitives.PdfDictionary pattern,
@@ -436,7 +484,15 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            ConcatPatternSpace(pattern);
+            var inverseCtm = PatternSpaceBaseToUser();
+            if (inverseCtm.HasValue)
+            {
+                var inv = inverseCtm.Value;
+                _canvas.Concat(in inv);
+            }
+
+            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            _canvas.Concat(in patternMatrix);
 
             // #1511 gave these three arms a bool ("reached the draw call"). It
             // is DELIBERATELY discarded here and not propagated: this method's
@@ -484,7 +540,15 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            ConcatPatternSpace(pattern);
+            var inverseCtm = PatternSpaceBaseToUser();
+            if (inverseCtm.HasValue)
+            {
+                var inv = inverseCtm.Value;
+                _canvas.Concat(in inv);
+            }
+
+            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            _canvas.Concat(in patternMatrix);
             DrawMeshPatches(patches, tensorPatch: false);
         }
         finally
@@ -518,7 +582,15 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            ConcatPatternSpace(pattern);
+            var inverseCtm = PatternSpaceBaseToUser();
+            if (inverseCtm.HasValue)
+            {
+                var inv = inverseCtm.Value;
+                _canvas.Concat(in inv);
+            }
+
+            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            _canvas.Concat(in patternMatrix);
             DrawMeshPatches(patches, tensorPatch: true);
         }
         finally
@@ -546,7 +618,15 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            ConcatPatternSpace(pattern);
+            var inverseCtm = PatternSpaceBaseToUser();
+            if (inverseCtm.HasValue)
+            {
+                var inv = inverseCtm.Value;
+                _canvas.Concat(in inv);
+            }
+
+            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            _canvas.Concat(in patternMatrix);
             DrawMeshTriangles(triangles);
         }
         finally
@@ -578,7 +658,15 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            ConcatPatternSpace(pattern);
+            var inverseCtm = PatternSpaceBaseToUser();
+            if (inverseCtm.HasValue)
+            {
+                var inv = inverseCtm.Value;
+                _canvas.Concat(in inv);
+            }
+
+            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            _canvas.Concat(in patternMatrix);
             DrawMeshTriangles(triangles);
         }
         finally
@@ -1787,10 +1875,29 @@ internal partial class RenderContext
 
     private void SetStrokingColor(IReadOnlyList<PdfObject> operands)
     {
+        // §8.7.3.1: a pattern can be the stroking colour as well as the fill (#2229).
+        // Mirrors SetNonStrokingColor: the name selects the pattern, any numeric
+        // operands are an uncoloured pattern's tint.
+        var strokeColorSpace = ResolveColorSpace(_state.StrokeColorSpace);
+        if (strokeColorSpace?.Type == PdfColorSpaceType.Pattern)
+        {
+            _state.StrokePatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
+            _state.StrokePatternBase = _state.ContentStreamBase;
+            _state.StrokeDeviceCmyk = null;
+            var tintColor = ParsePatternTintColor(operands, _state.StrokeColorSpace);
+            if (tintColor.HasValue)
+            {
+                _state.StrokeColor = tintColor.Value;
+                _state.StrokeColorSource = new ColorOperandSource(_state.StrokeColorSpace, operands.ToArray(), tintColor.Value);
+            }
+            return;
+        }
+
         var color = ParseColorFromOperands(operands, _state.StrokeColorSpace);
         if (color.HasValue)
         {
             _state.StrokeColor = color.Value;
+            _state.StrokePatternName = null;
             _state.StrokeDeviceCmyk = TryParseDeviceCmykOperands(operands, _state.StrokeColorSpace);
             _state.StrokeColorSource = new ColorOperandSource(_state.StrokeColorSpace, operands.ToArray(), color.Value);
         }
@@ -1827,6 +1934,7 @@ internal partial class RenderContext
         if (fillColorSpace?.Type == PdfColorSpaceType.Pattern)
         {
             _state.FillPatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
+            _state.FillPatternBase = _state.ContentStreamBase;
             _state.FillDeviceCmyk = null;
             var tintColor = ParsePatternTintColor(operands, _state.FillColorSpace);
             if (tintColor.HasValue)

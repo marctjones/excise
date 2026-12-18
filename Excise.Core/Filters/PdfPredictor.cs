@@ -5,65 +5,95 @@ namespace Excise.Core.Filters;
 
 internal static class PdfPredictor
 {
-    public static byte[] ApplyIfNeeded(byte[] data, PdfDictionary? parms)
+    /// <param name="filterName">The filter whose /DecodeParms these are, for the refusal message.</param>
+    public static byte[] ApplyIfNeeded(byte[] data, PdfDictionary? parms, string filterName = "FlateDecode")
     {
         if (parms == null || !parms.ContainsKey("Predictor"))
             return data;
 
-        int predictor = parms.GetInt("Predictor", 1);
-        return predictor > 1 ? Apply(data, parms) : data;
+        var geometry = ReadGeometry(parms, out var refusal);
+        if (refusal != null)
+            throw new PdfFilterDecodeException(filterName, PdfFilterDecodeFailureKind.CorruptInput, refusal);
+        if (geometry is not { } g)
+            return data;
+
+        // #2104: the row buffers are sized from /Columns, which is untrusted.
+        // The width is computed in long and refused past the decode ceiling
+        // before anything is allocated.
+        StreamDecodeLimits.ThrowIfExceeded(g.RowBytes, StreamDecodeLimits.MaxDecompressedBytes);
+        // Below the ceiling the width fits an int (512 MiB < int.MaxValue).
+        var rowBytes = (int)g.RowBytes;
+        return g.Kind == PredictorKind.Png
+            ? ApplyPngPredictor(data, rowBytes, g.BytesPerPixel)
+            : ApplyTiffPredictor(data, rowBytes, g.Colors, g.BitsPerComponent, g.SamplesPerRow);
     }
 
-    private static byte[] Apply(byte[] data, PdfDictionary parms)
-    {
-        int predictor = parms.GetInt("Predictor", 1);
-        int colors = parms.GetInt("Colors", 1);
-        int bitsPerComponent = parms.GetInt("BitsPerComponent", 8);
-        int columns = parms.GetInt("Columns", 1);
+    private enum PredictorKind { Png, Tiff }
 
-        // #2104: predictor output never outgrows its input, but the PNG row
-        // buffers are sized from /Columns, which is untrusted. A 40-byte
-        // stream declaring /Columns 2000000000 used to allocate a 2 GB row
-        // before discovering there was not one row of data. The row width is
-        // computed in long (the int product overflowed) and refused past the
-        // decode ceiling before anything is allocated.
-        int rowBytes = (colors * columns * bitsPerComponent + 7) / 8;
-        if (colors > 0 && bitsPerComponent > 0 && columns > 0)
+    private readonly record struct Geometry(
+        PredictorKind Kind, int Colors, int BitsPerComponent, long SamplesPerRow, long RowBytes, int BytesPerPixel);
+
+    /// <summary>
+    /// The predictor's row geometry, read as MuPDF reads it (<c>fz_open_predict</c>,
+    /// #2186): <c>/Columns</c> and <c>/Colors</c> below 1 become 1 and
+    /// <c>/BitsPerComponent</c> below 1 becomes 8; any other depth than 1, 2, 4, 8
+    /// or 16 (ISO 32000-2 Table 8) is refused through <paramref name="refusal"/>.
+    /// Null, with no refusal, when the predictor is none, 1 or an unknown value:
+    /// the data passes through unchanged, as MuPDF passes it ("invalid predictor").
+    /// </summary>
+    private static Geometry? ReadGeometry(PdfDictionary parms, out string? refusal)
+    {
+        refusal = null;
+        int predictor = parms.GetInt("Predictor", 1);
+        PredictorKind kind;
+        if (predictor == 2)
+            kind = PredictorKind.Tiff;
+        else if (predictor is >= 10 and <= 15)
+            kind = PredictorKind.Png;
+        else
+            return null;
+
+        int colors = Math.Max(1, parms.GetInt("Colors", 1));
+        int bitsPerComponent = parms.GetInt("BitsPerComponent", 8);
+        if (bitsPerComponent < 1)
+            bitsPerComponent = 8;
+        int columns = Math.Max(1, parms.GetInt("Columns", 1));
+        if (bitsPerComponent is not (1 or 2 or 4 or 8 or 16))
         {
-            long rowBits = (long)colors * columns * bitsPerComponent;
-            StreamDecodeLimits.ThrowIfExceeded((rowBits + 7) / 8, StreamDecodeLimits.MaxDecompressedBytes);
-            // Below the ceiling the long width fits an int (512 MiB < int.MaxValue).
-            rowBytes = (int)((rowBits + 7) / 8);
+            refusal = $"/DecodeParms /BitsPerComponent {bitsPerComponent} is not 1, 2, 4, 8 or 16, " +
+                      $"so /Predictor {predictor} cannot be undone";
+            return null;
         }
 
-        int bytesPerPixel = (colors * bitsPerComponent + 7) / 8;
-
-        if (predictor == 2)
-            return ApplyTiffPredictor(data, colors, columns, bitsPerComponent);
-
-        if (predictor >= 10 && predictor <= 15)
-            return ApplyPngPredictor(data, rowBytes, bytesPerPixel);
-
-        return data;
+        long samplesPerRow = (long)colors * columns;
+        long rowBytes = (samplesPerRow * bitsPerComponent + 7) / 8;
+        int bytesPerPixel = (int)Math.Min(int.MaxValue, ((long)colors * bitsPerComponent + 7) / 8);
+        return new Geometry(kind, colors, bitsPerComponent, samplesPerRow, rowBytes, bytesPerPixel);
     }
 
+    /// <summary>
+    /// PNG predictors over whole rows of <c>rowBytes + 1</c> bytes, then a short
+    /// last row if the data ends inside one. The short row is unfiltered over the
+    /// bytes that are there, as MuPDF's <c>next_predict</c> and Poppler do; it
+    /// used to be dropped, and a /Columns wider than the whole stream decoded to
+    /// nothing at all (#2186).
+    /// </summary>
     private static byte[] ApplyPngPredictor(byte[] data, int rowBytes, int bytesPerPixel)
     {
         int rowStride = rowBytes + 1;
-        int rows = data.Length / rowStride;
-        // Not one whole row: nothing to unfilter, so allocate no row buffer
-        // sized from /Columns (#2104). The empty result is unchanged; see #2186.
-        if (rows <= 0)
-            return Array.Empty<byte>();
+        int fullRows = data.Length / rowStride;
+        int tailBytes = Math.Max(0, data.Length - fullRows * rowStride - 1);
+        var output = new byte[fullRows * rowBytes + tailBytes];
+        // No row is wider than the data, so no buffer is sized from /Columns alone (#2104).
+        var prevRow = new byte[Math.Min(rowBytes, Math.Max(0, data.Length - 1))];
 
-        var output = new byte[rows * rowBytes];
-        var prevRow = new byte[rowBytes];
-
+        int rows = fullRows + (tailBytes > 0 ? 1 : 0);
         for (int row = 0; row < rows; row++)
         {
             int srcOffset = row * rowStride;
-            var currentRow = output.AsSpan(row * rowBytes, rowBytes);
-            UnfilterPngRow(data[srcOffset], data.AsSpan(srcOffset + 1, rowBytes), currentRow, prevRow, bytesPerPixel);
+            int length = row < fullRows ? rowBytes : tailBytes;
+            var currentRow = output.AsSpan(row * rowBytes, length);
+            UnfilterPngRow(data[srcOffset], data.AsSpan(srcOffset + 1, length), currentRow, prevRow.AsSpan(0, length), bytesPerPixel);
             currentRow.CopyTo(prevRow);
         }
 
@@ -113,71 +143,92 @@ internal static class PdfPredictor
         return c;
     }
 
-    private static byte[] ApplyTiffPredictor(byte[] data, int colors, int columns, int bitsPerComponent)
+    /// <summary>
+    /// TIFF predictor 2 at every depth MuPDF undoes, row by row; a short last row
+    /// is undone over the samples it holds (#2186: it used to be zeroed at 8 bpc,
+    /// and 1, 2 and 4 bpc passed through raw).
+    /// </summary>
+    private static byte[] ApplyTiffPredictor(byte[] data, int rowBytes, int colors, int bitsPerComponent, long samplesPerRow)
     {
-        if (bitsPerComponent == 16)
-            return ApplyTiffPredictor16Bit(data, colors, columns);
-
-        if (bitsPerComponent != 8)
-            return data;
-
-        int bytesPerRow = colors * columns;
-        int rows = data.Length / bytesPerRow;
-        // A trailing partial row is left ZERO here (not copied) — long-standing
-        // behaviour, kept; the stream path never emits a partial row (#1677).
-        var output = new byte[data.Length];
-
-        for (int row = 0; row < rows; row++)
+        var output = (byte[])data.Clone();
+        for (long start = 0; start < data.Length; start += rowBytes)
         {
-            var span = output.AsSpan(row * bytesPerRow, bytesPerRow);
-            data.AsSpan(row * bytesPerRow, bytesPerRow).CopyTo(span);
-            UnfilterTiff8Row(span, colors);
+            int length = (int)Math.Min(rowBytes, data.Length - start);
+            UnfilterTiffRow(output.AsSpan((int)start, length), colors, bitsPerComponent, samplesPerRow);
         }
 
         return output;
     }
 
-    private static byte[] ApplyTiffPredictor16Bit(byte[] data, int colors, int columns)
+    /// <summary>
+    /// One TIFF-predicted row, in place: each sample adds the same component of the
+    /// pixel to its left, modulo 2^bpc. <paramref name="row"/> may be shorter than a
+    /// whole row; only the samples it holds are undone, and at 16 bpc a trailing
+    /// high byte without its low byte is undone as if the low byte were 0. Padding
+    /// bits past the row's last sample are left as they are.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void UnfilterTiffRow(Span<byte> row, int colors, int bitsPerComponent, long samplesPerRow)
     {
-        int bytesPerSample = 2;
-        int bytesPerRow = colors * columns * bytesPerSample;
-        int rows = data.Length / bytesPerRow;
-        var output = new byte[data.Length];
-
-        for (int row = 0; row < rows; row++)
+        switch (bitsPerComponent)
         {
-            var span = output.AsSpan(row * bytesPerRow, bytesPerRow);
-            data.AsSpan(row * bytesPerRow, bytesPerRow).CopyTo(span);
-            UnfilterTiff16Row(span, colors);
+            case 8:
+                for (int i = colors; i < row.Length; i++)
+                    row[i] = (byte)(row[i] + row[i - colors]);
+                break;
+
+            case 16:
+            {
+                int samples = row.Length / 2;
+                for (int s = colors; s < samples; s++)
+                {
+                    int idx = s * 2;
+                    int prevIdx = (s - colors) * 2;
+                    int value = (((row[idx] << 8) | row[idx + 1]) + ((row[prevIdx] << 8) | row[prevIdx + 1])) & 0xFFFF;
+                    row[idx] = (byte)(value >> 8);
+                    row[idx + 1] = (byte)value;
+                }
+
+                if ((row.Length & 1) != 0 && samples >= colors)
+                {
+                    int idx = samples * 2;
+                    int prevIdx = (samples - colors) * 2;
+                    int value = (row[idx] << 8) + ((row[prevIdx] << 8) | row[prevIdx + 1]);
+                    row[idx] = (byte)(value >> 8);
+                }
+
+                break;
+            }
+
+            default: // 1, 2, 4: ReadGeometry admits no other depth
+            {
+                int mask = (1 << bitsPerComponent) - 1;
+                long samples = Math.Min(samplesPerRow, row.Length * 8L / bitsPerComponent);
+                for (long s = colors; s < samples; s++)
+                {
+                    int value = (GetSample(row, s, bitsPerComponent) + GetSample(row, s - colors, bitsPerComponent)) & mask;
+                    PutSample(row, s, bitsPerComponent, value);
+                }
+
+                break;
+            }
         }
-
-        if (rows * bytesPerRow < data.Length)
-            Array.Copy(data, rows * bytesPerRow, output, rows * bytesPerRow, data.Length - (rows * bytesPerRow));
-
-        return output;
     }
 
-    /// <summary>TIFF predictor 2, 8 bpc, in place: each sample adds the same component of the pixel to its left.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void UnfilterTiff8Row(Span<byte> row, int colors)
+    private static int GetSample(ReadOnlySpan<byte> row, long sample, int bitsPerComponent)
     {
-        for (int i = colors; i < row.Length; i++)
-            row[i] = (byte)(row[i] + row[i - colors]);
+        long bit = sample * bitsPerComponent;
+        int shift = 8 - bitsPerComponent - (int)(bit & 7);
+        return (row[(int)(bit >> 3)] >> shift) & ((1 << bitsPerComponent) - 1);
     }
 
-    /// <summary>TIFF predictor 2, 16 bpc big-endian, in place, modulo 2^16.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void UnfilterTiff16Row(Span<byte> row, int colors)
+    private static void PutSample(Span<byte> row, long sample, int bitsPerComponent, int value)
     {
-        int samples = row.Length / 2;
-        for (int s = colors; s < samples; s++)
-        {
-            int idx = s * 2;
-            int prevIdx = (s - colors) * 2;
-            int value = (((row[idx] << 8) | row[idx + 1]) + ((row[prevIdx] << 8) | row[prevIdx + 1])) & 0xFFFF;
-            row[idx] = (byte)(value >> 8);
-            row[idx + 1] = (byte)value;
-        }
+        long bit = sample * bitsPerComponent;
+        int shift = 8 - bitsPerComponent - (int)(bit & 7);
+        int index = (int)(bit >> 3);
+        int mask = ((1 << bitsPerComponent) - 1) << shift;
+        row[index] = (byte)((row[index] & ~mask) | (value << shift));
     }
 
     /// <summary>
@@ -185,50 +236,27 @@ internal static class PdfPredictor
     /// <paramref name="parms"/> undone row by row, so a reader that wants a few rows
     /// of a large predicted image never holds the whole unfiltered array — only the
     /// previous row, which is all PNG Up/Average/Paeth need. Emits exactly the bytes
-    /// <see cref="ApplyIfNeeded"/> would, for every COMPLETE predictor row; a partial
-    /// trailing row ends the stream instead (the array path drops it for PNG,
-    /// zero-fills it for TIFF 8 bpc, passes it through for TIFF 16 bpc — a reader
-    /// that needs those bytes must fall back to the array path, where those quirks live).
+    /// <see cref="ApplyIfNeeded"/> would, short last row included (#2186).
     /// Returns <paramref name="inflated"/> itself when the predictor is a no-op there
-    /// (none, 1, an unknown value, TIFF at a depth it does not handle), and null when
-    /// the parameters are ones this view does not take on (non-positive or oversized
-    /// geometry) — the caller then uses the array path.
+    /// (none, 1, an unknown value), and null when the parameters are ones this view
+    /// does not take on (a depth <see cref="ApplyIfNeeded"/> refuses, or a row wider
+    /// than <see cref="MaxStreamRowBytes"/>) — the caller then uses the array path.
     /// </summary>
     internal static Stream? TryOpenDecodeStream(Stream inflated, PdfDictionary? parms)
     {
         if (parms == null || !parms.ContainsKey("Predictor"))
             return inflated;
-        int predictor = parms.GetInt("Predictor", 1);
-        if (predictor <= 1)
+
+        var geometry = ReadGeometry(parms, out var refusal);
+        if (refusal != null)
+            return null;
+        if (geometry is not { } g)
             return inflated;
-
-        int colors = parms.GetInt("Colors", 1);
-        int bitsPerComponent = parms.GetInt("BitsPerComponent", 8);
-        int columns = parms.GetInt("Columns", 1);
-        if (colors <= 0 || bitsPerComponent <= 0 || columns <= 0)
+        if (g.RowBytes > MaxStreamRowBytes)
             return null;
 
-        // Same int arithmetic as Apply, refused if it would have overflowed there.
-        long rowBits = (long)colors * columns * bitsPerComponent;
-        if (rowBits + 7 > MaxStreamRowBytes * 8L)
-            return null;
-        int bytesPerPixel = (colors * bitsPerComponent + 7) / 8;
-        int rowBytes = (int)((rowBits + 7) / 8);
-
-        if (predictor == 2)
-        {
-            return bitsPerComponent switch
-            {
-                8 => new PredictorDecodeStream(inflated, PredictorDecodeStream.Kind.Tiff8, colors, rowBytes, 0),
-                16 => new PredictorDecodeStream(inflated, PredictorDecodeStream.Kind.Tiff16, colors, rowBytes, 0),
-                _ => inflated,
-            };
-        }
-
-        if (predictor >= 10 && predictor <= 15)
-            return new PredictorDecodeStream(inflated, PredictorDecodeStream.Kind.Png, colors, rowBytes, bytesPerPixel);
-
-        return inflated;
+        return new PredictorDecodeStream(inflated, g.Kind, g.Colors, g.BitsPerComponent, g.SamplesPerRow,
+            (int)g.RowBytes, g.BytesPerPixel);
     }
 
     /// <summary>A predictor row wider than this is left to the array path (a hostile /Columns).</summary>
@@ -236,28 +264,31 @@ internal static class PdfPredictor
 
     private sealed class PredictorDecodeStream : Stream
     {
-        internal enum Kind { Png, Tiff8, Tiff16 }
-
         private readonly Stream _inner;
-        private readonly Kind _kind;
+        private readonly PredictorKind _kind;
         private readonly int _colors;
+        private readonly int _bitsPerComponent;
+        private readonly long _samplesPerRow;
         private readonly int _bytesPerPixel;
         private readonly byte[] _encodedRow;
         private byte[] _row;
         private byte[] _prevRow;
+        private int _rowLength;
         private int _rowPosition;
-        private bool _ended;
+        private bool _innerEnded;
 
-        public PredictorDecodeStream(Stream inner, Kind kind, int colors, int rowBytes, int bytesPerPixel)
+        public PredictorDecodeStream(Stream inner, PredictorKind kind, int colors, int bitsPerComponent,
+            long samplesPerRow, int rowBytes, int bytesPerPixel)
         {
             _inner = inner;
             _kind = kind;
             _colors = colors;
+            _bitsPerComponent = bitsPerComponent;
+            _samplesPerRow = samplesPerRow;
             _bytesPerPixel = bytesPerPixel;
-            _encodedRow = new byte[kind == Kind.Png ? rowBytes + 1 : rowBytes];
+            _encodedRow = new byte[kind == PredictorKind.Png ? rowBytes + 1 : rowBytes];
             _row = new byte[rowBytes];
-            _prevRow = kind == Kind.Png ? new byte[rowBytes] : Array.Empty<byte>();
-            _rowPosition = rowBytes; // nothing buffered yet
+            _prevRow = kind == PredictorKind.Png ? new byte[rowBytes] : Array.Empty<byte>();
         }
 
         public override int Read(byte[] buffer, int offset, int count)
@@ -268,16 +299,10 @@ internal static class PdfPredictor
             int written = 0;
             while (written < buffer.Length)
             {
-                if (_rowPosition >= _row.Length)
-                {
-                    if (_ended || !NextRow())
-                    {
-                        _ended = true;
-                        break;
-                    }
-                }
+                if (_rowPosition >= _rowLength && !NextRow())
+                    break;
 
-                int n = Math.Min(buffer.Length - written, _row.Length - _rowPosition);
+                int n = Math.Min(buffer.Length - written, _rowLength - _rowPosition);
                 _row.AsSpan(_rowPosition, n).CopyTo(buffer.Slice(written));
                 _rowPosition += n;
                 written += n;
@@ -286,43 +311,55 @@ internal static class PdfPredictor
             return written;
         }
 
+        /// <summary>
+        /// Decodes the next row, or the short last row the data ends inside
+        /// (as <see cref="ApplyIfNeeded"/> does, #2186); false once nothing is left.
+        /// </summary>
         private bool NextRow()
         {
-            if (!FillExactly(_encodedRow))
+            if (_innerEnded)
                 return false;
 
-            switch (_kind)
+            int got = Fill(_encodedRow);
+            if (got < _encodedRow.Length)
+                _innerEnded = true;
+
+            int length;
+            if (_kind == PredictorKind.Png)
             {
-                case Kind.Png:
-                    (_prevRow, _row) = (_row, _prevRow);
-                    UnfilterPngRow(_encodedRow[0], _encodedRow.AsSpan(1), _row, _prevRow, _bytesPerPixel);
-                    break;
-                case Kind.Tiff8:
-                    _encodedRow.CopyTo(_row, 0);
-                    UnfilterTiff8Row(_row, _colors);
-                    break;
-                case Kind.Tiff16:
-                    _encodedRow.CopyTo(_row, 0);
-                    UnfilterTiff16Row(_row, _colors);
-                    break;
+                length = got - 1;
+                if (length <= 0)
+                    return false;
+                (_prevRow, _row) = (_row, _prevRow);
+                UnfilterPngRow(_encodedRow[0], _encodedRow.AsSpan(1, length), _row.AsSpan(0, length),
+                    _prevRow.AsSpan(0, length), _bytesPerPixel);
+            }
+            else
+            {
+                length = got;
+                if (length <= 0)
+                    return false;
+                _encodedRow.AsSpan(0, length).CopyTo(_row);
+                UnfilterTiffRow(_row.AsSpan(0, length), _colors, _bitsPerComponent, _samplesPerRow);
             }
 
+            _rowLength = length;
             _rowPosition = 0;
             return true;
         }
 
-        private bool FillExactly(byte[] buffer)
+        private int Fill(byte[] buffer)
         {
             int filled = 0;
             while (filled < buffer.Length)
             {
                 int read = _inner.Read(buffer, filled, buffer.Length - filled);
                 if (read <= 0)
-                    return false;
+                    break;
                 filled += read;
             }
 
-            return true;
+            return filled;
         }
 
         protected override void Dispose(bool disposing)

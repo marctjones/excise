@@ -336,7 +336,7 @@ internal sealed record RedactionCarrierAudit(
     {
         try
         {
-            return XfaXmlCarrier.CountUnexaminedPackets(document, terms, caseSensitive: false, separators);
+            return XfaXmlCarrier.CountUnexaminedPackets(document, terms, caseSensitive: false, separators.IgnoringSeparators);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -344,6 +344,8 @@ internal sealed record RedactionCarrierAudit(
         }
     }
 
+    // #2246: what survived, with separators left out, so a spacing difference
+    // between the term and the carrier does not read as removed.
     private static bool Matches(string value, IReadOnlyList<string>? terms, SeparatorMatching separators) =>
-        terms == null || TermMatch.Holds(value, terms, caseSensitive: false, wholeWord: false, separators);
+        terms == null || TermMatch.Holds(value, terms, caseSensitive: false, wholeWord: false, separators.IgnoringSeparators);
 }

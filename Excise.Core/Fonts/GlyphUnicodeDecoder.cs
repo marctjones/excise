@@ -310,8 +310,9 @@ internal sealed class GlyphUnicodeDecoder
     /// for a stream, code→CID→GID first; for <c>/Identity</c> (or absent),
     /// CID == GID.</item>
     /// <item><c>/FontFile3</c> (CIDFontType0 CFF): a non-CID-keyed CFF names its
-    /// glyphs, so GID→name→Unicode via the Adobe Glyph List (per §9.7.4.2 the CID
-    /// is the glyph index directly); a CID-keyed CFF has no glyph names, so
+    /// glyphs, so GID→name→Unicode via the Adobe Glyph List (the CID is the
+    /// glyph index, through a <c>/CIDToGIDMap</c> stream when there is one,
+    /// #2232); a CID-keyed CFF has no glyph names, so
     /// Unicode is only recoverable from an OpenType wrapper's sfnt cmap
     /// (charset gives CID→GID).</item>
     /// </list>
@@ -351,7 +352,9 @@ internal sealed class GlyphUnicodeDecoder
                 if (_resolve!(fd.GetOptional("FontFile2") ?? PdfNull.Instance) is PdfStream ff2)
                     map = BuildCidToUnicodeFromTrueType(ff2.DecodedData, descendant);
                 else if (_resolve!(fd.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream ff3)
-                    map = BuildCidToUnicodeFromCff(ff3.DecodedData);
+                    map = RekeyByCid(
+                        BuildCidToUnicodeFromCff(ff3.DecodedData),
+                        CidToGidMapPolicy.ReadApplicableStreamMap(descendant, _resolve!));
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -489,6 +492,31 @@ internal sealed class GlyphUnicodeDecoder
     }
 
     /// <summary>
+    /// Re-keys a GID-keyed map by CID through a <c>/CIDToGIDMap</c> stream that
+    /// <see cref="CidToGidMapPolicy"/> says applies: a non-CID-keyed CFF under a
+    /// CIDFontType0 (#2232). The renderer's rule: an in-range entry is the
+    /// glyph (GID 0 maps nothing), and a CID beyond the stream is its own
+    /// glyph index, as mutool, poppler and Ghostscript draw it.
+    /// </summary>
+    private static Dictionary<int, string>? RekeyByCid(Dictionary<int, string>? byGid, ushort[]? cidToGid)
+    {
+        if (byGid == null || cidToGid == null)
+            return byGid;
+        var byCid = new Dictionary<int, string>();
+        for (int cid = 0; cid < cidToGid.Length; cid++)
+        {
+            if (cidToGid[cid] != 0 && byGid.TryGetValue(cidToGid[cid], out var unicode))
+                byCid[cid] = unicode;
+        }
+        foreach (var (gid, unicode) in byGid)
+        {
+            if (gid >= cidToGid.Length)
+                byCid[gid] = unicode;
+        }
+        return byCid;
+    }
+
+    /// <summary>
     /// CID→Unicode for an embedded /FontFile3 program: raw CFF (Subtype
     /// /Type1C or /CIDFontType0C) or OpenType-wrapped CFF (Subtype /OpenType).
     /// </summary>
@@ -530,8 +558,9 @@ internal sealed class GlyphUnicodeDecoder
 
         if (info != null && info.GlyphNames.Length > 0)
         {
-            // Non-CID-keyed CFF as a CIDFontType0 descendant: per §9.7.4.2 the
-            // CID is used directly as the glyph index. GID→name→Unicode via
+            // Non-CID-keyed CFF as a CIDFontType0 descendant: the CID is the
+            // glyph index, through /CIDToGIDMap when it is a stream (the
+            // caller re-keys, #2232). GID→name→Unicode via
             // the AGL / uniXXXX convention; sfnt cmap as a secondary source.
             for (int gid = 1; gid < info.GlyphNames.Length; gid++)
             {

@@ -296,6 +296,139 @@ public sealed class RedactedCopySafetyPolicyTests
             "RemoveWhole drops the whole title; Strip would leave the #1169 residue");
     }
 
+    // ── #2246: "term gone" must not depend on page-text word breaks ─────────
+
+    /// <summary>
+    /// KEEP SECRET drawn with 0.2 em of TJ tracking between every letter: page
+    /// text and MuPDF both read it as spaced letters (#2242's 0.15 em bar), so a
+    /// check that matches the term against joined text cannot see it.
+    /// </summary>
+    private static byte[] TrackedKeepSecret() =>
+        Excise.Core.Tests.Content.ContentStreamFixture.Build(
+            "BT /F1 24 Tf 72 700 Td [(K)-200(E)-200(E)-200(P)-200(S)-200(E)-200(C)-200(R)-200(E)-200(T)] TJ ET");
+
+    private static readonly RedactedCopySafetyOptions VerifyOnly = new()
+    {
+        ScrubMetadata = false,
+        ScrubRequestedTerms = false,
+        RunCarrierAudit = false,
+        VerifyRequestedTerms = true,
+        RunHiddenTextAudit = false,
+        RunRasterRedactionAudit = false,
+        InspectKeptAttachments = false,
+    };
+
+    [Fact]
+    public void Evaluate_ATrackingSpacedSurvivor_IsNotVerified()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH");
+        var pdf = TrackedKeepSecret();
+        using var document = PdfDocument.Open(pdf);
+
+        // The fixture's premise: both readers space the letters out, and the
+        // term is there to anyone who ignores the spaces. Without this, a later
+        // word-break change would turn the test into a no-op.
+        document.GetPage(1).Text.Should().NotContain("SECRET");
+        MutoolTextOracle.ExtractAllPages(pdf).Should().NotContain("SECRET");
+        MutoolTextOracle.ExtractFolded(pdf).Should().Contain("SECRET");
+
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForTerms(new[] { "SECRET" }, RedactionOptions.Default, VerifyOnly));
+
+        report.ContentVerificationStatus.Should().Be(RedactedContentVerificationStatus.Warning,
+            "the term is still drawn; only the spaces page text puts between its letters hide it");
+        report.RemainingTermCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void Evaluate_ATrackingSpacedTermTrulyRemoved_Verifies()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH");
+        using var document = PdfDocument.Open(TrackedKeepSecret());
+
+        document.RedactText("SECRET", RedactionOptions.Default);
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForTerms(new[] { "SECRET" }, RedactionOptions.Default, VerifyOnly));
+
+        var saved = MutoolTextOracle.ExtractFolded(document.SaveToBytes());
+        saved.Should().NotContain("SECRET", "MuPDF, spaces ignored, must not read the term");
+        saved.Should().Contain("KEEP", "the rest of the line stays, so the check above is not vacuous");
+        report.ContentVerificationStatus.Should().Be(RedactedContentVerificationStatus.Verified);
+        report.RemainingTermCount.Should().Be(0);
+    }
+
+    /// <summary>
+    /// The other direction: an area mark's captured text read a tracked word as
+    /// spaced letters, and the carriers hold it compact. The scrub must still
+    /// take it out of the outline (#1834's term list, #2246).
+    /// </summary>
+    [Fact]
+    public void Evaluate_AnAreaCaptureReadAsSpacedLetters_ScrubsTheCompactWordFromCarriers()
+    {
+        var trap = CarrierTrapFixtures.Get("outline-title");
+        using var document = PdfDocument.Open(trap.Build(false));
+        var spaced = string.Join(' ', trap.Token.ToCharArray());
+
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForAreas(
+                new[] { new RedactedCopySafetyArea(1, PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 10, 10)), spaced) },
+                RedactionOptions.Default));
+
+        report.FailedStages.Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), trap.Token).Should().BeEmpty(
+            "the outline title holds the word the area removed, whatever spacing the capture read");
+    }
+
+    /// <summary>
+    /// The counterpart: with spaces ignored, a removed word can re-form across the
+    /// words left around it ('le e' in 'single entry'). Measured on mutool text of
+    /// two smoke documents, that is most 3-letter words when nothing bounds the hit.
+    /// Such a page must still verify clean.
+    /// </summary>
+    [Fact]
+    public void Evaluate_ARemovedWordReformingAcrossTheWordsLeft_StillVerifies()
+    {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH");
+        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+            "BT /F1 12 Tf 72 700 Td (Ask Lee for a single entry) Tj ET"));
+
+        document.RedactText("Lee", RedactionOptions.Default);
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForTerms(new[] { "Lee" }, RedactionOptions.Default, VerifyOnly));
+
+        var saved = MutoolTextOracle.ExtractAllPages(document.SaveToBytes());
+        saved.Should().NotContain("Lee").And.Contain("single entry");
+        report.ContentVerificationStatus.Should().Be(RedactedContentVerificationStatus.Verified);
+    }
+
+    /// <summary>The carrier audit reads what survived the same way (#2246).</summary>
+    [Fact]
+    public void Evaluate_CarrierAudit_SeesTheCompactWordForASpacedCapture()
+    {
+        var trap = CarrierTrapFixtures.Get("outline-title");
+        using var document = PdfDocument.Open(trap.Build(false));
+        var spaced = string.Join(' ', trap.Token.ToCharArray());
+
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForAreas(
+                new[] { new RedactedCopySafetyArea(1, PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 10, 10)), spaced) },
+                RedactionOptions.Default,
+                options: new RedactedCopySafetyOptions
+                {
+                    ScrubMetadata = false,
+                    ScrubRequestedTerms = false,
+                    RunCarrierAudit = true,
+                    VerifyRequestedTerms = false,
+                    RunHiddenTextAudit = false,
+                    RunRasterRedactionAudit = false,
+                    InspectKeptAttachments = false,
+                }));
+
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), trap.Token).Should().NotBeEmpty("nothing scrubbed it");
+        report.Warnings.Should().Contain(w => w.Contains("bookmark title", StringComparison.Ordinal),
+            "the outline still holds the word the capture spelled with spaces");
+    }
+
     private static RedactedCopySafetyReport EvaluateUnredacted(PdfDocument document, RedactionOptions redaction) =>
         RedactedCopySafetyPolicy.Evaluate(document,
             RedactedCopySafetyRequest.ForAreas(Array.Empty<RedactedCopySafetyArea>(), redaction));
