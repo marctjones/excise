@@ -58,9 +58,9 @@ public class LatinLigatureRedactionTests
         // Anti-vacuity: before redaction the word must be present — extracted
         // with its raw ligature code point, and carried in the saved bytes as
         // its raw character codes '(ABCD)'.
-        doc.GetPage(1).Text.Should().Contain(LigatedWord,
+        RawLetters(doc).Should().Contain(LigatedWord,
             "sanity: the fixture must extract with the raw ligature code point for this test to prove anything");
-        doc.GetPage(1).Text.Should().NotContain(PlainWord,
+        RawLetters(doc).Should().NotContain(PlainWord,
             "sanity: the plain spelling must NOT be extractable, or matching would succeed without folding");
         SearchableTextOf(doc.SaveToBytes()).Should().Contain("(ABCD)",
             "sanity: the glyph-code carrier must be present before redaction");
@@ -126,7 +126,7 @@ public class LatinLigatureRedactionTests
         using var doc = PdfDocument.Open(pdf);
 
         var storedWord = prefix + (char)ligature + suffix;
-        doc.GetPage(1).Text.Should().Contain(storedWord, "sanity: raw ligature must extract");
+        RawLetters(doc).Should().Contain(storedWord, "sanity: raw ligature must extract");
         Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         MutoolTextOracle.ExtractFolded(pdf).Should().Contain(MutoolTextOracle.Fold(plainWord),
             "control: the independent oracle must read the word in the input");
@@ -189,7 +189,7 @@ public class LatinLigatureRedactionTests
             (char)0xFB00, (char)0xFB01, (char)0xFB02, (char)0xFB03,
             (char)0xFB04, (char)0xFB05, (char)0xFB06
         });
-        doc.GetPage(1).Text.Should().Contain(ligatureRun,
+        RawLetters(doc).Should().Contain(ligatureRun,
             "sanity: the fixture must extract the raw ligature code points");
 
         var removed = doc.RedactText("flffiffl", RedactionOptions.Default).VerifiedRemovals; // ﬂ + ﬃ + ﬄ in plain letters
@@ -199,10 +199,18 @@ public class LatinLigatureRedactionTests
 
         using var reopened = PdfDocument.Open(doc.SaveToBytes());
         var text = reopened.GetPage(1).Text;
-        text.Should().NotContain(new string(new[] { (char)0xFB02, (char)0xFB03, (char)0xFB04 }),
+        RawLetters(reopened).Should().NotContain(new string(new[] { (char)0xFB02, (char)0xFB03, (char)0xFB04 }),
             "the matched ligatures must be structurally removed");
+        text.Should().NotContain("flffiffl", "page text spells ligatures out (#2242) and must not read the run either");
         text.Should().Contain("abcdef", "unmatched text before the run must survive");
     }
+
+    /// <summary>
+    /// The page's letters as extracted, raw ligature code points and all. Page
+    /// text spells ligatures out (#2242); the letters redaction matches on do not.
+    /// </summary>
+    private static string RawLetters(PdfDocument doc) =>
+        string.Concat(doc.GetPage(1).Letters.Select(l => l.Value));
 
     /// <summary>
     /// Carrier-agnostic view of the saved file, per the redaction test rules:

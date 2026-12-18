@@ -833,8 +833,9 @@ public static class TextSelectionEngine
     /// <summary>
     /// Joined text of a letter run per the chosen <paramref name="mode"/>.
     /// Word spacing is identical in both modes: a single space is inserted when
-    /// the same-line gap between consecutive glyphs exceeds half the glyph
-    /// height (a word boundary, measured direction-agnostically for RTL, #373).
+    /// the same-line gap between consecutive glyphs exceeds a fraction of the
+    /// em (a word boundary, measured direction-agnostically for RTL, #373; see
+    /// <see cref="ComputeWordSpaces"/>). Latin ligatures are spelled out (#2242).
     /// The modes differ only in the vertical dimension —
     /// <see cref="WhitespaceMode.LineFaithful"/> emits one <c>\n</c> per visual
     /// line change; <see cref="WhitespaceMode.Smart"/> adds heuristic paragraph
@@ -847,9 +848,13 @@ public static class TextSelectionEngine
         // #1047: an overprinted stack (faux bold) reads once, in page text and in
         // copied text alike (OverprintedGlyphs, the rule redaction matches by).
         letters = OverprintedGlyphs.Representatives(letters);
-        return mode == WhitespaceMode.Smart
+        var text = mode == WhitespaceMode.Smart
             ? JoinSmart(letters)
             : JoinLineFaithful(letters);
+        // #2242: joined text spells a Latin ligature glyph out ("ﬁ" → "fi"), as
+        // MuPDF and poppler do, so copied and exported words are the words a
+        // reader types. Letter.Value keeps the raw code point (LatinLigatures).
+        return LatinLigatures.Fold(text);
     }
 
     /// <summary>
@@ -881,6 +886,22 @@ public static class TextSelectionEngine
     /// many times the line's typical advance reads as a word break.</summary>
     private const double WordGapAdvanceFactor = 1.5;
 
+    /// <summary>Word-space threshold for fonts with usable widths: a same-line
+    /// blank wider than this fraction of the em reads as a word break. #2242
+    /// measured the band on real pages: letter-spaced caps and kerned pairs
+    /// reach 0.13 em (InDesign tracking, 0082167), the narrowest word gaps
+    /// 0.17 em (PageMaker, 0126272) and 0.196 em (pdfTeX <c>-235</c> TJ glue,
+    /// 500018), and #835's CMR10 gaps sit at 0.3 em. The old 0.25 em bar
+    /// fused the pdfTeX lines ("andDEXaredoing").</summary>
+    private const double WordGapEmFraction = 0.15;
+
+    /// <summary>#2242: the most character spacing (<c>Tc</c>) read as tracking
+    /// rather than blank: the old word bar, so declared tracking joins as it did
+    /// before #2242. Letter-spaced display caps (0.48, 0.83 em) and Tc used to
+    /// place glyphs (4.9, 15.8 em) sit above it and read as gaps, as in MuPDF and
+    /// poppler.</summary>
+    private const double MaxTrackingEm = 0.25;
+
     /// <summary>
     /// Decide, for each letter, whether a same-line word space should precede it.
     ///
@@ -900,6 +921,7 @@ public static class TextSelectionEngine
         var result = new bool[letters.Count];
         var advances = new List<double>();
         var widths = new List<double>();
+        var ems = new List<double>();
         int i = 0;
         while (i < letters.Count)
         {
@@ -907,32 +929,39 @@ public static class TextSelectionEngine
             int end = i + 1;
             advances.Clear();
             widths.Clear();
+            ems.Clear();
             widths.Add(GlyphWidth(letters[i]));
+            ems.Add(EmSize(letters[i]));
             while (end < letters.Count && !WritingModeChanges(letters[end - 1], letters[end])
                    && SameLine(Frame(letters[end - 1]), Frame(letters[end])))
             {
                 advances.Add(Advance(letters[end - 1], letters[end]));
                 widths.Add(GlyphWidth(letters[end]));
+                ems.Add(EmSize(letters[end]));
                 end++;
             }
 
             double medianWidth = Median(widths);
             double medianAdvance = Median(advances);
-            double fontSize = letters[i].FontSize > 0
-                ? letters[i].FontSize
-                : Math.Abs(Frame(letters[i]).Top - Frame(letters[i]).Bottom);
+            // #2242: the line's typical em, not its first glyph's: a drop cap or
+            // a page number opening the line is not the body text's size.
+            double lineEm = Median(ems);
 
             // When the font reports usable glyph widths, keep the original
             // width-based gap rule (unchanged for normal documents). Only
             // when widths are DEGENERATE (~0, #833) fall back to the
             // width-independent advance-vs-median rule.
-            bool degenerateWidths = fontSize > 0 && medianWidth < 0.2 * fontSize;
+            bool degenerateWidths = lineEm > 0 && medianWidth < 0.2 * lineEm;
             for (int k = i + 1; k < end; k++)
             {
                 // A pair where either glyph is already whitespace is skipped — the
                 // real space glyph, appended verbatim, does the separating (#833).
                 if (IsSpaceGlyph(letters[k - 1].Value) || IsSpaceGlyph(letters[k].Value))
                     continue;
+
+                // The pair's own em: the larger of the two, so a size change
+                // inside a line (a drop cap, a superscript) never lowers the bar.
+                double fontSize = Math.Max(ems[k - 1 - i], ems[k - i]);
 
                 // #1203: a Latin→RTL boundary is a bidi RUN SEAM, not a word
                 // gap between two adjacent painted glyphs. The caller already
@@ -963,7 +992,7 @@ public static class TextSelectionEngine
                         rtlRunNearEdge = Math.Min(rtlRunNearEdge, Frame(letters[m]).Left);
 
                     var seamGap = rtlRunNearEdge - Frame(letters[k - 1]).Right;
-                    result[k] = fontSize > 0 && seamGap > 0.25 * fontSize;
+                    result[k] = fontSize > 0 && seamGap > WordGapEmFraction * fontSize;
                     continue;
                 }
 
@@ -976,19 +1005,48 @@ public static class TextSelectionEngine
                 else
                 {
                     // #835: a word space is a HORIZONTAL quantity, so judge the
-                    // gap against a fraction of the font size (~0.25em, poppler's
-                    // ~0.1–0.3em band), not against the glyph HEIGHT. The old
-                    // `0.5·lineHeight` bar (≈0.5em) sat above a normal word space,
-                    // so tight-tracking lines with no real space glyph fused
-                    // ("ForewordItisagreat"). Wide letters keep gap≈0 (their real
-                    // rect abuts the next glyph), so this does not over-space.
-                    var gap = Math.Max(cr.Left - pr.Right, pr.Left - cr.Right);
-                    result[k] = fontSize > 0 && gap > 0.25 * fontSize;
+                    // gap against a fraction of the em, not against the glyph
+                    // HEIGHT. The old `0.5·lineHeight` bar (≈0.5em) sat above a
+                    // normal word space, so tight-tracking lines with no real
+                    // space glyph fused ("ForewordItisagreat"). Wide letters keep
+                    // gap≈0 (their real rect abuts the next glyph), so this does
+                    // not over-space. See WordGapEmFraction for the measured band.
+                    // #2242: declared tracking (Tc) is not blank between words.
+                    // A heading set with 2 Tc at 12 pt reads whole, as it did
+                    // under the old 0.25 em bar, so a letter-spaced term an area
+                    // redaction previews still names the term its carrier scrub
+                    // removes (#1834). TJ kerning (pdfTeX word glue) is not Tc
+                    // and stays. Past MaxTrackingEm the Tc is spacing out display
+                    // caps or placing glyphs (MathType, tables: 0.5-16 em), and
+                    // MuPDF and poppler both read the gap it leaves.
+                    // Tracking under the bar cannot split a word by itself and is
+                    // left in: PageMaker's 0.025 em per-glyph Tc would otherwise
+                    // pull its 0.171 em word gaps under the bar (0126272).
+                    var tracking = letters[k - 1].CharSpacingAfter;
+                    var isTracking = tracking > WordGapEmFraction * fontSize && tracking <= MaxTrackingEm * fontSize;
+                    var gap = Math.Max(cr.Left - pr.Right, pr.Left - cr.Right) - (isTracking ? tracking : 0);
+                    result[k] = fontSize > 0 && gap > WordGapEmFraction * fontSize;
                 }
             }
             i = end;
         }
         return result;
+    }
+
+    /// <summary>
+    /// #2242: the glyph's rendered em, the scale every word-gap bar is a
+    /// fraction of. <see cref="Letter.FontSize"/> is the <c>Tf</c> operand
+    /// alone; under the <c>1 Tf</c> + <c>s 0 0 s Tm</c> idiom (PageMaker,
+    /// InDesign, Acrobat OCR layers) it reads 1 while the glyph is s points
+    /// tall, which turned a 0.25 em bar into 0.25 pt and split every tracked
+    /// or kerned letter pair ("Fr om", "k u m u l a t i f"). The frame height
+    /// is the walker's em cell through Tm × CTM. Same measure as the
+    /// redaction matcher's <c>SizeAt</c>, so copy and redaction scale gaps alike.
+    /// </summary>
+    private static double EmSize(Letter l)
+    {
+        var frame = Frame(l);
+        return Math.Max(l.FontSize, Math.Abs(frame.Top - frame.Bottom));
     }
 
     private static double Advance(Letter a, Letter b) =>

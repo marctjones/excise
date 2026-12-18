@@ -319,7 +319,8 @@ public class TextExtractionTests
         using var doc = PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
-        // Assert
+        // Assert: 2 Tc at 12 pt is declared tracking, not word space (#2242):
+        // the word reads whole, so a term taken from it names the word (#1834).
         page.Text.Should().Contain("Spaced");
     }
 
