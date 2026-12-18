@@ -376,6 +376,52 @@ public class RedactionWidthAlignmentTests : IDisposable
         MutoolTextExtractor.ExtractPage(WriteTemp(doc.SaveToBytes()), 1).Should().NotContain(Term);
     }
 
+    /// <summary>
+    /// #1751 — a table of contents whose next entry is indented: the entry
+    /// shares its right edge (the page number) with its neighbour and its left
+    /// edge only with an entry further down. Read as right-aligned, the entry
+    /// kept its page number and moved its number right by the removed width,
+    /// off the margin the other entry still marks, with no note. Both edges are
+    /// the page's: it is closed from its start and the short end is reported.
+    /// </summary>
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    public void TableOfContentsEntry_KeepsItsMargin_AndReportsItsEnd(WidthPolicy policy)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        string Entry(string title, double x, double y)
+        {
+            var end = x + NaturalWidth(title);
+            var dots = new string('.', (int)((528 - 4 - end) / NaturalWidth(".")));
+            return $"BT /F1 12 Tf {Fmt(x)} {Fmt(y)} Td ({title}) Tj ET\n" +
+                   $"BT /F1 12 Tf {Fmt(528 - NaturalWidth(dots))} {Fmt(y)} Td ({dots}) Tj ET\n" +
+                   $"BT /F1 12 Tf {Fmt(540 - NaturalWidth("1"))} {Fmt(y)} Td (1) Tj ET\n";
+        }
+        var content = Entry($"1. {Term} Heading", 50, Top) + Entry("Content", 70, Top - 2 * Leading) +
+                      Entry("Index", 50, Top - 4 * Leading);
+        var original = Fixture(content);
+        byte[] saved;
+        using (var doc = PdfDocument.Open(original))
+        {
+            doc.RedactText(Term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+                .VerifiedRemovals.Should().Be(1);
+            doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("not re-justified");
+            saved = doc.SaveToBytes();
+        }
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        var afterPath = WriteTemp(saved);
+        (MutoolTextExtractor.ExtractPage(afterPath, 1) ?? "").Should().NotContain(Term);
+
+        var y = 792 - Top;
+        var before = Glyphs(WriteTemp(original)).Where(g => Math.Abs(g.Y - y) < 3).OrderBy(g => g.X).ToList();
+        var after = Glyphs(afterPath).Where(g => Math.Abs(g.Y - y) < 3).OrderBy(g => g.X).ToList();
+        after[0].X.Should().BeApproximately(before[0].X, 0.05, "the entry keeps the margin the entry below it marks");
+        after.Single(g => g.Char == "H").X.Should().BeLessThan(before.Single(g => g.Char == "H").X - 20,
+            "the gap is closed from the entry's start");
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private (List<MutoolGlyphPositions.Glyph> Before, List<MutoolGlyphPositions.Glyph> After, double Closed)

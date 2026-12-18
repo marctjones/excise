@@ -61,6 +61,9 @@ internal sealed class WidthClosureLedger
     /// <summary>Lines within this many ems above or below are the references alignment is read from.</summary>
     private const double ReferenceEms = 2.6;
 
+    /// <summary>#1751: lines within this many ems share a margin with a line whose neighbours are all indented.</summary>
+    private const double MarginEms = 8;
+
     /// <summary>A text-showing operator with glyphs to remove, in stream order.</summary>
     internal sealed record Removal(int Index, ContentOperator Op, string Text, List<LetterMatch> Matches, List<LetterMatch> ToRemove);
 
@@ -369,6 +372,12 @@ internal sealed class WidthClosureLedger
         var sharesBothEdges = refs.Any(r => Near(r.L, left) && Near(r.R, right));
 
         if (sharesBothEdges || (rightAligned && (leftAligned || refsShareLeft))) return Alignment.Justified;
+        // #1751: a right edge shared with the lines around it, and a left edge
+        // shared with one further off (a table of contents whose next entry
+        // is indented, a dot-leadered form label): both edges are the page's.
+        // Read as right-aligned, the line kept its end and moved its start by
+        // the removed width, off the margin the other line still marks.
+        if (rightAligned && References(line, MarginEms).Any(r => Near(r.L, left))) return Alignment.Justified;
         if (rightAligned) return Alignment.Right;
         if (centred && !leftAligned) return Alignment.Centred;
         return Alignment.Left;
@@ -378,13 +387,13 @@ internal sealed class WidthClosureLedger
     /// Ink extents of the lines of the same size just above and below
     /// <paramref name="line"/> that overlap it by at least half the shorter.
     /// </summary>
-    private List<(double L, double R)> References(Line line)
+    private List<(double L, double R)> References(Line line, double ems = ReferenceEms)
     {
         var (left, right) = line.Ink;
         var result = new List<(double L, double R)>();
         var near = _letters
             .Where(l => Math.Abs(l.StartY - line.Y) > SameLineEms * line.Em &&
-                        Math.Abs(l.StartY - line.Y) <= ReferenceEms * line.Em &&
+                        Math.Abs(l.StartY - line.Y) <= ems * line.Em &&
                         !string.IsNullOrWhiteSpace(l.Value))
             .OrderBy(l => l.StartY)
             .ToList();

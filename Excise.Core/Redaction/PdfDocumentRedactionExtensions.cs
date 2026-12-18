@@ -293,6 +293,14 @@ public static class PdfDocumentRedactionExtensions
                             }
                             if (unattributed.Count > 0)
                                 unattributedAreas.Add(BoundingBoxOf(unattributed));
+                            // #1751: width closing works on page content. A field's
+                            // value is rewritten without the term and its appearance
+                            // drawn again where its text was, so the gap stays.
+                            // Report it, never hand back a gap that looks closed.
+                            if (options.Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap)
+                                document.RedactionLedger.RecordWidthNote(
+                                    $"page {pageNum}, line at y={bbox.Bottom:F1}: form-field text; the term was " +
+                                    "removed from the field, but the gap it left was not closed");
                         }
 
                         // #1791: one set of boxes per LINE of the match. A match
