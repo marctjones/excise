@@ -1747,64 +1747,14 @@ internal sealed class ContentStreamWalker
             // Embedded /Encoding CMap streams and registered CMap names both
             // drive byte segmentation through the parsed CMap's codespace
             // ranges (mixed 1/2-byte widths, per-byte-range matched) and map
-            // code→CID for width lookup. #515 #659
+            // code→CID for width lookup and CID→Unicode decoding. The
+            // renderer resolves /Encoding through the same helper (#515 #659
+            // #2260).
             if (_is2ByteFont)
             {
                 var encObj = _page.Document.Resolve(_currentFont.GetOptional("Encoding") ?? PdfNull.Instance);
-                if (encObj is PdfStream encStream)
-                {
-                    try
-                    {
-                        var embedded = Text.CidCMap.Parse(encStream.DecodedData,
-                            static name => Text.PredefinedCMapProvider.TryGetEncodingCMap(name));
+                (_registeredEncodingCMap, _isVerticalWriting) = Text.Type0EncodingCMap.Resolve(encObj);
 
-                        // /WMode 1 in the embedded CMap means vertical
-                        // writing (§9.7.5.2). #515
-                        if (embedded.WMode == 1)
-                            _isVerticalWriting = true;
-                        if (!embedded.IsEmpty)
-                            _registeredEncodingCMap = embedded;
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
-                    {
-                        // Best-effort: unreadable CMap keeps identity defaults.
-                    }
-
-                    // Stride fallback for streams the CMap parser could not
-                    // read (#659): an EXPLICITLY UNIFORM 1-byte codespace
-                    // decodes one byte at a time; anything else keeps the
-                    // safe 2-byte default.
-                    if (_registeredEncodingCMap == null && (!encStream.IsFiltered || encStream.TryEnsureDecoded()))
-                    {
-                        var detail = Text.ToUnicodeCMapParser.ParseDetailed(encStream.DecodedData);
-                        if (detail.CodespaceRanges.Count > 0 && detail.MaxCodeBytes == 1)
-                            _is2ByteFont = false;
-                    }
-                }
-
-                // Identity-V / registered -V CMap names mean vertical
-                // writing mode. #515
-                if (encObj is PdfName encName
-                    && (encName.Value == "Identity-V"
-                        || Text.PredefinedCMapProvider.IsVertical(encName.Value)))
-                {
-                    _isVerticalWriting = true;
-                }
-
-                // Registered (predefined) CMap NAME as /Encoding (#515):
-                // its codespaces drive byte segmentation (90ms-RKSJ-H mixes
-                // 1- and 2-byte codes) and its mapping gives the CID for
-                // width lookup and CID→Unicode decoding.
-                if (encObj is PdfName registeredName
-                    && registeredName.Value is not ("Identity-H" or "Identity-V")
-                    && Text.PredefinedCMapProvider.TryGetEncodingCMap(registeredName.Value) is { } registeredCMap)
-                {
-                    _registeredEncodingCMap = registeredCMap;
-                }
-            }
-
-            if (_is2ByteFont)
-            {
                 // Type0 font: load descendant CID font. /DescendantFonts is an
                 // INDIRECT REFERENCE in real producers' output, so it must be
                 // resolved — the bare `is PdfArray` cast failed there, leaving

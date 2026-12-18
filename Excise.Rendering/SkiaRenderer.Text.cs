@@ -157,15 +157,9 @@ internal partial class RenderContext
         CidCMap? cidEncodingCMap = null;
         if (resolvedFont.IsType0 && fontDict != null)
         {
-            cidEncodingCMap = TryGetType0EncodingCMap(fontDict);
-
             // Vertical writing mode (§9.7.5.2): /Identity-V, a registered -V
             // CMap name, or an embedded CMap stream declaring /WMode 1. #515
-            var type0EncodingName = fontDict.GetNameOrNull("Encoding");
-            cidIsVertical =
-                type0EncodingName == "Identity-V"
-                || (type0EncodingName != null && PredefinedCMapProvider.IsVertical(type0EncodingName))
-                || cidEncodingCMap?.WMode == 1;
+            (cidEncodingCMap, cidIsVertical) = TryGetType0EncodingCMap(fontDict);
 
             var cidFont = PdfFontResolver.ResolveDescendantFont(resolvedFont, _page.Document);
             if (cidFont != null)
@@ -297,43 +291,23 @@ internal partial class RenderContext
         return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
     });
 
-    private CidCMap? TryGetType0EncodingCMap(Excise.Core.Primitives.PdfDictionary fontDict)
+    private (CidCMap? CMap, bool Vertical) TryGetType0EncodingCMap(Excise.Core.Primitives.PdfDictionary fontDict)
     {
         if (_type0EncodingCMaps.TryGetValue(fontDict, out var cached))
             return cached;
 
-        CidCMap? cmap = null;
+        // The walker's resolver (#2260): registered names, embedded streams
+        // (with usecmap), the #659 1-byte fallback, and null (2-byte
+        // identity) for an unreadable or empty stream — so the codes drawn
+        // are the codes extraction and redaction read.
+        (CidCMap? CMap, bool Vertical) cmap;
         try
         {
-            var encodingObj = fontDict.GetOptional("Encoding");
-            if (encodingObj != null)
-            {
-                var resolved = _page.Document.Resolve(encodingObj);
-                if (resolved is Excise.Core.Primitives.PdfStream stream)
-                {
-                    // Pass the predefined-CMap resolver so an embedded CMap
-                    // that references a registered base via `usecmap` inherits
-                    // its codespaces and mappings — the same wiring the
-                    // extractor and redaction parser use. #515
-                    cmap = CidCMap.Parse(stream.DecodedData,
-                        static name => PredefinedCMapProvider.TryGetEncodingCMap(name));
-                }
-                else if (resolved is Excise.Core.Primitives.PdfName name
-                         && name.Value is not ("Identity-H" or "Identity-V"))
-                {
-                    // Registered (predefined) CMap NAME as /Encoding (#515), e.g.
-                    // /UniGB-UCS2-H or /90ms-RKSJ-H: load the same embedded Adobe
-                    // CMap the extractor uses so glyph selection goes through
-                    // code → CID (honoring the CMap's mixed 1/2-byte codespaces)
-                    // instead of misreading the bytes as 2-byte identity CIDs.
-                    // Unknown names return null and keep the identity fallback.
-                    cmap = PredefinedCMapProvider.TryGetEncodingCMap(name.Value);
-                }
-            }
+            cmap = Type0EncodingCMap.Resolve(_page.Document.Resolve(fontDict.GetOptional("Encoding") ?? Excise.Core.Primitives.PdfNull.Instance));
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            cmap = null;
+            cmap = (null, false);
         }
 
         _type0EncodingCMaps[fontDict] = cmap;

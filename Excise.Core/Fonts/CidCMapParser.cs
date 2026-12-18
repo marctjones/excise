@@ -19,7 +19,9 @@ internal sealed class CidCMap
     private readonly Dictionary<(int Code, int Bytes), int> _codeToCid;
     private readonly List<CodespaceRange> _codespaces;
     private readonly NotdefRange[] _notdefs;
-    private readonly bool _identityTwoByte;
+    // Code length whose every code maps to the CID of equal value (2 under
+    // usecmap /Identity-H|V, 1 for OneByteIdentity), or 0.
+    private readonly int _identityBytes;
 
     // Codespace lengths ascending: §9.7.6.2 matches 1-byte ranges first, then
     // 2-byte, and so on. Declaration order within one length.
@@ -29,13 +31,13 @@ internal sealed class CidCMap
         Dictionary<(int Code, int Bytes), int> codeToCid,
         List<CodespaceRange> codespaces,
         NotdefRange[] notdefs,
-        bool identityTwoByte,
+        int identityBytes,
         int wMode)
     {
         _codeToCid = codeToCid;
         _codespaces = codespaces;
         _notdefs = notdefs;
-        _identityTwoByte = identityTwoByte;
+        _identityBytes = identityBytes;
         WMode = wMode;
 
         // No begincodespacerange at all is malformed and the spec defines no
@@ -57,7 +59,12 @@ internal sealed class CidCMap
     public IReadOnlyList<NotdefRange> NotdefRanges => _notdefs;
 
     /// <summary>True when the CMap declared nothing usable (no codespace, mapping or notdef mapping).</summary>
-    public bool IsEmpty => _codespaces.Count == 0 && _codeToCid.Count == 0 && _notdefs.Length == 0 && !_identityTwoByte;
+    public bool IsEmpty => _codespaces.Count == 0 && _codeToCid.Count == 0 && _notdefs.Length == 0 && _identityBytes == 0;
+
+    /// <summary>One-byte codes, CID = code: the #659 decoding of an /Encoding
+    /// stream the parser cannot read but whose codespace is uniformly 1-byte.</summary>
+    public static CidCMap OneByteIdentity { get; } =
+        new(new Dictionary<(int Code, int Bytes), int>(), [new CodespaceRange(0x00, 0xff, 1)], [], identityBytes: 1, wMode: 0);
 
     /// <summary>
     /// The CMap's <c>/WMode</c> (PDF §9.7.5.2): 0 = horizontal (default),
@@ -78,7 +85,7 @@ internal sealed class CidCMap
             parser.Mapping,
             parser.Codespaces,
             [.. parser.Notdefs, .. parser.InheritedNotdefs],
-            parser.IdentityTwoByte,
+            parser.IdentityBytes,
             parser.WMode);
     }
 
@@ -95,8 +102,9 @@ internal sealed class CidCMap
         if (_codeToCid.TryGetValue((code, byteLength), out var cid))
             return cid;
 
-        // usecmap /Identity-H|V: every 2-byte code maps to the CID of equal value.
-        if (_identityTwoByte && byteLength == 2)
+        // usecmap /Identity-H|V (2-byte) or OneByteIdentity: every code of that
+        // length maps to the CID of equal value.
+        if (_identityBytes == byteLength)
             return code;
 
         return NotdefCid(code, byteLength);
@@ -255,7 +263,7 @@ internal sealed class CidCMap
 
         public List<NotdefRange> InheritedNotdefs { get; } = new();
 
-        public bool IdentityTwoByte { get; private set; }
+        public int IdentityBytes { get; private set; }
 
         public int WMode { get; private set; }
 
@@ -460,7 +468,7 @@ internal sealed class CidCMap
                 // Identity-H/V: the 2-byte codespace <0000> <FFFF> and the
                 // mapping of every 2-byte code to the CID of equal value.
                 AddCodespaceIfMissing(new CodespaceRange(0x0000, 0xffff, 2));
-                IdentityTwoByte = true;
+                IdentityBytes = 2;
                 return;
             }
 
@@ -479,7 +487,8 @@ internal sealed class CidCMap
             foreach (var (key, cid) in parent.Mapping)
                 Mapping.TryAdd(key, cid);
             InheritedNotdefs.AddRange(parent.NotdefRanges);
-            IdentityTwoByte |= parent._identityTwoByte;
+            if (parent._identityBytes != 0)
+                IdentityBytes = parent._identityBytes;
         }
 
         private void AddCodespaceIfMissing(CodespaceRange range)

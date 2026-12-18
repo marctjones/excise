@@ -259,6 +259,65 @@ public class CidCMapUndefinedCodeOracleTests
         }
     }
 
+    // ── #2260: an /Encoding stream that declares nothing ─────────────────────
+
+    private const string JunkEncoding = "%% not a cmap <<<<[[[ (((";
+
+    [Fact]
+    public void JunkEncodingStream_RendersWhatExtractionReads()
+    {
+        // The walker reads an /Encoding stream that declares nothing as 2-byte
+        // identity codes; the renderer must draw the same CIDs (34, 35 = A, B),
+        // not the CID 0 an empty CMap gives every code (#2181). The reference
+        // tools read and draw nothing for such a font, so the comparison is
+        // with the /Identity-H twin.
+        var junk = WriteFixture("BT /F0 24 Tf 72 700 Td <00220023> Tj ET", notdefCid: 1, encodingCMap: JunkEncoding);
+        var identity = WriteFixture("BT /F0 24 Tf 72 700 Td <00220023> Tj ET", notdefCid: 1, identityH: true);
+        try
+        {
+            using (var doc = PdfDocument.Open(junk))
+                Squash(doc.GetPage(1).Text).Should().Be("AB");
+
+            var textBox = new PdfRectangle(72, 698, 101, 718);
+            using var junkRender = RenderWithExcise(junk);
+            using var identityRender = RenderWithExcise(identity);
+            InkFractionIn(identityRender, textBox).Should().BeGreaterThan(0.02, "control: the twin draws A and B");
+            InkDifferenceIn(junkRender, identityRender, textBox).Should().BeLessThan(0.001,
+                "the renderer draws the identity CIDs extraction reads");
+        }
+        finally
+        {
+            File.Delete(junk);
+            File.Delete(identity);
+        }
+    }
+
+    [Fact]
+    public void JunkEncodingStream_SegmentsTwoByteCodes_LikePdftotext()
+    {
+        OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+
+        // With a code-keyed /ToUnicode, Poppler reads the string as 2-byte
+        // codes, as the walker does: <0041> <0042> → "AB", not four 1-byte codes.
+        const string toUnicode =
+            "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
+            "1 begincodespacerange <0000> <FFFF> endcodespacerange\n" +
+            "2 beginbfchar <0041> <0041> <0042> <0042> endbfchar\n" +
+            "endcmap end end\n";
+        var path = WriteFixture("BT /F0 24 Tf 72 700 Td <00410042> Tj ET", notdefCid: 1,
+            encodingCMap: JunkEncoding, toUnicode: toUnicode);
+        try
+        {
+            using (var doc = PdfDocument.Open(path))
+                Squash(doc.GetPage(1).Text).Should().Be("AB");
+            Squash(PdftotextTextExtractor.ExtractPage(path, 1)).Should().Be("AB", "control: Poppler");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static string Squash(string? text) =>
         string.Concat((text ?? "").Where(c => !char.IsWhiteSpace(c)));
 
@@ -305,9 +364,12 @@ public class CidCMapUndefinedCodeOracleTests
     /// <paramref name="notdefCid"/>, and no /ToUnicode. /W gives CIDs 34..59
     /// width 600; everything else, CID 0 included, takes /DW 1000.
     /// </summary>
-    private static string WriteFixture(string content, int notdefCid)
+    private static string WriteFixture(
+        string content, int notdefCid, string? encodingCMap = null, bool identityH = false, string? toUnicode = null)
     {
-        var cmap = EncodingCMapTemplate.Replace("NOTDEF", notdefCid.ToString());
+        var cmap = encodingCMap ?? EncodingCMapTemplate.Replace("NOTDEF", notdefCid.ToString());
+        var encoding = identityH ? "/Identity-H" : "6 0 R";
+        var toUnicodeEntry = toUnicode != null ? "/ToUnicode 7 0 R" : "";
         const string descriptor =
             "<</Type/FontDescriptor/FontName/Ryumin-Light/Flags 6/FontBBox[-170 -331 1024 903]" +
             "/ItalicAngle 0/Ascent 723/Descent -241/CapHeight 709/StemV 69>>";
@@ -316,13 +378,14 @@ public class CidCMapUndefinedCodeOracleTests
             "<</Type/Catalog/Pages 2 0 R>>",
             "<</Type/Pages/Count 1/Kids[3 0 R]>>",
             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>",
-            "<</Type/Font/Subtype/Type0/BaseFont/Ryumin-Light/Encoding 6 0 R" +
+            $"<</Type/Font/Subtype/Type0/BaseFont/Ryumin-Light/Encoding {encoding}{toUnicodeEntry}" +
             "/DescendantFonts[<</Type/Font/Subtype/CIDFontType0/BaseFont/Ryumin-Light" +
             "/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>" +
             $"/DW 1000/W[34 59 600]/FontDescriptor {descriptor}>>]>>",
             $"<</Length {content.Length}>>\nstream\n{content}\nendstream",
             $"<</Type/CMap/CMapName/Test-2181/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 0>>" +
             $"/Length {cmap.Length}>>\nstream\n{cmap}\nendstream",
+            .. (toUnicode != null ? new[] { $"<</Length {toUnicode.Length}>>\nstream\n{toUnicode}\nendstream" } : []),
         ];
 
         var sb = new StringBuilder("%PDF-1.7\n");
