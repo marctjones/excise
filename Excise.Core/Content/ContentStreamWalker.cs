@@ -664,6 +664,14 @@ internal sealed class ContentStreamWalker
         ["c"] = 6, ["cm"] = 6, ["Tm"] = 6, ["d1"] = 6,
     };
 
+    /// <summary>
+    /// The operand count ISO 32000-2 fixes for <paramref name="name"/>, or null
+    /// when it is variable or unknown. The one table both this walk and
+    /// <see cref="ContentOperator.ExecutedOperands"/> trim by (#2252).
+    /// </summary>
+    internal static int? FixedArity(string name) =>
+        OperatorArity.TryGetValue(name, out var arity) ? arity : null;
+
     private static OperandView Arguments(string name, List<PdfObject> operands) =>
         OperatorArity.TryGetValue(name, out var arity) && operands.Count > arity
             ? new OperandView(operands, operands.Count - arity)

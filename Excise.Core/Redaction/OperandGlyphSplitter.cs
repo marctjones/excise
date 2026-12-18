@@ -47,24 +47,31 @@ internal static class OperandGlyphSplitter
     /// <c>Tw</c>/<c>Tc</c> that persist, and the pen every later operator
     /// starts from are exactly the original's. Null where <see cref="TrySplit"/>
     /// refuses, or the operator is not a well-formed <c>'</c>/<c>"</c>.
+    /// Stray operands before the last one (or three) are dropped: they are
+    /// not the ones drawn (#2252).
     /// </summary>
     public static IReadOnlyList<ContentOperator>? TrySplitQuote(
         ContentOperator op,
         IReadOnlyList<LetterMatch> toRemove,
         Func<Letter, double, double?>? runAdjustment = null)
     {
+        var operands = op.ExecutedOperands;
         var operandCount = op.Name switch { "'" => 1, "\"" => 3, _ => 0 };
-        if (operandCount == 0 || op.Operands.Count != operandCount || op.Operands[^1] is not PdfString)
+        if (operandCount == 0 || operands.Count != operandCount || operands[^1] is not PdfString)
+            return null;
+        // A " whose aw/ac are not numbers has no Tw/Tc to write; Poppler and
+        // Ghostscript refuse to draw it, MuPDF draws it. Left, and reported.
+        if (op.Name == "\"" && (!operands[0].TryGetNumber(out _) || !operands[1].TryGetNumber(out _)))
             return null;
 
-        var show = new ContentOperator("Tj", new[] { op.Operands[^1] }) { BoundingBox = op.BoundingBox };
+        var show = new ContentOperator("Tj", new[] { operands[^1] }) { BoundingBox = op.BoundingBox };
         if (TrySplit(show, toRemove, runAdjustment) is not { } split) return null;
 
         var result = new List<ContentOperator>(4);
         if (op.Name == "\"")
         {
-            result.Add(new ContentOperator("Tw", new[] { op.Operands[0] }));
-            result.Add(new ContentOperator("Tc", new[] { op.Operands[1] }));
+            result.Add(new ContentOperator("Tw", new[] { operands[0] }));
+            result.Add(new ContentOperator("Tc", new[] { operands[1] }));
         }
         result.Add(new ContentOperator("T*"));
         result.Add(split);
@@ -91,14 +98,17 @@ internal static class OperandGlyphSplitter
 
         // The operator's string elements, in order. Tj is one element (index 0);
         // TJ is the array, where a string element keeps its own index and the
-        // interleaved kerning numbers are passed through.
+        // interleaved kerning numbers are passed through. Read from the operand
+        // the walker drew and located the letters in; stray operands before it
+        // are not written back (#2252).
+        var operands = op.ExecutedOperands;
         List<PdfObject> sourceElements;
         switch (op.Name)
         {
-            case "Tj" when op.Operands.Count == 1 && op.Operands[0] is PdfString:
-                sourceElements = new List<PdfObject> { op.Operands[0] };
+            case "Tj" when operands.Count == 1 && operands[0] is PdfString:
+                sourceElements = new List<PdfObject> { operands[0] };
                 break;
-            case "TJ" when op.Operands.Count == 1 && op.Operands[0] is PdfArray arr:
+            case "TJ" when operands.Count == 1 && operands[0] is PdfArray arr:
                 sourceElements = arr.ToList();
                 break;
             default:

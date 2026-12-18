@@ -191,6 +191,21 @@ public class ContentOperator
     }
 
     /// <summary>
+    /// The operands this operator executes with: the last n, where n is the
+    /// arity ISO 32000-2 fixes, as <see cref="ContentStreamWalker"/> trims them
+    /// (§7.8.2). Every operand when the arity is variable or there are no
+    /// extra ones. <see cref="Operands"/> keeps the stray leading objects so an
+    /// untouched operator round-trips; code that rewrites an operator from its
+    /// operands reads this, or it rewrites a different operator than the one
+    /// that was drawn and located (#2252). MuPDF, Poppler and Ghostscript all
+    /// draw <c>(stray) (Hello) Tj</c> as <c>Hello</c>.
+    /// </summary>
+    internal IReadOnlyList<PdfObject> ExecutedOperands =>
+        ContentStreamWalker.FixedArity(Name) is int arity && Operands.Count > arity
+            ? Operands.Skip(Operands.Count - arity).ToArray()
+            : Operands;
+
+    /// <summary>
     /// Creates a new content operator with no operands.
     /// </summary>
     public ContentOperator(string name) : this(name, Array.Empty<PdfObject>())

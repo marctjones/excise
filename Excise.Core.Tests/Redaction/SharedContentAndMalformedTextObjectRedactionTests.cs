@@ -86,19 +86,21 @@ public class SharedContentAndMalformedTextObjectRedactionTests
     public void ASurvivor_IsNotCountedAsRemoved()
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
-        // A ' outside every text object with a stray extra operand: the operand
-        // split refuses an operand list it does not model, and a reconstruction
-        // there would move later text, so it survives and must be reported, not
-        // counted (once per pass) as removed. (Before #2249 any orphan ' did.)
+        // A " outside every text object whose aw/ac are names: there is no Tw/Tc
+        // to write, so the split refuses, and a reconstruction there would move
+        // later text. MuPDF draws it (Poppler and Ghostscript refuse the operand
+        // types), so it survives and must be reported, not counted (once per
+        // pass) as removed. (Before #2249 any orphan ' did; before #2252 one with
+        // a stray leading operand did.)
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream,
-            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET (stray) (Hello, world!) '");
+            "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET /x /y (Hello, world!) \"");
         var before = MutoolCount(original, "world");
         before.Should().Be(2, "sanity: MuPDF reads both shows");
 
         using var doc = PdfDocument.Open(original);
         var report = doc.RedactText("world", RedactionOptions.Default);
         var after = MutoolCount(doc.SaveToBytes(), "world");
-        after.Should().Be(1, "the orphan ' with a stray operand is not split; if it ever is, this test needs a new survivor");
+        after.Should().Be(1, "the orphan \" with name operands is not split; if it ever is, this test needs a new survivor");
 
         report.Survived.Should().Be(after, "verification agrees with MuPDF on what is left");
         report.VerifiedRemovals.Should().Be(before - after);
@@ -130,6 +132,49 @@ public class SharedContentAndMalformedTextObjectRedactionTests
     [InlineData(QuoteInBlock, RedactionProfile.Maximum)]
     [InlineData(DoubleQuoteInBlock, RedactionProfile.Maximum)]
     public void QuoteOperatorShows_AreCut_AndLaterTextDoesNotMove(string content, RedactionProfile profile)
+        => AssertTermCut_AndKeptWordsStay(content, profile);
+
+    // #2252: a show with a stray operand before its own. MuPDF, Poppler and
+    // Ghostscript all draw the LAST string (the operand ISO 32000-2's arity
+    // makes the operator's), as the walker does. The stray is (world), so the
+    // byte scan also proves the undrawn stray left the stream. " keeps numeric
+    // aw/ac: MuPDF reads a leading NUMBER stray as aw, the others do not.
+    // Tj and TJ lead with a space so MuPDF splits "Goodbye" from "Hello,".
+    private const string StrayTjOrphan = Head + "ET (world) ( Hello, world! Keep ) Tj (Later on) Tj (Next line) '";
+    private const string StrayTJOrphan = Head + "ET (world) [( Hello, world! Keep )] TJ (Later on) Tj (Next line) '";
+    private const string StrayQuoteOrphan = Head + "ET (world) (Hello, world! Keep ) ' (Later on) Tj (Next line) '";
+    private const string StrayDoubleQuoteOrphan = Head + "ET (world) 4 1 (Hello, world! Keep ) \" (Later on) Tj (Next line) '";
+    private const string StrayTjInBlock = Head + "(world) ( Hello, world! Keep ) Tj (Later on) Tj (Next line) ' ET";
+    private const string StrayTJInBlock = Head + "(world) [( Hello, world! Keep )] TJ (Later on) Tj (Next line) ' ET";
+    private const string StrayQuoteInBlock = Head + "(world) (Hello, world! Keep ) ' (Later on) Tj (Next line) ' ET";
+    private const string StrayDoubleQuoteInBlock = Head + "(world) 4 1 (Hello, world! Keep ) \" (Later on) Tj (Next line) ' ET";
+
+    [Theory]
+    [InlineData(StrayTjOrphan, RedactionProfile.Standard)]
+    [InlineData(StrayTJOrphan, RedactionProfile.Standard)]
+    [InlineData(StrayQuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(StrayDoubleQuoteOrphan, RedactionProfile.Standard)]
+    [InlineData(StrayTjInBlock, RedactionProfile.Standard)]
+    [InlineData(StrayTJInBlock, RedactionProfile.Standard)]
+    [InlineData(StrayQuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(StrayDoubleQuoteInBlock, RedactionProfile.Standard)]
+    [InlineData(StrayTjOrphan, RedactionProfile.Maximum)]
+    [InlineData(StrayTJOrphan, RedactionProfile.Maximum)]
+    [InlineData(StrayQuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(StrayDoubleQuoteOrphan, RedactionProfile.Maximum)]
+    [InlineData(StrayTjInBlock, RedactionProfile.Maximum)]
+    [InlineData(StrayTJInBlock, RedactionProfile.Maximum)]
+    [InlineData(StrayQuoteInBlock, RedactionProfile.Maximum)]
+    [InlineData(StrayDoubleQuoteInBlock, RedactionProfile.Maximum)]
+    public void ShowsWithAStrayLeadingOperand_AreCut_AndLaterTextDoesNotMove(string content, RedactionProfile profile)
+        => AssertTermCut_AndKeptWordsStay(content, profile);
+
+    /// <summary>
+    /// Redact "world" from <paramref name="content"/>: it leaves the saved bytes
+    /// and MuPDF's text, and every kept word keeps its line and (unless the
+    /// profile reflows its line) its place.
+    /// </summary>
+    private static void AssertTermCut_AndKeptWordsStay(string content, RedactionProfile profile)
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream, content);

@@ -550,15 +550,16 @@ internal class GlyphRemover
                 output.Add(emitted);
             else
             {
-                if (source.Name == "\"")
+                var operands = source.ExecutedOperands;   // #2252: not a stray before them
+                if (source.Name == "\"" && operands.Count >= 3)
                 {
-                    output.Add(new ContentOperator("Tw", new[] { source.Operands[0] }));
-                    output.Add(new ContentOperator("Tc", new[] { source.Operands[1] }));
+                    output.Add(new ContentOperator("Tw", new[] { operands[0] }));
+                    output.Add(new ContentOperator("Tc", new[] { operands[1] }));
                 }
                 output.Add(new ContentOperator("T*"));
                 pen.Positioned(output.Count - 1, output[^1]);
                 Move(source, target, pen, output);
-                output.Add(new ContentOperator("Tj", new[] { source.Operands[^1] }));
+                output.Add(new ContentOperator("Tj", new[] { operands[^1] }));
             }
         }
         else
@@ -629,10 +630,12 @@ internal class GlyphRemover
 
         // " sets word spacing and character spacing before showing text
         // (§9.4.3) — text state that persists past the operator.
-        if (removed.Name == "\"" && removed.Operands.Count >= 3)
+        // The executed operands, as the walker read them (#2252).
+        var removedOperands = removed.ExecutedOperands;
+        if (removed.Name == "\"" && removedOperands.Count >= 3)
         {
-            output.Add(new ContentOperator("Tw", new[] { removed.Operands[0] }));
-            output.Add(new ContentOperator("Tc", new[] { removed.Operands[1] }));
+            output.Add(new ContentOperator("Tw", new[] { removedOperands[0] }));
+            output.Add(new ContentOperator("Tc", new[] { removedOperands[1] }));
         }
 
         // ' and " both move to the next line (equivalent to T*) before
