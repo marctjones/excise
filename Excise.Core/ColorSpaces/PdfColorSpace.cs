@@ -353,6 +353,23 @@ public sealed class PdfColorSpace
     /// </summary>
     internal bool IsUsable => _isUsable ??= ComputeIsUsable();
 
+    /// <summary>
+    /// #2231: a Separation/DeviceN space's alternate space, or null. With
+    /// <see cref="EvaluateTintTransform"/> it lets an image converter judge the tint
+    /// transform on its own and convert the alternate through the alternate's own
+    /// cached converter.
+    /// </summary>
+    internal PdfColorSpace? AlternateSpace =>
+        Type is PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN ? _alternateSpace : null;
+
+    /// <summary>
+    /// #2231: the tint transform's output for <paramref name="values"/>, in the
+    /// alternate space's units, uncached; null when there is no alternate or the
+    /// transform cannot be evaluated (then <see cref="ToRgb"/> applies its fallback).
+    /// </summary>
+    internal double[]? EvaluateTintTransform(double[] values) =>
+        AlternateSpace == null ? null : PdfFunctionEvaluator.Evaluate(_tintTransform, values, _resolve);
+
     private bool ComputeIsUsable() => Type switch
     {
         PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN =>

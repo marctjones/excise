@@ -18,6 +18,14 @@ internal sealed class ImageColorConverter
     private readonly float[]? _lattice;
     private readonly int _components;
 
+    // #2231: exact conversions of byte-quantised sample tuples, for the
+    // tinted spaces that do not go through the lattice. Shared by the
+    // parallel row bands (#1208), so concurrent; bounded so a 16-bit or
+    // photographic image cannot grow it without limit.
+    private const int MaxExactCacheEntries = 1 << 18;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<uint, int>? _exactCache;
+    private int _exactCacheCount;
+
     private ImageColorConverter(
         PdfColorSpace colorSpace,
         string strategy,
@@ -30,6 +38,8 @@ internal sealed class ImageColorConverter
         _components = components;
         _byteTable = byteTable;
         _lattice = lattice;
+        if (byteTable == null && lattice == null)
+            _exactCache = new System.Collections.Concurrent.ConcurrentDictionary<uint, int>();
     }
 
     internal string Strategy { get; }
@@ -59,8 +69,66 @@ internal sealed class ImageColorConverter
         if (_lattice != null)
             return LatticeToRgb(_lattice, _components, values);
 
-        var (r, g, b) = _colorSpace.ToRgb(values.ToArray());
+        if (_exactCache != null && TryByteKey(values, out var key))
+        {
+            if (_exactCache.TryGetValue(key, out var packed))
+                return ((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+
+            var exact = ExactToRgb(values);
+            // ConcurrentDictionary.Count takes every bucket lock; count the adds instead.
+            if (Volatile.Read(ref _exactCacheCount) < MaxExactCacheEntries &&
+                _exactCache.TryAdd(key, (exact.R << 16) | (exact.G << 8) | exact.B))
+            {
+                Interlocked.Increment(ref _exactCacheCount);
+            }
+            return exact;
+        }
+
+        return ExactToRgb(values);
+    }
+
+    // The tint transform exactly, then the alternate through its own cached
+    // converter (a CMYK alternate gets the CMYK lattice, as a CMYK image does),
+    // which takes no lock; ToRgb's tint cache would serialise the row bands.
+    private (byte R, byte G, byte B) ExactToRgb(ReadOnlySpan<double> values)
+    {
+        var input = values.ToArray();
+        var alternate = _colorSpace.AlternateSpace;
+        if (alternate != null &&
+            _colorSpace.EvaluateTintTransform(input) is { } tint &&
+            tint.Length >= alternate.Components)
+        {
+            var alternateValues = tint.AsSpan(0, alternate.Components);
+            var alternateConverter = For(alternate);
+            if (alternateConverter != null)
+                return alternateConverter.ToRgb(alternateValues);
+
+            var (ar, ag, ab) = alternate.ToRgb(alternateValues.ToArray());
+            return ToByteRgb(ar, ag, ab);
+        }
+
+        var (r, g, b) = _colorSpace.ToRgb(input);
         return ToByteRgb(r, g, b);
+    }
+
+    // A tuple of at most four values that are each exactly n/255 (what an
+    // 8-bit sample decodes to) packs into one key without losing anything.
+    private static bool TryByteKey(ReadOnlySpan<double> values, out uint key)
+    {
+        key = 0;
+        if (values.Length is 0 or > 4)
+            return false;
+
+        foreach (var value in values)
+        {
+            var scaled = value * 255;
+            var rounded = Math.Round(scaled);
+            if (rounded < 0 || rounded > 255 || rounded / 255 != value)
+                return false;
+            key = (key << 8) | (uint)rounded;
+        }
+
+        return true;
     }
 
     internal (byte R, byte G, byte B) ToRgb(int sample)
@@ -99,6 +167,36 @@ internal sealed class ImageColorConverter
                 "IndexedExactByteTable",
                 1,
                 BuildIndexedByteTable(colorSpace),
+                null);
+        }
+
+        // #2231: a Separation/DeviceN tint transform is an arbitrary function (a
+        // PostScript calculator, a sampled or stitched table), not necessarily
+        // smooth. A 17-point lattice loses whatever varies between its nodes: an
+        // 8-period sine across one axis samples to a flat grey. Keep the lattice
+        // when it reproduces the tint transform (CMYK + spot mixes do); otherwise
+        // evaluate the transform per pixel and convert the alternate through its
+        // own converter. One-component spaces already use an exact 256-entry table.
+        if (colorSpace.Type is PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN &&
+            colorSpace.Components is 3 or 4)
+        {
+            var components = colorSpace.Components;
+            var lattice = BuildTintLattice(colorSpace, components, out var smooth);
+            if (smooth)
+            {
+                return new ImageColorConverter(
+                    colorSpace,
+                    components == 3 ? "Continuous3DLattice" : "Continuous4DLattice",
+                    components,
+                    null,
+                    lattice);
+            }
+
+            return new ImageColorConverter(
+                colorSpace,
+                "ExactTintTransform",
+                components,
+                null,
                 null);
         }
 
@@ -158,6 +256,112 @@ internal sealed class ImageColorConverter
         }
 
         return table;
+    }
+
+    // How far, in 8-bit levels of the alternate space, interpolating the tint
+    // transform between lattice nodes may miss its exact value.
+    private const double TintProbeTolerance = 4 / 255.0;
+
+    /// <summary>
+    /// #2231: the RGB lattice of a 3- or 4-colorant tint space, and whether it is
+    /// <paramref name="smooth"/>: whether multilinear interpolation of the tint
+    /// transform between the nodes matches the transform at the cell centres, where
+    /// interpolation is furthest from the nodes (every cell in 3D, every other cell
+    /// along each axis in 4D: 4096 probes). The tint transform is judged alone, in
+    /// alternate-space units: a DeviceCMYK alternate's own lattice error is the same
+    /// as for any CMYK image. The lattice is built from the same node evaluations.
+    /// </summary>
+    internal static float[] BuildTintLattice(PdfColorSpace colorSpace, int components, out bool smooth)
+    {
+        smooth = false;
+        var alternate = colorSpace.AlternateSpace;
+        var outputs = alternate?.Components ?? 0;
+        var count = 1;
+        for (var i = 0; i < components; i++)
+            count *= LatticeSize;
+
+        var tints = outputs > 0 ? new double[count * outputs] : null;
+        var values = new double[components];
+        var alternateValues = new double[Math.Max(1, outputs)];
+        var lattice = new float[count * 3];
+        for (var i = 0; i < count; i++)
+        {
+            NodeValues(i, values);
+            var tint = tints == null ? null : colorSpace.EvaluateTintTransform(values);
+            if (tint == null || tint.Length < outputs)
+            {
+                // Not evaluable at a node: convert as ToRgb does, keep the lattice.
+                smooth = true;
+                return BuildContinuousLattice(colorSpace, components);
+            }
+
+            Array.Copy(tint, 0, tints!, i * outputs, outputs);
+            Array.Copy(tint, alternateValues, outputs);
+            var (r, g, b) = alternate!.ToRgb(alternateValues);
+            lattice[(i * 3) + 0] = (float)r;
+            lattice[(i * 3) + 1] = (float)g;
+            lattice[(i * 3) + 2] = (float)b;
+        }
+
+        smooth = TintInterpolationHolds(colorSpace, tints!, components, outputs);
+        return lattice;
+    }
+
+    private static void NodeValues(int node, double[] values)
+    {
+        var remainder = node;
+        for (var component = values.Length - 1; component >= 0; component--)
+        {
+            values[component] = (remainder % LatticeSize) / (double)(LatticeSize - 1);
+            remainder /= LatticeSize;
+        }
+    }
+
+    private static bool TintInterpolationHolds(PdfColorSpace colorSpace, double[] tints, int components, int outputs)
+    {
+        var stride = components == 3 ? 1 : 2;
+        var perAxis = (LatticeSize - 1) / stride;
+        var probes = 1;
+        for (var i = 0; i < components; i++)
+            probes *= perAxis;
+
+        var cells = new int[components];
+        var values = new double[components];
+        var interpolated = new double[outputs];
+        for (var probe = 0; probe < probes; probe++)
+        {
+            var remainder = probe;
+            for (var component = components - 1; component >= 0; component--)
+            {
+                cells[component] = (remainder % perAxis) * stride;
+                remainder /= perAxis;
+                values[component] = (cells[component] + 0.5) / (LatticeSize - 1);
+            }
+
+            var exact = colorSpace.EvaluateTintTransform(values);
+            if (exact == null || exact.Length < outputs)
+                return false;
+
+            // At a cell centre every corner weighs the same.
+            Array.Clear(interpolated);
+            var corners = 1 << components;
+            for (var corner = 0; corner < corners; corner++)
+            {
+                var node = 0;
+                for (var component = 0; component < components; component++)
+                    node = (node * LatticeSize) + cells[component] + ((corner >> (components - 1 - component)) & 1);
+                for (var output = 0; output < outputs; output++)
+                    interpolated[output] += tints[(node * outputs) + output];
+            }
+
+            for (var output = 0; output < outputs; output++)
+            {
+                if (Math.Abs((interpolated[output] / corners) - exact[output]) > TintProbeTolerance)
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     internal static float[] BuildContinuousLattice(PdfColorSpace colorSpace, int components)

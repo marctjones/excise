@@ -29,21 +29,29 @@ internal static class JpxImageDecoder
             if (request.ColorSpace.Components >= 3 && !request.HasExternalSoftMask)
                 desiredComponents++;
 
-            var reduceFactor = ChooseOpenJpegReduceFactor(
-                request.SourceWidth,
-                request.SourceHeight,
-                request.TargetWidth,
-                request.TargetHeight,
-                request.MaximumPixels);
+            // #2236: /Indexed samples are palette indices. Decode the bare codestream,
+            // so no JP2 pclr palette or ICC profile is applied, and at full
+            // resolution: a reduced wavelet level averages neighbouring indices
+            // into indices of unrelated palette entries.
+            var indexed = request.ColorSpace.Type == PdfColorSpaceType.Indexed;
+            var bytes = indexed ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes) : request.Bytes;
+            var reduceFactor = indexed
+                ? 0
+                : ChooseOpenJpegReduceFactor(
+                    request.SourceWidth,
+                    request.SourceHeight,
+                    request.TargetWidth,
+                    request.TargetHeight,
+                    request.MaximumPixels);
             var image = desiredComponents == 1 && request.HasExternalSoftMask
-                ? JpxDecoder.TryDecodeOpenJpegGray(request.Bytes)
-                : JpxDecoder.TryDecodeOpenJpeg(request.Bytes, reduceFactor);
+                ? JpxDecoder.TryDecodeOpenJpegGray(bytes)
+                : JpxDecoder.TryDecodeOpenJpeg(bytes, reduceFactor);
 
             request.CancellationToken.ThrowIfCancellationRequested();
             if (image == null &&
                 (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
             {
-                image = JpxDecoder.TryDecodeManaged(request.Bytes, desiredComponents, request.MaxDecodedBytes);
+                image = JpxDecoder.TryDecodeManaged(bytes, desiredComponents, request.MaxDecodedBytes);
             }
 
             request.CancellationToken.ThrowIfCancellationRequested();
@@ -163,6 +171,18 @@ internal static class JpxImageDecoder
         int[][] components,
         long sourceIndex)
     {
+        if (colorSpace.Type == PdfColorSpaceType.Indexed)
+        {
+            var index = sourceIndex < components[0].LongLength
+                ? components[0][(int)sourceIndex]
+                : 0;
+            if (converter != null)
+                return converter.ToRgb(index);
+
+            var converted = colorSpace.ToRgb([index]);
+            return (UnitToByte(converted.R), UnitToByte(converted.G), UnitToByte(converted.B));
+        }
+
         if (image.ComponentsAreDisplayRgb && components.Length >= 3)
         {
             return (
@@ -175,18 +195,6 @@ internal static class JpxImageDecoder
                 UnitToByte(NormalizeSampleToUnit(
                     sourceIndex < components[2].LongLength ? components[2][(int)sourceIndex] : 0,
                     image.BitsPerComponent)));
-        }
-
-        if (colorSpace.Type == PdfColorSpaceType.Indexed)
-        {
-            var index = sourceIndex < components[0].LongLength
-                ? components[0][(int)sourceIndex]
-                : 0;
-            if (converter != null)
-                return converter.ToRgb(index);
-
-            var converted = colorSpace.ToRgb([index]);
-            return (UnitToByte(converted.R), UnitToByte(converted.G), UnitToByte(converted.B));
         }
 
         var values = new double[Math.Max(1, colorSpace.Components)];

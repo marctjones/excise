@@ -224,6 +224,20 @@ internal static class JpxDecoder
         }
     }
 
+    /// <summary>
+    /// The bare <c>jp2c</c> codestream of a JP2 file, or the data unchanged when it
+    /// has none (already a raw codestream). #2236: an image whose PDF
+    /// <c>/ColorSpace</c> is <c>/Indexed</c> needs the raw palette indices
+    /// (ISO 32000-2 §7.4.9: the dictionary's colour space overrides the JPX colour
+    /// information). Both codecs apply a JP2 <c>pclr</c> palette, and OpenJPEG an
+    /// embedded ICC profile, when handed the JP2 file; neither sees a header in
+    /// the bare codestream.
+    /// </summary>
+    public static byte[] CodestreamWithoutJp2Header(byte[] jpxData)
+        => jpxData is { Length: > 0 } && TryExtractJp2Codestream(jpxData, out var codestream)
+            ? codestream
+            : jpxData;
+
     private static CSJ2K.Util.PortableImage TryDecodeWithSuppressedCodecOutput(byte[] jpxData, int? maxComponents)
     {
         try
