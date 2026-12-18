@@ -84,6 +84,8 @@ internal partial class RenderContext
                 return;
             }
 
+            var interpolate = imageStream.GetBool("Interpolate");
+
             // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning
             using var paint = new SKPaint
             {
@@ -127,7 +129,7 @@ internal partial class RenderContext
                             }
                         }
 
-                        DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint);
+                        DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint, interpolate);
                         CompositeImageIntoDeviceCmykBackdrop(bitmapToDraw, width, height, paint);
                     }
                 }
@@ -198,10 +200,48 @@ internal partial class RenderContext
     /// pixel copy: the same <c>DrawImage(image, dest, paint)</c> call on a shared
     /// image (<see cref="ShareAsImage"/>).
     /// </summary>
-    private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null)
+    private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null, bool interpolate = false)
     {
         using var image = ShareAsImage(bitmap);
-        _canvas.DrawImage(image, dest, paint);
+        _canvas.DrawImage(image, dest, ImageSampling(_canvas.TotalMatrix, bitmap.Width, bitmap.Height, dest, interpolate), paint);
+    }
+
+    /// <summary>
+    /// How an image's pixels are sampled when drawn to <paramref name="dest"/>
+    /// under <paramref name="deviceFromLocal"/>, by the device length of each
+    /// image axis (so rotation counts):
+    /// <list type="bullet">
+    /// <item>Drawn SMALLER on either axis, by at least a whole device pixel:
+    /// linear with linear mipmaps, an average over each pixel's footprint
+    /// (#2228). Point sampling drops whole source rows and columns, so thin
+    /// lines vanish and scanned text breaks up. ISO 32000-2 leaves the sample
+    /// to device mapping to the processor; mutool, pdftocairo and pdfium
+    /// average whatever /Interpolate says (Ghostscript only when it is true).</item>
+    /// <item>Drawn LARGER with /Interpolate true: bilinear (#2227). §8.9.5.3
+    /// asks for interpolation when source samples cover many device pixels;
+    /// mutool, Ghostscript and pdftocairo all honour it.</item>
+    /// <item>Otherwise nearest. /Interpolate false or absent leaves enlargement
+    /// to the processor, and at 4x and 10x all three references keep hard sample
+    /// edges. Below 2x they split (Ghostscript nearest, mutool and pdftocairo
+    /// smooth), and nearest is the spec-plain reading. Within a pixel of 1:1
+    /// (an image already decoded at its device size) nearest copies pixels.</item>
+    /// </list>
+    /// </summary>
+    internal static SKSamplingOptions ImageSampling(
+        SKMatrix deviceFromLocal, int bitmapWidth, int bitmapHeight, SKRect dest, bool interpolate)
+    {
+        var deviceWidth = Math.Abs(dest.Width) * Math.Sqrt(
+            ((double)deviceFromLocal.ScaleX * deviceFromLocal.ScaleX) + ((double)deviceFromLocal.SkewY * deviceFromLocal.SkewY));
+        var deviceHeight = Math.Abs(dest.Height) * Math.Sqrt(
+            ((double)deviceFromLocal.SkewX * deviceFromLocal.SkewX) + ((double)deviceFromLocal.ScaleY * deviceFromLocal.ScaleY));
+
+        if (deviceWidth + 1 <= bitmapWidth || deviceHeight + 1 <= bitmapHeight)
+            return new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+
+        if (interpolate && (deviceWidth >= bitmapWidth + 1 || deviceHeight >= bitmapHeight + 1))
+            return new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
+
+        return new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None);
     }
 
     private bool TryDrawImageMaskWithPattern(
@@ -874,7 +914,7 @@ internal partial class RenderContext
         if (IsFullyOpaqueSoftMask(maskStream, maskWidth, maskHeight))
         {
             var directDest = new SKRect(0, 0, width, height);
-            DrawBitmapShared(bitmap, directDest, imagePaint);
+            DrawBitmapShared(bitmap, directDest, imagePaint, imageStream.GetBool("Interpolate"));
             CompositeImageIntoDeviceCmykBackdrop(bitmap, width, height, imagePaint);
             return true;
         }
@@ -897,13 +937,13 @@ internal partial class RenderContext
 
         var dest = new SKRect(0, 0, width, height);
         if ((maskedBitmap.Width != bitmap.Width || maskedBitmap.Height != bitmap.Height) &&
-            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint))
+            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate")))
         {
             CompositeImageIntoDeviceCmykBackdrop(maskedBitmap, width, height, imagePaint);
             return true;
         }
 
-        DrawBitmapShared(maskedBitmap, dest, imagePaint);
+        DrawBitmapShared(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate"));
         CompositeImageIntoDeviceCmykBackdrop(maskedBitmap, width, height, imagePaint);
         return true;
     }
@@ -938,7 +978,7 @@ internal partial class RenderContext
         return ClampSoftMaskTargetSize(maskWidth, maskHeight, targetWidth, targetHeight);
     }
 
-    private bool TryDrawSoftMaskedImageInDeviceSpace(SKBitmap bitmap, SKRect dest, SKPaint imagePaint)
+    private bool TryDrawSoftMaskedImageInDeviceSpace(SKBitmap bitmap, SKRect dest, SKPaint imagePaint, bool interpolate)
     {
         var matrix = _canvas.TotalMatrix;
         const float epsilon = 0.001f;
@@ -958,7 +998,7 @@ internal partial class RenderContext
         try
         {
             _canvas.SetMatrix(SKMatrix.Identity);
-            DrawBitmapShared(bitmap, deviceDest, imagePaint);
+            DrawBitmapShared(bitmap, deviceDest, imagePaint, interpolate);
         }
         finally
         {
@@ -1081,14 +1121,14 @@ internal partial class RenderContext
         };
 
         _canvas.SaveLayer(dest, layerPaint);
-        DrawBitmapShared(bitmap, dest);
+        DrawBitmapShared(bitmap, dest, interpolate: imageStream.GetBool("Interpolate"));
 
         using var maskPaint = new SKPaint
         {
             BlendMode = SKBlendMode.DstIn,
             IsAntialias = _options.AntiAlias
         };
-        DrawBitmapShared(maskBitmap, dest, maskPaint);
+        DrawBitmapShared(maskBitmap, dest, maskPaint, maskStream.GetBool("Interpolate"));
         _canvas.Restore();
 
         using var maskedForBackdrop = CreateImageBitmapWithAlphaMask(bitmap, maskBitmap);
@@ -1958,22 +1998,12 @@ internal partial class RenderContext
         if (source == null)
             return null;
 
-        byte[]? grid;
-        try
-        {
-            grid = RawSampleImageDecoder.BuildSubsampledGrid(
-                source, width, height, componentsPerPixel, bitsPerComponent, targetWidth, targetHeight, _cancellationToken);
-        }
-        catch (Exception ex) when (ex is System.IO.InvalidDataException or System.IO.IOException)
-        {
-            return null; // a stream cannot retry another inflate strategy; the materialised path can
-        }
-        if (grid == null)
-            return null;
-
-        return RawSampleImageDecoder.DecodePreSubsampled(new RawSampleImageDecodeRequest(
-            grid, targetWidth, targetHeight, bitsPerComponent, pdfColorSpace, componentsPerPixel,
-            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken));
+        // Null on any failure, a stream that cannot inflate included: a stream
+        // cannot retry another inflate strategy; the materialised path can.
+        return RawSampleImageDecoder.DecodeStreamedSubsampled(source, new RawSampleImageDecodeRequest(
+            Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
+            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
+            targetWidth, targetHeight));
     }
 
     private SKBitmap? CreateBitmapFromRawData(byte[] data, int width, int height, int bitsPerComponent, string colorSpace, Excise.Core.Primitives.PdfStream stream)

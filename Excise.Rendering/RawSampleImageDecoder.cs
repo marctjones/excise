@@ -54,8 +54,8 @@ internal static class RawSampleImageDecoder
         // grid, not to what the target device space can actually show. A
         // caller (SkiaRenderer.Images.cs) that knows the device-space draw
         // size passes it as TargetWidth/TargetHeight; when that is smaller
-        // than the source grid, DecodeGeneral samples the source on a
-        // nearest-neighbor grid instead of decoding every source pixel. The
+        // than the source grid, DecodeGeneral decodes straight to that size,
+        // averaging each target pixel's footprint (#2228, bounded taps). The
         // request-side clamp (EstimateImageDecodeSize) never asks for a
         // target larger than the source, so upscaling always sees full
         // source detail via the unclamped `subsample = false` path below.
@@ -141,15 +141,21 @@ internal static class RawSampleImageDecoder
     /// Decodes into a <paramref name="targetWidth"/> x <paramref name="targetHeight"/>
     /// bitmap. When <paramref name="subsample"/> is true, that target is smaller
     /// than the source sample grid (<see cref="RawSampleImageDecodeRequest.Width"/> x
-    /// <see cref="RawSampleImageDecodeRequest.Height"/>): each destination pixel reads
-    /// exactly one nearest-neighbor SOURCE pixel rather than every source pixel
-    /// (#1403). Nearest-neighbor is deliberate, not just cheap: for an Indexed
-    /// color space a sample is a PALETTE INDEX, and indices are not perceptually
-    /// ordered, so averaging them (a box filter) would blend unrelated palette
-    /// entries into a bogus index / an out-of-range value. Picking one real
-    /// source sample and decoding it through the normal Decode-array /
-    /// color-space / color-key path keeps every downsampled pixel a value that
-    /// genuinely occurred in the source, for every color space uniformly.
+    /// <see cref="RawSampleImageDecodeRequest.Height"/>) and each target pixel is the
+    /// AREA AVERAGE of the source pixels it covers (#2228), not one picked sample.
+    /// Picking one sample (#1403's first version) dropped whole rows and columns, so
+    /// thin lines vanished and scanned text broke up, where mutool, pdftocairo and
+    /// pdfium average.
+    /// <para>
+    /// The average is taken AFTER each source pixel has gone through /Decode, the
+    /// colour space and the colour key, in premultiplied RGBA. Raw samples cannot be
+    /// averaged: an Indexed sample is a palette index, and the mean of two indices is
+    /// an unrelated colour. The cost stays bounded (#1403): a footprint wider than
+    /// <see cref="MaxAreaTapsPerAxis"/> source pixels on an axis is sampled at that
+    /// many jittered points, so a target pixel reads at most 256 source pixels
+    /// however large the source is. Up to 16:1 (a 1200 dpi scan at 75 dpi) the
+    /// average is an exact box filter.
+    /// </para>
     /// </summary>
     private static unsafe SKBitmap? DecodeGeneral(
         RawSampleImageDecodeRequest request,
@@ -176,24 +182,13 @@ internal static class RawSampleImageDecoder
 
         try
         {
-            var maxSample = Math.Pow(2, request.BitsPerComponent) - 1;
             var imageColorConverter = request.DecodeArray == null
                 ? ImageColorConverter.For(colorSpace)
                 : null;
-
-            // Row stride of the SOURCE sample grid (not the target). Every
-            // branch below addresses a source pixel by formula (row stride *
-            // source row + source column), so a downsampled pass can jump
-            // straight to the one source pixel it needs instead of walking
-            // every sample in between.
-            var sourceRowStrideBits = AlignBitsToByte(
-                checked(request.Width * componentsPerPixel * request.BitsPerComponent));
-
-            // The dedicated 1 bpc branch below has always read exactly ONE
-            // sample per pixel regardless of ComponentsPerPixel (pre-#1403
-            // behaviour, preserved as-is here) — so its row stride is per
-            // PIXEL, not per component, and must not reuse the stride above.
-            var singleBitRowStrideBits = AlignBitsToByte(request.Width);
+            var layout = SourceRowLayout.For(request.Width, componentsPerPixel, request.BitsPerComponent);
+            var columnTaps = subsample ? AreaTaps.Build(targetWidth, request.Width) : null;
+            var rowTaps = subsample ? AreaTaps.Build(targetHeight, request.Height) : null;
+            var samples = request.Samples;
 
             // #1208: rows only in parallel when every pixel converts through the
             // cached ImageColorConverter (a byte table or lattice, read-only
@@ -207,19 +202,42 @@ internal static class RawSampleImageDecoder
                 targetWidth,
                 allowParallel: imageColorConverter != null,
                 request.CancellationToken,
-                (startRow, endRow) => DecodeGeneralRows(
-                    request,
-                    colorSpace,
-                    imageColorConverter,
-                    maxSample,
-                    sourceRowStrideBits,
-                    singleBitRowStrideBits,
-                    targetWidth,
-                    targetHeight,
-                    subsample,
-                    new Span<byte>((void*)pixelAddress, pixelLength),
-                    startRow,
-                    endRow));
+                (startRow, endRow) =>
+                {
+                    var output = new Span<byte>((void*)pixelAddress, pixelLength);
+                    var reader = new SourcePixelReader(request, colorSpace, imageColorConverter);
+                    if (!subsample)
+                    {
+                        var destinationIndex = startRow * targetWidth * 4;
+                        for (var ty = startRow; ty < endRow; ty++)
+                        {
+                            request.CancellationToken.ThrowIfCancellationRequested();
+                            var rowStart = layout.RowStart(ty);
+                            for (var tx = 0; tx < targetWidth; tx++)
+                            {
+                                // Unmasked colour with alpha 0 for a colour-keyed
+                                // pixel, as this path always wrote it.
+                                var keyed = reader.Read(samples, rowStart, tx, out var red, out var green, out var blue);
+                                output[destinationIndex++] = red;
+                                output[destinationIndex++] = green;
+                                output[destinationIndex++] = blue;
+                                output[destinationIndex++] = keyed ? (byte)0 : (byte)255;
+                            }
+                        }
+
+                        return;
+                    }
+
+                    var accumulator = new AreaAccumulator(targetWidth);
+                    for (var ty = startRow; ty < endRow; ty++)
+                    {
+                        request.CancellationToken.ThrowIfCancellationRequested();
+                        accumulator.Clear();
+                        for (var tap = rowTaps!.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
+                            accumulator.AddRow(reader, samples, layout.RowStart(rowTaps.Taps[tap]), columnTaps!, rowTaps.Weights[tap]);
+                        accumulator.WriteRow(output.Slice(ty * targetWidth * 4, targetWidth * 4));
+                    }
+                });
         }
         catch (OperationCanceledException)
         {
@@ -235,198 +253,271 @@ internal static class RawSampleImageDecoder
         return bitmap;
     }
 
+    /// <summary>Source pixels per axis a reduced target pixel reads at most (#2228).</summary>
+    internal const int MaxAreaTapsPerAxis = 16;
+
+    /// <summary>Fixed-point total of one target pixel's tap weights on one axis.</summary>
+    private const int AxisWeightOne = 256;
+
     /// <summary>
-    /// Target rows <paramref name="startRow"/> (inclusive) to
-    /// <paramref name="endRow"/> (exclusive) of <see cref="DecodeGeneral"/>.
-    /// Each call owns its scratch arrays and writes only its own rows, so
-    /// disjoint row ranges may run concurrently (#1208). Fresh scratch per call
-    /// is equivalent to the old single pass: every component a pixel reads is
-    /// written before it is used, and the components a branch never writes
-    /// (the 1 bpc branch's [1..]) stay 0 in both.
+    /// For each target index on one axis, the source indices averaged into it and
+    /// their weights (summing to <see cref="AxisWeightOne"/>). Target t covers the
+    /// source interval [t*S/T, (t+1)*S/T); each source pixel weighs by how much of
+    /// it lies inside, a box filter, as mutool and pdftocairo reduce. A whole-pixel
+    /// partition instead hands each straddling pixel to one side, which below 2:1
+    /// is barely different from point sampling.
+    /// <para>
+    /// When the interval spans more than <see cref="MaxAreaTapsPerAxis"/> source
+    /// pixels, it is cut into that many equal strata with one equally weighted
+    /// point in each, jittered within its stratum by a fixed hash. Evenly spaced
+    /// points alias with periodic content (1-px lines every 4 px sampled every
+    /// 2 px see none of them), and a halftone scan is exactly that; jitter turns
+    /// the moiré into noise around the true average.
+    /// </para>
     /// </summary>
-    private static void DecodeGeneralRows(
-        RawSampleImageDecodeRequest request,
-        PdfColorSpace colorSpace,
-        ImageColorConverter? imageColorConverter,
-        double maxSample,
-        int sourceRowStrideBits,
-        int singleBitRowStrideBits,
-        int targetWidth,
-        int targetHeight,
-        bool subsample,
-        Span<byte> pixels,
-        int startRow,
-        int endRow)
+    private sealed class AreaTaps
     {
-        var componentsPerPixel = request.ComponentsPerPixel;
-        var destinationIndex = startRow * targetWidth * 4;
-        var pixelValues = new double[componentsPerPixel];
-        var rawSamples = request.ColorKeyMask != null
-            ? new int[componentsPerPixel]
-            : null;
-        var memoize = imageColorConverter != null && componentsPerPixel <= 4;
-        var haveMemo = false;
-        uint memoKey = 0;
-        byte memoRed = 0, memoGreen = 0, memoBlue = 0;
+        public required int[] Offsets { get; init; }
+        public required int[] Taps { get; init; }
+        public required int[] Weights { get; init; }
 
-        for (var ty = startRow; ty < endRow; ty++)
+        public static AreaTaps Build(int target, int source)
         {
-            request.CancellationToken.ThrowIfCancellationRequested();
-            var sy = subsample ? MapTargetToSource(ty, targetHeight, request.Height) : ty;
+            var offsets = new int[target + 1];
+            var taps = new List<int>(Math.Min(source + target, target * MaxAreaTapsPerAxis));
+            var weights = new List<int>(taps.Capacity);
+            var scale = (double)source / target;
+            for (var t = 0; t < target; t++)
+            {
+                offsets[t] = taps.Count;
+                var from = t * scale;
+                var to = Math.Min(source, (t + 1) * scale);
+                var start = Math.Clamp((int)Math.Floor(from), 0, source - 1);
+                var end = Math.Clamp((int)Math.Ceiling(to), start + 1, source);
+                if (end - start > MaxAreaTapsPerAxis)
+                {
+                    for (var k = 0; k < MaxAreaTapsPerAxis; k++)
+                    {
+                        taps.Add(Math.Min(end - 1, (int)(from + ((k + Jitter(t, k)) * (to - from) / MaxAreaTapsPerAxis))));
+                        weights.Add(AxisWeightOne / MaxAreaTapsPerAxis);
+                    }
 
+                    continue;
+                }
+
+                // Cumulative rounding: each weight is the step between rounded
+                // running totals, so they sum to exactly AxisWeightOne and no tap
+                // is off by more than one unit.
+                var covered = 0.0;
+                var assigned = 0;
+                for (var s = start; s < end; s++)
+                {
+                    covered += Math.Min(to, s + 1) - Math.Max(from, s);
+                    var runningTotal = (int)Math.Round(covered / (to - from) * AxisWeightOne);
+                    if (runningTotal == assigned)
+                        continue;
+                    taps.Add(s);
+                    weights.Add(runningTotal - assigned);
+                    assigned = runningTotal;
+                }
+
+                // Floating-point slack in the last running total.
+                weights[^1] += AxisWeightOne - assigned;
+            }
+
+            offsets[target] = taps.Count;
+            return new AreaTaps { Offsets = offsets, Taps = taps.ToArray(), Weights = weights.ToArray() };
+        }
+
+        /// <summary>A fixed value in [0, 1) for target <paramref name="t"/>, stratum <paramref name="k"/>.</summary>
+        private static double Jitter(int t, int k)
+        {
+            var h = ((uint)t * 0x9E3779B1u) ^ ((uint)k * 0x85EBCA77u);
+            h ^= h >> 15;
+            h *= 0x2C1B3C6Du;
+            h ^= h >> 12;
+            return (h & 0xFFFFFF) / (double)0x1000000;
+        }
+    }
+
+    /// <summary>
+    /// One target row's weighted premultiplied RGBA sums. A colour-keyed source
+    /// pixel adds only its weight, so a footprint half keyed out comes out half
+    /// transparent. Column and row weights each sum to
+    /// <see cref="AxisWeightOne"/>, so a full row of sums is at most
+    /// 255 * 256 * 256, well inside an int.
+    /// </summary>
+    private sealed class AreaAccumulator(int targetWidth)
+    {
+        private const int FullWeight = AxisWeightOne * AxisWeightOne;
+        private readonly int[] _sums = new int[targetWidth * 4];
+
+        public void Clear() => Array.Clear(_sums);
+
+        public void AddRow(
+            SourcePixelReader reader, ReadOnlySpan<byte> samples, long rowStart, AreaTaps columnTaps, int rowWeight)
+        {
+            var offsets = columnTaps.Offsets;
+            var taps = columnTaps.Taps;
+            var weights = columnTaps.Weights;
             for (var tx = 0; tx < targetWidth; tx++)
             {
-                var sx = subsample ? MapTargetToSource(tx, targetWidth, request.Width) : tx;
-
-                byte red = 0, green = 0, blue = 0, alpha = 255;
-                var samplesRead = false;
-
-                if (request.BitsPerComponent > 1)
+                int red = 0, green = 0, blue = 0, alpha = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
                 {
-                    if (request.BitsPerComponent == 8)
-                    {
-                        // Rows are always byte-aligned at 8 bpc, so this is a
-                        // direct formula, not an accumulated scan position.
-                        var byteOffset = checked(
-                            ((long)sy * request.Width * componentsPerPixel) +
-                            ((long)sx * componentsPerPixel));
-                        if (byteOffset + componentsPerPixel <= request.Samples.LongLength)
-                        {
-                            var baseOffset = (int)byteOffset;
-                            // #2070: a pixel whose sample bytes equal the
-                            // previous converted pixel's gets that pixel's
-                            // colour. Only with the cached converter, which
-                            // is a pure function of the samples (DecodeArray
-                            // and colour space are fixed for the request).
-                            uint key = 0;
-                            if (memoize)
-                            {
-                                for (var component = 0; component < componentsPerPixel; component++)
-                                    key |= (uint)request.Samples[baseOffset + component] << (8 * component);
-                            }
-
-                            if (memoize && haveMemo && key == memoKey)
-                            {
-                                // rawSamples already holds these same bytes:
-                                // every pixel either hits here (equal bytes)
-                                // or is read and converted below.
-                                red = memoRed;
-                                green = memoGreen;
-                                blue = memoBlue;
-                            }
-                            else
-                            {
-                                for (var component = 0; component < componentsPerPixel; component++)
-                                {
-                                    var sample = request.Samples[baseOffset + component];
-                                    if (rawSamples != null)
-                                        rawSamples[component] = sample;
-                                    pixelValues[component] = DecodeImageSample(
-                                        request.DecodeArray,
-                                        colorSpace,
-                                        component,
-                                        sample,
-                                        maxSample);
-                                }
-
-                                ConvertPixel(
-                                    colorSpace,
-                                    imageColorConverter,
-                                    pixelValues,
-                                    out red,
-                                    out green,
-                                    out blue);
-                                if (memoize)
-                                {
-                                    memoKey = key;
-                                    memoRed = red;
-                                    memoGreen = green;
-                                    memoBlue = blue;
-                                    haveMemo = true;
-                                }
-                            }
-
-                            samplesRead = true;
-                        }
-                    }
-                    else
-                    {
-                        var bitOffset = checked(
-                            ((long)sy * sourceRowStrideBits) +
-                            ((long)sx * componentsPerPixel * request.BitsPerComponent));
-                        if (bitOffset + (componentsPerPixel * request.BitsPerComponent) <=
-                            (long)request.Samples.Length * 8)
-                        {
-                            for (var component = 0; component < componentsPerPixel; component++)
-                            {
-                                var sample = ReadPackedImageSample(
-                                    request.Samples,
-                                    checked((int)(bitOffset + (component * request.BitsPerComponent))),
-                                    request.BitsPerComponent);
-                                if (rawSamples != null)
-                                    rawSamples[component] = sample;
-                                pixelValues[component] = DecodeImageSample(
-                                    request.DecodeArray,
-                                    colorSpace,
-                                    component,
-                                    sample,
-                                    maxSample);
-                            }
-
-                            samplesRead = true;
-                            ConvertPixel(
-                                colorSpace,
-                                imageColorConverter,
-                                pixelValues,
-                                out red,
-                                out green,
-                                out blue);
-                        }
-                    }
-                }
-                else if (request.BitsPerComponent == 1)
-                {
-                    // Same row-stride formula as the packed-bit branch above,
-                    // specialized to the single-component case (matches the
-                    // pre-#1403 behaviour: a 1 bpc pixel here is always read
-                    // as one sample, regardless of ComponentsPerPixel).
-                    var bitOffset = checked(((long)sy * singleBitRowStrideBits) + sx);
-                    var byteIndex = bitOffset / 8;
-                    var bitIndex = 7 - (int)(bitOffset % 8);
-                    var sample = byteIndex < request.Samples.LongLength
-                        ? (request.Samples[byteIndex] >> bitIndex) & 1
-                        : 0;
-                    pixelValues[0] = DecodeImageSample(
-                        request.DecodeArray,
-                        colorSpace,
-                        0,
-                        sample,
-                        maxSample);
-                    ConvertPixel(
-                        colorSpace,
-                        imageColorConverter,
-                        pixelValues,
-                        out red,
-                        out green,
-                        out blue);
-                    if (rawSamples != null)
-                        rawSamples[0] = sample;
-                    samplesRead = true;
+                    if (reader.Read(samples, rowStart, taps[tap], out var r, out var g, out var b))
+                        continue;
+                    var weight = weights[tap];
+                    red += r * weight;
+                    green += g * weight;
+                    blue += b * weight;
+                    alpha += 255 * weight;
                 }
 
-                if (samplesRead &&
-                    rawSamples != null &&
-                    IsColorKeyMasked(rawSamples, request.ColorKeyMask!))
-                {
-                    alpha = 0;
-                }
-
-                pixels[destinationIndex++] = red;
-                pixels[destinationIndex++] = green;
-                pixels[destinationIndex++] = blue;
-                pixels[destinationIndex++] = alpha;
+                var i = tx * 4;
+                _sums[i] += red * rowWeight;
+                _sums[i + 1] += green * rowWeight;
+                _sums[i + 2] += blue * rowWeight;
+                _sums[i + 3] += alpha * rowWeight;
             }
         }
+
+        public void WriteRow(Span<byte> output)
+        {
+            const int half = FullWeight / 2;
+            for (var i = 0; i < _sums.Length; i++)
+                output[i] = (byte)((_sums[i] + half) / FullWeight);
+        }
+    }
+
+    /// <summary>
+    /// Where a source row starts, in bytes. Rows are byte-aligned at every depth.
+    /// 1 bpc reads ONE sample per pixel regardless of components (the pre-#1403
+    /// behaviour, kept), so its stride is per pixel.
+    /// </summary>
+    private readonly record struct SourceRowLayout(long RowBytes)
+    {
+        public static SourceRowLayout For(int width, int componentsPerPixel, int bitsPerComponent)
+            => new(bitsPerComponent switch
+            {
+                1 => AlignBitsToByte(width) / 8,
+                8 => (long)width * componentsPerPixel,
+                _ => AlignBitsToByte(checked(width * componentsPerPixel * bitsPerComponent)) / 8,
+            });
+
+        public long RowStart(int sourceRow) => sourceRow * RowBytes;
+    }
+
+    /// <summary>
+    /// Converts one source pixel to RGB through /Decode, the colour space and the
+    /// colour key. One instance per thread: it owns scratch arrays and the #2070
+    /// memo of the last converted 8-bpc pixel.
+    /// </summary>
+    private sealed class SourcePixelReader(
+        RawSampleImageDecodeRequest request,
+        PdfColorSpace colorSpace,
+        ImageColorConverter? converter)
+    {
+        private readonly double _maxSample = Math.Pow(2, request.BitsPerComponent) - 1;
+        private readonly int _components = request.ComponentsPerPixel;
+        private readonly int _bitsPerComponent = request.BitsPerComponent;
+        private readonly double[] _values = new double[request.ComponentsPerPixel];
+        private readonly int[]? _rawSamples = request.ColorKeyMask != null ? new int[request.ComponentsPerPixel] : null;
+        private readonly bool _memoize = converter != null && request.ComponentsPerPixel <= 4;
+        private bool _haveMemo;
+        private uint _memoKey;
+        private byte _memoRed, _memoGreen, _memoBlue;
+
+        /// <summary>
+        /// Pixel <paramref name="sx"/> of the row at <paramref name="rowStart"/> in
+        /// <paramref name="samples"/>. Past the end of the data an 8 bpc or packed
+        /// pixel reads as opaque black and a 1 bpc sample as 0, as this decoder
+        /// always has. Returns true when the colour key masks the pixel.
+        /// </summary>
+        public bool Read(ReadOnlySpan<byte> samples, long rowStart, int sx, out byte red, out byte green, out byte blue)
+        {
+            red = 0;
+            green = 0;
+            blue = 0;
+            if (_bitsPerComponent == 8)
+            {
+                var byteOffset = rowStart + ((long)sx * _components);
+                if (byteOffset + _components > samples.Length)
+                    return false;
+
+                var baseOffset = (int)byteOffset;
+                // #2070: a pixel whose sample bytes equal the previous converted
+                // pixel's gets that pixel's colour. Only with the cached
+                // converter, which is a pure function of the samples.
+                uint key = 0;
+                if (_memoize)
+                {
+                    for (var component = 0; component < _components; component++)
+                        key |= (uint)samples[baseOffset + component] << (8 * component);
+                    if (_haveMemo && key == _memoKey)
+                    {
+                        // _rawSamples already holds these same bytes.
+                        red = _memoRed;
+                        green = _memoGreen;
+                        blue = _memoBlue;
+                        return IsKeyed();
+                    }
+                }
+
+                for (var component = 0; component < _components; component++)
+                    SetSample(component, samples[baseOffset + component]);
+                ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
+                if (_memoize)
+                {
+                    _memoKey = key;
+                    _memoRed = red;
+                    _memoGreen = green;
+                    _memoBlue = blue;
+                    _haveMemo = true;
+                }
+
+                return IsKeyed();
+            }
+
+            if (_bitsPerComponent > 1)
+            {
+                var bitOffset = (rowStart * 8) + ((long)sx * _components * _bitsPerComponent);
+                if (bitOffset + (_components * _bitsPerComponent) > (long)samples.Length * 8)
+                    return false;
+
+                for (var component = 0; component < _components; component++)
+                {
+                    SetSample(component, ReadPackedImageSample(
+                        samples, checked((int)(bitOffset + (component * _bitsPerComponent))), _bitsPerComponent));
+                }
+
+                ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
+                return IsKeyed();
+            }
+
+            if (_bitsPerComponent == 1)
+            {
+                var byteIndex = rowStart + (sx >> 3);
+                var sample = byteIndex < samples.Length
+                    ? (samples[(int)byteIndex] >> (7 - (sx & 7))) & 1
+                    : 0;
+                SetSample(0, sample);
+                ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
+                return IsKeyed();
+            }
+
+            return false;
+        }
+
+        private void SetSample(int component, int sample)
+        {
+            if (_rawSamples != null)
+                _rawSamples[component] = sample;
+            _values[component] = DecodeImageSample(request.DecodeArray, colorSpace, component, sample, _maxSample);
+        }
+
+        private bool IsKeyed()
+            => _rawSamples != null && IsColorKeyMasked(_rawSamples, request.ColorKeyMask!);
     }
 
     private delegate void RowRangeAction(int startRow, int endRow);
@@ -523,94 +614,90 @@ internal static class RawSampleImageDecoder
         => ((bitCount + 7) / 8) * 8;
 
     /// <summary>
-    /// Nearest-neighbor source coordinate for a target coordinate, same
-    /// formula as the sibling copies in SkiaRenderer.Images.cs and
-    /// JpxImageDecoder.cs (there is no shared home for it across the three
-    /// decode paths; keep this in sync if the mapping ever changes there).
+    /// F2 (#1207/#1677): a reduced decode that reads source rows one at a time from
+    /// <paramref name="source"/> instead of a materialised sample array, so the
+    /// source array is never allocated. Only one source row is held. It runs the
+    /// same reader and area average as <see cref="DecodeGeneral"/> (#2228), so the
+    /// pixels are identical by construction; <c>Samples</c> in
+    /// <paramref name="request"/> is ignored. Returns null when the draw is not a
+    /// reduction, for a depth it does not handle, or when the source ends before
+    /// the last row it needs (the caller falls back to the materialised path, so a
+    /// truncated stream keeps #878's semantics).
     /// </summary>
-    /// <summary>
-    /// F2: decode a request whose <c>Samples</c> are ALREADY the target grid (built by
-    /// <see cref="BuildSubsampledGrid"/>) through <see cref="DecodeGeneral"/> with no
-    /// subsampling. Deliberately not <see cref="Decode"/>: with <c>subsample=false</c>
-    /// that entry routes 8-bpc Gray/RGB/CMYK through <c>TryDecodeFast</c>, a different
-    /// code path, while the materialised subsampled path is <see cref="DecodeGeneral"/>.
-    /// Same reader on both sides is what makes the pixels identical by construction.
-    /// </summary>
-    internal static SKBitmap? DecodePreSubsampled(RawSampleImageDecodeRequest request)
-        => DecodeGeneral(request with { TargetWidth = null, TargetHeight = null }, request.Width, request.Height, subsample: false);
-
-    /// <summary>
-    /// F2 (#1207/#1677): read source rows one at a time from <paramref name="source"/>
-    /// and keep only the samples <see cref="DecodeGeneral"/> would have read for a
-    /// <paramref name="targetWidth"/> x <paramref name="targetHeight"/> subsampled
-    /// decode, packed exactly as a request of that size expects: 8 bpc rows are
-    /// <c>W*comps</c> bytes, other depths byte-aligned <c>W*comps*bpc</c> bits, and
-    /// 1 bpc ONE BIT PER PIXEL regardless of components — the same quirk the reader
-    /// has (<c>singleBitRowStrideBits</c>), reproduced so it reads the right bits.
-    /// Returns null (caller falls back to the materialised path) if the source ends
-    /// before the last needed row, so a truncated stream keeps #878's semantics.
-    /// </summary>
-    internal static byte[]? BuildSubsampledGrid(
-        Stream source, int sourceWidth, int sourceHeight, int componentsPerPixel, int bitsPerComponent,
-        int targetWidth, int targetHeight, CancellationToken cancellationToken)
+    internal static SKBitmap? DecodeStreamedSubsampled(Stream source, RawSampleImageDecodeRequest request)
     {
-        if (sourceWidth <= 0 || sourceHeight <= 0 || targetWidth <= 0 || targetHeight <= 0 || componentsPerPixel <= 0)
+        request.CancellationToken.ThrowIfCancellationRequested();
+        if (request.ColorSpace == null || request.Width <= 0 || request.Height <= 0 || request.ComponentsPerPixel <= 0)
             return null;
-        if (bitsPerComponent is not (1 or 2 or 4 or 8 or 16))
+        if (request.BitsPerComponent is not (1 or 2 or 4 or 8 or 16))
+            return null;
+        if (IsIdentityIndexedDecodeArray(request.ColorSpace, request.BitsPerComponent, request.DecodeArray))
+            request = request with { DecodeArray = null };
+
+        var targetWidth = request.TargetWidth is > 0 ? Math.Min(request.TargetWidth.Value, request.Width) : request.Width;
+        var targetHeight = request.TargetHeight is > 0 ? Math.Min(request.TargetHeight.Value, request.Height) : request.Height;
+        if (targetWidth >= request.Width && targetHeight >= request.Height)
             return null;
 
-        int RowBytes(int width) => bitsPerComponent == 1
-            ? AlignBitsToByte(width) / 8
-            : bitsPerComponent == 8
-                ? checked(width * componentsPerPixel)
-                : AlignBitsToByte(checked(width * componentsPerPixel * bitsPerComponent)) / 8;
-
-        var sourceRowBytes = RowBytes(sourceWidth);
-        var targetRowBytes = RowBytes(targetWidth);
-        var grid = new byte[checked(targetRowBytes * targetHeight)];
-        var row = new byte[sourceRowBytes];
+        var layout = SourceRowLayout.For(request.Width, request.ComponentsPerPixel, request.BitsPerComponent);
+        var columnTaps = AreaTaps.Build(targetWidth, request.Width);
+        var rowTaps = AreaTaps.Build(targetHeight, request.Height);
+        var converter = request.DecodeArray == null ? ImageColorConverter.For(request.ColorSpace) : null;
+        var reader = new SourcePixelReader(request, request.ColorSpace, converter);
+        var accumulator = new AreaAccumulator(targetWidth);
+        var row = new byte[checked((int)layout.RowBytes)];
         var bufferedRow = -1;
-        var bitsPerPixel = bitsPerComponent == 1 ? 1 : componentsPerPixel * bitsPerComponent;
 
-        for (var ty = 0; ty < targetHeight; ty++)
+        var bitmap = new SKBitmap(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
+        if (pixels.IsEmpty)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var sy = MapTargetToSource(ty, targetHeight, sourceHeight);
-            while (bufferedRow < sy)
-            {
-                if (!ReadExactly(source, row))
-                    return null;
-                bufferedRow++;
-            }
-
-            var targetRowBit = (long)ty * targetRowBytes * 8;
-            for (var tx = 0; tx < targetWidth; tx++)
-            {
-                var sx = MapTargetToSource(tx, targetWidth, sourceWidth);
-                if (bitsPerComponent == 8)
-                {
-                    Buffer.BlockCopy(row, sx * componentsPerPixel, grid, ty * targetRowBytes + tx * componentsPerPixel, componentsPerPixel);
-                }
-                else if (bitsPerComponent == 16)
-                {
-                    Buffer.BlockCopy(row, sx * componentsPerPixel * 2, grid, ty * targetRowBytes + tx * componentsPerPixel * 2, componentsPerPixel * 2);
-                }
-                else
-                {
-                    var srcBit = (long)sx * bitsPerPixel;
-                    var dstBit = targetRowBit + (long)tx * bitsPerPixel;
-                    for (var b = 0; b < bitsPerPixel; b++)
-                    {
-                        var s = srcBit + b;
-                        var bit = (row[s >> 3] >> (7 - (int)(s & 7))) & 1;
-                        var d = dstBit + b;
-                        if (bit != 0) grid[d >> 3] |= (byte)(0x80 >> (int)(d & 7));
-                    }
-                }
-            }
+            bitmap.Dispose();
+            return null;
         }
 
-        return grid;
+        try
+        {
+            for (var ty = 0; ty < targetHeight; ty++)
+            {
+                request.CancellationToken.ThrowIfCancellationRequested();
+                accumulator.Clear();
+                for (var tap = rowTaps.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
+                {
+                    // Row taps never decrease, from one target row to the next
+                    // too (a straddling source row may serve two), so one
+                    // buffered row is enough.
+                    var sy = rowTaps.Taps[tap];
+                    while (bufferedRow < sy)
+                    {
+                        if (!ReadExactly(source, row))
+                        {
+                            bitmap.Dispose();
+                            return null;
+                        }
+
+                        bufferedRow++;
+                    }
+
+                    accumulator.AddRow(reader, row, 0, columnTaps, rowTaps.Weights[tap]);
+                }
+
+                accumulator.WriteRow(pixels.Slice(ty * targetWidth * 4, targetWidth * 4));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            bitmap.Dispose();
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The materialised path owns the error handling (#878, #1396).
+            bitmap.Dispose();
+            return null;
+        }
+
+        return bitmap;
     }
 
     private static bool ReadExactly(Stream source, byte[] buffer)
@@ -625,10 +712,7 @@ internal static class RawSampleImageDecoder
         return true;
     }
 
-    private static int MapTargetToSource(int targetPosition, int targetSize, int sourceSize)
-        => Math.Clamp((int)(((targetPosition + 0.5) * sourceSize) / targetSize), 0, sourceSize - 1);
-
-    private static int ReadPackedImageSample(byte[] data, int bitOffset, int bitsPerComponent)
+    private static int ReadPackedImageSample(ReadOnlySpan<byte> data, int bitOffset, int bitsPerComponent)
     {
         var sample = 0;
         for (var i = 0; i < bitsPerComponent; i++)

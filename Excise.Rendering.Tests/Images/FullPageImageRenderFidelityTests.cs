@@ -35,26 +35,12 @@ namespace Excise.Rendering.Tests.Images;
 /// rather than merely unnecessary: it would return bytes the caller can
 /// already obtain.
 ///
-/// And the pipeline is lossless AT 1:1 ONLY. Below it, this fixture's pixels
-/// are point-sampled -- half the rows and columns discarded, no averaging.
-/// ⚠️ Two caveats on that, both measured rather than assumed:
-/// it is the DECODER that subsamples, not Skia's bitmap draw (see
-/// <see cref="Minification_IsDoneByTheDecoder_NotBySkiasBitmapDraw"/> -- the
-/// bare <c>DrawBitmap</c> with no <see cref="SKSamplingOptions"/> looks like
-/// the cause and is not); and it is therefore CODEC-SPECIFIC, because the
-/// decoders READ as if they do not agree -- <c>RawSampleImageDecoder</c>
-/// (raw/Flate, what this fixture uses) and <c>JpxImageDecoder</c> subsample
-/// nearest, deliberately, for the Indexed-palette reason given in #1403, while
-/// <c>DctImageDecoder.Resize</c> passes <c>SKSamplingOptions(Linear, Linear)</c>.
-///
-/// ⚠️ That difference is NOT observable end to end, and this file asserted the
-/// opposite from the code alone until #1438 measured it. Over nine scales in
-/// <see cref="MinificationKernel_IsTheSameForRawAndDct_MeasuredAcrossScales"/>
-/// the raw and DCT renders of the same image agree at every scale down to 50 dpi. Beyond an 8x
-/// reduction (36 and 24 dpi here) they diverge by design since #1821: the JPEG decoder now reduces
-/// in the DCT domain (area averaging), while raw stays nearest. JPX stays
-/// unmeasured -- no JPEG 2000 encoder here -- and is labelled so rather than
-/// asserted from its source.
+/// And the pipeline is lossless AT 1:1 ONLY. Below it, every codec averages
+/// each device pixel's footprint (#2228): the raw-sample decoders box-filter,
+/// a JPEG reduces in the DCT domain and through Skia's filtered resize, and a
+/// bitmap that still reaches the device larger than its device size is drawn
+/// with mipmaps. The point-sampled reduction this file used to measure dropped
+/// thin lines and broke up scanned text where mutool and pdftocairo average.
 /// </summary>
 [Trait("Kind", "Unit")]
 public class FullPageImageRenderFidelityTests
@@ -191,22 +177,13 @@ public class FullPageImageRenderFidelityTests
     /// would be a misleading close. The pipeline is lossless AT 1:1 ONLY.
     ///
     /// The source here is a 1-pixel black/white checkerboard, so the sampling
-    /// kernel is directly readable off the output: an averaging (box/linear)
-    /// downsample turns every 2x2 cell into mid-grey, while a point sample
-    /// returns one of the two source pixels and produces NO grey at all.
-    /// Measured: zero grey pixels and every output pixel lands on the same
-    /// checkerboard parity -- point sampling. Half the source rows and columns
-    /// are simply discarded.
-    ///
-    /// This is not an argument for a pixel-extraction API (asking for fewer
-    /// pixels than the source has must lose something either way); it is the
-    /// caller-facing rule that comes out of the #1437 measurement: render a
-    /// scan at its NATIVE resolution. <c>PdfOcrService</c>'s 300 DPI default
-    /// is 1:1 for a 300 DPI scan, which is why the OCR path already gets the
-    /// bit-exact result above.
+    /// kernel is directly readable off the output: an averaging downsample
+    /// turns every 2x2 cell into mid-grey, a point sample keeps one of the two
+    /// and produces no grey at all. mutool and pdftocairo average (#2228), so
+    /// every output pixel is 127 or 128.
     /// </summary>
     [Fact]
-    public void FullPageImage_RenderedBelowItsNativeResolution_IsPointSampled_NotAveraged()
+    public void FullPageImage_RenderedBelowItsNativeResolution_IsAveraged_NotPointSampled()
     {
         var rgb = new byte[ImageWidth * ImageHeight * 3];
         for (var y = 0; y < ImageHeight; y++)
@@ -246,65 +223,42 @@ public class FullPageImageRenderFidelityTests
             $"2:1 downsample of a 1-px black/white checkerboard: {blacks} black, {whites} white, " +
             $"{greys} intermediate, of {total} output pixels");
 
-        greys.Should().Be(0,
-            "an averaging downsample would turn every 2x2 checkerboard cell grey; measured output has none, " +
-            "so minification is point-sampled and discards half the source rows and columns");
-        (blacks + whites).Should().Be(total);
+        greys.Should().Be(total,
+            "an averaging downsample turns every 2x2 checkerboard cell grey, as mutool and pdftocairo do; " +
+            "a point sample would discard half the source rows and columns");
+        foreach (var p in bitmap.Pixels)
+            ((int)p.Red).Should().BeInRange(126, 129);
     }
 
     /// <summary>
-    /// #1438 — the per-codec minification kernel, MEASURED end to end rather
-    /// than read off the code. The measurement does not agree with the code
-    /// reading, and the code reading is the one that was wrong.
-    ///
-    /// <para>#1438's table says raw/Flate and JPX subsample nearest while DCT
-    /// "resizes linear + mipmap", and predicts that "the same scanned page
-    /// renders differently at a reduced DPI depending only on how it was
-    /// compressed". <b>It does not.</b> Measured over nine scales from 1:1 down
-    /// to about 1:12, on 20 px flat bands, the raw/Flate and DCT renders of the
-    /// same image produce the SAME count of between-tone pixels at every scale,
-    /// and that count is a per-scale edge artefact rather than band-boundary
-    /// blending — zero wherever the output grid divides evenly, a fraction of
-    /// one row where it does not:</para>
+    /// #1438 and #2228 — the minification kernel per codec, measured end to end
+    /// against the references. The fixture is 20 px flat bands of two tones; a
+    /// pixel between the tones is a band boundary that a device pixel straddles,
+    /// so the count is the signature of the kernel. A box filter blends exactly
+    /// one column per straddled boundary; a point sample blends none.
     ///
     /// <code>
-    ///   dpi  output     raw   dct    of
-    ///   300  300x400      0     0  120000   (1:1)
-    ///   250  250x334    116   116   83500
-    ///   200  200x267    106   106   53400
-    ///   150  150x200      0     0   30000
-    ///   100  100x134     46    46   13400
-    ///    75   75x100      0     0    7500
-    ///    50    50x67     26    26    3350
-    ///    36    36x48      0     0    1728   (the ThumbnailCacheService DPI)
-    ///    24    24x32      0     0     768
+    ///   dpi  output   mutool  pdftocairo
+    ///   300  300x400      0       0     (1:1)
+    ///   250  250x334   3340    3442
+    ///   200  200x267   2670    2766
+    ///   150  150x200      0       0     (2:1, boundaries fall on pixel edges)
+    ///   100  100x134   1340    1372
+    ///    75   75x100      0       0
+    ///    50    50x67    670     686
+    ///    36    36x48    576     576     (the ThumbnailCacheService DPI)
+    ///    24    24x32    384     384
     /// </code>
     ///
-    /// <para>A linear kernel cannot produce those numbers. At 200 dpi the
-    /// fixture has 14 band boundaries over 267 rows, so interpolation would
-    /// leave thousands of between-tone pixels; 106 is two orders of magnitude
-    /// below that, and identical to the nearest-subsampled path to the pixel.
-    /// So <c>DctImageDecoder.Resize</c>'s <c>SKSamplingOptions(Linear, Linear)</c>
-    /// is NOT observably engaged on this path — which is exactly why #1438
-    /// called its own table unmeasured and asked for this first.</para>
-    ///
-    /// <para>⚠️ What this does NOT establish is the MECHANISM. "Both codecs
-    /// point-sample end to end" is measured; "libjpeg's own scaling reaches the
-    /// target before Resize can filter" is a hypothesis and is deliberately not
-    /// asserted. And JPXDecode is not measured at all: its
-    /// <c>MapTargetToSource</c> is a character-for-character sibling of
-    /// <c>RawSampleImageDecoder</c>'s, so it is nearest BY INSPECTION — but
-    /// inspection is the thing this test replaces, and confirming it needs a
-    /// JPEG 2000 encoder, which this machine does not have. Unmeasured, and
-    /// labelled unmeasured.</para>
-    ///
-    /// <para>The nearest subsample is deliberate (#1403: an Indexed sample is a
-    /// PALETTE INDEX, and averaging two indices lands on an unrelated entry), so
-    /// none of this is a defect claim. It is the answer to "do the codecs
-    /// diverge at reduced size": measured, they do not.</para>
+    /// mutool 1.28.5 and pdftocairo 26.09 on the same image as an uncompressed
+    /// DeviceRGB stream. The raw/Flate render must land within that range, and
+    /// the DCT render of the same image must agree with it: a page must not
+    /// render differently at reduced size depending only on how it was
+    /// compressed (past 8:1 the JPEG's own 1/8 reduction blends differently, #1821).
+    /// Before #2228 the raw path point-sampled and drew 117 at 250 dpi.
     /// </summary>
     [Fact]
-    public void MinificationKernel_IsTheSameForRawAndDct_MeasuredAcrossScales()
+    public void MinificationKernel_IsTheReferencesBoxFilter_ForRawAndDct()
     {
         const int bandWidth = 20;
         const byte dark = 24;
@@ -340,9 +294,12 @@ public class FullPageImageRenderFidelityTests
 
         _output.WriteLine("JPXDecode: unmeasured - no JPEG 2000 encoder on this machine");
 
-        // 36 is ThumbnailCacheService's own DPI, so the thumbnail case #1438
-        // worries about is inside the sweep rather than argued from it.
-        foreach (var dpi in new[] { 300, 250, 200, 150, 100, 75, 50, 36, 24 })
+        var references = new (int Dpi, int Mutool, int Pdftocairo)[]
+        {
+            (300, 0, 0), (250, 3340, 3442), (200, 2670, 2766), (150, 0, 0), (100, 1340, 1372),
+            (75, 0, 0), (50, 670, 686), (36, 576, 576), (24, 384, 384),
+        };
+        foreach (var (dpi, mutool, pdftocairo) in references)
         {
             using var raw = Render(rawPdf, dpi: dpi);
             using var dct = Render(dctPdf, dpi: dpi);
@@ -351,46 +308,25 @@ public class FullPageImageRenderFidelityTests
             var dctBetween = PixelsBetweenTheTones(dct, dark, light);
             _output.WriteLine(
                 $"dpi={dpi} out={raw.Width}x{raw.Height} raw={rawBetween} dct={dctBetween} " +
-                $"of {raw.Width * raw.Height}");
+                $"mutool={mutool} pdftocairo={pdftocairo}");
 
-            // #1821: a JPEG now decodes at the codec's own reduced scale (1/2, 1/4, 1/8), which
-            // is DCT-domain area averaging, instead of falling back to a full decode. At an 8x
-            // reduction that averages whole 8x8 blocks, and this fixture's 20-px bands straddle
-            // them, so band boundaries blend in the JPEG render while the raw render (nearest,
-            // #1403) stays hard-edged. That is the asymmetry #1438 predicted, and it is now real
-            // at this depth. It is the intended trade (averaging is what mutool, Preview and
-            // Acrobat do, and the raw path keeps nearest only for the palette-index reason).
-            // 2x and 4x reductions still agree because the band width is a multiple of both.
-            var reducedByEighth = ImageWidth / 8 >= raw.Width;
-            if (reducedByEighth)
+            var slack = Math.Max(4, pdftocairo / 30);
+            rawBetween.Should().BeInRange(mutool - slack, pdftocairo + slack,
+                $"at {dpi} dpi the raw render must box-filter as the references do");
+
+            // #1821: past 8:1 a JPEG decodes at the codec's 1/8 scale (whole 8x8
+            // blocks averaged), then resizes the rest of the way, so its blend differs
+            // from a box filter at the device grid (720 and 320 here, against 576 and
+            // 384). It must still average.
+            if (ImageWidth / 8 >= raw.Width)
             {
-                dctBetween.Should().BeGreaterThanOrEqualTo(rawBetween,
-                    $"at {dpi} dpi the JPEG decoder's 1/8 DCT-domain reduction averages 8x8 " +
-                    "blocks; it can blend band boundaries the nearest-sampling raw render " +
-                    "keeps hard, and must never be SHARPER than it");
+                dctBetween.Should().BeInRange(pdftocairo / 2, pdftocairo * 2,
+                    $"at {dpi} dpi the JPEG's reduced decode must still average band boundaries");
             }
             else
             {
-                dctBetween.Should().Be(rawBetween,
-                    $"at {dpi} dpi the DCT and raw/Flate renders of the SAME image must " +
-                    "agree. #1438 predicted they would not - that a page renders " +
-                    "differently at reduced size depending only on how it was " +
-                    "compressed. Measured, they agree at every scale down to 50 dpi; " +
-                    "beyond an 8x reduction they diverge by design (#1821)");
-            }
-
-            // What a linear kernel would have to leave behind: every band
-            // boundary blends across the full height. Two orders of magnitude
-            // above anything measured.
-            var boundaries = (ImageWidth / bandWidth) - 1;
-            var linearFloor = boundaries * raw.Height / 4;
-            if (raw.Width < ImageWidth && !reducedByEighth)
-            {
-                dctBetween.Should().BeLessThan(Math.Max(linearFloor, 1),
-                    $"a filtering minification of {boundaries} band boundaries over " +
-                    $"{raw.Height} rows cannot leave only {dctBetween} between-tone " +
-                    "pixels; DctImageDecoder.Resize's linear sampling is not " +
-                    "observably engaged on this path");
+                dctBetween.Should().BeInRange(mutool - slack, pdftocairo + slack,
+                    $"at {dpi} dpi the DCT render of the same image must reduce the same way");
             }
         }
     }
@@ -491,31 +427,14 @@ public class FullPageImageRenderFidelityTests
     }
 
     /// <summary>
-    /// WHICH LAYER drops the pixels, measured rather than read off the code.
-    ///
-    /// Two candidates produce a point-sampled 2:1 downscale, and the obvious
-    /// suspect is the wrong one. <c>SkiaRenderer.Images.cs</c> paints images
-    /// with a bare <c>DrawBitmap</c> that passes no <see cref="SKSamplingOptions"/>,
-    /// which looks like the culprit -- but since #1403 the raw-sample decoder is
-    /// handed the DEVICE target size and subsamples during decode, so the
-    /// bitmap reaching <c>DrawBitmap</c> is already device-sized and drawn 1:1.
-    ///
-    /// The two disagree about WHICH source pixel survives, which is what makes
-    /// this measurable. <c>RawSampleImageDecoder.MapTargetToSource</c> is
-    /// <c>(t + 0.5) * source / target</c>, so a 2:1 reduction selects source
-    /// indices 1, 3, 5... -- ODD. Skia's own nearest sampling of an already
-    /// 300-wide bitmap into 150 device pixels would select 2t -- EVEN.
-    ///
-    /// So: a source whose EVEN columns are white and ODD columns are black
-    /// comes out all-black if the decoder subsampled, all-white if Skia did,
-    /// and grey if anything averaged. Measured: all black -- the decoder owns
-    /// this, and the missing sampling options on <c>DrawBitmap</c> are not what
-    /// a caller is feeling. Worth pinning, because "add SKSamplingOptions to
-    /// the DrawBitmap call" is the plausible-looking fix that would change
-    /// nothing here.
+    /// Which columns survive a 2:1 reduction tells the kernel apart: a source
+    /// whose EVEN columns are white and ODD columns are black comes out all one
+    /// colour under any point sample (the decoder's centre sample kept odd,
+    /// Skia's nearest keeps even) and grey only if something averages. mutool
+    /// and pdftocairo give grey (#2228). Before it, this measured all black.
     /// </summary>
     [Fact]
-    public void Minification_IsDoneByTheDecoder_NotBySkiasBitmapDraw()
+    public void Minification_AveragesColumns_NoParitySurvives()
     {
         var rgb = new byte[ImageWidth * ImageHeight * 3];
         for (var y = 0; y < ImageHeight; y++)
@@ -554,10 +473,9 @@ public class FullPageImageRenderFidelityTests
             $"2:1 downsample of even-white/odd-black columns: {blacks} black, {whites} white, " +
             $"{greys} intermediate, of {total}");
 
-        greys.Should().Be(0, "neither candidate path averages");
-        blacks.Should().Be(total,
-            "odd source columns survived, which is the decoder's (t+0.5)*source/target mapping -- " +
-            "Skia's own nearest sampling would have kept the even (white) columns");
+        greys.Should().Be(total,
+            "every device pixel covers one white and one black column; averaging them is what the " +
+            "references do, and keeping either parity would be a point sample");
     }
 
     /// <summary>
