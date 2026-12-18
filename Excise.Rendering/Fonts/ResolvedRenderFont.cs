@@ -50,7 +50,11 @@ internal sealed record ResolvedRenderFont(
     // mean nothing; each code goes code -> Unicode (the extractor's own
     // cascade) -> the substitute's glyph instead.
     Excise.Core.Text.GlyphUnicodeDecoder? SubstituteDecoder = null,
-    IReadOnlyDictionary<int, string>? SubstituteOrderingMap = null)
+    IReadOnlyDictionary<int, string>? SubstituteOrderingMap = null,
+    // #2241: a non-embedded text font's substitute glyphs are scaled to the
+    // PDF's /Widths in both directions (SubstituteGlyphScale); symbol faces
+    // are only ever narrowed (#1502).
+    bool FitGlyphsToWidths = false)
 {
     // Flat forwarding properties onto the wrapped ResolvedPdfFont, so call
     // sites read _currentFont.Widths / .Dictionary / .IsType0 / etc. directly
