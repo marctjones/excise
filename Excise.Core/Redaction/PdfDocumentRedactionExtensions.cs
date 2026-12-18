@@ -1104,19 +1104,36 @@ public static class PdfDocumentRedactionExtensions
         var matches = Locate(letters, BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: false),
                 searchText, caseSensitive, wholeWord, slice => IsSpatiallyCoherent(lines, slice), separators)
             .Select(m => m.Letters).ToList();
-        if (lines.OffStreamBlocks.Count == 0) return matches;
+        var looseGaps = searchText.Any(char.IsWhiteSpace);
+        if (lines.OffStreamBlocks.Count == 0 && !looseGaps) return matches;
 
         var taken = new HashSet<Letter>(matches.SelectMany(m => m), ReferenceEqualityComparer.Instance);
-        foreach (var block in lines.OffStreamBlocks)
+        void Add(SearchText text, Func<List<Letter>, bool> accept)
         {
-            var blockText = BuildSearchText(lines, block, joinEveryLineChange: false);
-            foreach (var (slice, _, _) in Locate(letters, blockText, searchText, caseSensitive, wholeWord,
-                         m => IsSpatiallyCoherent(lines, m) && lines.CrossesOffStreamWrap(m), separators))
+            foreach (var (slice, _, _) in Locate(letters, text, searchText, caseSensitive, wholeWord, accept, separators))
             {
                 if (slice.Exists(taken.Contains)) continue;
                 matches.Add(slice);
                 taken.UnionWith(slice);
             }
+        }
+
+        foreach (var block in lines.OffStreamBlocks)
+            Add(BuildSearchText(lines, block, joinEveryLineChange: false),
+                m => IsSpatiallyCoherent(lines, m) && lines.CrossesOffStreamWrap(m));
+
+        // #2242: a term with a space in it is searched again with a space at every
+        // gap the independent extractors read as a word break (pdfTeX sets word
+        // space as TJ kerning of about 0.2-0.3 em, below the strict bar). The pass
+        // only adds: a term without a space never reaches it, and every match
+        // above is kept.
+        if (looseGaps)
+        {
+            Add(BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: false, looseWordGaps: true),
+                m => IsSpatiallyCoherent(lines, m));
+            foreach (var block in lines.OffStreamBlocks)
+                Add(BuildSearchText(lines, block, joinEveryLineChange: false, looseWordGaps: true),
+                    m => IsSpatiallyCoherent(lines, m) && lines.CrossesOffStreamWrap(m));
         }
         return matches;
     }
@@ -1168,8 +1185,11 @@ public static class PdfDocumentRedactionExtensions
     /// <param name="joinEveryLineChange">Join every line change (the net) rather than only a wrap.</param>
     /// <param name="keepLineEndHyphen">With <paramref name="joinEveryLineChange"/>, keep a line-end hyphen
     /// as the matcher reads it instead of dropping it.</param>
+    /// <param name="looseWordGaps">Infer a space at every gap <see cref="PageLines.IsLooseWordGapAt"/>
+    /// takes, not only at <see cref="PageLines.IsInferredWordGapAt"/>'s (#2242).</param>
     private static SearchText BuildSearchText(
-        PageLines lines, IReadOnlyList<int> order, bool joinEveryLineChange, bool keepLineEndHyphen = false)
+        PageLines lines, IReadOnlyList<int> order, bool joinEveryLineChange, bool keepLineEndHyphen = false,
+        bool looseWordGaps = false)
     {
         var view = new List<Letter>(order.Count);
         var spanStart = new List<int>(order.Count);
@@ -1202,7 +1222,10 @@ public static class PdfDocumentRedactionExtensions
                         characterToLetter.RemoveRange(characterToLetter.Count - previous.Value.Length, previous.Value.Length);
                     }
                 }
-                else if (lineChange || lines.IsInferredWordGapAt(order[letterIndex - 1], order[letterIndex]))
+                else if (lineChange
+                         || (looseWordGaps
+                             ? lines.IsLooseWordGapAt(order[letterIndex - 1], order[letterIndex])
+                             : lines.IsInferredWordGapAt(order[letterIndex - 1], order[letterIndex])))
                 {
                     sb.Append(' ');
                     characterToLetter.Add(letterIndex - 1);
@@ -1887,6 +1910,23 @@ public static class PdfDocumentRedactionExtensions
             return medianAdvance > 0
                 ? advance > medianAdvance * 1.5
                 : b.Left - a.Right > 0.25 * fontSize;
+        }
+
+        /// <summary>
+        /// #2242: a word gap as MuPDF and poppler read one: a blank of more than
+        /// 0.1 of the glyph size between two same-line, non-blank glyphs. pdfTeX sets
+        /// word space as TJ kerning (<c>[(and)-235(DEX)]TJ</c>, 0.235 em), under
+        /// <see cref="IsInferredWordGapAt"/>'s bar, which also rises to half the
+        /// previous glyph's width after a capital. Only the term-with-a-space pass
+        /// (<see cref="MatchesOn"/>) reads it, so it can add a match and never take one.
+        /// </summary>
+        public bool IsLooseWordGapAt(int previous, int current)
+        {
+            if (string.IsNullOrWhiteSpace(View[previous].Value) || string.IsNullOrWhiteSpace(View[current].Value))
+                return false;
+            if (!SameLineAt(previous, current)) return false;
+            var size = Math.Max(SizeAt(previous), SizeAt(current));
+            return size > 0 && _rectAt[current].Left - _rectAt[previous].Right > 0.1 * size;
         }
     }
 
