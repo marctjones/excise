@@ -20,7 +20,8 @@ namespace Excise.App.Tests.Unit;
 /// the engine does it (<c>PdfXfaLayout.RemoveXfaFormForRedaction</c>), so these check that the
 /// orchestrators (<see cref="RedactionService"/> for areas, <see cref="TermRedactionRunner"/> for
 /// terms, which the CLI also runs) still get it and still tell the user. And the form overlay leaves
-/// the generated fields alone: S1 is display only. Independent-tool checks of the same rules (mutool,
+/// the generated fields alone: the app does not fill a dynamic form until S3, though the library and
+/// <c>fill-form</c> do (#2029). Independent-tool checks of the same rules (mutool,
 /// qpdf) are in Excise.Rendering.Tests (XfaGeneratedWidgetOracleTests).
 /// </summary>
 public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
@@ -98,8 +99,10 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
         var page = document.GetPage(1);
         page.GetFormFields().Should().NotBeEmpty("fixture sanity: the generated fields are on the page");
 
+        document.GetAcroForm()!.FindField("form1[0].FullName[0]")!.IsReadOnly.Should().BeFalse(
+            "fixture sanity (#2029): the library and fill-form can fill this field, so only the overlay filter keeps the GUI out");
         MainWindowViewModel.OverlayFields(page).Should().BeEmpty(
-            "S1 is display only: the page already shows the generated widgets' appearances");
+            "the app does not fill a dynamic form until S3: no overlay box, so no GUI edit reaches PdfField.SetValue's re-layout");
 
         document.AddTextField(1, new PdfRectangle(400, 100, 550, 120), "UserNote");
         MainWindowViewModel.OverlayFields(document.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
