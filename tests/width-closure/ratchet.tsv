@@ -17,6 +17,8 @@ test-pdfs/smoke/scotus-trump-v-us.pdf	40	arguing	rejustified
 test-pdfs/smoke/irs-pub509-2026.pdf	1	looking	reported
 test-pdfs/smoke/irs-w4.pdf	1	higher	reported
 test-pdfs/smoke/cdc-vis-covid-19.pdf	1	severity	closed
-test-pdfs/smoke/irs-1040.pdf	1	financial	silent	#1751
+test-pdfs/smoke/irs-1040.pdf	1	financial	reported
 test-pdfs/smoke/irs-w9.pdf	1	mortgage	closed
 test-pdfs/smoke/state-ds11-passport.pdf	1	citizenship	closed
+test-pdfs/pdfjs/issue14847.pdf	1	Heading	reported
+test-pdfs/pdfjs/issue18036.pdf	1	subject	reported

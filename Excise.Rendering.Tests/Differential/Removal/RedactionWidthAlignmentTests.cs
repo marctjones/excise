@@ -101,22 +101,171 @@ public class RedactionWidthAlignmentTests : IDisposable
         FirstOf(after, 0).Should().BeApproximately(FirstOf(before, 0) + closed / 2, 0.3);
     }
 
-    [Fact]
-    public void FixedMarker_CentredLine_StaysBesideItsMarker_AndTheEdgeIsReported()
+    /// <summary>
+    /// #1904: under FixedMarker the line is re-anchored the way it was aligned
+    /// and its marker moves with it, so the redacted page is the SAME whatever
+    /// the removed word's width: the edge, the marker and every glyph stand
+    /// where they would for any other word. Rendered by mutool, compared pixel
+    /// by pixel; the term is gone from the text and from every stream.
+    /// </summary>
+    [Theory]
+    [InlineData("centred")]
+    [InlineData("right")]
+    [InlineData("justified")]
+    [InlineData("justified-term-last")]
+    public void FixedMarker_TheRedactedPageDoesNotDependOnTheRemovedWidth(string layout)
+        => PageDoesNotDependOnTheRemovedWidth(layout, "SECRET", "MUCHWIDERSECRETWORD");
+
+    [Theory]
+    [InlineData("justified", "($1.25)", "($1,234,567.89)")]
+    [InlineData("centred", "M\u00fcller", "M\u00fcller-Sch\u00f6nberg")]
+    [InlineData("right", "\\x", "C:\\Users\\Pr\u00e9vost")]
+    public void FixedMarker_SpecialCharacters_TheRedactedPageDoesNotDependOnTheRemovedWidth(
+        string layout, string narrow, string wide)
+        => PageDoesNotDependOnTheRemovedWidth(layout, narrow, wide);
+
+    /// <summary>A secret drawn with the fi ligature glyph, searched by its text.</summary>
+    [Theory]
+    [InlineData("centred")]
+    [InlineData("justified")]
+    public void FixedMarker_Ligature_TheRedactedPageDoesNotDependOnTheRemovedWidth(string layout) =>
+        PageDoesNotDependOnTheRemovedWidth(layout, "of\u00AEce", "of\u00AEcialdoms", "office", "officialdoms");
+
+    private void PageDoesNotDependOnTheRemovedWidth(
+        string layout, string narrowSecret, string wideSecret, string? narrowSearch = null, string? wideSearch = null)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        // The marker is drawn where the term began; re-centring would slide the
-        // text before it out from beside the marker. The line keeps its start,
-        // and the edge that still moves is reported rather than hidden.
+        var narrow = RedactFixedMarker(layout, narrowSecret, search: narrowSearch);
+        var wide = RedactFixedMarker(layout, wideSecret, search: wideSearch);
+
+        using var a = MutoolReferenceRenderer.RenderPage(narrow, 1, 100);
+        using var b = MutoolReferenceRenderer.RenderPage(wide, 1, 100);
+        a.Should().NotBeNull();
+        b.Should().NotBeNull();
+        DifferingPixels(a!, b!).Should().BeLessThan(20,
+            "a line whose edge or marker moved by the removed width differs over a whole glyph column");
+    }
+
+    [Fact]
+    public void CloseGap_JustifiedLineEndingInTheTerm_EndsAtTheColumnEdgeWhateverItsWidth()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        // The space before the removed last word is left trailing. Its old
+        // width was set to justify the line WITH that word, so leaving it as
+        // the line's shortfall stated a share of the word's width.
+        var narrow = RedactFixedMarker("justified-term-last", "SECRET", WidthPolicy.CloseGap);
+        var wide = RedactFixedMarker("justified-term-last", "MUCHWIDERSECRETWORD", WidthPolicy.CloseGap);
+
+        using var a = MutoolReferenceRenderer.RenderPage(narrow, 1, 100);
+        using var b = MutoolReferenceRenderer.RenderPage(wide, 1, 100);
+        DifferingPixels(a!, b!).Should().BeLessThan(20);
+        LastOf(Glyphs(narrow)).Should().BeApproximately(LastOf(Glyphs(wide)), 0.05);
+    }
+
+    [Theory]
+    [InlineData("centred")]
+    [InlineData("right")]
+    [InlineData("justified")]
+    public void FixedMarker_TheMarkerSitsInTheGapItsLineKept(string layout)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        // The marker covers no kept glyph, and the glyph after it starts where
+        // the marker's room ends: it is beside the text, not stranded.
+        var path = RedactFixedMarker(layout, "SECRET");
+        var marker = Markers(File.ReadAllBytes(path)).Should().ContainSingle().Subject;
+        var line = OnLine(Glyphs(path), 1);
+        marker.Bottom.Should().BeLessThan(Top - Leading + 1, "the marker is on the redacted line");
+        marker.Top.Should().BeGreaterThan(Top - Leading + 1);
+        var before = line.Where(g => g.X < marker.Left).ToList();
+        var after = line.Where(g => g.X >= marker.Left).ToList();
+        before.Should().NotBeEmpty();
+        after.Should().NotBeEmpty();
+        after[0].X.Should().BeGreaterThanOrEqualTo(marker.Right - 0.05, "the marker covers nothing that follows it");
+        (after[0].X - marker.Right).Should().BeLessThan(Size, "the text that follows starts beside the marker");
+    }
+
+    [Fact]
+    public void FixedMarker_AreaRedaction_KeepsTheLineBesideItsRectangle()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        // An area redaction's marker is the caller's own rectangle, which the
+        // image pass also blacked out beneath, and the line keeps room up to its
+        // right edge; it does not move, so neither does the line's start.
         var original = Fixture(Lines(Paragraph, (w, _) => 300 - w / 2));
         using var doc = PdfDocument.Open(original);
-        doc.RedactText(Term, RedactionOptions.Default with { Width = WidthPolicy.FixedMarker });
+        var page = doc.GetPage(1);
+        var secret = page.Letters.Where(l => Term.Contains(l.Value) && Math.Abs(l.StartY - (Top - Leading)) < 1)
+            .ToList();
+        var area = new PdfRectangle(secret.Min(l => l.GlyphRectangle.Left), Top - Leading - 2,
+            secret.Max(l => l.GlyphRectangle.Right), Top - Leading + 10);
+        page.RedactAreas(new[] { area }, RedactionOptions.Default with { Width = WidthPolicy.FixedMarker });
         var afterPath = WriteTemp(doc.SaveToBytes());
 
-        doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("beside its marker");
         FirstOf(Glyphs(afterPath)).Should().BeApproximately(FirstOf(Glyphs(WriteTemp(original))), 0.05);
+        Markers(File.ReadAllBytes(afterPath)).Should().ContainSingle().Which.Left.Should().BeApproximately(area.Left, 0.01);
         (MutoolTextExtractor.ExtractPage(afterPath, 1) ?? "").Should().NotContain(Term);
+    }
+
+    /// <summary>Line 2 of <see cref="Paragraph"/> with <paramref name="secret"/> for SECRET, laid out as <paramref name="layout"/>, redacted under <paramref name="policy"/>.</summary>
+    private string RedactFixedMarker(string layout, string secret, WidthPolicy policy = WidthPolicy.FixedMarker, string? search = null)
+    {
+        // A ligature row draws the secret with the fi glyph and searches its text.
+        var term = search ?? secret;
+        var lines = Paragraph.Select(l => l.Replace(Term, secret)).ToArray();
+        if (layout == "justified-term-last") lines[1] = "Pack my box with liquor jugs today " + secret;
+        var content = layout switch
+        {
+            "centred" => Lines(lines, (w, _) => 300 - w / 2),
+            "right" => Lines(lines, (w, _) => 540 - w),
+            _ => Lines(lines, (_, _) => 50, justifyTo: 490),
+        };
+        var original = Fixture(content);
+        if (search != null)
+            (MutoolTextExtractor.ExtractPage(WriteTemp(original), 1) ?? "").Should().Contain(term,
+                "mutool must read the ligature as the term, or the oracle below proves nothing");
+        byte[] saved;
+        using (var doc = PdfDocument.Open(original))
+        {
+            doc.RedactText(term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+                .VerifiedRemovals.Should().Be(1);
+            doc.RedactionLedger.WidthNotes.Should().BeEmpty("the line was re-anchored, so nothing is left to report");
+            saved = doc.SaveToBytes();
+        }
+        var path = WriteTemp(saved);
+        (MutoolTextExtractor.ExtractPage(path, 1) ?? "").Should().NotContain(term);
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty();
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, secret).Should().BeEmpty();
+        return path;
+    }
+
+    /// <summary>The filled rectangles the page draws (the redaction markers), read from the saved stream.</summary>
+    private static List<PdfRectangle> Markers(byte[] saved)
+    {
+        using var doc = PdfDocument.Open(saved);
+        return doc.GetPage(1).GetContentStream().Operators
+            .Where(op => op.Name == "re" && op.Operands.Count == 4)
+            .Select(op => op.Operands.Select(o => o.TryGetNumber(out var v) ? v : double.NaN).ToArray())
+            .Select(v => new PdfRectangle(v[0], v[1], v[0] + v[2], v[1] + v[3]).Normalize())
+            .ToList();
+    }
+
+    private static int DifferingPixels(SkiaSharp.SKBitmap a, SkiaSharp.SKBitmap b)
+    {
+        a.Width.Should().Be(b.Width);
+        a.Height.Should().Be(b.Height);
+        var n = 0;
+        for (var y = 0; y < a.Height; y++)
+            for (var x = 0; x < a.Width; x++)
+            {
+                var p = a.GetPixel(x, y);
+                var q = b.GetPixel(x, y);
+                if (Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue) > 96) n++;
+            }
+        return n;
     }
 
     [Fact]
@@ -207,6 +356,26 @@ public class RedactionWidthAlignmentTests : IDisposable
     }
 
     [Fact]
+    public void JustifiedLineBetweenAHeadingAndAShortLine_IsStillRejustified()
+    {
+        // scotus-trump-v-us p.2's first body line: the centred heading above
+        // and a short line below outvoted the one full neighbour, so the line
+        // was read as left-aligned and lost its right margin by the removed
+        // width. A neighbour that shares both its edges settles it.
+        var lines = Lines(Paragraph, (_, _) => 50, justifyTo: 490).Split('\n');
+        string Centred(string text, int i) =>
+            $"BT /F1 12 Tf 0 Tw {Fmt(270 - NaturalWidth(text) / 2)} {Fmt(Top - i * Leading)} Td ({text}) Tj ET";
+        lines[0] = Centred("Syllabus", 0);
+        lines[3] = Centred("Pp. 5 to 15", 3);
+
+        var (before, after, _) = Redact(string.Join("\n", lines));
+
+        FirstOf(after).Should().BeApproximately(FirstOf(before), 0.3);
+        LastOf(after).Should().BeApproximately(LastOf(before), 0.3, "the line still ends at the column edge");
+        OtherLinesStayed(before, after);
+    }
+
+    [Fact]
     public void JustifiedWithOneSharedWordSpacing_IsReportedNotRejustified()
     {
         // Courier: every line below has the same length and spacing, so one Tw
@@ -219,6 +388,109 @@ public class RedactionWidthAlignmentTests : IDisposable
         doc.RedactText(Term, RedactionOptions.Default with { Width = WidthPolicy.CloseGap, DrawBox = false });
         doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("not re-justified");
         MutoolTextExtractor.ExtractPage(WriteTemp(doc.SaveToBytes()), 1).Should().NotContain(Term);
+    }
+
+    /// <summary>
+    /// #1751 — a table of contents whose next entry is indented: the entry
+    /// shares its right edge (the page number) with its neighbour and its left
+    /// edge only with an entry further down. Read as right-aligned, the entry
+    /// kept its page number and moved its number right by the removed width,
+    /// off the margin the other entry still marks, with no note. Both edges are
+    /// the page's: it is closed from its start and the short end is reported.
+    /// </summary>
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    public void TableOfContentsEntry_KeepsItsMargin_AndReportsItsEnd(WidthPolicy policy)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        string Entry(string title, double x, double y)
+        {
+            var end = x + NaturalWidth(title);
+            var dots = new string('.', (int)((528 - 4 - end) / NaturalWidth(".")));
+            return $"BT /F1 12 Tf {Fmt(x)} {Fmt(y)} Td ({title}) Tj ET\n" +
+                   $"BT /F1 12 Tf {Fmt(528 - NaturalWidth(dots))} {Fmt(y)} Td ({dots}) Tj ET\n" +
+                   $"BT /F1 12 Tf {Fmt(540 - NaturalWidth("1"))} {Fmt(y)} Td (1) Tj ET\n";
+        }
+        var content = Entry($"1. {Term} Heading", 50, Top) + Entry("Content", 70, Top - 2 * Leading) +
+                      Entry("Index", 50, Top - 4 * Leading);
+        var original = Fixture(content);
+        byte[] saved;
+        using (var doc = PdfDocument.Open(original))
+        {
+            doc.RedactText(Term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+                .VerifiedRemovals.Should().Be(1);
+            doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("not re-justified");
+            saved = doc.SaveToBytes();
+        }
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        var afterPath = WriteTemp(saved);
+        (MutoolTextExtractor.ExtractPage(afterPath, 1) ?? "").Should().NotContain(Term);
+
+        var y = 792 - Top;
+        var before = Glyphs(WriteTemp(original)).Where(g => Math.Abs(g.Y - y) < 3).OrderBy(g => g.X).ToList();
+        var after = Glyphs(afterPath).Where(g => Math.Abs(g.Y - y) < 3).OrderBy(g => g.X).ToList();
+        after[0].X.Should().BeApproximately(before[0].X, 0.05, "the entry keeps the margin the entry below it marks");
+        after.Single(g => g.Char == "H").X.Should().BeLessThan(before.Single(g => g.Char == "H").X - 20,
+            "the gap is closed from the entry's start");
+    }
+
+    /// <summary>
+    /// #1751 (irs-1040 p.1) — a form question ends in a dot leader set one dot
+    /// per operator, 12 pt apart, filling up to the answer column. The line was
+    /// cut between two dots: the dots before the cut moved with the closed
+    /// question and the rest stayed, so one leader space was wider by exactly
+    /// the closed width, with no note. The leader now moves as one, keeping its
+    /// pitch; it stops short of the answer column, and that is reported.
+    /// </summary>
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    public void ADotLeader_MovesAsOne_AndItsShortEndIsReported(WidthPolicy policy)
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        var question = $"Did you sell any {Term} assets this year? (See instructions.) ";
+        var end = 50 + NaturalWidth(question);
+        var dots = new StringBuilder();
+        // One dot per operator, 12 pt apart: the first Td steps from the line's
+        // start to the leader, each next one from the dot before.
+        var first = Math.Ceiling((end + 6 - 50) / 12) * 12;
+        for (var x = first; 50 + x < 480; x += 12)
+            dots.Append($"{Fmt(x == first ? first : 12)} 0 Td (.) Tj ");
+        var content = $"BT /F1 12 Tf 50 {Fmt(Top)} Td ({question}) Tj {dots}ET\n" +
+                      $"BT /F1 12 Tf 500 {Fmt(Top)} Td (Yes) Tj ET\n";
+        var original = Fixture(content);
+        byte[] saved;
+        using (var doc = PdfDocument.Open(original))
+        {
+            doc.RedactText(Term, RedactionOptions.Default with { Width = policy, DrawBox = policy == WidthPolicy.FixedMarker })
+                .VerifiedRemovals.Should().Be(1);
+            doc.RedactionLedger.WidthNotes.Should().ContainSingle().Which.Should().Contain("dot leader");
+            saved = doc.SaveToBytes();
+        }
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
+        var afterPath = WriteTemp(saved);
+        (MutoolTextExtractor.ExtractPage(afterPath, 1) ?? "").Should().NotContain(Term);
+
+        var y = 792 - Top;
+        // The leader: the dots after the question's closing parenthesis.
+        List<double> Dots(string path)
+        {
+            var line = Glyphs(path).Where(g => Math.Abs(g.Y - y) < 3).ToList();
+            var paren = line.Last(g => g.Char == ")").X;
+            return line.Where(g => g.Char == "." && g.X > paren).Select(g => g.X).OrderBy(x => x).ToList();
+        }
+        var before = Dots(WriteTemp(original));
+        var after = Dots(afterPath);
+        before.Count.Should().BeGreaterThan(3);
+        after.Should().HaveCount(before.Count);
+        var shift = after[0] - before[0];
+        shift.Should().BeLessThan(-10, "the leader moved with its closed question");
+        after.Zip(before, (a, b) => a - b).Should().OnlyContain(d => Math.Abs(d - shift) < 0.05,
+            "every dot moves by the same amount, so the leader keeps its pitch");
+        Glyphs(afterPath).Single(g => g.Char == "Y").X.Should().BeApproximately(500, 0.05, "the answer column stays");
     }
 
     // ---------------------------------------------------------------- helpers
@@ -303,7 +575,7 @@ public class RedactionWidthAlignmentTests : IDisposable
             sb.Append("BT /F1 12 Tf ");
             if (justifyTo != null) sb.Append(Fmt(tw)).Append(" Tw ");
             sb.Append(Fmt(left)).Append(' ').Append(Fmt(Top - i * Leading)).Append(" Td (")
-              .Append(lines[i]).Append(") Tj ET\n");
+              .Append(Escape(lines[i])).Append(") Tj ET\n");
         }
         return sb.ToString();
     }
@@ -314,7 +586,7 @@ public class RedactionWidthAlignmentTests : IDisposable
     /// <summary>The line's advance with no spacing, as excise measures it — fixture construction, not the oracle.</summary>
     private static double NaturalWidth(string text)
     {
-        using var doc = PdfDocument.Open(Fixture($"BT /F1 12 Tf 0 0 Td ({text}) Tj ET"));
+        using var doc = PdfDocument.Open(Fixture($"BT /F1 12 Tf 0 0 Td ({Escape(text)}) Tj ET"));
         var letters = doc.GetPage(1).Letters;
         return letters.Max(l => l.StartX + l.Width);
     }
@@ -344,6 +616,9 @@ public class RedactionWidthAlignmentTests : IDisposable
             .ToList();
     }
 
+    private static string Escape(string text) =>
+        text.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+
     private static string Fmt(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 
     private string WriteTemp(byte[] bytes)
@@ -371,7 +646,8 @@ public class RedactionWidthAlignmentTests : IDisposable
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Fmt(PageWidth)} 792] /Contents 4 0 R " +
             "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
             $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            // Byte 174 draws the fi ligature, for the ligature rows.
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [174 /fi] >> >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>",
         };
         using var ms = new MemoryStream();

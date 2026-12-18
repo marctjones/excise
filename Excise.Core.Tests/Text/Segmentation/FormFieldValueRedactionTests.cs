@@ -114,6 +114,27 @@ public class FormFieldValueRedactionTests
         return ms.ToArray();
     }
 
+    /// <summary>
+    /// #1751: width closing works on page content; a field's value is rewritten
+    /// without the term and keeps its gap. A width-closing policy reports it,
+    /// so the output never looks closed when it is not. The default policy
+    /// promises no closing and adds no note.
+    /// </summary>
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap, true)]
+    [InlineData(WidthPolicy.FixedMarker, true)]
+    [InlineData(WidthPolicy.QuantizeGap, true)]
+    [InlineData(WidthPolicy.OvershootPreserveLayout, false)]
+    public void AWidthClosingPolicy_ReportsTheGapItCannotCloseInAField(WidthPolicy policy, bool reported)
+    {
+        using var doc = PdfDocument.Open(BuildPdfWithLongTextFieldValue());
+        doc.RedactText(Secret, RedactionOptions.Default with { Width = policy });
+        var notes = doc.RedactionLedger.WidthNotes.Where(n => n.Contains("form-field")).ToList();
+        if (reported) notes.Should().ContainSingle();
+        else notes.Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), Secret).Should().BeEmpty();
+    }
+
     [Fact]
     public void Guard_TheFieldValueIsReachableBeforeRedaction()
     {

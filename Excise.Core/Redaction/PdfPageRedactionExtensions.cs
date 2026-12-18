@@ -203,7 +203,8 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false)
+        bool areasAreTextRuns = false,
+        System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -297,17 +298,22 @@ public static class PdfPageRedactionExtensions
         var letters = page.Letters;
         // #1905: read before the glyph pass removes them.
         var runs = areasAreTextRuns ? TextRunsIn(letters, new[] { glyphArea with { Box = area } }, strategy) : null;
+        GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
-            var remover = NewGlyphRemover(page, width, markerIsArea);
+            remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, new[] { glyphArea with { Box = area } }, strategy);
             RecordWidthNotes(page, remover);
+            CopyMarkerShifts(remover, markerShifts);
         }
 
         // Pass 1.5 (#1753): imageArea is the matched word's full extent; a
         // selection's are the runs it covered (#1905).
         var decorations = runs != null ? RemoveWordDecorations(page, ref working, runs)
             : removeWordDecorations ? RemoveWordDecorations(page, ref working, new[] { imageArea }) : 0;
+        // #1906: what is left of the decorations follows the text it was drawn for.
+        if (remover?.Ledger is { } ledger)
+            working = MovedTextDecorations.Shift(page, working, ledger);
 
         // Pass 2: image XObject redaction (#279, region-level #1195). Uses
         // imageArea (the full glyph bbox), NOT the possibly-thin glyph-match
@@ -573,7 +579,8 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false)
+        bool areasAreTextRuns = false,
+        System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         if (page == null) throw new System.ArgumentNullException(nameof(page));
 
@@ -586,7 +593,7 @@ public static class PdfPageRedactionExtensions
             return page.RedactAreaInternal(
                 glyphList[0], imageList.Count > 0 ? imageList[0] : list[0],
                 strategy, scrubDocumentCarriers, width, removeAttachments, markerIsArea, removeWordDecorations,
-                areasAreTextRuns);
+                areasAreTextRuns, markerShifts);
         }
 
         // #1572/#1547/#1574/#2037 — see RedactAreaInternal.
@@ -630,15 +637,19 @@ public static class PdfPageRedactionExtensions
         IReadOnlyList<ContentOperator> working = content.Operators;
         var letters = page.Letters;
         var runs = areasAreTextRuns ? TextRunsIn(letters, glyphList, strategy) : null;   // #1905
+        GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
-            var remover = NewGlyphRemover(page, width, markerIsArea);
+            remover = NewGlyphRemover(page, width, markerIsArea);
             working = remover.ProcessOperations(working, letters, glyphList, strategy);
             RecordWidthNotes(page, remover);
+            CopyMarkerShifts(remover, markerShifts);
         }
 
         var decorations = runs != null ? RemoveWordDecorations(page, ref working, runs)
             : removeWordDecorations ? RemoveWordDecorations(page, ref working, imageList) : 0;
+        if (remover?.Ledger is { } ledger)
+            working = MovedTextDecorations.Shift(page, working, ledger);   // #1906
 
         // Image pass uses imageList (full glyph bboxes), not the glyph-match
         // areas — see RedactAreaInternal (#1195).
@@ -669,7 +680,16 @@ public static class PdfPageRedactionExtensions
         Width = width,
         PageBox = page.CropBox,
         MarkerRight = markerIsArea ? static (area, _) => area.Normalize().Right : null,
+        MarkerFollowsText = !markerIsArea,   // #1904
     };
+
+    /// <summary>#1904: hand the caller how far each area's marker moves with its re-anchored line.</summary>
+    private static void CopyMarkerShifts(
+        GlyphRemover remover, System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts)
+    {
+        if (markerShifts == null) return;
+        foreach (var (area, shift) in remover.MarkerShifts) markerShifts[area] = shift;
+    }
 
     /// <summary>
     /// #1905: the extent of the text each area covers, one rectangle per line:

@@ -105,6 +105,29 @@ internal class GlyphRemover
     /// </summary>
     internal Func<PdfRectangle, IReadOnlyList<Letter>, double>? MarkerRight { get; set; }
 
+    /// <summary>
+    /// #1904 — under <see cref="WidthPolicy.FixedMarker"/>, true when the caller
+    /// moves each marker by <see cref="MarkerShifts"/> after the pass (RedactText's
+    /// fixed-size marker), so a centred, right-aligned or justified line is
+    /// re-anchored like under <see cref="WidthPolicy.CloseGap"/>. False for an area
+    /// redaction, whose marker is the caller's rectangle and stays where it was drawn.
+    /// </summary>
+    internal bool MarkerFollowsText { get; set; } = true;
+
+    /// <summary>
+    /// #1904 — after <see cref="ProcessOperations(IReadOnlyList{ContentOperator}, IReadOnlyList{Letter}, IReadOnlyList{GlyphArea}, GlyphRemovalStrategy)"/>
+    /// under a policy that keeps a marker's room: redaction-area index → how far
+    /// (page-space x) that area's marker must move to stay beside its re-anchored
+    /// line. Areas that do not move are absent.
+    /// </summary>
+    internal IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts { get; private set; } = new Dictionary<int, (double Dx, double Dy)>();
+
+    /// <summary>
+    /// #1906 — the width ledger of the last pass, when it closed width: where the
+    /// text of each affected line moved, for the decorations drawn for it.
+    /// </summary>
+    internal WidthClosureLedger? Ledger { get; private set; }
+
     /// <summary>The page box: how far a line that keeps a wider gap may grow (#1754).</summary>
     internal PdfRectangle? PageBox { get; set; }
 
@@ -177,12 +200,25 @@ internal class GlyphRemover
                 WidthPolicy.QuantizeGap => (_, removed, _, width) => QuantizedGap(removed, width),
                 _ => null,
             };
+            // #2062: along a quarter-turned line, the marker's length (2 rendered
+            // ems, or an area's own extent along the line) or the bucket.
+            Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = Width switch
+            {
+                WidthPolicy.FixedMarker => (area, removed, _) => MarkerRight == null
+                    ? PdfDocumentRedactionExtensions.FixedMarkerLength(removed)
+                    : PdfDocumentRedactionExtensions.ExtentAlongLine(area, removed),
+                WidthPolicy.QuantizeGap => (_, removed, width) => QuantizedGap(removed, width),
+                _ => null,
+            };
             ledger = WidthClosureLedger.Build(
                 operations, letters, removals.Values.ToList(), redactionAreas, strategy,
                 keep, Width, PageBox,
                 op => _letterFinder.FindOperationLetters(
-                    op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter));
+                    op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter),
+                MarkerFollowsText, keepTurned);
             WidthNotes.AddRange(ledger.Notes);
+            MarkerShifts = ledger.MarkerShifts();
+            Ledger = ledger;
         }
 
         var result = new List<ContentOperator>(operations.Count);
@@ -222,7 +258,7 @@ internal class GlyphRemover
     /// </summary>
     private static double QuantizedGap(IReadOnlyList<Letter> removed, double width)
     {
-        var heights = removed.Select(l => l.GlyphRectangle.Normalize().Height).Where(h => h > 0).OrderBy(h => h).ToList();
+        var heights = removed.Select(PdfDocumentRedactionExtensions.CellHeight).Where(h => h > 0).OrderBy(h => h).ToList();
         if (heights.Count == 0 || !(width > 0)) return 0;
         var em = heights[heights.Count / 2];
         return Math.Ceiling(width / em - 1e-9) * em;
