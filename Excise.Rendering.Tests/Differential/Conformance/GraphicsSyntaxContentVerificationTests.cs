@@ -40,7 +40,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     // ── pdf.17.syntax.file: header version, independent of excise's own reader ──
 
     [Theory]
-    [InlineData("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf")]
+    [InlineData("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf")]
     [InlineData("test-pdfs/pdf20/ascii85-image.pdf")]
     public void HeaderVersion_MatchesQpdf(string relativePath)
     {
@@ -59,7 +59,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf")]
+    [InlineData("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf")]
     [InlineData("test-pdfs/pdf20/ascii85-image.pdf")]
     public void HeaderVersion_SurvivesOpenSaveRoundTrip_PerQpdf(string relativePath)
     {
@@ -85,7 +85,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     // ── pdf.17.syntax.objects: page tree / xref / trailer, independent of excise ──
 
     [Theory]
-    [InlineData("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf")]
+    [InlineData("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf")]
     [InlineData("test-pdfs/pdf20/ascii85-image.pdf")]
     public void PageCount_MatchesQpdf(string relativePath)
     {
@@ -106,7 +106,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf")]
+    [InlineData("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf")]
     [InlineData("test-pdfs/pdf20/ascii85-image.pdf")]
     public void PageCount_SurvivesOpenSaveRoundTrip_PerQpdf(string relativePath)
     {
@@ -134,10 +134,10 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [Fact]
     public void FlateDecodedContentStream_MatchesQpdfIndependentDecompression()
     {
-        var path = Resolve("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf");
+        var path = Resolve("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf");
         Assert.SkipWhen(path == null, "fixture not present");
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        const string marker = "Compensation";
+        const string marker = "Introduction";
 
         var independentlyDecompressed = QpdfUncompressedText(path!);
         Assert.SkipWhen(independentlyDecompressed == null, "qpdf could not decompress the fixture's streams");
@@ -156,10 +156,10 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
     [Fact]
     public void FlateDecodedContentStream_SurvivesOpenSaveRoundTrip_PerQpdfIndependentDecompression()
     {
-        var path = Resolve("test-pdfs/sample-pdfs/acc-global-compensation-report.pdf");
+        var path = Resolve("test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf");
         Assert.SkipWhen(path == null, "fixture not present");
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        const string marker = "Compensation";
+        const string marker = "Introduction";
 
         var output = TempPath();
         using (var doc = PdfDocument.Open(File.ReadAllBytes(path!)))

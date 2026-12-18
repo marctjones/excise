@@ -15,7 +15,7 @@
 #
 # Usage:
 #   bench/profile-render.sh <pdf> [page=1] [dpi=150] [-- extra analyzer args]
-#     e.g. bench/profile-render.sh test-pdfs/sample-pdfs/acc-global-compensation-report.pdf 1 150
+#     e.g. bench/profile-render.sh test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf 1 150
 #          bench/profile-render.sh file.pdf 1 72 -- --top 25 --chains 'Lattice4DToRgb'
 #
 # Environment:
