@@ -72,7 +72,7 @@ public class StructElementMcidTextMapTests
             }
         }
 
-        taggedFixtures.Should().Contain("acc-global-compensation-report.pdf",
+        taggedFixtures.Should().Contain("usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf",
             "the checked-in tagged fixture must be part of the comparison");
         nonEmpty.Should().BeGreaterThan(0, "a comparison of empty strings compares nothing");
     }

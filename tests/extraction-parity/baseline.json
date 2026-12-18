@@ -2,109 +2,29 @@
   "aggregateCoverage": 1.0,
   "generatedUtc": "2026-09-08T18:08:57.2783380Z",
   "mutoolVersion": "mutool version 1.27.2",
-  "pageCount": 332,
+  "pageCount": 312,
   "pages": {
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#1": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#10": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#11": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#12": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#13": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#14": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#15": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#16": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#17": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#18": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#19": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#2": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#20": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#21": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#22": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#23": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#24": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#3": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#4": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#5": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#6": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#7": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#8": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#9": {
-      "coverageFloor": 1,
-      "similarityFloor": 1
-    },
     "test-pdfs/sample-pdfs/birth-certificate-request-scrambled.pdf#1": {
       "coverageFloor": 1,
       "similarityFloor": 1
     },
     "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf#1": {
+      "coverageFloor": 1,
+      "similarityFloor": 1
+    },
+    "test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf#1": {
+      "coverageFloor": 1,
+      "similarityFloor": 1
+    },
+    "test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf#2": {
+      "coverageFloor": 1,
+      "similarityFloor": 1
+    },
+    "test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf#3": {
+      "coverageFloor": 1,
+      "similarityFloor": 1
+    },
+    "test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf#4": {
       "coverageFloor": 1,
       "similarityFloor": 1
     },

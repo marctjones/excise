@@ -1,6 +1,6 @@
 {
   "generatedUtc": "pinned",
-  "pageCount": 216,
+  "pageCount": 207,
   "aggregateMeanDriftPt": 0.048,
   "pages": {
     "test-pdfs/redaction-synthetic/B1-helvetica-bold12-original-black-on-white-mid-David.pdf#1": {
@@ -326,33 +326,6 @@
     },
     "test-pdfs/redaction-synthetic/Bp-helvetica12-original-black-on-white-line-start-William.pdf#1": {
       "maxDriftFloorPt": 0
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#1": {
-      "maxDriftFloorPt": 5.38
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#10": {
-      "maxDriftFloorPt": 3.17
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#15": {
-      "maxDriftFloorPt": 10.74
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#19": {
-      "maxDriftFloorPt": 5.19
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#20": {
-      "maxDriftFloorPt": 6.08
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#21": {
-      "maxDriftFloorPt": 1.35
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#4": {
-      "maxDriftFloorPt": 3.74
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#6": {
-      "maxDriftFloorPt": 3.2
-    },
-    "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf#8": {
-      "maxDriftFloorPt": 9.72
     },
     "test-pdfs/smoke/irs-1040-instructions.pdf#100": {
       "maxDriftFloorPt": 14.58
