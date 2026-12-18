@@ -1019,9 +1019,12 @@ public static class TextSelectionEngine
                     // and stays. Past MaxTrackingEm the Tc is spacing out display
                     // caps or placing glyphs (MathType, tables: 0.5-16 em), and
                     // MuPDF and poppler both read the gap it leaves.
+                    // Tracking under the bar cannot split a word by itself and is
+                    // left in: PageMaker's 0.025 em per-glyph Tc would otherwise
+                    // pull its 0.171 em word gaps under the bar (0126272).
                     var tracking = letters[k - 1].CharSpacingAfter;
-                    var gap = Math.Max(cr.Left - pr.Right, pr.Left - cr.Right)
-                              - (tracking > 0 && tracking <= MaxTrackingEm * fontSize ? tracking : 0);
+                    var isTracking = tracking > WordGapEmFraction * fontSize && tracking <= MaxTrackingEm * fontSize;
+                    var gap = Math.Max(cr.Left - pr.Right, pr.Left - cr.Right) - (isTracking ? tracking : 0);
                     result[k] = fontSize > 0 && gap > WordGapEmFraction * fontSize;
                 }
             }

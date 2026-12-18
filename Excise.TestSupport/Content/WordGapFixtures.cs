@@ -49,6 +49,13 @@ internal static class WordGapFixtures
             "BT /F1 27 Tf 72 550 Td (B) Tj ET BT /F1 9 Tf 110 555 Td (name amount kWh payment) Tj ET",
             ["B", "name", "amount", "kWh", "payment"], Helvetica),
 
+        // Small per-glyph Tc (0.025 em) plus a TJ word gap: 0.17 em in all, as
+        // PageMaker sets them (safedocs/0126272.pdf). Tracking under the bar is
+        // not taken out of the gap, so the words stay apart.
+        new("small-tracking-word-gap",
+            "BT /F1 10 Tf 0.25 Tc 72 450 Td [(Albuquerque)-145(March)] TJ ET",
+            ["Albuquerque", "March"], Helvetica),
+
         // The fi ligature glyph is spelled out in joined text, as the references do.
         new("fi-ligature",
             "BT /F1 12 Tf 72 500 Td (\u0002nd the \u0002rst \u0002eld) Tj ET",
