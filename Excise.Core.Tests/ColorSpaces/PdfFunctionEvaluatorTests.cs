@@ -17,11 +17,10 @@ public class PdfFunctionEvaluatorTests
     }
 
     [Fact]
-    public void Evaluate_ArrayFunction_ConcatenatesComponentResultsAndSkipsUnsupportedEntries()
+    public void Evaluate_ArrayFunction_ConcatenatesComponentResults()
     {
         var functions = new PdfArray(
             ExponentialFunction(new[] { 0.0 }, new[] { 1.0 }, n: 1),
-            new PdfName("Ignored"),
             ExponentialFunction(new[] { 1.0, 0.5 }, new[] { 0.0, 1.0 }, n: 1));
 
         var result = PdfFunctionEvaluator.Evaluate(functions, 0.25);
@@ -31,6 +30,24 @@ public class PdfFunctionEvaluatorTests
         result[0].Should().BeApproximately(0.25, 0.0001);
         result[1].Should().BeApproximately(0.75, 0.0001);
         result[2].Should().BeApproximately(0.625, 0.0001);
+    }
+
+    /// <summary>
+    /// §8.7.4.5.1: an array of functions supplies one colour component each. One
+    /// that cannot be evaluated used to be skipped, which moved every later
+    /// component down a slot; now the whole array is unusable, as a shading whose
+    /// /Function is invalid is for mutool, Ghostscript and pdftoppm (#2239).
+    /// </summary>
+    [Fact]
+    public void Evaluate_ArrayFunctionWithUnusableEntry_IsUnusable()
+    {
+        var functions = new PdfArray(
+            ExponentialFunction(new[] { 0.0 }, new[] { 1.0 }, n: 1),
+            new PdfName("Ignored"),
+            ExponentialFunction(new[] { 1.0 }, new[] { 0.0 }, n: 1));
+
+        PdfFunctionEvaluator.Evaluate(functions, 0.25).Should().BeNull();
+        PdfFunctionEvaluator.IsUsable(functions, resolve: null).Should().BeFalse();
     }
 
     [Fact]
