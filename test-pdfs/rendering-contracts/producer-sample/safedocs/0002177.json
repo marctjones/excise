@@ -10,12 +10,18 @@
     "1": {
       "Confidence": "MEDIUM",
       "ExpectedRawStatus": "PASS",
-      "ImprovementPriority": "P1",
+      "ImprovementPriority": "NONE",
       "Issue": 2247,
-      "QualityReason": "Measured 2026-12-18 with the #2243 fix against all five references: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF, unchanged from the 2026-12-17 scan. The darker banner band is a soft mask whose group paints a shading pattern under the page's 0.1 cm and is drawn fully on (#2247). The banner image behind it is opaque except on its antialiased edges; only those edge pixels changed with #2243 (by up to 24 levels at 50 dpi), and the band did not.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "SOFT_MASK_PATTERN_SPACE"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Measured 2026-12-18 @88a83f75 against all five references (mutool, pdftocairo, Ghostscript, PDFBox, PDFium): raw PASS, perceptual OK, font-aware OK, 5/5 agreeing (was perceptual COLOUR_DIFF, font-aware COLOUR_DIFF+TEXT_COLOUR_DIFF at f385602f). Was SOFT_MASK_PATTERN_SPACE: the banner's soft-mask gradient mapped to page space and drew fully on, fixed under #2247.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "SOFT_MASK_PATTERN_SPACE",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured 2026-12-18 with all five reference renderers available."
+      }
     }
   }
 }
