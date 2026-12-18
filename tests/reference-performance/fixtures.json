@@ -21,13 +21,13 @@
       "why": "#1821: full-page soft-mask performance and same-run mutool fidelity canary"
     },
     {
-      "id": "acc-compensation-cover",
-      "path": "test-pdfs/sample-pdfs/acc-global-compensation-report.pdf",
+      "id": "usgs-fact-sheet-cover",
+      "path": "test-pdfs/sample-pdfs/usgs-fs-2020-3001-north-slope-oil-gas-assessment.pdf",
       "page": 1,
       "dpi": 150,
       "heavy": false,
       "cohort": "typical",
-      "why": "real-world corporate report cover; the common case"
+      "why": "real-world InDesign report cover (USGS fact sheet, transparency groups, vector maps); the common case"
     },
     {
       "id": "multilingual-cjk",

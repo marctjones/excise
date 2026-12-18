@@ -186,10 +186,9 @@ Gaps, found 2026-09-20:
   `latest` (`download-pdfua-matterhorn.sh`, among others) or verify no
   digest; the per-downloader state is on #1727.
   `download-arlington-model.sh` is the pattern for revision plus tarball digest.
-- **A possible licensing problem is tracked in git:** `sample-pdfs/
-  acc-global-compensation-report.pdf` (2.6 MB) is a third-party report, not a
-  public-domain document. `CLAUDE.md` states third-party corpora are not
-  checked in for licensing reasons.
+- **The third-party report once at `sample-pdfs/acc-global-compensation-report.pdf`
+  is untracked** and its path ignored (#1731); a public-domain USGS fact sheet
+  replaced it. History was not rewritten.
 
 ### What belongs in git
 
@@ -272,9 +271,8 @@ The route each ISO table belongs to, and the issue that owns its work, are recor
 
 ## 8. Decisions
 
-1. Remove or replace `sample-pdfs/acc-global-compensation-report.pdf` (#1731)?
-2. (#1733) Bulk runs of a `linux/amd64` container emulated on Apple Silicon are slow.
+1. (#1733) Bulk runs of a `linux/amd64` container emulated on Apple Silicon are slow.
    For the per-file index, keep the container, or fetch veraPDF's native
    installer zip (GPG-signed, needs the Homebrew JDK)?
-3. Where does the generated-fixture corpus live once it exists: tracked if under
+2. Where does the generated-fixture corpus live once it exists: tracked if under
    1 MB, regenerated otherwise?
