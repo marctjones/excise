@@ -820,6 +820,14 @@ internal class XRefParser
             for (int i = 0; i < count; i++)
             {
                 var entry = ParseXRefEntry();
+
+                // #2233: a section that starts at object 1 but opens with the free-list head
+                // (offset 0, generation 65535, 'f') is numbered one too high; the head is object 0.
+                // mutool, pdfium and pdf.js all renumber it. Read literally, object 1 (often the page
+                // image or a font) is free and every later entry points at its neighbour's offset.
+                if (i == 0 && startObj == 1 && !entry.InUse && entry.Offset == 0 && entry.Generation == 65535)
+                    startObj = 0;
+
                 xref[startObj + i] = entry;
             }
         }

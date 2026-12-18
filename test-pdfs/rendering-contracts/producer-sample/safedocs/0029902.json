@@ -10,12 +10,19 @@
   "Pages": {
     "1": {
       "Confidence": "MEDIUM",
-      "ImprovementPriority": "P1",
-      "Issue": 2228,
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual INK_AND_COLOUR_DIFF, font-aware INK_AND_COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "IMAGE_DOWNSAMPLE_POINT_SAMPLED"
+      "ExpectedRawStatus": "PASS",
+      "ImprovementPriority": "NONE",
+      "Issue": 2233,
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Measured 2026-12-17 after the #2233 fix against five references: perceptual OK, font-aware OK. The full-page scan was read as a free object; earlier IMAGE_DOWNSAMPLE_POINT_SAMPLED label was wrong.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "XREF_SECTION_STARTS_AT_ONE",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured 2026-12-17 with all five reference renderers available."
+      }
     },
     "2": {
       "Confidence": "MEDIUM",

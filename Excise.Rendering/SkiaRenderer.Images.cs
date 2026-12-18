@@ -993,6 +993,21 @@ internal partial class RenderContext
         try
         {
             _canvas.SetMatrix(SKMatrix.Identity);
+
+            // #2245: the box is axis-aligned, so the sign of the scale terms is the only record of a
+            // mirrored placement (a negative d or a). The matrix is the image-pixel-to-device one with
+            // the usual top-left origin folded in, so a normal image has ScaleX > 0 and ScaleY > 0;
+            // a negative term means the stored rows or columns run the other way. Without this the
+            // masked picture drew upside down where the unmasked path drew it right (0011718 p2).
+            var flipX = matrix.ScaleX < 0;
+            var flipY = matrix.ScaleY < 0;
+            if (flipX || flipY)
+            {
+                _canvas.Translate(deviceDest.MidX, deviceDest.MidY);
+                _canvas.Scale(flipX ? -1f : 1f, flipY ? -1f : 1f);
+                _canvas.Translate(-deviceDest.MidX, -deviceDest.MidY);
+            }
+
             DrawBitmapShared(bitmap, deviceDest, imagePaint, interpolate);
         }
         finally

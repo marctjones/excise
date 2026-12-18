@@ -8,6 +8,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Cross-reference sections numbered from 1 are renumbered from 0** (#2233). A section that starts at object 1 with the free-list head (offset 0, generation 65535) made object 1, often the page scan, read as free, so the page drew blank or partly blank. mutool, pdfium and pdf.js do the same.
+- **Images with a soft mask under a mirrored placement are no longer drawn flipped** (#2245). A downscaled masked image lost the sign of a negative `d` or `a` in the placement matrix.
 - **Scanned pages drawn smaller than their pixel size are averaged, not point-sampled** (#2228). Each output pixel now averages the image area it covers, so scanned text and thin lines stay solid at normal zoom. 1-bit stencil masks are averaged at decode too: a 9258×12259 scan page now peaks at 114 MB instead of 961 MB and renders in 1.0 s instead of 1.3 s. Images enlarged with `/Interpolate true` are smoothed (#2227); others stay nearest-neighbour. On 258 changed image pages, perceptual flags fell from 36 to 6, with none newly flagged.
 - **CCITT scans with `/BlackIs1 true` are no longer drawn inverted** (#2240). The flag was applied twice, once by the CCITT decoder and again when choosing which stencil bits paint; which bits paint now follows only `/Decode` (§8.9.6.2). Pinned for all 18 combinations of `/BlackIs1` and `/Decode`.
 - **DeviceN and Separation colours with a PostScript calculator (Type 4) tint transform no longer draw solid black** (#2239). The interpreter lacked `gt` and 21 other §7.10.5 operators; all are now supported, dividing by zero clips to the function's range, `round` rounds .5 up, `not`/`and`/`or`/`xor` tell booleans from integers, and inputs are clipped to `/Domain`.

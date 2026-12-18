@@ -23,12 +23,20 @@
       }
     },
     "2": {
-      "Confidence": "LOW",
+      "Confidence": "MEDIUM",
+      "ExpectedRawStatus": "PASS",
       "ImprovementPriority": "NONE",
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "UNTRIAGED"
+      "Issue": 2245,
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Measured 2026-12-17 after the #2245 fix against five references: perceptual OK, font-aware OK. Two SMask images were drawn upside down.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "MIRRORED_CTM_SOFTMASK_IMAGE_FLIP",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured 2026-12-17 with all five reference renderers available."
+      }
     },
     "3-8": {
       "Confidence": "MEDIUM",
