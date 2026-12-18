@@ -268,15 +268,25 @@ internal static class PdfDocumentOpenPipeline
                 // /ID must be direct because it is needed before a handler
                 // exists to decrypt indirect objects.
                 var idArray = trailer.GetDirectArrayOrNull("ID");
-                if (idArray is null
-                    || idArray.Count == 0
-                    || idArray[0] is not PdfString firstId)
+                byte[] firstIdBytes;
+                if (idArray is { Count: > 0 } && idArray[0] is PdfString firstId)
+                {
+                    firstIdBytes = firstId.Bytes;
+                }
+                else if (UsesDocumentIdInKeyDerivation(encryptDict))
                 {
                     throw new PdfParseException("/ID array missing or empty");
                 }
+                else
+                {
+                    // R5/R6 (/V 5) derive the key from the password and /U /UE
+                    // only (ISO 32000-2 §7.6.4.3.3, Algorithm 2.A); /ID is unused,
+                    // so a file without one is still valid (#2248).
+                    firstIdBytes = [];
+                }
 
                 objectStore.SecurityHandler = PdfStandardSecurityHandler.Build(
-                    encryptDict, firstId.Bytes, userPassword);
+                    encryptDict, firstIdBytes, userPassword);
             }
         }
         catch (PdfEncryptionNotSupportedException) when (allowEncrypted)
@@ -285,6 +295,17 @@ internal static class PdfDocumentOpenPipeline
         }
 
         return permissions;
+    }
+
+    /// <summary>
+    /// True when the standard handler mixes the trailer <c>/ID</c> into key
+    /// derivation: R2-R4 (Algorithm 2). R5/R6 (<c>/V 5</c>, AES-256) do not.
+    /// Mirrors the <c>V == 5</c> dispatch in <c>PdfStandardSecurityHandler.Build</c>.
+    /// </summary>
+    private static bool UsesDocumentIdInKeyDerivation(PdfDictionary encryptDict)
+    {
+        if (encryptDict.ContainsKey("V") && encryptDict.GetInt("V") == 5) return false;
+        return !(encryptDict.ContainsKey("R") && encryptDict.GetInt("R") >= 5);
     }
 
     private static PdfDocumentOpenResult CompleteResult(
