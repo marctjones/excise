@@ -28,6 +28,8 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
         "page-omitted", "page-false", "page-true", "annot-omitted", "page-half-alpha",
         "nested-plain-opaque", "nested-plain-partial", "nested-half-opaque", "nested-half-partial",
         "nested-mask-opaque", "nested-mask-partial", "page-mask-partial", "mask-multiply-normal-inside",
+        "mask-multiply-screen-inside", "multiply-screen-inside", "multiply-ca-screen-inside", "multiply-multiply-inside",
+        "difference-overlay-inside", "nested-mask-multiply-screen-inside", "nested-multiply-screen-inside",
     };
 
     [Theory]
@@ -78,8 +80,19 @@ public sealed class NonIsolatedGroupOracleTests : IDisposable
         "nested-mask-partial" => (NestedInIsolatedGroup(NestedInvocation.SoftMask, true), [NestedOverWash, NestedBackdropOnly]),
         "page-mask-partial" => (PageLevelSoftMaskOverPartialBackdrop(), [NestedOverWash, NestedBackdropOnly]),
         "mask-multiply-normal-inside" => (SoftMaskedGroupUnderMultiply(screenInside: false), [OverText, NestedBackdropOnly]),
+        // #2244: a non-Normal blend inside a non-isolated group invoked with a non-Normal /BM.
+        "mask-multiply-screen-inside" => (SoftMaskedGroupUnderMultiply(screenInside: true), [OverText, NestedBackdropOnly, GroupOnly]),
+        "multiply-screen-inside" => (GroupUnderBlendWithBlendInside(MultiplyOnly, ScreenInside), [OverText, NestedBackdropOnly, GroupOnly]),
+        "multiply-ca-screen-inside" => (GroupUnderBlendWithBlendInside("<< /Type /ExtGState /BM /Multiply /ca 0.6 >>", ScreenInside), [OverText, NestedBackdropOnly, GroupOnly]),
+        "multiply-multiply-inside" => (GroupUnderBlendWithBlendInside(MultiplyOnly, "<< /Type /ExtGState /BM /Multiply /ca 0.7 >>"), [OverText, NestedBackdropOnly, GroupOnly]),
+        "difference-overlay-inside" => (GroupUnderBlendWithBlendInside("<< /Type /ExtGState /BM /Difference >>", "<< /Type /ExtGState /BM /Overlay /ca 0.8 >>"), [OverText, NestedBackdropOnly, GroupOnly]),
+        "nested-mask-multiply-screen-inside" => (GroupUnderBlendWithBlendInside(MultiplyWithHalfMask, ScreenInside, nested: true), [OverText, NestedBackdropOnly, GroupOnly]),
+        "nested-multiply-screen-inside" => (GroupUnderBlendWithBlendInside(MultiplyOnly, ScreenInside, nested: true), [OverText, NestedBackdropOnly, GroupOnly]),
         _ => throw new ArgumentOutOfRangeException(nameof(fixture)),
     };
+
+    private const string MultiplyOnly = "<< /Type /ExtGState /BM /Multiply >>";
+    private const string ScreenInside = "<< /Type /ExtGState /BM /Screen >>";
 
     private static int Distance(SKColor a, SKColor b)
         => Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));

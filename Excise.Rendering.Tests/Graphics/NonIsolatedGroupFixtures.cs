@@ -215,6 +215,45 @@ public static class NonIsolatedGroupFixtures
         return Assemble(objects);
     }
 
+    /// <summary>
+    /// #2244: a NON-isolated group invoked with a non-Normal /BM whose contents
+    /// blend too. Like <see cref="SoftMaskedGroupUnderMultiply"/> (yellow page,
+    /// grey bar to x 180, blue rect x 20..150 inside the group), with the
+    /// invocation's ExtGState and the group's own ExtGState given in full.
+    /// <paramref name="nested"/> draws it inside an isolated group whose
+    /// backdrop is a red wash at /ca 0.5 (partial alpha), so the group's
+    /// backdrop alpha is below one; then the page is only yellow and
+    /// <see cref="GroupOnly"/> reads the composite over that half-red wash.
+    /// </summary>
+    public static byte[] GroupUnderBlendWithBlendInside(string invocationGs, string insideGs, bool nested = false)
+    {
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
+                + "/Resources << /XObject << /F 7 0 R /W 9 0 R >> /ExtGState << /M 6 0 R >> >> >>",
+            Stream("", nested
+                ? "1 1 0 rg 0 0 200 100 re f /W Do"
+                : "1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
+            insideGs,
+            invocationGs,
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>", "/G gs 0 0 1 rg 20 40 130 30 re f"),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>", "0.5 g 0 0 200 100 re f"),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /I true >> "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 6 0 R /H 10 0 R >> >>",
+                "q /H gs 1 0 0 rg 0 0 200 100 re f Q 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
+            "<< /Type /ExtGState /ca 0.5 >>",
+        };
+        return Assemble(objects);
+    }
+
+    /// <summary>The luminosity mask of value 0.5 that <see cref="GroupUnderBlendWithBlendInside"/> can name as /G 8 0 R.</summary>
+    public const string MultiplyWithHalfMask =
+        "<< /Type /ExtGState /BM /Multiply /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>";
+
     public static SKBitmap RenderWithExcise(byte[] pdf)
     {
         using var doc = PdfDocument.Open(pdf);
