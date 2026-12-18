@@ -1570,6 +1570,11 @@ internal partial class RenderContext
             family = "Sans-Serif";
 
         var system = GetTypefaceFromFamily(family, style);
+        system = PreferClassicFace(family, system, style, (name, st) =>
+        {
+            var face = GetTypefaceFromFamily(name, st);
+            return (face, face.FamilyName);
+        });
         if (bundledFamily == null || suppressSyntheticStyleForMissingType0)
             return system;
 
@@ -1696,6 +1701,32 @@ internal partial class RenderContext
         => fontName.Contains("Condensed", StringComparison.OrdinalIgnoreCase)
            || fontName.Contains("Compressed", StringComparison.OrdinalIgnoreCase)
            || fontName.Contains("Narrow", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Poppler on macOS draws Apple's classic "Times"/"Courier" for the standard fonts,
+    /// so ask for those before "Times New Roman"/"Courier New". Skia silently substitutes
+    /// when a family is absent, so only a face whose reported family name really is the classic
+    /// family counts; otherwise <paramref name="system"/> (the "... New" face) stays.
+    /// <paramref name="lookup"/> is the font-manager query, injectable for tests.
+    /// </summary>
+    internal static SKTypeface PreferClassicFace(
+        string family,
+        SKTypeface system,
+        SKFontStyle style,
+        Func<string, SKFontStyle, (SKTypeface Face, string? FamilyName)> lookup)
+    {
+        var classic = family switch
+        {
+            "Times New Roman" => "Times",
+            "Courier New" => "Courier",
+            _ => null,
+        };
+        if (classic == null)
+            return system;
+
+        var (face, familyName) = lookup(classic, style);
+        return string.Equals(familyName, classic, StringComparison.OrdinalIgnoreCase) ? face : system;
+    }
 
     private static SKTypeface GetTypefaceFromFamily(string family, SKFontStyle style)
     {

@@ -54,6 +54,46 @@ public sealed partial class BundledStandardFontsTests
         BundledStandardFonts.IsAcceptedSystemMatch(family, name).Should().Be(accepted);
     }
 
+    [Theory]
+    [InlineData("Times New Roman", "Times")]
+    [InlineData("Courier New", "Courier")]
+    public void ClassicFamily_IsPreferredWhenInstalled(string family, string classic)
+    {
+        // The lookup is faked: the result must not depend on this machine's fonts.
+        using var newFace = FreshLiberation("LiberationSerif-Regular");
+        using var classicFace = FreshLiberation("LiberationMono-Regular");
+        var asked = new List<string>();
+
+        var chosen = RenderContext.PreferClassicFace(family, newFace, SKFontStyle.Normal, (name, _) =>
+        {
+            asked.Add(name);
+            return (classicFace, classic);
+        });
+
+        asked.Should().Equal(classic);
+        chosen.Should().BeSameAs(classicFace);
+    }
+
+    [Fact]
+    public void ClassicFamily_FallsBackToTheCurrentFamilyWhenAbsent()
+    {
+        // Skia answers a missing family with some other face; that must not count.
+        using var newFace = FreshLiberation("LiberationSerif-Regular");
+        using var other = FreshLiberation("LiberationMono-Regular");
+
+        RenderContext.PreferClassicFace("Times New Roman", newFace, SKFontStyle.Normal, (_, _) => (other, "Liberation Mono"))
+            .Should().BeSameAs(newFace);
+    }
+
+    [Fact]
+    public void ClassicFamily_NotAskedForOtherFamilies()
+    {
+        using var system = FreshLiberation("LiberationSerif-Regular");
+        RenderContext.PreferClassicFace("Helvetica", system, SKFontStyle.Normal,
+            (_, _) => throw new InvalidOperationException("must not look up"))
+            .Should().BeSameAs(system);
+    }
+
     [Fact]
     public void AcceptedSystemFace_IsKept()
     {
