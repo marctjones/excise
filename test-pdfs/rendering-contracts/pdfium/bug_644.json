@@ -5,21 +5,21 @@
   "RootCause": "FULL_CORPUS_BASELINE",
   "ImprovementPriority": "NONE",
   "Confidence": "MEDIUM",
-  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Notes": "Re-keyed after #2248: AES-256 file with no trailer /ID now opens; its single page is blank and mutool, pdftocairo, PDFBox and PDFium all agree with excise (scan 2026-12-18).",
   "Pages": {
-    "0": {
-      "ExpectedRawStatus": "MALFORMED_PDF",
+    "1": {
+      "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "PASS",
-      "QualityStatus": "NON_RENDERABLE_ACCEPTED",
-      "PixelAgreement": "NOT_COMPARABLE",
-      "ReferenceSituation": "REFS_INCOMPLETE",
-      "RootCause": "DEGENERATE_INPUT",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
       "Target": {
-        "Mode": "MALFORMED_INPUT_POLICY",
-        "Reason": "Correct behavior is bounded refusal or documented non-renderable handling."
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
       },
       "ImprovementPriority": "NONE",
-      "Confidence": "MEDIUM",
+      "Confidence": "HIGH",
       "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
     }
   }
