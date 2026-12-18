@@ -178,35 +178,17 @@ internal partial class RenderContext
                 // veraPDF Test Builder, Word, etc. ship a remapping stream
                 // (2-byte big-endian uint16 per CID); without applying it,
                 // glyph IDs miss every glyph in the subset and pages render
-                // .notdef-only blanks.
-                // §9.7.4.2: /CIDToGIDMap "shall be used only with
-                // CIDFontType2". On a CIDFontType0 descendant the embedded
-                // CFF charset governs glyph selection (CffCidToGlyph below);
-                // honoring a bogus map here would override the correct
-                // charset mapping with producer garbage. #515
-                var cidToGidObj = cidFont.GetNameOrNull("Subtype") == "CIDFontType0"
-                    ? null
-                    : cidFont.GetOptional("CIDToGIDMap");
-                if (cidToGidObj != null)
+                // .notdef-only blanks. On a CIDFontType0 the map is honoured
+                // only when the program is a non-CID-keyed CFF; a CID-keyed
+                // CFF's charset governs glyph selection (#515, #2232).
+                try
                 {
-                    var resolved = _page.Document.Resolve(cidToGidObj);
-                    if (resolved is Excise.Core.Primitives.PdfStream cidStream)
-                    {
-                        try
-                        {
-                            var data = cidStream.DecodedData;
-                            int count = data.Length / 2;
-                            var map = new ushort[count];
-                            for (int i = 0; i < count; i++)
-                                map[i] = (ushort)((data[i * 2] << 8) | data[i * 2 + 1]);
-                            cidToGidMap = map;
-                        }
-                        catch
-                        {
-                            cidToGidMap = null;
-                            diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
-                        }
-                    }
+                    cidToGidMap = Excise.Core.Fonts.CidToGidMapPolicy.ReadApplicableStreamMap(cidFont, _page.Document.Resolve);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    cidToGidMap = null;
+                    diagnostics.Add("CIDToGIDMap stream unreadable; falling back to identity CID=GID.");
                 }
 
                 var toUnicodeName = fontDict.GetNameOrNull("ToUnicode");
@@ -3137,9 +3119,9 @@ internal partial class RenderContext
         // Two parallel arrays: CIDs (used for /W width lookup, which is
         // keyed by CID per spec) and GIDs (what Skia actually draws). The
         // CID → GID resolution depends on the descendant font subtype:
-        //   - CIDFontType2 with /CIDToGIDMap stream → CidToGidMap
-        //     is the array indexed by CID (handles Word / NotoSans / Office
-        //     subsets).
+        //   - CIDFontType2, or CIDFontType0 with a non-CID-keyed CFF, with a
+        //     /CIDToGIDMap stream → CidToGidMap is the array indexed by CID
+        //     (Word / NotoSans / Office subsets, LibreOffice signatures #2232).
         //   - CIDFontType0 (CFF-keyed, Adobe-Japan1 etc.) → the mapping is
         //     inside the embedded CFF charset; CffCidToGlyph holds it.
         //   - CIDFontType2 with /CIDToGIDMap = /Identity (or absent) → CID
