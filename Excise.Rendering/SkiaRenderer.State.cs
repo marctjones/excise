@@ -77,10 +77,21 @@ internal class GraphicsState
     /// interpreted in the CTM in force at <c>gs</c> time, not at paint time.
     /// Null when no mask is set. Only meaningful in the context named by
     /// <see cref="SoftMaskOwner"/> — a child context's canvas has a different
-    /// device origin — and read only by the DeviceCMYK group path (#1395); the
-    /// Skia soft-mask path still uses the paint-time CTM.
+    /// device origin. Read by the DeviceCMYK group path (#1395) and the Skia
+    /// soft-mask path (#2172).
     /// </summary>
     public SKMatrix? SoftMaskDeviceMatrix { get; set; }
+
+    /// <summary>
+    /// <see cref="CurrentTransform"/> when the <c>gs</c> that set
+    /// <see cref="SoftMask"/> executed: the user space the mask group is drawn
+    /// in (§11.6.5.1), in the same page-default terms as
+    /// <see cref="CurrentTransform"/>. A mask group rendered in gs-time space
+    /// needs this as its CTM, or anything that reads the CTM (pattern space,
+    /// #2247) disagrees with the canvas whenever a <c>cm</c> follows the
+    /// <c>gs</c>. Set and cleared with <see cref="SoftMaskDeviceMatrix"/>.
+    /// </summary>
+    public SKMatrix? SoftMaskUserTransform { get; set; }
 
     /// <summary>The render context whose canvas <see cref="SoftMaskDeviceMatrix"/> was captured from.</summary>
     public object? SoftMaskOwner { get; set; }
@@ -93,10 +104,25 @@ internal class GraphicsState
     {
         SoftMask = null;
         SoftMaskDeviceMatrix = null;
+        SoftMaskUserTransform = null;
         SoftMaskOwner = null;
     }
 
     public SKMatrix CurrentTransform { get; set; } = new(1, 0, 0, 0, 1, 0, 0, 0, 1);
+
+    /// <summary>
+    /// §8.7.2: a pattern's <c>/Matrix</c> maps pattern space to the default
+    /// coordinate space of the pattern's parent content stream. For the page
+    /// that is default user space (identity here); for a form XObject,
+    /// including a transparency group and a soft mask's <c>/G</c>, it is the
+    /// form coordinate space at the time the form is painted: the CTM at
+    /// <c>Do</c> (or at <c>gs</c> for a mask) followed by the form's
+    /// <c>/Matrix</c>. Set on entry to every form by RenderFormXObjectInner;
+    /// read by every pattern paint (#2247). Mapping patterns to page space
+    /// inside a form painted under a scaling <c>cm</c> put the whole shading
+    /// off the page, so the extended end colour filled the form.
+    /// </summary>
+    public SKMatrix PatternBaseTransform { get; set; } = new(1, 0, 0, 0, 1, 0, 0, 0, 1);
     // Dash pattern (PDF `d` operator): intervals in user-space units and a phase
     // offset. Null/empty means a solid line. ISO 32000-1 §8.4.3.6.
     public float[]? DashArray { get; set; }
@@ -136,10 +162,12 @@ internal class GraphicsState
             OverprintMode = OverprintMode,
             BlendMode = BlendMode,
             CurrentTransform = CurrentTransform,
+            PatternBaseTransform = PatternBaseTransform,
             DashArray = DashArray,            // replaced wholesale by `d`, never mutated in place -> safe to share
             DashPhase = DashPhase,
             SoftMask = SoftMask,
             SoftMaskDeviceMatrix = SoftMaskDeviceMatrix,
+            SoftMaskUserTransform = SoftMaskUserTransform,
             SoftMaskOwner = SoftMaskOwner,
             SavedTextParameters = SavedTextParameters,
         };

@@ -103,6 +103,7 @@ internal partial class RenderContext
         var inverseCtm = InvertAffine(_state.CurrentTransform);
         if (!inverseCtm.HasValue)
             return false;
+        var patternBase = _state.PatternBaseTransform;
 
         _canvas.Save();
         _resourcesStack.Push(patternResources);
@@ -114,8 +115,15 @@ internal partial class RenderContext
 
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
+            _canvas.Concat(in patternBase);
             _canvas.Concat(in patternMatrix);
             _state.FillPatternName = null;
+            // §8.7.2: the cell is its own content stream whose default space is
+            // this pattern space, so a pattern used inside it maps there. The
+            // canvas now IS that space while CurrentTransform is still the paint
+            // CTM, so anchoring the base at the CTM makes the nested pattern's
+            // inv(CTM) x base the identity (#2247).
+            _state.PatternBaseTransform = _state.CurrentTransform;
             if (paintType == 2)
             {
                 _state.StrokeColor = savedState.FillColor;
@@ -395,6 +403,29 @@ internal partial class RenderContext
             || Math.Abs(bbox.Bottom - yStep) > epsilon;
     }
 
+    /// <summary>
+    /// Map the canvas, which is in the current user space, to the pattern
+    /// space of <paramref name="pattern"/>: undo the CTM back to page space,
+    /// re-enter the parent content stream's default space
+    /// (<see cref="GraphicsState.PatternBaseTransform"/>, §8.7.2, #2247), then
+    /// apply the pattern's <c>/Matrix</c>. A singular CTM keeps the old
+    /// behaviour of skipping the undo.
+    /// </summary>
+    private void ConcatPatternSpace(Excise.Core.Primitives.PdfDictionary pattern)
+    {
+        var inverseCtm = InvertAffine(_state.CurrentTransform);
+        if (inverseCtm.HasValue)
+        {
+            var inv = inverseCtm.Value;
+            _canvas.Concat(in inv);
+            var patternBase = _state.PatternBaseTransform;
+            _canvas.Concat(in patternBase);
+        }
+
+        var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+        _canvas.Concat(in patternMatrix);
+    }
+
     private bool RenderShadingPattern(
         SKPath clipPath,
         Excise.Core.Primitives.PdfDictionary pattern,
@@ -405,15 +436,7 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            var inverseCtm = InvertAffine(_state.CurrentTransform);
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
+            ConcatPatternSpace(pattern);
 
             // #1511 gave these three arms a bool ("reached the draw call"). It
             // is DELIBERATELY discarded here and not propagated: this method's
@@ -461,15 +484,7 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            var inverseCtm = InvertAffine(_state.CurrentTransform);
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
+            ConcatPatternSpace(pattern);
             DrawMeshPatches(patches, tensorPatch: false);
         }
         finally
@@ -503,15 +518,7 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            var inverseCtm = InvertAffine(_state.CurrentTransform);
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
+            ConcatPatternSpace(pattern);
             DrawMeshPatches(patches, tensorPatch: true);
         }
         finally
@@ -539,15 +546,7 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            var inverseCtm = InvertAffine(_state.CurrentTransform);
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
+            ConcatPatternSpace(pattern);
             DrawMeshTriangles(triangles);
         }
         finally
@@ -579,15 +578,7 @@ internal partial class RenderContext
         {
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
-            var inverseCtm = InvertAffine(_state.CurrentTransform);
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
+            ConcatPatternSpace(pattern);
             DrawMeshTriangles(triangles);
         }
         finally

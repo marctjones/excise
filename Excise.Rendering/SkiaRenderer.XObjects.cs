@@ -833,9 +833,10 @@ internal partial class RenderContext
 
         var isAlphaMask = string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
 
-        var maskMatrix = ReferenceEquals(invocationState.SoftMaskOwner, this) &&
-                         invocationState.SoftMaskDeviceMatrix is { } gsTimeMatrix
-            ? gsTimeMatrix
+        var maskInGsTimeSpace = ReferenceEquals(invocationState.SoftMaskOwner, this) &&
+                                invocationState.SoftMaskDeviceMatrix is not null;
+        var maskMatrix = maskInGsTimeSpace
+            ? invocationState.SoftMaskDeviceMatrix!.Value
             : invocationMatrix;
         maskMatrix.TransX -= left;
         maskMatrix.TransY -= top;
@@ -847,7 +848,8 @@ internal partial class RenderContext
             maskMatrix,
             invocationState,
             maskDictionary,
-            alphaSubtype: isAlphaMask);
+            alphaSubtype: isAlphaMask,
+            maskUserTransform: maskInGsTimeSpace ? invocationState.SoftMaskUserTransform : null);
         if (maskBitmap == null)
             return false;
 
@@ -1451,6 +1453,10 @@ internal partial class RenderContext
                 _canvas.Concat(in matrix);
                 _state.CurrentTransform = Concat(_state.CurrentTransform, matrix);
             }
+
+            // §8.7.2: patterns used in this form map to the form coordinate
+            // space as painted, not to page space (#2247).
+            _state.PatternBaseTransform = _state.CurrentTransform;
 
             var bboxArray = ResolveArray(formStream, "BBox");
             if (bboxArray != null && bboxArray.Count >= 4)
