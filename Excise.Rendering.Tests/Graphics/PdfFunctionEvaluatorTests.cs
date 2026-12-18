@@ -237,9 +237,10 @@ public class PdfFunctionEvaluatorTests
     }
 
     [Fact]
-    public void Evaluate_Type2_InputBeyondDomain_InterpolatesAnyway()
+    public void Evaluate_Type2_InputBeyondDomain_IsClippedToDomain()
     {
-        // Input values outside domain are still interpolated
+        // ISO 32000-2 §7.10.1: an input outside /Domain shall be clipped to it. This
+        // test used to pin extrapolation (1.5 -> 15), excise's own behaviour.
         var func = new PdfDictionary
         {
             ["FunctionType"] = new PdfInteger(2),
@@ -251,11 +252,11 @@ public class PdfFunctionEvaluatorTests
 
         var resultAbove = PdfFunctionEvaluator.Evaluate(func, 1.5);
         resultAbove.Should().NotBeNull();
-        resultAbove![0].Should().BeApproximately(15.0, 0.001);  // Linear interpolation continues
+        resultAbove![0].Should().BeApproximately(10.0, 0.001);
 
         var resultBelow = PdfFunctionEvaluator.Evaluate(func, -0.5);
         resultBelow.Should().NotBeNull();
-        resultBelow![0].Should().BeApproximately(-5.0, 0.001);  // Extrapolates downward
+        resultBelow![0].Should().BeApproximately(0.0, 0.001);
     }
 
     [Fact]
