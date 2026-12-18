@@ -38,7 +38,9 @@ namespace Excise.Core.Text.Segmentation;
 /// </list>
 /// </para>
 /// <para>
-/// Still deferred: nested BT in malformed streams.
+/// Malformed text objects (#2166): a <c>BT</c> while one is open closes the
+/// previous object implicitly, and a text-showing operator outside every
+/// <c>BT…ET</c> is judged on its own and only split in place.
 /// </para>
 /// <para>
 /// Partial glyph rasterization (#278) is DECLINED, not pending. It asks that a
@@ -287,6 +289,16 @@ internal class GlyphRemover
         // State operators (Tf/Tc/Tm/etc.) always pass through; the
         // reconstructed block, if one gets emitted, is parameterized by the
         // text state the parser stamped on the op.
+        if (block.Orphan)
+        {
+            var orphan = operations[block.BtIndex];
+            output.Add(removals.TryGetValue(block.BtIndex, out var orphanRemoval)
+                ? OperandGlyphSplitter.TrySplit(orphan, orphanRemoval.ToRemove, ledger?.RunAdjustment(block.BtIndex))
+                  ?? orphan
+                : orphan);
+            return;
+        }
+
         var intersectingTextOpIndices = new HashSet<int>();
         var blankedOperators = new Dictionary<int, ContentOperator>();
         var reconstructionJobs = new List<ReconstructionJob>();
@@ -736,7 +748,24 @@ internal class GlyphRemover
         int? openBt = null;
         for (int i = 0; i < ops.Count; i++)
         {
-            if (ops[i].Name == "BT") { openBt = i; }
+            if (ops[i].Name == "BT")
+            {
+                // #2166: a BT while one is still open. Text objects cannot nest
+                // (§9.4); the walker treats the second BT as a fresh text object,
+                // so its letters still describe the first one's glyphs. Recording
+                // no block for the first object copied its text through verbatim:
+                // located, boxed, never removed. Close it here as an implicit end.
+                if (openBt.HasValue && openBt.Value < i - 1)
+                    blocks.Add(new BlockInfo { BtIndex = openBt.Value, EtIndex = i - 1, ImplicitEnd = true });
+                openBt = i;
+            }
+            else if (!openBt.HasValue && ops[i].Category == OperatorCategory.TextShowing)
+            {
+                // #2166: a text-showing operator outside every BT…ET (none yet,
+                // or after ET). Readers draw it and extract it, so it must be
+                // judged like any other; see BlockInfo.Orphan for what may be done to it.
+                blocks.Add(new BlockInfo { BtIndex = i, EtIndex = i, Orphan = true });
+            }
             else if (ops[i].Name == "ET" && openBt.HasValue)
             {
                 blocks.Add(new BlockInfo { BtIndex = openBt.Value, EtIndex = i });
@@ -776,6 +805,15 @@ internal class GlyphRemover
         /// leave the output less valid than the input.
         /// </summary>
         public bool ImplicitEnd { get; init; }
+
+        /// <summary>
+        /// #2166: one text-showing operator outside every <c>BT…ET</c>. It is
+        /// only ever split in place: a reconstructed <c>BT…ET</c> here would reset
+        /// the text matrix that later operators outside a text object draw from,
+        /// moving text nobody asked to move. A removal the split refuses is left
+        /// in place and reported by verification as still present.
+        /// </summary>
+        public bool Orphan { get; init; }
     }
 
     /// <summary>A text-op classified as needing reconstruction.</summary>
