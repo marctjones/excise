@@ -86,23 +86,38 @@ public class RedactionTurnedLineMarkerTests : IDisposable
         DifferingPixels(a!, b!).Should().BeLessThan(20);
     }
 
+    /// <summary>Text matrices for two markers on one line: the line, the next line, and the page width.</summary>
+    public static TheoryData<string, string, string, double, bool> TwoMarkerTurns()
+    {
+        var data = new TheoryData<string, string, string, double, bool>();
+        foreach (var sequential in new[] { false, true })
+        {
+            data.Add("up", "0 36 -36 0 300 60 Tm", "0 36 -36 0 343 60 Tm", 600, sequential);
+            data.Add("down", "0 -36 36 0 300 780 Tm", "0 -36 36 0 257 780 Tm", 600, sequential);
+            // Upside down: the next line is on this line's ascender side, so it
+            // sits 1.25 em off, clear of a full ascent cell plus its own descent.
+            data.Add("leftward", "-36 0 0 -36 1150 400 Tm", "-36 0 0 -36 1150 355 Tm", 1200, sequential);
+        }
+        return data;
+    }
+
     /// <summary>
     /// Two markers on one turned line: the same term twice in one call, and a
     /// second redaction of a term before the first along the line. Each
     /// marker sits in its own gap whatever both removed widths are.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TwoMarkersOnATurnedLine_EachSitsInItsGap(bool sequential)
+    [MemberData(nameof(TwoMarkerTurns))]
+    public void TwoMarkersOnATurnedLine_EachSitsInItsGap(string turn, string line, string next, double pageWidth, bool sequential)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        _ = turn;
 
-        const string line = "0 36 -36 0 300 60 Tm", next = "0 36 -36 0 343 60 Tm";
+        var alongY = line.StartsWith("0 ", StringComparison.Ordinal);
         string Run(string first, string second)
         {
             var text = sequential ? $"Re {second} to {first} Ref." : $"Re {first} to {first} Ref.";
-            var bytes = Fixture($"BT /F1 1 Tf {line} ({text}) Tj ET\nBT /F1 1 Tf {next} (Next line kept) Tj ET\n");
+            var bytes = Fixture($"BT /F1 1 Tf {line} ({text}) Tj ET\nBT /F1 1 Tf {next} (Next line kept) Tj ET\n", pageWidth);
             foreach (var term in sequential ? new[] { first, second } : new[] { first })
             {
                 using var doc = PdfDocument.Open(bytes);
@@ -118,16 +133,18 @@ public class RedactionTurnedLineMarkerTests : IDisposable
             var kept = Cells(path);
             foreach (var m in markers)
             {
-                m.Height.Should().BeApproximately(2 * Em, 0.5);
+                (alongY ? m.Height : m.Width).Should().BeApproximately(2 * Em, 0.5);
                 kept.Should().NotContain(c => Overlap(c.Box, m) > 0.5, "a marker covers no kept glyph");
-                kept.Where(c => c.Box.Left < 330).Min(c => Distance(c.Box, m))
+                // The kept glyphs of the marker's own line: they share its extent across the line.
+                kept.Where(c => alongY ? c.Box.Left < m.Right && c.Box.Right > m.Left : c.Box.Bottom < m.Top && c.Box.Top > m.Bottom)
+                    .Min(c => Distance(c.Box, m))
                     .Should().BeLessThan(0.5 * Em, "each marker sits beside kept text");
             }
             return path;
         }
 
         using var a = MutoolReferenceRenderer.RenderPage(Run("ALBERT", "BOB"), 1, Dpi);
-        using var b = MutoolReferenceRenderer.RenderPage(Run("ALBERTINEWIDE", "BOBBYJOHNSON"), 1, Dpi);
+        using var b = MutoolReferenceRenderer.RenderPage(Run("ALBERTINE", "BOBBYJO"), 1, Dpi);
         DifferingPixels(a!, b!).Should().BeLessThan(20);
     }
 
@@ -267,13 +284,13 @@ public class RedactionTurnedLineMarkerTests : IDisposable
         }
     }
 
-    private static byte[] Fixture(string content)
+    private static byte[] Fixture(string content, double pageWidth = 600)
     {
         var bodies = new[]
         {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pageWidth.ToString(CultureInfo.InvariantCulture)} 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
             $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         };

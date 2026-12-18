@@ -1342,6 +1342,13 @@ public static class PdfDocumentRedactionExtensions
         return matches;
     }
 
+    /// <summary>#1904, #2062: <paramref name="box"/> moved by (<paramref name="dx"/>, <paramref name="dy"/>), its marker following its re-anchored run.</summary>
+    private static PdfRectangle Shifted(PdfRectangle box, double dx, double dy)
+    {
+        var b = box.Normalize();
+        return new PdfRectangle(b.Left + dx, b.Bottom + dy, b.Right + dx, b.Top + dy);
+    }
+
     /// <summary>
     /// #1755 — the covering box for one match under <see cref="WidthPolicy.FixedMarker"/>:
     /// a FIXED number of ems of the match's own font size, anchored at the
@@ -1364,20 +1371,11 @@ public static class PdfDocumentRedactionExtensions
     /// the removed text was, with the reflowed continuation immediately after
     /// it. A line the ledger re-anchors (centred, right-aligned, justified)
     /// moves the marker with its run after the glyph pass (#1904).</para>
-    /// <para><b>Known limit, stated rather than hidden:</b> when the fixed
-    /// width is WIDER than the line's slack, the marker visually overlaps the
-    /// reflowed neighbour — cosmetic only (the box is a drawn overlay; the
-    /// content-stream removal that actually deletes the glyphs already ran
-    /// unconditionally), but a real limit. Placing the marker by
-    /// run-boundary/alignment-aware machinery is #1751/#1752/#1753, explicitly
-    /// out of scope here.</para>
+    /// <para>The glyph pass keeps exactly the marker's length in the line, so
+    /// the box covers none of the text after it. On a quarter-turned line the
+    /// marker lies along the baseline from where the removed run began, and
+    /// spans the line across it (#2062).</para>
     /// </remarks>
-    private static PdfRectangle Shifted(PdfRectangle box, double dx, double dy)
-    {
-        var b = box.Normalize();
-        return new PdfRectangle(b.Left + dx, b.Bottom + dy, b.Right + dx, b.Top + dy);
-    }
-
     internal static PdfRectangle FixedMarkerBoxFor(
         PdfRectangle bbox,
         IReadOnlyList<Letter> matchLetters)
