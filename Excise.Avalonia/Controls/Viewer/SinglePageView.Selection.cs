@@ -5,6 +5,8 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 using System.Collections.Generic;
 using System.Linq;

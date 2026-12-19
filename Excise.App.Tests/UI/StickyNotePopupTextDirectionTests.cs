@@ -10,6 +10,7 @@ using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using SkiaSharp;
 using Xunit;
 

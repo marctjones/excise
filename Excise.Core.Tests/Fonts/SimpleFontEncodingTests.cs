@@ -1,6 +1,7 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Tests.Content;
 using Xunit;
 
@@ -125,7 +126,7 @@ public class SimpleFontEncodingTests
     private static string Text(string bytes, string fontDict, string extraObjects = "")
         => string.Concat(Letters(bytes, fontDict, extraObjects).Select(l => l.Value));
 
-    private static IReadOnlyList<Excise.Core.Text.Letter> Letters(string bytes, string fontDict, string extraObjects = "")
+    private static IReadOnlyList<Excise.Core.Graphics.Letter> Letters(string bytes, string fontDict, string extraObjects = "")
     {
         var pdf = ContentStreamFixture.Build(
             $"BT /F1 10 Tf 1 0 0 1 72 700 Tm {bytes} Tj ET",

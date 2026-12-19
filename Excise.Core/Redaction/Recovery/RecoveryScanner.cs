@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text.Segmentation;
 
 namespace Excise.Core.Redaction.Recovery;
@@ -414,7 +416,7 @@ public static class RecoveryScanner
     {
         foreach (var byPage in marks.GroupBy(m => m.PageNumber))
         {
-            IReadOnlyList<Text.Letter> letters;
+            IReadOnlyList<Graphics.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
             catch { continue; }
             if (letters.Count == 0) continue;
@@ -461,8 +463,8 @@ public static class RecoveryScanner
     /// proximity first: a glyph on the same line is the one whose font the
     /// removed run shared, even if a closer glyph sits on the line above.
     /// </summary>
-    private static Text.Letter? NearestAnchor(
-        IReadOnlyList<Text.Letter> letters, Document.PdfRectangle mark)
+    private static Graphics.Letter? NearestAnchor(
+        IReadOnlyList<Graphics.Letter> letters, Primitives.PdfRectangle mark)
     {
         var m = mark.Normalize();
         var midY = (m.Bottom + m.Top) / 2.0;
@@ -490,7 +492,7 @@ public static class RecoveryScanner
     private readonly record struct MarkGap(double WidthPt, int OpenSides);
 
     private static MarkGap NeighbourGap(
-        IReadOnlyList<Text.Letter> letters, Document.PdfRectangle mark)
+        IReadOnlyList<Graphics.Letter> letters, Primitives.PdfRectangle mark)
     {
         var m = mark.Normalize();
         var onLine = letters

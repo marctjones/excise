@@ -1,3 +1,5 @@
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.TestSupport;
 using System.Collections.Generic;
 using AwesomeAssertions;

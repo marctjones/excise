@@ -2,9 +2,8 @@ using System;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// The PDF/UA identification a file is RECOGNISED by: <c>pdfuaid:part</c> (and

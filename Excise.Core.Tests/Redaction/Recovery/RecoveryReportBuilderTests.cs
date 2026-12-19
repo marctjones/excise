@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 using Xunit;
 

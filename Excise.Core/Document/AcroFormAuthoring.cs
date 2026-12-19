@@ -437,7 +437,7 @@ public static class AcroFormAuthoring
     }
 
     private static string DescribeField(string fieldName)
-        => $"the value of form field '{Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(fieldName)}'";
+        => $"the value of form field '{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName)}'";
 
     private static PdfReference BuildTextAppearanceStream(
         PdfDocument document, PdfRectangle rect, string? value, AuthoredWidgetAppearance authored)

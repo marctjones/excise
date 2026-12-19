@@ -3,6 +3,7 @@ using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
+using Excise.Core.Xfa;
 
 namespace Excise.Core.Text.Segmentation;
 

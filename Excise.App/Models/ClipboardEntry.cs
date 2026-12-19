@@ -1,6 +1,7 @@
 using System.Globalization;
 using System;
 using Excise.App.Services;
+using Excise.Core.Primitives;
 using ReactiveUI;
 
 using Excise.Core.Text;

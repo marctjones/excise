@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

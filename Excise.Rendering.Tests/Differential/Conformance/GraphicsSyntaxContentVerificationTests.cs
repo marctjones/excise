@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;

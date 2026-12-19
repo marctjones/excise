@@ -1,3 +1,5 @@
+using Excise.Core.Text;
+
 namespace Excise.Core.Text.Segmentation;
 
 /// <summary>

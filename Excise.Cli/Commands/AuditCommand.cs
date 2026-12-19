@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Excise.Core.Document;
 
 using Excise.Cli;
+using Excise.Core.Primitives;
 
 namespace Excise.Cli.Commands;
 

@@ -1,3 +1,4 @@
+using Excise.Core.Graphics;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Core.Document;

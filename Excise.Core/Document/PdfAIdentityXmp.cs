@@ -1,10 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// The PDF/A identification a file is RECOGNISED by: <c>pdfaid:part</c>, and the

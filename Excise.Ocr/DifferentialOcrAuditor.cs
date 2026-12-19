@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Text.Segmentation;
 
 namespace Excise.Ocr;
@@ -20,7 +21,7 @@ namespace Excise.Ocr;
 public sealed record DifferentialOcrHit(
     int PageNumber,
     string Text,
-    Excise.Core.Document.PdfRectangle BoundingBox,
+    Excise.Core.Primitives.PdfRectangle BoundingBox,
     float Confidence);
 
 /// <summary>

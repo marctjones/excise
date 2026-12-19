@@ -2,6 +2,7 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
+using Excise.Core.Xfa;
 
 namespace Excise.Core.Operations;
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Excise.Core.Graphics;
 
 namespace Excise.Core.Tests.Fonts;
 

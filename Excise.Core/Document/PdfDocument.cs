@@ -1,3 +1,4 @@
+using Excise.Core.IO;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using System.Linq;
@@ -499,7 +500,7 @@ public partial class PdfDocument : IDisposable
     {
         // Taken before parsing so it describes the bytes the document reads
         // (#1683); see OnDiskFileState.FromSource.
-        var source = Writing.OnDiskFileState.FromSource(stream);
+        var source = IO.OnDiskFileState.FromSource(stream);
         var document = PdfDocumentOpenPipeline.Open(
             stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword);
         document.SourceFileState = source;
@@ -757,7 +758,7 @@ public partial class PdfDocument : IDisposable
             // pdfaid parser (#1524) — it matches the property name, so it
             // covers both the element (<pdfaid:part>2</pdfaid:part>) and
             // attribute (pdfaid:part="2") serialisations XMP permits.
-            return Authoring.PdfAIdentityXmp.DeclaresAnyIdentification(
+            return Document.PdfAIdentityXmp.DeclaresAnyIdentification(
                 System.Text.Encoding.UTF8.GetString(xmp));
         }
     }
@@ -959,7 +960,7 @@ public partial class PdfDocument : IDisposable
     /// carrier: a redacted name can sit in <c>dc:title</c>, <c>dc:description</c>
     /// or a schema we have never heard of (#608). So the packet still goes; what
     /// replaces it is an identification-ONLY packet built from at most three
-    /// pattern-validated tokens (<see cref="Authoring.PdfAIdentityXmp"/>).
+    /// pattern-validated tokens (<see cref="Document.PdfAIdentityXmp"/>).
     /// Nothing else is carried over, so this cannot reintroduce redacted text —
     /// it is the wholesale strip plus a claim, not a selective scrub.</para>
     ///
@@ -978,13 +979,13 @@ public partial class PdfDocument : IDisposable
     internal bool ScrubMetadataPreservingPdfAIdentity(bool scrubAttachments)
     {
         // Read BEFORE the strip — afterwards there is no packet to read.
-        var identity = Excise.Core.Authoring.PdfAIdentityXmp.TryRead(this);
+        var identity = Excise.Core.Document.PdfAIdentityXmp.TryRead(this);
         // #1586: the same move for a PDF/UA claim. This used to be deliberately
         // NOT preserved because PDF/UA-1 requires a dc:title the strip deletes;
         // the packet now carries a synthesised placeholder title, so the claim
         // is one the output still satisfies (measured against veraPDF — see
         // PdfUaIdentityXmp).
-        var uaIdentity = Excise.Core.Authoring.PdfUaIdentityXmp.TryRead(this);
+        var uaIdentity = Excise.Core.Document.PdfUaIdentityXmp.TryRead(this);
 
         ScrubMetadata(scrubAttachments);
 
@@ -993,7 +994,7 @@ public partial class PdfDocument : IDisposable
         // back would be worse than withdrawing one.
         if (identity == null && uaIdentity == null) return false;
 
-        Excise.Core.Authoring.PdfAIdentityXmp.Write(this, identity, uaIdentity);
+        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity);
 
         // PDF/A-4 (ISO 19005-4 6.1.3, veraPDF PDFA-4): the Info key "shall not
         // be present ... unless there exists a PieceInfo entry", and an Info

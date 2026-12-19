@@ -2,6 +2,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Ocr;
 using Xunit;
 

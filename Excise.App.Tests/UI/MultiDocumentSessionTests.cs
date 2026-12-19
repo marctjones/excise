@@ -11,6 +11,7 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

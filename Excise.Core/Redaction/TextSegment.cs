@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Text.Segmentation;
 

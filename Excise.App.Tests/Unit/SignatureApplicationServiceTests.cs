@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
+using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using Excise.Core.Document;
 using Excise.Rendering.Differential;

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Models;
@@ -313,7 +314,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         for (var i = 0; i < files.Count; i++)
         {
             var file = files[i];
-            var displayName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(file.FileName ?? file.Name);
+            var displayName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(file.FileName ?? file.Name);
             if (file.Bytes == null)
             {
                 failed.Add(displayName);

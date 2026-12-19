@@ -956,12 +956,12 @@ public static class PdfAnnotationAuthoring
     /// </summary>
     private static (int X, int Y) TextDirectionIn(PdfDocument document, int pageNumber, PdfRectangle rect)
     {
-        IReadOnlyList<Text.Letter> letters;
+        IReadOnlyList<Graphics.Letter> letters;
         try { letters = document.GetPage(pageNumber).Letters; }
         catch (Exception) { return (1, 0); }
 
         var votes = new Dictionary<(int, int), int>();
-        Text.Letter? previous = null;
+        Graphics.Letter? previous = null;
         foreach (var l in letters)
         {
             var g = l.GlyphRectangle;

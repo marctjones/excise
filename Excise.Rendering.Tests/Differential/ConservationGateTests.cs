@@ -5,6 +5,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
+using Excise.Core.Primitives;
 using Excise.Core.Security;
 using Excise.Rendering.Differential;
 using Xunit;

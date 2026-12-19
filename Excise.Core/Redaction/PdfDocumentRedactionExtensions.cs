@@ -4,7 +4,9 @@ using System.Linq;
 using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
 namespace Excise.Core.Text.Segmentation;
 

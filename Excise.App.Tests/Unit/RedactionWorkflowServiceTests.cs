@@ -3,6 +3,7 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Editing;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;

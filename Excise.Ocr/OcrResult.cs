@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 
 namespace Excise.Ocr;
 

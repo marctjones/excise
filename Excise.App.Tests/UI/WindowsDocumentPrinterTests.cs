@@ -12,6 +12,7 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 using Xunit;

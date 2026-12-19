@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
 

@@ -3,6 +3,7 @@ using BitMiracle.LibJpeg.Classic;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Filters;
 using Excise.Core.Filters.Jpx;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
@@ -1972,7 +1973,7 @@ internal partial class RenderContext : IDisposable
             // FlateDecode / RunLength / etc., and EncodedData when it's
             // DCTDecode / JPXDecode (JPEG path stays pass-through).
             if (stream.IsFiltered)
-                new Excise.Core.Parsing.StreamDecompressor().Decompress(stream);
+                new Excise.Core.Filters.StreamDecompressor().Decompress(stream);
             RenderImageXObject(stream);
         }
         catch

@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
+using Excise.Core.Graphics;
 using Xunit;
 
 namespace Excise.Core.Tests.Content;

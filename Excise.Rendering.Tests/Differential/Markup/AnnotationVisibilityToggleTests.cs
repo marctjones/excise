@@ -1,6 +1,7 @@
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 using Xunit;

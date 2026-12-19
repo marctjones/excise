@@ -1,7 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Xunit;
 

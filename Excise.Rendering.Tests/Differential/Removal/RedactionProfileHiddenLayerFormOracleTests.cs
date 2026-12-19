@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Tests.Redaction.Recovery;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;

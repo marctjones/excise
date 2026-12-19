@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Text;

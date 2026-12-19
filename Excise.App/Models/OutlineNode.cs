@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Excise.Core.Primitives;
 
 namespace Excise.App.Models;
 
@@ -29,7 +30,7 @@ internal sealed class OutlineNode
     {
         get
         {
-            var shown = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(Title);
+            var shown = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Title);
             return PageNumber.HasValue ? $"{shown}  p.{PageNumber}" : shown;
         }
     }

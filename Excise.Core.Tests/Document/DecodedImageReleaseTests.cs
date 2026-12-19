@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Filters;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Text.Segmentation;

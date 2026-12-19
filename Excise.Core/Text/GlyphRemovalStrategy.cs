@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Text;
 
 /// <summary>
 /// Strategy for determining when a glyph should be removed during redaction.

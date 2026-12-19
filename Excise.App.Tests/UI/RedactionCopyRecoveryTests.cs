@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Excise.Core.Primitives;
 using Excise.TestSupport;
 using Avalonia;
 using Avalonia.Controls;

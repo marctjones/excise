@@ -1,6 +1,8 @@
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Xfa;
 
 namespace Excise.Core.Text.Segmentation;
 
@@ -233,7 +235,7 @@ public static partial class CarrierTextRecovery
         var titles = new List<string>();
         if (doc.Resolve(doc.Catalog?.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream md) return titles;
         var bytes = SafeDecoded(md);
-        if (bytes is null || !Excise.Core.Operations.XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
+        if (bytes is null || !Excise.Core.Xfa.XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
             return titles;
         foreach (var e in xmp.Root.Descendants())
             if (e.Name.LocalName == "title" && e.Name.NamespaceName == "http://purl.org/dc/elements/1.1/")

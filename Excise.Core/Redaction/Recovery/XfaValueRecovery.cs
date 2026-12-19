@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Primitives;
+using Excise.Core.Xfa;
 
 namespace Excise.Core.Redaction.Recovery;
 

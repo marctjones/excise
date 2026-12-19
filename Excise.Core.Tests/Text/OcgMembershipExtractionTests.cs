@@ -14,7 +14,7 @@ namespace Excise.Core.Tests.Text;
 /// not resolve: Optional Content Membership Dictionaries (OCMD) with a <c>/P</c>
 /// visibility policy or a <c>/VE</c> And/Or/Not visibility expression, and OCGs
 /// governed by <c>/BaseState /OFF</c>. Content inside a default-hidden layer must
-/// be flagged <see cref="Excise.Core.Text.Letter.IsInHiddenOptionalContent"/> so
+/// be flagged <see cref="Excise.Core.Graphics.Letter.IsInHiddenOptionalContent"/> so
 /// security redaction can find it. See issue #336.
 ///
 /// Ground truth is the hand-authored fixture (structure known by construction),

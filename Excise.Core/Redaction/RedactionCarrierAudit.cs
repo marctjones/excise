@@ -4,6 +4,7 @@ using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Primitives;
+using Excise.Core.Xfa;
 
 namespace Excise.Core.Text.Segmentation;
 
@@ -188,7 +189,7 @@ internal sealed record RedactionCarrierAudit(
         foreach (var term in TermsBelowScrubFloor)
         {
             lines.Add(
-                $"'{Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(term)}' is shorter than {ScrubFloor} characters, so document metadata was not " +
+                $"'{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(term)}' is shorter than {ScrubFloor} characters, so document metadata was not " +
                 "scrubbed for it. Page content was still redacted.");
         }
 

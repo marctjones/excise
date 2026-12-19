@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Avalonia.Controls;
 using Excise.App.Services;

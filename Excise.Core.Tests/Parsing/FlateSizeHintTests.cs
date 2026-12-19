@@ -55,8 +55,8 @@ public class FlateSizeHintTests
         hinted.ExpectedDecodedLength = decoded.Length;
         var unhinted = FlateImageStream(decoded);
 
-        var withHint = AllocatedBy(() => new Excise.Core.Parsing.StreamDecompressor().Decompress(hinted));
-        var withoutHint = AllocatedBy(() => new Excise.Core.Parsing.StreamDecompressor().Decompress(unhinted));
+        var withHint = AllocatedBy(() => new Excise.Core.Filters.StreamDecompressor().Decompress(hinted));
+        var withoutHint = AllocatedBy(() => new Excise.Core.Filters.StreamDecompressor().Decompress(unhinted));
 
         hinted.DecodedData.Should().Equal(decoded);
         withHint.Should().BeLessThanOrEqualTo((long)(decoded.Length * 1.1),

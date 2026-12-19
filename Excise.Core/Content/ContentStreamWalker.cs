@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Parsing;
 

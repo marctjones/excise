@@ -1,6 +1,7 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Tests.TestSupport;
 using Excise.Core.Text.Segmentation;

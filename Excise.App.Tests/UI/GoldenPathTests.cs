@@ -12,6 +12,7 @@ using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Core.Primitives;
 using Excise.TestSupport;
 using Xunit;
 namespace Excise.App.Tests.UI;

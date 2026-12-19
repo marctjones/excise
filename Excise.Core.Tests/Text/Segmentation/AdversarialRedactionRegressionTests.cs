@@ -2,6 +2,8 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text.Segmentation;
 using Xunit;
 using Excise.TestSupport;
@@ -673,7 +675,7 @@ public sealed class AdversarialRedactionRegressionTests
 
     private static string Obj(string body) => body;
 
-    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Core.Text.Letter> letters)
+    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
     {
         return new PdfRectangle(
             letters.Min(l => l.GlyphRectangle.Left),

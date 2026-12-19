@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Excise.Core.Writing;
+namespace Excise.Core.IO;
 
 /// <summary>
 /// Copies the extended attributes of the file a save replaces onto the

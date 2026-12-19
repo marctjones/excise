@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -167,7 +168,7 @@ internal sealed class FormFieldActions : ViewModelBase
             ApplyFormFieldValue(field, newValue);
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
-        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(field.FullName);
+        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
             $"Edit field '{shownName}'",
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1),
@@ -208,10 +209,10 @@ internal sealed class FormFieldActions : ViewModelBase
         var problems = Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value);
         if (problems.Count == 0)
             return;
-        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(fullName);
+        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fullName);
         _toastService.ShowWarning(
-            $"'{shownName}': {Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
-            string.Join(Environment.NewLine, problems.Select(Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay))
+            $"'{shownName}': {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
+            string.Join(Environment.NewLine, problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay))
             + Environment.NewLine + "The value is kept; the form can still be saved.");
     }
 
@@ -242,7 +243,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
             // #1811: undo removes the field again; redo authors the same field under the same name.
             var authoredType = FormAuthoringFieldType;
-            _history.Push($"Add form field '{Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(name)}'",
+            _history.Push($"Add form field '{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name)}'",
                 () => RemoveAuthoredFieldsAsync(new[] { name }),
                 () => ReauthorFieldAsync(authoredType, pageNumber, rect, name));
             _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
@@ -373,7 +374,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     public void OnFormFieldEditRejected(string fieldName, string message)
     {
-        var shownName = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(fieldName);
+        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName);
         _logger.LogWarning("Form field '{Field}' refused an edit: {Message}", shownName, message);
         _toastService.ShowError(
             $"Value for '{shownName}' was NOT saved",
@@ -418,7 +419,7 @@ internal sealed class FormFieldActions : ViewModelBase
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             _logger.LogWarning(ex, "Failed to set form field '{Field}'",
-                Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(field.FullName));
+                Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName));
 
             // #1671: an ArgumentException here is the field refusing text it
             // cannot represent — the saved file will hold the OLD value, and a

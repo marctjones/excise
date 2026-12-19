@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using System.Text;
 using Excise.Core.Document;
@@ -386,7 +387,7 @@ internal class PdfSearchService
         MatchingNormalization.Fold(searchTerm).Trim();
 
     private SearchMatch BuildAnnotationMatch(
-        Excise.Core.Document.PdfRectangle rect,
+        Excise.Core.Primitives.PdfRectangle rect,
         int pageIndex,
         string matched,
         string fullText,

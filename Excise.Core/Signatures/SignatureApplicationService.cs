@@ -1,4 +1,3 @@
-using Excise.Core.Signatures;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Operators;

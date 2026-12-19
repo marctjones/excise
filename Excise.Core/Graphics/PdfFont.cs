@@ -360,7 +360,7 @@ public class PdfFont
             if (scalar.Length == 1 && char.IsSurrogate(scalar[0]))
                 return $"an unpaired surrogate (U+{(int)scalar[0]:X4})";
             var value = char.ConvertToUtf32(scalar, 0);
-            var shownText = Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(scalar);
+            var shownText = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(scalar);
             return $"'{shownText}' (U+{value:X4})";
         }
     }

@@ -1,7 +1,7 @@
 namespace Excise.Core.Text;
 
 /// <summary>
-/// How <see cref="TextSelectionEngine.SortReadingOrder(System.Collections.Generic.IEnumerable{Excise.Core.Text.Letter}, ReadingOrderStrategy)"/>
+/// How <see cref="TextSelectionEngine.SortReadingOrder(System.Collections.Generic.IEnumerable{Excise.Core.Graphics.Letter}, ReadingOrderStrategy)"/>
 /// linearises a page's glyphs into the sequence used for text selection and
 /// copy. The strategy is a user preference (#774): the default gives the
 /// highest-quality copy on multi-column layouts, the others expose the older /

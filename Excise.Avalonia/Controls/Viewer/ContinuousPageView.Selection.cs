@@ -3,6 +3,8 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Input;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 
 using static Excise.Avalonia.Controls.PdfViewerControl;

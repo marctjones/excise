@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Xunit;

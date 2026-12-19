@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 using Excise.TestSupport;
 
