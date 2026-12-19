@@ -86,36 +86,52 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
-    /// text target, #2300: an embedded encoding CMap whose many wide cidranges each expand up
-    /// to the per-range cap, with no cap on the total. The fuzz input (libharu's
-    /// Modern-UTF8-H with one byte changed) cost 3.6 to 8 s per parse. Here: 1,000 copies
-    /// of the widest range the per-range cap allows, about 65 million writes.
+    /// text target, #2300: an embedded encoding CMap whose many wide cidranges each expanded
+    /// up to the per-range cap, with no cap on the total. The fuzz input (libharu's
+    /// Modern-UTF8-H with one byte changed) cost 3.6 to 8 s per parse. Past
+    /// <see cref="CidCMap"/>'s total budget the CMap is refused, never truncated, and the
+    /// caller treats it as unreadable (#659). Here: 1,000 copies of the widest range the
+    /// per-range cap allows, about 65 million writes before the fix.
     /// </summary>
-    [Fact(Skip = "Open defect #2300: a total CMap work budget changes what extraction can read; the owner decides truncate or refuse")]
-    public async Task CMapWithManyWideRanges_ParsesWithinBudget()
+    [Fact]
+    public async Task CMapWithManyWideRanges_IsRefusedWithinBudget()
     {
-        var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")
-            .Append("1 begincodespacerange <000000> <FFFFFF> endcodespacerange\n");
-        for (int block = 0; block < 10; block++)
-        {
-            cmap.Append("100 begincidrange\n");
-            for (int i = 0; i < 100; i++) cmap.Append("<000000> <00FFFF> 0\n");
-            cmap.Append("endcidrange\n");
-        }
-        cmap.Append("endcmap end end\n");
-        var bytes = Encoding.ASCII.GetBytes(cmap.ToString());
+        var bytes = CMapWithFullTwoByteRanges(1000);
 
         await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(2), () =>
         {
-            try
-            {
-                _ = CidCMap.Parse(bytes);
-            }
-            catch (Exception ex)
-            {
-                AdversarialInputContract.AssertGraceful(ex, "#2300 1,000 wide cidranges", bytes);
-            }
+            var act = () => CidCMap.Parse(bytes);
+            act.Should().Throw<Excise.Core.Parsing.PdfParseException>().WithMessage("*#2300*");
         });
+    }
+
+    /// <summary>
+    /// The #2300 budget is 16 full 2-byte ranges: a CMap at exactly the budget still parses,
+    /// one range more is refused. Real CMaps are far below it (the largest predefined one
+    /// expands to about 29,000 codes; libharu's UTF-8 and UTF-16 CMaps to about 65,000).
+    /// </summary>
+    [Fact]
+    public void CMapBudget_AllowsSixteenFullRanges_RefusesSeventeen()
+    {
+        CidCMap.Parse(CMapWithFullTwoByteRanges(16)).Mapping.Should().HaveCount(65536);
+
+        var act = () => CidCMap.Parse(CMapWithFullTwoByteRanges(17));
+        act.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+    }
+
+    private static byte[] CMapWithFullTwoByteRanges(int ranges)
+    {
+        var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")
+            .Append("1 begincodespacerange <0000> <FFFF> endcodespacerange\n");
+        for (int done = 0; done < ranges; done += 100)
+        {
+            int block = Math.Min(100, ranges - done);
+            cmap.Append(System.Globalization.CultureInfo.InvariantCulture, $"{block} begincidrange\n");
+            for (int i = 0; i < block; i++) cmap.Append("<0000> <FFFF> 0\n");
+            cmap.Append("endcidrange\n");
+        }
+        cmap.Append("endcmap end end\n");
+        return Encoding.ASCII.GetBytes(cmap.ToString());
     }
 
     /// <summary>Objects 1-5 are catalog, pages, page, content and font; <paramref name="more"/> follow from 6.</summary>

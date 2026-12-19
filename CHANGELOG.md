@@ -22,6 +22,7 @@ semantic versioning.
   - (#2299) A font whose `/Widths` holds a non-number for a character now gives that character the font's `/MissingWidth`. A width given as an object reference is now read too.
 
   Each of these used to stop the open, or the page's text extraction, with an internal error.
+- **An embedded CMap that expands to more than about a million codes is refused** (#2300). Such a CMap could take 30 s of text extraction on a 38 KB file. The font is treated as having an unreadable CMap, as for any other damaged CMap. No real CMap comes near the limit: the largest built-in one expands to about 29,000 codes.
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
 
 ## [3.22.0] - 2026-12-19

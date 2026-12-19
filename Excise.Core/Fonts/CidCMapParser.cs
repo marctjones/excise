@@ -444,6 +444,11 @@ internal sealed class CidCMap
             return SkipPast(_tokens, i, "endnotdefrange");
         }
 
+        /// <summary>Total code mappings one CMap's ranges may expand to (#2300).</summary>
+        internal const long MaxTotalRangeWrites = 1 << 20;
+
+        private long _rangeWrites;
+
         private void AddIncrementingRange(int lowCode, int highCode, int length, int firstCid)
         {
             if (highCode < lowCode)
@@ -457,6 +462,18 @@ internal sealed class CidCMap
             // cap exactly. #515
             const long MaxRangeEntries = 65536;
             var end = Math.Min(highCode, (long)lowCode + MaxRangeEntries - 1);
+
+            // The per-range cap alone still lets a CMap of many wide ranges cost
+            // ranges x 65,536 writes: a one-byte change to a libharu CMap made one
+            // parse take 3.6-8 s (#2300). A CMap past the total budget is refused,
+            // never truncated: a truncated map would silently stop extraction, and
+            // so redaction, from reading the codes past it. The largest predefined
+            // CMap needs about 29,000 writes; a full 2-byte range 65,536.
+            _rangeWrites += end - lowCode + 1;
+            if (_rangeWrites > MaxTotalRangeWrites)
+                throw new Parsing.PdfParseException(
+                    $"CMap ranges expand to more than {MaxTotalRangeWrites} code mappings; refused (#2300).");
+
             for (var code = (long)lowCode; code <= end; code++)
                 Mapping[((int)code, length)] = firstCid + (int)(code - lowCode);
         }
