@@ -63,6 +63,44 @@ internal static class UnbalancedFormMarkedContentFixtures
         transparencyGroupForm: false,
         formXObjects: "/XObject << /Fx 7 0 R >> ");
 
+    /// <summary>
+    /// Marked content that crosses a DeviceCMYK transparency group (#2267). The page group and
+    /// both group forms are DeviceCMYK, so each group renders through a child context with its
+    /// own bitmap. Fu leaves a hidden span open. Group Gs starts with a stray <c>EMC</c>, which
+    /// under one stack closes that span. The page then opens a hidden span and calls Fe, a
+    /// form holding one stray <c>EMC</c>, before AFTERGROUP: under one stack that row paints,
+    /// but only if the pop inside Gs reached the page's stack. Group Gh opens a hidden span
+    /// and calls Fe inside the group (the shape #2267 describes).
+    /// </summary>
+    public static readonly Row[] GroupCrossingRows =
+    [
+        new("AFTERGROUP", 700, PaintedPerStream: false, PaintedOneStack: true),
+        new("GROUPTEXT", 650, PaintedPerStream: true, PaintedOneStack: true),
+        new("INGROUP", 600, PaintedPerStream: false, PaintedOneStack: true),
+        new("VISIBLE", 500, PaintedPerStream: true, PaintedOneStack: true),
+    ];
+
+    public static byte[] GroupCrossing()
+    {
+        const string group = "/Group << /S /Transparency /CS /DeviceCMYK >> ";
+        const string resources = "/Resources << /Font << /F1 5 0 R >> " +
+            "/XObject << /Fu 7 0 R /Gs 8 0 R /Fe 9 0 R /Gh 10 0 R >> /Properties << /MC0 6 0 R >> >> ";
+        string Form(string content, bool isGroup) => Stream(content,
+            "/Type /XObject /Subtype /Form /BBox [0 0 612 792] " + (isGroup ? group : "") + resources);
+        return Build(
+            "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " + group + resources + ">>",
+            Stream("/Fu Do\n/Gs Do\n/OC /MC0 BDC\n/Fe Do\nBT /F1 12 Tf 100 700 Td (AFTERGROUP) Tj ET\nEMC\n" +
+                "/Gh Do\nBT /F1 12 Tf 100 500 Td (VISIBLE) Tj ET"),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            "<< /Type /OCG /Name (Alpha) >>",
+            Form("/OC /MC0 BDC", isGroup: false),
+            Form("EMC\nBT /F1 12 Tf 100 650 Td (GROUPTEXT) Tj ET", isGroup: true),
+            Form("EMC", isGroup: false),
+            Form("/OC /MC0 BDC\n/Fe Do\nBT /F1 12 Tf 100 600 Td (INGROUP) Tj ET\nEMC", isGroup: true));
+    }
+
     private static byte[] Build(string pageContent, string formContent, bool transparencyGroupForm, string formXObjects = "") => Build(
         "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

@@ -748,6 +748,34 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
+    /// Renders a form in a transparency-group child context, sharing the unscoped
+    /// marked-content stack with it (#2267). MuPDF and Ghostscript keep one stack across every
+    /// <c>Do</c>, groups included: a stray <c>EMC</c> inside the group closes the invoker's
+    /// span, and that must still hold when the group's own bitmap is done. The §14.6
+    /// per-stream stack is not shared; the group's content is a stream of its own.
+    /// </summary>
+    private void RenderFormInGroupChild(RenderContext child, Excise.Core.Primitives.PdfStream formStream)
+    {
+        CopyUnscopedMarkedContent(this, child);
+        try
+        {
+            child.RenderFormXObject(formStream);
+        }
+        finally
+        {
+            CopyUnscopedMarkedContent(child, this);
+        }
+    }
+
+    private static void CopyUnscopedMarkedContent(RenderContext from, RenderContext to)
+    {
+        to._unscopedVisibilityStack.Clear();
+        foreach (var visible in from._unscopedVisibilityStack.Reverse())
+            to._unscopedVisibilityStack.Push(visible);
+        to._unscopedHiddenDepth = from._unscopedHiddenDepth;
+    }
+
+    /// <summary>
     /// Closes every span the stream just finished left open, so an unclosed hidden BDC in a
     /// form XObject ends with the form instead of hiding its invoker's later content (#1899).
     /// </summary>

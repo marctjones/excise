@@ -192,7 +192,15 @@ public partial class PdfViewerControl
         if (SinglePagePart.PdfScrollViewer != null) SinglePagePart.PdfScrollViewer.IsVisible = !continuous;
 
         // #1564: render-ahead belongs to the view that scheduled it.
-        if (continuous) SinglePagePart.CancelSinglePageLookAhead();
+        if (continuous)
+        {
+            SinglePagePart.CancelSinglePageLookAhead();
+            // #2266: so does the single-page render in flight. Left running, it published
+            // a full-page bitmap to the hidden Image after the switch (#1473's contract).
+            // Showing single page again starts a fresh render (ShowAt).
+            SinglePagePart.CancelRender();
+            IsLoading = false;
+        }
         else ContinuousPart.CancelContinuousLookAhead();
 
         if (continuous)

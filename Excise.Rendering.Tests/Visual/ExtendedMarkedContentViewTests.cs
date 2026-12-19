@@ -39,6 +39,9 @@ public sealed class ExtendedMarkedContentViewTests
         // it outside the group machinery, so the same rows must come out.
         yield return ("stray EMC, group form", StrayEmc(transparencyGroupForm: true), StrayEmcRows);
         yield return ("unclosed hidden BDC", UnclosedHiddenSpan(), UnclosedHiddenSpanRows);
+        // #2267: DeviceCMYK groups render in a child context; the one-stack reading must
+        // cross into it and back out.
+        yield return ("span crosses a CMYK group", GroupCrossing(), GroupCrossingRows);
     }
 
     internal static (byte[] Pdf, Row Row) Find(string fixtureName, string text)
