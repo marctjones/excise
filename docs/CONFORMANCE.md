@@ -181,7 +181,7 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-19, the operator probes and the ICC and MMType1 fixtures on `SHA_PENDING`.** 4,154 rows, 21 of them out of scope:
+**2026-12-19, the operator probes and the ICC and MMType1 fixtures on `701aa1af`.** 4,154 rows, 21 of them out of scope:
 
 | rows | read | render | write |
 |---|---|---|---|
