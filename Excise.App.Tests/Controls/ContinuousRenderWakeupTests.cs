@@ -82,6 +82,61 @@ public class ContinuousRenderWakeupTests
         }
     }
 
+    /// <summary>
+    /// A content change (RenderVersion) clears the in-flight set for a new generation while a band
+    /// render of the old one is still running. When the old render lands, it must not end the
+    /// claims the new generation took on the same keys (#2305), or the next pass renders the band
+    /// again and render-ahead starts while that render is still running.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120_000)]
+    public async Task AnOldGenerationsBandRender_DoesNotEndTheNewGenerationsClaims()
+    {
+        var (window, viewer, items) = ContinuousTileEvictionCompositeTests.ShowContinuousViewer(pageCount: 3);
+        using var holdOld = new ManualResetEventSlim(false);
+        using var holdNew = new ManualResetEventSlim(false);
+        try
+        {
+            viewer.RenderAheadEnabled = false;
+            viewer.ContinuousRenderConcurrency = 2;
+            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
+
+            // The first band render after the bump holds on holdOld; every later one on holdNew.
+            int renders = 0;
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = _ =>
+            {
+                if (Interlocked.Increment(ref renders) == 1) holdOld.Wait(TimeSpan.FromSeconds(30));
+                else holdNew.Wait(TimeSpan.FromSeconds(30));
+            };
+            viewer.RenderVersion++;
+            await WaitUntilAsync(window, () => Volatile.Read(ref renders) >= 1, "the old generation's band render to hold");
+
+            viewer.RenderVersion++;
+            Pump(window);
+            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousInFlightCount > 0,
+                "the new generation to claim the band");
+            int newClaims = viewer.ContinuousPart.ContinuousInFlightCount;
+            int completed = viewer.ContinuousPart.ContinuousRenderCompletedCount;
+
+            holdOld.Set();
+            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousRenderCompletedCount > completed,
+                "the old generation's band render to land");
+            Pump(window);
+            _out.WriteLine($"new claims: {newClaims}; after the old render landed: " +
+                           viewer.ContinuousPart.ContinuousDiagnostics());
+
+            viewer.ContinuousPart.ContinuousInFlightCount.Should().BeGreaterThanOrEqualTo(newClaims,
+                "the new generation's renders are still held, so their claims still stand");
+        }
+        finally
+        {
+            holdOld.Set();
+            holdNew.Set();
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = null;
+            window.Close();
+            viewer.Document?.Dispose();
+        }
+    }
+
     private static void Pump(Window window)
     {
         window.UpdateLayout();
