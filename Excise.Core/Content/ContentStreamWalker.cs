@@ -1723,8 +1723,11 @@ internal sealed class ContentStreamWalker
 
     private void ApplyExtGState(string gsName)
     {
-        var gsDict = _page?.GetExtGState(gsName);
-        if (gsDict == null) return;
+        // Through the resources in scope (§8.10.1), as Tf's font and Do's
+        // XObject are: a form's own /ExtGState shadows the page's. Reading the
+        // page's alone gave a form's `/GS1 gs` the page's /GS1, so its /Font
+        // set the wrong font and glyph cells (#2292).
+        if (ResolveResource("ExtGState", gsName) is not PdfDictionary gsDict) return;
 
         if (gsDict.ContainsKey("LW")) _state.LineWidth = gsDict.GetNumber("LW", _state.LineWidth);
         if (gsDict.ContainsKey("LC")) _state.LineCap   = gsDict.GetInt("LC", _state.LineCap);
