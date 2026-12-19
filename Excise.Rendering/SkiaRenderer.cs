@@ -1336,6 +1336,8 @@ internal partial class RenderContext : IDisposable
             _state.FillOverprint = extGState.GetBool("op");
         }
 
+        NoteOverprintExtGState(_state.StrokeOverprint, _state.FillOverprint);
+
         if (extGState.ContainsKey("OPM"))
         {
             _state.OverprintMode = (int)extGState.GetNumber("OPM", 0);

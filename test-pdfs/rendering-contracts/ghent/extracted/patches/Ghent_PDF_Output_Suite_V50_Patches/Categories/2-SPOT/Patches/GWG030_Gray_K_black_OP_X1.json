@@ -2,25 +2,29 @@
   "Path": "ghent/extracted/patches/Ghent_PDF_Output_Suite_V50_Patches/Categories/2-SPOT/Patches/GWG030_Gray_K_black_OP_X1.pdf",
   "Source": "ghent corpus",
   "Owner": "rendering:quality",
-  "RootCause": "FULL_CORPUS_BASELINE",
+  "RootCause": "OVERPRINT_PROCESS_OVER_SPOT",
   "ImprovementPriority": "NONE",
-  "Confidence": "MEDIUM",
-  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Confidence": "HIGH",
+  "Notes": "Gray Overprint patch: twelve tests paint 50% K, 50% gray or 50% Separation /Black, with overprint on, over a DeviceN [/Black /GWG Green] spot and over a process-CMYK green, at OPM 0 and OPM 1. The suite's own GWG030 ReadMe is the oracle: a clear X marks wrong handling. pdftocairo, PDFium, PDFBox and Ghostscript at its default do not simulate overprint and show the X in every test; mutool and Ghostscript -dOverprint=/simulate show none. Page-level metrics barely see the X (MAE vs mutool 10.1 -> 9.0 when #2271 removed it); SpotBackdropProcessOverprintOracleTests is the gate for the overprint rule.",
   "Pages": {
     "1": {
       "ExpectedRawStatus": "PASS_ONE",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "QualityStatus": "NEEDS_REVIEW",
-      "PixelAgreement": "MATCHES_SOME",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "PixelAgreement": "MATCHES_TARGET",
       "ReferenceSituation": "REFS_DISAGREE",
-      "RootCause": "UNKNOWN",
+      "RootCause": "OVERPRINT_PROCESS_OVER_SPOT",
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Checked 2026-12-19 after #2271 at 150 dpi: no X in any of the twelve tests (a, b and h showed one before). Raw PASS_ONE, best oracle mutool (was pdftocairo, which shows the X): diffFraction 0.040, MAE 9.0 vs mutool. Perceptual COLOUR_DIFF remains and is not overprint. mutool renders the whole page through its CMYK overprint simulation, so it draws `.5 g` as K 50% (156) where excise and pdftocairo draw gray 127 (cells e and k). The process and spot greens also differ by the CMYK preview conversion (blue 11 vs 36). Cell d keeps an anti-aliased edge of at most 7 levels, from X2 being offset 0.06 pt from X1; gs -dOverprint=/simulate shows the same edge.",
+      "ReviewStatus": "REVIEWED",
       "Target": {
-        "Mode": "REFERENCE_DISAGREEMENT",
-        "Reason": "Baseline contract inferred from the raw all-pages scan of 2026-12-13."
-      },
-      "ImprovementPriority": "P2",
-      "Confidence": "MEDIUM",
-      "QualityReason": "Raw PASS_ONE has not been assigned a reviewed target decision."
+        "Mode": "ACCEPTED_REFERENCE",
+        "Primary": "mutool",
+        "Reason": "mutool is the one reference in the scan that simulates overprint here, and it renders the ReadMe's correct result (no X in any test). Ghostscript agrees only with -dOverprint=/simulate, which the scan does not use."
+      }
     }
-  }
+  },
+  "Issue": 2271,
+  "ReviewStatus": "REVIEWED"
 }
