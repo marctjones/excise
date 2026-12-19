@@ -1414,8 +1414,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             SinglePagePart.CancelRender();
             ContinuousPart.RebuildContinuous();
             ContinuousPart.RenderVisibleContinuousTiles();
-            // InvalidatePageCache above disposed the bitmap the hidden
-            // single-page Image may still show (#1473).
+            // The hidden single-page Image must not keep the page as it was
+            // before the change (#1473); InvalidatePageCache spared that bitmap
+            // only while shown, and ClearDisplay releases it (#2289).
             ClearDisplay();
         }
         else
