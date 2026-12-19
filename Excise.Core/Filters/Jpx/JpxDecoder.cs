@@ -114,9 +114,15 @@ internal static class JpxDecoder
             if (maxComponents is > 0)
                 componentCount = Math.Min(componentCount, maxComponents.Value);
 
+            // #2279: CSJ2K's PortableImage holds a 3- or 4-component image in reverse
+            // order (BGR, KYMC: measured on opj_compress codestreams, with and without a
+            // JP2 header). Hand back codestream order, as opj_decompress does, so cdef
+            // channel numbers and every colour space read the same channels.
+            var total = image.NumberOfComponents;
+            var reversed = total >= 3;
             var components = new int[componentCount][];
             for (int i = 0; i < components.Length; i++)
-                components[i] = image.GetComponent(i);
+                components[i] = image.GetComponent(reversed ? total - 1 - i : i);
 
             return new JpxImage
             {
@@ -207,8 +213,6 @@ internal static class JpxDecoder
                 BitsPerComponent = maxValue > 255 ? 16 : 8,
                 ComponentData = components,
                 ComponentDefinitions = ReadComponentDefinitions(jpxData),
-                ComponentsAreLogicalColorOrder = true,
-                ComponentsAreDisplayRgb = components.Length == 3,
             };
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
@@ -833,8 +837,6 @@ internal sealed class JpxImage
     public int BitsPerComponent { get; set; }
     public byte[] Pixels { get; set; } = Array.Empty<byte>();
     public int[][] ComponentData { get; set; } = Array.Empty<int[]>();
-    public bool ComponentsAreLogicalColorOrder { get; set; }
-    public bool ComponentsAreDisplayRgb { get; set; }
     public IReadOnlyList<JpxComponentDefinition> ComponentDefinitions { get; set; } =
         Array.Empty<JpxComponentDefinition>();
 }

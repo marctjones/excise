@@ -29,18 +29,28 @@ internal static class JpxImageDecoder
             if (request.ColorSpace.Components >= 3 && !request.HasExternalSoftMask)
                 desiredComponents++;
 
-            // #2236: /Indexed samples are palette indices. Decode the bare codestream,
-            // so no JP2 pclr palette or ICC profile is applied, and at full
-            // resolution: a reduced wavelet level averages neighbouring indices
-            // into indices of unrelated palette entries.
+            // #2279: the codec delivers samples; the colour space interprets them. A
+            // dictionary /ColorSpace "shall determine how the image samples are
+            // interpreted, and the colour space specifications in the JPEG 2000 data
+            // shall be ignored" (ISO 32000-2 §7.4.9). Handed the JP2 file,
+            // opj_decompress applies the header itself: sRGB, CIELab->sRGB and an
+            // embedded ICC profile (with lcms2), a pclr palette (#2236), naive
+            // CMYK->RGB (#2270). So with a dictionary space the codec gets the bare
+            // codestream, and the header facts excise still needs (cdef) are read from
+            // the bytes as stored. Two headers stay with the codec:
+            // - sYCC (EnumCS 18): the samples are YCC, and mutool, Ghostscript and
+            //   PDFium convert them to RGB before the dictionary space (decision D1 in
+            //   the #2279 design note; pdftocairo alone draws them raw).
+            // - a pclr palette under a non-/Indexed space: the palette makes the
+            //   channels the dictionary counts. No corpus image has one.
+            // /Indexed always gets the bare codestream: its samples are the indices.
             var indexed = request.ColorSpace.Type == PdfColorSpaceType.Indexed;
-            // #2270: four-component samples are colorants for the dictionary's space
-            // (§7.4.9: a present /ColorSpace overrides the JPX colour information).
-            // Handed the JP2 file, opj_decompress reads a colr CMYK box and writes
-            // its own naive CMYK->RGB as a 3-channel PNM, which was drawn as display
-            // RGB, 8-14 levels off the SWOP table every vector CMYK fill uses
-            // (govdocs1 000142). The bare codestream keeps the four samples.
-            var bytes = indexed || request.ColorSpace.Components == 4
+            var header = JpxDecoder.ReadJp2Header(request.Bytes);
+            var bare = indexed ||
+                       (request.ColorSpaceFromDictionary &&
+                        !header.HasEnumeratedColourSpace(Jp2Header.EnumeratedSycc) &&
+                        !header.HasPalette);
+            var bytes = bare
                 ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes)
                 : request.Bytes;
             var reduceFactor = indexed
@@ -55,6 +65,8 @@ internal static class JpxImageDecoder
                 ? JpxDecoder.TryDecodeOpenJpegGray(bytes)
                 : JpxDecoder.TryDecodeOpenJpeg(bytes, reduceFactor);
 
+            var decodedByOpenJpeg = image != null;
+
             request.CancellationToken.ThrowIfCancellationRequested();
             if (image == null &&
                 (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
@@ -65,6 +77,16 @@ internal static class JpxImageDecoder
             request.CancellationToken.ThrowIfCancellationRequested();
             if (image == null || image.Components <= 0 || image.ComponentData.Length == 0)
                 return null;
+
+            // The codec read no header from a bare codestream; its channel
+            // definitions come from the bytes as stored. Handed the JP2,
+            // opj_decompress has already put the colour channels in cdef order
+            // (opj_jp2_apply_cdef); applying the colour entries again would undo
+            // it. Its opacity entries still name the alpha channel.
+            if (bare)
+                image.ComponentDefinitions = header.ComponentDefinitions;
+            else if (decodedByOpenJpeg)
+                image.ComponentDefinitions = image.ComponentDefinitions.Where(d => d.Type != 0).ToArray();
 
             return ConvertToBitmap(image, request);
         }
@@ -191,20 +213,6 @@ internal static class JpxImageDecoder
             return (UnitToByte(converted.R), UnitToByte(converted.G), UnitToByte(converted.B));
         }
 
-        if (image.ComponentsAreDisplayRgb && components.Length >= 3)
-        {
-            return (
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[0].LongLength ? components[0][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)),
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[1].LongLength ? components[1][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)),
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[2].LongLength ? components[2][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)));
-        }
-
         var values = new double[Math.Max(1, colorSpace.Components)];
         for (var component = 0; component < values.Length; component++)
         {
@@ -281,17 +289,6 @@ internal static class JpxImageDecoder
                     return component.ComponentIndex;
                 }
             }
-        }
-
-        if (decodedComponentCount >= 3 &&
-            requestedComponent < 3 &&
-            !image.ComponentsAreLogicalColorOrder &&
-            colorSpace.Components == 3 &&
-            colorSpace.Type is PdfColorSpaceType.DeviceRGB or
-                PdfColorSpaceType.CalRGB or
-                PdfColorSpaceType.ICCBased)
-        {
-            return 2 - requestedComponent;
         }
 
         return requestedComponent;
@@ -385,4 +382,5 @@ internal readonly record struct JpxImageDecodeRequest(
     bool HasExternalSoftMask,
     long MaximumPixels,
     CancellationToken CancellationToken,
-    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes,
+    bool ColorSpaceFromDictionary = true);

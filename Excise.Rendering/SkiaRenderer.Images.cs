@@ -1651,7 +1651,8 @@ internal partial class RenderContext
             colorSpace,
             imageStream.GetOptional("SMask") != null,
             MaxExpandedSoftMaskPixels,
-            _cancellationToken));
+            _cancellationToken,
+            ColorSpaceFromDictionary: colorSpaceObject != null));
     }
 
     private (int Width, int Height) EstimateImageDecodeSize(int sourceWidth, int sourceHeight)
