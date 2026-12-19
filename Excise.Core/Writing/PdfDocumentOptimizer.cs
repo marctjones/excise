@@ -5,7 +5,7 @@ using Excise.Core.Filters;
 using Excise.Core.Graphics;
 using Excise.Core.IO;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.Core.Writing;
 

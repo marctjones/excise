@@ -1,5 +1,5 @@
 using Excise.App.Services;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;

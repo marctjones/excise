@@ -480,7 +480,7 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     {
         var path = Path.Combine(_dir, name);
         using var doc = PdfDocument.Open(File.ReadAllBytes(plainPath));
-        doc.Save(path, new Excise.Core.Security.PdfEncryptionOptions
+        doc.Save(path, new Excise.Core.Encryption.PdfEncryptionOptions
         {
             UserPassword = string.Empty,
             OwnerPassword = "owner-1710",

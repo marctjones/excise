@@ -104,7 +104,7 @@ public class EncryptedDocumentSaveWarningTests : IDisposable
 
         var encryptedPath = Path.Combine(_tempDir, "generated-encrypted-source.pdf");
         using var doc = PdfDocument.Open(File.ReadAllBytes(plainPath));
-        doc.Save(encryptedPath, new Excise.Core.Security.PdfEncryptionOptions
+        doc.Save(encryptedPath, new Excise.Core.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = "owner-1768",

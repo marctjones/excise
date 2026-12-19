@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Writing;
 using Excise.Rendering.Differential;
 using SkiaSharp;

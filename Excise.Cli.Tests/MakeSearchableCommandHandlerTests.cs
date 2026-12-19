@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Ocr;
 using Xunit;
 

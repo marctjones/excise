@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;

@@ -2,7 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text.Segmentation;
 using Excise.Core.Xfa;
 using Excise.Rendering.Differential;

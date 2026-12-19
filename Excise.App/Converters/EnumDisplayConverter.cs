@@ -5,7 +5,7 @@ using Excise.App.Models;
 using Excise.App.Services.Printing;
 using Excise.Core.Editing;
 using Excise.Core.Operations;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 

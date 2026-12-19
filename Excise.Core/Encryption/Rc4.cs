@@ -1,4 +1,4 @@
-namespace Excise.Core.Security;
+namespace Excise.Core.Encryption;
 
 /// <summary>
 /// RC4 stream cipher (key-scheduling + pseudo-random generator).

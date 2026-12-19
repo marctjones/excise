@@ -9,7 +9,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Editing;
 using Excise.Core.Operations;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Xunit;

@@ -8,7 +8,7 @@ using System;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Ocr;
 
 namespace Excise.App.ViewModels;

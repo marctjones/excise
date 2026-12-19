@@ -351,7 +351,7 @@ public partial class PdfDocument : IDisposable
     /// <summary>
     /// The document's decoded <c>/P</c> permission flags (ISO 32000-2
     /// Table 22) — issue #642. Always non-null:
-    /// <see cref="Excise.Core.Security.PdfPermissions.AllAllowed"/> for
+    /// <see cref="Excise.Core.Encryption.PdfPermissions.AllAllowed"/> for
     /// unencrypted documents (an unencrypted document genuinely has no
     /// restrictions, and callers at the action layer shouldn't have to
     /// null-check), and the decoded <c>/P</c> value for encrypted ones.
@@ -361,11 +361,11 @@ public partial class PdfDocument : IDisposable
     ///
     /// This is the raw document policy; enforcement points should consult
     /// <see cref="EffectivePermissions"/>, which additionally accounts for
-    /// owner-password authority. See <see cref="Excise.Core.Security.PdfPermissions"/>
+    /// owner-password authority. See <see cref="Excise.Core.Encryption.PdfPermissions"/>
     /// for the full enforcement policy (action-layer only, accessibility
     /// carve-out, explicit overrides).
     /// </summary>
-    public Excise.Core.Security.PdfPermissions Permissions { get; }
+    public Excise.Core.Encryption.PdfPermissions Permissions { get; }
 
     /// <summary>
     /// Whether the document was opened with the OWNER password. Per spec
@@ -382,13 +382,13 @@ public partial class PdfDocument : IDisposable
     /// <summary>
     /// The permissions that apply to THIS open of the document: the
     /// decoded <see cref="Permissions"/> for a user-password open, or
-    /// <see cref="Excise.Core.Security.PdfPermissions.AllAllowed"/> when the
+    /// <see cref="Excise.Core.Encryption.PdfPermissions.AllAllowed"/> when the
     /// document is unencrypted or was opened with the owner password.
     /// GUI/CLI/scripting enforcement points consult this, not
     /// <see cref="Permissions"/>.
     /// </summary>
-    public Excise.Core.Security.PdfPermissions EffectivePermissions =>
-        OpenedWithOwnerPassword ? Excise.Core.Security.PdfPermissions.AllAllowed : Permissions;
+    public Excise.Core.Encryption.PdfPermissions EffectivePermissions =>
+        OpenedWithOwnerPassword ? Excise.Core.Encryption.PdfPermissions.AllAllowed : Permissions;
 
     /// <summary>
     /// Information dictionary (metadata). Publicly read-only; created on demand
@@ -532,7 +532,7 @@ public partial class PdfDocument : IDisposable
         });
         var trailer = new PdfDictionary { ["Root"] = catalogReference };
         return new PdfDocument(new PdfDocumentOpenResult(
-            store, trailer, catalog, Info: null, version, Excise.Core.Security.PdfPermissions.AllAllowed));
+            store, trailer, catalog, Info: null, version, Excise.Core.Encryption.PdfPermissions.AllAllowed));
     }
 
     /// <summary>

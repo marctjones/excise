@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Xunit;
 
 namespace Excise.Core.Tests.Security;

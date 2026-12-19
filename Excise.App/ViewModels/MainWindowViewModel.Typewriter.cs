@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 

@@ -147,8 +147,8 @@ public security contracts and encryption state.
 `core-security` owns document-dependent structural and conformance validation.
 It may inspect the authoritative document and content models, but encryption
 code does not depend on validation and validation does not move into the
-document model. The public `Excise.Core.Security` namespace remains stable;
-source-root and component ownership establish dependency direction. There is
+document model. The public namespace is `Excise.Core.Encryption`, matching its folder (renamed from
+`Excise.Core.Security` in #2157); source-root and component ownership establish dependency direction. There is
 one standard security handler and one writer encryption path.
 
 ## AD-012 — Font interpretation owns shared glyph decoding facts

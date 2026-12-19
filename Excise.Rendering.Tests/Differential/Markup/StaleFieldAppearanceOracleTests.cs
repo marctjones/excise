@@ -5,7 +5,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using SkiaSharp;

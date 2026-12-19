@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Writing;
 using Xunit;
 

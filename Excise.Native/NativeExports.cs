@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 

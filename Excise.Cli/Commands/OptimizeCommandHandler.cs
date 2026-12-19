@@ -31,7 +31,7 @@ internal static class OptimizeCommandHandler
 
         var diagnostics = new List<string>();
         byte[] saved;
-        Excise.Core.Security.PdfEncryptionOptions? reEncryption;
+        Excise.Core.Encryption.PdfEncryptionOptions? reEncryption;
         using (var document = request.Password is null
                    ? Excise.Core.Document.PdfDocument.Open(input.FullName)
                    : Excise.Core.Document.PdfDocument.Open(input.FullName, new Excise.Core.Document.PdfOpenOptions { UserPassword = request.Password }))

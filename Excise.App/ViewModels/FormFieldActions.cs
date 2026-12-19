@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Xfa;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;

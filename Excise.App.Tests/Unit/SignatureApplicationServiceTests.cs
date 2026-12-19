@@ -407,7 +407,7 @@ public class SignatureApplicationServiceTests : IDisposable
         _tempFiles.Add(encryptedPath);
         using (var plain = PdfDocument.Open(basePath))
         {
-            plain.Save(encryptedPath, new Excise.Core.Security.PdfEncryptionOptions
+            plain.Save(encryptedPath, new Excise.Core.Encryption.PdfEncryptionOptions
             {
                 UserPassword = "user-pw",
                 OwnerPassword = "owner-pw"

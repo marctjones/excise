@@ -687,7 +687,7 @@ public class RedactCommandTests : IDisposable
     {
         var path = TempPath(".pdf");
         using var doc = PdfDocument.Open(TestPdfBuilder.SinglePage(text));
-        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Core.Security.PdfEncryptionOptions
+        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Core.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = password,

@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using ReactiveUI;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 

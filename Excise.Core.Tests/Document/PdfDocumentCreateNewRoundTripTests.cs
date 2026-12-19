@@ -60,7 +60,7 @@ public class PdfDocumentCreateNewRoundTripTests
         created.Info.Should().BeNull();
         created.IsEncrypted.Should().BeFalse();
         created.IsDecrypting.Should().BeFalse();
-        created.Permissions.Should().Be(Excise.Core.Security.PdfPermissions.AllAllowed);
+        created.Permissions.Should().Be(Excise.Core.Encryption.PdfPermissions.AllAllowed);
     }
 
     [Fact]

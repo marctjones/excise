@@ -1,7 +1,7 @@
 using System.Text;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.Core.Document;
 

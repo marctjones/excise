@@ -5,7 +5,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Xunit;

@@ -356,7 +356,7 @@ public class AttachmentRedactionTests
         // real one cannot be redacted, so the whole redaction is refused.
         var locked = PdfDocument.CreateNew();
         locked.Pages.AddBlank(612, 792);
-        var lockedBytes = locked.SaveToBytes(new Excise.Core.Security.PdfEncryptionOptions
+        var lockedBytes = locked.SaveToBytes(new Excise.Core.Encryption.PdfEncryptionOptions
         {
             UserPassword = "member-secret",
             OwnerPassword = "member-owner",

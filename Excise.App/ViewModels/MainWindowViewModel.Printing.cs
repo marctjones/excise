@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services.Printing;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
