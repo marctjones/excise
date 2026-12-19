@@ -121,6 +121,7 @@ internal static class XfaNumberPicture
         }
         for (int i = 0; i < body.Length;)
         {
+            XfaPicture.Tick();
             char c = body[i];
             string two = i + 1 < body.Length ? body.Substring(i, 2) : string.Empty;
             TokenKind? kind = null;
@@ -211,6 +212,7 @@ internal static class XfaNumberPicture
         bool radixDone = false;
         for (int t = 0; t < tokens.Count; t++)
         {
+            XfaPicture.Tick();
             var token = tokens[t];
             switch (token.Kind)
             {
@@ -329,6 +331,7 @@ internal static class XfaNumberPicture
         int fractionIndex = 0;
         foreach (var token in tokens)
         {
+            XfaPicture.Tick();
             if (nullClause && token.Kind is not (TokenKind.Literal or TokenKind.Global))
                 continue;
             switch (token.Kind)

@@ -353,131 +353,118 @@ internal static partial class FormCalcBuiltins
 
     private static void RegisterPictures()
     {
-        Add("Format", 2, int.MaxValue, (interpreter, a) => FormatPicture(interpreter, S(a, 0), a[1]));
-        Add("Parse", 2, 2, (interpreter, a) => ParsePicture(interpreter, S(a, 0), S(a, 1)));
+        Add("Format", 2, int.MaxValue, (interpreter, a) => FormatPicture(interpreter, S(a, 0), a.Skip(1).ToList()));
+        Add("Parse", 2, 2, (interpreter, a) => ParsePicture(interpreter, S(a, 0), a[1]));
     }
 
-    private static (string Category, string Body) SplitPicture(string picture)
-    {
-        var open = picture.IndexOf('{', StringComparison.Ordinal);
-        if (open > 0 && picture.EndsWith('}'))
-            return (picture[..open].ToLowerInvariant(), picture[(open + 1)..^1]);
-        return ("", picture);
-    }
+    // Format() and Parse() go through the one XFA picture engine (#2033): the same clauses, locales and
+    // canonical forms a field's format and bind pictures use. The form's localeSet and the prevailing
+    // locale come from the script's own template element; without one, en_US. Long pictures observe the
+    // shared deadline inside the call (#1923).
 
-    private static object FormatPicture(FormCalcInterpreter interpreter, string picture, object? value)
+    /// <summary>
+    /// The pictures to try: the picture as written when it names its category; a bare picture
+    /// (<c>"MMM D, YYYY"</c>) as a num, date, time, then text picture, each where its symbols allow.
+    /// </summary>
+    private static IEnumerable<XfaPicture> Pictures(string picture)
     {
-        var (category, body) = SplitPicture(picture);
-        switch (category)
+        if (XfaPicture.Parse(picture) is not { } written)
+            yield break;
+        if (written.IsSupported)
         {
-            case "date": return FormatDate(interpreter, NumToDate(FormCalcValue.ToNumber(value)), body);
-            case "time": return FormatTime(interpreter, NumToTime(FormCalcValue.ToNumber(value)), body);
-            case "text": return FormatText(interpreter, body, FormCalcValue.ToText(value));
-            case "num": return FormatNumber(interpreter, body, FormCalcValue.ToNumber(value));
-            default:
-                return FormCalcValue.Scalar(value) is double d ? FormatNumber(interpreter, body, d) : FormatText(interpreter, body, FormCalcValue.ToText(value));
+            yield return written;
+            yield break;
+        }
+        foreach (var category in new[] { XfaPictureCategory.Num, XfaPictureCategory.Date, XfaPictureCategory.Time, XfaPictureCategory.Text })
+        {
+            if (XfaPicture.Parse(picture, category) is { IsSupported: true } bare)
+                yield return bare;
         }
     }
 
-    /// <summary>Text picture: 9 a digit, A a letter, X any character, anything else literal.</summary>
-    private static string FormatText(FormCalcInterpreter interpreter, string picture, string text)
+    private static (XfaLocaleSet Locales, string? Locale) PictureLocale(FormCalcInterpreter interpreter)
+        => interpreter.Host.PictureContext is { } element
+            ? (XfaLocaleSet.Of(element), XfaFieldPictures.Locale(element))
+            : (new XfaLocaleSet(null), null);
+
+    /// <summary>
+    /// p1125: the source data in canonical form (an ISO date, time or date-time, a number, text). A
+    /// compound date and time picture takes one argument per part. Empty when it cannot be formatted.
+    /// </summary>
+    private static string FormatPicture(FormCalcInterpreter interpreter, string picture, IReadOnlyList<object?> values)
     {
-        var sb = new StringBuilder();
-        var t = 0;
-        var work = 0;
-        foreach (var c in picture)
+        var (locales, locale) = PictureLocale(interpreter);
+        using var checkpoint = XfaPicture.WithCheckpoint(interpreter.CheckTimeAndCancellation);
+        foreach (var candidate in Pictures(picture))
         {
-            if ((work++ & 1023) == 0) interpreter.CheckTimeAndCancellation();
-            if (c is '9' or 'A' or 'X' or 'a' or 'x' or '0' or 'O' or '?')
-            {
-                if (t >= text.Length) break;
-                sb.Append(text[t++]);
-            }
-            else sb.Append(c);
+            if (Canonical(candidate.ValueCategory, values) is { } canonical
+                && candidate.TryFormat(canonical, locales, locale, out var text))
+                return text;
         }
-        return sb.ToString();
+        return "";
+    }
+
+    private static string? Canonical(XfaPictureCategory? category, IReadOnlyList<object?> values)
+    {
+        if (values.Count == 0 || FormCalcValue.IsNull(values[0]))
+            return "";
+        if (category == XfaPictureCategory.Num)
+        {
+            var number = FormCalcValue.ToNumber(values[0]);
+            if (!double.IsFinite(number))
+                return null;
+            return Math.Abs(number) < 7.9e27
+                ? ((decimal)number).ToString(Inv)
+                : number.ToString("F0", Inv);
+        }
+        var text = FormCalcValue.ToText(values[0]).Trim();
+        // A compound date and time picture: one argument per part, joined as an ISO date-time.
+        if (values.Count > 1 && category is XfaPictureCategory.Date or XfaPictureCategory.DateTime
+            && !text.Contains('T', StringComparison.Ordinal))
+            return text + "T" + IsoTime(FormCalcValue.ToText(values[1]).Trim());
+        return category == XfaPictureCategory.Time ? IsoTime(text) : text;
+    }
+
+    /// <summary>p1125: a time may be written without colons (<c>HHMMSS.FFF</c>); the engine reads the extended form.</summary>
+    private static string IsoTime(string text)
+    {
+        if (text.Contains(':', StringComparison.Ordinal))
+            return text;
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"^([0-9]{2})([0-9]{2})?([0-9]{2}(?:\.[0-9]{1,3})?)?(.*)$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        if (!m.Success)
+            return text;
+        var sb = new StringBuilder(m.Groups[1].Value);
+        if (m.Groups[2].Success)
+            sb.Append(':').Append(m.Groups[2].Value);
+        if (m.Groups[3].Success)
+            sb.Append(':').Append(m.Groups[3].Value);
+        var zone = m.Groups[4].Value;
+        if (zone.Length == 5 && zone[0] is '+' or '-')
+            zone = zone[..3] + ":" + zone[3..];
+        return sb.Append(zone).ToString();
     }
 
     /// <summary>
-    /// Number picture: 9 a required digit, z or 8 a digit that is blank when it would be a leading zero,
-    /// '.' the decimal point, ',' grouping (shown only next to digits), other characters literal.
+    /// p1131: the data in canonical form: an ISO date (<c>YYYY-MM-DD</c>), time (<c>HH:MM:SS</c>) or
+    /// date-time as text, a number for a num picture, text for a text picture; null for null data, and the
+    /// empty string when the data does not match the picture.
     /// </summary>
-    private static string FormatNumber(FormCalcInterpreter interpreter, string picture, double value)
+    private static object? ParsePicture(FormCalcInterpreter interpreter, string picture, object? data)
     {
-        var point = picture.IndexOf('.', StringComparison.Ordinal);
-        var intPart = point < 0 ? picture : picture[..point];
-        var fracPart = point < 0 ? "" : picture[(point + 1)..];
-        var decimals = 0;
-        for (var k = 0; k < fracPart.Length; k++)
+        if (FormCalcValue.IsNull(data))
+            return null;
+        var text = FormCalcValue.ToText(data);
+        var (locales, locale) = PictureLocale(interpreter);
+        using var checkpoint = XfaPicture.WithCheckpoint(interpreter.CheckTimeAndCancellation);
+        foreach (var candidate in Pictures(picture))
         {
-            if ((k & 1023) == 0) interpreter.CheckTimeAndCancellation();
-            if (fracPart[k] is '9' or 'z' or '8' or 'Z') decimals++;
+            if (!candidate.TryParse(text, locales, locale, out var canonical))
+                continue;
+            if (candidate.ValueCategory == XfaPictureCategory.Num)
+                return double.TryParse(canonical, NumberStyles.Float, Inv, out var number) ? number : "";
+            return canonical;
         }
-        var rounded = Math.Round(Math.Abs(value), Math.Min(decimals, 15), MidpointRounding.AwayFromZero);
-        var digits = rounded.ToString("F" + Math.Min(decimals, 15).ToString(Inv), Inv);
-        var dot = digits.IndexOf('.', StringComparison.Ordinal);
-        var intDigits = dot < 0 ? digits : digits[..dot];
-        var fracDigits = dot < 0 ? "" : digits[(dot + 1)..];
-
-        var right = new StringBuilder();
-        var idx = intDigits.Length - 1;
-        var leadingSuppressed = false;
-        for (var k = intPart.Length - 1; k >= 0; k--)
-        {
-            if ((k & 1023) == 0) interpreter.CheckTimeAndCancellation();
-            var c = intPart[k];
-            if (c is '9' or 'z' or 'Z' or '8')
-            {
-                if (idx >= 0) right.Append(intDigits[idx--]);
-                else if (c == '9') right.Append('0');
-                else { right.Append(' '); leadingSuppressed = true; }
-            }
-            else if (c == ',' && (idx >= 0 || !leadingSuppressed && k > 0 && idx >= 0)) right.Append(',');
-            else if (c != ',' && (idx >= 0 || !leadingSuppressed)) right.Append(c);
-        }
-        var chars = new char[right.Length];
-        for (var k = 0; k < chars.Length; k++)
-        {
-            if ((k & 1023) == 0) interpreter.CheckTimeAndCancellation();
-            chars[k] = right[right.Length - k - 1];
-        }
-        var whole = new string(chars).TrimStart();
-        var result = whole;
-        if (decimals > 0)
-        {
-            var fracOut = new StringBuilder();
-            var fi = 0;
-            var work = 0;
-            foreach (var c in fracPart)
-            {
-                if ((work++ & 1023) == 0) interpreter.CheckTimeAndCancellation();
-                if (c is '9' or 'z' or 'Z' or '8') fracOut.Append(fi < fracDigits.Length ? fracDigits[fi++] : '0');
-                else fracOut.Append(c);
-            }
-            result += "." + fracOut;
-        }
-        else if (point >= 0 && fracPart.Length > 0) result += "." + fracPart;
-        return value < 0 ? "-" + result : result;
-    }
-
-    private static object ParsePicture(FormCalcInterpreter interpreter, string picture, string text)
-    {
-        var (category, body) = SplitPicture(picture);
-        switch (category)
-        {
-            case "date":
-                return ParseDate(interpreter, text, body) is { } d ? DateToNum(d) : throw new FormCalcRuntimeException("Parse: not a date in that picture.");
-            case "time":
-                return ParseTime(interpreter, text, body) is { } t ? t.TotalMilliseconds : throw new FormCalcRuntimeException("Parse: not a time in that picture.");
-            default:
-                var cleaned = new StringBuilder();
-                for (var k = 0; k < text.Length; k++)
-                {
-                    if ((k & 1023) == 0) interpreter.CheckTimeAndCancellation();
-                    var c = text[k];
-                    if (char.IsAsciiDigit(c) || c is '.' or '-') cleaned.Append(c);
-                }
-                return category == "num" && double.TryParse(cleaned.ToString(), NumberStyles.Float, Inv, out var n) ? n : (object)text;
-        }
+        return "";
     }
 }

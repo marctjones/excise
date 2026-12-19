@@ -544,6 +544,7 @@ internal sealed class FormCalcInterpreter
     {
         public IFcObject Context => context;
         public object? ResolveRoot(string name) => inner.ResolveRoot(name);
+        public System.Xml.Linq.XElement? PictureContext => inner.PictureContext;
     }
 
     // Used by Eval() in the built-ins.

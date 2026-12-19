@@ -132,6 +132,8 @@ internal static class XfaScripts
     {
         public IFcObject Context => context;
 
+        public System.Xml.Linq.XElement? PictureContext => context.Form?.Element;
+
         public object? ResolveRoot(string name) => name switch
         {
             "xfa" => model.Xfa,
