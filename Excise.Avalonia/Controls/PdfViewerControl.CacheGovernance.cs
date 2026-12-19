@@ -135,6 +135,25 @@ public partial class PdfViewerControl
     }
 
     /// <summary>
+    /// Bytes the single-page view's bitmap cache may hold (default 160 MiB, which keeps
+    /// twelve device-pixel US Letter pages at a device-pixel ratio of 2 and zoom 1; #1614).
+    /// The second bound next to <see cref="SinglePageCacheCapacity"/>: whichever is
+    /// reached first evicts. UI thread only. Lowering it disposes the least-recently-used
+    /// bitmaps at once, never the one on screen, which alone may exceed it.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
+    public long SinglePageCacheByteBudget
+    {
+        get => SinglePagePart.CacheByteBudget;
+        set
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            SinglePagePart.CacheByteBudget = value;
+        }
+    }
+
+    /// <summary>
     /// How many continuous-view band renders may run at once (default
     /// clamp(CPU count - 1, 2, 6)). UI thread only. Renders that start after
     /// the change use the new width; renders already waiting or running finish
@@ -303,6 +322,7 @@ public partial class PdfViewerControl
             single.Hits,
             single.Misses,
             SinglePagePart.SinglePageCacheResidentBytes(),
+            single.ByteBudget,
             ContinuousPart.ContinuousCacheCount,
             ContinuousPart.ContinuousCacheResidentBytes(),
             ContinuousPart.ContinuousCacheByteBudgetSetting,

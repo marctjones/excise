@@ -156,6 +156,7 @@ namespace Excise.Avalonia.Controls
         public bool ShowAnnotations { get; set; }
         public bool ShowCommentAnnotations { get; set; }
         public bool ShowFieldAndLinkAnnotations { get; set; }
+        public long SinglePageCacheByteBudget { get; set; }
         public int SinglePageCacheCapacity { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
         public Excise.Avalonia.Controls.PdfViewMode ViewMode { get; set; }
@@ -216,12 +217,13 @@ namespace Excise.Avalonia.Controls
     }
     public readonly struct PdfViewerRenderDiagnostics
     {
-        public PdfViewerRenderDiagnostics(Excise.Avalonia.Controls.PdfViewMode viewMode, int singlePageEntryCount, int singlePageCapacity, long singlePageHits, long singlePageMisses, long singlePageCacheResidentBytes, int continuousEntryCount, long continuousResidentBytes, long continuousByteBudget, int continuousHits, int continuousInFlightCount) { }
+        public PdfViewerRenderDiagnostics(Excise.Avalonia.Controls.PdfViewMode viewMode, int singlePageEntryCount, int singlePageCapacity, long singlePageHits, long singlePageMisses, long singlePageCacheResidentBytes, long singlePageByteBudget, int continuousEntryCount, long continuousResidentBytes, long continuousByteBudget, int continuousHits, int continuousInFlightCount) { }
         public long ContinuousByteBudget { get; }
         public int ContinuousEntryCount { get; }
         public int ContinuousHits { get; }
         public int ContinuousInFlightCount { get; }
         public long ContinuousResidentBytes { get; }
+        public long SinglePageByteBudget { get; }
         public long SinglePageCacheResidentBytes { get; }
         public int SinglePageCapacity { get; }
         public int SinglePageEntryCount { get; }

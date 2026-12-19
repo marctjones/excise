@@ -31,16 +31,29 @@ internal sealed partial class SinglePageView
 {
     private int _currentSinglePageRenderDpi = DefaultRenderDpi;
 
-    // LRU bitmap cache so flipping back to a recently-viewed page is
-    // instant. Capped small — bitmaps for a 200-page book can be ~6 MB
-    // each in BGRA, so we trade a few tens of MB for snappy navigation.
+    // LRU bitmap cache so flipping back to a recently-viewed page is instant.
+    // Bounded twice (#1614). The raster follows DEVICE pixels (96 x zoom x dpr,
+    // #1487), so a count alone does not bound memory: a US Letter page is
+    // 816x1056 BGRA = 3.3 MiB at dpr 1 / zoom 1, 1632x2112 = 13.1 MiB at dpr 2 /
+    // zoom 1, 52.6 MiB at dpr 2 / zoom 2 and 210 MiB at dpr 2 / zoom 4. Six of
+    // those is 20 / 79 / 316 / 1262 MiB. The count (6, Preferences' "cached
+    // pages") keeps its meaning; the byte budget is set so the largest preset's
+    // count (Fast, 12) of dpr-2 pages at zoom 1 still fits (158 MiB), i.e.
+    // nothing changes at 1x, and above that the cache holds what fits: at zoom
+    // 2 the page and both neighbours, at zoom 4 the page alone. A custom count
+    // above 12 is capped by bytes on a dpr-2 display. Per window, like the
+    // count: each window's on-screen page
+    // is needed whatever the others hold, and the shared PdfViewerTileBudget
+    // trades continuous tiles, which are all re-renderable, not the page shown.
     private const int PageCacheCapacity = 6;
+    internal const long DefaultPageCacheByteBudget = 160L * 1024 * 1024;
     // Dip is the Image's LAYOUT size for the entry (logical page dips). It is
     // carried separately because the bitmap itself is stamped 96 DPI —
     // Avalonia's Image mispaints non-96-stamped bitmaps as a magnified
     // top-left pixel crop (#697; DpiStampedBitmapPaintProbeTests).
     private readonly SinglePageRenderLifetime<WriteableBitmap> _singlePageRenderLifetime =
-        new(PageCacheCapacity);
+        new(PageCacheCapacity, DefaultPageCacheByteBudget,
+            static b => ContinuousTileByteSize(b.PixelSize.Width, b.PixelSize.Height));
 
     // Text-selection state. Cached letters are in PDF content points (Y-up)
     // for the page currently displayed; hit-testing routes through
@@ -342,6 +355,7 @@ internal sealed partial class SinglePageView
                 PdfImage.Source = cachedBitmap;
                 _singlePagePublishCount++;
                 ReleaseSinglePagePlaceholder();
+                _singlePageRenderLifetime.EnforceBounds(b => ReferenceEquals(b, cachedBitmap));
                 Trace($"ImageSet(cache) page={pageNumber} imgWidth={PdfImage.Width:F0} srcDip={cachedDip.Width:F0} srcPx={cachedBitmap.PixelSize.Width} zoom={ZoomLevel:F3}");
                 if (_pendingSingleFraction >= 0)
                 {
@@ -412,6 +426,9 @@ internal sealed partial class SinglePageView
                         PdfImage.Source = bitmap;
                         _singlePagePublishCount++;
                         ReleaseSinglePagePlaceholder();
+                        // The insert spared the page that was on screen until
+                        // now; it is not any more (#1614).
+                        _singlePageRenderLifetime.EnforceBounds(b => ReferenceEquals(b, bitmap));
                     }
                     // A mode switch may be waiting to restore the carried
                     // reading position (#693); the ScrollViewer only gets a
