@@ -146,8 +146,10 @@ public class OperatorParseRecognitionTests
     /// <summary>
     /// The control for the inline-image theory: the same image with no
     /// delimited EI (<c>xEIxEI Q</c>: the EI touches the data). A parser that
-    /// matched EI anywhere would return the four bytes and the Q; excise must
-    /// not, or the theory's assertion grades nothing.
+    /// accepted an EI with no whitespace before it would end the data there,
+    /// return the four bytes and the Q, and pass; excise must not. (A parser
+    /// that stopped at the first EI letters fails the theory itself, on
+    /// <c>xEIx</c>.)
     /// </summary>
     [Fact]
     public void AnInlineImageWithoutADelimitedEI_FailsTheInlineImageAssertion()

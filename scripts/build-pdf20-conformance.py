@@ -212,13 +212,14 @@ OPERATOR_PROBES = {
 NO_RENDER_PROBE = {
     "MP": "no render probe: a marked-content point has no visual effect (\u00a714.6), so a renderer ignoring it is correct",
     "DP": "no render probe: a marked-content point has no visual effect (\u00a714.6), so a renderer ignoring it is correct",
-    "BX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); excise, mutool and pdftocairo "
-          "tolerate unknown operators everywhere, so no pixel depends on them",
-    "EX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); excise, mutool and pdftocairo "
-          "tolerate unknown operators everywhere, so no pixel depends on them",
+    "BX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); outside BX, mutool and "
+          "pdftocairo both still paint after one (2026-12-19), and excise routes BX/EX to the ignored default",
+    "EX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); outside BX, mutool and "
+          "pdftocairo both still paint after one (2026-12-19), and excise routes BX/EX to the ignored default",
     "d0": "no render probe: d0 declares a coloured glyph (\u00a79.6.4), which is what a renderer ignoring it draws; "
-          "only d1 has an effect to get wrong",
-    "ri": "no render probe: the intent only changes ICC-based conversions, and no ICC profile is tracked in the repository",
+          "excise reads its wx only where /Widths misses the code, outside the route a mutation can isolate",
+    "ri": "no render probe: a Lab fill (D50 white point) renders identically under /AbsoluteColorimetric, /Perceptual "
+          "and no ri in mutool and pdftocairo (2026-12-19), and no ICC profile is tracked in the repository",
     "ID": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "
           "so no mutation can isolate them; BI's probe renders the data they delimit",
     "EI": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "

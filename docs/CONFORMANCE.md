@@ -133,10 +133,11 @@ makes a glyph procedure's own red give way to the page's blue; `BMC` nested in
 an OFF `/OC BDC` keeps its `EMC` from ending the hidden span early; `EMC` ends
 it, so what follows paints; `BI` paints a 2×2 inline image. Seven have none,
 and their rows say why (`NO_RENDER_PROBE`): `MP` and `DP` have no visual
-effect; `BX` and `EX` only silence unknown-operator errors, which excise and
-both references never raise; `d0` declares the coloured glyph a renderer
-ignoring it draws; `ri` acts only through ICC conversion, and no profile is
-tracked; `i` is a tolerance renderers may ignore. `ID` and `EI` reach no
+effect; `BX` and `EX` only silence unknown-operator errors, and mutool and
+pdftocairo paint past an unknown operator outside `BX` anyway; `d0` declares the
+coloured glyph a renderer ignoring it draws; `ri` changed no pixel of a Lab fill
+in either reference, and no ICC profile is tracked; `i` is a tolerance
+renderers may ignore. `ID` and `EI` reach no
 renderer as operators, so no mutation isolates them; `BI`'s probe renders the
 data they delimit.
 
