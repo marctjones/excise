@@ -21,6 +21,16 @@ internal partial class RenderContext
         _textState.Reset();
     }
 
+    /// <summary>
+    /// A text object a positioning or showing operator opens outside BT/ET
+    /// (#1382): BT's clip bookkeeping without its matrix reset (#2125).
+    /// </summary>
+    private void OpenImplicitTextObject()
+    {
+        ClearPendingTextClipPath();
+        _inTextBlock = true;
+    }
+
     private void EndText()
     {
         ApplyPendingTextClipPath();

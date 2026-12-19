@@ -70,6 +70,35 @@ public class RendererWalkerAgreementTests : IDisposable
         box.Value.Top.Should().BeCloseTo(expected.Value.Top, 3);
     }
 
+    /// <summary>
+    /// <c>Td (B) Tj</c> after an <c>ET</c>, with no <c>BT</c>. Only BT resets the
+    /// text and line matrices (§9.4.1), so the walker, mutool and poppler step
+    /// from the line matrix the last text object left and draw B 40 pt below A.
+    /// The renderer's implicit text object (#1382) reset them and drew B off the page.
+    /// </summary>
+    [Fact]
+    public void TextAfterET_WithoutBT_KeepsTheLineMatrix_AsIndependentRenderersDo()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+
+        var path = WriteTemp(Fixture("BT /F1 24 Tf 1 0 0 1 100 120 Tm (A) Tj ET\n0 -40 Td (B) Tj"));
+
+        using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var cairo = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
+        // Device rows 100..200 hold only B (A's baseline is at row 80).
+        var mutoolB = InkBounds(mutool!, top: 90);
+        mutoolB.Should().NotBeNull("mutool draws B below A");
+        InkBounds(cairo!, top: 90).Should().NotBeNull("so does poppler");
+        InkBounds(cairo!, top: 90)!.Value.Left.Should().BeCloseTo(mutoolB!.Value.Left, 2);
+
+        using var excise = RenderWithExcise(path);
+        var box = InkBounds(excise, top: 90);
+        box.Should().NotBeNull("B is drawn where the line matrix puts it");
+        box!.Value.Left.Should().BeCloseTo(mutoolB.Value.Left, 2);
+        box.Value.Bottom.Should().BeCloseTo(mutoolB.Value.Bottom, 3);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private static byte[] Fixture(string content)
@@ -101,10 +130,10 @@ public class RendererWalkerAgreementTests : IDisposable
             new RenderOptions { Dpi = Dpi, AntiAlias = false, BackgroundColor = SKColors.White });
     }
 
-    private static SKRectI? InkBounds(SKBitmap bmp)
+    private static SKRectI? InkBounds(SKBitmap bmp, int top = 0)
     {
         int minX = bmp.Width, minY = bmp.Height, maxX = -1, maxY = -1;
-        for (int y = 0; y < bmp.Height; y++)
+        for (int y = Math.Max(0, top); y < bmp.Height; y++)
             for (int x = 0; x < bmp.Width; x++)
             {
                 var c = bmp.GetPixel(x, y);

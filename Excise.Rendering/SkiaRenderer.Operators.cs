@@ -364,16 +364,18 @@ internal partial class RenderContext
         //
         // Deliberately NOT triggered by Tf/Tc/Tw/Tz/TL/Tr/Ts: those legally
         // appear BETWEEN text objects in well-formed files and must stay inert,
-        // or every ordinary page would open a spurious block. Triggering on Td
-        // (not only on Tj) is load-bearing — the operand order in the wild is
-        // "Td, Tf, Tj", and opening at Tj would reset the text matrix §9.4.1
-        // requires BT to reset, discarding the offset the file just set.
+        // or every ordinary page would open a spurious block.
+        //
+        // The implicit object does NOT reset the text and line matrices: only
+        // BT does (§9.4.1). After `ET`, `0 -40 Td (B) Tj` steps from the line
+        // matrix the last text object left, as the walker, mutool and poppler
+        // all place it; resetting to identity drew B off the page (#2125).
         //
         // This is structural lenience only. It changes no buffer arithmetic and
         // no component count, which is what keeps it safe; lenience about
         // geometry is how recovery turns into a memory-safety bug (#1383).
         if (!_inTextBlock && RequiresTextObject(kind))
-            BeginText();
+            OpenImplicitTextObject();
 
         switch (kind)
         {
