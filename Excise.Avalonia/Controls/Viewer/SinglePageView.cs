@@ -163,6 +163,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     private bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
     private bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
     private bool HighlightFormFields => _state.HighlightFormFields;
+    private bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
     private IEnumerable<PdfAnnotation>? Annotations => _state.Annotations;
     private IReadOnlyList<PdfField>? FormFields => _state.FormFields;
     private IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;

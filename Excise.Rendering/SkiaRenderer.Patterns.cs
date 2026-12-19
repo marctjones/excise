@@ -411,6 +411,7 @@ internal partial class RenderContext
                 recorder.EndRecording()?.Dispose();
             child?._resourcesStack.Clear();
             child?._optionalContentVisibilityStack.Clear();
+            child?._unscopedVisibilityStack.Clear();
             child?.DisposeOwnedResources();
             cellPicture?.Dispose();
         }
@@ -423,6 +424,9 @@ internal partial class RenderContext
         foreach (var visible in _optionalContentVisibilityStack.Reverse())
             child._optionalContentVisibilityStack.Push(visible);
         child._hiddenOptionalContentDepth = _hiddenOptionalContentDepth;
+        foreach (var visible in _unscopedVisibilityStack.Reverse())
+            child._unscopedVisibilityStack.Push(visible);
+        child._unscopedHiddenDepth = _unscopedHiddenDepth;
     }
 
     private void RenderTilingPatternContentInstance(byte[] content, float tx, float ty, SKRect bbox)

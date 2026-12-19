@@ -108,6 +108,7 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _annotationPaletteItem;
         private readonly NativeMenuItem _revealHiddenTextItem;
         private readonly NativeMenuItem _revealRasterizedHiddenItem;
+        private readonly NativeMenuItem _extendedContentItem;
         private readonly NativeMenuItem _formAuthoringItem;
         private readonly NativeMenuItem _printItem;
         private readonly NativeMenuItem _ignoreRestrictionsItem;
@@ -150,6 +151,8 @@ internal static class MacNativeMenuBuilder
             _annotationPaletteItem = ToggleItem("Floating Annotation Palette", _viewModel.ToggleAnnotationPaletteCommand);
             _revealHiddenTextItem = ToggleItem("Reveal Hidden Text", _viewModel.ToggleRevealHiddenTextCommand);
             _revealRasterizedHiddenItem = ToggleItem("Reveal Rasterized Hidden Text", _viewModel.ToggleRevealRasterizedHiddenCommand);
+            // #2088: the in-window menu is hidden on macOS, so the extended view needs its own item.
+            _extendedContentItem = ToggleItem("Show Extended Layer Content", _viewModel.ToggleExtendedContentViewCommand, PdfCommandIds.ToggleExtendedContent);
             // #1476: the main toolbar hides low-priority actions when narrow, so
             // each must be reachable from the menu. On macOS this native menu is
             // the only one (the in-window MainMenuBar is hidden).
@@ -255,6 +258,8 @@ internal static class MacNativeMenuBuilder
                     _thumbnailsItem,
                     _attachmentsItem,
                     _viewClipboardItem,
+                    Separator(),
+                    _extendedContentItem,
                     Separator(),
                     _annotationToolbarItem,
                     _annotationPaletteItem));
@@ -379,6 +384,7 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.RevealHiddenText)
             or nameof(MainWindowViewModel.IgnoreDocumentPermissions)
             or nameof(MainWindowViewModel.RevealRasterizedHidden)
+            or nameof(MainWindowViewModel.IsExtendedContentViewEnabled)
             or nameof(MainWindowViewModel.OpenDocuments)
             or nameof(MainWindowViewModel.RecentFiles)
             or nameof(MainWindowViewModel.RecentFileMenuItems);
@@ -433,6 +439,7 @@ internal static class MacNativeMenuBuilder
             _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
             _ignoreRestrictionsItem.IsChecked = _viewModel.IgnoreDocumentPermissions;
             _revealRasterizedHiddenItem.IsChecked = _viewModel.RevealRasterizedHidden;
+            _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;
 
             RefreshRecentFiles();
             RefreshWindowMenu();

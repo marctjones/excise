@@ -482,6 +482,12 @@ internal partial class RenderContext : IDisposable
     // executing. ISO 32000-2 §14.6 confines a marked-content sequence to one content
     // stream, so a form XObject's stray EMC must not close its invoker's span (#1899).
     private int _markedContentFloor;
+    // The other reading of the same operators (#2088): ONE stack across every Do, with no
+    // floor, as MuPDF and Ghostscript paint. Kept in step always; it decides paint only
+    // under RenderOptions.ShowExtendedOptionalContent, where paint is suppressed only when
+    // both readings hide it.
+    private readonly Stack<bool> _unscopedVisibilityStack = new();
+    private int _unscopedHiddenDepth;
     private readonly DeviceCmykExecutionState _deviceCmyk;
     private ImageColorConverter? _cmykPreviewConverter;
     private DeviceCmykInverse? _cmykInverse;
@@ -712,17 +718,26 @@ internal partial class RenderContext : IDisposable
         ExecuteContentOperators(content!.Operators);
     }
 
-    private bool IsOptionalContentSuppressed => _hiddenOptionalContentDepth > 0;
+    private bool IsOptionalContentSuppressed =>
+        _hiddenOptionalContentDepth > 0
+        && (!_options.ShowExtendedOptionalContent || _unscopedHiddenDepth > 0);
 
     private void BeginMarkedContent(bool visible)
     {
         _optionalContentVisibilityStack.Push(visible);
+        _unscopedVisibilityStack.Push(visible);
         if (!visible)
+        {
             _hiddenOptionalContentDepth++;
+            _unscopedHiddenDepth++;
+        }
     }
 
     private void EndMarkedContent()
     {
+        if (_unscopedVisibilityStack.Count > 0 && !_unscopedVisibilityStack.Pop())
+            _unscopedHiddenDepth--;
+
         if (_optionalContentVisibilityStack.Count <= _markedContentFloor)
             return;
 

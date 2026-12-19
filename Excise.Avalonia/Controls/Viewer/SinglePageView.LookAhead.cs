@@ -60,7 +60,12 @@ internal sealed partial class SinglePageView
         ShowFieldAndLinkAnnotations = ShowFieldAndLinkAnnotations,
         RevealHiddenAnnotations = RevealHiddenAnnotations,
         HighlightFormFields = HighlightFormFields,
+        ShowExtendedOptionalContent = ShowExtendedOptionalContent,
     };
+
+    /// <summary>The options the visible single-page render uses, for App tests (#2088).</summary>
+    internal Excise.Rendering.RenderOptions SinglePageRenderOptionsForTests(int deviceDpi) =>
+        SinglePageRenderOptions(deviceDpi);
 
     private sealed class SinglePageLookAhead
     {

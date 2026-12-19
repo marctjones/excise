@@ -33,7 +33,7 @@ public sealed class MenuDocumentGateTests
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.
         "view.toggleOutline", "view.toggleThumbnails", "view.toggleAttachments", "view.toggleAnnotations",
         "view.toggleCommentAnnotations", "view.toggleFieldAndLinkAnnotations", "view.toggleFormFieldHighlighting",
-        "view.toggleAnnotationAuditMode", "view.toggleClipboardHistory", "view.toggleAnnotationToolbar",
+        "view.toggleAnnotationAuditMode", "view.toggleExtendedContent", "view.toggleClipboardHistory", "view.toggleAnnotationToolbar",
         "view.toggleAnnotationPalette",
     ];
 

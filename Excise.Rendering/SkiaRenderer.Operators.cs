@@ -31,7 +31,15 @@ internal partial class RenderContext
         }
 
         if (IsOptionalContentSuppressed && SuppressHiddenOptionalContentPaint(route.Kind))
+        {
+            // #2088: under the extended view a form drawn inside hidden content is still
+            // walked, paint suppressed, because its unbalanced marked content can end the
+            // hidden span under one reading, and then some viewer paints what follows.
+            if (_options.ShowExtendedOptionalContent
+                && route.Kind == ContentOperatorKind.PaintXObject && op.Operands.Count >= 1)
+                WalkFormXObjectInHiddenContent(Name(op.Operands, 0));
             return;
+        }
 
         if (_type3ClipOnlyPass && route.Kind == ContentOperatorKind.PaintShading)
             return;

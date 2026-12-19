@@ -68,6 +68,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Show Thumbnails|T+Shift, Meta",
         "View/Show Attachments|",
         "View/Show Clipboard History|",
+        "View/Show Extended Layer Content|",
         "View/Annotation Toolbar|",
         "View/Floating Annotation Palette|",
         "Document|",

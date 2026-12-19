@@ -109,6 +109,25 @@ internal partial class RenderContext
         }
     }
 
+    /// <summary>
+    /// A <c>Do</c> met while optional content hides paint under both readings, with
+    /// <see cref="RenderOptions.ShowExtendedOptionalContent"/> set (#2088). An image draws
+    /// nothing. A form whose own /OC is off is skipped, as at a visible <c>Do</c>. Any other
+    /// form is walked in this context, outside the transparency-group machinery: the group
+    /// child contexts start with empty optional-content stacks and would paint the hidden
+    /// content. What the form reveals by ending the hidden span paints on this canvas
+    /// without group compositing.
+    /// </summary>
+    private void WalkFormXObjectInHiddenContent(string nameOperand)
+    {
+        if (ResolveXObjectFromActiveResources(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
+            || stream.GetNameOrNull("Subtype") != "Form")
+            return;
+        if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
+            return;
+        RenderFormXObject(stream);
+    }
+
     private void RenderFormXObjectAtInvocation(Excise.Core.Primitives.PdfStream formStream)
     {
         var isTransparencyGroup = IsTransparencyGroupForm(formStream);
