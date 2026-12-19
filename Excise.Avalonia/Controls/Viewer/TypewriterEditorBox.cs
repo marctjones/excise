@@ -86,6 +86,7 @@ internal sealed class TypewriterEditorBox
             TextAlignment = ToAvaloniaTextAlignment(operation.Style.Alignment),
             VerticalContentAlignment = VerticalAlignment.Top,
         };
+        PinPageColours(textBox);
         textBox.TextChanged += (_, _) => _sink.TextEdited(operation, textBox.Text ?? string.Empty);
         // Esc on the active box (#780). An EMPTY box is removed — the user
         // backed out before typing, so nothing is lost. A NON-empty box keeps
@@ -283,6 +284,27 @@ internal sealed class TypewriterEditorBox
         if (double.IsNaN(left)) left = 0;
         if (double.IsNaN(top)) top = 0;
         _sink.BoundsChanged(_operation, new Rect(left, top, Shell.Width, Shell.Height));
+    }
+
+    /// <summary>
+    /// The editor is text on the PAGE, drawn as the document will draw it, in either app theme (#2274).
+    /// The theme's TextBox template colours its pointer-over and focused states from theme resources set
+    /// on template parts, which outrank the box's own Background and Foreground: in Dark appearance it drew
+    /// a dark grey box with light text while editing. Defining those resources on the box keeps the text
+    /// in its colour on the page in every state; the editing chrome is the frame's (<see cref="ApplyChrome"/>).
+    /// </summary>
+    private static void PinPageColours(TextBox box)
+    {
+        var text = box.Foreground ?? Brushes.Black;
+        box.CaretBrush = text;
+        foreach (var key in new[] { "TextControlForeground", "TextControlForegroundPointerOver", "TextControlForegroundFocused" })
+            box.Resources[key] = text;
+        foreach (var key in new[]
+                 {
+                     "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused",
+                     "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused",
+                 })
+            box.Resources[key] = Brushes.Transparent;
     }
 
     private static SolidColorBrush ToAvaloniaBrush(Excise.Core.Graphics.PdfColor color)

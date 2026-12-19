@@ -391,6 +391,7 @@ internal static class FormFieldInputFactory
         ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
+        PinPageColours(input, PageTextColour(field), tint, border);
         var focused = false;
         var hovered = false;
         void Apply() => SetFormFieldChrome(input, focused, hovered, tint, border);
@@ -400,6 +401,93 @@ internal static class FormFieldInputFactory
         input.LostFocus += (_, _) => { focused = false; Apply(); };
         input.PointerEntered += (_, _) => { hovered = true; Apply(); };
         input.PointerExited += (_, _) => { hovered = false; Apply(); };
+    }
+
+    private static readonly Color FocusBorderColour = Color.FromArgb(0xFF, 0x00, 0x5F, 0xCC);
+
+    /// <summary>
+    /// The colour typed text is drawn in: the field's <c>/DA</c> colour, black by default (#2274). A
+    /// colour too light to read on the white page an input is drawn over (a form that sets white text
+    /// on a dark field background it draws itself) is drawn black instead.
+    /// </summary>
+    internal static Color PageTextColour(PdfField field)
+    {
+        var (r, g, b) = field.DefaultAppearanceTextColor;
+        var luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return luminance > 0.6
+            ? Colors.Black
+            : Color.FromRgb((byte)Math.Round(r * 255), (byte)Math.Round(g * 255), (byte)Math.Round(b * 255));
+    }
+
+    /// <summary>
+    /// #2274: an input lies on the PAGE, not on the app's chrome, so its colours are the page's in
+    /// either app theme. The Fluent and FluentAvalonia templates colour a text box's and a combo box's
+    /// focused, pointer-over and disabled states from theme resources set on template parts, which
+    /// outrank the control's own Background and Foreground. In Dark appearance that drew the focused box
+    /// dark grey and the text in the theme's light foreground, invisible on the white page. Defining
+    /// those resources on the input itself makes every state resolve to page colours: the field's text
+    /// colour, a white box while typing, the field's tint on hover, nothing over a read-only field.
+    /// The drop-down list of a combo box is app chrome and keeps the theme.
+    /// </summary>
+    private static void PinPageColours(Control input, Color text, Color tint, Color border)
+    {
+        var textBrush = new SolidColorBrush(text);
+        var dimText = new SolidColorBrush(WithAlpha(text, 0x99));
+        var placeholder = new SolidColorBrush(Color.FromArgb(0x99, 0x60, 0x60, 0x60));
+        var tintBrush = new SolidColorBrush(tint);
+        var white = new SolidColorBrush(Colors.White);
+        var none = new SolidColorBrush(Colors.Transparent);
+        var borderBrush = new SolidColorBrush(border);
+        var restingBorder = new SolidColorBrush(WithAlpha(border, Math.Min(border.A, RestingBorderAlpha)));
+        var focusBorder = new SolidColorBrush(FocusBorderColour);
+        var r = input.Resources;
+        switch (input)
+        {
+            case TextBox box:
+                box.Foreground = textBrush;
+                box.CaretBrush = textBrush;
+                r["TextControlForeground"] = textBrush;
+                r["TextControlForegroundPointerOver"] = textBrush;
+                r["TextControlForegroundFocused"] = textBrush;
+                r["TextControlForegroundDisabled"] = dimText;
+                r["TextControlPlaceholderForeground"] = placeholder;
+                r["TextControlPlaceholderForegroundPointerOver"] = placeholder;
+                r["TextControlPlaceholderForegroundFocused"] = placeholder;
+                r["TextControlPlaceholderForegroundDisabled"] = placeholder;
+                r["TextControlBackground"] = tintBrush;
+                r["TextControlBackgroundPointerOver"] = tintBrush;
+                r["TextControlBackgroundFocused"] = white;
+                r["TextControlBackgroundDisabled"] = none;
+                r["TextControlBorderBrush"] = restingBorder;
+                r["TextControlBorderBrushPointerOver"] = borderBrush;
+                r["TextControlBorderBrushFocused"] = focusBorder;
+                r["TextControlBorderBrushDisabled"] = restingBorder;
+                break;
+            case ComboBox combo:
+                combo.Foreground = textBrush;
+                foreach (var key in new[]
+                         {
+                             "ComboBoxForeground", "ComboBoxForegroundPointerOver", "ComboBoxForegroundPressed",
+                             "ComboBoxForegroundFocused", "ComboBoxForegroundFocusedPressed",
+                             "ComboBoxDropDownGlyphForeground", "ComboBoxDropDownGlyphForegroundFocused",
+                             "ComboBoxDropDownGlyphForegroundFocusedPressed",
+                         })
+                    r[key] = textBrush;
+                r["ComboBoxForegroundDisabled"] = dimText;
+                r["ComboBoxDropDownGlyphForegroundDisabled"] = dimText;
+                r["ComboBoxPlaceHolderForeground"] = placeholder;
+                r["ComboBoxBackground"] = tintBrush;
+                r["ComboBoxBackgroundPointerOver"] = tintBrush;
+                r["ComboBoxBackgroundPressed"] = tintBrush;
+                r["ComboBoxBackgroundFocused"] = white;
+                r["ComboBoxBackgroundUnfocused"] = tintBrush;
+                r["ComboBoxBackgroundDisabled"] = none;
+                r["ComboBoxBorderBrush"] = restingBorder;
+                r["ComboBoxBorderBrushPointerOver"] = borderBrush;
+                r["ComboBoxBorderBrushPressed"] = focusBorder;
+                r["ComboBoxBorderBrushDisabled"] = restingBorder;
+                break;
+        }
     }
 
     /// <summary>
@@ -436,7 +524,7 @@ internal static class FormFieldInputFactory
         var loud = focused || hovered;
         var tintBrush = new SolidColorBrush(loud ? tint : WithAlpha(tint, Math.Min(tint.A, RestingTintAlpha)));
         var borderBrush = new SolidColorBrush(focused
-            ? Color.FromArgb(0xFF, 0x00, 0x5F, 0xCC)
+            ? FocusBorderColour
             : hovered ? border : WithAlpha(border, Math.Min(border.A, RestingBorderAlpha)));
         var thickness = new Thickness(focused ? 2 : 1);
 

@@ -199,29 +199,57 @@ public sealed class PdfField
     /// (ISO 32000-2 §12.7.4.3). Null when that appearance requests automatic
     /// sizing, is absent, or cannot be parsed; callers retain their own fallback.
     /// </summary>
-    public double? DefaultAppearanceFontSize
+    public double? DefaultAppearanceFontSize => ParseDefaultAppearanceFontSize(NearestDefaultAppearance());
+
+    /// <summary>
+    /// The text colour of the nearest <c>/DA</c> (same inheritance as <see cref="DefaultAppearanceFontSize"/>)
+    /// as red, green and blue in 0..1: its last <c>g</c>, <c>rg</c> or <c>k</c>, black when it sets none or
+    /// there is no <c>/DA</c> (#2274: the colour a form input draws typed text in).
+    /// </summary>
+    internal (double R, double G, double B) DefaultAppearanceTextColor
     {
         get
         {
-            // See #1922. Re-read mutable dictionaries and bound malformed parent cycles.
-            var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-            PdfDictionary? current = RawDictionary;
-            while (current != null && visited.Add(current))
+            var da = NearestDefaultAppearance();
+            if (da == null)
+                return (0, 0, 0);
+            FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var colorOps);
+            var tokens = colorOps.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var v = tokens[..^1].Select(t => Math.Clamp(double.Parse(t, System.Globalization.CultureInfo.InvariantCulture), 0, 1)).ToArray();
+            return tokens[^1] switch
             {
-                if (current.GetOptional("DA") is { } appearance)
-                {
-                    var resolved = _document.Resolve(appearance);
-                    if (resolved is not PdfNull)
-                        return ParseDefaultAppearanceFontSize((resolved as PdfString)?.Value);
-                }
-                current = current.GetOptional("Parent") is { } parent
-                    ? _document.Resolve(parent) as PdfDictionary : null;
-            }
-            var acroForm = _document.Catalog.GetOptional("AcroForm");
-            var root = acroForm == null ? null : _document.Resolve(acroForm) as PdfDictionary;
-            return ParseDefaultAppearanceFontSize(root?.GetOptional("DA") is { } rootAppearance
-                ? (_document.Resolve(rootAppearance) as PdfString)?.Value : null);
+                "rg" => (v[0], v[1], v[2]),
+                // The device conversion of ISO 32000-2 §10.4.2; a text colour, not a rendering.
+                "k" => (1 - Math.Min(1, v[0] + v[3]), 1 - Math.Min(1, v[1] + v[3]), 1 - Math.Min(1, v[2] + v[3])),
+                _ => (v[0], v[0], v[0]),
+            };
         }
+    }
+
+    /// <summary>
+    /// The nearest default appearance string (<c>/DA</c>), inherited through ancestor fields and then
+    /// the AcroForm dictionary (ISO 32000-2 §12.7.4.3); null when none applies.
+    /// </summary>
+    private string? NearestDefaultAppearance()
+    {
+        // See #1922. Re-read mutable dictionaries and bound malformed parent cycles.
+        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        PdfDictionary? current = RawDictionary;
+        while (current != null && visited.Add(current))
+        {
+            if (current.GetOptional("DA") is { } appearance)
+            {
+                var resolved = _document.Resolve(appearance);
+                if (resolved is not PdfNull)
+                    return (resolved as PdfString)?.Value;
+            }
+            current = current.GetOptional("Parent") is { } parent
+                ? _document.Resolve(parent) as PdfDictionary : null;
+        }
+        var acroForm = _document.Catalog.GetOptional("AcroForm");
+        var root = acroForm == null ? null : _document.Resolve(acroForm) as PdfDictionary;
+        return root?.GetOptional("DA") is { } rootAppearance
+            ? (_document.Resolve(rootAppearance) as PdfString)?.Value : null;
     }
 
     /// <summary>

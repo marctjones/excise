@@ -893,6 +893,30 @@ public class PdfAcroFormParserTests
         field.DefaultAppearanceFontSize.Should().Be(expected, "the nearest /DA wins, even when it requests automatic sizing (#1922)");
     }
 
+    /// <summary>
+    /// #2274: the colour a form input draws typed text in. The nearest <c>/DA</c>'s last colour operator;
+    /// black when it sets none, when there is no <c>/DA</c> (ISO 32000-2 §12.7.4.3 leaves the colour to the
+    /// initial graphics state, black), or when it cannot be read.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, 0d, 0d, 0d)]
+    [InlineData("/Helv 9 Tf", null, 0d, 0d, 0d)]
+    [InlineData("/Helv 9 Tf 0.5 g", null, 0.5d, 0.5d, 0.5d)]
+    [InlineData("/Helv 9 Tf 1 0 0 rg", null, 1d, 0d, 0d)]
+    [InlineData("/Helv 9 Tf 0 0 1 rg 0 0 0 1 k", null, 0d, 0d, 0d)]
+    [InlineData("0 0 1 0 k /Helv 9 Tf", null, 1d, 1d, 0d)]
+    [InlineData(null, "/Helv 9 Tf 0 0.5 0 rg", 0d, 0.5d, 0d)]
+    [InlineData("invalid", "/Helv 9 Tf 1 0 0 rg", 0d, 0d, 0d)]
+    public void DefaultAppearanceTextColor_IsTheNearestAppearancesColour_BlackByDefault(
+        string? own, string? root, double r, double g, double b)
+    {
+        using var doc = PdfDocument.Open(FormPdf("[4 0 R]", "<< /T (leaf) /FT /Tx >>"));
+        var field = doc.GetAcroForm()!.FindField("leaf")!;
+        if (root != null) ((PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!)).SetString("DA", root);
+        if (own != null) field.RawDictionary.SetString("DA", own);
+        field.DefaultAppearanceTextColor.Should().Be((r, g, b));
+    }
+
     [Fact]
     public void DefaultAppearanceFontSize_ReReadsEditsAndStopsAtParentCycle()
     {

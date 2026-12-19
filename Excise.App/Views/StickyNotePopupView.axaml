@@ -6,6 +6,11 @@
              x:DataType="vm:StickyNotePopupViewModel"
              Focusable="False">
 
+    <UserControl.Resources>
+        <!-- The note's ink: its text, caret and (#2274) every state of its editor. -->
+        <SolidColorBrush x:Key="StickyNoteInkBrush" Color="#3A2E00"/>
+    </UserControl.Resources>
+
     <!--
         The interactive post-it card (#1788, reworked to a real post-it look
         by #1794). Hosted by MainWindow as an overlay above PdfViewerControl,
@@ -38,11 +43,28 @@
                  TextWrapping="Wrap"
                  Background="Transparent"
                  BorderThickness="0"
-                 Foreground="#3A2E00"
+                 Foreground="{StaticResource StickyNoteInkBrush}"
+                 CaretBrush="{StaticResource StickyNoteInkBrush}"
                  FontFamily="Segoe Print, Comic Sans MS, sans-serif"
                  FontSize="15"
                  KeyDown="OnNoteTextBoxKeyDown"
                  AutomationProperties.Name="Sticky note text"
-                 AutomationProperties.HelpText="Type the note's text. Clicking away, or Escape, commits it."/>
+                 AutomationProperties.HelpText="Type the note's text. Clicking away, or Escape, commits it.">
+            <!-- #2274: the card is the note on the PAGE, so its editor keeps the note's colours in
+                 either app theme. The theme's TextBox template colours its states from these keys on
+                 template parts, which outrank Background and Foreground above: in Dark appearance it
+                 drew a dark grey box over the note. -->
+            <TextBox.Resources>
+                <StaticResource x:Key="TextControlForeground" ResourceKey="StickyNoteInkBrush"/>
+                <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="StickyNoteInkBrush"/>
+                <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="StickyNoteInkBrush"/>
+                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent"/>
+            </TextBox.Resources>
+        </TextBox>
     </Border>
 </UserControl>
