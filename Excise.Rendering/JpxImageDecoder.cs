@@ -34,7 +34,15 @@ internal static class JpxImageDecoder
             // resolution: a reduced wavelet level averages neighbouring indices
             // into indices of unrelated palette entries.
             var indexed = request.ColorSpace.Type == PdfColorSpaceType.Indexed;
-            var bytes = indexed ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes) : request.Bytes;
+            // #2270: four-component samples are colorants for the dictionary's space
+            // (§7.4.9: a present /ColorSpace overrides the JPX colour information).
+            // Handed the JP2 file, opj_decompress reads a colr CMYK box and writes
+            // its own naive CMYK->RGB as a 3-channel PNM, which was drawn as display
+            // RGB, 8-14 levels off the SWOP table every vector CMYK fill uses
+            // (govdocs1 000142). The bare codestream keeps the four samples.
+            var bytes = indexed || request.ColorSpace.Components == 4
+                ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes)
+                : request.Bytes;
             var reduceFactor = indexed
                 ? 0
                 : ChooseOpenJpegReduceFactor(

@@ -678,7 +678,10 @@ internal partial class RenderContext
                         out var dctFailure,
                         out var dctReducedForCeiling);
                     if (decoded != null)
-                        return NoteCeilingReducedDecode(decoded, dctReducedForCeiling, width, height);
+                    {
+                        return NoteCeilingReducedDecode(
+                            ConvertDecodedJpegColorSpace(decoded, resolvedColorSpace), dctReducedForCeiling, width, height);
+                    }
 
                     // #1383 — a JPEG whose component count contradicts the
                     // dictionary's /ColorSpace describes two incompatible
@@ -703,6 +706,8 @@ internal partial class RenderContext
                         GetDecodeSize(width, height, targetWidth, targetHeight),
                         _cancellationToken),
                     out var encodedReducedForCeiling);
+                if (encoded != null)
+                    encoded = ConvertDecodedJpegColorSpace(encoded, ResolveSampleColorSpace(imageStream, colorSpace));
                 return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
@@ -928,7 +933,7 @@ internal partial class RenderContext
         if (maskData == null || maskData.Data.Length == 0)
             return false;
 
-        using var maskedBitmap = CreateSoftMaskedImageBitmap(bitmap, maskData);
+        using var maskedBitmap = CreateSoftMaskedImageBitmap(bitmap, maskData, ResolveSoftMaskMatte(imageStream, maskStream));
         if (maskedBitmap == null)
             return false;
 
@@ -1020,7 +1025,75 @@ internal partial class RenderContext
         return true;
     }
 
-    internal static SKBitmap? CreateSoftMaskedImageBitmap(SKBitmap source, SoftMaskAlpha mask)
+    /// <summary>
+    /// #2268: the <c>/Matte</c> colour of an image's soft mask, as RGB, or null when
+    /// there is none to apply. ISO 32000-2 §11.6.5.3: with <c>/Matte</c> the image
+    /// samples were preblended with that colour, <c>c' = m + α(c − m)</c>, the colour
+    /// is in the parent image's colour space, and the mask and image have the same
+    /// dimensions. A mask whose grid differs from the image's, or a Matte with the
+    /// wrong number of components, is ignored, as mutool does.
+    /// </summary>
+    private (byte R, byte G, byte B)? ResolveSoftMaskMatte(
+        Excise.Core.Primitives.PdfStream imageStream,
+        Excise.Core.Primitives.PdfStream maskStream)
+    {
+        if (maskStream.GetOptional("Matte") is not { } matteObject ||
+            _page.Document.Resolve(matteObject) is not Excise.Core.Primitives.PdfArray matte ||
+            maskStream.GetInt("Width", 0) != imageStream.GetInt("Width", -1) ||
+            maskStream.GetInt("Height", 0) != imageStream.GetInt("Height", -1))
+        {
+            return null;
+        }
+
+        try
+        {
+            var colorSpaceObject = imageStream.GetOptional("ColorSpace") ?? imageStream.GetOptional("CS");
+            var colorSpace = colorSpaceObject != null ? ResolveImageColorSpace(colorSpaceObject) : PdfColorSpace.DeviceRGB;
+            if (matte.Count != colorSpace.Components || colorSpace.Type == PdfColorSpaceType.Indexed)
+                return null;
+
+            var values = new double[matte.Count];
+            for (var i = 0; i < values.Length; i++)
+            {
+                if (_page.Document.Resolve(matte[i]) is not { } item || !TryGetNumber(item, out var value))
+                    return null;
+                values[i] = value;
+            }
+
+            var (r, g, b) = colorSpace.ToRgb(values);
+            return (UnitToByte(r), UnitToByte(g), UnitToByte(b));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+
+        static byte UnitToByte(double value) => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255);
+
+        static bool TryGetNumber(Excise.Core.Primitives.PdfObject item, out double value)
+        {
+            switch (item)
+            {
+                case Excise.Core.Primitives.PdfInteger integer:
+                    value = integer.Value;
+                    return true;
+                case Excise.Core.Primitives.PdfReal real:
+                    value = real.Value;
+                    return true;
+                default:
+                    value = 0;
+                    return false;
+            }
+        }
+    }
+
+    /// <param name="matte">#2268: the soft mask's <c>/Matte</c> colour as RGB. The
+    /// image samples were preblended with it (§11.6.5.3), so each pixel is
+    /// un-premultiplied, <c>c = m + (c' − m)/α</c>, with α the mask value. This runs
+    /// after the image's colour conversion: exact for DeviceRGB and DeviceGray, an
+    /// approximation for a non-linear space such as DeviceCMYK.</param>
+    internal static SKBitmap? CreateSoftMaskedImageBitmap(
+        SKBitmap source, SoftMaskAlpha mask, (byte R, byte G, byte B)? matte = null)
     {
         if (source.Width <= 0 || source.Height <= 0 || mask.Width <= 0 || mask.Height <= 0)
             return null;
@@ -1059,9 +1132,19 @@ internal partial class RenderContext
                     var maskIndex = maskRow + MapTargetToSource(x, width, mask.Width);
                     var maskAlpha = maskIndex < mask.Data.Length ? mask.Data[maskIndex] : (byte)0;
                     var alpha = (byte)((sourceColor.Alpha * maskAlpha + 127) / 255);
-                    pixels[dst++] = sourceColor.Red;
-                    pixels[dst++] = sourceColor.Green;
-                    pixels[dst++] = sourceColor.Blue;
+                    if (matte is { } m && maskAlpha is > 0 and < 255)
+                    {
+                        pixels[dst++] = Unmatte(sourceColor.Red, m.R, maskAlpha);
+                        pixels[dst++] = Unmatte(sourceColor.Green, m.G, maskAlpha);
+                        pixels[dst++] = Unmatte(sourceColor.Blue, m.B, maskAlpha);
+                    }
+                    else
+                    {
+                        pixels[dst++] = sourceColor.Red;
+                        pixels[dst++] = sourceColor.Green;
+                        pixels[dst++] = sourceColor.Blue;
+                    }
+
                     pixels[dst++] = alpha;
                 }
             }
@@ -1074,6 +1157,13 @@ internal partial class RenderContext
             return null;
         }
     }
+
+    // #2268: c = m + (c' - m) / alpha, rounded and clamped to a byte.
+    private static byte Unmatte(byte preblended, byte matte, byte alpha)
+        => (byte)Math.Clamp(
+            (int)Math.Round(matte + ((preblended - matte) * 255.0 / alpha)),
+            0,
+            255);
 
     // Read the common codec formats directly without SKBitmap.Pixels' whole-image
     // managed copy or per-pixel SKImageInfo/colour-space native references (#1821).
@@ -2153,6 +2243,17 @@ internal partial class RenderContext
             return null;
         }
     }
+
+    /// <summary>
+    /// #2269: a DCT image decoded as the JPEG's own grey or RGB, run through an
+    /// ICCBased, CalGray, CalRGB or Lab <c>/ColorSpace</c> as a Flate image's
+    /// samples are. The Apple display profile on freeculture's cover drew the raw
+    /// (240,1,33) where mutool, pdftocairo, PDFium and Ghostscript draw (237,64,51).
+    /// </summary>
+    private SKBitmap ConvertDecodedJpegColorSpace(SKBitmap bitmap, PdfColorSpace colorSpace)
+        => ImageColorConverter.DecodedJpegNeedsConversion(colorSpace)
+            ? ImageColorConverter.ConvertDecodedPixels(bitmap, colorSpace, _cancellationToken)
+            : bitmap;
 
     private PdfColorSpace ResolveSampleColorSpace(
         Excise.Core.Primitives.PdfStream stream,

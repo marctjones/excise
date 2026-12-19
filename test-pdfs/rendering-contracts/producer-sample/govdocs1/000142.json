@@ -8,12 +8,19 @@
   "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-17 (#2198 step 1); flagged pages are NEEDS_REVIEW, not pinned.",
   "Pages": {
     "1": {
-      "Confidence": "LOW",
+      "Confidence": "HIGH",
+      "ExpectedRawStatus": "PASS",
       "ImprovementPriority": "NONE",
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "UNTRIAGED"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Re-measured after #2270 (JPX DeviceCMYK decoded from the bare codestream): perceptual and font-aware OK with five references. Photograph mean (139,142,126) vs mutool (139,143,126), Ghostscript (139,143,127); was (130,145,117).",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured after #2270 (JPX DeviceCMYK decoded from the bare codestream): perceptual and font-aware OK with five references."
+      }
     },
     "2": {
       "Confidence": "MEDIUM",
@@ -46,12 +53,19 @@
       }
     },
     "4": {
-      "Confidence": "LOW",
+      "Confidence": "HIGH",
+      "ExpectedRawStatus": "PASS",
       "ImprovementPriority": "NONE",
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "UNTRIAGED"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Re-measured after #2270 (JPX DeviceCMYK decoded from the bare codestream): perceptual and font-aware OK with five references; the two JPX CMYK photographs were 8-14 levels off before.",
+      "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured after #2270 (JPX DeviceCMYK decoded from the bare codestream): perceptual and font-aware OK with five references; the two JPX CMYK photographs were 8-14 levels off before."
+      }
     },
     "5": {
       "Confidence": "MEDIUM",
