@@ -156,7 +156,7 @@ public sealed class RemoveRestrictionsTests : IDisposable
     // ---- Remove Restrictions on a file with an open password ----------------------------------
 
     [FixedAvaloniaFact]
-    public void RemoveRestrictions_OnAUserPasswordFile_KeepsThePasswordAndAlgorithm_AndAllowsEverything_QpdfVerified()
+    public void RemoveRestrictions_OnAUserPasswordFile_WritesAnUnencryptedCopy_ThatOpensWithoutAPassword_QpdfVerified()
     {
         var input = CorpusFixture(UserPasswordFixture);
         var password = CorpusPasswords.For(input);
@@ -168,14 +168,16 @@ public sealed class RemoveRestrictionsTests : IDisposable
         var output = Path.Combine(_tempDir, "unrestricted-user.pdf");
         rig.Actions.RemoveRestrictions(output);
 
-        QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.PasswordRequired,
-            "Remove Restrictions keeps the open password: the copy must still refuse to open without it");
-        QpdfReferenceTool.RequiresPassword(output, password).Should().Be(QpdfPasswordStatus.PasswordCorrect,
-            "the copy opens with the source's own user password");
-        var encryption = Qpdf(output, password);
-        AllPermissionsAllowed(encryption);
-        encryption.Should().Contain("stream encryption method: AESv2", "an AES-128 source stays AES-128");
-        QpdfChecks(output, password);
+        // Marc, 2026-12-18: the copy drops the open password too, so anyone with the file opens it.
+        rig.Actions.RemoveRestrictionsMessage(rig.Documents.GetCurrentDocument()!.Permissions)
+            .Should().Contain("no password and no encryption").And.Contain("anyone with the file can open it");
+        QpdfReferenceTool.IsEncrypted(output).Should().BeFalse("Remove Restrictions drops the open password");
+        QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.NotEncrypted);
+        Qpdf(output, null).Should().Contain("File is not encrypted", "qpdf --show-encryption reports no encryption");
+        QpdfChecks(output, null);
+        using var reopened = Excise.Core.Document.PdfDocument.Open(output);
+        reopened.IsEncrypted.Should().BeFalse("the copy opens with no password");
+        reopened.Pages.Count.Should().BeGreaterThan(0);
     }
 
     // ---- Remove Restrictions on owner-only files ----------------------------------------------
@@ -194,7 +196,7 @@ public sealed class RemoveRestrictionsTests : IDisposable
         rig.Actions.RemoveRestrictions(output);
 
         QpdfReferenceTool.IsEncrypted(output).Should().BeFalse(
-            "#1548's owner decision: with no open password to keep, the copy is saved unencrypted");
+            "the copy is always saved unencrypted, with no password");
         QpdfReferenceTool.RequiresPassword(output).Should().Be(QpdfPasswordStatus.NotEncrypted);
         QpdfChecks(output, null);
     }
@@ -211,7 +213,7 @@ public sealed class RemoveRestrictionsTests : IDisposable
         rig.Confirm.Asked.Should().ContainSingle();
         rig.Confirm.Asked[0].Title.Should().Be("Remove Restrictions");
         rig.Confirm.Asked[0].Message.Should().Contain("Printing").And.Contain("copying text and images")
-            .And.Contain("saved without encryption");
+            .And.Contain("no password and no encryption");
         rig.Picker.SaveRequests.Should().ContainSingle().Which.Title.Should().Be("Save Unrestricted PDF As");
         QpdfReferenceTool.IsEncrypted(output).Should().BeFalse();
         rig.Toasts.Should().ContainSingle(t => t.Message == "Restrictions removed");

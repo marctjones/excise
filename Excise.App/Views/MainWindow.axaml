@@ -394,7 +394,7 @@
                 </MenuItem>
                 <!-- #2086: enabled only when the open document's /P restricts something. -->
                 <MenuItem Header="Remove Restrictions..." Command="{Binding RemoveRestrictionsCommand}"
-                          ToolTip.Tip="Save a copy that allows printing, copying and editing. It keeps the document's open password, if it has one."
+                          ToolTip.Tip="Save a copy with no password that allows printing, copying and editing."
                           IsEnabled="{Binding CanRemoveRestrictions}"
                           access:CommandAccessibility.CommandId="document.removeRestrictions"/>
                 <MenuItem Header="Ignore Document _Restrictions"

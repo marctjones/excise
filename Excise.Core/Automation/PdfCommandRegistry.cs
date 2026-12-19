@@ -112,7 +112,7 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.Print, "Print", "Print the current document.", "Ctrl+P"),
         Document(PdfCommandIds.IgnoreRestrictions, "Ignore Document Restrictions", "Print, copy and edit despite the document's permission restrictions (the GUI counterpart of --ignore-permissions)."),
         Document(PdfCommandIds.Security, "Document Security", "Set, change, or remove password protection on the document (AES-256 or AES-128)."),
-        Document(PdfCommandIds.RemoveRestrictions, "Remove Restrictions", "Save a copy that allows printing, copying and editing; it keeps the document's open password, if it has one."),
+        Document(PdfCommandIds.RemoveRestrictions, "Remove Restrictions", "Save a copy with no password that allows printing, copying and editing."),
         Document(PdfCommandIds.Attachments, "Attachments", "Show the Attachments pane: files embedded in the document, which can be saved to disk or stripped."),
         Document(PdfCommandIds.SaveAttachment, "Save Attachment", "Save the selected embedded file to a location you choose."),
         Document(PdfCommandIds.SaveAllAttachments, "Save All Attachments", "Save every embedded file into a folder you choose."),
