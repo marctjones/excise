@@ -398,7 +398,7 @@ internal static class FormFieldInputFactory
         ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
-        PinPageColours(input, PageTextColour(field), tint, border);
+        PinPageColours(input, PageTextColour(field), tint, border, pageDrawsValue: xfa != null);
         var focused = false;
         var hovered = false;
         void Apply() => SetFormFieldChrome(input, focused, hovered, tint, border);
@@ -435,8 +435,15 @@ internal static class FormFieldInputFactory
     /// those resources on the input itself makes every state resolve to page colours: the field's text
     /// colour, a white box while typing, the field's tint on hover, nothing over a read-only field.
     /// The drop-down list of a combo box is app chrome and keeps the theme.
+    /// <para>
+    /// A field of a dynamic XFA form is drawn by its page, value included: the fill lays the form out
+    /// again and the page is drawn anew (#2030), in the form's picture and alignment (#2033). Its text box
+    /// therefore draws its text only while it is being edited, on the white box that hides the page's
+    /// copy; otherwise the value showed twice, the box's copy at the left and the page's at the right
+    /// (#2280). An AcroForm field's page is not drawn again until it is saved, so its box keeps its text.
+    /// </para>
     /// </summary>
-    private static void PinPageColours(Control input, Color text, Color tint, Color border)
+    private static void PinPageColours(Control input, Color text, Color tint, Color border, bool pageDrawsValue)
     {
         var textBrush = new SolidColorBrush(text);
         var dimText = new SolidColorBrush(WithAlpha(text, 0x99));
@@ -451,12 +458,19 @@ internal static class FormFieldInputFactory
         switch (input)
         {
             case TextBox box:
-                box.Foreground = textBrush;
+                var restingText = pageDrawsValue ? none : textBrush;
+                box.Foreground = restingText;
                 box.CaretBrush = textBrush;
-                r["TextControlForeground"] = textBrush;
-                r["TextControlForegroundPointerOver"] = textBrush;
+                if (pageDrawsValue)
+                {
+                    // The box's own Foreground outranks the theme's focused colour, so editing sets it.
+                    box.GotFocus += (_, _) => box.Foreground = textBrush;
+                    box.LostFocus += (_, _) => box.Foreground = box.IsKeyboardFocusWithin ? textBrush : none;
+                }
+                r["TextControlForeground"] = restingText;
+                r["TextControlForegroundPointerOver"] = restingText;
                 r["TextControlForegroundFocused"] = textBrush;
-                r["TextControlForegroundDisabled"] = dimText;
+                r["TextControlForegroundDisabled"] = pageDrawsValue ? none : dimText;
                 r["TextControlPlaceholderForeground"] = placeholder;
                 r["TextControlPlaceholderForegroundPointerOver"] = placeholder;
                 r["TextControlPlaceholderForegroundFocused"] = placeholder;
