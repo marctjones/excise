@@ -137,6 +137,54 @@ public class ContinuousRenderWakeupTests
         }
     }
 
+    /// <summary>
+    /// A Critical trim while one row of a band is still rendering must not drop the band's other,
+    /// cached rows: when the row lands, nothing asks for them again, and the page keeps its
+    /// pre-scroll composite (#2304). The trim itself still causes no render (#1478).
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120_000)]
+    public async Task ACriticalTrimDuringABandRender_LetsTheBandComplete()
+    {
+        var (window, viewer, items) = ContinuousTileEvictionCompositeTests.ShowContinuousViewer(pageCount: 3);
+        using var hold = new ManualResetEventSlim(false);
+        try
+        {
+            viewer.RenderAheadEnabled = false;
+            var preScroll = await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
+            var page1 = items.ItemsSource!.Cast<PdfPageSlot>().First();
+
+            int held = 0;
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = page =>
+            {
+                if (page == 1 && Interlocked.Exchange(ref held, 1) == 0) hold.Wait(TimeSpan.FromSeconds(30));
+            };
+            // One tile quantum down: page 1 needs one new row; the rest of its band is cached.
+            viewer.ContinuousPart.ContinuousScrollViewer!.Offset = new Vector(0, 256);
+            await WaitUntilAsync(window, () => Volatile.Read(ref held) == 1, "page 1's new row to start rendering and hold");
+
+            viewer.TrimCaches(PdfViewerCacheTrimLevel.Critical);
+            int startsAtTrim = viewer.ContinuousPart.ContinuousRenderStartCount;
+            int completed = viewer.ContinuousPart.ContinuousRenderCompletedCount;
+            hold.Set();
+            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousRenderCompletedCount > completed
+                && viewer.ContinuousPart.ContinuousInFlightCount == 0, "the held row to land");
+            for (int i = 0; i < 5; i++) { Pump(window); await Task.Delay(25); }
+            _out.WriteLine("after the row landed: " + viewer.ContinuousPart.ContinuousDiagnostics());
+
+            viewer.ContinuousPart.ContinuousBandPagesAwaitingTiles().Should().BeEmpty(
+                "the band's cached rows survived the trim, so the landed row completes it");
+            ReferenceEquals(page1.Bitmap, preScroll).Should().BeFalse("page 1's composite now covers the scrolled-in row");
+            viewer.ContinuousPart.ContinuousRenderStartCount.Should().Be(startsAtTrim, "a trim causes no render (#1478)");
+        }
+        finally
+        {
+            hold.Set();
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = null;
+            window.Close();
+            viewer.Document?.Dispose();
+        }
+    }
+
     private static void Pump(Window window)
     {
         window.UpdateLayout();
