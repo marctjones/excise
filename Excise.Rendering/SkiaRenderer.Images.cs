@@ -680,7 +680,8 @@ internal partial class RenderContext
                     if (decoded != null)
                     {
                         return NoteCeilingReducedDecode(
-                            ConvertDecodedJpegColorSpace(decoded, resolvedColorSpace), dctReducedForCeiling, width, height);
+                            InterpretDecodedJpegSamples(decoded, imageStream, resolvedColorSpace),
+                            dctReducedForCeiling, width, height);
                     }
 
                     // #1383 — a JPEG whose component count contradicts the
@@ -707,7 +708,7 @@ internal partial class RenderContext
                         _cancellationToken),
                     out var encodedReducedForCeiling);
                 if (encoded != null)
-                    encoded = ConvertDecodedJpegColorSpace(encoded, ResolveSampleColorSpace(imageStream, colorSpace));
+                    encoded = InterpretDecodedJpegSamples(encoded, imageStream, ResolveSampleColorSpace(imageStream, colorSpace));
                 return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
@@ -2246,15 +2247,19 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// #2269: a DCT image decoded as the JPEG's own grey or RGB, run through an
-    /// ICCBased, CalGray, CalRGB or Lab <c>/ColorSpace</c> as a Flate image's
-    /// samples are. The Apple display profile on freeculture's cover drew the raw
-    /// (240,1,33) where mutool, pdftocairo, PDFium and Ghostscript draw (237,64,51).
+    /// A decoded grey or RGB JPEG read through its image dictionary, as a Flate
+    /// image's samples are; see <see cref="DctImageDecoder.InterpretDecodedSamples"/>.
     /// </summary>
-    private SKBitmap ConvertDecodedJpegColorSpace(SKBitmap bitmap, PdfColorSpace colorSpace)
-        => ImageColorConverter.DecodedJpegNeedsConversion(colorSpace)
-            ? ImageColorConverter.ConvertDecodedPixels(bitmap, colorSpace, _cancellationToken)
-            : bitmap;
+    private SKBitmap InterpretDecodedJpegSamples(
+        SKBitmap bitmap,
+        Excise.Core.Primitives.PdfStream imageStream,
+        PdfColorSpace colorSpace)
+        => DctImageDecoder.InterpretDecodedSamples(
+            bitmap,
+            colorSpace,
+            GetImageDecodeArray(imageStream),
+            TryGetColorKeyMask(imageStream, colorSpace.Components),
+            _cancellationToken);
 
     private PdfColorSpace ResolveSampleColorSpace(
         Excise.Core.Primitives.PdfStream stream,
