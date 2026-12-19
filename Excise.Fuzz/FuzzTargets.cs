@@ -28,19 +28,21 @@ internal static class FuzzTargets
     private const int MaxPages = 3;
     private const int MaxObjects = 4000;
 
-    // Budgets: a healthy input of MaxInputBytes costs well under 100 ms, so ten seconds is a
-    // hang detector with a wide margin, and 1 GB of managed heap is far past anything a
-    // sub-megabyte input should need. libFuzzer's own input limit is 1 MiB (libfuzzer-dotnet).
+    // Budgets: most inputs cost well under 100 ms, so ten seconds is a hang detector with a wide
+    // margin. xref and text do far more per input (every object, every glyph); a 200 KB seed took
+    // 2.8 s uninstrumented and over 10 s instrumented on a busy machine, so they get 30 s. 1 GB of
+    // managed heap is far past what a sub-megabyte input should need. libFuzzer's own input limit
+    // is 1 MiB (libfuzzer-dotnet).
     public static readonly IReadOnlyList<FuzzTarget> All =
     [
         new("parser", "PdfDocument.Open from bytes, page tree, page content bytes",
             TimeoutSeconds: 10, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, OpenDocument),
         new("xref", "XRefParser root/reconstruct, then every object resolved (object streams)",
-            TimeoutSeconds: 10, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, XrefAndObjectStreams),
+            TimeoutSeconds: 30, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, XrefAndObjectStreams),
         new("content", "ContentStreamWalker through both sinks (ContentStreamParser, TextExtractor) on a fixed page",
             TimeoutSeconds: 10, MemoryMegabytes: 1024, MaxInputBytes: 64 * 1024, ContentStream),
         new("text", "Text extraction (letters, text, words) of the first pages of a document",
-            TimeoutSeconds: 10, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, ExtractText),
+            TimeoutSeconds: 30, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, ExtractText),
     ];
 
     public static FuzzTarget? Find(string name) =>

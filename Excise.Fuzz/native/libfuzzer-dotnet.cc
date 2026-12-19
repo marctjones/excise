@@ -8,6 +8,9 @@
 //      saves the input as a crash artifact rather than losing it.
 //   3. --target_arg may carry several arguments separated by commas (not spaces: libFuzzer
 //      re-runs itself for -merge and -minimize_crash with an unquoted command line).
+//   4. The coordinating process of -merge and -minimize_crash only starts copies of itself
+//      and never runs an input, so it starts no .NET child and takes no shared memory
+//      (macOS has room for about three segments).
 #include "errno.h"
 #include "stddef.h"
 #include "stdint.h"
@@ -56,6 +59,7 @@ static int st_fd;
 static int shm_id;
 static uint8_t *trace_bits;
 static pid_t child_pid;
+static int started;
 
 static void die(const char *msg)
 {
@@ -90,6 +94,20 @@ static const char *read_flag_value(const char *param, const char *name)
 
 // Read target_path (the path to .NET executable) and target_arg (optional command
 // line argument that can be passed to .NET executable) from the command line parameters.
+// excise: 4.
+static int is_coordinator(int argc, char **argv)
+{
+    int coordinator = 0;
+    for (int i = 0; i < argc; ++i)
+    {
+        if (!strcmp(argv[i], "-minimize_crash=1") || !strcmp(argv[i], "-merge=1"))
+            coordinator = 1;
+        if (strstr(argv[i], "-minimize_crash_internal_step=") == argv[i] || strstr(argv[i], "-merge_inner=") == argv[i])
+            return 0;
+    }
+    return coordinator;
+}
+
 static void parse_flags(int argc, char **argv)
 {
     for (int i = 0; i < argc; ++i)
@@ -113,6 +131,12 @@ static void parse_flags(int argc, char **argv)
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
     parse_flags(*argc, *argv);
+
+    if (is_coordinator(*argc, *argv))
+    {
+        return 0;
+    }
+    started = 1;
 
 #ifdef __APPLE__
     for (uintptr_t i = 0; i < MAP_SIZE; ++i)
@@ -247,6 +271,10 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 // the status of the executed operation.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
+    if (!started)
+    {
+        die("No .NET child: this process only coordinates -merge or -minimize_crash.");
+    }
     if (size > DATA_SIZE)
     {
         die("Size of the input data must not exceed 1 MiB.");

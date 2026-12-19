@@ -70,6 +70,20 @@ clean_shm() {
   done
 }
 
+# A corpus entry that hangs or kills the process would stop every restart at corpus load.
+# libFuzzer names both the artifact and the corpus entry by the input's SHA-1: move it aside.
+quarantine() {
+  local t=$1 findings=$2 a sha
+  for a in "$findings"/timeout-* "$findings"/crash-*; do
+    [[ -e "$a" ]] || continue
+    sha=${a##*-}
+    if [[ -e "$HOME_DIR/corpus/$t/$sha" ]]; then
+      mkdir -p "$HOME_DIR/quarantine/$t"; mv "$HOME_DIR/corpus/$t/$sha" "$HOME_DIR/quarantine/$t/"
+      echo "== quarantined corpus entry $sha (see $a)"
+    fi
+  done
+}
+
 limits() { "$PLAIN" limits "$1"; }
 
 # Sets TIMEOUT, MEM_MB, MAX_LEN and caps the .NET child's managed heap (#2122).
@@ -130,6 +144,7 @@ fuzz() {
     driver "$t" -max_total_time="$left" -print_final_stats=1 \
       -artifact_prefix="$findings/" "$HOME_DIR/corpus/$t" || echo "== libFuzzer exited $? (finding saved above); restarting"
     kill_orphans "$t"; clean_shm
+    quarantine "$t" "$findings"
   done
   echo "== findings for $t:"; ls -1 "$findings" | grep -v '\.txt$' || echo "(none)"
 }

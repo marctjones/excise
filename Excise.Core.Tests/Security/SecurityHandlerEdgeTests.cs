@@ -381,6 +381,37 @@ public class SecurityHandlerEdgeTests
         plain!.Length.Should().Be(expected);
     }
 
+    /// <summary>
+    /// Found by the libFuzzer parser target (#2298): /P is required (ISO 32000-2 Table 21) and
+    /// Algorithm 2 needs it, but a missing /P threw a raw KeyNotFoundException, and a
+    /// non-numeric /V, /R, /Length or /P a raw InvalidCastException.
+    /// </summary>
+    [Theory]
+    [InlineData("P", null)]
+    [InlineData("P", "name")]
+    [InlineData("V", "name")]
+    [InlineData("R", "name")]
+    [InlineData("Length", "name")]
+    public void Build_EncryptEntryMissingOrNotANumber_RefusesWithParseException(string key, string? replacement)
+    {
+        var dict = new PdfDictionary
+        {
+            ["Filter"] = new PdfName("Standard"),
+            ["V"] = new PdfInteger(2),
+            ["R"] = new PdfInteger(3),
+            ["Length"] = new PdfInteger(128),
+            ["O"] = new PdfString(new byte[32], isHex: true),
+            ["U"] = new PdfString(new byte[32], isHex: true),
+            ["P"] = new PdfInteger(-4),
+        };
+        if (replacement == null) dict.Remove(key);
+        else dict[key] = new PdfName("NotANumber");
+
+        var act = () => PdfStandardSecurityHandler.Build(dict, new byte[16], Array.Empty<byte>());
+
+        act.Should().Throw<PdfParseException>().WithMessage($"*/{key}*");
+    }
+
     private static PdfStandardSecurityHandler BuildEmptyPasswordAes256Handler()
     {
         var enc = PdfStandardSecurityEncryptor.CreateR6(
