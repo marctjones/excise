@@ -94,7 +94,7 @@ internal sealed class RedactionWorkflowService
                 request.Redactions.Where(r => r.PageNumber >= 1 && r.PageNumber <= request.Document.PageCount)
                     .Select(ToSafetyArea).ToArray(),
                 request.Redaction,
-                skippedCount));
+                skippedCount) with { SourceLoadWarnings = request.SourceLoadWarnings });
 
         foreach (var failedStage in safetyReport.FailedStages)
         {
@@ -154,17 +154,24 @@ internal sealed record RedactionAreaTransaction(
     }
 }
 
+/// <param name="SourceLoadWarnings">
+/// The load warnings of the document the user opened when <paramref name="Document"/> is a
+/// copy re-read from its saved bytes, which has none of its own (#2276). Null: read
+/// <paramref name="Document"/>'s own.
+/// </param>
 internal sealed record RedactionApplicationRequest(
     PdfDocument Document,
     IReadOnlyList<RedactionAreaTransaction> Redactions,
     IReadOnlyList<PdfTypewriterTextOperation> TypewriterOperations,
-    RedactionOptions Redaction)
+    RedactionOptions Redaction,
+    IReadOnlyList<string>? SourceLoadWarnings = null)
 {
     public static RedactionApplicationRequest Capture(
         PdfDocument document,
         IEnumerable<PendingRedaction> pendingRedactions,
         IEnumerable<PdfTypewriterTextOperation> typewriterOperations,
-        RedactionOptions redaction)
+        RedactionOptions redaction,
+        IReadOnlyList<string>? sourceLoadWarnings = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(pendingRedactions);
@@ -174,7 +181,8 @@ internal sealed record RedactionApplicationRequest(
             document,
             pendingRedactions.Select(RedactionAreaTransaction.FromPending).ToArray(),
             typewriterOperations.ToArray(),
-            redaction);
+            redaction,
+            sourceLoadWarnings);
     }
 }
 
@@ -195,13 +203,15 @@ internal sealed record RedactedCopyRequest(
         IEnumerable<PdfTypewriterTextOperation> typewriterOperations,
         string outputPath,
         PdfEncryptionOptions? encryptionOptions,
-        RedactionOptions redaction) =>
+        RedactionOptions redaction,
+        IReadOnlyList<string>? sourceLoadWarnings = null) =>
         new(
             RedactionApplicationRequest.Capture(
                 document,
                 pendingRedactions,
                 typewriterOperations,
-                redaction),
+                redaction,
+                sourceLoadWarnings),
             outputPath,
             encryptionOptions);
 }

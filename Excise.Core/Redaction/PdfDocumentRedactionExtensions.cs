@@ -100,6 +100,7 @@ public static class PdfDocumentRedactionExtensions
             return new RedactionReport
             {
                 Term = text ?? "",
+                SourceLoadWarnings = document.LoadWarnings,
                 Pages = pageResults,
                 Carriers = carrierResults,
                 WholeWord = options.WholeWord,
@@ -619,6 +620,7 @@ public static class PdfDocumentRedactionExtensions
         return new RedactionReport
         {
             Attachments = attachmentResults,
+            SourceLoadWarnings = document.LoadWarnings,
             Term = text,
             Pages = pageResults,
             Carriers = carrierResults,

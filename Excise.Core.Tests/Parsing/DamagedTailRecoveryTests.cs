@@ -130,6 +130,9 @@ public class DamagedTailRecoveryTests
             var report = doc.RedactText(Term, RedactionOptions.Default);
             report.MatchesLocated.Should().Be(1, "the term is on the page MuPDF and the update show");
             report.Survived.Should().Be(0);
+            // #2276: the report says the source was repaired, not plain success.
+            report.SourceLoadWarnings.Should().Equal(doc.LoadWarnings);
+            report.ToString().Should().Contain("source repaired on open");
             saved = doc.SaveToBytes();
         }
 
@@ -153,6 +156,44 @@ public class DamagedTailRecoveryTests
         text.Should().NotContain(Term);
         text.Should().Contain("hello");
     }
+
+    [Fact]
+    public void SafetyReport_OnARepairedFile_NamesTheRepair_EvenOnACopyReReadFromItsBytes()
+    {
+        var damaged = ClassicUpdate();
+        damaged = damaged[..(LastIndexOf(damaged, "xref\n4 1") + 12)];
+        using var source = PdfDocument.Open(damaged);
+        source.LoadWarnings.Should().NotBeEmpty("precondition: the file was repaired");
+
+        RepairNotes(Evaluate(source, sourceLoadWarnings: null)).Should().ContainSingle()
+            .Which.Should().Contain("follow the last startxref");
+
+        // The GUI redacts a snapshot re-read from SaveToBytes: that copy parses as an
+        // undamaged file, so the source's warnings have to be carried to it.
+        using var copy = PdfDocument.Open(source.SaveToBytes());
+        copy.LoadWarnings.Should().BeEmpty("the trap this pins: the re-read copy forgets the repair");
+        RepairNotes(Evaluate(copy, sourceLoadWarnings: null)).Should().BeEmpty();
+        RepairNotes(Evaluate(copy, source.LoadWarnings)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void RedactingAnIntactFile_ReportsNoRepair()
+    {
+        using var doc = PdfDocument.Open(ClassicUpdate());
+
+        doc.RedactText(Term, RedactionOptions.Default).SourceLoadWarnings.Should().BeEmpty();
+        RepairNotes(Evaluate(doc, sourceLoadWarnings: null)).Should().BeEmpty();
+    }
+
+    private static RedactedCopySafetyReport Evaluate(PdfDocument doc, IReadOnlyList<string>? sourceLoadWarnings) =>
+        RedactedCopySafetyPolicy.Evaluate(doc,
+            RedactedCopySafetyRequest.ForTerms([Term], RedactionOptions.Default) with
+            {
+                SourceLoadWarnings = sourceLoadWarnings,
+            });
+
+    private static IEnumerable<string> RepairNotes(RedactedCopySafetyReport report) =>
+        report.Warnings.Where(w => w.StartsWith(RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
 
     private static string Text(PdfDocument doc) => new TextExtractor(doc.GetPage(1)).ExtractText();
 

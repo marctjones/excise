@@ -1970,6 +1970,17 @@
                               Title="{Binding AttachmentsNoticeTitle}"
                               Message="{Binding AttachmentsNoticeMessage}"
                               Margin="0"/>
+
+                <!-- #2276: the parser repaired a damaged file to open it. What is
+                     shown is its reconstruction for as long as the document is
+                     open, so the notice stays until closed or the document changes. -->
+                <ui:FAInfoBar x:Name="RepairInfoBar"
+                              IsOpen="{Binding IsRepairNoticeOpen, Mode=TwoWay}"
+                              IsClosable="True"
+                              Severity="Warning"
+                              Title="{Binding RepairNoticeTitle}"
+                              Message="{Binding RepairNoticeMessage}"
+                              Margin="0"/>
             </StackPanel>
 
             <!-- Clipboard History Sidebar -->

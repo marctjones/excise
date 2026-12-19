@@ -260,6 +260,15 @@ public sealed class RedactionReport
         "region redaction could not re-encode it (DCT, JBIG2 or JPX), so the part outside the redacted area went too");
 
     /// <summary>
+    /// What the parser repaired when it opened the source (#2276): the document's
+    /// <see cref="Excise.Core.Document.PdfDocument.LoadWarnings"/>. A repaired file is
+    /// redacted as the parser reconstructed it, so content the damage cut off was
+    /// never read and never checked. Reported, like every other limit of the run;
+    /// it does not by itself make <see cref="IsCleanSuccess"/> false.
+    /// </summary>
+    public IReadOnlyList<string> SourceLoadWarnings { get; init; } = Array.Empty<string>();
+
+    /// <summary>
     /// Every embedded file this redaction removed or kept (#1572), with its
     /// name and size. A kept file excise could not check, or whose own
     /// redaction was not clean, makes <see cref="IsCleanSuccess"/> false.
@@ -300,6 +309,8 @@ public sealed class RedactionReport
     public override string ToString()
     {
         var parts = new List<string> { $"{VerifiedRemovals} removed" };
+        if (SourceLoadWarnings.Count > 0)
+            parts.Add($"source repaired on open ({SourceLoadWarnings.Count} warning(s)): only what the repair recovered was redacted");
         if (WholeWord) parts.Add("whole-word matching");
         // The default rule (hyphen = space, no closed compounds) goes unsaid; a departure is stated.
         if (!MatchHyphenAsSpace) parts.Add("exact separators");

@@ -2373,6 +2373,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         RefreshAttachments(); // no document loaded -> empties the list
         ClearAttachmentsNotice(); // #1619
         ClearXfaNotice(); // #1547
+        ClearRepairNotice(); // #2276
         HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 
