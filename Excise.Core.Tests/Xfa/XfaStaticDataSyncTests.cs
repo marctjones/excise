@@ -241,6 +241,46 @@ public class XfaStaticDataSyncTests
     /// one ... If the expression specifies ancestor data nodes that do not exist, they too are
     /// created". Two fields with the same ref share the one node (p200).
     /// </summary>
+    /// <summary>
+    /// #2019, XFA 3.3 p176: "When the data is saved to a file, the bind picture is used in the reverse
+    /// direction to convert the data from canonical format into local format". A canonical value is written
+    /// in the bind picture's form; a value already in that form stays as typed. /V keeps what was set.
+    /// </summary>
+    [Theory]
+    [InlineData(F.BornPath, "Born", "2026-10-20", "10/20/2026")]
+    [InlineData(F.BornPath, "Born", "10/20/2026", "10/20/2026")]
+    [InlineData(F.CountPath, "Count", "12345", "12,345")]
+    [InlineData(F.CountPath, "Count", "12,345", "12,345")]
+    [InlineData(F.MonthPath, "Month", "7", "07")]
+    public void BindPicture_TheDatasetsHoldTheLocalForm(string path, string node, string value, string data)
+    {
+        using var doc = Open(F.Build());
+        doc.GetAcroForm()!.FindField(path)!.SetValue(value);
+        doc.XfaStaticDataSync!.Notes.Should().BeEmpty();
+        var saved = doc.SaveToBytes();
+
+        DataValue(saved, node).Should().Be(data);
+        using var reopened = Open(saved);
+        reopened.GetAcroForm()!.FindField(path)!.Value.Should().Be(value, "/V keeps the value as it was set");
+    }
+
+    /// <summary>
+    /// A value the bind picture cannot write (1.5 would round to 02 through num{99}), or a picture excise
+    /// cannot apply (an exponent), is written as typed and noted: it does not match the picture, so a reader
+    /// takes it as canonical (p163 Rule 2) and the value survives. The fill itself is never refused.
+    /// </summary>
+    [Theory]
+    [InlineData(F.MonthPath, "Month", "1.5")]
+    [InlineData(F.OddPath, "Odd", "12.5")]
+    public void BindPicture_ValueItCannotWrite_IsStoredAsTyped_AndNoted(string path, string node, string value)
+    {
+        using var doc = Open(F.Build());
+        doc.GetAcroForm()!.FindField(path)!.SetValue(value);
+        doc.XfaStaticDataSync!.Notes.Should().ContainSingle(n => n.Contains(path, StringComparison.Ordinal)
+            && n.Contains("as typed", StringComparison.Ordinal));
+        DataValue(doc.SaveToBytes(), node).Should().Be(value);
+    }
+
     [Fact]
     public void DataRef_MissingNodeAndAncestor_AreCreated_AndASecondFieldSharesIt()
     {

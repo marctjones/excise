@@ -49,6 +49,12 @@ internal static class XfaStaticFillFixtures
     /// <summary>A field in a subform bound by <c>dataRef</c> to the missing group <c>$record.Boxes.Box</c>.</summary>
     public const string InnerPath = "form1[0].Page1[0].Box[0].Inner[0]";
 
+    /// <summary>#2019: text fields with a bind picture (XFA 3.3 p176); no data node until a fill creates one.</summary>
+    public const string BornPath = "form1[0].Page1[0].Born[0]";
+    public const string CountPath = "form1[0].Page1[0].Count[0]";
+    public const string MonthPath = "form1[0].Page1[0].Month[0]";
+    public const string OddPath = "form1[0].Page1[0].Odd[0]";
+
     public static string Template() =>
         $"<template xmlns=\"{TemplateNamespace}\"><subform name=\"form1\" layout=\"position\">"
         + "<pageSet><pageArea name=\"PageArea1\"><contentArea x=\"0in\" y=\"0in\" w=\"8.5in\" h=\"11in\"/>"
@@ -72,6 +78,10 @@ internal static class XfaStaticFillFixtures
         + Field("RefTwin", "<textEdit/>", "<bind match=\"dataRef\" ref=\"$record.Extra.Ref\"/>")
         + Field("Rel", "<textEdit/>", "<bind match=\"dataRef\" ref=\"$.Group.Rel\"/>")
         + Field("Deep", "<textEdit/>", "<bind match=\"dataRef\" ref=\"$record..Deep\"/>")
+        + Field("Born", "<dateTimeEdit/>", "<bind match=\"once\"><picture>date{MM/DD/YYYY}</picture></bind>")
+        + Field("Count", "<numericEdit/>", "<bind match=\"once\"><picture>num.integer{}</picture></bind>")
+        + Field("Month", "<numericEdit/>", "<bind match=\"once\"><picture>num{99}</picture></bind>")
+        + Field("Odd", "<numericEdit/>", "<bind match=\"once\"><picture>num{99.999E}</picture></bind>")
         + "<subform name=\"Box\" x=\"0in\" y=\"3in\" w=\"8in\" h=\"1in\"><bind match=\"dataRef\" ref=\"$record.Boxes.Box\"/>"
         + Field("Inner", "<textEdit/>") + "</subform>"
         + "</subform></subform></template>";
@@ -210,6 +220,10 @@ internal static class XfaStaticFillFixtures
         Text(RelPath);
         Text(DeepPath);
         Text(InnerPath);
+        Text(BornPath);
+        Text(CountPath);
+        Text(MonthPath);
+        Text(OddPath);
 
         const string open = "<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\">";
         const string close = "</xdp:xdp>";

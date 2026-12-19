@@ -248,8 +248,10 @@ named below), not to this page.
     back through the `bind` picture; a value the picture would round or cannot hold is refused.
     A field is read-only for its bind picture only when the engine cannot apply it (#2019), and
     the reason names the clause. Any comparison of a widget's `/V` with the datasets (#2031)
-    must go through the picture. The static (XFAF) data write-back still copies `/V` verbatim
-    (#2019 left open). With it comes one redaction rule: a hit on a field's drawn value removes
+    must go through the picture. The static (XFAF) data write-back applies the bind picture the
+    same way: a value already in the picture's form stays, a canonical one is written through it, and
+    one the picture cannot write is stored as typed and noted (it reads back as canonical, Rule 2), so
+    a static fill is never refused for its picture. With it comes one redaction rule: a hit on a field's drawn value removes
     the field and every stored form of the value (decision 8). `/Perms` is stripped and reported
     on every save of a laid-out dynamic form (decision 12 extended).
     That part is built (#2024): `ApplyXfaLayout` registers

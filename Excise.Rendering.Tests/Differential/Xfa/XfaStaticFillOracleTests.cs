@@ -179,6 +179,25 @@ public sealed class XfaStaticFillOracleTests : IDisposable
     /// #2021 (XFA 3.3 p199): a field bound by <c>dataRef</c> to a node that does not exist gets the
     /// node and its missing ancestor created; qpdf decodes the saved datasets and reads /V.
     /// </summary>
+    /// <summary>
+    /// #2019, XFA 3.3 p176: the datasets hold a bind picture's local form. A canonical date and integer are
+    /// set; qpdf decodes the saved datasets and finds them through the pictures (date{MM/DD/YYYY},
+    /// num.integer{}), while /V keeps the values as set.
+    /// </summary>
+    [Fact]
+    public void BindPicture_QpdfReadsTheLocalFormInTheDatasets()
+    {
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is the independent oracle here (brew install qpdf)");
+        var path = Write(Fill(F.Build(), (F.BornPath, "2026-10-20"), (F.CountPath, "12345")), "bind-picture.pdf");
+        AssertQpdfCheckClean(path);
+        var fields = QpdfReferenceTool.AcroFormFieldValues(path)!;
+        fields[F.BornPath].Should().Be("2026-10-20");
+        fields[F.CountPath].Should().Be("12345");
+        var data = QpdfDataRoot(path);
+        data.Element("Born")!.Value.Should().Be("10/20/2026");
+        data.Element("Count")!.Value.Should().Be("12,345");
+    }
+
     [Fact]
     public void DataRef_MissingNode_QpdfReadsTheCreatedNode()
     {

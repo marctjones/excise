@@ -498,6 +498,10 @@ internal sealed class XfaStaticDataSync
                 }
                 text = SaveValueFor(node, text);
             }
+            else
+            {
+                text = BindLocal(field, element, text);
+            }
 
             SetText(field, EnsureData(field, node), text);
         }
@@ -518,6 +522,31 @@ internal sealed class XfaStaticDataSync
             }
             if (group.BoundData != null && group.BoundData.Value == on)
                 WriteExclGroup(field, group, null);
+        }
+
+        /// <summary>
+        /// #2019: the data text for a field value. The datasets hold the bind picture's local form (XFA 3.3
+        /// p176: on save "the bind picture is used in the reverse direction to convert the data from canonical
+        /// format into local format"). A value already in that form stays; a canonical value is written through
+        /// the picture (<see cref="XfaBindPicture.TryLocalize"/>). A value the picture cannot write, or a
+        /// picture excise cannot apply, is written as typed and noted: it does not match the picture, so a
+        /// reader takes it as canonical (p163 Rule 2) and the value is kept.
+        /// </summary>
+        private string BindLocal(FieldRef field, XElement element, string text)
+        {
+            if (text.Length == 0 || element.Child("bind")?.Child("picture") is not { } picture
+                || string.IsNullOrWhiteSpace(picture.Value))
+                return text;
+            if (XfaBindPicture.TryCreate(element) is not { } bind)
+            {
+                _note($"XFA datasets for '{field.FullName}' hold the value as typed: its bind picture cannot be " +
+                      $"applied ({XfaBindPicture.Problem(element)}).");
+                return text;
+            }
+            if (bind.TryLocalize(text, out var data, out var error))
+                return data;
+            _note($"XFA datasets for '{field.FullName}' hold the value as typed: {error}");
+            return text;
         }
 
         private void WriteExclGroup(FieldRef field, XfaFormNode group, string? value)
