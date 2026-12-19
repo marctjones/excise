@@ -18,7 +18,8 @@ namespace Excise.Core.Redaction;
 /// still draws, by editing the font objects in place.
 /// </summary>
 /// <remarks>
-/// <para><b>Nothing that stays may change.</b> Glyph ids are kept; a kept glyph
+/// <para><b>Nothing that stays may change.</b> Glyph ids are kept (except in a
+/// deleted CID-keyed CFF glyph's program, below); a kept glyph
 /// keeps its outline bytes, its cmap entry, its name, its metrics, its width and
 /// its /ToUnicode entry, so text that stays renders to the same pixels and
 /// extracts to the same characters. Each edited carrier is read back and
@@ -40,6 +41,12 @@ namespace Excise.Core.Redaction;
 /// <para><b>Type 1 (#2167).</b> A /FontFile program names its glyphs, so a
 /// removed glyph's /CharStrings entry, built-in encoding line, /CharSet name
 /// and /Differences entry are deleted (<see cref="Type1GlyphEditor"/>).</para>
+/// <para><b>CID-keyed CFF subsets (#2167).</b> A bare CIDFontType0C program
+/// whose charset lists only the drawn CIDs would still name a removed CID next
+/// to an emptied charstring, so there the glyph is deleted from the charset,
+/// FDSelect and CharStrings, and its bit cleared in the descriptor's /CIDSet
+/// (<see cref="CffGlyphEditor"/>). Glyph ids after it move; nothing outside
+/// such a program addresses them.</para>
 /// <para>Every edited object is re-registered with the document so an
 /// eviction cannot restore the original (F3, #1207).</para>
 /// </remarks>
@@ -136,6 +143,7 @@ internal static class FontGlyphScrubber
         var widthEdits = new Dictionary<FontInfo, (PdfDictionary Owner, string Key, PdfArray Value)>();
         var blankedByProgram = new Dictionary<PdfStream, IReadOnlySet<int>>(ReferenceEqualityComparer.Instance);
         var type1Edits = new Dictionary<PdfStream, Type1GlyphEditor.Edit>(ReferenceEqualityComparer.Instance);
+        var cidSetEdits = new Dictionary<PdfStream, List<(PdfStream CidSet, byte[] Data)>>(ReferenceEqualityComparer.Instance);
 
         foreach (var program in plans.Where(p => p.Program != null && !refused.ContainsKey(p)).Select(p => p.Program!).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfStream>())
         {
@@ -144,8 +152,15 @@ internal static class FontGlyphScrubber
                 ?? (fieldOnly.Any(f => ReferenceEquals(f.Program, program)) ? "a form field's font shares its program" : null);
             if (why != null) { RefuseUsers(users, plans, refused, why); continue; }
 
-            var edit = EditProgram(program, users, out var blanked, out var type1Edit, out var refusal);
+            var edit = EditProgram(program, users, out var blanked, out var type1Edit, out var removedCids, out var refusal);
             if (refusal != null) { RefuseUsers(users, plans, refused, refusal); continue; }
+            if (edit != null && removedCids is { Count: > 0 })
+            {
+                // #2167: the glyphs were deleted, so the descriptor's /CIDSet must not list them either.
+                var cidSets = EditCidSets(document, users, infos.Values.Concat(fieldOnly), removedCids, out refusal);
+                if (refusal != null) { RefuseUsers(users, plans, refused, refusal); continue; }
+                cidSetEdits[program] = cidSets!;
+            }
             if (edit != null)
             {
                 programEdits[program] = edit;
@@ -237,6 +252,12 @@ internal static class FontGlyphScrubber
                 else if (!plan.ProgramIsBareCff && plan.Program.ContainsKey("Length1"))
                     plan.Program.SetInt("Length1", program.Length);
                 Register(document, plan.Program);
+                if (cidSetEdits.Remove(plan.Program, out var cidSets))
+                    foreach (var (cidSet, bits) in cidSets)
+                    {
+                        cidSet.DecodedData = bits;
+                        Register(document, cidSet);
+                    }
             }
             if (document.Resolve(plan.Font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding
                 && differencesEdits.Remove(encoding, out var differences)
@@ -279,6 +300,45 @@ internal static class FontGlyphScrubber
                 $"#1920: the removed characters' glyphs, widths and /ToUnicode entries remain in this font: {why}"));
         return results;
     }
+
+    /// <summary>
+    /// #2167: each /CIDSet of <paramref name="users"/>' descriptors with the
+    /// bits of <paramref name="removedCids"/> cleared (§9.8.2: bit i, high bit
+    /// first, is CID i). Null and a refusal when one cannot be decoded or is
+    /// shared with a font that does not use this program.
+    /// </summary>
+    private static List<(PdfStream CidSet, byte[] Data)>? EditCidSets(PdfDocument document, List<FontInfo> users,
+        IEnumerable<FontInfo> allFonts, IReadOnlySet<int> removedCids, out string? refusal)
+    {
+        refusal = null;
+        var edits = new List<(PdfStream, byte[])>();
+        foreach (var cidSet in users.Select(u => CidSetOf(document, u)).Where(c => c != null)
+                     .Distinct(ReferenceEqualityComparer.Instance).Cast<PdfStream>())
+        {
+            if (allFonts.Any(f => !ReferenceEquals(f.Program, users[0].Program) && ReferenceEquals(CidSetOf(document, f), cidSet)))
+            {
+                refusal = "its /CIDSet is shared with a font that uses another program";
+                return null;
+            }
+            if (!Decoded(cidSet, out var bits))
+            {
+                refusal = "its /CIDSet could not be decoded";
+                return null;
+            }
+            var edited = (byte[])bits.Clone();
+            foreach (var cid in removedCids)
+                if (cid >= 0 && cid / 8 < edited.Length)
+                    edited[cid / 8] &= (byte)~(0x80 >> (cid % 8));
+            if (!edited.AsSpan().SequenceEqual(bits)) edits.Add((cidSet, edited));
+        }
+        return edits;
+    }
+
+    private static PdfStream? CidSetOf(PdfDocument document, FontInfo font) =>
+        font.CidFont != null
+        && document.Resolve(font.CidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) is PdfDictionary descriptor
+            ? document.Resolve(descriptor.GetOptional("CIDSet") ?? PdfNull.Instance) as PdfStream
+            : null;
 
     private static void RefuseUsers(List<FontInfo> users, List<FontInfo> plans, Dictionary<FontInfo, string> refused, string why)
     {
@@ -538,10 +598,11 @@ internal static class FontGlyphScrubber
     // ---- the program -----------------------------------------------------------
 
     private static byte[]? EditProgram(PdfStream program, List<FontInfo> users, out IReadOnlySet<int>? blanked,
-        out Type1GlyphEditor.Edit? type1Edit, out string? refusal)
+        out Type1GlyphEditor.Edit? type1Edit, out IReadOnlySet<int>? removedCids, out string? refusal)
     {
         blanked = null;
         type1Edit = null;
+        removedCids = null;
         refusal = null;
         if (!Decoded(program, out var data)) { refusal = "its font program could not be decoded"; return null; }
         if (users.Any(u => u.Type1 != null))
@@ -578,7 +639,7 @@ internal static class FontGlyphScrubber
 
         if (bareCff)
         {
-            var edited = CffGlyphEditor.BlankGlyphs(data, candidates, drawnCids, out refusal);
+            var edited = CffGlyphEditor.BlankOrDeleteGlyphs(data, candidates, drawnCids, out removedCids, out refusal);
             blanked = candidates;
             return edited == null || ReferenceEquals(edited, data) ? null : edited;
         }
