@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dynamic XFA forms show and store values through their picture clauses** (#2033, #2019). A field's `format` picture now sets the text drawn on the page, and a `bind` picture is applied when the data is read and when a value is filled, as XFA 3.3 specifies. One engine covers date, time, number and text pictures, `|` alternatives, `null{}` and `zero{}` clauses, and the predefined clauses (`num.currency{}`, `date.short{}` and the like) from the form's own locale set over an en_US default; the computer's locale is never used. Without a format picture a date shows in the locale's medium form. On the Ohio expense report the 29 computed totals show `$0.00` instead of `0.00000000`, a filled telephone number shows `(614) 555-1234`, and 26 fields that were read-only because of their bind picture (`num.integer{}`, currency, quoted literals) can now be filled; on IMM 5257e a postal code shows `12345-6789`. The data packet holds the bind picture's form (`12,345`), the field value the plain form (`12345`). In the app, a field's input shows the same formatted text as the page, and the stored value while it is being edited. A value the picture would round, or cannot hold, is refused with the reason. A picture that uses something the engine does not apply (an exponent, week numbers, a locale the form does not define) leaves the stored value shown as it is, and a field whose bind picture does so stays read-only. pdf.js applies no pictures, so it shows these values unformatted. A term redaction of a formatted value removes it in every stored form.
+
 ## [3.22.0] - 2026-12-19
 
 ### Added

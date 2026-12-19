@@ -83,7 +83,7 @@ named below), not to this page.
    field is read-only (`/Ff` bit 1) exactly when the field map says it is not editable
    (`XfaFieldInfo.ReadOnlyReasons`: an XML signature, `access` not open, a button, barcode,
    signature or image field, a `calculate` with `override` error or ignore, page-area content,
-   no binding, or a bind picture outside the subset of decision 19). `SetValue` on an editable
+   no binding, or a bind picture the picture engine cannot apply, decision 19). `SetValue` on an editable
    generated field runs `XfaDynamicFill`: write the data node (created along the normal or
    `dataRef` path, p199), remerge and run FormCalc, lay out again and update the pages in place
    (`PdfXfaLayout.Relayout`, decision 13). A refusal leaves the document unchanged. A form
@@ -104,22 +104,28 @@ named below), not to this page.
    value into the datasets (`XfaStaticDataSync`, #2013). Converting to AcroForm (#1569) is closed. A
    flattened static copy (layout applied, `/XFA` removed) comes from
    `ApplyXfaLayout` + `RemoveXfaForm` through the library API.
-8. **Values are drawn raw.** Picture clauses (`<format><picture>`) are not
-   applied, so the text on the page is the text in the datasets. A formatted
-   rendition ("1,234" for "1234") would let a term-redaction of the displayed
-   text miss the stored value. Rule 5 covers that case anyway, but raw values
-   keep search and redaction matching the stored data.
+8. **Values are drawn through the field's picture clauses (#2033).** The Data and Form DOMs hold
+   canonical values (XFA 3.3 p152); a `format` picture changes only what is displayed (p164
+   Rule 3); without one, a date or time is shown in the locale's `med` pattern and a decimal or
+   float with the locale's radix (p165 Rule 4); a value that does not fit the picture falls back
+   to the locale default, then to the canonical text (p156). One engine (`XfaPicture`, date, time,
+   num and text clauses, `|` alternatives, `null{}`/`zero{}`, predefined `category.sub{}` clauses
+   from the form's `localeSet` over an en_US root, never the machine culture) serves the format
+   path here and the bind path of decision 19. What it cannot apply (`E` exponents, `w` week
+   numbers, an undefined non-English locale) is drawn canonical. The app's form overlay shows the same text (`PdfField.XfaDisplayText`) until the input
+   has the focus, then the canonical value, which a fill takes back. A formatted rendition does not
+   weaken term redaction: a term found in the drawn text redacts the generated field, and the
+   redaction removes the whole `/XFA` packet with every stored form of the value (decisions 5
+   and 17); `XfaPictureOracleTests` pins it for a value stored three ways ("$4,321.50" drawn,
+   "4,321.50" in the data, "4321.50" in `/V`).
+   pdf.js (5.4.530) applies no picture clause: Ohio's totals are `0` there and `$0.00` here,
+   IMM's postal code `123456789` there and `12345-6789` here. Formatting is pinned to the
+   spec's worked examples (`XfaPictureTests`), not to pdf.js.
    A value a script WRITES is derived data of the same kind: a term redaction cannot see
    `Concat(A, B)` as the two strings that made it. Rule 5 covers it (redaction removes the
    whole `/XFA` packet, script text included, and the page text is ordinary page content), and
    `XfaFormCalcRedactionTests` pins both a secret written literally by a script and one that
    only a calculation produces. `XfaLayoutResult.FieldsWrittenByScripts` names the fields.
-   Against XFA 3.3: the Data and Form DOMs hold canonical values (p152) and a `format` picture
-   changes only what is displayed (p164 Rule 3); without one, date, time and decimal fields are
-   still displayed in the locale's default format (p165 Rule 4). So raw values are correct
-   storage and a departure in display (Ohio's `0.00000000` where Acrobat and pdf.js show `0`).
-   The merge also copies data text without applying a `bind` picture (p176), which real forms
-   use (IMM 5257e, Ohio). A formatted rendition is an owner decision on #1547 (plan revision 2).
 9. **Password fields never show their value.** A `passwordEdit` draws its
    `passwordChar` once per character.
 10. **Fields look the way pdf.js shows them on screen (#1825).** The field tint
@@ -224,18 +230,20 @@ named below), not to this page.
     the layout marker. If the datasets still match it, a widget edit made by another tool is
     newer: it is written into the datasets and reported. If the datasets changed (Acrobat
     edited them), the datasets win and the widgets are regenerated. Not built; slice S4.
-19. **Display formatting is separate from storage.** The datasets and `/V` stay canonical
-    (XFA 3.3 p152, p163-164); decision 8 (values drawn raw) holds until slice S6, which applies
-    the form's `format` picture to the drawn rendition only. With it comes one redaction rule: a
-    hit on a field's drawn value scrubs that field's `/V`, `/AP` and every field bound to the
-    same data node whole, never by substring. Bind pictures (p176: the datasets hold the
-    picture's local form) are applied for a subset (`XfaBindPicture`, #2029): `date{}` with
-    `YYYY`, `MM`, `DD` and the separators `- / . space`, `num{9..}` and `text{9..}` with `|`
-    alternatives. Input matching the picture is stored as typed; canonical input (`YYYY-MM-DD`,
-    a number) is formatted through it; anything else is refused. Fields whose bind picture is
-    outside the subset (locale clauses, `num.integer{}`, currency, quoted literals, times) are
-    read-only (#2019), and `/Perms` is stripped and reported on every save of a laid-out
-    dynamic form (decision 12 extended). That part is built (#2024): `ApplyXfaLayout` registers
+19. **Display formatting is separate from storage.** The Form DOM and `/V` hold canonical
+    values (XFA 3.3 p152, p163-164); the drawn text goes through the format picture (decision 8).
+    The datasets hold the bind picture's local form (p176): the merge parses data text through
+    the field's `bind` picture into canonical, and text that does not match is taken as canonical
+    (p163 Rule 2; in a numeric field, non-numeric text is 0, p156). A fill parses the input
+    through the `ui` picture, then the `bind` picture, else takes it as canonical, and writes it
+    back through the `bind` picture; a value the picture would round or cannot hold is refused.
+    A field is read-only for its bind picture only when the engine cannot apply it (#2019), and
+    the reason names the clause. Any comparison of a widget's `/V` with the datasets (#2031)
+    must go through the picture. The static (XFAF) data write-back still copies `/V` verbatim
+    (#2019 left open). With it comes one redaction rule: a hit on a field's drawn value removes
+    the field and every stored form of the value (decision 8). `/Perms` is stripped and reported
+    on every save of a laid-out dynamic form (decision 12 extended).
+    That part is built (#2024): `ApplyXfaLayout` registers
     the decision 12 strip on `LaidOut` and on `AlreadyLaidOut`, after the #2012 page cut, so the
     certification field whose widget sat on a placeholder page is pruned first and one field per
     name remains; the XFA banner says before a save that it removes the certification.

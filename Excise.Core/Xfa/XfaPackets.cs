@@ -20,9 +20,10 @@ internal sealed class XfaPackets
 
     private const string XmlDsigNamespace = "http://www.w3.org/2000/09/xmldsig#";
 
-    private XfaPackets(XElement template, XElement? dataRoot, XElement? datasets, bool hasXmlSignature)
+    private XfaPackets(XElement template, XElement? dataRoot, XElement? datasets, bool hasXmlSignature, XElement? localeSet)
     {
         Template = template;
+        LocaleSet = localeSet;
         DataRoot = dataRoot;
         Datasets = datasets;
         HasXmlSignature = hasXmlSignature;
@@ -40,6 +41,9 @@ internal sealed class XfaPackets
     /// data it covers, so no field is editable (#2027).
     /// </summary>
     public bool HasXmlSignature { get; }
+
+    /// <summary>The <c>&lt;localeSet&gt;</c> packet, the form's locale definitions (XFA 3.3 p153); null when absent.</summary>
+    public XElement? LocaleSet { get; }
 
     /// <summary>The <c>&lt;template&gt;</c> packet root.</summary>
     public XElement Template { get; }
@@ -111,13 +115,14 @@ internal sealed class XfaPackets
         XElement? template = null;
         XElement? dataRoot = null;
         XElement? datasets = null;
+        XElement? localeSet = null;
         bool signed = false;
 
         // The usual shape: one XDP document split over the streams.
         if (XfaXmlCarrier.TryLoadXml(XfaXmlCarrier.Concatenate(streams), out var combined, out _)
             && combined.Root is { } root)
         {
-            Collect(root, ref template, ref dataRoot, ref datasets, ref signed);
+            Collect(root, ref template, ref dataRoot, ref datasets, ref localeSet, ref signed);
         }
         else
         {
@@ -127,7 +132,7 @@ internal sealed class XfaPackets
                 if (XfaXmlCarrier.TryLoadXml(stream.DecodedData, out var packet, out _)
                     && packet.Root is { } packetRoot)
                 {
-                    Collect(packetRoot, ref template, ref dataRoot, ref datasets, ref signed);
+                    Collect(packetRoot, ref template, ref dataRoot, ref datasets, ref localeSet, ref signed);
                 }
             }
         }
@@ -138,12 +143,13 @@ internal sealed class XfaPackets
             return false;
         }
 
-        packets = new XfaPackets(template, dataRoot, datasets, signed);
+        packets = new XfaPackets(template, dataRoot, datasets, signed, localeSet);
         return true;
     }
 
     private static void Collect(
-        XElement root, ref XElement? template, ref XElement? dataRoot, ref XElement? datasets, ref bool signed)
+        XElement root, ref XElement? template, ref XElement? dataRoot, ref XElement? datasets, ref XElement? localeSet,
+        ref bool signed)
     {
         // A packet is the root itself (single-packet stream) or a child of
         // <xdp:xdp>. Look no deeper: packets do not nest.
@@ -171,6 +177,10 @@ internal sealed class XfaPackets
                 // An XML signature enveloped in the data (XFA 3.3 p559-562).
                 if (packet.Descendants().Any(e => e.Name.NamespaceName == XmlDsigNamespace && e.Name.LocalName == "Signature"))
                     signed = true;
+            }
+            else if (localeSet == null && packet.Name.LocalName == "localeSet")
+            {
+                localeSet = packet;
             }
             else if (ns == XmlDsigNamespace)
             {

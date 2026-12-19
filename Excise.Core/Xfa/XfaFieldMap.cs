@@ -143,10 +143,13 @@ internal sealed record XfaFieldInfo
     public bool HasBindPicture { get; init; }
 
     /// <summary>
-    /// The bind picture when it is in the subset a user value can be written through (#2019, #2029);
-    /// null when there is none or excise cannot apply it.
+    /// The bind picture a user value is written through (#2019, #2029); null when there is none or excise
+    /// cannot apply it (<see cref="BindPictureProblem"/> says why).
     /// </summary>
     public XfaBindPicture? BindPicture { get; init; }
+
+    /// <summary>Why the bind picture cannot be applied; null when it can or there is none.</summary>
+    public string? BindPictureProblem { get; init; }
 
     /// <summary>The form carries an XML signature (p559-562); its signed data must not change.</summary>
     public bool XmlSignature { get; init; }
@@ -181,7 +184,7 @@ internal sealed record XfaFieldInfo
             else if (Binding == XfaBindingKind.None)
                 reasons.Add("it is not bound to data (bind match=\"none\" or a nameless field), so its value cannot be saved");
             if (HasBindPicture && BindPicture == null)
-                reasons.Add("its bind picture is one excise cannot apply yet (#2019)");
+                reasons.Add($"its bind picture cannot be applied: {BindPictureProblem} (#2019)");
             return reasons;
         }
     }
@@ -371,7 +374,8 @@ internal static class XfaFieldMap
                     ? CreatablePath(node, chain, binding)
                     : null,
                 HasBindPicture = !string.IsNullOrWhiteSpace(e.Child("bind")?.Child("picture")?.Value),
-                BindPicture = XfaBindPicture.TryCreate(e.Child("bind")?.Child("picture")?.Value),
+                BindPicture = XfaBindPicture.TryCreate(e),
+                BindPictureProblem = XfaBindPicture.Problem(e),
                 XmlSignature = _xmlSignature,
                 InPageArea = pageArea,
             };

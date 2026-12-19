@@ -162,7 +162,7 @@ internal sealed class XfaLeaf
                 if (node.RichValue != null)
                     paragraphs = XfaRichText.Paragraphs(node.RichValue, font, null);
                 else
-                    paragraphs = XfaText.PlainParagraphs(node.Value, font);
+                    paragraphs = XfaText.PlainParagraphs(isField ? XfaFieldPictures.Display(e, node.Value) : node.Value, font);
 
                 if (!isField)
                 {

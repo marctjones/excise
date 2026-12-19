@@ -1,117 +1,180 @@
-using System.Globalization;
-using System.Text;
+using System.Xml.Linq;
 
 namespace Excise.Core.Xfa;
 
 /// <summary>
-/// The part of the bind picture language (XFA 3.3 p176-177, picture clauses p1145 ff) that a user value
-/// can be written through without a locale (#2019, the subset S2 needs, #2029). A bind picture states the
-/// format of the data in the Data DOM: "When the data is saved to a file, the bind picture is used in the
-/// reverse direction to convert the data from canonical format into local format" (p176). Input that
-/// matches the picture is taken as already local; any other input is canonical (p163 Rule 2) and is
-/// localized through the picture. Input that is neither is refused, never stored as typed.
+/// Where a field's pictures act (XFA 3.3 p152-166), each through the one engine <see cref="XfaPicture"/>:
 /// <list type="bullet">
-/// <item><c>date{...}</c> with the symbols <c>YYYY</c>, <c>MM</c>, <c>DD</c> and literal punctuation:
-/// canonical input is <c>YYYY-MM-DD</c> or <c>YYYYMMDD</c> (p156, p1045).</item>
-/// <item><c>num{99..}</c>: only <c>9</c> digits; canonical input is a non-negative integer that fits,
-/// written zero-padded.</item>
-/// <item><c>text{99..}</c> with <c>|</c> alternatives (p159): only <c>9</c> digits; input matching an
-/// alternative is kept verbatim.</item>
+/// <item>the merge reads the data file's text through the <c>bind</c> picture into the canonical value
+/// (<see cref="Canonical"/>, p176, p163 Rule 2), which the Form DOM, FormCalc and the generated
+/// widget's <c>/V</c> hold (decision 19);</item>
+/// <item>the drawing writes the canonical value through the <c>format</c> picture
+/// (<see cref="Display"/>, p164 Rule 3, p165 Rule 4);</item>
+/// <item>a fill writes the user's value into the data file through the bind picture
+/// (<see cref="XfaBindPicture"/>).</item>
 /// </list>
-/// Every symbol in the subset is locale independent (ASCII digits, no month names, no grouping), so no
-/// locale is read. Anything else (a locale in the clause, <c>num.integer{}</c>, <c>z</c>, <c>$</c>,
-/// quoted literals, time pictures) is not supported and its field stays read-only.
+/// The prevailing locale is the picture's own, else the nearest <c>locale</c> attribute of the field or
+/// an enclosing container, else the ambient en_US (p153); its definition comes from the form's
+/// <c>localeSet</c> (<see cref="XfaLocaleSet"/>).
 /// </summary>
-internal sealed class XfaBindPicture
+internal static class XfaFieldPictures
 {
-    private enum Category
+    /// <summary>The picture of <paramref name="container"/> (<c>bind</c>, <c>format</c>, <c>ui</c>, <c>validate</c>); null when it has none.</summary>
+    public static XfaPicture? Picture(XElement field, string container)
+        => XfaPicture.Parse(field.Child(container)?.Child("picture")?.Value, ImpliedCategory(field));
+
+    /// <summary>The prevailing locale name of <paramref name="element"/>; null for the ambient locale.</summary>
+    public static string? Locale(XElement element)
     {
-        Date,
-        Number,
-        Text,
-    }
-
-    private readonly Category _category;
-    private readonly IReadOnlyList<string> _patterns;
-
-    private XfaBindPicture(Category category, IReadOnlyList<string> patterns, string source)
-    {
-        _category = category;
-        _patterns = patterns;
-        Source = source;
-    }
-
-    /// <summary>The picture text as the template holds it.</summary>
-    public string Source { get; }
-
-    /// <summary>The supported picture for <paramref name="picture"/>; null when it is outside the subset.</summary>
-    public static XfaBindPicture? TryCreate(string? picture)
-    {
-        if (string.IsNullOrWhiteSpace(picture))
-            return null;
-        var source = picture.Trim();
-        Category? category = null;
-        var patterns = new List<string>();
-        foreach (var alternative in source.Split('|'))
+        foreach (var e in element.AncestorsAndSelf())
         {
-            var clause = alternative.Trim();
-            int open = clause.IndexOf('{');
-            if (open <= 0 || !clause.EndsWith('}'))
-                return null;
-            var kind = clause[..open] switch
-            {
-                "date" => Category.Date,
-                "num" => Category.Number,
-                "text" => Category.Text,
-                _ => (Category?)null,   // a locale "date(fr){...}", "num.integer{}", time...: not supported
-            };
-            if (kind == null || (category != null && category != kind))
-                return null;
-            category = kind;
-            var body = clause[(open + 1)..^1];
-            if (!Supported(kind.Value, body))
-                return null;
-            patterns.Add(body);
+            if (e.Attr("locale") is { } name && !string.IsNullOrWhiteSpace(name))
+                return name.Trim() == "ambient" ? null : name.Trim();
         }
-        if (category == null || patterns.Count == 0)
-            return null;
-        // p159: alternatives are a canonicalization aid; dates and numbers in the corpus use one clause.
-        if (category != Category.Text && patterns.Count != 1)
-            return null;
-        return new XfaBindPicture(category.Value, patterns, source);
+        return null;
     }
 
-    private static bool Supported(Category category, string body)
+    /// <summary>The category a bare picture of the field takes from its value type or widget (p1157).</summary>
+    public static XfaPictureCategory? ImpliedCategory(XElement field)
     {
-        if (body.Length == 0)
-            return false;
-        switch (category)
+        var content = field.Child("value")?.Elements().FirstOrDefault()?.Name.LocalName;
+        return content switch
         {
-            case Category.Number:
-            case Category.Text:
-                return body.All(c => c == '9');
-            default:
+            "date" => XfaPictureCategory.Date,
+            "time" => XfaPictureCategory.Time,
+            "dateTime" => XfaPictureCategory.DateTime,
+            "integer" or "decimal" or "float" => XfaPictureCategory.Num,
+            "text" => XfaPictureCategory.Text,
+            _ => UiKind(field) switch
             {
-                // YYYY, MM and DD once each, separated by punctuation that is not a picture symbol.
-                var rest = body;
-                int year = 0, month = 0, day = 0;
-                for (int i = 0; i < rest.Length;)
-                {
-                    if (string.CompareOrdinal(rest, i, "YYYY", 0, 4) == 0) { year++; i += 4; }
-                    else if (string.CompareOrdinal(rest, i, "MM", 0, 2) == 0) { month++; i += 2; }
-                    else if (string.CompareOrdinal(rest, i, "DD", 0, 2) == 0) { day++; i += 2; }
-                    else if (rest[i] is '-' or '/' or '.' or ' ') i++;
-                    else return false;
-                }
-                return year == 1 && month == 1 && day == 1;
-            }
+                "numericEdit" => XfaPictureCategory.Num,
+                "dateTimeEdit" => XfaPictureCategory.Date,
+                "textEdit" => XfaPictureCategory.Text,
+                _ => null,
+            },
+        };
+    }
+
+    private static string? UiKind(XElement field)
+        => field.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"))?.Name.LocalName;
+
+    /// <summary>
+    /// The canonical value of a field whose data file holds <paramref name="dataText"/> (p176): the text
+    /// read through the bind picture when it matches; otherwise the text itself, taken as canonical
+    /// (p156, p163 Rule 2). In a numeric field a non-numeric string is zero (p156).
+    /// </summary>
+    public static string Canonical(XElement field, string dataText)
+    {
+        var value = dataText;
+        if (Picture(field, "bind") is { IsSupported: true } bind
+            && bind.TryParse(dataText, XfaLocaleSet.Of(field), Locale(field), out var canonical))
+        {
+            value = canonical;
         }
+        if (UiKind(field) == "numericEdit" && value.Trim().Length > 0 && !XfaNumber.TryParseCanonical(value, out _))
+            value = "0";
+        return value;
     }
 
     /// <summary>
-    /// The data text for a user value: the value itself when it matches the picture, else the canonical
-    /// value localized through it. Empty input is the null value and stays empty. False, with the reason,
-    /// for input that is neither.
+    /// The text drawn for the canonical <paramref name="value"/> of <paramref name="field"/> (p164 Rule 3):
+    /// through the <c>format</c> picture; when the value does not fit it, through the locale's default
+    /// picture for its type (p156); without a format picture, the defaults of Rule 4 (p165). Otherwise the
+    /// canonical text. The null value draws nothing unless a <c>null{}</c> clause says otherwise (Rule 4A).
+    /// </summary>
+    public static string Display(XElement field, string? value)
+    {
+        var canonical = value ?? string.Empty;
+        var locales = XfaLocaleSet.Of(field);
+        var locale = Locale(field);
+        if (Picture(field, "format") is { IsSupported: true } format)
+        {
+            if (format.TryFormat(canonical, locales, locale, out var text))
+                return text;
+            if (canonical.Length == 0)
+                return string.Empty;
+        }
+        if (canonical.Length == 0)
+            return string.Empty;
+        return DefaultDisplay(field, canonical, locales, locale) ?? canonical;
+    }
+
+    /// <summary>Rule 4 (p165): date, time and date-time values in the locale's default (medium) picture; decimals with its radix.</summary>
+    private static string? DefaultDisplay(XElement field, string canonical, XfaLocaleSet locales, string? locale)
+    {
+        var content = field.Child("value")?.Elements().FirstOrDefault()?.Name.LocalName;
+        string? picture = content switch
+        {
+            "date" => "date.med{}",
+            "time" => "time.med{}",
+            // p165: the default date and time pictures "separated with a T".
+            "dateTime" => "date.med{}'T'time.med{}",
+            _ => null,
+        };
+        if (picture != null)
+            return XfaPicture.Parse(picture)!.TryFormat(canonical, locales, locale, out var text) ? text : null;
+        if (content is "decimal" or "float" && XfaNumber.TryParseCanonical(canonical, out _)
+            && locales.Resolve(locale) is { } resolved)
+        {
+            // "Separators are not inserted": only the radix is localized.
+            return canonical.Trim().Replace(".", resolved.Decimal, StringComparison.Ordinal);
+        }
+        return null;
+    }
+}
+
+/// <summary>
+/// A field's bind picture as a fill writes a user value through it (#2019, #2029; XFA 3.3 p176: "When the
+/// data is saved to a file, the bind picture is used in the reverse direction to convert the data from
+/// canonical format into local format"). The user's text is read through the field's <c>ui</c> picture,
+/// then the bind picture (p163 Rule 2: input that matches neither is canonical), and the canonical value
+/// is written in the bind picture's local form. A value the bind picture cannot write is refused, never
+/// stored as typed.
+/// </summary>
+internal sealed class XfaBindPicture
+{
+    private readonly XElement _field;
+    private readonly XfaPicture _bind;
+    private readonly XfaPicture? _ui;
+
+    private XfaBindPicture(XElement field, XfaPicture bind, XfaPicture? ui)
+    {
+        _field = field;
+        _bind = bind;
+        _ui = ui is { IsSupported: true } ? ui : null;
+    }
+
+    /// <summary>The picture text as the template holds it.</summary>
+    public string Source => _bind.Source;
+
+    /// <summary>The field's bind picture when excise can apply it; null when it has none or cannot (see <see cref="Problem"/>).</summary>
+    public static XfaBindPicture? TryCreate(XElement field)
+    {
+        var bind = XfaFieldPictures.Picture(field, "bind");
+        if (bind == null || Problem(field) != null)
+            return null;
+        return new XfaBindPicture(field, bind, XfaFieldPictures.Picture(field, "ui"));
+    }
+
+    /// <summary>Why the field's bind picture cannot be applied; null when it can or there is none.</summary>
+    public static string? Problem(XElement field)
+    {
+        var bind = XfaFieldPictures.Picture(field, "bind");
+        if (bind == null)
+            return null;
+        if (bind.Unsupported is { } reason)
+            return reason;
+        var locales = XfaLocaleSet.Of(field);
+        if (locales.Resolve(XfaFieldPictures.Locale(field)) == null)
+            return $"its locale '{XfaFieldPictures.Locale(field)}' is not defined in the form";
+        if (bind.ExplicitLocales.FirstOrDefault(l => locales.Resolve(l) == null) is { } missing)
+            return $"its locale '{missing}' is not defined in the form";
+        return null;
+    }
+
+    /// <summary>
+    /// The data text for a user value. Empty input is the null value and stays empty. False, with the
+    /// reason, when the value is not one the bind picture can write.
     /// </summary>
     public bool TryLocalize(string input, out string data, out string error)
     {
@@ -119,117 +182,41 @@ internal sealed class XfaBindPicture
         error = string.Empty;
         if (input.Length == 0)
             return true;
-        switch (_category)
+        var locales = XfaLocaleSet.Of(_field);
+        var locale = XfaFieldPictures.Locale(_field);
+
+        string canonical;
+        if (_ui != null && _ui.TryParse(input, locales, locale, out var fromUi))
+            canonical = fromUi;
+        else if (_bind.TryParse(input, locales, locale, out var fromBind))
+            canonical = fromBind;
+        else
+            canonical = input;
+
+        // The written text must read back as the same value: a number the picture would round is refused.
+        if (canonical.Length > 0 && _bind.TryFormat(canonical, locales, locale, out data)
+            && _bind.TryParse(data, locales, locale, out var readBack) && SameValue(canonical, readBack))
         {
-            case Category.Text:
-                if (_patterns.Any(p => p.Length == input.Length && input.All(char.IsAsciiDigit)))
-                {
-                    data = input;
-                    return true;
-                }
-                error = $"the value must be {string.Join(" or ", _patterns.Select(p => p.Length.ToString(CultureInfo.InvariantCulture)).Distinct())} digits (bind picture {Source})";
-                return false;
-
-            case Category.Number:
-            {
-                var width = _patterns[0].Length;
-                if (input.All(char.IsAsciiDigit) && input.TrimStart('0').Length <= width)
-                {
-                    var digits = input.TrimStart('0');
-                    data = digits.PadLeft(width, '0');
-                    return true;
-                }
-                error = $"the value must be a whole number of at most {width} digits (bind picture {Source})";
-                return false;
-            }
-
-            default:
-            {
-                var pattern = _patterns[0];
-                if (TryParseDate(input, pattern, out var date) || TryParseCanonicalDate(input, out date))
-                {
-                    data = FormatDate(date, pattern);
-                    return true;
-                }
-                error = pattern == "YYYY-MM-DD"
-                    ? $"the value must be a date written YYYY-MM-DD (bind picture {Source})"
-                    : $"the value must be a date written {pattern} or YYYY-MM-DD (bind picture {Source})";
-                return false;
-            }
+            return true;
         }
+        data = string.Empty;
+        error = _bind.ValueCategory switch
+        {
+            XfaPictureCategory.Date => $"the value must be a date written as the form writes it ({Source}) or YYYY-MM-DD",
+            XfaPictureCategory.Time => $"the value must be a time written as the form writes it ({Source}) or HH:MM:SS",
+            XfaPictureCategory.Num => $"the value must be a number that fits the form's picture {Source}",
+            _ => $"the value does not fit the form's picture {Source}",
+        };
+        return false;
     }
 
-    private static bool TryParseCanonicalDate(string input, out DateOnly date)
+    private static bool SameValue(string a, string b)
     {
-        date = default;
-        return (input.Length == 10 && TryParseDate(input, "YYYY-MM-DD", out date))
-            || (input.Length == 8 && TryParseDate(input, "YYYYMMDD", out date));
-    }
-
-    private static bool TryParseDate(string input, string pattern, out DateOnly date)
-    {
-        date = default;
-        if (input.Length != pattern.Length)
-            return false;
-        int year = 0, month = 0, day = 0;
-        for (int i = 0; i < pattern.Length;)
-        {
-            int width = string.CompareOrdinal(pattern, i, "YYYY", 0, 4) == 0 ? 4
-                : string.CompareOrdinal(pattern, i, "MM", 0, 2) == 0 || string.CompareOrdinal(pattern, i, "DD", 0, 2) == 0 ? 2
-                : 0;
-            if (width == 0)
-            {
-                if (input[i] != pattern[i])
-                    return false;
-                i++;
-                continue;
-            }
-            var digits = input.AsSpan(i, width);
-            foreach (var c in digits)
-            {
-                if (!char.IsAsciiDigit(c))
-                    return false;
-            }
-            int value = int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
-            switch (pattern[i])
-            {
-                case 'Y': year = value; break;
-                case 'M': month = value; break;
-                default: day = value; break;
-            }
-            i += width;
-        }
-        if (year < 1 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
-            return false;
-        date = new DateOnly(year, month, day);
-        return true;
-    }
-
-    private static string FormatDate(DateOnly date, string pattern)
-    {
-        var sb = new StringBuilder(pattern.Length);
-        for (int i = 0; i < pattern.Length;)
-        {
-            if (string.CompareOrdinal(pattern, i, "YYYY", 0, 4) == 0)
-            {
-                sb.Append(date.Year.ToString("D4", CultureInfo.InvariantCulture));
-                i += 4;
-            }
-            else if (string.CompareOrdinal(pattern, i, "MM", 0, 2) == 0)
-            {
-                sb.Append(date.Month.ToString("D2", CultureInfo.InvariantCulture));
-                i += 2;
-            }
-            else if (string.CompareOrdinal(pattern, i, "DD", 0, 2) == 0)
-            {
-                sb.Append(date.Day.ToString("D2", CultureInfo.InvariantCulture));
-                i += 2;
-            }
-            else
-            {
-                sb.Append(pattern[i++]);
-            }
-        }
-        return sb.ToString();
+        if (a == b)
+            return true;
+        if (XfaNumber.TryParseCanonical(a, out var x) && XfaNumber.TryParseCanonical(b, out var y))
+            return x.Negative == y.Negative && x.Integer == y.Integer && x.Fraction.TrimEnd('0') == y.Fraction.TrimEnd('0');
+        return XfaDateTimeValue.TryParseCanonical(a, out var d1, out var t1) && XfaDateTimeValue.TryParseCanonical(b, out var d2, out var t2)
+            && d1 == d2 && t1 == t2;
     }
 }

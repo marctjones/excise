@@ -101,10 +101,14 @@ internal static class XfaValidation
                 break;
         }
 
-        // p382: the picture must format the (canonical) value. Checked only for the picture subset
-        // excise reads (#2019); any other picture stays a hint.
-        if (FormatPicture(info) is { } format && XfaBindPicture.TryCreate(format) is { } picture
-            && !picture.TryLocalize(text, out _, out _))
+        // p382: the picture must format the (canonical) value; a value already written in the picture's form
+        // passes too. A picture the engine cannot apply (#2019) stays a hint.
+        var locales = XfaLocaleSet.Of(element);
+        var locale = XfaFieldPictures.Locale(element);
+        if (FormatPicture(info) is { } format
+            && XfaPicture.Parse(format, XfaFieldPictures.ImpliedCategory(element)) is { IsSupported: true } picture
+            && !picture.TryFormat(text, locales, locale, out _)
+            && !picture.TryParse(text, locales, locale, out _))
         {
             problems.Add(Message(validate, "formatTest") ?? $"The value does not match the picture {format}.");
         }

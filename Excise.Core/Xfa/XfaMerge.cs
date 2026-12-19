@@ -30,8 +30,9 @@ internal sealed class XfaFormNode
     public List<XfaFormNode> Children { get; } = new();
 
     /// <summary>
-    /// The raw value (fields and draws): bound data when there is any, else the
-    /// template's own value. Never formatted by a picture clause.
+    /// The canonical value (fields and draws): bound data read through the field's bind picture when
+    /// there is any (#2019), else the template's own value. What is drawn is
+    /// <see cref="XfaFieldPictures.Display"/> of it (the format picture, #2033).
     /// </summary>
     public string? Value { get; set; }
 
@@ -340,7 +341,8 @@ internal sealed class XfaMerge
             else
             {
                 node.RichValue = null;
-                node.Value = DataText(bound);
+                // p176: the data file holds the bind picture's local text; the Form DOM holds canonical (#2019).
+                node.Value = XfaFieldPictures.Canonical(field, DataText(bound));
             }
         }
 
