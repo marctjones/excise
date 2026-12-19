@@ -20,21 +20,168 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// The W-9's line 3a tax-classification boxes, clicked as a user clicks them (#2285): the seven boxes
-/// are one XFA value, so checking a second unchecks the first, its input shows that, and Undo and Redo
-/// move both.
+/// The W-9's line 3a tax-classification boxes, clicked as a user clicks them. #2285: the seven boxes are
+/// one XFA value, so checking a second unchecks the first, and Undo puts the first back. #2286: the page
+/// draws each box from the form's own appearance (a check mark), not the theme's check box.
 /// </summary>
 [Collection("AvaloniaTests")]
 public sealed class SharedCheckBoxTests
 {
     private const string Box = "topmostSubform[0].Page1[0].Boxes3a-b_ReadOrder[0].c1_1[";
     private const string Individual = Box + "0]";
+    private const string CCorporation = Box + "1]";
     private const string SCorporation = Box + "2]";
 
     [FixedAvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task W9_CheckingASecondTaxClassification_UnchecksTheFirst_AndUndoRedoMoveBoth(bool continuous)
+    public async Task W9_CheckingASecondTaxClassification_UnchecksTheFirst_ThePageDrawsTheMarks_AndUndoRestores(bool continuous)
+    {
+        var (vm, window, viewer) = await ShowW9(continuous);
+        try
+        {
+            var form = vm.PdfCoreDocument!.GetAcroForm()!;
+            string? Value(string name) => form.FindField(name)!.Value;
+
+            await Click(window, viewer, Individual);
+            await vm.FormFields.CheckBoxRedraw;
+            // The redraw must not leave the page image showing a disposed bitmap: a layout pass before
+            // the new render lands (the next click, a resize) measures it.
+            viewer.SinglePagePart.PdfImage.InvalidateMeasure();
+            window.UpdateLayout();
+            Value(Individual).Should().Be("1", "fixture sanity: the click checked Individual");
+            await Click(window, viewer, SCorporation);
+            await vm.FormFields.CheckBoxRedraw;
+
+            Value(SCorporation).Should().Be("3");
+            Value(Individual).Should().Be("Off",
+                "the boxes are one XFA value (bind match=\"global\"): checking S corporation unchecks Individual");
+            (await Input(window, viewer, Individual)).IsChecked.Should().BeFalse("the rebuilt input shows Individual unchecked");
+            await MarksShouldBe(window, viewer, on: SCorporation, off: Individual);
+
+            await vm.UndoCommand.Execute();
+            Value(SCorporation).Should().Be("Off", "Undo takes back the S corporation check");
+            Value(Individual).Should().Be("1", "and puts back the Individual check it removed");
+            await MarksShouldBe(window, viewer, on: Individual, off: SCorporation);
+
+            await vm.RedoCommand.Execute();
+            Value(SCorporation).Should().Be("3", "Redo checks S corporation again");
+            Value(Individual).Should().Be("Off", "and unchecks Individual again");
+            await MarksShouldBe(window, viewer, on: SCorporation, off: Individual);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task W9_SpaceTogglesTheFocusedBox_AndTheFocusStaysOnItThroughTheRedraw(bool continuous)
+    {
+        var (vm, window, viewer) = await ShowW9(continuous);
+        try
+        {
+            var form = vm.PdfCoreDocument!.GetAcroForm()!;
+            (await Input(window, viewer, Individual)).Focus(NavigationMethod.Tab).Should().BeTrue("fixture sanity");
+
+            foreach (var expected in new[] { "1", "Off" })
+            {
+                window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                await vm.FormFields.CheckBoxRedraw;
+                form.FindField(Individual)!.Value.Should().Be(expected, "Space toggles the focused box");
+                CheckBox? rebuilt = null;
+                for (int i = 0; i < 100; i++)
+                {
+                    rebuilt = await Input(window, viewer, Individual);
+                    if (rebuilt.IsFocused) break;
+                    await Task.Delay(50);
+                    Dispatcher.UIThread.RunJobs();
+                }
+                rebuilt!.IsFocused.Should().BeTrue("the input built again after the redraw takes the focus back, so Space works again");
+                rebuilt.IsChecked.Should().Be(expected == "1");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task W9_WithFieldWidgetsHidden_TheInputDrawsTheCheckMark()
+    {
+        var (vm, window, viewer) = await ShowW9(continuous: true);
+        try
+        {
+            vm.AreFieldAndLinkAnnotationsVisible = false;
+            await Click(window, viewer, Individual);
+            await vm.FormFields.CheckBoxRedraw;
+            vm.PdfCoreDocument!.GetAcroForm()!.FindField(Individual)!.Value.Should().Be("1", "fixture sanity");
+
+            int untouched = 0, checkedBox = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                (untouched, checkedBox) = (InkIn(window, await Input(window, viewer, CCorporation)),
+                    InkIn(window, await Input(window, viewer, Individual)));
+                if (checkedBox > untouched + 2) break;
+                await Task.Delay(100);
+                Dispatcher.UIThread.RunJobs();
+            }
+            checkedBox.Should().BeGreaterThan(untouched + 2,
+                "the page draws no field widgets now, so the checked box's input draws the mark");
+
+            vm.AreFieldAndLinkAnnotationsVisible = true;
+            Dispatcher.UIThread.RunJobs();
+            (await Input(window, viewer, Individual)).GetVisualDescendants()
+                .OfType<global::Avalonia.Controls.Shapes.Path>().Single().IsVisible
+                .Should().BeFalse("with the widgets shown again the page draws the mark, and the input does not draw a second");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// A check box edit redraws the page. In single-page view the image keeps showing the old bitmap
+    /// until the new render lands, so the redraw must not dispose it: a layout pass in between (the
+    /// next click) measured a disposed bitmap and threw. Bumped synchronously so the render cannot land first.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task SinglePage_ARedraw_LeavesThePageImageMeasurable_UntilTheNewRenderLands()
+    {
+        var (vm, window, viewer) = await ShowW9(continuous: false);
+        try
+        {
+            await Input(window, viewer, Individual);
+            var image = viewer.SinglePagePart.PdfImage;
+            for (int i = 0; i < 200 && image.Source == null; i++)
+            {
+                await Task.Delay(50);
+                Dispatcher.UIThread.RunJobs();
+            }
+            image.Source.Should().NotBeNull("fixture sanity: the page is drawn");
+
+            viewer.RenderVersion++;
+            image.InvalidateMeasure();
+            var measure = () => window.UpdateLayout();
+            measure.Should().NotThrow("the image still shows the page as it was, and must be able to measure it");
+
+            await Click(window, viewer, Individual);
+            await vm.FormFields.CheckBoxRedraw;
+            vm.PdfCoreDocument!.GetAcroForm()!.FindField(Individual)!.Value.Should().Be("1", "the page is still usable after the redraw");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task<(MainWindowViewModel Vm, MainWindow Window, PdfViewerControl Viewer)> ShowW9(bool continuous)
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "federal", "irs-w9.pdf");
         OracleTools.Require(path != null && System.IO.File.Exists(path), "corpus file test-pdfs/federal/irs-w9.pdf");
@@ -44,36 +191,7 @@ public sealed class SharedCheckBoxTests
         window.Show();
         vm.ApplyContinuousScrollPreference(continuous);
         vm.ZoomLevel = 2.0;
-        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        try
-        {
-            var form = vm.PdfCoreDocument!.GetAcroForm()!;
-            string? Value(string name) => form.FindField(name)!.Value;
-
-            await Click(window, viewer, Individual);
-            Value(Individual).Should().Be("1", "fixture sanity: the click checked Individual");
-            await Click(window, viewer, SCorporation);
-            await vm.FormFields.LinkedRefresh;
-
-            Value(SCorporation).Should().Be("3");
-            Value(Individual).Should().Be("Off",
-                "the boxes are one XFA value (bind match=\"global\"): checking S corporation unchecks Individual");
-            await InputShouldBe(window, viewer, Individual, isChecked: false, "the rebuilt input shows Individual unchecked");
-
-            await vm.UndoCommand.Execute();
-            Value(SCorporation).Should().Be("Off", "Undo takes back the S corporation check");
-            Value(Individual).Should().Be("1", "and puts back the Individual check it removed");
-            await InputShouldBe(window, viewer, Individual, isChecked: true, "the input shows the restored check");
-
-            await vm.RedoCommand.Execute();
-            Value(SCorporation).Should().Be("3", "Redo checks S corporation again");
-            Value(Individual).Should().Be("Off", "and unchecks Individual again");
-            await InputShouldBe(window, viewer, Individual, isChecked: false, "the input follows the Redo");
-        }
-        finally
-        {
-            window.Close();
-        }
+        return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
     }
 
     private static async Task<CheckBox> Input(Window window, PdfViewerControl viewer, string name)
@@ -89,19 +207,6 @@ public sealed class SharedCheckBoxTests
         return Find() ?? throw new InvalidOperationException($"fixture sanity: no input for {name} on screen");
     }
 
-    /// <summary>Polled: the inputs are built again after the change, on the dispatcher.</summary>
-    private static async Task InputShouldBe(Window window, PdfViewerControl viewer, string name, bool isChecked, string because)
-    {
-        var input = await Input(window, viewer, name);
-        for (int i = 0; i < 60 && input.IsChecked != isChecked; i++)
-        {
-            await Task.Delay(50);
-            Dispatcher.UIThread.RunJobs();
-            input = await Input(window, viewer, name);
-        }
-        input.IsChecked.Should().Be(isChecked, because);
-    }
-
     private static async Task Click(Window window, PdfViewerControl viewer, string name)
     {
         var box = await Input(window, viewer, name);
@@ -110,5 +215,53 @@ public sealed class SharedCheckBoxTests
         window.MouseDown(centre, MouseButton.Left);
         window.MouseUp(centre, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>
+    /// The page's own drawing in each box, the inputs hidden: the checked box carries a mark the
+    /// untouched C corporation box does not, and the unchecked one looks like the untouched one.
+    /// Polled, because the page is drawn again after the edit.
+    /// </summary>
+    private static async Task MarksShouldBe(Window window, PdfViewerControl viewer, string on, string off)
+    {
+        int baseline = 0, onInk = 0, offInk = 0, markInk = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            var boxes = new[] { await Input(window, viewer, CCorporation), await Input(window, viewer, on), await Input(window, viewer, off) };
+            foreach (var b in boxes) b.Opacity = 0;
+            (baseline, onInk, offInk) = (InkIn(window, boxes[0]), InkIn(window, boxes[1]), InkIn(window, boxes[2]));
+            foreach (var b in boxes) b.Opacity = 1;
+            // The views draw the box at different sizes (14 px in single-page here, 21 px in
+            // continuous), so the mark is any ink the untouched box lacks.
+            markInk = 2;
+            if (onInk > baseline + markInk && offInk <= baseline + 1)
+                return;
+            await Task.Delay(100);
+            Dispatcher.UIThread.RunJobs();
+        }
+        onInk.Should().BeGreaterThan(baseline + markInk, $"the page draws the form's check mark in {on}");
+        offInk.Should().BeLessThanOrEqualTo(baseline + 1, $"the page draws {off} empty, like the untouched box");
+    }
+
+    private static int InkIn(Window window, Control box)
+    {
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame()!;
+        using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
+        var origin = box.TranslatePoint(default, window)!.Value;
+        var scale = bitmap.Width / window.Bounds.Width;
+        // Inside the box, clear of the outline the page draws around it.
+        var inset = box.Bounds.Width * 0.15;
+        int x0 = (int)((origin.X + inset) * scale), y0 = (int)((origin.Y + inset) * scale);
+        int x1 = Math.Min(bitmap.Width, (int)((origin.X + box.Bounds.Width - inset) * scale));
+        int y1 = Math.Min(bitmap.Height, (int)((origin.Y + box.Bounds.Height - inset) * scale));
+        var ink = 0;
+        for (var y = Math.Max(0, y0); y < y1; y++)
+        for (var x = Math.Max(0, x0); x < x1; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if ((0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255.0 < 0.5) ink++;
+        }
+        return ink;
     }
 }
