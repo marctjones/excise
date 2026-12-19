@@ -189,8 +189,9 @@ internal class GlyphRemover
         // is rewritten: a width-closing policy needs the whole page's removals
         // to know how far each line's remaining runs move (#1751).
         var removals = new Dictionary<int, WidthClosureLedger.Removal>();
+        var pageText = new LetterFinder.PageText(letters);
         foreach (var block in blocks)
-            FindRemovals(operations, block, letters, redactionAreas, strategy, removals);
+            FindRemovals(operations, block, pageText, redactionAreas, strategy, removals);
 
         WidthClosureLedger? ledger = null;
         if (ClosesWidth && removals.Count > 0)
@@ -216,7 +217,7 @@ internal class GlyphRemover
                 operations, letters, removals.Values.ToList(), redactionAreas, strategy,
                 keep, Width, PageBox,
                 op => _letterFinder.FindOperationLetters(
-                    op.TextContent ?? op.RawTextOperand ?? "", letters, op.BoundingBox).Select(m => m.Letter),
+                    op.TextContent ?? op.RawTextOperand ?? "", pageText, op.BoundingBox).Select(m => m.Letter),
                 MarkerFollowsText, keepTurned);
             WidthNotes.AddRange(ledger.Notes);
             MarkerShifts = ledger.MarkerShifts();
@@ -291,7 +292,7 @@ internal class GlyphRemover
     private void FindRemovals(
         IReadOnlyList<ContentOperator> operations,
         BlockInfo block,
-        IReadOnlyList<Letter> letters,
+        LetterFinder.PageText pageText,
         IReadOnlyList<GlyphArea> redactionAreas,
         GlyphRemovalStrategy strategy,
         Dictionary<int, WidthClosureLedger.Removal> removals)
@@ -305,7 +306,7 @@ internal class GlyphRemover
             var text = op.TextContent ?? op.RawTextOperand;
             if (string.IsNullOrEmpty(text)) continue;
 
-            var matches = _letterFinder.FindOperationLetters(text, letters, op.BoundingBox);
+            var matches = _letterFinder.FindOperationLetters(text, pageText, op.BoundingBox);
             if (matches.Count == 0) continue;
 
             var matchesToRemove = matches

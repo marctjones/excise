@@ -58,23 +58,52 @@ internal class LetterFinder
         string operationText,
         IReadOnlyList<Letter> allLetters,
         PdfRectangle? preferredBounds)
+        => FindOperationLetters(operationText, new PageText(allLetters), preferredBounds);
+
+    /// <summary>
+    /// A page's letters as one searchable string, with the letter each character
+    /// came from. A pure function of the letter list: a caller that asks about
+    /// many operators of one page builds it once instead of once per operator
+    /// (#2075: on a 6-page form that was ~260 MB of index arrays).
+    /// </summary>
+    internal sealed class PageText
     {
+        public PageText(IReadOnlyList<Letter> letters)
+        {
+            Letters = letters;
+            // Reading-order letters from the extractor preserve the rotation-correct
+            // sequence, so concatenating their .Value gives us a searchable string.
+            var characterToLetter = new List<int>(letters.Count);
+            var textBuilder = new System.Text.StringBuilder(letters.Count);
+            for (var letterIndex = 0; letterIndex < letters.Count; letterIndex++)
+            {
+                var value = letters[letterIndex].Value;
+                textBuilder.Append(value);
+                for (var charIndex = 0; charIndex < value.Length; charIndex++)
+                    characterToLetter.Add(letterIndex);
+            }
+            Text = textBuilder.ToString();
+            CharacterToLetter = characterToLetter;
+        }
+
+        public IReadOnlyList<Letter> Letters { get; }
+        public string Text { get; }
+        public IReadOnlyList<int> CharacterToLetter { get; }
+    }
+
+    /// <summary>As above, over a page's prebuilt <see cref="PageText"/>.</summary>
+    internal List<LetterMatch> FindOperationLetters(
+        string operationText,
+        PageText page,
+        PdfRectangle? preferredBounds)
+    {
+        var allLetters = page.Letters;
         var matches = new List<LetterMatch>();
         if (string.IsNullOrEmpty(operationText) || allLetters.Count == 0)
             return matches;
 
-        // Reading-order letters from the extractor preserve the rotation-correct
-        // sequence, so concatenating their .Value gives us a searchable string.
-        var characterToLetter = new List<int>(allLetters.Count);
-        var textBuilder = new System.Text.StringBuilder(allLetters.Count);
-        for (var letterIndex = 0; letterIndex < allLetters.Count; letterIndex++)
-        {
-            var value = allLetters[letterIndex].Value;
-            textBuilder.Append(value);
-            for (var charIndex = 0; charIndex < value.Length; charIndex++)
-                characterToLetter.Add(letterIndex);
-        }
-        var fullPageText = textBuilder.ToString();
+        var characterToLetter = page.CharacterToLetter;
+        var fullPageText = page.Text;
 
         var foundIndices = FindAllTextOccurrences(fullPageText, operationText);
 
