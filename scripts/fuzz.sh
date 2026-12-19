@@ -169,7 +169,7 @@ minimize() {
     *": hang "*) ;;               # libFuzzer keeps only inputs that still time out
     *) echo "not a finding under the harness (a process death? try it under the driver)";;
   esac
-  driver "$t" -minimize_crash=1 -runs=20000 -exact_artifact_path="$out" "$file" || true
+  driver "$t" -minimize_crash=1 -runs=1000 -exact_artifact_path="$out" "$file" || true
   kill_orphans "$t"; clean_shm
   [[ -f "$out" ]] && { echo "minimised: $out ($(wc -c <"$out" | tr -d ' ') bytes, was $(wc -c <"$file" | tr -d ' '))"; "$PLAIN" repro "$t" "$out" || true; }
 }

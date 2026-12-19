@@ -1,0 +1,138 @@
+using System;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Excise.Core.Document;
+using Excise.Core.Fonts;
+using Excise.Core.Text;
+using Xunit;
+
+namespace Excise.Core.Tests.Parsing;
+
+/// <summary>
+/// Regression inputs from coverage-guided fuzzing (Excise.Fuzz, #2117, #2121). Each test
+/// names the target that found it and its issue. Inputs are libFuzzer-minimised bytes, or a
+/// hand-built document of the same shape where the raw input was too large to inline.
+/// </summary>
+public class FuzzRegressionTests
+{
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// parser target, #2298: an /Encrypt dictionary with no /P (819 bytes, minimised).
+    /// Threw a raw KeyNotFoundException from PdfStandardSecurityHandler.Build.
+    /// </summary>
+    [Fact]
+    public async Task EncryptWithoutPermissions_OpensOrRefusesWithTypedException()
+    {
+        var pdf = Convert.FromBase64String(
+            "JVBERi0xLjcKJeLjz9MKMiAwIG9iaiAKPDwKL1BhZ2VzMDAwMCBuIAowMDAwMDAwNDYxIDAwMDAwIG4gCnRyYWlsZXIKCjw8" +
+            "Ci9FbmNyeXB0IDYgMCBSCi9Sb290IDEgMCBSCi9TaXplIDcKL0lEIFs8ZGMyZWJjZjRhNGVhN2JmOWIxMDgwNGNhNjRhMTgx" +
+            "NTI+PGUyNzcxZGZhNGRhOTJkODcyOGVlYjJmZTliPAovS2lkcyBbMyAwIFJdCi9UeXBlIC9QYWdlcwovQ291bnQgMQo+Pgpl" +
+            "bmRvYmogCjMgMCBvYmogCjw8Ci9QYXJlbnQgMiAwIFIKL1Jlc291Rm9udAo+PgplbmRvYmogCjUgMCBvYmogCjwvRm9udEZp" +
+            "bGUgNTMKPj4Kc3RyZWFtCmCz32DdKd/WdASK88nxuUqJj+zLu1s1rmlErXeAOC7EbvnrpjrAylM3S4iOaZ4/h4Q/KxQyCmVu" +
+            "ZHN0cmVhbSAKZW5kb2JqIAo2IDAgb2JqIAo8PAovUiAzCi8xUCAtMzkwNAovTyAoutrR6GRCaZQnEW0+XVJxvICieBT8XoD4" +
+            "Fe/u+Dk1TF8pCi9GaWx0ZXIgL1N0YW5kYXJkCi9MZW5ndGggMTI4Ci9WIDIKL1UgKLjxL4rD+ic9H9wwTpbIuw8AAAAAAAAA" +
+            "AAAAAAAAAAAAKQo+PgplbmRvYmogeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAw" +
+            "MDAwMDAwNjYgMDAwMDAgbiAKMDAwMDAwMDEyNSAwMDAwMCBuIAowMDAwMDAwMjU0IDAwMDAwIG4gCjAwMDAwMDAzNTUgMDAw" +
+            "MDAgbiAKMDAwMDAwMDQ2MSAwMDAwMCBuIAp0cmFpbGVyCgo8PAovRW5jcnlwdCA2IDAgUgovUm9vdCAxIDAgUgovU2l6ZSA3" +
+            "Ci9JRCBbPGRjMmViY2Y0YTRlYTdiZjliMTA4MDRjYTY0YTE4MTUyPjxlMjc3MWRmYTRkYTkyZDg3MjhlZWIyZmU5YmUxMWRl" +
+            "Mz5dCj4+CnN0YXJ0eHJlZgo2MDgKJSVFT0YK");
+
+        await AdversarialInputContract.WithinBudget("#2298", Budget, () =>
+        {
+            try
+            {
+                using var doc = PdfDocument.Open(pdf);
+                _ = doc.PageCount;
+            }
+            catch (Exception ex)
+            {
+                AdversarialInputContract.AssertGraceful(ex, "#2298 missing /P", pdf);
+            }
+        });
+    }
+
+    /// <summary>
+    /// text target, #2299: a simple font whose /Widths entry for the shown code is a name.
+    /// ContentStreamWalker.GetCharWidth threw a raw InvalidCastException.
+    /// </summary>
+    [Fact(Skip = "Open defect #2299: the width a non-numeric /Widths entry gets is a redaction-geometry decision for the owner")]
+    public async Task WidthsEntryNotANumber_ExtractsOrRefusesWithTypedException()
+    {
+        var pdf = OnePageDocument(
+            "BT /F1 12 Tf 72 720 Td (A) Tj ET",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 65 /LastChar 65 /Widths [/NotANumber] >>");
+
+        await AdversarialInputContract.WithinBudget("#2299", Budget, () =>
+        {
+            try
+            {
+                using var doc = PdfDocument.Open(pdf);
+                _ = new TextExtractor(doc.GetPage(1)).ExtractLetters();
+            }
+            catch (Exception ex)
+            {
+                AdversarialInputContract.AssertGraceful(ex, "#2299 /Widths [/NotANumber]", pdf);
+            }
+        });
+    }
+
+    /// <summary>
+    /// text target, #2300: an embedded encoding CMap whose many wide cidranges each expand up
+    /// to the per-range cap, with no cap on the total. The fuzz input (libharu's
+    /// Modern-UTF8-H with one byte changed) cost 3.6 to 8 s per parse. Here: 1,000 copies
+    /// of the widest range the per-range cap allows, about 65 million writes.
+    /// </summary>
+    [Fact(Skip = "Open defect #2300: a total CMap work budget changes what extraction can read; the owner decides truncate or refuse")]
+    public async Task CMapWithManyWideRanges_ParsesWithinBudget()
+    {
+        var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")
+            .Append("1 begincodespacerange <000000> <FFFFFF> endcodespacerange\n");
+        for (int block = 0; block < 10; block++)
+        {
+            cmap.Append("100 begincidrange\n");
+            for (int i = 0; i < 100; i++) cmap.Append("<000000> <00FFFF> 0\n");
+            cmap.Append("endcidrange\n");
+        }
+        cmap.Append("endcmap end end\n");
+        var bytes = Encoding.ASCII.GetBytes(cmap.ToString());
+
+        await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(2), () =>
+        {
+            try
+            {
+                _ = CidCMap.Parse(bytes);
+            }
+            catch (Exception ex)
+            {
+                AdversarialInputContract.AssertGraceful(ex, "#2300 1,000 wide cidranges", bytes);
+            }
+        });
+    }
+
+    private static byte[] OnePageDocument(string content, string font)
+    {
+        var bodies = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            font,
+        };
+        var sb = new StringBuilder("%PDF-1.7\n");
+        var offsets = new long[bodies.Length + 1];
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            offsets[i + 1] = sb.Length;
+            sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
+        }
+        long xref = sb.Length;
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets.Skip(1))
+            sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"trailer\n<< /Size {bodies.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+}
