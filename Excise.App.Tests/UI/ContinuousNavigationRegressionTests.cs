@@ -131,12 +131,23 @@ public class ContinuousNavigationRegressionTests
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var cont = viewer.ContinuousPart.ContinuousScrollViewer!;
             var items = viewer.ContinuousPart.ContinuousItems!;
+            // Settled means the extent is there AND the scrolls the load posted (ShowAt,
+            // RebuildContinuous: "scroll to CurrentPage", read when they run) have run: a
+            // flush leaves the offset where it was. The extent is often there before the
+            // first flush, and a loop that checked it first scrolled with those posts still
+            // queued; they then read CurrentPage = 3 and moved the reader to page 3's top
+            // (2099.76 for 2514.92), with or without #2266.
             var deadline = DateTime.UtcNow.AddSeconds(15);
-            while (DateTime.UtcNow < deadline && !(items.ItemsSource != null && cont.Extent.Height > cont.Viewport.Height * 3))
+            double offsetBeforeFlush;
+            do
             {
+                offsetBeforeFlush = cont.Offset.Y;
                 await KeyboardTestHelpers.FlushDispatcherAsync();
                 window.UpdateLayout();
             }
+            while (DateTime.UtcNow < deadline
+                && !(items.ItemsSource != null && cont.Extent.Height > cont.Viewport.Height * 3
+                     && cont.Offset.Y == offsetBeforeFlush));
             viewer.CurrentPage.Should().Be(1, "fixture: the document opened on page 1");
 
             var page3 = items.ItemsSource!.Cast<PdfPageSlot>().Single(s => s.PageNumber == 3);
