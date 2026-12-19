@@ -1,7 +1,12 @@
 using System.Reactive.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -63,6 +68,36 @@ public sealed class RepairNoticeTests : IDisposable
         vm.PdfCoreDocument!.LoadWarnings.Should().BeEmpty("precondition");
         vm.IsRepairNoticeOpen.Should().BeFalse("the banner described the previous document");
         vm.RepairNoticeMessage.Should().BeEmpty();
+    }
+
+    private sealed class QuietDialogService : IUserDialogService
+    {
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ApplyAll_OnARepairedDocument_TheReportNamesTheRepair()
+    {
+        // Apply All redacts a snapshot re-read from SaveToBytes, which parses as undamaged:
+        // the live document's warnings must reach the report through the request.
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: new QuietDialogService());
+        await vm.LoadDocumentAsync(RepairedPdf());
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 600, 300, 640)), "mark");
+        vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
+        var output = Path.Combine(_tempDir, "redacted.pdf");
+        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        var real = new RedactionWorkflowService(
+            new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
+            NullLogger<RedactionWorkflowService>.Instance);
+        RedactedCopyResult? result = null;
+        vm.SetRedactedCopyRunnerForTests(request => result = real.CreateRedactedCopy(request));
+
+        await vm.ApplyAllRedactionsCommand!.Execute();
+
+        result.Should().NotBeNull("Apply All ran the engine");
+        result!.Application.SafetyReport.Warnings.Should().Contain(w =>
+            w.StartsWith(RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
