@@ -22,6 +22,18 @@ internal static class JpxColourFixtures
     public const string FlatRgbCodestreamBase64 =
         "/0//UQAvAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAADBwEBBwEBBwEB/1IADAAAAAEBAQQEAAH/XAAHQEBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAABDAAH/k8PnChFQVKNvx9QkEVBUr/yQiAAAABhIRZhAwkJfz7RIFABcr/yQiAAAABhIRZhAwkJfgICA/9k=";
 
+    /// <summary>16 x 16 flat grey 200, opj_compress 2.5.4 (lossless, 2 resolutions), no JP2 header.</summary>
+    public const string FlatGreyCodestreamBase64 =
+        "/0//UQApAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAABBwEB/1IADAAAAAEAAQQEAAH/XAAHQEBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAAAkAAH/k8+0SBQAXKNlXbAAAwkI1QoYSEv/f4D/2Q==";
+
+    /// <summary>16 x 16 flat RGBA (200, 100, 50, 77), opj_compress 2.5.4 (lossless, 2 resolutions), no JP2 header.</summary>
+    public const string FlatRgbaCodestreamBase64 =
+        "/0//UQAyAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAEBwEBBwEBBwEBBwEB/1IADAAAAAEBAQQEAAH/XAAHQEBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAABUAAH/k8PnChFQVKNvx9QkEVBUr/yQiAAAABhIRZhAwkJfz7RIFABcr/yQiAAAABhIRZhAwkJfx9QaEVBUr/yQiAAAABhIS4CAgID/2Q==";
+
+    /// <summary>16 x 16 flat CMYK (51, 26, 153, 26), opj_compress 2.5.4 (lossless, 2 resolutions), no JP2 header.</summary>
+    public const string FlatCmykCodestreamBase64 =
+        "/0//UQAyAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAEBwEBBwEBBwEBBwEB/1IADAAAAAEBAQQEAAH/XAAHQEBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAABIAAH/k8+0FBFQVKNvz7QUFABcr4fD5xoUAFyv/JCIAAAAGEhHz7RMEVBUr/yQiAAAABhIS7r1gAYSEYCAgID/2Q==";
+
     public const int Size = 16;
 
     public static byte[] FlatRgbCodestream() => Convert.FromBase64String(FlatRgbCodestreamBase64);

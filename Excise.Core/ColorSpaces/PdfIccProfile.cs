@@ -117,6 +117,15 @@ internal sealed class PdfIccProfile
     /// </summary>
     public bool IsCmyk => _colorSpace == "CMYK";
 
+    /// <summary>The number of colour components of the profile's data colour space, 0 when not grey, RGB or CMYK.</summary>
+    public int DataComponents => _colorSpace switch
+    {
+        "GRAY" => 1,
+        "RGB " => 3,
+        "CMYK" => 4,
+        _ => 0,
+    };
+
     public (double R, double G, double B)? ToRgb(double[] values)
         => ToRgb(values, PdfRenderingIntent.RelativeColorimetric);
 

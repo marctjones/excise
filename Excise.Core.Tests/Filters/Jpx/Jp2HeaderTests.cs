@@ -66,6 +66,36 @@ public sealed class Jp2HeaderTests
     }
 
     [Fact]
+    public void ByPrecedence_HighestPrecedenceThenBestApproximation()
+    {
+        // colr payloads: METH PREC APPROX EnumCS. File order: 17 (prec 0, approx 0),
+        // 16 (prec 0, approx 1), 12 (prec 1, approx 2).
+        var jp2 = JpxColourFixtures.Jp2(
+            JpxColourFixtures.FlatRgbCodestream(), 3,
+            [[1, 0, 0, 0, 0, 0, 17], [1, 0, 1, 0, 0, 0, 16], [1, 1, 2, 0, 0, 0, 12]]);
+
+        var header = JpxDecoder.ReadJp2Header(jp2);
+
+        header.ByPrecedence().Select(c => c.EnumeratedColourSpace).Should().Equal(12, 16, 17);
+        header.BitsPerComponent.Should().Be(8, "ihdr BPC 7 means 8 bits");
+        header.PrefersSycc.Should().BeFalse();
+    }
+
+    [Fact]
+    public void PrefersSycc_OnlyWhenSyccLeads()
+    {
+        var syccFirst = JpxColourFixtures.Jp2(
+            JpxColourFixtures.FlatRgbCodestream(), 3,
+            [JpxColourFixtures.Enumerated(18), JpxColourFixtures.Enumerated(16)]);
+        var syccOutranked = JpxColourFixtures.Jp2(
+            JpxColourFixtures.FlatRgbCodestream(), 3,
+            [JpxColourFixtures.Enumerated(18), [1, 1, 1, 0, 0, 0, 16]]);
+
+        JpxDecoder.ReadJp2Header(syccFirst).PrefersSycc.Should().BeTrue();
+        JpxDecoder.ReadJp2Header(syccOutranked).PrefersSycc.Should().BeFalse();
+    }
+
+    [Fact]
     public void TruncatedHeaderBox_IsNotAFact()
     {
         var jp2 = JpxColourFixtures.Jp2(JpxColourFixtures.FlatRgbCodestream(), 3, [JpxColourFixtures.Enumerated(16)]);

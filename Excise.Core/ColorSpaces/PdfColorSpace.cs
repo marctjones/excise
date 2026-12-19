@@ -706,6 +706,28 @@ public sealed class PdfColorSpace
 
     private static double Fcube(double t) => t > 0.206897 ? t * t * t : (t - 16.0 / 116) / 7.787;
 
+    /// <summary>A Lab space with the given white point and a*/b* range, for colour read from outside a colour space array (#2279: a JPX header).</summary>
+    internal static PdfColorSpace CreateLab(double[] whitePoint, double[] range)
+        => new(PdfColorSpaceType.Lab, 3, whitePoint: whitePoint, labRange: range);
+
+    /// <summary>
+    /// An ICCBased space from raw profile bytes (#2279: a JPX header's ICC profile), or
+    /// null when the profile does not parse or is not grey, RGB or CMYK. The caller
+    /// caches the result: the renderer's conversion tables are keyed by instance.
+    /// </summary>
+    internal static PdfColorSpace? CreateIccBased(byte[] profileData, PdfDocument? doc)
+    {
+        var profile = PdfIccProfile.TryParse(profileData);
+        if (profile is not { DataComponents: > 0 })
+            return null;
+
+        return new PdfColorSpace(
+            PdfColorSpaceType.ICCBased,
+            profile.DataComponents,
+            iccProfile: profile,
+            iccOutputIntentProfile: doc == null ? null : GetOutputIntentProfile(doc));
+    }
+
     private static double[] DefaultLabWhitePoint() => new[] { 0.96422, 1.00000, 0.82521 };
 
     private static double[] DefaultLabRange() => new[] { -100.0, 100.0, -100.0, 100.0 };

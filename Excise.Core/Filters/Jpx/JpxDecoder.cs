@@ -661,6 +661,7 @@ internal static class JpxDecoder
 
                 var colours = new List<Jp2ColourSpecification>();
                 var hasPalette = false;
+                var bitsPerComponent = -1;
                 IReadOnlyList<JpxComponentDefinition> definitions = Array.Empty<JpxComponentDefinition>();
                 foreach (var box in EnumerateBoxes(jpxData, topLevel.PayloadOffset, topLevel.PayloadLength))
                 {
@@ -681,13 +682,19 @@ internal static class JpxDecoder
                         case "pclr":
                             hasPalette = true;
                             break;
+                        case "ihdr" when box.PayloadLength >= 11:
+                            // BPC: bit depth minus one in the low 7 bits; 255 means
+                            // the components differ (a bpcc box follows).
+                            var bpc = jpxData[box.PayloadOffset + 10];
+                            bitsPerComponent = bpc == 255 ? -1 : (bpc & 0x7F) + 1;
+                            break;
                         case "cdef":
                             definitions = ParseComponentDefinitionBox(jpxData, box.PayloadOffset, box.PayloadLength);
                             break;
                     }
                 }
 
-                return new Jp2Header(colours, hasPalette, definitions);
+                return new Jp2Header(colours, hasPalette, definitions, bitsPerComponent);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -848,10 +855,32 @@ internal sealed class JpxImage
 internal sealed record Jp2Header(
     IReadOnlyList<Jp2ColourSpecification> ColourSpecifications,
     bool HasPalette,
-    IReadOnlyList<JpxComponentDefinition> ComponentDefinitions)
+    IReadOnlyList<JpxComponentDefinition> ComponentDefinitions,
+    int BitsPerComponent = -1)
 {
     public static readonly Jp2Header Empty = new(
         Array.Empty<Jp2ColourSpecification>(), false, Array.Empty<JpxComponentDefinition>());
+
+    /// <summary>
+    /// The <c>colr</c> boxes in the order ISO 32000-2 §7.4.9 asks a processor to try
+    /// them: highest precedence first, then best approximation (APPROX 1 is
+    /// accurate, 2-4 less so, 0 unspecified and tried last); file order breaks ties.
+    /// </summary>
+    public IEnumerable<Jp2ColourSpecification> ByPrecedence()
+        => ColourSpecifications
+            .Select((spec, index) => (spec, index))
+            .OrderByDescending(c => c.spec.Precedence)
+            .ThenBy(c => c.spec.Approximation is >= 1 and <= 4 ? c.spec.Approximation : 5)
+            .ThenBy(c => c.index)
+            .Select(c => c.spec);
+
+    /// <summary>
+    /// True when the preferred colour specification is sYCC (EnumCS 18): the samples
+    /// are YCC, which the codec converts to RGB (with chroma upsampling) before any
+    /// colour space reads them (decision D1 in the #2279 design note).
+    /// </summary>
+    public bool PrefersSycc
+        => ByPrecedence().FirstOrDefault() is { Method: 1, EnumeratedColourSpace: EnumeratedSycc };
 
     /// <summary>ISO/IEC 15444-1 Annex I (colr box): EnumCS 18 is sYCC.</summary>
     public const int EnumeratedSycc = 18;

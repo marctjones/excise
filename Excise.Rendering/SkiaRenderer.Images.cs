@@ -1642,9 +1642,10 @@ internal partial class RenderContext
         var colorSpace = colorSpaceObject != null
             ? ResolveImageColorSpace(colorSpaceObject)
             : PdfColorSpace.DeviceRGB;
+        var jpxData = GetTerminalJpxData(imageStream);
         var estimatedTarget = EstimateImageDecodeSize(sourceWidth, sourceHeight);
         return JpxImageDecoder.Decode(new JpxImageDecodeRequest(
-            GetTerminalJpxData(imageStream),
+            jpxData,
             sourceWidth,
             sourceHeight,
             estimatedTarget.Width,
@@ -1653,7 +1654,34 @@ internal partial class RenderContext
             imageStream.GetOptional("SMask") != null,
             MaxExpandedSoftMaskPixels,
             _cancellationToken,
-            ColorSpaceFromDictionary: colorSpaceObject != null));
+            ColorSpaceFromDictionary: colorSpaceObject != null,
+            HeaderColour: colorSpaceObject == null ? GetJpxHeaderColour(imageStream, jpxData) : null,
+            DecodeArray: GetImageDecodeArray(imageStream),
+            // Without /ColorSpace the component count is known only once the
+            // decoder resolves the space, so it gets the whole key and takes
+            // two entries per component.
+            ColorKeyMask: TryGetColorKeyMask(
+                imageStream,
+                colorSpaceObject != null
+                    ? colorSpace.Components
+                    : (imageStream.GetOptional("Mask") as Excise.Core.Primitives.PdfArray)?.Count / 2 ?? 0),
+            SMaskInData: imageStream.GetInt("SMaskInData", 0)));
+    }
+
+    // #2279: one header reading per image stream, so an ICC profile from a JPX
+    // header is parsed once and the conversion tables keyed by its instance are
+    // reused, as #1208 does for /ICCBased streams.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        Excise.Core.Primitives.PdfStream, JpxHeaderColourBox> JpxHeaderColours = new();
+
+    private sealed record JpxHeaderColourBox(JpxColourInterpretation? Value);
+
+    private JpxColourInterpretation? GetJpxHeaderColour(Excise.Core.Primitives.PdfStream imageStream, byte[] jpxData)
+    {
+        var document = _page.Document;
+        return JpxHeaderColours.GetValue(
+            imageStream,
+            _ => new JpxHeaderColourBox(JpxHeaderColourSpace.Resolve(JpxDecoder.ReadJp2Header(jpxData), document))).Value;
     }
 
     private (int Width, int Height) EstimateImageDecodeSize(int sourceWidth, int sourceHeight)
