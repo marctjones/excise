@@ -43,6 +43,7 @@ partial class Program
             CreateProfileWorkflowsCommand(),
             CreateAnnotationBenchCommand(),
             CreatePdfiumRenderCommand(),
+            CreateDamagedRecoveryCommand(),
             CreateXfaLayoutCommand(),
         };
 
