@@ -212,7 +212,7 @@ internal sealed class DocumentSecurityActions
         return outputPath;
     }
 
-    /// <summary>The confirmation: what stops being enforced, and what happens to the open password.</summary>
+    /// <summary>The confirmation: what stops being enforced, and that the copy has no password.</summary>
     internal string RemoveRestrictionsMessage(PdfPermissions permissions)
     {
         var denied = DocumentRestrictions.Denied(permissions);
@@ -220,8 +220,8 @@ internal sealed class DocumentSecurityActions
             ? "This document's author set no restrictions a reader enforces."
             : $"This document's author restricted: {DocumentRestrictions.Describe(denied)}. The copy allows all of these.";
         var password = HasOpenPassword
-            ? "The copy keeps this document's open password."
-            : "This document opens without a password, so the copy is saved without encryption.";
+            ? "The copy has no password and no encryption: anyone with the file can open it, without this document's open password."
+            : "The copy has no password and no encryption: anyone with the file can open it.";
         return $"{what} {password} The open document is not changed.\n\n" +
                "Only do this with documents you are entitled to print, copy and edit, such as your own. Continue?";
     }
@@ -287,10 +287,8 @@ internal sealed class DocumentSecurityActions
 
     /// <summary>
     /// Writes the currently-open document to <paramref name="outputPath"/> with every permission
-    /// allowed (#2086). With an open password the copy stays encrypted with that password and the
-    /// source's algorithm and <c>/EncryptMetadata</c> (<see cref="PdfDocumentService.GetReEncryptionOptions"/>),
-    /// and only <c>/P</c> changes. Without one it is written unencrypted, as #1548's owner decision
-    /// says: an empty-password cipher whose only job was to carry <c>/P</c> protects nothing.
+    /// allowed (#2086): always unencrypted, with no password. Marc decided on 2026-12-18 that the
+    /// copy drops the open password too; the document is open, so that password was already given.
     /// Internal so tests can drive it directly.
     /// </summary>
     internal void RemoveRestrictions(string outputPath)
@@ -298,22 +296,9 @@ internal sealed class DocumentSecurityActions
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded.");
 
-        PdfEncryptionOptions? options = null;
-        if (HasOpenPassword && _documentService.GetReEncryptionOptions() is { } keep)
-        {
-            options = new PdfEncryptionOptions
-            {
-                UserPassword = keep.UserPassword,
-                OwnerPassword = keep.OwnerPassword,
-                Permissions = PdfPermissions.AllAllowed.RawValue,
-                EncryptMetadata = keep.EncryptMetadata,
-                Algorithm = keep.Algorithm,
-            };
-        }
-
-        document.Save(outputPath, options);
+        document.Save(outputPath, null);
         _logger.LogWarning(
-            "Document Security: wrote a copy without the document's restrictions ({Permissions}) to {OutputPath}, {Encryption}",
-            document.Permissions, outputPath, options == null ? "unencrypted" : "keeping its open password");
+            "Document Security: wrote an unencrypted copy without the document's restrictions ({Permissions}) to {OutputPath}",
+            document.Permissions, outputPath);
     }
 }

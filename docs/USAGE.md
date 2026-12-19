@@ -89,10 +89,10 @@ settings; the combined PDF keeps the first source's user password.
 When the open document restricts something, the status bar shows a **Restricted** lock. Its
 tooltip lists the restrictions; clicking it opens Document Security.
 
-**Document → Remove Restrictions…** saves a copy that allows everything. It asks for no password:
-permissions are honoured by readers, not enforced by the encryption. It lists what will no longer
-apply and asks you to confirm. If the document has an open password, the copy keeps it, with the
-same encryption. If it has none, the copy is saved unencrypted. To print or copy from the open
+**Document → Remove Restrictions…** saves a copy that allows everything. It lists what will no
+longer apply and asks you to confirm. The copy has no password and no encryption, so anyone with
+the file can open it, even if the open document needed a password. It asks for no password: the
+document is already open. To print or copy from the open
 document without saving a copy, use **Document → Ignore Document Restrictions**.
 
 ## Form fill (existing AcroForm)
