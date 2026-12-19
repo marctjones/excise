@@ -1321,7 +1321,11 @@ internal sealed partial class ContinuousPageView
             bool current = !token.IsCancellationRequested && !_continuousDetached;
             if (current)
                 RecordContinuousImageSamples(doc, pageNumber, imageSamples);
-            foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
+            // A cancelled document token means CancelContinuousCellRenders already
+            // cleared the set for a new generation, which may have claimed these
+            // same keys since: ending them here would end ITS claims (#2305).
+            if (!documentToken.IsCancellationRequested)
+                foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
             if (current)
             {
                 try { ReleaseImageSamplesOfUnrealizedPages(); } catch { /* memory trim only; the next pass retries */ }
