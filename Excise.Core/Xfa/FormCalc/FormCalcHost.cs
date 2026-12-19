@@ -35,6 +35,12 @@ internal interface IFcHost
     /// <c>!</c> or <c>xfa</c>: an <see cref="IFcObject"/>, a list of them, or null when it does not exist.
     /// </summary>
     object? ResolveRoot(string name);
+
+    /// <summary>
+    /// The template element the script belongs to, for <c>Format()</c> and <c>Parse()</c>: the form's
+    /// localeSet and the prevailing locale (#2033). Null when there is none: en_US.
+    /// </summary>
+    System.Xml.Linq.XElement? PictureContext => null;
 }
 
 /// <summary>An ordered set of objects: the value of <c>a.b[*]</c> or of a name that matched several.</summary>

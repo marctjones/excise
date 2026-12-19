@@ -126,6 +126,7 @@ internal static class XfaDatePicture
         int weekday = (int)date.DayOfWeek;   // 0 = Sunday
         foreach (var t in tokens)
         {
+            XfaPicture.Tick();
             if (t.IsLiteral)
             {
                 sb.Append(t.Literal);
@@ -164,6 +165,7 @@ internal static class XfaDatePicture
         var sb = new StringBuilder();
         foreach (var t in tokens)
         {
+            XfaPicture.Tick();
             if (t.IsLiteral)
             {
                 sb.Append(Regex.Escape(t.Literal!));
@@ -285,6 +287,7 @@ internal static class XfaTimePicture
         int h12 = (time.Hour + 11) % 12 + 1;
         foreach (var t in tokens)
         {
+            XfaPicture.Tick();
             if (t.IsLiteral)
             {
                 sb.Append(t.Literal);
@@ -331,6 +334,7 @@ internal static class XfaTimePicture
         var sb = new StringBuilder();
         foreach (var t in tokens)
         {
+            XfaPicture.Tick();
             if (t.IsLiteral)
             {
                 sb.Append(Regex.Escape(t.Literal!));

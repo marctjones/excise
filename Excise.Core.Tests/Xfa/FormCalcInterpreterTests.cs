@@ -141,13 +141,31 @@ public class FormCalcInterpreterTests
     [InlineData("Num2Time(3723000, \"h:MM A\")", "1:02 AM")]
     [InlineData("Format(\"num{z,zz9.99}\", 1234.5)", "1,234.50")]
     [InlineData("Format(\"num{999}\", 7)", "007")]
-    [InlineData("Format(\"date{YYYY-MM-DD}\", 36525)", "2000-01-01")]
+    [InlineData("Format(\"date{YYYY-MM-DD}\", \"20000101\")", "2000-01-01")]
+    // XFA 3.3 p1125-1126 and p1131, Examples 25.77 and 25.82 (en_US).
+    [InlineData("Format(\"MMM D, YYYY\", \"20020901\")", "Sep 1, 2002")]
+    [InlineData("Format(\"$Z,ZZZ,ZZ9.99\", 1234567.89)", "$1,234,567.89")]
+    [InlineData("Parse(\"MMM D, YYYY\", \"Sep 1, 2002\")", "2002-09-01")]
+    [InlineData("Format(\"date.short{}\", \"2002-09-01\")", "9/1/02")]
+    [InlineData("Format(\"date{YYYY-MM-DD} time{HH:MM}\", \"20020901\", \"1430\")", "2002-09-01 14:30")]
+    [InlineData("Format(\"date{YYYY-MM-DD}\", \"not a date\")", "")]
+    [InlineData("Parse(\"date{MM/DD/YYYY}\", \"2002-09-01\")", "")]
+    [InlineData("Parse(\"time{h:MM A}\", \"2:30 PM\")", "14:30:00")]
+    [InlineData("Parse(\"text{999-9999}\", \"555-1234\")", "5551234")]
     [InlineData("Format(\"text{(999) 999-9999}\", \"5551234567\")", "(555) 123-4567")]
     [InlineData("WordNum(123)", "One Hundred Twenty Three")]
     [InlineData("Encode(\"a b&c\", \"url\")", "a%20b%26c")]
     [InlineData("UnitType(\"36 in\")", "in")]
     public void Text_Results(string script, string expected) =>
         Str(script).Should().Be(expected);
+
+    /// <summary>XFA 3.3 p1131 Example 25.82: a num picture parses to a number; null data parses to null.</summary>
+    [Fact]
+    public void Parse_NumPicture_ReturnsANumber_AndNullStaysNull()
+    {
+        Run("Parse(\"$Z,ZZZ,ZZ9.99\", \"$1,234,567.89\")").Should().Be(1234567.89);
+        Run("Parse(\"num{z9}\", null)").Should().BeNull();
+    }
 
     [Fact]
     public void UnitValue_Converts() =>
@@ -427,8 +445,9 @@ public class FormCalcInterpreterTests
         FormCalcBuiltins.TryGet(name, out var builtin).Should().BeTrue();
         object?[] arguments = name switch
         {
-            "Format" => [$"date{{{picture}}}", 1d],
-            "Parse" => [$"time{{{picture}}}", picture],
+            // #2033: the picture engine rejects a reserved letter at once, so these pictures are long and valid.
+            "Format" => [$"date{{{string.Concat(Enumerable.Repeat("M/", 5_000))}}}", "20020901"],
+            "Parse" => [$"time{{{string.Concat(Enumerable.Repeat("H:", 5_000))}}}", "1"],
             "Date2Num" or "Time2Num" => [picture, picture],
             _ => [1d, picture],
         };
@@ -441,8 +460,8 @@ public class FormCalcInterpreterTests
     [Theory]
     [InlineData("Num2Date(1, \"YYYY-MM-DD\")", "1900-01-01")]
     [InlineData("Num2Time(3723000, \"HH:MM:SS\")", "01:02:03")]
-    [InlineData("Format(\"date{YYYY-MM-DD}\", 1)", "1900-01-01")]
-    [InlineData("Format(\"time{HH:MM:SS}\", 3723000)", "01:02:03")]
+    [InlineData("Format(\"date{YYYY-MM-DD}\", \"19000101\")", "1900-01-01")]
+    [InlineData("Format(\"time{HH:MM:SS}\", \"010203\")", "01:02:03")]
     public void DateTimePictures_PreserveFormatting(string script, string expected) => Str(script).Should().Be(expected);
 
     [Theory]
@@ -457,8 +476,9 @@ public class FormCalcInterpreterTests
             if (++checks == 4) throw new FormCalcRuntimeException("shared deadline");
         });
         FormCalcBuiltins.TryGet(parse ? "Parse" : "Format", out var builtin).Should().BeTrue();
-        var picture = new string('q', 10_000);
-        object?[] arguments = parse ? ["num{9}", new string('1', 10_000)] : [$"{category}{{{picture}}}", 1d];
+        // #2033: valid pictures (the engine rejects a reserved letter such as q at once), one token a character.
+        var picture = string.Concat(Enumerable.Repeat(category == "text" ? "9-" : "9 ", 5_000));
+        object?[] arguments = parse ? [$"num{{{new string('9', 10_000)}}}", new string('1', 10_000)] : [$"{category}{{{picture}}}", 1d];
         var act = () => builtin(interpreter, arguments);
         act.Should().Throw<FormCalcRuntimeException>().WithMessage("shared deadline");
         interpreter.StepsUsedForTests.Should().Be(1);

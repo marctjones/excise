@@ -35,6 +35,35 @@ internal sealed class XfaPicture
 {
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(200);
 
+    [ThreadStatic] private static Action? t_checkpoint;
+    [ThreadStatic] private static int t_work;
+
+    /// <summary>
+    /// Runs <paramref name="checkpoint"/> every 1024 steps of the engine's loops on this thread, and before
+    /// each match, until the scope is disposed: a FormCalc <c>Format</c> or <c>Parse</c> call with a long
+    /// picture observes the script's shared deadline inside the call (#1923). The checkpoint throws to stop.
+    /// </summary>
+    public static CheckpointScope WithCheckpoint(Action checkpoint)
+    {
+        var scope = new CheckpointScope(t_checkpoint);
+        t_checkpoint = checkpoint;
+        return scope;
+    }
+
+    internal readonly struct CheckpointScope : IDisposable
+    {
+        private readonly Action? _previous;
+        public CheckpointScope(Action? previous) => _previous = previous;
+        public void Dispose() => t_checkpoint = _previous;
+    }
+
+    /// <summary>One step of an engine loop: runs the checkpoint of <see cref="WithCheckpoint"/> every 1024 steps.</summary>
+    internal static void Tick()
+    {
+        if (t_checkpoint != null && (++t_work & 1023) == 0)
+            t_checkpoint();
+    }
+
     private readonly List<List<Segment>> _alternatives;
 
     private XfaPicture(string source, List<List<Segment>> alternatives, string? unsupported)
@@ -118,6 +147,7 @@ internal sealed class XfaPicture
         text = string.Empty;
         foreach (var segment in segments)
         {
+            XfaPicture.Tick();
             if (segment.Literal != null)
             {
                 sb.Append(segment.Literal);
@@ -228,6 +258,7 @@ internal sealed class XfaPicture
             bool ok = true;
             foreach (var (segment, body, locale) in choice)
             {
+                XfaPicture.Tick();
                 if (segment.Literal != null)
                 {
                     pattern.Append(Regex.Escape(segment.Literal));
@@ -258,6 +289,7 @@ internal sealed class XfaPicture
             pattern.Append('$');
 
             Match match;
+            t_checkpoint?.Invoke();
             try
             {
                 match = new Regex(pattern.ToString(), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, MatchTimeout).Match(input);
@@ -284,6 +316,7 @@ internal sealed class XfaPicture
         var text = new StringBuilder();
         foreach (var (category, prefix, body, locale) in parts)
         {
+            XfaPicture.Tick();
             switch (category)
             {
                 case XfaPictureCategory.Num:
@@ -369,6 +402,7 @@ internal sealed class XfaPicture
         var literal = new StringBuilder();
         while (i < text.Length)
         {
+            XfaPicture.Tick();
             char c = text[i];
             if (c == '\'')
             {
@@ -619,6 +653,7 @@ internal readonly record struct XfaPictureToken(char Symbol, int Count, string? 
         var literal = new StringBuilder();
         for (int i = 0; i < body.Length;)
         {
+            XfaPicture.Tick();
             char c = body[i];
             if (c == '\'')
             {

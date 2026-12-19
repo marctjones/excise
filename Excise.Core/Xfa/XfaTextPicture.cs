@@ -28,6 +28,7 @@ internal static class XfaTextPicture
         int next = 0;
         foreach (var token in tokens)
         {
+            XfaPicture.Tick();
             if (token.IsLiteral)
             {
                 sb.Append(token.Literal);
@@ -64,6 +65,7 @@ internal static class XfaTextPicture
         var group = prefix + "t";
         foreach (var token in tokens)
         {
+            XfaPicture.Tick();
             if (token.IsLiteral)
                 sb.Append(Regex.Escape(token.Literal!));
             else if (token.Symbol is '?' or '*' or '+')
