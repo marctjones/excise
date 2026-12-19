@@ -73,6 +73,28 @@ Cancelling the prompt or entering an incorrect password leaves the existing outp
 your open document's edits intact. Encrypted sources must have compatible protection
 settings; the combined PDF keeps the first source's user password.
 
+## Passwords and permissions
+
+**Document → Security…** writes a protected copy; the open document is not changed.
+
+- **Passwords.** The user password is needed to open the copy; the owner password unlocks its
+  permissions. A document that already has an open password asks for it first.
+- **Permissions.** The check boxes (print, high-quality print, copy, change, comment, fill in forms,
+  rearrange pages) start at what the open document allows. Apply keeps exactly those until you
+  change a box. Readers that honour permissions apply them to anyone who opens the copy without
+  the owner password.
+- **Remove Protection** saves an unprotected copy and needs the open password. On a document that
+  opens without a password, the button is **Remove Restrictions…** instead.
+
+When the open document restricts something, the status bar shows a **Restricted** lock. Its
+tooltip lists the restrictions; clicking it opens Document Security.
+
+**Document → Remove Restrictions…** saves a copy that allows everything. It asks for no password:
+permissions are honoured by readers, not enforced by the encryption. It lists what will no longer
+apply and asks you to confirm. If the document has an open password, the copy keeps it, with the
+same encryption. If it has none, the copy is saved unencrypted. To print or copy from the open
+document without saving a copy, use **Document → Ignore Document Restrictions**.
+
 ## Form fill (existing AcroForm)
 
 1. Open a PDF with form fields. Each field becomes an inline editor on the page: text fields use text boxes, choice/radio fields use selectors, and checkboxes use checkboxes.

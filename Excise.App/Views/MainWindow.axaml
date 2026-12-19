@@ -392,6 +392,11 @@
                           access:CommandAccessibility.CommandId="document.security">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
+                <!-- #2086: enabled only when the open document's /P restricts something. -->
+                <MenuItem Header="Remove Restrictions..." Command="{Binding RemoveRestrictionsCommand}"
+                          ToolTip.Tip="Save a copy that allows printing, copying and editing. It keeps the document's open password, if it has one."
+                          IsEnabled="{Binding CanRemoveRestrictions}"
+                          access:CommandAccessibility.CommandId="document.removeRestrictions"/>
                 <MenuItem Header="Ignore Document _Restrictions"
                           ToolTip.Tip="Print, copy and edit even when the document's permissions forbid it. Stays on until you turn it off or quit."
                           ToggleType="CheckBox"
@@ -2401,6 +2406,22 @@
                      click while the status bar is remeasuring. Accessibility
                      metadata still comes from CommandAccessibility. -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <!-- #2086: the lock says what the open document restricts, before an action is
+                         refused. Its tooltip lists each restriction; a click opens Document Security. -->
+                    <Button x:Name="DocumentRestrictionsIndicator"
+                            Command="{Binding SecurityCommand}"
+                            IsVisible="{Binding HasDocumentRestrictions}"
+                            Classes="modern-button compact" Padding="8,4" Margin="0,0,8,0"
+                            ToolTip.Tip="{Binding DocumentRestrictionsToolTip}"
+                            AutomationProperties.Name="Document Restrictions"
+                            AutomationProperties.ItemStatus="{Binding DocumentRestrictionsLabel}"
+                            AutomationProperties.HelpText="{Binding DocumentRestrictionsToolTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="menu-icon" Data="{StaticResource IconLock}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding DocumentRestrictionsLabel}" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                    </Button>
                     <Button Content="◀" Command="{Binding PreviousPageCommand}"
                             Classes="modern-button compact" Padding="8,4"
                             access:CommandAccessibility.CommandId="view.previousPage"

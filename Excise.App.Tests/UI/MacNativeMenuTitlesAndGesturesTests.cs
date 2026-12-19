@@ -91,6 +91,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Document/Export All Pages as Images...|",
         "Document/Print...|P+Meta",
         "Document/Security...|",
+        "Document/Remove Restrictions...|",
         "Document/Ignore Document Restrictions|",
         "Document/Reduce File Size...|",
         "Redaction|",

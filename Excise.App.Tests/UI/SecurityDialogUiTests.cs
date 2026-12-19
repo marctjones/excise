@@ -197,6 +197,81 @@ public class SecurityDialogUiTests
     }
 
     /// <summary>
+    /// #2086 / #1548 path 1, in the real window: on an encrypted document with no open password the
+    /// Current password field is gone and the extra button is Remove Restrictions…, whose click
+    /// reaches only the remove-restrictions delegate.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task OwnerOnlyDocument_ShowsRemoveRestrictions_AndAClickReachesOnlyThatDelegate()
+    {
+        var protectionRemoved = false;
+        var restrictionsRemoved = false;
+        var vm = new SecurityDialogViewModel(
+            isEncrypted: true,
+            hasOpenPassword: false,
+            new PdfPermissions(-3392),
+            verifyCurrentPassword: _ => true,
+            applyAsync: (_, _, _, _) => Task.FromResult<string?>(null),
+            removeProtectionAsync: () => { protectionRemoved = true; return Task.FromResult<string?>("/tmp/a.pdf"); },
+            removeRestrictionsAsync: () => { restrictionsRemoved = true; return Task.FromResult<string?>("/tmp/b.pdf"); });
+
+        var window = new SecurityDialog { DataContext = vm };
+        window.Show();
+        window.UpdateLayout();
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+
+        CollectControls(window).OfType<TextBox>().Single(t => t.Name == "CurrentPasswordBox")
+            .IsEffectivelyVisible.Should().BeFalse("there is no open password to check");
+        FindButtonByName(window, "Remove Password Protection").Should().BeNull();
+        var button = FindButtonByName(window, "Remove Restrictions");
+        button.Should().NotBeNull();
+        button!.Content.Should().Be("Remove Restrictions...");
+        FindTextByContent(window, "This document restricts: Printing, copying text and images, changing the content, " +
+                                  "adding comments, filling in forms and rearranging pages.")
+            .Should().NotBeNull("the dialog says what the document restricts");
+
+        await ClickAsync(window, button);
+
+        restrictionsRemoved.Should().BeTrue();
+        protectionRemoved.Should().BeFalse();
+        window.Close();
+    }
+
+    /// <summary>#2086: the permission boxes are real check boxes bound to the view-model, started at /P.</summary>
+    [FixedAvaloniaFact]
+    public async Task PermissionCheckBoxes_StartAtTheDocumentsMask_AndAClickChangesIt()
+    {
+        int? written = null;
+        var vm = new SecurityDialogViewModel(
+            isEncrypted: true,
+            hasOpenPassword: true,
+            new PdfPermissions(-4 & ~16L), // copy denied
+            verifyCurrentPassword: _ => true,
+            applyAsync: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/x.pdf"); },
+            removeProtectionAsync: () => Task.FromResult<string?>(null),
+            removeRestrictionsAsync: () => Task.FromResult<string?>(null));
+
+        var window = new SecurityDialog { DataContext = vm };
+        window.Show();
+        window.UpdateLayout();
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+
+        CheckBox Box(string name) => CollectControls(window).OfType<CheckBox>().Single(c => c.Name == name);
+        Box("AllowCopyCheckBox").IsChecked.Should().BeFalse();
+        Box("AllowPrintCheckBox").IsChecked.Should().BeTrue();
+
+        await ClickAsync(window, Box("AllowCopyCheckBox"));
+        vm.AllowCopy.Should().BeTrue("a real click toggles the bound permission");
+        await ClickAsync(window, Box("AllowPrintCheckBox"));
+        Box("AllowPrintHighQualityCheckBox").IsEnabled.Should().BeFalse("high-quality printing needs printing");
+
+        await ClickAsync(window, FindButtonByName(window, "Apply Security Settings")!);
+
+        written.Should().Be(-8, "copy now allowed, printing denied, every other bit as -4");
+        window.Close();
+    }
+
+    /// <summary>
     /// Real headless click: pointer press + release routed through the
     /// window, mirroring <c>MakeSearchableDialogUiTests.ClickAsync</c> —
     /// raising Button.ClickEvent alone does not run ButtonBase's

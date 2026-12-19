@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Services;
@@ -89,12 +90,55 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     public string? AnnotateDisabledReason => CanAnnotateContent ? null
         : $"This document's security settings do not grant {DocumentAction.Annotate.Requirement()}.";
 
+    /// <summary>
+    /// What the open document restricts (#2086), as the status bar's lock lists it: empty when it
+    /// restricts nothing or no document is open.
+    /// </summary>
+    public IReadOnlyList<string> DocumentRestrictionList => DocumentRestrictions.Denied(CurrentDocumentPermissions);
+
+    /// <summary>Whether the status bar shows the lock: the open document restricts something.</summary>
+    public bool HasDocumentRestrictions => DocumentRestrictionList.Count > 0;
+
+    /// <summary>The lock's label: "Restricted", or "Restrictions ignored" while the override is on.</summary>
+    public string DocumentRestrictionsLabel => IgnoreDocumentPermissions ? "Restrictions ignored" : "Restricted";
+
+    /// <summary>The lock's tooltip and accessible help: each restriction, then how to lift it.</summary>
+    public string? DocumentRestrictionsToolTip
+    {
+        get
+        {
+            var denied = DocumentRestrictionList;
+            if (denied.Count == 0)
+                return null;
+            var lines = new List<string>(denied.Count + 2) { "This document's author restricted:" };
+            foreach (var item in denied)
+                lines.Add("• " + char.ToUpperInvariant(item[0]) + item[1..]);
+            lines.Add(IgnoreDocumentPermissions
+                ? "Ignore Document Restrictions is on, so excise does not enforce them."
+                : "Document > Remove Restrictions... saves a copy without them.");
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    /// <summary>
+    /// Whether Document &gt; Remove Restrictions… is enabled (#2086): the open document is encrypted
+    /// and its own <c>/P</c> restricts something.
+    /// </summary>
+    public bool CanRemoveRestrictions =>
+        (_documentService.GetCurrentDocument() ?? _host.PdfCoreDocument) is { IsEncrypted: true } document
+        && DocumentRestrictions.Restricts(document.Permissions);
+
     internal void RaiseContentPermissionsChanged()
     {
         this.RaisePropertyChanged(nameof(CanCopyContent));
         this.RaisePropertyChanged(nameof(CopyDisabledReason));
         this.RaisePropertyChanged(nameof(CanAnnotateContent));
         this.RaisePropertyChanged(nameof(AnnotateDisabledReason));
+        this.RaisePropertyChanged(nameof(DocumentRestrictionList));
+        this.RaisePropertyChanged(nameof(HasDocumentRestrictions));
+        this.RaisePropertyChanged(nameof(DocumentRestrictionsLabel));
+        this.RaisePropertyChanged(nameof(DocumentRestrictionsToolTip));
+        this.RaisePropertyChanged(nameof(CanRemoveRestrictions));
     }
 
     private bool _ignoreDocumentPermissions;

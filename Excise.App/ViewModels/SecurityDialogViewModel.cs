@@ -1,3 +1,4 @@
+using Excise.App.Services;
 using Excise.Core.Security;
 using ReactiveUI;
 using System;
@@ -28,6 +29,13 @@ namespace Excise.App.ViewModels;
 /// encryption without asking") re-created on this new surface, and the
 /// reason these are two separate, separately-gated commands rather than one
 /// that guesses from field state.
+///
+/// #2086 adds the permission checkboxes and the owner-only route. The boxes start at the
+/// document's own <c>/P</c>; Apply writes exactly that mask unless a box was changed, so a
+/// restriction is only granted or added deliberately. On an encrypted document with no open
+/// password (only an owner password, or none) there is no password to check, so the footer's
+/// extra button becomes Remove Restrictions… instead of a Remove Protection that a blank
+/// "current password" would satisfy (#1548's accidental path 1).
 /// </summary>
 internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
 {
@@ -38,13 +46,47 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
     };
 
     private readonly Func<string?, bool> _verifyCurrentPassword;
-    private readonly Func<string?, string?, PdfEncryptionAlgorithm, Task<string?>> _applyAsync;
+    private readonly Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>> _applyAsync;
     private readonly Func<Task<string?>> _removeProtectionAsync;
+    private readonly Func<Task<string?>>? _removeRestrictionsAsync;
+    private readonly PdfPermissions _documentPermissions;
+    private readonly PermissionChoices _seedChoices;
     private readonly BehaviorSubject<bool> _canApply;
     private readonly BehaviorSubject<bool> _canRemove;
 
     /// <summary>Whether the document was already encrypted when this dialog was opened.</summary>
     public bool IsEncrypted { get; }
+
+    /// <summary>
+    /// Whether the open document needs a password to open (a non-empty user password). False for an
+    /// unencrypted document and for one protected only by an owner password.
+    /// </summary>
+    public bool HasOpenPassword { get; }
+
+    /// <summary>The Current password field: only an encrypted document with an open password has one to check.</summary>
+    public bool ShowCurrentPassword => IsEncrypted && HasOpenPassword;
+
+    /// <summary>
+    /// True on an encrypted document with no open password (#2086): the footer's extra button runs
+    /// Remove Restrictions…, which needs no password, rather than Remove Protection.
+    /// </summary>
+    public bool RemoveRoutesToRestrictions => IsEncrypted && !HasOpenPassword && _removeRestrictionsAsync != null;
+
+    /// <summary>The footer's extra button.</summary>
+    public string RemoveButtonText => RemoveRoutesToRestrictions ? "Remove Restrictions..." : "Remove Protection";
+
+    /// <summary>The extra button's accessible name, which tests and screen readers find it by.</summary>
+    public string RemoveButtonAutomationName => RemoveRoutesToRestrictions ? "Remove Restrictions" : "Remove Password Protection";
+
+    /// <summary>What the document restricts, as one sentence for the dialog; null when it restricts nothing.</summary>
+    public string? RestrictionSummary
+    {
+        get
+        {
+            var denied = DocumentRestrictions.Denied(_documentPermissions);
+            return denied.Count == 0 ? null : $"This document restricts: {DocumentRestrictions.Describe(denied)}.";
+        }
+    }
 
     private string _currentPassword = string.Empty;
     /// <summary>Only meaningful (and only shown) when <see cref="IsEncrypted"/> is true.</summary>
@@ -125,6 +167,80 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         set => this.RaiseAndSetIfChanged(ref _algorithm, value);
     }
 
+    private bool _allowPrint;
+    /// <summary>/P bit 3. The other boxes below map to one Table 22 bit each, as named.</summary>
+    public bool AllowPrint
+    {
+        get => _allowPrint;
+        set { this.RaiseAndSetIfChanged(ref _allowPrint, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowPrintHighQuality;
+    /// <summary>/P bit 12. Only meaningful while <see cref="AllowPrint"/> is on.</summary>
+    public bool AllowPrintHighQuality
+    {
+        get => _allowPrintHighQuality;
+        set { this.RaiseAndSetIfChanged(ref _allowPrintHighQuality, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowCopy;
+    /// <summary>/P bit 5.</summary>
+    public bool AllowCopy
+    {
+        get => _allowCopy;
+        set { this.RaiseAndSetIfChanged(ref _allowCopy, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowModify;
+    /// <summary>/P bit 4.</summary>
+    public bool AllowModify
+    {
+        get => _allowModify;
+        set { this.RaiseAndSetIfChanged(ref _allowModify, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowAnnotate;
+    /// <summary>/P bit 6, which also allows filling in forms.</summary>
+    public bool AllowAnnotate
+    {
+        get => _allowAnnotate;
+        set { this.RaiseAndSetIfChanged(ref _allowAnnotate, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowFillForms;
+    /// <summary>/P bit 9.</summary>
+    public bool AllowFillForms
+    {
+        get => _allowFillForms;
+        set { this.RaiseAndSetIfChanged(ref _allowFillForms, value); OnPermissionChoiceChanged(); }
+    }
+
+    private bool _allowAssemble;
+    /// <summary>/P bit 11.</summary>
+    public bool AllowAssemble
+    {
+        get => _allowAssemble;
+        set { this.RaiseAndSetIfChanged(ref _allowAssemble, value); OnPermissionChoiceChanged(); }
+    }
+
+    private PermissionChoices CurrentChoices => new(
+        AllowPrint, AllowPrintHighQuality, AllowCopy, AllowModify, AllowAnnotate, AllowFillForms, AllowAssemble);
+
+    /// <summary>Whether any permission box differs from the document's own <c>/P</c>.</summary>
+    public bool PermissionsChanged => CurrentChoices != _seedChoices;
+
+    /// <summary>
+    /// The <c>/P</c> Apply writes: the document's own value, bit for bit, until a box is changed
+    /// (#1548: Apply keeps the restrictions it was not asked to change), then the boxes' mask.
+    /// </summary>
+    public int SelectedPermissions => PermissionsChanged ? CurrentChoices.ToRawValue() : _documentPermissions.RawValue;
+
+    private void OnPermissionChoiceChanged()
+    {
+        this.RaisePropertyChanged(nameof(PermissionsChanged));
+        UpdateCanExecute();
+    }
+
     private bool _isBusy;
     public bool IsBusy
     {
@@ -167,7 +283,8 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
     /// remarks for why this codebase binds <c>IsEnabled</c> directly rather
     /// than relying on ReactiveCommand's implicit CanExecute wiring.
     /// </summary>
-    public bool CanApply => !IsBusy && !IsDone && (IsEncrypted || HasAnyNewPassword) && UserPasswordsMatch;
+    public bool CanApply =>
+        !IsBusy && !IsDone && (IsEncrypted || HasAnyNewPassword || PermissionsChanged) && UserPasswordsMatch;
 
     /// <summary>Only meaningful on an already-encrypted document — nothing to remove otherwise.</summary>
     public bool CanRemove => !IsBusy && !IsDone && IsEncrypted;
@@ -200,16 +317,57 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
     /// <summary>Raised once Apply or Remove finishes successfully, carrying the output file path.</summary>
     public event EventHandler<string>? Completed;
 
+    /// <summary>
+    /// A dialog for a document whose permissions are all allowed and that, when encrypted, has an
+    /// open password: Apply's permissions are ignored and there is no Remove Restrictions route.
+    /// </summary>
     public SecurityDialogViewModel(
         bool isEncrypted,
         Func<string?, bool> verifyCurrentPassword,
         Func<string?, string?, PdfEncryptionAlgorithm, Task<string?>> applyAsync,
         Func<Task<string?>> removeProtectionAsync)
+        : this(
+            isEncrypted,
+            hasOpenPassword: isEncrypted,
+            PdfPermissions.AllAllowed,
+            verifyCurrentPassword,
+            applyAsync is null ? null! : (user, owner, algorithm, _) => applyAsync(user, owner, algorithm),
+            removeProtectionAsync,
+            removeRestrictionsAsync: null)
+    {
+    }
+
+    /// <param name="isEncrypted">Whether the open document is encrypted.</param>
+    /// <param name="hasOpenPassword">Whether it needs a non-empty user password to open.</param>
+    /// <param name="documentPermissions">Its own <c>/P</c>, which seeds the permission boxes.</param>
+    /// <param name="verifyCurrentPassword">Checks the Current password field against the open password.</param>
+    /// <param name="applyAsync">Writes a protected copy: user password, owner password, algorithm, <c>/P</c>.</param>
+    /// <param name="removeProtectionAsync">Writes an unprotected copy.</param>
+    /// <param name="removeRestrictionsAsync">Writes a copy with every permission allowed (#2086); null for none.</param>
+    public SecurityDialogViewModel(
+        bool isEncrypted,
+        bool hasOpenPassword,
+        PdfPermissions documentPermissions,
+        Func<string?, bool> verifyCurrentPassword,
+        Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>> applyAsync,
+        Func<Task<string?>> removeProtectionAsync,
+        Func<Task<string?>>? removeRestrictionsAsync)
     {
         IsEncrypted = isEncrypted;
+        HasOpenPassword = isEncrypted && hasOpenPassword;
+        _documentPermissions = documentPermissions;
+        _seedChoices = PermissionChoices.From(documentPermissions);
+        _allowPrint = _seedChoices.Print;
+        _allowPrintHighQuality = _seedChoices.PrintHighQuality;
+        _allowCopy = _seedChoices.Copy;
+        _allowModify = _seedChoices.Modify;
+        _allowAnnotate = _seedChoices.Annotate;
+        _allowFillForms = _seedChoices.FillForms;
+        _allowAssemble = _seedChoices.Assemble;
         _verifyCurrentPassword = verifyCurrentPassword ?? throw new ArgumentNullException(nameof(verifyCurrentPassword));
         _applyAsync = applyAsync ?? throw new ArgumentNullException(nameof(applyAsync));
         _removeProtectionAsync = removeProtectionAsync ?? throw new ArgumentNullException(nameof(removeProtectionAsync));
+        _removeRestrictionsAsync = removeRestrictionsAsync;
 
         // BehaviorSubject driving canExecute, not ReactiveUI's WhenAnyValue —
         // matches MakeSearchableDialogViewModel's established workaround for
@@ -278,7 +436,7 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         try
         {
             var outputPath = await _applyAsync(
-                NullIfEmpty(NewUserPassword), NullIfEmpty(NewOwnerPassword), Algorithm).ConfigureAwait(true);
+                NullIfEmpty(NewUserPassword), NullIfEmpty(NewOwnerPassword), Algorithm, SelectedPermissions).ConfigureAwait(true);
 
             if (outputPath == null)
             {
@@ -305,6 +463,12 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         ErrorMessage = null;
         ResultMessage = null;
 
+        if (RemoveRoutesToRestrictions)
+        {
+            await RemoveRestrictionsCoreAsync().ConfigureAwait(true);
+            return;
+        }
+
         if (!_verifyCurrentPassword(CurrentPassword))
         {
             ErrorMessage = "Current password is incorrect.";
@@ -329,6 +493,33 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         catch (Exception ex)
         {
             ErrorMessage = $"Failed to remove password protection: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// The owner-only route (#2086): no password to check, so nothing is verified here. The delegate
+    /// confirms with the user, naming what will no longer be enforced, before anything is written.
+    /// </summary>
+    private async Task RemoveRestrictionsCoreAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var outputPath = await _removeRestrictionsAsync!().ConfigureAwait(true);
+            if (outputPath == null)
+                return;
+
+            ResultMessage = $"Restrictions removed. Saved to {outputPath}";
+            IsDone = true;
+            Completed?.Invoke(this, outputPath);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to remove restrictions: {ex.Message}";
         }
         finally
         {

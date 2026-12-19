@@ -33,6 +33,18 @@ internal partial class MainWindowViewModel : IDocumentPermissionHost
     /// <inheritdoc cref="DocumentPermissionGate.AnnotateDisabledReason"/>
     public string? AnnotateDisabledReason => Permissions.AnnotateDisabledReason;
 
+    /// <inheritdoc cref="DocumentPermissionGate.HasDocumentRestrictions"/>
+    public bool HasDocumentRestrictions => Permissions.HasDocumentRestrictions;
+
+    /// <inheritdoc cref="DocumentPermissionGate.DocumentRestrictionsLabel"/>
+    public string DocumentRestrictionsLabel => Permissions.DocumentRestrictionsLabel;
+
+    /// <inheritdoc cref="DocumentPermissionGate.DocumentRestrictionsToolTip"/>
+    public string? DocumentRestrictionsToolTip => Permissions.DocumentRestrictionsToolTip;
+
+    /// <inheritdoc cref="DocumentPermissionGate.CanRemoveRestrictions"/>
+    public bool CanRemoveRestrictions => Permissions.CanRemoveRestrictions;
+
     private void RaiseContentPermissionsChanged() => Permissions.RaiseContentPermissionsChanged();
 
     /// <inheritdoc cref="DocumentPermissionGate.CurrentDocumentPermissions"/>
