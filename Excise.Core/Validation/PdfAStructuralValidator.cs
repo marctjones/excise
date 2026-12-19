@@ -72,7 +72,7 @@ public static class PdfAStructuralValidator
 
         // sRGB OutputIntent with a destination profile.
         bool hasOutputIntent = HasOutputIntent(document, out string oiDetail);
-        if (hasOutputIntent && !OutputIntentProfilesAreOneIcc(document, out string profileDetail))
+        if (hasOutputIntent && !OutputIntentProfilesAreOneIcc(document, conformance, out string profileDetail))
         {
             hasOutputIntent = false;
             oiDetail = profileDetail;
@@ -111,10 +111,11 @@ public static class PdfAStructuralValidator
         // document: nothing after the last %%EOF, and in a linearized file the
         // first-page trailer /ID equals the last trailer's. One source-bytes read,
         // shared by both.
-        var source = document.TryReadSourceBytes(MaxSourceBytes);
+        // ISO 19005-1 rules; not confirmed for -2, so the rule is not emitted there.
+        var source = conformance == PdfAConformance.PdfA1B ? document.TryReadSourceBytes(MaxSourceBytes) : null;
         string fileTrailerDetail = "";
         bool fileTrailerOk = source == null || FileTrailerIsClean(source, out fileTrailerDetail);
-        results.Add(new ValidationResult(
+        if (conformance == PdfAConformance.PdfA1B) results.Add(new ValidationResult(
             "A-FileTrailer",
             "Nothing but white space follows the last %%EOF, and a linearized file's first-page trailer /ID equals its last trailer's.",
             RuleSeverity.Error,
@@ -232,7 +233,7 @@ public static class PdfAStructuralValidator
     /// header: at least the 128-byte header (ICC.1 §7.2) with the <c>acsp</c>
     /// signature at byte 36. Not a full profile validation.
     /// </summary>
-    private static bool OutputIntentProfilesAreOneIcc(PdfDocument doc, out string detail)
+    private static bool OutputIntentProfilesAreOneIcc(PdfDocument doc, PdfAConformance conformance, out string detail)
     {
         detail = "";
         if (doc.Resolve(doc.Catalog.GetOptional("OutputIntents") ?? PdfNull.Instance) is not PdfArray arr)
@@ -274,9 +275,9 @@ public static class PdfAStructuralValidator
                 return false;
             }
 
-            // §6.2.2: ICC.1:1998-09 / ICC.1:2001-12, i.e. a v2 profile; the version
+            // ISO 19005-1 §6.2.2 only (ISO 19005-2 is PDF 1.7 based and allows v4): ICC.1:1998-09 / ICC.1:2001-12, i.e. a v2 profile; the version
             // is the major number in header byte 8. A v4 profile is not allowed.
-            if (bytes.Length > 8 && bytes[8] > 2)
+            if (conformance == PdfAConformance.PdfA1B && bytes.Length > 8 && bytes[8] > 2)
             {
                 detail = $"/DestOutputProfile is ICC v{bytes[8]}; PDF/A-1 allows v2 or earlier";
                 return false;
