@@ -268,6 +268,14 @@ internal static class CffGlyphEditor
         }
         var fdOfGid = ReadFdSelect(d, fdSelectOp[0].Value, count, out var fdSelectFormat);
         var charsetFormat = d[p.Top.Ops[OpCharset][0].Value];
+        // The shapes a real font has needed so far (#2167 corpus: charset 0 or 1,
+        // FDSelect 0 or 3, one FD). Another is refused until a font needs it and
+        // a test covers it.
+        if (charsetFormat is not (0 or 1) || fdSelectFormat is not (0 or 3) || p.FdDicts.Count != 1)
+        {
+            refusal = $"its CFF charset format {charsetFormat}, FDSelect format {fdSelectFormat} with {p.FdDicts.Count} font dictionaries is not one the editor deletes glyphs from";
+            return null;
+        }
 
         var keptGids = Enumerable.Range(0, count).Where(g => !targets.Contains(g)).ToList();
         var newCids = keptGids.Select(g => p.GidToCid![g]).ToArray();
@@ -288,9 +296,7 @@ internal static class CffGlyphEditor
         var nameIndex = d.AsSpan(p.NameIndexStart, p.TopIndexStart - p.NameIndexStart).ToArray();
         var stringAndGsubrs = d.AsSpan(p.StringIndexStart, p.GsubrEnd - p.StringIndexStart).ToArray();
         var charset = WriteCharset(newCids, charsetFormat);
-        if (charset == null) { refusal = $"its CFF charset format {charsetFormat} is not one the editor writes"; return null; }
         var fdSelect = WriteFdSelect(newFds, fdSelectFormat);
-        if (fdSelect == null) { refusal = $"its CFF FDSelect format {fdSelectFormat} is not one the editor writes"; return null; }
         var charStrings = BuildIndex(keptGids.Select(g => d.AsSpan(p.CharStrings[g].Offset, p.CharStrings[g].Length).ToArray()).ToList());
         var fdDictEntries = p.FdDictRanges.Select(f => ReadDictOrdered(d, f.Start, f.End)).ToList();
 
@@ -479,8 +485,8 @@ internal static class CffGlyphEditor
         }
     }
 
-    /// <summary>The charset for glyphs 1.. in <paramref name="format"/> (0, 1 or 2); null for another format.</summary>
-    private static byte[]? WriteCharset(int[] cids, int format)
+    /// <summary>The charset for glyphs 1.. in format 0 (one CID each) or 1 (ranges of up to 256).</summary>
+    private static byte[] WriteCharset(int[] cids, int format)
     {
         var output = new List<byte> { (byte)format };
         if (format == 0)
@@ -488,16 +494,13 @@ internal static class CffGlyphEditor
             for (var g = 1; g < cids.Length; g++) { output.Add((byte)(cids[g] >> 8)); output.Add((byte)cids[g]); }
             return output.ToArray();
         }
-        if (format is not (1 or 2)) return null;
-        var maxLeft = format == 1 ? 0xFF : 0xFFFF;
         for (var g = 1; g < cids.Length;)
         {
             var first = cids[g];
             var left = 0;
-            while (g + left + 1 < cids.Length && cids[g + left + 1] == first + left + 1 && left < maxLeft) left++;
+            while (g + left + 1 < cids.Length && cids[g + left + 1] == first + left + 1 && left < 0xFF) left++;
             output.Add((byte)(first >> 8));
             output.Add((byte)first);
-            if (format == 2) output.Add((byte)(left >> 8));
             output.Add((byte)left);
             g += left + 1;
         }
@@ -528,10 +531,10 @@ internal static class CffGlyphEditor
         return fds;
     }
 
-    private static byte[]? WriteFdSelect(int[] fds, int format)
+    /// <summary>An FDSelect in format 0 (one FD per glyph) or 3 (a range per run of glyphs with the same FD, then the sentinel).</summary>
+    private static byte[] WriteFdSelect(int[] fds, int format)
     {
         if (format == 0) return new[] { (byte)0 }.Concat(fds.Select(f => (byte)f)).ToArray();
-        if (format != 3) return null;
         var ranges = new List<(int First, int Fd)>();
         for (var g = 0; g < fds.Length; g++)
             if (g == 0 || fds[g] != fds[g - 1]) ranges.Add((g, fds[g]));

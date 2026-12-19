@@ -22,8 +22,10 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// glyph is deleted from the program. Each test redacts a word from a corpus
 /// document and checks the saved file with readers excise does not share:
 /// qpdf decodes the program and /CIDSet and a small test-side reader lists the
-/// charset; MuPDF draws the CIDs through a probe page; MuPDF and Poppler draw
-/// every page with and without the edited program; the bytes are scanned.
+/// charset; MuPDF draws the CIDs through a probe page; MuPDF, Poppler,
+/// Ghostscript and PDFBox draw every page with and without the edited program; excise's
+/// own renderer draws the open document as it draws the saved one; the bytes
+/// are scanned.
 /// </summary>
 [Trait("Kind", "Oracle")]
 public sealed class CidCffCharsetRedactionTests : IDisposable
@@ -43,7 +45,8 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
     public void Format0Charset_SixPages_AndCidSetEdited()
     {
         // bug1708041: "Go to the last page" / "Last page". L, l and s are drawn only
-        // by "last" ("Page" itself is PDF syntax the byte scan would find).
+        // by "last" ("Page" itself is PDF syntax the byte scan would find). The
+        // other subset the word uses, ENVPIP, has an FDSelect in format 0.
         AssertDeleted(Corpus("bug1708041.pdf"), "last", "AZMREX+MinionPro-Regular", removed: [45, 77, 84], hasCidSet: true);
     }
 
@@ -61,11 +64,36 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
             options: RedactionOptions.Maximum with { DrawBox = false });
     }
 
+    [Fact]
+    public void TheOpenTypeRoute_StillRefusesInsteadOfDeleting()
+    {
+        // Inside an sfnt, hmtx and maxp share the CFF's glyph ids, so deleting a
+        // glyph would shift every later glyph's metrics: that route keeps the
+        // refusal. Same real program, both entry points.
+        byte[] cff;
+        using (var doc = PdfDocument.Open(Corpus("issue17056.pdf")))
+            cff = ProgramStream(doc, "QINLGY+TeXGyreHeros-Regular").DecodedData.ToArray();
+        var cidToGid = Excise.Core.Fonts.CffGlyphEditor.CidToGid(cff)!;
+        var drawn = cidToGid.Keys.ToHashSet();
+        var remove = new HashSet<int> { cidToGid[3], cidToGid[4] };
+
+        Excise.Core.Fonts.CffGlyphEditor.BlankGlyphs(cff, remove, drawn, out var refusal).Should().BeNull();
+        refusal.Should().Contain("lists the drawn CIDs only");
+
+        var deleted = Excise.Core.Fonts.CffGlyphEditor.BlankOrDeleteGlyphs(cff, remove, drawn, out var removedCids, out refusal);
+        refusal.Should().BeNull();
+        deleted.Should().NotBeNull();
+        removedCids.Should().BeEquivalentTo(new[] { 3, 4 });
+        Excise.Core.Fonts.CffGlyphEditor.CidToGid(deleted!)!.Keys.Should().NotContain([3, 4]);
+    }
+
     private void AssertDeleted(string source, string term, string fontName, int[] removed, bool hasCidSet, RedactionOptions? options = null)
     {
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed");
+        OracleTools.Require(PdfBoxReferenceRenderer.IsAvailable, "PDFBox not installed");
 
         var before = File.ReadAllBytes(source);
         var beforePath = Write(before);
@@ -87,15 +115,26 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         inkBefore.Skip(removed.Length).Count(ink => ink > 0.002).Should().BeGreaterThanOrEqualTo(3, "control: kept CIDs with outlines to compare");
 
         byte[] after;
+        var renderer = new SkiaRenderer();
+        var inApp = new List<SKBitmap>();
         using (var doc = PdfDocument.Open(before))
         {
+            // Draw every page first, so whatever excise caches about the font is warm.
+            for (var page = 1; page <= doc.Pages.Count; page++) renderer.RenderPage(doc.GetPage(page)).Dispose();
             var report = doc.RedactText(term, options ?? RedactionOptions.Default with { DrawBox = false });
             report.VerifiedRemovals.Should().BeGreaterThan(0, "the term must be matched and removed");
             report.Carriers.Where(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal)).Should().BeEmpty(
                 "the CFF program is edited, not reported");
+            for (var page = 1; page <= doc.Pages.Count; page++) inApp.Add(renderer.RenderPage(doc.GetPage(page)));
             after = doc.SaveToBytes();
         }
         var afterPath = Write(after);
+
+        // The open document draws as the saved file does: no cache keeps the
+        // glyph ids the edit moved (the app shows the page before it saves).
+        using (var reopened = PdfDocument.Open(after))
+            for (var page = 1; page <= inApp.Count; page++)
+                AssertSamePixels(inApp[page - 1], new SkiaRenderer().RenderPage(reopened.GetPage(page)), $"excise page {page}, open vs saved");
 
         SavedPdfLeakScanner.FindTerm(after, term).Should().BeEmpty();
         MutoolTextExtractor.ExtractAllPages(afterPath, PageCount(afterPath))!.Should().NotContain(p => p.Contains(term, StringComparison.OrdinalIgnoreCase));
@@ -125,11 +164,14 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
 
         // The edit moves no kept glyph: with the original program put back, both
         // renderers draw every page of the saved file pixel for pixel the same.
-        var control = Write(WithProgramOf(after, before, fontName));
+        var control = Write(WithOriginalPrograms(after, before));
         for (var page = 1; page <= PageCount(afterPath); page++)
         {
             AssertSamePixels(MutoolReferenceRenderer.RenderPage(afterPath, page, 100), MutoolReferenceRenderer.RenderPage(control, page, 100), $"MuPDF page {page}");
             AssertSamePixels(PdftocairoReferenceRenderer.RenderPage(afterPath, page, 100), PdftocairoReferenceRenderer.RenderPage(control, page, 100), $"Poppler page {page}");
+            AssertSamePixels(GhostscriptReferenceRenderer.RenderPage(afterPath, page, 100), GhostscriptReferenceRenderer.RenderPage(control, page, 100), $"Ghostscript page {page}");
+            // PDFBox reads CFF with its own Java parser (FontBox), not FreeType.
+            AssertSamePixels(PdfBoxReferenceRenderer.RenderPage(afterPath, page, 100), PdfBoxReferenceRenderer.RenderPage(control, page, 100), $"PDFBox page {page}");
         }
     }
 
@@ -205,17 +247,37 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         return doc.SaveToBytes();
     }
 
-    /// <summary><paramref name="redacted"/> with <paramref name="fontName"/>'s /FontFile3 put back to what it is in <paramref name="original"/>.</summary>
-    private static byte[] WithProgramOf(byte[] redacted, byte[] original, string fontName)
+    /// <summary><paramref name="redacted"/> with every CID font's /FontFile3 put back to what it is in <paramref name="original"/>, by font name.</summary>
+    private static byte[] WithOriginalPrograms(byte[] redacted, byte[] original)
     {
-        byte[] program;
+        var programs = new Dictionary<string, byte[]>();
         using (var src = PdfDocument.Open(original))
-            program = ProgramStream(src, fontName).DecodedData.ToArray();
+            foreach (var name in CidFontNames(src))
+                programs[name] = ProgramStream(src, name).DecodedData.ToArray();
         using var doc = PdfDocument.Open(redacted);
-        var stream = ProgramStream(doc, fontName);
-        stream.DecodedData = program;
-        if (stream.ObjectNumber is { } n) doc.ReplaceIndirectObject(n, stream);
+        foreach (var name in CidFontNames(doc))
+        {
+            var stream = ProgramStream(doc, name);
+            stream.DecodedData = programs[name];
+            if (stream.ObjectNumber is { } n) doc.ReplaceIndirectObject(n, stream);
+        }
         return doc.SaveToBytes();
+    }
+
+    /// <summary>The descriptor names of the CID fonts with a /FontFile3 program that the pages use.</summary>
+    private static HashSet<string> CidFontNames(PdfDocument doc)
+    {
+        var names = new HashSet<string>();
+        for (var n = 1; n <= doc.Pages.Count; n++)
+            foreach (var (_, font) in doc.GetPage(n).GetFonts())
+            {
+                if (font.GetNameOrNull("Subtype") != "Type0") continue;
+                var cidFont = doc.Resolve(((PdfArray)doc.Resolve(font.GetOptional("DescendantFonts")!))[0]) as PdfDictionary;
+                if (doc.Resolve(cidFont!.GetOptional("FontDescriptor")!) is PdfDictionary descriptor
+                    && descriptor.ContainsKey("FontFile3"))
+                    names.Add(descriptor.GetNameOrNull("FontName")!);
+            }
+        return names;
     }
 
     private static PdfStream ProgramStream(PdfDocument doc, string fontName)
