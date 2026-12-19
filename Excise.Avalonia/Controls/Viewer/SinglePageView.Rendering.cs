@@ -498,6 +498,8 @@ internal sealed partial class SinglePageView
             PdfImage.Height = double.NaN;
         }
         ReleaseSinglePagePlaceholder();
+        // Nothing is on screen now: a bitmap an invalidation spared while it was shown goes (#2289).
+        _singlePageRenderLifetime.EnforceBounds(keep: null);
     }
 
     /// <summary>

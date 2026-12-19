@@ -251,6 +251,18 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     private int TrimToCapacityNoLock(Func<TBitmap, bool>? keep)
     {
         int disposed = 0;
+        // A stale entry (#2289) is kept only while it is on screen, whatever the bounds.
+        for (var stale = _cache.First; stale != null;)
+        {
+            var next = stale.Next;
+            if (stale.Value.Stale && (keep == null || !keep(stale.Value.Bitmap)))
+            {
+                RemoveAndDisposeNoLock(stale);
+                disposed++;
+            }
+            stale = next;
+        }
+
         var node = _cache.Last;
         while (node != null && (_cache.Count > _cacheCapacity || _residentBytes > _byteBudget))
         {
@@ -305,14 +317,36 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
         }
     }
 
-    internal void InvalidateCache()
+    /// <summary>
+    /// Drop every entry: the page content changed, so none may be served again. An entry
+    /// <paramref name="keep"/> accepts (the bitmap the page Image still shows) is not disposed
+    /// here: a layout pass before the new render lands measures it (#2289). It stays in the
+    /// cache as stale, still counted against the budget, never served, and the first eviction
+    /// pass that does not spare it disposes it, which is the <see cref="EnforceBounds"/> call
+    /// once the new page is on screen.
+    /// </summary>
+    internal void InvalidateCache(Func<TBitmap, bool>? keep = null)
     {
         lock (_gate)
         {
             if (_disposed)
                 return;
 
-            DisposeCacheNoLock();
+            var spared = new List<CacheEntry>();
+            foreach (var entry in _cache)
+            {
+                if (keep?.Invoke(entry.Bitmap) == true)
+                    spared.Add(entry with { Stale = true });
+                else
+                    entry.Bitmap.Dispose();
+            }
+            _cache.Clear();
+            _residentBytes = 0;
+            foreach (var entry in spared)
+            {
+                _cache.AddLast(entry);
+                _residentBytes += entry.Bytes;
+            }
         }
     }
 
@@ -399,8 +433,13 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
 
     private sealed record CacheEntry(int PageNumber, int Dpi, int Rotation, TBitmap Bitmap, Size DipSize, long Bytes)
     {
+        /// <summary>Drawn before a content change; held only while still on screen (#2289).</summary>
+        public bool Stale { get; init; }
+
+        /// <summary>A stale entry matches no key: serving or replacing it would undo the redraw or
+        /// dispose the bitmap on screen.</summary>
         public bool Matches(int pageNumber, int dpi, int rotation) =>
-            PageNumber == pageNumber && Dpi == dpi && Rotation == rotation;
+            !Stale && PageNumber == pageNumber && Dpi == dpi && Rotation == rotation;
     }
 
     internal readonly record struct CacheDiagnostics(

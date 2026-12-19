@@ -316,6 +316,76 @@ public sealed class SinglePageRenderLifetimeTests
         zero.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>
+    /// #2289: a content change invalidates the cache while the page Image still shows a cached
+    /// bitmap, and a layout pass before the new render lands measures it. The shown entry is
+    /// spared: never served again (it is the page before the change), still counted against the
+    /// budget, and disposed by the first eviction pass that no longer spares it.
+    /// </summary>
+    [Fact]
+    public void InvalidateCache_SparesTheShownBitmap_UntilTheNewOneIsOnScreen()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(
+            cacheCapacity: 6, byteBudget: 10_000, bytesOf: b => b.Bytes);
+        var shown = new TrackedBitmap(100);
+        var other = new TrackedBitmap(50);
+        lifetime.Add(pageNumber: 1, dpi: 120, shown, new Size(100, 100));
+        lifetime.Add(pageNumber: 2, dpi: 120, other, new Size(100, 100));
+
+        lifetime.InvalidateCache(b => ReferenceEquals(b, shown));
+
+        shown.IsDisposed.Should().BeFalse("the page Image still shows it until the new render lands");
+        other.IsDisposed.Should().BeTrue();
+        lifetime.ResidentBytes().Should().Be(100, "a spared bitmap still holds its memory (#1614)");
+        lifetime.TryGet(pageNumber: 1, dpi: 120, out _, out _).Should().BeFalse(
+            "the spared bitmap is the page before the change: serving it would undo the redraw");
+        lifetime.Contains(pageNumber: 1, dpi: 120).Should().BeFalse();
+
+        // The redraw lands for the same key while the old bitmap is still on screen.
+        var redrawn = new TrackedBitmap(100);
+        lifetime.Add(pageNumber: 1, dpi: 120, redrawn, new Size(100, 100), keep: b => ReferenceEquals(b, shown));
+        shown.IsDisposed.Should().BeFalse("adding the same key must not replace the stale entry still on screen");
+        lifetime.ResidentBytes().Should().Be(200);
+
+        // The Image moves to the new bitmap; the viewer enforces bounds sparing only that one.
+        lifetime.EnforceBounds(b => ReferenceEquals(b, redrawn)).Should().Be(1);
+        shown.IsDisposed.Should().BeTrue("once off screen the stale bitmap goes, within bounds or not");
+        redrawn.IsDisposed.Should().BeFalse();
+        lifetime.ResidentBytes().Should().Be(100);
+        lifetime.TryGet(pageNumber: 1, dpi: 120, out var hit, out _).Should().BeTrue();
+        hit.Should().BeSameAs(redrawn);
+    }
+
+    [Fact]
+    public void InvalidateCache_SparesEveryEntryKeepAccepts_AndEndsWithinTheLoop()
+    {
+        using var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(cacheCapacity: 4);
+        var a = new TrackedBitmap();
+        var b = new TrackedBitmap();
+        lifetime.Add(pageNumber: 1, dpi: 120, a, new Size(100, 100));
+        lifetime.Add(pageNumber: 2, dpi: 120, b, new Size(100, 100));
+
+        lifetime.InvalidateCache(_ => true);
+
+        a.IsDisposed.Should().BeFalse();
+        b.IsDisposed.Should().BeFalse();
+        lifetime.GetCacheDiagnostics().EntryCount.Should().Be(2);
+        lifetime.Contains(pageNumber: 2, dpi: 120).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Dispose_DisposesASparedStaleBitmap()
+    {
+        var lifetime = new SinglePageRenderLifetime<TrackedBitmap>(cacheCapacity: 2);
+        var shown = new TrackedBitmap();
+        lifetime.Add(pageNumber: 1, dpi: 120, shown, new Size(100, 100));
+        lifetime.InvalidateCache(b => ReferenceEquals(b, shown));
+
+        lifetime.Dispose();
+
+        shown.IsDisposed.Should().BeTrue("the cache still owns a spared bitmap and releases it at end of life");
+    }
+
     [Fact]
     public void ResidentBytes_FollowsReplacementTrimAndInvalidation()
     {

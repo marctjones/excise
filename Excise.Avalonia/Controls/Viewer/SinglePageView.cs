@@ -391,11 +391,15 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
             keep: b => ReferenceEquals(b, shown), rotation: rotation);
     }
 
-    /// <summary>Drop the cached bitmaps and the render-ahead plan.</summary>
+    /// <summary>
+    /// Drop the cached bitmaps and the render-ahead plan. The bitmap on screen is spared until
+    /// the new render replaces it (#2289): a layout pass in between measures it.
+    /// </summary>
     internal void InvalidateCache()
     {
         InvalidateSinglePageLookAhead();
-        _singlePageRenderLifetime.InvalidateCache();
+        var shown = PdfImage?.Source as WriteableBitmap;
+        _singlePageRenderLifetime.InvalidateCache(bitmap => ReferenceEquals(bitmap, shown));
     }
 
     /// <summary>How many pages the cache keeps; lowering it never drops the page on screen (#1887).</summary>

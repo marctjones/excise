@@ -14,6 +14,7 @@ semantic versioning.
 
 - **The page shows the text redaction finds, in four malformed or unusual cases** (#2290, #2291, #2294; Refs #2125). The renderer kept its own reading of some text operators, and it differed from the one redaction and text extraction use. A text operator preceded by a stray string, such as `(Junk) (Hello) Tj`, drew "Junk" while Find and redaction saw "Hello". A `"` operator with only its string drew nothing. Text positioned after `ET` without a new `BT` was drawn off the page. Text rise (`Ts`) under a scaled text matrix raised the text by a fraction of the distance it should. Each is now drawn where mutool and pdftocairo draw it and where redaction locates it. Well-formed pages without text rise are unchanged.
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
+- **Single-page view no longer errors when you click right after filling a field** (#2289). A change to the page's content, such as an XFA form fill, released the page image while it was still on screen, and a click before the page was redrawn threw an error. The old image now stays on screen until the redrawn page replaces it, and is released then.
 
 ## [3.22.0] - 2026-12-19
 
