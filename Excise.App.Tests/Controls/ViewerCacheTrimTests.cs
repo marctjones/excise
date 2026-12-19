@@ -314,6 +314,7 @@ public class ViewerCacheTrimTests
             viewer.ContinuousPart.ContinuousCacheEntriesForTests().Should().NotBeEmpty("fixture: the band's tiles are cached");
 
             viewer.TrimCaches(PdfViewerCacheTrimLevel.Critical);
+            int startsAtTrim = viewer.ContinuousPart.ContinuousRenderStartCount;
 
             viewer.ContinuousPart.ContinuousCacheEntriesForTests().Should().BeEmpty("Critical releases every tile, baked ones included");
             page1.Bitmap.Should().BeNull("Critical clears a composite whose band left the viewport");
@@ -334,13 +335,21 @@ public class ViewerCacheTrimTests
                 "the straddling composite is released only after page 2's binding moved off it");
             RenderFrames(window, viewer);
 
-            // Back to the straddling band: its tiles are gone, so it re-renders
-            // and must match what it showed before the trim.
-            int startsBefore = viewer.ContinuousPart.ContinuousRenderStartCount;
+            // Back to the straddling band: its tiles are gone, so they render
+            // again, and page 2 must match what it showed before the trim. Not
+            // necessarily as a new composite (#2295): when page 2's band render
+            // after the trim is still running at the scroll-back (a loaded
+            // machine), page 2 still shows the straddling composite, which is
+            // this very band, and recomposing the same band changes nothing.
+            // The renders that rebuild the tiles may also have started before
+            // the scroll-back, so they are counted from the trim.
             scroll.Offset = new Vector(0, straddle);
             var rebuilt = await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(
-                window, viewer, items, pageNumber: 2, notThis: page2Straddling);
-            viewer.ContinuousPart.ContinuousRenderStartCount.Should().BeGreaterThan(startsBefore, "Critical dropped the band's tiles");
+                window, viewer, items, pageNumber: 2);
+            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousInFlightCount == 0
+                && viewer.ContinuousPart.ContinuousBandPagesAwaitingTiles().Count == 0 && page1.Bitmap != null,
+                "every tile of the straddling band, and page 1's composite");
+            viewer.ContinuousPart.ContinuousRenderStartCount.Should().BeGreaterThan(startsAtTrim, "Critical dropped the band's tiles");
             var actual = PixelCopy.Of(rebuilt);
             actual.Width.Should().Be(reference.Width, "same band, same DPI");
             actual.Height.Should().Be(reference.Height, "same band, same DPI");
