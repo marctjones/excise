@@ -164,7 +164,7 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-19, the operator probes on `888e2ff7`.** 4,154 rows, 21 of them out of scope:
+**2026-12-19, the operator probes on `9952a142`.** 4,154 rows, 21 of them out of scope:
 
 | rows | read | render | write |
 |---|---|---|---|

@@ -2,12 +2,12 @@
 # Rows: ISO 32000-2 as published data (Arlington tsv/2.0 keys, Annex A operators, uncovered ISO tables).
 # Status: observed by running excise; no evidence is 'unknown'. 'exposed' = excise's own parser returned
 # the key, type-compatible, in a real document (parse level, self-reported, not proof of handling).
-# Arlington fe4a1a8897ec; clauses from excise.wiki 7ffe24a; tests run on excise b2cb1d6d; key observations: test-pdfs/pdf20 (25 docs, arlington-observation-pdf20.json), test-pdfs/smoke (10 docs, arlington-observation.json).
+# Arlington fe4a1a8897ec; clauses from excise.wiki 7ffe24a; tests run on excise 9952a142; key observations: test-pdfs/pdf20 (25 docs, arlington-observation-pdf20.json), test-pdfs/smoke (10 docs, arlington-observation.json).
 # Rows: 4154 = 3973 object keys + 73 operators + 57 operator variants + 51 uncovered tables.
 # Scope: 4133 in; 21 out by decision (21 table), from pdf20-scope.tsv. Status counts below are in-scope rows only.
 # Citations: 382 rows cite no ISO table (Arlington helper objects such as ArrayOf*); 504 have no clause (those, plus tables the wiki text lacks, e.g. 13.2 Multimedia).
 # object-key: read exposed 135, unknown 3838; write unknown 3973
-# operator: read recognised 70, unknown 3; render matches-reference 51, partial 3, unknown 19; write unknown 73
+# operator: read recognised 73; render matches-reference 61, partial 3, unknown 9; write unknown 73
 # variant: render matches-reference 50, unknown 7; write unknown 57
 # table: read unknown 30; write unknown 30
 kind	feature	clause	iso_table	since	new_in_2_0	read	read_evidence	render	render_evidence	write	scope	scope_reason
@@ -3984,8 +3984,8 @@ object-key	XRefStream.Type	7.3.8.2,7.4.1,7.5.5,7.5.8.2	5,6,15,17	1.5	no	unknown	
 object-key	XRefStream.W	7.3.8.2,7.4.1,7.5.5,7.5.8.2	5,6,15,17	1.5	no	unknown	-	-	-	unknown	in	-
 object-key	_UniversalArray.*	-	-	1.2	no	unknown	-	-	-	unknown	in	-
 object-key	_UniversalDictionary.*	-	-	1.2	no	unknown	-	-	-	unknown	in	-
-operator	BX	7.8.2	33	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	EX	7.8.2	33	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	BX	7.8.2	33	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: BX/EX only silence errors for unknown operators (§7.8.2); excise, mutool and pdftocairo tolerate unknown operators everywhere, so no pixel depends on them	unknown	in	-
+operator	EX	7.8.2	33	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: BX/EX only silence errors for unknown operators (§7.8.2); excise, mutool and pdftocairo tolerate unknown operators everywhere, so no pixel depends on them	unknown	in	-
 operator	J	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	variants 3/3 match; LineCap_J_RoundExtendsPastButt_MatchesMutool passed; RoundLineCap_ExtendsInkPastEndpoints_AgreesWithIndependentRenderer passed	unknown	in	-
 variant	J:0	8.4.3.3	53	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	J:1	8.4.3.3	53	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
@@ -3995,16 +3995,16 @@ operator	Q	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-
 operator	cm	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Translation_cm_MovesRect_MatchesIndependentRenderer passed	unknown	in	-
 operator	d	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	DashPattern_D_ReducesStrokeInkVsSolid_MatchesMutool passed; DashPattern_LeavesGapsInStroke_AgreesWithIndependentRenderer passed	unknown	in	-
 operator	gs	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	ExtGState_gs_AppliesFillAlphaAndLineWidth_MatchesMutool passed	unknown	in	-
-operator	i	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	i	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: flatness is a tolerance; renderers may ignore it (§10.7.2), so no fixture discriminates	unknown	in	-
 operator	j	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	variants 3/3 match; RoundLineJoin_StaysBoundedUnlikeAMiterSpike_AgreesWithIndependentRenderer passed	unknown	in	-
 variant	j:0	8.4.3.4	54	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	j:1	8.4.3.4	54	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	j:2	8.4.3.4	54	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 operator	q	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	SaveRestore_RestoresFillColorAfterQ_AgreesWithIndependentRenderer passed	unknown	in	-
-operator	ri	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	ri	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: the intent only changes ICC-based conversions, and no ICC profile is tracked in the repository	unknown	in	-
 operator	w	8.4.4	56	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	LineWidth_w_ThickensTheStrokedBand_MatchesMutool passed	unknown	in	-
 operator	c	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	CubicBezier_c_ApexFollowsTheCurveNotTheControlPoints_MatchesMutool passed	unknown	in	-
-operator	h	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	h	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(h) passed	unknown	in	-
 operator	l	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	PathConstructionPrimitives_ClosedPathViaLVYH_MatchesIndependentRenderer passed	unknown	in	-
 operator	m	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	PathConstructionPrimitives_ClosedPathViaLVYH_MatchesIndependentRenderer passed	unknown	in	-
 operator	re	8.5.2.1	58	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Rectangle_re_PlacesTheBoxAtTheRequestedCorner_MatchesMutool passed	unknown	in	-
@@ -4018,7 +4018,7 @@ operator	b	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matche
 operator	b*	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	CloseFillStroke_bStar_UsesTheEvenOddRuleUnlike_b_MatchesMutool passed	unknown	in	-
 operator	f	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	NonzeroFill_F_DonutIsSolid_MatchesIndependentRenderers passed; FillOnly_f_PaintsSolidInterior_MatchesIndependentRenderer passed	unknown	in	-
 operator	f*	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	EvenOddFill_FStar_DonutHasHole_MatchesIndependentRenderers passed; FillEvenOdd_StarFixture_LeavesCenterUnpaintedUnlikeNonzero_AgreesWithIndependentRenderer passed	unknown	in	-
-operator	n	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	n	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(n) passed	unknown	in	-
 operator	s	8.5.3.1	59	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	CloseAndStroke_s_DrawsTheClosingSegmentUnlike_S_MatchesMutool passed	unknown	in	-
 operator	W	8.5.4	60	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Clip_W_NonzeroWindingConfinesSubsequentFill_MatchesIndependentRenderers passed; ClipNonzero_W_ConfinesPaintToNonzeroStarRegion_AgreesWithIndependentRenderer passed	unknown	in	-
 operator	W*	8.5.4	60	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Clip_WStar_EvenOddConfinesSubsequentFill_MatchesIndependentRenderers passed; ClipEvenOdd_WStar_ExcludesCenterHoleUnlikeNonzeroClip_AgreesWithIndependentRenderer passed	unknown	in	-
@@ -4073,11 +4073,11 @@ variant	sh:7	8.7.4.5.7,8.7.4.5.8	83,85	-	-	-	-	matches-reference	OperatorVariant
 operator	Do	8.8.1	86	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	variants 2/2 match	unknown	in	-
 variant	Do:Image	8.9.5.1	87	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	Do:Form	8.10.2	93	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
-operator	BI	8.9.7	90	-	-	unknown	-	unknown	-	unknown	in	-
-operator	EI	8.9.7	90	-	-	unknown	-	unknown	-	unknown	in	-
-operator	ID	8.9.7	90	-	-	unknown	-	unknown	-	unknown	in	-
+operator	BI	8.9.7	90	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(BI) passed	unknown	in	-
+operator	EI	8.9.7	90	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, so no mutation can isolate them; BI's probe renders the data they delimit	unknown	in	-
+operator	ID	8.9.7	90	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, so no mutation can isolate them; BI's probe renders the data they delimit	unknown	in	-
 operator	TL	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Leading_TL_And_NextLine_TStar_ShiftsByLeadingAmount_MatchesMutool passed	unknown	in	-
-operator	Tc	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	Tc	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(Tc) passed	unknown	in	-
 operator	Tf	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	partial	variants 5/6 match, 1 unknown	unknown	in	-
 variant	Tf:Type1	9.5	108	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	Tf:TrueType	9.5	108	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
@@ -4095,10 +4095,10 @@ variant	Tr:5	9.3.6	104	-	-	-	-	matches-reference	OperatorVariantConformanceTests
 variant	Tr:6	9.3.6	104	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 variant	Tr:7	9.3.6	104	-	-	-	-	matches-reference	OperatorVariantConformanceTests passed	unknown	in	-
 operator	Ts	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	TextRise_Ts_LiftsTheBaseline_MatchesMutool passed	unknown	in	-
-operator	Tw	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	Tw	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(Tw) passed	unknown	in	-
 operator	Tz	9.3.1	103	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	HorizontalScaling_Tz_HalvesWidth_MatchesMutool passed	unknown	in	-
-operator	BT	9.4.1	105	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	ET	9.4.1	105	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	BT	9.4.1	105	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(BT) passed	unknown	in	-
+operator	ET	9.4.1	105	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(ET) passed	unknown	in	-
 operator	T*	9.4.2	106	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Leading_TL_And_NextLine_TStar_ShiftsByLeadingAmount_MatchesMutool passed	unknown	in	-
 operator	TD	9.4.2	106	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	TextPosition_TD_AlsoSetsTheLeading_MatchesMutool passed	unknown	in	-
 operator	Td	9.4.2	106	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	TextPosition_Td_OffsetsFromTheLineStart_MatchesMutool passed	unknown	in	-
@@ -4107,13 +4107,13 @@ operator	"	9.4.3	107	-	-	recognised	OperatorParseRecognitionTests passed	matches
 operator	'	9.4.3	107	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	NextLineShowText_Apostrophe_StepsDownByTheLeading_MatchesMutool passed	unknown	in	-
 operator	TJ	9.4.3	107	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	ShowTextArray_TJ_AppliesTheArrayAdjustment_MatchesMutool passed	unknown	in	-
 operator	Tj	9.4.3	107	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	ShowText_Tj_PaintsTheRunAtTheTextOrigin_MatchesMutool passed	unknown	in	-
-operator	d0	9.6.4	111	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	d1	9.6.4	111	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	d0	9.6.4	111	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: d0 declares a coloured glyph (§9.6.4), which is what a renderer ignoring it draws; only d1 has an effect to get wrong	unknown	in	-
+operator	d1	9.6.4	111	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(d1) passed	unknown	in	-
 operator	BDC	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	MarkedContent_BDC_WithAnOffOptionalContentGroup_HidesTheContent_MatchesMutool passed	unknown	in	-
-operator	BMC	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	DP	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	EMC	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
-operator	MP	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	-	unknown	in	-
+operator	BMC	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(BMC) passed	unknown	in	-
+operator	DP	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: a marked-content point has no visual effect (§14.6), so a renderer ignoring it is correct	unknown	in	-
+operator	EMC	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	matches-reference	Operator_RendersAsTheReferenceRenderersDo(EMC) passed	unknown	in	-
+operator	MP	14.6.1	352	-	-	recognised	OperatorParseRecognitionTests passed	unknown	no render probe: a marked-content point has no visual effect (§14.6), so a renderer ignoring it is correct	unknown	in	-
 table	Table 1 - White-space characters	7.2.3	1	-	-	unknown	route: hand-authored-syntax	-	-	unknown	in	-
 table	Table 2 - Delimiter characters	7.2.3	2	-	-	unknown	route: hand-authored-syntax	-	-	unknown	in	-
 table	Table 3 - Escape sequences in literal strings	7.3.4.2	3	-	-	unknown	route: hand-authored-syntax	-	-	unknown	in	-
