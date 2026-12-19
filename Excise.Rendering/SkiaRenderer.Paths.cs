@@ -321,6 +321,16 @@ internal partial class RenderContext
         using var dash = CreateDashEffect();
         if (dash != null) paint.PathEffect = dash;
 
+        // #2271: a spot paint records its shares; a process overprint over one recomposes.
+        var spotPaint = BeginSpotOverprintPaint(
+            _currentPath,
+            SKPaintStyle.Stroke,
+            ResolvePathStrokeWidth(),
+            _state.LineCap,
+            _state.LineJoin,
+            _state.MiterLimit,
+            dash);
+
         if (!_deviceCmyk.IsInKnockoutGroup &&
             TryPaintDeviceCmykBlendPath(
                 _currentPath,
@@ -349,6 +359,7 @@ internal partial class RenderContext
                 _state.MiterLimit,
                 dash))
         {
+            EndSpotOverprintPaint(_currentPath, spotPaint);
             _currentPath.Dispose();
             _currentPath = null;
             return;
@@ -357,6 +368,7 @@ internal partial class RenderContext
         RenderWithCurrentSoftMask(
             () => _canvas.DrawPath(_currentPath, paint),
             paint);
+        EndSpotOverprintPaint(_currentPath, spotPaint);
         _currentPath.Dispose();
         _currentPath = null;
     }
@@ -383,9 +395,14 @@ internal partial class RenderContext
             return;
         }
 
+        // #2271: a spot paint records its shares; a process overprint over one recomposes.
+        var spotPaint = BeginSpotOverprintPaint(
+            _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
+
         if (TryPaintDeviceCmykBlendPath(_currentPath, _state.FillDeviceCmyk, _state.FillAlpha) ||
             TryPaintDeviceCmykOverprintPath(_currentPath, _state.FillDeviceCmyk, _state.FillAlpha))
         {
+            EndSpotOverprintPaint(_currentPath, spotPaint);
             _currentPath.Dispose();
             _currentPath = null;
             return;
@@ -402,6 +419,7 @@ internal partial class RenderContext
         RenderWithCurrentSoftMask(
             () => _canvas.DrawPath(_currentPath, paint),
             paint);
+        EndSpotOverprintPaint(_currentPath, spotPaint);
         _currentPath.Dispose();
         _currentPath = null;
     }
@@ -430,6 +448,8 @@ internal partial class RenderContext
         {
             if (_state.FillPatternName == null)
             {
+                var spotFill = BeginSpotOverprintPaint(
+                    _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
                 var filledWithDeviceCmykBlend =
                     TryPaintDeviceCmykBlendPath(
                         _currentPath,
@@ -452,6 +472,8 @@ internal partial class RenderContext
                         () => _canvas.DrawPath(_currentPath, fillPaint),
                         fillPaint);
                 }
+
+                EndSpotOverprintPaint(_currentPath, spotFill);
             }
         }
 
@@ -487,6 +509,16 @@ internal partial class RenderContext
         using (var dash = CreateDashEffect())
         {
             if (dash != null) strokePaint.PathEffect = dash;
+            var spotStroke = _state.StrokePatternName == null
+                ? BeginSpotOverprintPaint(
+                    _currentPath,
+                    SKPaintStyle.Stroke,
+                    ResolvePathStrokeWidth(),
+                    _state.LineCap,
+                    _state.LineJoin,
+                    _state.MiterLimit,
+                    dash)
+                : null;
             if (!TryPaintDeviceCmykOverprintPath(
                     _currentPath,
                     _state.StrokeDeviceCmyk,
@@ -502,6 +534,8 @@ internal partial class RenderContext
                     () => _canvas.DrawPath(_currentPath, strokePaint),
                     strokePaint);
             }
+
+            EndSpotOverprintPaint(_currentPath, spotStroke);
         }
 
         _currentPath.Dispose();
