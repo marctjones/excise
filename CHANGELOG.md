@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Coverage-guided fuzzing of the parser, xref and object streams, content streams and text extraction** (#2115, #2116, #2117, #2121, #2122). `Excise.Fuzz` runs `Excise.Core` under libFuzzer through SharpFuzz on macOS. `scripts/fuzz.sh` builds it, seeds and minimises a corpus from `test-pdfs/`, fuzzes one target for a set time, and replays or minimises a finding. Each target has its own time and memory limits. A hang or an exhausted memory cap is saved as a finding, not a failed run. Nothing runs it automatically. See `Excise.Fuzz/README.md`.
+
 ### Changed
 
 - **Redaction allocates less on form pages** (Refs #2075). Finding which letters a text operator drew rebuilt the whole page's text and its letter index once per operator; it is now built once per page. On the 6-page DS-11 form a redaction allocates 15% less (2.20 to 1.88 GB). Output is unchanged: 193 reference redactions (federal forms, the adversarial carrier fixtures, synthetic fixtures; default, fixed-marker and maximum) save byte-identical files and identical reports before and after.

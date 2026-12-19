@@ -59,6 +59,8 @@
                          RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
       Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
       Excise.TestSupport  the shared test fixtures (see the grant below)
+      Excise.Fuzz        the fuzz targets reach XRefParser, the object store's object numbers and the
+                         content-stream walker's sinks directly (#2117), below what PdfDocument.Open shows
     Types that are real extension points are public instead (PdfCommandMetadata, IXfaImageDecoder,
     PageAnnotationsSnapshot). Adding a project to this list needs the reason added here.
   -->
@@ -68,6 +70,7 @@
          compiled into test assemblies that already had a grant; as a project they need their own. -->
     <InternalsVisibleTo Include="Excise.TestSupport" />
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="Excise.RenderTools" />
     <InternalsVisibleTo Include="Excise.Rendering" />
