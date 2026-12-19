@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
