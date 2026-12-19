@@ -1445,6 +1445,17 @@ internal partial class RenderContext
             1);
     }
 
+    /// <summary>
+    /// The pen origin with the text rise applied. §9.4.4 puts Trise in the text
+    /// rendering matrix, <c>[Tfs·Th 0 0 Tfs 0 Trise] × Tm</c>, so the rise is a
+    /// text-space offset that Tm scales: <c>(e + Ts·c, f + Ts·d)</c>, the walker's
+    /// formula. Adding Ts to f in user space raised a <c>4 Ts</c> run under a
+    /// 10× Tm by 4 pt where mutool, poppler and the walker raise it 40 (#2125).
+    /// </summary>
+    private (float X, float Y) PenOriginWithRise() => (
+        _textState.TextMatrixE + _textState.TextRise * _textState.TextMatrixC,
+        _textState.TextMatrixF + _textState.TextRise * _textState.TextMatrixD);
+
     private void AdvanceTextMatrixX(float distance)
     {
         var a = _textState.TextMatrixA;
@@ -1916,8 +1927,7 @@ internal partial class RenderContext
             strokePaint.PathEffect = strokeDash;
 
         // Calculate position in PDF coordinates
-        var x = _textState.TextMatrixE;
-        var y = _textState.TextMatrixF + _textState.TextRise;
+        var (x, y) = PenOriginWithRise();
 
         // The canvas has been transformed with Scale(scale, -scale) to flip
         // Y for paths. Un-flip for text. When the text matrix has non-uniform
@@ -2919,13 +2929,14 @@ internal partial class RenderContext
 
         try
         {
+            var (riseX, riseY) = PenOriginWithRise();
             var textMatrix = new SKMatrix(
                 _textState.TextMatrixA,
                 _textState.TextMatrixC,
-                _textState.TextMatrixE,
+                riseX,
                 _textState.TextMatrixB,
                 _textState.TextMatrixD,
-                _textState.TextMatrixF + _textState.TextRise,
+                riseY,
                 0,
                 0,
                 1);
@@ -3110,8 +3121,7 @@ internal partial class RenderContext
         float ySign = _textState.TextMatrixD >= 0 ? -1f : 1f;
         // Th (horizontal scaling) applies only in horizontal writing (§9.2.4).
         float drawHScale = isVertical ? 1f : _textState.HorizontalScale / 100.0f;
-        float x = _textState.TextMatrixE;
-        float y = _textState.TextMatrixF + _textState.TextRise;
+        var (x, y) = PenOriginWithRise();
         // Clip-only Type 3 glyph pass: coverage only, no page marks (#514).
         if (!IsOptionalContentSuppressed && !_type3ClipOnlyPass)
         {

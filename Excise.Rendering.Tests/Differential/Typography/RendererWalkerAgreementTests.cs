@@ -99,6 +99,35 @@ public class RendererWalkerAgreementTests : IDisposable
         box.Value.Bottom.Should().BeCloseTo(mutoolB.Value.Bottom, 3);
     }
 
+    /// <summary>
+    /// <c>4 Ts</c> under <c>10 0 0 10 … Tm</c>. The rise is in the text rendering
+    /// matrix (§9.4.4), so Tm scales it: 40 pt, as the walker, mutool and poppler
+    /// place it. The renderer added Ts to the pen in user space and raised the
+    /// run 4 pt.
+    /// </summary>
+    [Fact]
+    public void TextRise_IsScaledByTheTextMatrix_AsIndependentRenderersDo()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+
+        // Base sits on y=60 (device row 140); a 40 pt rise puts the raised run's
+        // ink entirely above device row 110, a 4 pt one does not.
+        var path = WriteTemp(Fixture("BT /F1 2 Tf 10 0 0 10 20 60 Tm 4 Ts (MM) Tj ET"));
+
+        using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var cairo = PdftocairoReferenceRenderer.RenderPage(path, 1, Dpi);
+        var expected = InkBounds(mutool!);
+        expected.Should().NotBeNull();
+        expected!.Value.Bottom.Should().BeLessThan(110, "mutool raises the run 40 pt");
+        InkBounds(cairo!)!.Value.Bottom.Should().BeCloseTo(expected.Value.Bottom, 2, "poppler agrees");
+
+        using var excise = RenderWithExcise(path);
+        var box = InkBounds(excise);
+        box.Should().NotBeNull();
+        box!.Value.Bottom.Should().BeCloseTo(expected.Value.Bottom, 2);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private static byte[] Fixture(string content)
