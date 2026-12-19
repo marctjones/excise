@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Rendering.Differential;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;

@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Reflection;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>
 /// Loads predefined (registered) CJK CMaps embedded into this assembly (#515).

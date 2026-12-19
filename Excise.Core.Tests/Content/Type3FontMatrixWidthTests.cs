@@ -1,7 +1,6 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
 using Xunit;
 
 namespace Excise.Core.Tests.Content;

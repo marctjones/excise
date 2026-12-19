@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Text.Segmentation;

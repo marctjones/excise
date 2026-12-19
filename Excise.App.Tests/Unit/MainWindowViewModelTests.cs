@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using Avalonia;
 using AwesomeAssertions;

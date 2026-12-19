@@ -1,8 +1,11 @@
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
+using Excise.Core.Xfa;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 public static partial class CarrierTextRecovery
 {
@@ -181,7 +184,7 @@ public static partial class CarrierTextRecovery
         {
             foreach (var (_, value) in PdfNumberTree.Enumerate(doc, doc.Catalog?.GetOptional("PageLabels")))
                 if (doc.Resolve(value) is PdfDictionary label) parts.Add(ReadText(doc, label, "P") ?? "");
-            parts.AddRange(Excise.Core.Operations.PdfDocumentSanitizer.OptionalContentStrings(doc)
+            parts.AddRange(Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentStrings(doc)
                 .Where(s => s.Key is "Name" or "Order").Select(s => s.Text));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -233,7 +236,7 @@ public static partial class CarrierTextRecovery
         var titles = new List<string>();
         if (doc.Resolve(doc.Catalog?.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream md) return titles;
         var bytes = SafeDecoded(md);
-        if (bytes is null || !Excise.Core.Operations.XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
+        if (bytes is null || !Excise.Core.Xfa.XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
             return titles;
         foreach (var e in xmp.Root.Descendants())
             if (e.Name.LocalName == "title" && e.Name.NamespaceName == "http://purl.org/dc/elements/1.1/")

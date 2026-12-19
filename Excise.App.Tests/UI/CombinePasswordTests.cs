@@ -8,7 +8,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Parsing;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Rendering.Differential;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

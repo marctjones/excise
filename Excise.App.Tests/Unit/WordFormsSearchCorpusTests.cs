@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Text;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 using Excise.Rendering.Differential;
 using Microsoft.Extensions.Logging.Abstractions;

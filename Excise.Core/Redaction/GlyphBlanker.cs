@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Content;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// #1044 SPIKE — remove matched glyphs by overwriting their character codes in

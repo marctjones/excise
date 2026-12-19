@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Security.Cryptography;
 
-namespace Excise.Core.Security;
+namespace Excise.Core.Encryption;
 
 /// <summary>
 /// Writer-side counterpart of <see cref="PdfStandardSecurityHandler"/>.

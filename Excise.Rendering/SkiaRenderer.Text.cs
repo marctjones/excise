@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using Excise.Core.Content;
+using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
@@ -195,11 +196,11 @@ internal partial class RenderContext
         // does (ToUnicode first, then the registered Adobe-<Ordering>-UCS2 map)
         // and draw that character in a face that has it; a CJK ordering gets the
         // system's CJK face for its language. This is what mutool and pdf.js do.
-        Excise.Core.Text.GlyphUnicodeDecoder? substituteDecoder = null;
+        Excise.Core.Fonts.GlyphUnicodeDecoder? substituteDecoder = null;
         IReadOnlyDictionary<int, string>? substituteOrderingMap = null;
         if (resolvedFont.IsType0 && fontDict != null && !hasEmbeddedProgram && cidToGidMap == null)
         {
-            var decoder = Excise.Core.Text.GlyphUnicodeDecoder.Build(_page.Document.Resolve, fontDict);
+            var decoder = Excise.Core.Fonts.GlyphUnicodeDecoder.Build(_page.Document.Resolve, fontDict);
             var ordering = CidOrdering(fontDict);
             var hasToUnicode = decoder.HasToUnicodeStreamMap || decoder.ToUnicodeIsIdentityName;
             var orderingMap = !hasToUnicode && ordering != null

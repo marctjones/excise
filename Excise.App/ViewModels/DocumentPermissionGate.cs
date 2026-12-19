@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Services;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 

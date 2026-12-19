@@ -13,6 +13,7 @@ using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Rendering.Differential;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;

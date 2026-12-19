@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Ocr;
 
 namespace Excise.Cli.Commands;

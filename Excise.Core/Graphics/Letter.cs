@@ -1,7 +1,7 @@
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Graphics;
 
 /// <summary>
 /// Represents a single letter (glyph) extracted from a PDF page.

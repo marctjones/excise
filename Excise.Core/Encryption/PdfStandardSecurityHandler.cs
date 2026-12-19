@@ -3,7 +3,7 @@ using System.Text;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Security;
+namespace Excise.Core.Encryption;
 
 /// <summary>
 /// PDF Standard Security Handler — derives the file encryption key

@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Operations;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

@@ -4,7 +4,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Tests.TestSupport;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

@@ -66,7 +66,7 @@ All commands, options and exit codes: [docs/CLI.md](docs/CLI.md). Automation con
 
 ```csharp
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 
 using var doc = PdfDocument.Open("input.pdf");
 doc.RedactText("Jane Doe", RedactionOptions.Default);

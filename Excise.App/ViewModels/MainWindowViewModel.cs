@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
 using Excise.App.Models;
@@ -15,7 +16,7 @@ using System.Threading.Tasks;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 using Excise.Core.Text;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 

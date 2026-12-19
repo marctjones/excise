@@ -12,9 +12,10 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Editing;
+using Excise.Core.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
-using PdfRectangle = Excise.Core.Document.PdfRectangle;
+using PdfRectangle = Excise.Core.Primitives.PdfRectangle;
 
 namespace Excise.App.Tests.Controls;
 

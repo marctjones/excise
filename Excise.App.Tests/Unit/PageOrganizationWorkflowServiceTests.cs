@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;

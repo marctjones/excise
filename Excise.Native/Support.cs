@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Parsing;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 
 namespace Excise.Native;
 

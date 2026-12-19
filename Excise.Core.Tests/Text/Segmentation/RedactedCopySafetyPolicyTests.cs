@@ -1,7 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -282,9 +283,9 @@ public sealed class RedactedCopySafetyPolicyTests
         using var document = PdfDocument.Open(trap.Build(false));
         var removeWholeOutlines = RedactionOptions.Default with
         {
-            CarrierPolicy = Excise.Core.Operations.CarrierScrubPolicy.Default.With(
-                Excise.Core.Operations.RedactionCarriers.Outlines,
-                Excise.Core.Operations.CarrierScrubMode.RemoveWhole),
+            CarrierPolicy = Excise.Core.Redaction.CarrierScrubPolicy.Default.With(
+                Excise.Core.Redaction.RedactionCarriers.Outlines,
+                Excise.Core.Redaction.CarrierScrubMode.RemoveWhole),
         };
 
         RedactedCopySafetyPolicy.Evaluate(document,

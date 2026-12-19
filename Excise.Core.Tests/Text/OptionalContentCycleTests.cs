@@ -2,7 +2,6 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
-using Excise.Core.Text.Segmentation;
 using Excise.TestSupport;
 using Xunit;
 

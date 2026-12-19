@@ -3,7 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Tests.Content;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

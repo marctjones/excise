@@ -8,7 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using AwesomeAssertions;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Ocr;
 using Excise.App.Tests.UI.InteractionCoverage;
 using Excise.App.ViewModels;

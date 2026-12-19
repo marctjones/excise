@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

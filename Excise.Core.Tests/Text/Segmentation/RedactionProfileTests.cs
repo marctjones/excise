@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Tests.Redaction.Recovery;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -111,15 +112,15 @@ public class RedactionProfileTests
 
         foreach (var kept in new[]
                  {
-                     Excise.Core.Operations.RedactionCarriers.Outlines,
-                     Excise.Core.Operations.RedactionCarriers.Annotations,
-                     Excise.Core.Operations.RedactionCarriers.FormFields,
-                     Excise.Core.Operations.RedactionCarriers.StructTree,
-                     Excise.Core.Operations.RedactionCarriers.ActionUris,
+                     Excise.Core.Redaction.RedactionCarriers.Outlines,
+                     Excise.Core.Redaction.RedactionCarriers.Annotations,
+                     Excise.Core.Redaction.RedactionCarriers.FormFields,
+                     Excise.Core.Redaction.RedactionCarriers.StructTree,
+                     Excise.Core.Redaction.RedactionCarriers.ActionUris,
                  })
         {
             policy.ModeFor(kept).Should().Be(
-                Excise.Core.Operations.CarrierScrubMode.RemoveWhole,
+                Excise.Core.Redaction.CarrierScrubMode.RemoveWhole,
                 "#1169: cutting a term out of a KNOWN string can reveal it, and " +
                 "Maximum is the profile that takes that seriously");
         }
@@ -127,8 +128,8 @@ public class RedactionProfileTests
         // NOT RemoveWhole on the carriers the flags delete outright: asking for
         // it there would only produce refusal rows (XFA refuses RemoveWhole by
         // design) about carriers that are already gone.
-        policy.ModeFor(Excise.Core.Operations.RedactionCarriers.Xfa)
-            .Should().Be(Excise.Core.Operations.CarrierScrubMode.Strip);
+        policy.ModeFor(Excise.Core.Redaction.RedactionCarriers.Xfa)
+            .Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip);
     }
 
     // ── scripts and external actions (#1581) ────────────────────────────────

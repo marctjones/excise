@@ -1,6 +1,6 @@
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>
 /// How a Type0 font's <c>/Encoding</c> segments and maps its codes

@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using AwesomeAssertions;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;

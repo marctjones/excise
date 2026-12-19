@@ -5,7 +5,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Operations;
+namespace Excise.Core.Xfa;
 
 /// <summary>
 /// Reads and rewrites the XML Forms Architecture payload in /AcroForm /XFA.

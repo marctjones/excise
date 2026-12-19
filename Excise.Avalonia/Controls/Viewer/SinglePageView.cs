@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Excise.Core.Document;
 using Excise.Core.Editing;
+using Excise.Core.Graphics;
 using Excise.Core.Text;
 using Excise.Rendering;
 using static Excise.Avalonia.Controls.PdfViewerControl;

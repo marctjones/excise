@@ -3,7 +3,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Writing;
 using Excise.TestSupport;
 using Xunit;

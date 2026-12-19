@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using static Excise.Core.Text.CMapTokenizer;
+using static Excise.Core.Fonts.CMapTokenizer;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>
 /// Parses ToUnicode CMap streams (ISO 32000-2 §9.10.3) into character-code →

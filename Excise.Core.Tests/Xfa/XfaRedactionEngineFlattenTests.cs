@@ -3,7 +3,7 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Fonts;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Core.Xfa;
 using Excise.TestSupport;
 

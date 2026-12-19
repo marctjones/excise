@@ -1,6 +1,7 @@
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 using Excise.Rendering.Differential;
 
@@ -388,7 +389,7 @@ internal static class UnredactCommandHandler
             // anchoring glyph's line -- enough to link it to a mark and to
             // place a note in a restored copy, and no more than the channel
             // actually knows.
-            var gapRect = new Core.Document.PdfRectangle(
+            var gapRect = new Core.Primitives.PdfRectangle(
                 recovery.Gap.X0, 0, recovery.Gap.X1, recovery.Gap.SizePt);
             builder.AddFinding(
                 RecoveredFinding.Candidate(

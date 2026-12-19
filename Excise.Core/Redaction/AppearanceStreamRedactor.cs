@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// #1098 — rewrite a form field's <c>/AP</c> appearance stream to remove a

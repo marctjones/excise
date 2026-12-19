@@ -1,7 +1,8 @@
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Removes page-adjacent interactive structures that can visibly overlap a

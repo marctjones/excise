@@ -10,7 +10,7 @@ namespace Excise.Core.Tests.Document;
 /// Tests for the accessibility MCID→letter bridge (#776):
 /// <see cref="PdfDocument.ResolveStructElementText"/> gathers a tagged element's
 /// real body glyphs by matching its /MCID marked-content references against the
-/// page's extracted <see cref="Text.Letter"/>s, and each Letter carries the
+/// page's extracted <see cref="Graphics.Letter"/>s, and each Letter carries the
 /// /MCID of the marked-content span it was drawn inside.
 ///
 /// <para>

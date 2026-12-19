@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Excise.Core.Document;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>The outcome of one redacted-copy verification channel.</summary>
 public enum RedactedContentVerificationStatus

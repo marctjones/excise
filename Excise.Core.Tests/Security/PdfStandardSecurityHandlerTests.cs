@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Xunit;
 
 namespace Excise.Core.Tests.Security;

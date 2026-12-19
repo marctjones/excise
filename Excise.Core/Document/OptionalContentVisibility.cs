@@ -17,7 +17,7 @@ namespace Excise.Core.Document;
 /// <c>/BaseState</c>), so two OCGs that share a <c>/Name</c> are distinguished.
 ///
 /// This is the single source of truth shared by text extraction (which sets
-/// <see cref="Excise.Core.Text.Letter.IsInHiddenOptionalContent"/>) and any other
+/// <see cref="Excise.Core.Graphics.Letter.IsInHiddenOptionalContent"/>) and any other
 /// consumer that must agree with a compliant viewer on which layers are hidden by
 /// default. See issue #336. The SkiaSharp renderer carries an equivalent
 /// resolver (Excise.Rendering/SkiaRenderer.cs); collapsing it onto this one is a

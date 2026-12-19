@@ -7,8 +7,8 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Encryption;
+using Excise.Core.Redaction;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using SkiaSharp;
@@ -239,7 +239,7 @@ public sealed class XfaStaticFillOracleTests : IDisposable
         byte[] redacted;
         using (var doc = PdfDocument.Open(filled))
         {
-            doc.RedactText(secret, Excise.Core.Text.Segmentation.RedactionOptions.Default with { DrawBox = false });
+            doc.RedactText(secret, Excise.Core.Redaction.RedactionOptions.Default with { DrawBox = false });
             redacted = doc.SaveToBytes();
         }
 

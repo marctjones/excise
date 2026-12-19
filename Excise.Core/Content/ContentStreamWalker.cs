@@ -2,6 +2,8 @@ using System;
 using System.Text;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Core.Fonts;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Parsing;
 
@@ -140,7 +142,7 @@ internal interface IContentStreamSink
 /// THE content-stream state machine: tokenizer, graphics state (§8.4.1 Table
 /// 52, including the text parameters <c>q</c>/<c>Q</c> save and restore), text
 /// state, §9.4.2 line stepping, §9.4.4 glyph advance, the glyph cell transform,
-/// font resolution and the shared <see cref="Text.GlyphUnicodeDecoder"/>
+/// font resolution and the shared <see cref="Fonts.GlyphUnicodeDecoder"/>
 /// cascade. It walks the bytes once and hands each glyph to a sink.
 ///
 /// <para><b>One walk, many sinks — a new consumer adds a sink, never a
@@ -235,7 +237,7 @@ internal sealed class ContentStreamWalker
     // The shared code→Unicode cascade (#981) — /ToUnicode, /Differences, the
     // embedded reverse cmap, the Mac glyph order and the symbol cmap all live
     // in this object.
-    private Text.GlyphUnicodeDecoder _decoder = Text.GlyphUnicodeDecoder.None;
+    private Fonts.GlyphUnicodeDecoder _decoder = Fonts.GlyphUnicodeDecoder.None;
     // #1102: parsed embedded TrueType programs, keyed by FontDescriptor, so a
     // font with no /Widths gets its real advances from the program instead of
     // the flat-600 guess. null cached for descriptors with no /FontFile2 or an
@@ -261,7 +263,7 @@ internal sealed class ContentStreamWalker
 
     private readonly Dictionary<PdfDictionary, double> _type3WidthScaleCache =
         new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<PdfDictionary, Text.GlyphUnicodeDecoder> _decoderCache =
+    private readonly Dictionary<PdfDictionary, Fonts.GlyphUnicodeDecoder> _decoderCache =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> _simpleEncodingCache =
         new(ReferenceEqualityComparer.Instance);
@@ -280,7 +282,7 @@ internal sealed class ContentStreamWalker
     // Registered (predefined) CJK CMap support (#515): the CMap's codespaces
     // drive byte segmentation and its mapping gives the CID for width lookup
     // and CID→Unicode decoding.
-    private Text.CidCMap? _registeredEncodingCMap;
+    private Fonts.CidCMap? _registeredEncodingCMap;
     private IReadOnlyDictionary<int, string>? _registeredCidToUnicode;
     private double _textLeading;
     private double _charSpacing;
@@ -907,12 +909,12 @@ internal sealed class ContentStreamWalker
         string FontName,
         string? FontExtGState,
         PdfDictionary? CurrentFont,
-        Text.GlyphUnicodeDecoder Decoder,
+        Fonts.GlyphUnicodeDecoder Decoder,
         bool Is2ByteFont,
         PdfDictionary? CidFontDict,
         Fonts.CidFontWidths? CidMetrics,
         bool IsVerticalWriting,
-        Text.CidCMap? RegisteredEncodingCMap,
+        Fonts.CidCMap? RegisteredEncodingCMap,
         IReadOnlyDictionary<int, string>? RegisteredCidToUnicode,
         double TextLeading,
         double CharSpacing,
@@ -1779,13 +1781,13 @@ internal sealed class ContentStreamWalker
     /// so the same font hits.
     /// </summary>
     private readonly record struct FontState(
-        Text.GlyphUnicodeDecoder Decoder,
+        Fonts.GlyphUnicodeDecoder Decoder,
         bool Is2ByteFont,
         bool IsCidFont,
         PdfDictionary? CidFontDict,
         Fonts.CidFontWidths? CidMetrics,
         bool IsVerticalWriting,
-        Text.CidCMap? RegisteredEncodingCMap,
+        Fonts.CidCMap? RegisteredEncodingCMap,
         IReadOnlyDictionary<int, string>? RegisteredCidToUnicode);
 
     private readonly Dictionary<PdfDictionary, FontState> _fontStateCache =
@@ -1839,7 +1841,7 @@ internal sealed class ContentStreamWalker
     {
         if (_page == null) return;
 
-        _decoder = Text.GlyphUnicodeDecoder.None;
+        _decoder = Fonts.GlyphUnicodeDecoder.None;
         _is2ByteFont = false;
         _isCidFont = false;
         _cidFontDict = null;
@@ -1864,7 +1866,7 @@ internal sealed class ContentStreamWalker
             if (_is2ByteFont)
             {
                 var encObj = _page.Document.Resolve(_currentFont.GetOptional("Encoding") ?? PdfNull.Instance);
-                (_registeredEncodingCMap, _isVerticalWriting) = Text.Type0EncodingCMap.Resolve(encObj);
+                (_registeredEncodingCMap, _isVerticalWriting) = Fonts.Type0EncodingCMap.Resolve(encObj);
 
                 // Type0 font: load descendant CID font. /DescendantFonts is an
                 // INDIRECT REFERENCE in real producers' output, so it must be
@@ -1911,13 +1913,13 @@ internal sealed class ContentStreamWalker
     /// stream that re-selects the same /Font on every text block does not
     /// re-parse its CMaps and embedded program each time.
     /// </summary>
-    private Text.GlyphUnicodeDecoder GetDecoder(PdfDictionary? font)
+    private Fonts.GlyphUnicodeDecoder GetDecoder(PdfDictionary? font)
     {
         if (font == null || _page == null)
-            return Text.GlyphUnicodeDecoder.None;
+            return Fonts.GlyphUnicodeDecoder.None;
         if (_decoderCache.TryGetValue(font, out var cached))
             return cached;
-        var decoder = Text.GlyphUnicodeDecoder.Build(_page.Document.Resolve, font);
+        var decoder = Fonts.GlyphUnicodeDecoder.Build(_page.Document.Resolve, font);
         _decoderCache[font] = decoder;
         return decoder;
     }
@@ -1947,18 +1949,18 @@ internal sealed class ContentStreamWalker
     {
         if (_currentFont == null || _page == null) return null;
         return _page.Document.Resolve(_currentFont.GetOptional("Encoding") ?? PdfNull.Instance)
-            is PdfName encName ? Text.PredefinedCMapProvider.GetOrderingForEncodingCMap(encName.Value) : null;
+            is PdfName encName ? Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(encName.Value) : null;
     }
 
     private string? GetToUnicodeRegisteredOrdering()
     {
         if (_currentFont == null || _page == null) return null;
         return _page.Document.Resolve(_currentFont.GetOptional("ToUnicode") ?? PdfNull.Instance)
-            is PdfName name ? Text.PredefinedCMapProvider.GetOrderingForEncodingCMap(name.Value) : null;
+            is PdfName name ? Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(name.Value) : null;
     }
 
     private static IReadOnlyDictionary<int, string>? TryLoadOrderingMap(string? ordering)
-        => ordering == null ? null : Text.PredefinedCMapProvider.TryGetCidToUnicodeMap(ordering);
+        => ordering == null ? null : Fonts.PredefinedCMapProvider.TryGetCidToUnicodeMap(ordering);
 
     private void ParseCidWidths()
     {
@@ -2069,7 +2071,7 @@ internal sealed class ContentStreamWalker
         if (uni.Length != (cp > 0xFFFF ? 2 : 1)) return 0;
 
         var gid = 0;
-        var name = Text.AdobeGlyphList.ToGlyphName(cp);
+        var name = Fonts.AdobeGlyphList.ToGlyphName(cp);
         if (name != null) cff.GlyphNameToIndex.TryGetValue(name, out gid);
         if (gid == 0 && cp <= 0xFFFF) cff.GlyphNameToIndex.TryGetValue($"uni{cp:X4}", out gid);
         if (gid == 0) return 0; // gid 0 is .notdef — treat as a miss.

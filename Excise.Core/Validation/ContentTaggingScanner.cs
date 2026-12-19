@@ -13,7 +13,7 @@ namespace Excise.Core.Validation;
 ///
 /// <para>Reads the raw operator stream rather than going through
 /// <see cref="Text.TextExtractor"/>, so it can distinguish an artifact from
-/// untagged content (which <see cref="Text.Letter"/> cannot). The nesting is
+/// untagged content (which <see cref="Graphics.Letter"/> cannot). The nesting is
 /// the parser's <see cref="ContentOperator.EnclosingSpans"/> stamp (#1848).</para>
 /// </summary>
 internal static class ContentTaggingScanner

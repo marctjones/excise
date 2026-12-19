@@ -2,7 +2,7 @@ using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
 using Excise.Core.Operations;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Xfa;
 using System;
 using System.Collections.Generic;
@@ -69,9 +69,9 @@ internal class PdfDocumentService
     /// AES-256), same permissions, same metadata-coverage choice, and the
     /// password the document was opened with. Null when no document is
     /// loaded or the source was not encrypted — safe to pass straight to
-    /// <see cref="PdfDocument.Save(string, Excise.Core.Security.PdfEncryptionOptions?)"/>.
+    /// <see cref="PdfDocument.Save(string, Excise.Core.Encryption.PdfEncryptionOptions?)"/>.
     /// </summary>
-    public Excise.Core.Security.PdfEncryptionOptions? GetReEncryptionOptions()
+    public Excise.Core.Encryption.PdfEncryptionOptions? GetReEncryptionOptions()
         => _currentDocument?.GetReEncryptionOptions(_currentUserPassword);
 
     /// <summary>

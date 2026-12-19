@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Redaction.Recovery;
 

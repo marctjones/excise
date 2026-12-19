@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
@@ -8,7 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 

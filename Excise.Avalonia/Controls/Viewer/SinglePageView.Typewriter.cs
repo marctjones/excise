@@ -10,6 +10,7 @@ using Excise.Core.Editing;
 using System.Collections.Generic;
 using System.Linq;
 using System;
+using Excise.Core.Primitives;
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
 namespace Excise.Avalonia.Controls;

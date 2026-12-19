@@ -1,5 +1,5 @@
 using System.CommandLine;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.Cli.Commands;
 

@@ -1,13 +1,14 @@
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.App.Services;
 using ReactiveUI;
 using System;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Ocr;
 
 namespace Excise.App.ViewModels;

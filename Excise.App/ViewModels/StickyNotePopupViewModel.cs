@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using ReactiveUI;
 using System;
 using System.Reactive;

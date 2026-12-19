@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 
 namespace Excise.Avalonia.Controls;

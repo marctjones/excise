@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Redaction.Recovery;
 
@@ -60,7 +62,7 @@ internal static class MarkRegionTextRecovery
                                         or RedactionMarkKind.FormXObjectBox)
                      .GroupBy(m => m.PageNumber))
         {
-            IReadOnlyList<Text.Letter> letters;
+            IReadOnlyList<Graphics.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
             catch { continue; }
             if (letters.Count == 0) continue;

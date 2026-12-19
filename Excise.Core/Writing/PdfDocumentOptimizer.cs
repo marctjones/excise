@@ -2,8 +2,10 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using Excise.Core.Document;
 using Excise.Core.Filters;
+using Excise.Core.Graphics;
+using Excise.Core.IO;
 using Excise.Core.Primitives;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.Core.Writing;
 
@@ -320,7 +322,7 @@ public static class PdfDocumentOptimizer
         return lowest;
     }
 
-    private static double? EffectiveDpi(PdfStream image, Content.ContentTransform ctm, double userUnit)
+    private static double? EffectiveDpi(PdfStream image, Graphics.ContentTransform ctm, double userUnit)
     {
         var width = image.GetInt("Width", 0);
         var height = image.GetInt("Height", 0);

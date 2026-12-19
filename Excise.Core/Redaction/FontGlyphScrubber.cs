@@ -6,7 +6,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// #1920: after a redaction, the embedded fonts still hold every removed
@@ -327,7 +327,7 @@ internal static class FontGlyphScrubber
     /// </summary>
     private static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
         => font.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V"
-           && Text.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
+           && Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
 
     /// <summary>Whether the sfnt table directory of <paramref name="data"/> lists <paramref name="tag"/>.</summary>
     private static bool HasSfntTable(byte[] data, string tag)

@@ -10,7 +10,7 @@ namespace Excise.Avalonia.Controls;
 /// reader who dragged a selection over a long document ended up holding every
 /// page's letters, the same whole-document retention the text index had.</para>
 /// <para><b>Why a pinned span.</b> The selection's anchor and focus are
-/// <see cref="Excise.Core.Text.Letter"/> objects, and the selection engine
+/// <see cref="Excise.Core.Graphics.Letter"/> objects, and the selection engine
 /// finds them in a page's reading order BY REFERENCE. If a page inside the
 /// anchor→focus span were evicted and re-extracted, its new letters would be
 /// equal but not the same objects, and the highlight and copied text would

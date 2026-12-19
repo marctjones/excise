@@ -8,7 +8,7 @@ using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Parsing;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Core.Text;
 using Excise.Rendering.Differential;
 using Xunit;

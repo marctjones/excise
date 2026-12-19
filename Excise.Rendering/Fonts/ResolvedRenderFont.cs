@@ -1,3 +1,4 @@
+using Excise.Core.Fonts;
 using Excise.Core.Text;
 using SkiaSharp;
 
@@ -49,7 +50,7 @@ internal sealed record ResolvedRenderFont(
     // #2207: a NON-embedded CIDFont draws in a substitute face, where its CIDs
     // mean nothing; each code goes code -> Unicode (the extractor's own
     // cascade) -> the substitute's glyph instead.
-    Excise.Core.Text.GlyphUnicodeDecoder? SubstituteDecoder = null,
+    Excise.Core.Fonts.GlyphUnicodeDecoder? SubstituteDecoder = null,
     IReadOnlyDictionary<int, string>? SubstituteOrderingMap = null,
     // #2241: a non-embedded text font's substitute glyphs are scaled to the
     // PDF's /Widths in both directions (SubstituteGlyphScale); symbol faces

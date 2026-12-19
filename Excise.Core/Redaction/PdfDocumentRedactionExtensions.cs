@@ -4,9 +4,11 @@ using System.Linq;
 using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Document-level redaction helpers built on top of the per-page
@@ -450,9 +452,9 @@ public static class PdfDocumentRedactionExtensions
             // out of it. Skipping the whole pass meant Maximum, whose promise is
             // that no carrier keeps the term, silently kept a 2-character one.
             // ScrubTerms itself reports the floor per carrier now.
-            var anyRemoveWhole = Excise.Core.Operations.CarrierScrubPolicy.AllCarriers.Any(
+            var anyRemoveWhole = Excise.Core.Redaction.CarrierScrubPolicy.AllCarriers.Any(
                 c => (options.Carriers & c) != 0
-                     && options.CarrierPolicy.ModeFor(c) == Excise.Core.Operations.CarrierScrubMode.RemoveWhole);
+                     && options.CarrierPolicy.ModeFor(c) == Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
             if (text.Length < minTermLength && !anyRemoveWhole)
             {
                 foreach (var (carrier, _) in DocumentCarriers)
@@ -462,7 +464,7 @@ public static class PdfDocumentRedactionExtensions
             else
             {
                 var policy = options.CarrierPolicy;
-                var outcome = Excise.Core.Operations.PdfDocumentSanitizer.ScrubTerms(
+                var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
                     document, new[] { text }, options.CaseSensitive, options.Carriers, policy, options.WholeWord, options.Separators);
 
                 // #1188/#1169: the report says WHICH POLICY RAN on each carrier,
@@ -485,8 +487,8 @@ public static class PdfDocumentRedactionExtensions
                         continue;
                     }
 
-                    var mode = row?.Mode ?? Excise.Core.Operations.CarrierScrubMode.Strip;
-                    if (mode == Excise.Core.Operations.CarrierScrubMode.ReportOnly)
+                    var mode = row?.Mode ?? Excise.Core.Redaction.CarrierScrubMode.Strip;
+                    if (mode == Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
                     {
                         // A ReportOnly carrier that does NOT hold the term is a
                         // clean outcome and must carry no RefusedReason:
@@ -509,7 +511,7 @@ public static class PdfDocumentRedactionExtensions
                 // from the summary list is exactly the silent skip the carrier
                 // policy exists to prevent — append whatever needs attention.
                 var named = DocumentCarriers.Aggregate(
-                    Excise.Core.Operations.RedactionCarriers.None,
+                    Excise.Core.Redaction.RedactionCarriers.None,
                     (acc, c) => acc | c.Flag);
                 foreach (var extra in outcome.NeedingAttention)
                 {
@@ -793,19 +795,19 @@ public static class PdfDocumentRedactionExtensions
     // The document-level carriers RedactText REPORTS on, each mapped to its
     // #1188 scope flag. (A representative subset — ScrubTerms scrubs more; this
     // is what the report names.)
-    private static readonly (string Name, Excise.Core.Operations.RedactionCarriers Flag)[] DocumentCarriers =
+    private static readonly (string Name, Excise.Core.Redaction.RedactionCarriers Flag)[] DocumentCarriers =
     {
-        ("/Info", Excise.Core.Operations.RedactionCarriers.Info),
-        ("XMP /Metadata", Excise.Core.Operations.RedactionCarriers.Xmp),
-        ("/Outlines titles", Excise.Core.Operations.RedactionCarriers.Outlines),
-        ("annotation /Contents", Excise.Core.Operations.RedactionCarriers.Annotations),
-        ("link /A /URI", Excise.Core.Operations.RedactionCarriers.ActionUris),
-        ("marked-content /ActualText, /Alt, /E", Excise.Core.Operations.RedactionCarriers.MarkedContent),
-        ("/PageLabels /P", Excise.Core.Operations.RedactionCarriers.PageLabels),
-        ("/Names and /Dests keys", Excise.Core.Operations.RedactionCarriers.NameTreeKeys),
-        ("signature dictionaries and certificates", Excise.Core.Operations.RedactionCarriers.Signatures),
-        ("optional-content names and labels", Excise.Core.Operations.RedactionCarriers.OptionalContent),
-        ("content-stream strings no operator draws", Excise.Core.Operations.RedactionCarriers.UnexecutedOperands),
+        ("/Info", Excise.Core.Redaction.RedactionCarriers.Info),
+        ("XMP /Metadata", Excise.Core.Redaction.RedactionCarriers.Xmp),
+        ("/Outlines titles", Excise.Core.Redaction.RedactionCarriers.Outlines),
+        ("annotation /Contents", Excise.Core.Redaction.RedactionCarriers.Annotations),
+        ("link /A /URI", Excise.Core.Redaction.RedactionCarriers.ActionUris),
+        ("marked-content /ActualText, /Alt, /E", Excise.Core.Redaction.RedactionCarriers.MarkedContent),
+        ("/PageLabels /P", Excise.Core.Redaction.RedactionCarriers.PageLabels),
+        ("/Names and /Dests keys", Excise.Core.Redaction.RedactionCarriers.NameTreeKeys),
+        ("signature dictionaries and certificates", Excise.Core.Redaction.RedactionCarriers.Signatures),
+        ("optional-content names and labels", Excise.Core.Redaction.RedactionCarriers.OptionalContent),
+        ("content-stream strings no operator draws", Excise.Core.Redaction.RedactionCarriers.UnexecutedOperands),
     };
 
     /// <summary>

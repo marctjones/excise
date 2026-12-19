@@ -1721,7 +1721,7 @@ internal partial class RenderContext
         }
     }
 
-    private static SKRect NormalizeAnnotationRect(Excise.Core.Document.PdfRectangle rect)
+    private static SKRect NormalizeAnnotationRect(Excise.Core.Primitives.PdfRectangle rect)
     {
         float rx1 = (float)Math.Min(rect.Left, rect.Right);
         float ry1 = (float)Math.Min(rect.Bottom, rect.Top);

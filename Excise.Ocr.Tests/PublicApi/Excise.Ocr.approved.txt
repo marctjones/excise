@@ -9,8 +9,8 @@ namespace Excise.Ocr
     }
     public sealed class DifferentialOcrHit : System.IEquatable<Excise.Ocr.DifferentialOcrHit>
     {
-        public DifferentialOcrHit(int PageNumber, string Text, Excise.Core.Document.PdfRectangle BoundingBox, float Confidence) { }
-        public Excise.Core.Document.PdfRectangle BoundingBox { get; init; }
+        public DifferentialOcrHit(int PageNumber, string Text, Excise.Core.Primitives.PdfRectangle BoundingBox, float Confidence) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; init; }
         public float Confidence { get; init; }
         public int PageNumber { get; init; }
         public string Text { get; init; }
@@ -28,8 +28,8 @@ namespace Excise.Ocr
     }
     public sealed class OcrWord : System.IEquatable<Excise.Ocr.OcrWord>
     {
-        public OcrWord(string Text, Excise.Core.Document.PdfRectangle BoundingBox, float Confidence) { }
-        public Excise.Core.Document.PdfRectangle BoundingBox { get; init; }
+        public OcrWord(string Text, Excise.Core.Primitives.PdfRectangle BoundingBox, float Confidence) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; init; }
         public float Confidence { get; init; }
         public string Text { get; init; }
     }
@@ -109,13 +109,13 @@ namespace Excise.Ocr
     }
     public sealed class TermRedactionRequest : System.IEquatable<Excise.Ocr.TermRedactionRequest>
     {
-        public TermRedactionRequest(string InputPath, string OutputPath, string Text, Excise.Core.Text.Segmentation.RedactionOptions Options) { }
+        public TermRedactionRequest(string InputPath, string OutputPath, string Text, Excise.Core.Redaction.RedactionOptions Options) { }
         public bool AllowDecrypt { get; init; }
         public bool AllowLowConfidence { get; init; }
         public bool FlattenOcr { get; init; }
         public string InputPath { get; init; }
         public bool OcrImageText { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionOptions Options { get; init; }
+        public Excise.Core.Redaction.RedactionOptions Options { get; init; }
         public string OutputPath { get; init; }
         public string? Password { get; init; }
         public bool Strict { get; init; }
@@ -123,7 +123,7 @@ namespace Excise.Ocr
     }
     public sealed class TermRedactionResult : System.IEquatable<Excise.Ocr.TermRedactionResult>
     {
-        public TermRedactionResult(string InputPath, string OutputPath, string Text, int Count, bool Flattened, System.Collections.Generic.IReadOnlyList<string> CarrierNotes, System.Collections.Generic.IReadOnlyList<string> Diagnostics, bool WholeWord = false, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? AttachmentResults = null, System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval>? ProfileRemovals = null, bool AccessibilityRemoved = false, bool HasUnremovedWrappedOccurrence = false, Excise.Core.Text.Segmentation.WidthPolicy? Width = default) { }
+        public TermRedactionResult(string InputPath, string OutputPath, string Text, int Count, bool Flattened, System.Collections.Generic.IReadOnlyList<string> CarrierNotes, System.Collections.Generic.IReadOnlyList<string> Diagnostics, bool WholeWord = false, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? AttachmentResults = null, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval>? ProfileRemovals = null, bool AccessibilityRemoved = false, bool HasUnremovedWrappedOccurrence = false, Excise.Core.Redaction.WidthPolicy? Width = default) { }
         public bool AccessibilityRemoved { get; init; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? AttachmentResults { get; init; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; }
@@ -134,11 +134,11 @@ namespace Excise.Ocr
         public bool HasUnremovedWrappedOccurrence { get; init; }
         public string InputPath { get; init; }
         public string OutputPath { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval>? ProfileRemovals { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval> Removals { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval>? ProfileRemovals { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; }
         public string Text { get; init; }
         public bool WholeWord { get; init; }
-        public Excise.Core.Text.Segmentation.WidthPolicy? Width { get; init; }
+        public Excise.Core.Redaction.WidthPolicy? Width { get; init; }
         public bool WidthMeasurable { get; }
     }
     public static class TermRedactionRunner

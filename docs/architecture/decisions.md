@@ -147,8 +147,8 @@ public security contracts and encryption state.
 `core-security` owns document-dependent structural and conformance validation.
 It may inspect the authoritative document and content models, but encryption
 code does not depend on validation and validation does not move into the
-document model. The public `Excise.Core.Security` namespace remains stable;
-source-root and component ownership establish dependency direction. There is
+document model. The public namespace is `Excise.Core.Encryption`, matching its folder (renamed from
+`Excise.Core.Security` in #2157); source-root and component ownership establish dependency direction. There is
 one standard security handler and one writer encryption path.
 
 ## AD-012 — Font interpretation owns shared glyph decoding facts
@@ -195,11 +195,13 @@ It consumes the authoritative content, document, font, text, filter, primitive,
 and writing contracts; it must not copy those engines or introduce a second
 redaction pipeline.
 
-The compiled `Excise.Core.Text.Segmentation` and `Excise.Core.Operations`
-namespaces remain stable for source and binary compatibility. Namespace names
-do not override source-root ownership. Relocations preserve Git history and do
-not change code provenance; a future public namespace redesign requires an
-explicit versioned API decision and approval-baseline change.
+Every file's namespace matches its folder (#2157, Marc's decision 2026-12-18; the
+`Excise.Core.Text.Segmentation` and `Excise.Core.Operations` redaction types now
+live in `Excise.Core.Redaction`, and `Excise.Core.Security` became
+`Excise.Core.Encryption`). The public API baselines carry the namespace change.
+Namespace names do not override source-root ownership. Relocations preserve Git
+history and do not change code provenance; a further public namespace redesign
+requires an explicit versioned API decision and approval-baseline change.
 
 ## AD-015 — One object store owns document identity and parser lifetime
 

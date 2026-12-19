@@ -4,10 +4,11 @@ using System.Linq;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// A piece of text that is present in the PDF content stream but
@@ -336,7 +337,7 @@ public static class HiddenTextDetector
     /// contiguous runs on a line so the report names words rather than letters.
     /// </summary>
     private static void AddInvisibleTextRecords(
-        IReadOnlyList<Text.Letter> letters, int pageNumber, List<HiddenTextRecord> records)
+        IReadOnlyList<Graphics.Letter> letters, int pageNumber, List<HiddenTextRecord> records)
     {
         var invisible = letters.Where(l => l.IsInvisible).ToList();
         if (invisible.Count == 0) return;

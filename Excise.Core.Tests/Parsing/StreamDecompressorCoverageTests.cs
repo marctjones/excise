@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Core.Filters;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Xunit;

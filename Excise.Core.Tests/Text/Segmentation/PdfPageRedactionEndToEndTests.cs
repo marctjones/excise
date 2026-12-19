@@ -2,7 +2,9 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -222,7 +224,7 @@ public class PdfPageRedactionEndToEndTests
         return found;
     }
 
-    private static PdfRectangle BoundingBoxOf(IEnumerable<Excise.Core.Text.Letter> letters)
+    private static PdfRectangle BoundingBoxOf(IEnumerable<Excise.Core.Graphics.Letter> letters)
     {
         var list = letters.ToList();
         return new PdfRectangle(

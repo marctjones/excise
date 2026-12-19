@@ -1,4 +1,4 @@
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 
 namespace Excise.Cli.Commands;
@@ -116,7 +116,7 @@ internal readonly record struct RedactCommandRequest(
     (double R, double G, double B)? BoxColor = null,
     bool OcrImageText = false,
     bool FlattenOcr = false,
-    Excise.Core.Operations.CarrierScrubPolicy? CarrierPolicy = null,   // #1188/#1169
+    Excise.Core.Redaction.CarrierScrubPolicy? CarrierPolicy = null,   // #1188/#1169
     bool WholeWord = false,   // #1052
     bool OvershootBox = false,   // #1189
     // #1755: opt IN to WidthPolicy.FixedMarker (Maximum's policy) under any
@@ -125,8 +125,8 @@ internal readonly record struct RedactCommandRequest(
     bool KeepAttachments = false,   // #1572 — opt out of removing every attachment
     // #1586 — the output profile. Standard is the default on every path; the
     // CLI must not be the one front end that quietly ships less.
-    Excise.Core.Text.Segmentation.RedactionProfile Profile
-        = Excise.Core.Text.Segmentation.RedactionProfile.Standard,
+    Excise.Core.Redaction.RedactionProfile Profile
+        = Excise.Core.Redaction.RedactionProfile.Standard,
     bool QuantizeGap = false,   // #1754: opt IN to WidthPolicy.QuantizeGap
     bool PreserveLayout = false,   // #1715: opt back IN to WidthPolicy.CollapsePreserveLayout
     // A hyphen and a space in the term match each other unless this is set.

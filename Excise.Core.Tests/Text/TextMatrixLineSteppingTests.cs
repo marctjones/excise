@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Xunit;
 
 namespace Excise.Core.Tests.Text;
@@ -192,7 +193,7 @@ public class TextMatrixLineSteppingTests
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private static Excise.Core.Text.Letter FirstLetterOf(PdfDocument doc, string word)
+    private static Excise.Core.Graphics.Letter FirstLetterOf(PdfDocument doc, string word)
     {
         var letters = doc.GetPage(1).Letters;
         var text = string.Concat(letters.Select(l => l.Value));

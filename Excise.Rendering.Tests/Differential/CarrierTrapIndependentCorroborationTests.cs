@@ -8,10 +8,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
-using Kind = Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierFindingKind;
+using Kind = Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind;
 using Oracle = Excise.TestSupport.CarrierTrapFixtures.Oracle;
 
 namespace Excise.Rendering.Tests.Differential;

@@ -1,4 +1,4 @@
-namespace Excise.Core.Security;
+namespace Excise.Core.Encryption;
 
 /// <summary>
 /// What a caller is about to do to a document, mapped to the /P bits that govern it

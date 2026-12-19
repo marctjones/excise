@@ -1,7 +1,6 @@
-using Excise.Core.Filters;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Parsing;
+namespace Excise.Core.Filters;
 
 /// <summary>
 /// Decompresses PDF streams by applying the stream's /Filter pipeline.

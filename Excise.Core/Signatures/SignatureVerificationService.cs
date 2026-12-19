@@ -1,4 +1,3 @@
-using Excise.Core.Signatures;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using System;

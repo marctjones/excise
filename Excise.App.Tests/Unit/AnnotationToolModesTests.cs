@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

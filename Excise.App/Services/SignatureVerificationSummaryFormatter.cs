@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using System.Collections.Generic;
 using System.Text;
@@ -27,7 +28,7 @@ internal sealed class SignatureVerificationSummaryFormatter
             summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {FormatOverallState(result.State)}");
             summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} (CMS bytes and ByteRange digest only)");
             summary.AppendLine(CultureInfo.InvariantCulture, $"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
-            if (Excise.Core.Text.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
+            if (Excise.Core.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
             {
                 summary.AppendLine(
                     "  \u26a0 The signer name contains text-direction control characters, " +
@@ -89,7 +90,7 @@ internal sealed class SignatureVerificationSummaryFormatter
 
     /// <summary>#1205 — make invisible/bidi controls explicit on a trust display.</summary>
     private static string Safe(string? value) =>
-        Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(value);
+        Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(value);
 
     private static string FormatTrustStatus(SignatureVerificationResult result)
     {

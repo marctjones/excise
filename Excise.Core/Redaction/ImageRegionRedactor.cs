@@ -3,7 +3,7 @@ using Excise.Core.Document;
 using Excise.Core.Filters;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Region-level image redaction (#1195): destroy only the samples under the

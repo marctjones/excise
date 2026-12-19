@@ -1,3 +1,5 @@
+using Excise.Core.Graphics;
+
 namespace Excise.Core.Document;
 
 /// <summary>
@@ -13,7 +15,7 @@ namespace Excise.Core.Document;
 /// bytes on next access. Before this every page kept its letters for the
 /// document's lifetime once anything had touched it — the text index touches
 /// every page, and an accessibility walk or a long selection does too — which
-/// was 595,373 <see cref="Excise.Core.Text.Letter"/> objects (76 MB) on
+/// was 595,373 <see cref="Excise.Core.Graphics.Letter"/> objects (76 MB) on
 /// irs-1040-instructions.pdf. Eviction only ever DROPS a cache: a re-read walks
 /// the page's current bytes through the same <see cref="Excise.Core.Text.TextExtractor"/>,
 /// so every consumer, redaction included, sees exactly the letters it would
@@ -27,7 +29,7 @@ public partial class PdfPage
 {
     // Written only under _document.TextCacheGate; read lock-free on the hit
     // path (a reference read is atomic, and a stale null only costs a walk).
-    private IReadOnlyList<Excise.Core.Text.Letter>? _cachedLetters;
+    private IReadOnlyList<Excise.Core.Graphics.Letter>? _cachedLetters;
     private string? _cachedText;
     private IReadOnlyList<Excise.Core.Text.Word>? _cachedWords;
 
@@ -119,7 +121,7 @@ public partial class PdfPage
     /// while the page stays among the document's most recently used pages
     /// (see the type remarks, #1485).
     /// </summary>
-    public IReadOnlyList<Excise.Core.Text.Letter> Letters => GetLetters();
+    public IReadOnlyList<Excise.Core.Graphics.Letter> Letters => GetLetters();
 
     /// <summary>
     /// <see cref="Letters"/> with a cancellation token, so a caller with a
@@ -129,7 +131,7 @@ public partial class PdfPage
     /// so a later call re-runs the extraction rather than returning a partial
     /// letter list.
     /// </summary>
-    public IReadOnlyList<Excise.Core.Text.Letter> GetLetters(
+    public IReadOnlyList<Excise.Core.Graphics.Letter> GetLetters(
         CancellationToken cancellationToken = default)
     {
         if (_cachedLetters != null)
@@ -244,7 +246,7 @@ public partial class PdfPage
 
     /// <summary>
     /// This page's text per marked-content id: for each <c>/MCID</c>, the
-    /// <see cref="Excise.Core.Text.Letter.Value"/>s of the letters carrying it,
+    /// <see cref="Excise.Core.Graphics.Letter.Value"/>s of the letters carrying it,
     /// concatenated in letter order (#1485). What
     /// <see cref="PdfDocument.ResolveStructElementText"/> appends for one
     /// reference, from one walk of the page, without keeping the letters.
@@ -304,10 +306,10 @@ public partial class PdfPage
     /// </summary>
     internal bool HasCachedLetters => Volatile.Read(ref _cachedLetters) != null;
 
-    private string BuildPageText(IReadOnlyList<Excise.Core.Text.Letter> letters)
+    private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
     {
         var cropBox = CropBox.Normalize();
-        var visible = new List<Excise.Core.Text.Letter>(letters.Count);
+        var visible = new List<Excise.Core.Graphics.Letter>(letters.Count);
         // #1047: collapse overprinted stacks in stream order, before any
         // reading-order sort, so only true neighbours in the stream merge.
         foreach (var letter in Excise.Core.Text.OverprintedGlyphs.Representatives(letters))

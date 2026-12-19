@@ -25,7 +25,7 @@ using var doc = PdfDocument.Open("sample.pdf");
 int pages = doc.PageCount;
 var page = doc.GetPage(1);
 
-foreach (var letter in page.Letters ?? Enumerable.Empty<Excise.Core.Text.Letter>())
+foreach (var letter in page.Letters ?? Enumerable.Empty<Excise.Core.Graphics.Letter>())
     Console.Write(letter.Value);
 
 foreach (var link in page.GetLinks())   { /* internal-document links */ }

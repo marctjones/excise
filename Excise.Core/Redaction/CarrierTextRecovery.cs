@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// RC18 CERTAIN-channel recovery from unscrubbed CARRIERS. A redaction that
@@ -490,7 +492,7 @@ public static partial class CarrierTextRecovery
     private static IReadOnlyDictionary<int, PdfRectangle> McidBoxesOf(PdfPage page)
     {
         var boxes = new Dictionary<int, PdfRectangle>();
-        IReadOnlyList<Text.Letter> letters;
+        IReadOnlyList<Graphics.Letter> letters;
         try { letters = page.Letters; }
         catch { return boxes; }
 

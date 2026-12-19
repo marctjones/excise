@@ -1,4 +1,6 @@
-namespace Excise.Core.Text.Segmentation;
+using Excise.Core.Graphics;
+
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Represents a match between a letter from text extraction and a character in a text operation.

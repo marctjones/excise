@@ -1,4 +1,4 @@
-namespace Excise.Core.Security;
+namespace Excise.Core.Encryption;
 
 /// <summary>
 /// Decoded view of the Standard Security Handler's <c>/P</c> permission

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;
@@ -60,7 +61,7 @@ public class PdfDocumentCreateNewRoundTripTests
         created.Info.Should().BeNull();
         created.IsEncrypted.Should().BeFalse();
         created.IsDecrypting.Should().BeFalse();
-        created.Permissions.Should().Be(Excise.Core.Security.PdfPermissions.AllAllowed);
+        created.Permissions.Should().Be(Excise.Core.Encryption.PdfPermissions.AllAllowed);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class PdfDocumentCreateNewRoundTripTests
         using var created = PdfDocument.CreateNew();
         created.Pages.AddBlank();
 
-        Excise.Core.Text.Segmentation.CarrierTextRecovery.Scan(created, TestContext.Current.CancellationToken)
+        Excise.Core.Redaction.CarrierTextRecovery.Scan(created, TestContext.Current.CancellationToken)
             .Should().BeEmpty();
     }
 

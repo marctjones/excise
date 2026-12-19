@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// #1753 — the underline, box, strike-through or highlight a producer drew to

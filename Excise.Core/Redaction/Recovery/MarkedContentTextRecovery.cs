@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 
 namespace Excise.Core.Redaction.Recovery;
 
@@ -255,7 +256,7 @@ internal static class MarkedContentTextRecovery
     {
         // A page whose marks cannot be read is not a reason to lose the
         // finding; it only costs the location preference.
-        try { return Text.Segmentation.HiddenTextDetector.DarkFilledBoxes(page); }
+        try { return Redaction.HiddenTextDetector.DarkFilledBoxes(page); }
         catch { return Array.Empty<PdfRectangle>(); }
     }
 

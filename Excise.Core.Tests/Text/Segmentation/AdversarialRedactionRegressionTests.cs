@@ -2,7 +2,9 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Xunit;
 using Excise.TestSupport;
 
@@ -71,8 +73,8 @@ public sealed class AdversarialRedactionRegressionTests
         using var doc = PdfDocument.Open(Pdf());
         var report = doc.RedactText("SECRETWORD", new RedactionOptions
         {
-            Carriers = Excise.Core.Operations.RedactionCarriers.All
-                       & ~Excise.Core.Operations.RedactionCarriers.ActionUris,
+            Carriers = Excise.Core.Redaction.RedactionCarriers.All
+                       & ~Excise.Core.Redaction.RedactionCarriers.ActionUris,
         });
 
         var uri = report.Carriers.Single(c => c.Carrier == "link /A /URI");
@@ -673,7 +675,7 @@ public sealed class AdversarialRedactionRegressionTests
 
     private static string Obj(string body) => body;
 
-    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Core.Text.Letter> letters)
+    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
     {
         return new PdfRectangle(
             letters.Min(l => l.GlyphRectangle.Left),

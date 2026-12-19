@@ -1,5 +1,5 @@
 using Excise.Cli.Commands;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 
 namespace Excise.Cli.Tests;
 

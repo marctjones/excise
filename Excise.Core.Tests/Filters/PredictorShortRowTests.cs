@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Filters;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Core.Text;
 using Excise.TestSupport;
 using Xunit;

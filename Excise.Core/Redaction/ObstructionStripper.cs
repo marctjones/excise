@@ -3,7 +3,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Redaction.Recovery;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Returns a copy of a page's content stream with opaque overlay

@@ -5,7 +5,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// The output-profile removals (#1586): the parts of a document that a
@@ -1682,11 +1682,11 @@ internal static class RedactionFeatureStripper
     internal static (int Refused, int Removed) ResolveUnlinkedAlternateText(
         PdfDocument document, RedactionOptions options)
     {
-        if ((options.Carriers & Excise.Core.Operations.RedactionCarriers.StructTree) == 0) return (0, 0);
+        if ((options.Carriers & Excise.Core.Redaction.RedactionCarriers.StructTree) == 0) return (0, 0);
         var count = CountUnlinkedAlternateText(document);
         if (count == 0) return (0, 0);
-        if (options.CarrierPolicy.ModeFor(Excise.Core.Operations.RedactionCarriers.StructTree)
-            != Excise.Core.Operations.CarrierScrubMode.RemoveWhole)
+        if (options.CarrierPolicy.ModeFor(Excise.Core.Redaction.RedactionCarriers.StructTree)
+            != Excise.Core.Redaction.CarrierScrubMode.RemoveWhole)
         {
             return (count, 0);
         }

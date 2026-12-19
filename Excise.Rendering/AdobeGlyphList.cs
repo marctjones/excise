@@ -1,9 +1,10 @@
 using System.Globalization;
+using Excise.Core.Fonts;
 
 namespace Excise.Rendering;
 
 /// <summary>
-/// <c>char</c> adapters over <see cref="Excise.Core.Text.AdobeGlyphList"/>, the
+/// <c>char</c> adapters over <see cref="Excise.Core.Fonts.AdobeGlyphList"/>, the
 /// glyph-name table text extraction decodes <c>/Differences</c> names through,
 /// so the renderer cannot draw a glyph extraction reads differently (#1831).
 /// A name whose Unicode value is not one UTF-16 unit (a ligature decoded to
@@ -20,14 +21,14 @@ internal static class AdobeGlyphList
     /// </remarks>
     public static bool TryGetName(char unicode, out string glyphName)
     {
-        glyphName = Excise.Core.Text.AdobeGlyphList.ToGlyphName(unicode)
+        glyphName = Excise.Core.Fonts.AdobeGlyphList.ToGlyphName(unicode)
             ?? (unicode >= 0x20 ? "uni" + ((int)unicode).ToString("X4", CultureInfo.InvariantCulture) : string.Empty);
         return glyphName.Length > 0;
     }
 
     public static bool TryGet(string glyphName, out char unicode)
     {
-        if (Excise.Core.Text.AdobeGlyphList.ToUnicode(glyphName) is { Length: 1 } core)
+        if (Excise.Core.Fonts.AdobeGlyphList.ToUnicode(glyphName) is { Length: 1 } core)
         {
             unicode = core[0];
             return true;

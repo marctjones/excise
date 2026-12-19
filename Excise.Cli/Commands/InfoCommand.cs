@@ -2,6 +2,7 @@ using System.CommandLine;
 using Excise.Core.Automation;
 
 using Excise.Cli;
+using Excise.Core.Primitives;
 
 namespace Excise.Cli.Commands;
 
@@ -99,7 +100,7 @@ internal static class InfoCommand
         // the printed metadata read as something other than what the file holds.
         // Escaped only HERE, in the human display -- the --json path stays
         // byte-faithful (System.Text.Json escapes non-ASCII to \uXXXX already).
-        static string Safe(string v) => Excise.Core.Text.UnicodeTextSafety.EscapeForDisplay(v);
+        static string Safe(string v) => Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(v);
         if (result.Metadata.Title != null) Console.WriteLine($"Title: {Safe(result.Metadata.Title)}");
         if (result.Metadata.Author != null) Console.WriteLine($"Author: {Safe(result.Metadata.Author)}");
         if (result.Metadata.Subject != null) Console.WriteLine($"Subject: {Safe(result.Metadata.Subject)}");

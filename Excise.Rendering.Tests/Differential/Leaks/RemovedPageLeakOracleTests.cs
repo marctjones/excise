@@ -3,7 +3,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
-using Excise.Core.Security;
+using Excise.Core.Encryption;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
 using Back = Excise.TestSupport.RemovedPageBackReference;

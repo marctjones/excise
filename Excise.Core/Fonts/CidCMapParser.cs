@@ -1,7 +1,7 @@
 using System.Text;
-using static Excise.Core.Text.CMapTokenizer;
+using static Excise.Core.Fonts.CMapTokenizer;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>One <c>notdefchar</c> / <c>notdefrange</c> entry: every code of
 /// <paramref name="Bytes"/> length in [Low, High] maps to the single <paramref name="Cid"/>.</summary>

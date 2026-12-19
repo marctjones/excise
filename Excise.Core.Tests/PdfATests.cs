@@ -6,8 +6,9 @@ using AwesomeAssertions;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Tests.Fixtures;
-using Excise.Core.Text.Segmentation;   // RedactText (#1499)
+using Excise.Core.Redaction;   // RedactText (#1499)
 using Excise.TestSupport;              // SavedPdfLeakScanner (#1499)
 using Xunit;
 
@@ -381,7 +382,7 @@ public class PdfATests
     {
         var letters = page.Letters;
         var text = new StringBuilder();
-        var owner = new List<Excise.Core.Text.Letter>();
+        var owner = new List<Excise.Core.Graphics.Letter>();
         foreach (var letter in letters)
         {
             text.Append(letter.Value);

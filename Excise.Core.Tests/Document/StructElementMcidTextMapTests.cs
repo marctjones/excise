@@ -2,7 +2,8 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Graphics;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -146,7 +147,7 @@ public class StructElementMcidTextMapTests
     /// </summary>
     private static string ResolveStructElementTextFromLetters(PdfDocument doc, PdfStructElement element)
     {
-        var lettersByPage = new Dictionary<int, IReadOnlyList<Excise.Core.Text.Letter>>();
+        var lettersByPage = new Dictionary<int, IReadOnlyList<Excise.Core.Graphics.Letter>>();
         var sb = new StringBuilder();
         foreach (var reference in element.MarkedContent)
         {

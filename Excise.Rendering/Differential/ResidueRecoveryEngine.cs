@@ -5,6 +5,7 @@ using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 

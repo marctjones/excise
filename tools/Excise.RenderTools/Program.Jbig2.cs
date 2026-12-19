@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Filters;
 using Excise.Core.Filters.Jbig2;
 using Excise.Core.Graphics;
 using Excise.Core.Parsing;

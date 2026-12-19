@@ -16,6 +16,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.App.Tests.Utilities;
+using Excise.Core.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

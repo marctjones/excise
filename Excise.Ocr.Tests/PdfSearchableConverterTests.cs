@@ -1,3 +1,4 @@
+using Excise.Core.Primitives;
 using Excise.TestSupport;
 using System;
 using System.IO;
@@ -7,7 +8,7 @@ using System.Threading;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering;
 using Excise.Rendering.Differential;
 using SkiaSharp;
@@ -309,26 +310,26 @@ public class PdfSearchableConverterTests
         try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
-    private static Excise.Core.Document.PdfRectangle BoundsOf(PdfPage page, string word)
+    private static Excise.Core.Primitives.PdfRectangle BoundsOf(PdfPage page, string word)
     {
         var letters = page.Letters;
         var idx = FindWordStart(letters, word);
         idx.Should().BeGreaterThanOrEqualTo(0, $"'{word}' must be present in the page's letters to compute its bounds");
         var slice = letters.Skip(idx).Take(word.Length).ToList();
-        return new Excise.Core.Document.PdfRectangle(
+        return new Excise.Core.Primitives.PdfRectangle(
             slice.Min(l => l.GlyphRectangle.Left),
             slice.Min(l => l.GlyphRectangle.Bottom),
             slice.Max(l => l.GlyphRectangle.Right),
             slice.Max(l => l.GlyphRectangle.Top));
     }
 
-    private static int FindWordStart(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> letters, string word)
+    private static int FindWordStart(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters, string word)
     {
         var text = string.Concat(letters.Select(l => l.Value));
         return text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static double InkFractionIn(SKBitmap bmp, Excise.Core.Document.PdfRectangle box, double pageHeight)
+    private static double InkFractionIn(SKBitmap bmp, Excise.Core.Primitives.PdfRectangle box, double pageHeight)
     {
         const double scale = 150.0 / 72.0;
         int x0 = Math.Max(0, (int)(box.Left * scale));

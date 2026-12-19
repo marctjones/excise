@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 
 namespace Excise.Core.Document;
 
@@ -65,7 +66,7 @@ internal sealed class PdfDocumentRedactionLedger
         if (!_widthNotes.Contains(note)) _widthNotes.Add(note);
     }
 
-    private readonly List<Excise.Core.Text.Segmentation.CarrierResult> _annotationCutRefusals = new();
+    private readonly List<Excise.Core.Redaction.CarrierResult> _annotationCutRefusals = new();
 
     /// <summary>
     /// #2045/#1753: structure-tree <c>/OBJR</c> items cut because they named an
@@ -76,24 +77,24 @@ internal sealed class PdfDocumentRedactionLedger
     internal int AnnotationStructureItemsCut { get; private set; }
 
     /// <summary>A removed annotation the object graph still reaches after the cut: its text is still in the file.</summary>
-    internal IReadOnlyList<Excise.Core.Text.Segmentation.CarrierResult> AnnotationCutRefusals => _annotationCutRefusals;
+    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> AnnotationCutRefusals => _annotationCutRefusals;
 
-    internal void RecordAnnotationCut(int cut, IEnumerable<Excise.Core.Text.Segmentation.CarrierResult> refusals)
+    internal void RecordAnnotationCut(int cut, IEnumerable<Excise.Core.Redaction.CarrierResult> refusals)
     {
         AnnotationStructureItemsCut += cut;
         _annotationCutRefusals.AddRange(refusals);
     }
 
-    private readonly List<Excise.Core.Text.Segmentation.CarrierResult> _fontScrubRefusals = new();
+    private readonly List<Excise.Core.Redaction.CarrierResult> _fontScrubRefusals = new();
 
     /// <summary>
     /// #2066: a font an AREA redaction stopped drawing characters from that the
     /// #1920 edit could not take them out of. The GUI drops the area report,
     /// so they are recorded here for the redacted-copy dialog.
     /// </summary>
-    internal IReadOnlyList<Excise.Core.Text.Segmentation.CarrierResult> FontScrubRefusals => _fontScrubRefusals;
+    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> FontScrubRefusals => _fontScrubRefusals;
 
-    internal void RecordFontScrubRefusals(IEnumerable<Excise.Core.Text.Segmentation.CarrierResult> refusals)
+    internal void RecordFontScrubRefusals(IEnumerable<Excise.Core.Redaction.CarrierResult> refusals)
     {
         // One row per font: area after area refuses the same font again.
         foreach (var refusal in refusals)

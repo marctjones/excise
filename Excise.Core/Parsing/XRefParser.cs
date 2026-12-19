@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
+using Excise.Core.Filters;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Parsing;

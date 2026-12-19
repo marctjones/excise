@@ -1,3 +1,5 @@
+using Excise.Core.Primitives;
+
 namespace Excise.Core.Document;
 
 /// <summary>

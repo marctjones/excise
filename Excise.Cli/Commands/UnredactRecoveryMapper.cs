@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
 namespace Excise.Cli.Commands;
@@ -65,7 +66,7 @@ internal static class UnredactRecoveryMapper
         finding.Location?.Provenance,
         finding.MarkId);
 
-    private static IReadOnlyList<double> Rect(Core.Document.PdfRectangle rect)
+    private static IReadOnlyList<double> Rect(Core.Primitives.PdfRectangle rect)
     {
         var r = rect.Normalize();
         return new[]

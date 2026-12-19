@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Invariants;

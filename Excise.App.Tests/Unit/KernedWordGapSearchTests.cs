@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
-using Excise.Core.Text.Segmentation;
 using Excise.Rendering.Differential;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

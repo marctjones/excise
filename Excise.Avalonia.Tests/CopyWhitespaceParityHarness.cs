@@ -1,3 +1,4 @@
+using Excise.Core.Graphics;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
