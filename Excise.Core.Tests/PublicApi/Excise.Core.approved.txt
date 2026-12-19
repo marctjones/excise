@@ -202,9 +202,9 @@ namespace Excise.Core.Content
     {
         public ContentOperator(string name) { }
         public ContentOperator(string name, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfObject> operands) { }
-        public Excise.Core.Document.PdfRectangle? BoundingBox { get; }
+        public Excise.Core.Primitives.PdfRectangle? BoundingBox { get; }
         public Excise.Core.Content.OperatorCategory Category { get; }
-        public Excise.Core.Content.ContentTransform? GraphicsTransform { get; }
+        public Excise.Core.Graphics.ContentTransform? GraphicsTransform { get; }
         public byte[]? InlineImageData { get; }
         public string Name { get; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands { get; }
@@ -213,8 +213,8 @@ namespace Excise.Core.Content
         public string GetName(int index) { }
         public double GetNumber(int index) { }
         public string GetString(int index) { }
-        public bool IntersectsWith(Excise.Core.Document.PdfRectangle rect) { }
-        public bool IsContainedIn(Excise.Core.Document.PdfRectangle rect) { }
+        public bool IntersectsWith(Excise.Core.Primitives.PdfRectangle rect) { }
+        public bool IsContainedIn(Excise.Core.Primitives.PdfRectangle rect) { }
         public override string ToString() { }
         public static Excise.Core.Content.ContentOperator BeginText() { }
         public static Excise.Core.Content.ContentOperator CloseAndStroke() { }
@@ -228,7 +228,7 @@ namespace Excise.Core.Content
         public static Excise.Core.Content.ContentOperator InvokeXObject(string name) { }
         public static Excise.Core.Content.ContentOperator LineTo(double x, double y) { }
         public static Excise.Core.Content.ContentOperator MoveTo(double x, double y) { }
-        public static Excise.Core.Content.ContentOperator Rectangle(Excise.Core.Document.PdfRectangle rect) { }
+        public static Excise.Core.Content.ContentOperator Rectangle(Excise.Core.Primitives.PdfRectangle rect) { }
         public static Excise.Core.Content.ContentOperator Rectangle(double x, double y, double width, double height) { }
         public static Excise.Core.Content.ContentOperator RestoreState() { }
         public static Excise.Core.Content.ContentOperator SaveState() { }
@@ -266,14 +266,14 @@ namespace Excise.Core.Content
         public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> OfCategory(Excise.Core.Content.OperatorCategory category) { }
         public Excise.Core.Content.ContentStream Prepend(Excise.Core.Content.ContentOperator op) { }
         public Excise.Core.Content.ContentStream Prepend(System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> ops) { }
-        public Excise.Core.Content.ContentStream Redact(Excise.Core.Document.PdfRectangle area, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+        public Excise.Core.Content.ContentStream Redact(Excise.Core.Primitives.PdfRectangle area, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "R",
                 "G",
                 "B"})] System.ValueTuple<double, double, double>? markerColor = default) { }
-        public Excise.Core.Content.ContentStream RedactWithBlackMarker(Excise.Core.Document.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream RedactWithBlackMarker(Excise.Core.Primitives.PdfRectangle area) { }
         public Excise.Core.Content.ContentStream RemoveCategory(Excise.Core.Content.OperatorCategory category) { }
-        public Excise.Core.Content.ContentStream RemoveContainedIn(Excise.Core.Document.PdfRectangle area) { }
-        public Excise.Core.Content.ContentStream RemoveIntersecting(Excise.Core.Document.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream RemoveContainedIn(Excise.Core.Primitives.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream RemoveIntersecting(Excise.Core.Primitives.PdfRectangle area) { }
         public Excise.Core.Content.ContentStream Replace(int index, Excise.Core.Content.ContentOperator op) { }
         public override string ToString() { }
         public Excise.Core.Content.ContentStream Transform(System.Func<Excise.Core.Content.ContentOperator, Excise.Core.Content.ContentOperator> transformer) { }
@@ -284,20 +284,6 @@ namespace Excise.Core.Content
         public ContentStreamParser(byte[] content, Excise.Core.Document.PdfPage? page = null, Excise.Core.Primitives.PdfDictionary? resources = null) { }
         public int MaxNestingDepth { get; set; }
         public Excise.Core.Content.ContentStream Parse(System.Threading.CancellationToken cancellationToken = default) { }
-    }
-    public readonly struct ContentTransform : System.IEquatable<Excise.Core.Content.ContentTransform>
-    {
-        public ContentTransform(double A, double B, double C, double D, double E, double F) { }
-        public double A { get; init; }
-        public double B { get; init; }
-        public double C { get; init; }
-        public double D { get; init; }
-        public double E { get; init; }
-        public double F { get; init; }
-        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
-                "X",
-                "Y"})]
-        public System.ValueTuple<double, double> TransformPoint(double x, double y) { }
     }
     public enum OperatorCategory
     {
@@ -317,16 +303,31 @@ namespace Excise.Core.Content
         Compatibility = 13,
         Type3GlyphMetrics = 14,
     }
+    public static class PdfFormAutoDetector
+    {
+        public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Content.SuggestedField> suggestions) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1) { }
+    }
+    public sealed class SuggestedField : System.IEquatable<Excise.Core.Content.SuggestedField>
+    {
+        public SuggestedField(Excise.Core.Document.PdfFieldType FieldType, Excise.Core.Primitives.PdfRectangle Rect, int PageNumber, string SuggestedName, string Reason) { }
+        public Excise.Core.Document.PdfFieldType FieldType { get; init; }
+        public int PageNumber { get; init; }
+        public string Reason { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+        public string SuggestedName { get; init; }
+    }
 }
 namespace Excise.Core.Document
 {
     public static class AcroFormAuthoring
     {
-        public static Excise.Core.Document.PdfField AddCheckBox(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string fieldName, bool defaultChecked = false, bool readOnly = false, string? tooltip = null) { }
-        public static Excise.Core.Document.PdfField AddChoiceField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string fieldName, System.Collections.Generic.IEnumerable<string> options, string? defaultValue = null, bool readOnly = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
-        public static Excise.Core.Document.PdfField AddDateField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string fieldName, string format = "yyyy-mm-dd", string? defaultValue = null, bool required = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
-        public static Excise.Core.Document.PdfField AddSignatureField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string fieldName, string? tooltip = null) { }
-        public static Excise.Core.Document.PdfField AddTextField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string fieldName, string? defaultValue = null, bool multiline = false, bool readOnly = false, bool required = false, string? tooltip = null, int? maxLength = default, bool comb = false, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddCheckBox(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, bool defaultChecked = false, bool readOnly = false, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddChoiceField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, System.Collections.Generic.IEnumerable<string> options, string? defaultValue = null, bool readOnly = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddDateField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string format = "yyyy-mm-dd", string? defaultValue = null, bool required = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddSignatureField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddTextField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string? defaultValue = null, bool multiline = false, bool readOnly = false, bool required = false, string? tooltip = null, int? maxLength = default, bool comb = false, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
         public static bool DateFieldIsAutoFormatted(this Excise.Core.Document.PdfDocument document) { }
         public static bool RemoveField(this Excise.Core.Document.PdfDocument document, string fieldName) { }
         public static void SetTabOrder(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.AcroFormAuthoring.TabOrder order) { }
@@ -453,10 +454,10 @@ namespace Excise.Core.Document
         public System.ValueTuple<double, double, double, double>? LineEndpoints { get; }
         public System.DateTimeOffset? ModDate { get; }
         public string? Name { get; }
-        public Excise.Core.Document.PdfRectangle? PopupRect { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfRectangle>? QuadPoints { get; }
+        public Excise.Core.Primitives.PdfRectangle? PopupRect { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle>? QuadPoints { get; }
         public Excise.Core.Primitives.PdfDictionary RawDictionary { get; }
-        public Excise.Core.Document.PdfRectangle Rect { get; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; }
         public Excise.Core.Document.PdfAnnotationSubtype Subtype { get; }
         public string? Uri { get; }
         [System.Runtime.CompilerServices.TupleElementNames(new string?[]?[] {
@@ -469,11 +470,11 @@ namespace Excise.Core.Document
     {
         public static System.Collections.Generic.IReadOnlyList<string> StandardStampNames { get; }
         public static Excise.Core.Document.PdfAnnotation AddArrowAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, double x1, double y1, double x2, double y2, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double lineWidth = 1, string startLineEnding = "None", string endLineEnding = "ClosedArrow") { }
-        public static Excise.Core.Document.PdfAnnotation AddCircleAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddFreeTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string text, string? author = null, double fontSize = 12, double textRed = 0, double textGreen = 0, double textBlue = 0, Excise.Core.Document.PdfFreeTextQuadding quadding = 0, double borderWidth = 0, double? backgroundRed = default, double? backgroundGreen = default, double? backgroundBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddImageStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, byte[] rgbPixels, int pixelWidth, int pixelHeight, string? contents = null, string? author = null, byte[]? alphaPixels = null) { }
+        public static Excise.Core.Document.PdfAnnotation AddCircleAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddFreeTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string text, string? author = null, double fontSize = 12, double textRed = 0, double textGreen = 0, double textBlue = 0, Excise.Core.Document.PdfFreeTextQuadding quadding = 0, double borderWidth = 0, double? backgroundRed = default, double? backgroundGreen = default, double? backgroundBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddImageStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, byte[] rgbPixels, int pixelWidth, int pixelHeight, string? contents = null, string? author = null, byte[]? alphaPixels = null) { }
         public static Excise.Core.Document.PdfAnnotation AddInkAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>>> strokes, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double borderWidth = 2) { }
@@ -484,17 +485,17 @@ namespace Excise.Core.Document
         public static Excise.Core.Document.PdfAnnotation AddPolygonAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>> vertices, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquareAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string stampName, string? contents = null, string? author = null) { }
-        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", bool withPopup = false, Excise.Core.Document.PdfRectangle? popupRect = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Document.PdfRectangle newRect) { }
-        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotationPopup(this Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Document.PdfRectangle newPopupRect) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquareAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string stampName, string? contents = null, string? author = null) { }
+        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", bool withPopup = false, Excise.Core.Primitives.PdfRectangle? popupRect = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newRect) { }
+        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotationPopup(this Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newPopupRect) { }
         public static bool RemoveAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
         public static void SetAnnotationColor(this Excise.Core.Document.PdfAnnotation annotation, double red, double green, double blue) { }
         public static void SetAnnotationContents(this Excise.Core.Document.PdfAnnotation annotation, string? contents) { }
@@ -571,7 +572,7 @@ namespace Excise.Core.Document
         public Excise.Core.Primitives.PdfDictionary Catalog { get; }
         public string? Creator { get; }
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> DocumentJavaScriptActions { get; }
-        public Excise.Core.Security.PdfPermissions EffectivePermissions { get; }
+        public Excise.Core.Encryption.PdfPermissions EffectivePermissions { get; }
         public bool HasEmbeddedFiles { get; }
         public Excise.Core.Primitives.PdfDictionary? Info { get; }
         public bool IsDecrypting { get; }
@@ -583,7 +584,7 @@ namespace Excise.Core.Document
         public bool OpenedWithOwnerPassword { get; }
         public int PageCount { get; }
         public Excise.Core.Document.PageCollection Pages { get; }
-        public Excise.Core.Security.PdfPermissions Permissions { get; }
+        public Excise.Core.Encryption.PdfPermissions Permissions { get; }
         public string? Producer { get; }
         public string? Subject { get; }
         public string? Title { get; }
@@ -601,7 +602,7 @@ namespace Excise.Core.Document
         public Excise.Core.Document.PdfPage GetPage(int pageNumber) { }
         public string? GetPageLabel(int pageNumber) { }
         public System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfPage> GetPages() { }
-        public Excise.Core.Security.PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword) { }
+        public Excise.Core.Encryption.PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword) { }
         public Excise.Core.Document.PdfStructElement? GetStructureTree() { }
         public byte[]? GetXmpMetadata() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> RemoveAllAttachments() { }
@@ -609,10 +610,10 @@ namespace Excise.Core.Document
         public string ResolveStructElementText(Excise.Core.Document.PdfStructElement element) { }
         public void Save(System.IO.Stream outputStream) { }
         public void Save(string path) { }
-        public void Save(System.IO.Stream outputStream, Excise.Core.Security.PdfEncryptionOptions? encryptionOptions) { }
-        public void Save(string path, Excise.Core.Security.PdfEncryptionOptions? encryptionOptions) { }
+        public void Save(System.IO.Stream outputStream, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
+        public void Save(string path, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
         public byte[] SaveToBytes() { }
-        public byte[] SaveToBytes(Excise.Core.Security.PdfEncryptionOptions? encryptionOptions) { }
+        public byte[] SaveToBytes(Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
         public void ScrubEmbeddedFiles() { }
         public void ScrubInfoKeys(params string[] keys) { }
         public void ScrubMetadata(bool scrubAttachments = true) { }
@@ -662,7 +663,7 @@ namespace Excise.Core.Document
         public int? PageNumber { get; }
         public string PartialName { get; }
         public Excise.Core.Primitives.PdfDictionary RawDictionary { get; }
-        public Excise.Core.Document.PdfRectangle? Rect { get; }
+        public Excise.Core.Primitives.PdfRectangle? Rect { get; }
         public string? Tooltip { get; }
         public string? Value { get; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfFieldWidget> Widgets { get; }
@@ -679,16 +680,10 @@ namespace Excise.Core.Document
     }
     public sealed class PdfFieldWidget
     {
-        public PdfFieldWidget(Excise.Core.Document.PdfRectangle rect, int? pageNumber, string? exportValue) { }
+        public PdfFieldWidget(Excise.Core.Primitives.PdfRectangle rect, int? pageNumber, string? exportValue) { }
         public string? ExportValue { get; }
         public int? PageNumber { get; }
-        public Excise.Core.Document.PdfRectangle Rect { get; }
-    }
-    public static class PdfFormAutoDetector
-    {
-        public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Document.SuggestedField> suggestions) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1) { }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; }
     }
     public enum PdfFreeTextQuadding
     {
@@ -698,14 +693,14 @@ namespace Excise.Core.Document
     }
     public sealed class PdfLink
     {
-        public PdfLink(Excise.Core.Document.PdfRectangle rect, int destinationPage) { }
+        public PdfLink(Excise.Core.Primitives.PdfRectangle rect, int destinationPage) { }
         public string? DangerousActionType { get; }
         public int DestinationPage { get; }
         public Excise.Core.Document.PdfLinkKind Kind { get; }
-        public Excise.Core.Document.PdfRectangle Rect { get; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; }
         public string? Uri { get; }
-        public static Excise.Core.Document.PdfLink DangerousLink(Excise.Core.Document.PdfRectangle rect, string actionType) { }
-        public static Excise.Core.Document.PdfLink ExternalLink(Excise.Core.Document.PdfRectangle rect, string uri) { }
+        public static Excise.Core.Document.PdfLink DangerousLink(Excise.Core.Primitives.PdfRectangle rect, string actionType) { }
+        public static Excise.Core.Document.PdfLink ExternalLink(Excise.Core.Primitives.PdfRectangle rect, string uri) { }
     }
     public enum PdfLinkKind
     {
@@ -761,23 +756,23 @@ namespace Excise.Core.Document
     public class PdfPage
     {
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
-        public Excise.Core.Document.PdfRectangle ArtBox { get; }
-        public Excise.Core.Document.PdfRectangle BleedBox { get; }
-        public Excise.Core.Document.PdfRectangle CropBox { get; }
+        public Excise.Core.Primitives.PdfRectangle ArtBox { get; }
+        public Excise.Core.Primitives.PdfRectangle BleedBox { get; }
+        public Excise.Core.Primitives.PdfRectangle CropBox { get; }
         public Excise.Core.Primitives.PdfDictionary Dictionary { get; }
         public Excise.Core.Document.PdfDocument Document { get; }
         public double? Duration { get; }
-        public Excise.Core.Document.PdfRectangle EffectiveCropBox { get; }
+        public Excise.Core.Primitives.PdfRectangle EffectiveCropBox { get; }
         public double Height { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> Letters { get; }
-        public Excise.Core.Document.PdfRectangle MediaBox { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> Letters { get; }
+        public Excise.Core.Primitives.PdfRectangle MediaBox { get; }
         public int PageNumber { get; }
         public Excise.Core.Primitives.PdfDictionary? Resources { get; }
         public int Rotation { get; set; }
         public string Text { get; }
         public Excise.Core.Primitives.PdfStream? ThumbnailStream { get; }
         public Excise.Core.Document.PdfPageTransition? Transition { get; }
-        public Excise.Core.Document.PdfRectangle TrimBox { get; }
+        public Excise.Core.Primitives.PdfRectangle TrimBox { get; }
         public double UserUnit { get; set; }
         public double VisualHeight { get; }
         public double VisualWidth { get; }
@@ -795,7 +790,7 @@ namespace Excise.Core.Document
         public System.Collections.Generic.IEnumerable<System.ValueTuple<string, Excise.Core.Primitives.PdfDictionary>> GetFonts() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField> GetFormFields() { }
         public Excise.Core.Graphics.PdfGraphics GetGraphics() { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> GetLetters(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> GetLetters(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfLink> GetLinks() { }
         public Excise.Core.Primitives.PdfDictionary? GetShading(string name) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> GetWords() { }
@@ -803,7 +798,7 @@ namespace Excise.Core.Document
         public Excise.Core.Primitives.PdfObject? GetXObject(string name, Excise.Core.Primitives.PdfDictionary? containingStream) { }
         public void SetContentStream(Excise.Core.Content.ContentStream content) { }
         public void SetContentStreamBytes(byte[] data) { }
-        public Excise.Core.Document.PdfRectangle ToContentStreamCoordinates(Excise.Core.Document.PdfRectangle visualRect) { }
+        public Excise.Core.Primitives.PdfRectangle ToContentStreamCoordinates(Excise.Core.Primitives.PdfRectangle visualRect) { }
         public override string ToString() { }
     }
     public sealed class PdfPageLabel : System.IEquatable<Excise.Core.Document.PdfPageLabel>
@@ -837,11 +832,11 @@ namespace Excise.Core.Document
         public double X { get; }
         public double Y { get; }
         public double Y2 { get; }
-        public Excise.Core.Document.PdfRectangle ToPdfRectangle() { }
+        public Excise.Core.Primitives.PdfRectangle ToPdfRectangle() { }
         public override string ToString() { }
         public Excise.Core.Document.PdfPageRect WithSpace(Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
-        public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Core.Document.PdfRectangle rect) { }
-        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Document.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
+        public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
+        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
         public static Excise.Core.Document.PdfPageRect ViewerDips(int pageNumber, double x, double y, double width, double height, double renderDpi) { }
         public static Excise.Core.Document.PdfPageRect VisualPoints(int pageNumber, double x, double y, double width, double height) { }
     }
@@ -863,21 +858,6 @@ namespace Excise.Core.Document
     public static class PdfRasterPageAuthoring
     {
         public static Excise.Core.Document.PdfPage AddRgbRasterPage(this Excise.Core.Document.PdfDocument document, byte[] rgb, int pixelWidth, int pixelHeight, double widthPoints, double heightPoints) { }
-    }
-    public readonly struct PdfRectangle : System.IEquatable<Excise.Core.Document.PdfRectangle>
-    {
-        public PdfRectangle(double Left, double Bottom, double Right, double Top) { }
-        public double Bottom { get; init; }
-        public double Height { get; }
-        public double Left { get; init; }
-        public double Right { get; init; }
-        public double Top { get; init; }
-        public double Width { get; }
-        public bool Contains(double x, double y) { }
-        public bool IntersectsWith(Excise.Core.Document.PdfRectangle other) { }
-        public Excise.Core.Document.PdfRectangle Normalize() { }
-        public override string ToString() { }
-        public static Excise.Core.Document.PdfRectangle FromArray(Excise.Core.Primitives.PdfArray arr) { }
     }
     public sealed class PdfStructElement
     {
@@ -920,15 +900,6 @@ namespace Excise.Core.Document
     public static class SignatureAppearanceAuthoring
     {
         public static void ApplyVisibleAppearance(Excise.Core.Document.PdfDocument document, Excise.Core.Primitives.PdfDictionary widget, System.Collections.Generic.IReadOnlyList<string> lines) { }
-    }
-    public sealed class SuggestedField : System.IEquatable<Excise.Core.Document.SuggestedField>
-    {
-        public SuggestedField(Excise.Core.Document.PdfFieldType FieldType, Excise.Core.Document.PdfRectangle Rect, int PageNumber, string SuggestedName, string Reason) { }
-        public Excise.Core.Document.PdfFieldType FieldType { get; init; }
-        public int PageNumber { get; init; }
-        public string Reason { get; init; }
-        public Excise.Core.Document.PdfRectangle Rect { get; init; }
-        public string SuggestedName { get; init; }
     }
 }
 namespace Excise.Core.Editing
@@ -985,7 +956,7 @@ namespace Excise.Core.Editing
     }
     public sealed class PdfEditOperation : System.IEquatable<Excise.Core.Editing.PdfEditOperation>
     {
-        public Excise.Core.Document.PdfRectangle Bounds { get; }
+        public Excise.Core.Primitives.PdfRectangle Bounds { get; }
         public bool CanFlatten { get; }
         public string? Description { get; }
         public System.Guid Id { get; }
@@ -993,10 +964,10 @@ namespace Excise.Core.Editing
         public Excise.Core.Editing.PdfEditOperationKind Kind { get; }
         public int PageNumber { get; }
         public Excise.Core.Editing.PdfEditOperationStatus Status { get; }
-        public Excise.Core.Editing.PdfEditOperation WithBounds(Excise.Core.Document.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfEditOperation WithPageAndBounds(int pageNumber, Excise.Core.Document.PdfRectangle bounds) { }
+        public Excise.Core.Editing.PdfEditOperation WithBounds(Excise.Core.Primitives.PdfRectangle bounds) { }
+        public Excise.Core.Editing.PdfEditOperation WithPageAndBounds(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds) { }
         public Excise.Core.Editing.PdfEditOperation WithStatus(Excise.Core.Editing.PdfEditOperationStatus status) { }
-        public static Excise.Core.Editing.PdfEditOperation Create(Excise.Core.Editing.PdfEditOperationKind kind, int pageNumber, Excise.Core.Document.PdfRectangle bounds, bool canFlatten = true, string? description = null) { }
+        public static Excise.Core.Editing.PdfEditOperation Create(Excise.Core.Editing.PdfEditOperationKind kind, int pageNumber, Excise.Core.Primitives.PdfRectangle bounds, bool canFlatten = true, string? description = null) { }
     }
     public enum PdfEditOperationKind
     {
@@ -1020,7 +991,7 @@ namespace Excise.Core.Editing
     }
     public sealed class PdfTypewriterTextOperation : System.IEquatable<Excise.Core.Editing.PdfTypewriterTextOperation>
     {
-        public Excise.Core.Document.PdfRectangle Bounds { get; }
+        public Excise.Core.Primitives.PdfRectangle Bounds { get; }
         public Excise.Core.Editing.PdfEditOperation EditOperation { get; }
         public bool HasText { get; }
         public System.Guid Id { get; }
@@ -1029,12 +1000,12 @@ namespace Excise.Core.Editing
         public Excise.Core.Editing.PdfEditOperationStatus Status { get; }
         public Excise.Core.Editing.PdfTypewriterTextStyle Style { get; }
         public string Text { get; }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithBounds(Excise.Core.Document.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithPageAndBounds(int pageNumber, Excise.Core.Document.PdfRectangle bounds) { }
+        public Excise.Core.Editing.PdfTypewriterTextOperation WithBounds(Excise.Core.Primitives.PdfRectangle bounds) { }
+        public Excise.Core.Editing.PdfTypewriterTextOperation WithPageAndBounds(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds) { }
         public Excise.Core.Editing.PdfTypewriterTextOperation WithStatus(Excise.Core.Editing.PdfEditOperationStatus status) { }
         public Excise.Core.Editing.PdfTypewriterTextOperation WithStyle(Excise.Core.Editing.PdfTypewriterTextStyle style) { }
         public Excise.Core.Editing.PdfTypewriterTextOperation WithText(string text) { }
-        public static Excise.Core.Editing.PdfTypewriterTextOperation Create(int pageNumber, Excise.Core.Document.PdfRectangle bounds, string text, Excise.Core.Editing.PdfTypewriterTextStyle? style = null) { }
+        public static Excise.Core.Editing.PdfTypewriterTextOperation Create(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds, string text, Excise.Core.Editing.PdfTypewriterTextStyle? style = null) { }
     }
     public sealed class PdfTypewriterTextStyle : System.IEquatable<Excise.Core.Editing.PdfTypewriterTextStyle>
     {
@@ -1047,8 +1018,87 @@ namespace Excise.Core.Editing
         public static Excise.Core.Editing.PdfTypewriterTextStyle Default { get; }
     }
 }
+namespace Excise.Core.Encryption
+{
+    public enum DocumentAction
+    {
+        Extract = 0,
+        ExtractForAccessibility = 1,
+        ModifyContents = 2,
+        Annotate = 3,
+        FillForms = 4,
+        CreateFormField = 5,
+        AssembleDocument = 6,
+        Print = 7,
+        PrintHighQuality = 8,
+    }
+    public enum PdfEncryptionAlgorithm
+    {
+        Aes256 = 0,
+        Aes128 = 1,
+    }
+    public sealed class PdfEncryptionOptions
+    {
+        public PdfEncryptionOptions() { }
+        public Excise.Core.Encryption.PdfEncryptionAlgorithm Algorithm { get; init; }
+        public bool EncryptMetadata { get; init; }
+        public string? OwnerPassword { get; init; }
+        public long Permissions { get; init; }
+        public string? UserPassword { get; init; }
+    }
+    public readonly struct PdfPermissions : System.IEquatable<Excise.Core.Encryption.PdfPermissions>
+    {
+        public PdfPermissions(long rawValue) { }
+        public int RawValue { get; }
+        public static Excise.Core.Encryption.PdfPermissions AllAllowed { get; }
+        public bool Allows(Excise.Core.Encryption.DocumentAction action) { }
+        public bool Equals(Excise.Core.Encryption.PdfPermissions other) { }
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static bool operator !=(Excise.Core.Encryption.PdfPermissions left, Excise.Core.Encryption.PdfPermissions right) { }
+        public static bool operator ==(Excise.Core.Encryption.PdfPermissions left, Excise.Core.Encryption.PdfPermissions right) { }
+    }
+}
 namespace Excise.Core.Graphics
 {
+    public readonly struct ContentTransform : System.IEquatable<Excise.Core.Graphics.ContentTransform>
+    {
+        public ContentTransform(double A, double B, double C, double D, double E, double F) { }
+        public double A { get; init; }
+        public double B { get; init; }
+        public double C { get; init; }
+        public double D { get; init; }
+        public double E { get; init; }
+        public double F { get; init; }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> TransformPoint(double x, double y) { }
+    }
+    public class Letter
+    {
+        public Letter(string value, Excise.Core.Primitives.PdfRectangle glyphRectangle, double fontSize, string fontName, double startX, double startY, double width, int characterCode, int codeByteLength = 1) { }
+        public int CharacterCode { get; }
+        public int CodeByteLength { get; }
+        public double DisplacementThousandths { get; set; }
+        public string FontName { get; }
+        public double FontSize { get; }
+        public Excise.Core.Primitives.PdfRectangle GlyphRectangle { get; }
+        public bool IsCidFont { get; set; }
+        public bool IsInHiddenOptionalContent { get; set; }
+        public bool IsInvisible { get; }
+        public bool IsVerticalWriting { get; }
+        public int? MarkedContentId { get; set; }
+        public int OperandByteOffset { get; set; }
+        public double StartX { get; }
+        public double StartY { get; }
+        public int TextRenderMode { get; }
+        public int TjElementIndex { get; set; }
+        public string Value { get; }
+        public double Width { get; }
+        public override string ToString() { }
+    }
     public class PdfBrush
     {
         public static readonly Excise.Core.Graphics.PdfBrush Black;
@@ -1152,7 +1202,7 @@ namespace Excise.Core.Graphics
         public void DrawRectangle(double x, double y, double width, double height, Excise.Core.Graphics.PdfBrush? fill, Excise.Core.Graphics.PdfPen? stroke) { }
         public void DrawString(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, double x, double y) { }
         public void DrawString(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, double x, double y, Excise.Core.Graphics.TextAlignment alignment) { }
-        public Excise.Core.Graphics.TextLayoutResult DrawText(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, Excise.Core.Document.PdfRectangle bounds, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
+        public Excise.Core.Graphics.TextLayoutResult DrawText(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, Excise.Core.Primitives.PdfRectangle bounds, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
         public void EndMarkedContent() { }
         public void Fill(Excise.Core.Graphics.PdfBrush brush) { }
         public void FillAndStroke(Excise.Core.Graphics.PdfBrush brush, Excise.Core.Graphics.PdfPen pen) { }
@@ -1235,43 +1285,6 @@ namespace Excise.Core.IO
 }
 namespace Excise.Core.Operations
 {
-    public enum CarrierScrubMode
-    {
-        Strip = 0,
-        RemoveWhole = 1,
-        ReportOnly = 2,
-    }
-    public sealed class CarrierScrubOutcome : System.IEquatable<Excise.Core.Operations.CarrierScrubOutcome>
-    {
-        public CarrierScrubOutcome(bool Changed, System.Collections.Generic.IReadOnlyList<Excise.Core.Operations.CarrierScrubResult> Carriers) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Operations.CarrierScrubResult> Carriers { get; init; }
-        public bool Changed { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Operations.CarrierScrubResult> NeedingAttention { get; }
-        public static Excise.Core.Operations.CarrierScrubOutcome Empty { get; }
-        public Excise.Core.Operations.CarrierScrubResult? For(Excise.Core.Operations.RedactionCarriers carrier) { }
-    }
-    public sealed class CarrierScrubPolicy : System.IEquatable<Excise.Core.Operations.CarrierScrubPolicy>
-    {
-        public static readonly System.Collections.Generic.IReadOnlyList<Excise.Core.Operations.RedactionCarriers> AllCarriers;
-        public static Excise.Core.Operations.CarrierScrubPolicy Default { get; }
-        public bool Equals(Excise.Core.Operations.CarrierScrubPolicy? other) { }
-        public override bool Equals(object? obj) { }
-        public override int GetHashCode() { }
-        public bool IsUniform(Excise.Core.Operations.CarrierScrubMode mode) { }
-        public Excise.Core.Operations.CarrierScrubMode ModeFor(Excise.Core.Operations.RedactionCarriers carrier) { }
-        public override string ToString() { }
-        public Excise.Core.Operations.CarrierScrubPolicy With(Excise.Core.Operations.RedactionCarriers carriers, Excise.Core.Operations.CarrierScrubMode mode) { }
-        public static Excise.Core.Operations.CarrierScrubPolicy Uniform(Excise.Core.Operations.CarrierScrubMode mode) { }
-    }
-    public sealed class CarrierScrubResult : System.IEquatable<Excise.Core.Operations.CarrierScrubResult>
-    {
-        public CarrierScrubResult(Excise.Core.Operations.RedactionCarriers Carrier, Excise.Core.Operations.CarrierScrubMode Mode, bool TermFound, bool Modified, string? RefusedReason = null) { }
-        public Excise.Core.Operations.RedactionCarriers Carrier { get; init; }
-        public Excise.Core.Operations.CarrierScrubMode Mode { get; init; }
-        public bool Modified { get; init; }
-        public string? RefusedReason { get; init; }
-        public bool TermFound { get; init; }
-    }
     public sealed class MergeDocumentsResult : System.IEquatable<Excise.Core.Operations.MergeDocumentsResult>
     {
         public MergeDocumentsResult(string OutputPath, int PageCount, System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries, bool EncryptionPreserved) { }
@@ -1293,12 +1306,6 @@ namespace Excise.Core.Operations
                 "Document",
                 "PageIndices"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<Excise.Core.Document.PdfDocument, System.Collections.Generic.IReadOnlyList<int>>> sources) { }
     }
-    public static class PdfDocumentSanitizer
-    {
-        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive = false) { }
-        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Operations.RedactionCarriers carriers) { }
-        public static Excise.Core.Operations.CarrierScrubOutcome ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Operations.RedactionCarriers carriers, Excise.Core.Operations.CarrierScrubPolicy policy, bool wholeWord = false) { }
-    }
     public static class PdfDocumentSplitter
     {
         public static Excise.Core.Document.PdfDocument ExtractPages(Excise.Core.Document.PdfDocument source, System.Collections.Generic.IReadOnlyList<int> pageIndices) { }
@@ -1306,28 +1313,6 @@ namespace Excise.Core.Operations
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfDocument> SplitAtPageBoundaries(Excise.Core.Document.PdfDocument source, System.Collections.Generic.IReadOnlyList<int> startIndices) { }
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfDocument> SplitEveryNPages(Excise.Core.Document.PdfDocument source, int pagesPerChunk) { }
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfDocument> SplitToSinglePages(Excise.Core.Document.PdfDocument source) { }
-    }
-    [System.Flags]
-    public enum RedactionCarriers
-    {
-        None = 0,
-        Info = 1,
-        Xmp = 2,
-        Xfa = 4,
-        Outlines = 8,
-        Annotations = 16,
-        FormFields = 32,
-        StructTree = 64,
-        JavaScript = 128,
-        EmbeddedFiles = 256,
-        ActionUris = 512,
-        MarkedContent = 1024,
-        PageLabels = 2048,
-        NameTreeKeys = 4096,
-        Signatures = 8192,
-        OptionalContent = 16384,
-        UnexecutedOperands = 32768,
-        All = 65535,
     }
     public enum SplitDocumentMode
     {
@@ -1644,6 +1629,21 @@ namespace Excise.Core.Primitives
         public static double op_Implicit(Excise.Core.Primitives.PdfReal r) { }
         public static Excise.Core.Primitives.PdfReal op_Implicit(double d) { }
     }
+    public readonly struct PdfRectangle : System.IEquatable<Excise.Core.Primitives.PdfRectangle>
+    {
+        public PdfRectangle(double Left, double Bottom, double Right, double Top) { }
+        public double Bottom { get; init; }
+        public double Height { get; }
+        public double Left { get; init; }
+        public double Right { get; init; }
+        public double Top { get; init; }
+        public double Width { get; }
+        public bool Contains(double x, double y) { }
+        public bool IntersectsWith(Excise.Core.Primitives.PdfRectangle other) { }
+        public Excise.Core.Primitives.PdfRectangle Normalize() { }
+        public override string ToString() { }
+        public static Excise.Core.Primitives.PdfRectangle FromArray(Excise.Core.Primitives.PdfArray arr) { }
+    }
     public sealed class PdfReference : Excise.Core.Primitives.PdfObject, System.IEquatable<Excise.Core.Primitives.PdfReference>
     {
         public PdfReference(int objectNum, int generation = 0) { }
@@ -1691,6 +1691,346 @@ namespace Excise.Core.Primitives
         public static Excise.Core.Primitives.PdfString FromText(string text) { }
         public static string op_Implicit(Excise.Core.Primitives.PdfString s) { }
         public static Excise.Core.Primitives.PdfString op_Implicit(string s) { }
+    }
+    public static class UnicodeTextSafety
+    {
+        public static bool ContainsBidiControl(string? text) { }
+        public static bool ContainsPotentiallyMisleadingControl(string? text) { }
+        public static string EscapeForDisplay(string? text) { }
+        public static bool IsBidiControl(char c) { }
+    }
+}
+namespace Excise.Core.Redaction
+{
+    public sealed class CarrierResult : System.IEquatable<Excise.Core.Redaction.CarrierResult>
+    {
+        public CarrierResult(string Carrier, bool Scrubbed, string? RefusedReason) { }
+        public string Carrier { get; init; }
+        public string? RefusedReason { get; init; }
+        public bool Scrubbed { get; init; }
+    }
+    public enum CarrierScrubMode
+    {
+        Strip = 0,
+        RemoveWhole = 1,
+        ReportOnly = 2,
+    }
+    public sealed class CarrierScrubOutcome : System.IEquatable<Excise.Core.Redaction.CarrierScrubOutcome>
+    {
+        public CarrierScrubOutcome(bool Changed, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> Carriers) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> Carriers { get; init; }
+        public bool Changed { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> NeedingAttention { get; }
+        public static Excise.Core.Redaction.CarrierScrubOutcome Empty { get; }
+        public Excise.Core.Redaction.CarrierScrubResult? For(Excise.Core.Redaction.RedactionCarriers carrier) { }
+    }
+    public sealed class CarrierScrubPolicy : System.IEquatable<Excise.Core.Redaction.CarrierScrubPolicy>
+    {
+        public static readonly System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactionCarriers> AllCarriers;
+        public static Excise.Core.Redaction.CarrierScrubPolicy Default { get; }
+        public bool Equals(Excise.Core.Redaction.CarrierScrubPolicy? other) { }
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public bool IsUniform(Excise.Core.Redaction.CarrierScrubMode mode) { }
+        public Excise.Core.Redaction.CarrierScrubMode ModeFor(Excise.Core.Redaction.RedactionCarriers carrier) { }
+        public override string ToString() { }
+        public Excise.Core.Redaction.CarrierScrubPolicy With(Excise.Core.Redaction.RedactionCarriers carriers, Excise.Core.Redaction.CarrierScrubMode mode) { }
+        public static Excise.Core.Redaction.CarrierScrubPolicy Uniform(Excise.Core.Redaction.CarrierScrubMode mode) { }
+    }
+    public sealed class CarrierScrubResult : System.IEquatable<Excise.Core.Redaction.CarrierScrubResult>
+    {
+        public CarrierScrubResult(Excise.Core.Redaction.RedactionCarriers Carrier, Excise.Core.Redaction.CarrierScrubMode Mode, bool TermFound, bool Modified, string? RefusedReason = null) { }
+        public Excise.Core.Redaction.RedactionCarriers Carrier { get; init; }
+        public Excise.Core.Redaction.CarrierScrubMode Mode { get; init; }
+        public bool Modified { get; init; }
+        public string? RefusedReason { get; init; }
+        public bool TermFound { get; init; }
+    }
+    public static class CarrierTextRecovery
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc, System.Threading.CancellationToken cancellationToken) { }
+        public enum CarrierFindingKind
+        {
+            Text = 0,
+            Presence = 1,
+        }
+        public enum CarrierRedactionProximity
+        {
+            None = 0,
+            SamePage = 1,
+            Overlapping = 2,
+        }
+        public readonly struct CarrierText : System.IEquatable<Excise.Core.Redaction.CarrierTextRecovery.CarrierText>
+        {
+            public CarrierText(string Carrier, string Text, int PageNumber, int ObjectNumber = 0) { }
+            public Excise.Core.Primitives.PdfRectangle? Area { get; init; }
+            public string Carrier { get; init; }
+            public Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind Kind { get; init; }
+            public string? Location { get; init; }
+            public Excise.Core.Redaction.CarrierTextRecovery.CarrierRedactionProximity NearRedaction { get; init; }
+            public int ObjectNumber { get; init; }
+            public int PageNumber { get; init; }
+            public string Text { get; init; }
+            public bool VisibleElsewhere { get; init; }
+        }
+    }
+    public static class HiddenTextDetector
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> Scan(Excise.Core.Document.PdfDocument document, bool includeVisibleFailedRedactions = false) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1, bool includeVisibleFailedRedactions = false) { }
+    }
+    public sealed class HiddenTextRecord : System.IEquatable<Excise.Core.Redaction.HiddenTextRecord>
+    {
+        public HiddenTextRecord(int PageNumber, string Text, Excise.Core.Primitives.PdfRectangle BoundingBox, string HiddenBy, Excise.Core.Primitives.PdfRectangle? ObstructionBox = default) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; init; }
+        public string HiddenBy { get; init; }
+        public Excise.Core.Primitives.PdfRectangle? ObstructionBox { get; init; }
+        public int PageNumber { get; init; }
+        public string Text { get; init; }
+    }
+    public sealed class HyphenatedTermCandidate : System.IEquatable<Excise.Core.Redaction.HyphenatedTermCandidate>
+    {
+        public HyphenatedTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
+        public string AfterBreak { get; init; }
+        public string BeforeBreak { get; init; }
+        public int PageNumber { get; init; }
+        public override string ToString() { }
+    }
+    public sealed class PageRedactionResult : System.IEquatable<Excise.Core.Redaction.PageRedactionResult>
+    {
+        public PageRedactionResult(int PageNumber, int MatchesLocated, int OccurrencesRemainingAfter, Excise.Core.Redaction.RedactionOutcome Outcome) { }
+        public int MatchesLocated { get; init; }
+        public int OccurrencesRemainingAfter { get; init; }
+        public Excise.Core.Redaction.RedactionOutcome Outcome { get; init; }
+        public int PageNumber { get; init; }
+    }
+    public static class PdfDocumentRedactionExtensions
+    {
+        public static Excise.Core.Redaction.RedactionReport RedactText(this Excise.Core.Document.PdfDocument document, string text, Excise.Core.Redaction.RedactionOptions options, System.Action<int, int>? progress = null) { }
+    }
+    public static class PdfDocumentSanitizer
+    {
+        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive = false) { }
+        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Redaction.RedactionCarriers carriers) { }
+        public static Excise.Core.Redaction.CarrierScrubOutcome ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Redaction.RedactionCarriers carriers, Excise.Core.Redaction.CarrierScrubPolicy policy, bool wholeWord = false) { }
+    }
+    public static class PdfPageRedactionExtensions
+    {
+        public static void RedactArea(this Excise.Core.Document.PdfPage page, Excise.Core.Primitives.PdfRectangle area, Excise.Core.Redaction.RedactionOptions options) { }
+        public static Excise.Core.Redaction.RedactionReport RedactAreaWithReport(this Excise.Core.Document.PdfPage page, Excise.Core.Primitives.PdfRectangle area, Excise.Core.Redaction.RedactionOptions options) { }
+        public static void RedactAreas(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfRectangle> areas, Excise.Core.Redaction.RedactionOptions options) { }
+        public static Excise.Core.Redaction.RedactionReport RedactAreasWithReport(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfRectangle> areas, Excise.Core.Redaction.RedactionOptions options) { }
+    }
+    public enum RedactedContentVerificationStatus
+    {
+        NotChecked = 0,
+        Verified = 1,
+        Warning = 2,
+    }
+    public sealed class RedactedCopySafetyArea : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyArea>
+    {
+        public RedactedCopySafetyArea(int PageNumber, Excise.Core.Document.PdfPageRect PageArea, string? CapturedText = null) { }
+        public string? CapturedText { get; init; }
+        public Excise.Core.Document.PdfPageRect PageArea { get; init; }
+        public int PageNumber { get; init; }
+    }
+    public enum RedactedCopySafetyFailureStage
+    {
+        MetadataInspection = 0,
+        AttachmentInspection = 1,
+        MetadataScrub = 2,
+        AttachmentScrub = 3,
+        RequestedTermScrub = 4,
+        ContentVerification = 5,
+        HiddenTextAudit = 6,
+        RasterRedactionAudit = 7,
+        UnresolvedRedactAnnotationInspection = 8,
+    }
+    public sealed class RedactedCopySafetyOptions : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyOptions>
+    {
+        public RedactedCopySafetyOptions() { }
+        public bool InspectKeptAttachments { get; init; }
+        public bool RefuseOnUnresolvedRedactAnnotations { get; init; }
+        public bool RunCarrierAudit { get; init; }
+        public bool RunHiddenTextAudit { get; init; }
+        public bool RunRasterRedactionAudit { get; init; }
+        public bool ScrubMetadata { get; init; }
+        public bool ScrubRequestedTerms { get; init; }
+        public bool VerifyRequestedTerms { get; init; }
+        public static Excise.Core.Redaction.RedactedCopySafetyOptions Default { get; }
+    }
+    public static class RedactedCopySafetyPolicy
+    {
+        public static Excise.Core.Redaction.RedactedCopySafetyReport Evaluate(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.RedactedCopySafetyRequest request) { }
+    }
+    public sealed class RedactedCopySafetyReport : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyReport>
+    {
+        public bool AccessibilityAndInteractivityRemoved { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? Attachments { get; init; }
+        public required bool AttachmentsScrubbed { get; init; }
+        public required int CheckedTermCount { get; init; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus ContentVerificationStatus { get; init; }
+        public required int EmbeddedFileCountBefore { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyFailureStage> FailedStages { get; init; }
+        public required bool HadXmpMetadata { get; init; }
+        public bool HasWarnings { get; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus HiddenTextAuditStatus { get; init; }
+        public required int HiddenTextFindingCount { get; init; }
+        public required int InfoFieldsScrubbed { get; init; }
+        public required bool MetadataScrubbed { get; init; }
+        public bool PdfAIdentificationPreserved { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval>? ProfileRemovals { get; init; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus RasterRedactionAuditStatus { get; init; }
+        public required int RedactionAreaCount { get; init; }
+        public required int RemainingRasterOverlapCount { get; init; }
+        public required int RemainingTermCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; }
+        public required int RequestedTermCount { get; init; }
+        public required int SkippedRedactionAreaCount { get; init; }
+        public required int SkippedShortTermCount { get; init; }
+        public int UnresolvedRedactAnnotationCount { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<string> Warnings { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string>? XfaRemovals { get; init; }
+    }
+    public sealed class RedactedCopySafetyRequest : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyRequest>
+    {
+        public RedactedCopySafetyRequest(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> RedactionAreas, System.Collections.Generic.IReadOnlyList<string> RequestedTerms, int SkippedRedactionAreaCount, Excise.Core.Redaction.RedactionOptions Redaction, Excise.Core.Redaction.RedactedCopySafetyOptions Options) { }
+        public Excise.Core.Redaction.RedactedCopySafetyOptions Options { get; init; }
+        public Excise.Core.Redaction.RedactionOptions Redaction { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> RedactionAreas { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RequestedTerms { get; init; }
+        public int SkippedRedactionAreaCount { get; init; }
+        public static Excise.Core.Redaction.RedactedCopySafetyRequest ForAreas(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> areas, Excise.Core.Redaction.RedactionOptions redaction, int skippedRedactionAreaCount = 0, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
+        public static Excise.Core.Redaction.RedactedCopySafetyRequest ForTerms(System.Collections.Generic.IReadOnlyList<string> terms, Excise.Core.Redaction.RedactionOptions redaction, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
+    }
+    public sealed class RedactedFeatureRemoval : System.IEquatable<Excise.Core.Redaction.RedactedFeatureRemoval>
+    {
+        public RedactedFeatureRemoval(string Feature, int Count, string? Detail = null) { }
+        public int Count { get; init; }
+        public string? Detail { get; init; }
+        public string Feature { get; init; }
+        public override string ToString() { }
+    }
+    [System.Flags]
+    public enum RedactionCarriers
+    {
+        None = 0,
+        Info = 1,
+        Xmp = 2,
+        Xfa = 4,
+        Outlines = 8,
+        Annotations = 16,
+        FormFields = 32,
+        StructTree = 64,
+        JavaScript = 128,
+        EmbeddedFiles = 256,
+        ActionUris = 512,
+        MarkedContent = 1024,
+        PageLabels = 2048,
+        NameTreeKeys = 4096,
+        Signatures = 8192,
+        OptionalContent = 16384,
+        UnexecutedOperands = 32768,
+        All = 65535,
+    }
+    public sealed class RedactionOptions : System.IEquatable<Excise.Core.Redaction.RedactionOptions>
+    {
+        public RedactionOptions() { }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "R",
+                "G",
+                "B"})]
+        public System.ValueTuple<double, double, double>? BoxColor { get; init; }
+        public Excise.Core.Redaction.CarrierScrubPolicy CarrierPolicy { get; init; }
+        public Excise.Core.Redaction.RedactionCarriers Carriers { get; init; }
+        public bool CaseSensitive { get; init; }
+        public bool DrawBox { get; init; }
+        public bool FlattenInteractiveContent { get; init; }
+        public bool IgnoreAccents { get; init; }
+        public bool IncludeHiddenLayers { get; init; }
+        public bool KeepAttachments { get; init; }
+        public bool MatchClosedCompounds { get; init; }
+        public bool MatchHyphenAsSpace { get; init; }
+        public bool MatchWordForms { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public bool RemoveBookmarks { get; init; }
+        public bool RemoveExternalActions { get; init; }
+        public bool RemoveFieldNames { get; init; }
+        public bool RemoveHiddenAnnotationAppearances { get; init; }
+        public bool RemoveHiddenLayerContent { get; init; }
+        public bool RemoveLinkAnnotations { get; init; }
+        public bool RemoveMarkupAnnotations { get; init; }
+        public bool RemovePieceInfo { get; init; }
+        public bool RemoveScripts { get; init; }
+        public bool RemoveThumbnails { get; init; }
+        public bool RemoveVoidedCertification { get; init; }
+        public bool ScrubDocumentCarriers { get; init; }
+        public Excise.Core.Text.GlyphRemovalStrategy Strategy { get; init; }
+        public bool StripDocumentMetadata { get; init; }
+        public bool WholeWord { get; init; }
+        public Excise.Core.Redaction.WidthPolicy Width { get; init; }
+        public static Excise.Core.Redaction.RedactionOptions Default { get; }
+        public static Excise.Core.Redaction.RedactionOptions Maximum { get; }
+        public static Excise.Core.Redaction.RedactionOptions ForProfile(Excise.Core.Redaction.RedactionProfile profile) { }
+    }
+    public enum RedactionOutcome
+    {
+        RemovedVerified = 0,
+        RemovalUnverified = 1,
+        NothingToRemove = 2,
+    }
+    public enum RedactionProfile
+    {
+        Standard = 0,
+        Maximum = 1,
+    }
+    public sealed class RedactionReport
+    {
+        public RedactionReport() { }
+        public bool AccessibilityAndInteractivityRemoved { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierResult> Carriers { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HyphenatedTermCandidate> HyphenatedCandidates { get; init; }
+        public int ImageRegionsRedacted { get; init; }
+        public int ImagesDroppedWhole { get; init; }
+        public bool IsCleanSuccess { get; }
+        public bool MatchClosedCompounds { get; init; }
+        public bool MatchHyphenAsSpace { get; init; }
+        public bool MatchWordForms { get; init; }
+        public int MatchesLocated { get; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.PageRedactionResult> Pages { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; init; }
+        public int Survived { get; }
+        public required string Term { get; init; }
+        public int VerifiedRemovals { get; }
+        public bool WholeWord { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.WordWrapTermCandidate> WordWrapCandidates { get; init; }
+        public override string ToString() { }
+    }
+    public sealed class UnresolvedRedactAnnotationsException : System.InvalidOperationException
+    {
+        public UnresolvedRedactAnnotationsException(int annotationCount) { }
+        public int AnnotationCount { get; }
+    }
+    public enum WidthPolicy
+    {
+        CollapsePreserveLayout = 0,
+        CloseGap = 1,
+        OvershootPreserveLayout = 2,
+        FixedMarker = 3,
+        QuantizeGap = 4,
+    }
+    public sealed class WordWrapTermCandidate : System.IEquatable<Excise.Core.Redaction.WordWrapTermCandidate>
+    {
+        public WordWrapTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
+        public string AfterBreak { get; init; }
+        public string BeforeBreak { get; init; }
+        public int PageNumber { get; init; }
+        public override string ToString() { }
     }
 }
 namespace Excise.Core.Redaction.Recovery
@@ -1752,10 +2092,10 @@ namespace Excise.Core.Redaction.Recovery
     }
     public sealed class RecoveryLocation : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryLocation>
     {
-        public RecoveryLocation(int PageNumber, Excise.Core.Document.PdfRectangle Rect, string Provenance) { }
+        public RecoveryLocation(int PageNumber, Excise.Core.Primitives.PdfRectangle Rect, string Provenance) { }
         public int PageNumber { get; init; }
         public string Provenance { get; init; }
-        public Excise.Core.Document.PdfRectangle Rect { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
     }
     public sealed class RecoveryReport : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryReport>
     {
@@ -1776,7 +2116,7 @@ namespace Excise.Core.Redaction.Recovery
     public sealed class RecoveryReportBuilder
     {
         public RecoveryReportBuilder() { }
-        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddFinding(Excise.Core.Redaction.Recovery.RecoveredFinding finding, Excise.Core.Document.PdfRectangle? markHint = default) { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddFinding(Excise.Core.Redaction.Recovery.RecoveredFinding finding, Excise.Core.Primitives.PdfRectangle? markHint = default) { }
         public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddFit(string markId, Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport fit) { }
         public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddMarks(System.Collections.Generic.IEnumerable<Excise.Core.Redaction.Recovery.RedactionMark> marks) { }
         public Excise.Core.Redaction.Recovery.RecoveryReport Build() { }
@@ -1861,12 +2201,12 @@ namespace Excise.Core.Redaction.Recovery
     }
     public sealed class RedactionMark : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionMark>
     {
-        public RedactionMark(string Id, int PageNumber, Excise.Core.Document.PdfRectangle Rect, Excise.Core.Redaction.Recovery.RedactionMarkKind Kind, string Description) { }
+        public RedactionMark(string Id, int PageNumber, Excise.Core.Primitives.PdfRectangle Rect, Excise.Core.Redaction.Recovery.RedactionMarkKind Kind, string Description) { }
         public string Description { get; init; }
         public string Id { get; init; }
         public Excise.Core.Redaction.Recovery.RedactionMarkKind Kind { get; init; }
         public int PageNumber { get; init; }
-        public Excise.Core.Document.PdfRectangle Rect { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
     }
     public enum RedactionMarkKind
     {
@@ -1887,48 +2227,6 @@ namespace Excise.Core.Redaction.Recovery
             public bool SummaryPageAdded { get; init; }
             public int UndrawableCharacters { get; init; }
         }
-    }
-}
-namespace Excise.Core.Security
-{
-    public enum DocumentAction
-    {
-        Extract = 0,
-        ExtractForAccessibility = 1,
-        ModifyContents = 2,
-        Annotate = 3,
-        FillForms = 4,
-        CreateFormField = 5,
-        AssembleDocument = 6,
-        Print = 7,
-        PrintHighQuality = 8,
-    }
-    public enum PdfEncryptionAlgorithm
-    {
-        Aes256 = 0,
-        Aes128 = 1,
-    }
-    public sealed class PdfEncryptionOptions
-    {
-        public PdfEncryptionOptions() { }
-        public Excise.Core.Security.PdfEncryptionAlgorithm Algorithm { get; init; }
-        public bool EncryptMetadata { get; init; }
-        public string? OwnerPassword { get; init; }
-        public long Permissions { get; init; }
-        public string? UserPassword { get; init; }
-    }
-    public readonly struct PdfPermissions : System.IEquatable<Excise.Core.Security.PdfPermissions>
-    {
-        public PdfPermissions(long rawValue) { }
-        public int RawValue { get; }
-        public static Excise.Core.Security.PdfPermissions AllAllowed { get; }
-        public bool Allows(Excise.Core.Security.DocumentAction action) { }
-        public bool Equals(Excise.Core.Security.PdfPermissions other) { }
-        public override bool Equals(object? obj) { }
-        public override int GetHashCode() { }
-        public override string ToString() { }
-        public static bool operator !=(Excise.Core.Security.PdfPermissions left, Excise.Core.Security.PdfPermissions right) { }
-        public static bool operator ==(Excise.Core.Security.PdfPermissions left, Excise.Core.Security.PdfPermissions right) { }
     }
 }
 namespace Excise.Core.Signatures
@@ -2009,28 +2307,11 @@ namespace Excise.Core.Signatures
 }
 namespace Excise.Core.Text
 {
-    public class Letter
+    public enum GlyphRemovalStrategy
     {
-        public Letter(string value, Excise.Core.Document.PdfRectangle glyphRectangle, double fontSize, string fontName, double startX, double startY, double width, int characterCode, int codeByteLength = 1) { }
-        public int CharacterCode { get; }
-        public int CodeByteLength { get; }
-        public double DisplacementThousandths { get; set; }
-        public string FontName { get; }
-        public double FontSize { get; }
-        public Excise.Core.Document.PdfRectangle GlyphRectangle { get; }
-        public bool IsCidFont { get; set; }
-        public bool IsInHiddenOptionalContent { get; set; }
-        public bool IsInvisible { get; }
-        public bool IsVerticalWriting { get; }
-        public int? MarkedContentId { get; set; }
-        public int OperandByteOffset { get; set; }
-        public double StartX { get; }
-        public double StartY { get; }
-        public int TextRenderMode { get; }
-        public int TjElementIndex { get; set; }
-        public string Value { get; }
-        public double Width { get; }
-        public override string ToString() { }
+        AnyOverlap = 0,
+        FullyContained = 1,
+        CenterPoint = 2,
     }
     public enum ReadingOrderStrategy
     {
@@ -2042,27 +2323,20 @@ namespace Excise.Core.Text
     {
         public TextExtractor(Excise.Core.Document.PdfPage page) { }
         public bool IncludeFormFieldValues { get; set; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> ExtractLetters(System.Threading.CancellationToken cancellationToken = default) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> ExtractLettersFrom(byte[] content, Excise.Core.Primitives.PdfDictionary? resources, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLetters(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLettersFrom(byte[] content, Excise.Core.Primitives.PdfDictionary? resources, System.Threading.CancellationToken cancellationToken = default) { }
         public string ExtractText(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> ExtractWords(System.Threading.CancellationToken cancellationToken = default) { }
     }
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class TextSelectionEngine
     {
-        public static Excise.Core.Text.Letter? HitTest(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> letters, double pdfX, double pdfY) { }
-        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> letters) { }
-        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> letters, Excise.Core.Text.WhitespaceMode mode) { }
-        public static System.Collections.Generic.List<Excise.Core.Text.Letter> RangeBetween(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> ordered, Excise.Core.Text.Letter anchor, Excise.Core.Text.Letter focus) { }
-        public static System.Collections.Generic.List<Excise.Core.Text.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Text.Letter> letters) { }
-        public static System.Collections.Generic.List<Excise.Core.Text.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Text.Letter> letters, Excise.Core.Text.ReadingOrderStrategy strategy) { }
-    }
-    public static class UnicodeTextSafety
-    {
-        public static bool ContainsBidiControl(string? text) { }
-        public static bool ContainsPotentiallyMisleadingControl(string? text) { }
-        public static string EscapeForDisplay(string? text) { }
-        public static bool IsBidiControl(char c) { }
+        public static Excise.Core.Graphics.Letter? HitTest(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters, double pdfX, double pdfY) { }
+        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters) { }
+        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters, Excise.Core.Text.WhitespaceMode mode) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> RangeBetween(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ordered, Excise.Core.Graphics.Letter anchor, Excise.Core.Graphics.Letter focus) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Graphics.Letter> letters) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Graphics.Letter> letters, Excise.Core.Text.ReadingOrderStrategy strategy) { }
     }
     public enum WhitespaceMode
     {
@@ -2071,284 +2345,10 @@ namespace Excise.Core.Text
     }
     public class Word
     {
-        public Word(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> letters) { }
-        public Excise.Core.Document.PdfRectangle BoundingBox { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Letter> Letters { get; }
+        public Word(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> Letters { get; }
         public string Text { get; }
-        public override string ToString() { }
-    }
-}
-namespace Excise.Core.Text.Segmentation
-{
-    public sealed class CarrierResult : System.IEquatable<Excise.Core.Text.Segmentation.CarrierResult>
-    {
-        public CarrierResult(string Carrier, bool Scrubbed, string? RefusedReason) { }
-        public string Carrier { get; init; }
-        public string? RefusedReason { get; init; }
-        public bool Scrubbed { get; init; }
-    }
-    public static class CarrierTextRecovery
-    {
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc, System.Threading.CancellationToken cancellationToken) { }
-        public enum CarrierFindingKind
-        {
-            Text = 0,
-            Presence = 1,
-        }
-        public enum CarrierRedactionProximity
-        {
-            None = 0,
-            SamePage = 1,
-            Overlapping = 2,
-        }
-        public readonly struct CarrierText : System.IEquatable<Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierText>
-        {
-            public CarrierText(string Carrier, string Text, int PageNumber, int ObjectNumber = 0) { }
-            public Excise.Core.Document.PdfRectangle? Area { get; init; }
-            public string Carrier { get; init; }
-            public Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierFindingKind Kind { get; init; }
-            public string? Location { get; init; }
-            public Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierRedactionProximity NearRedaction { get; init; }
-            public int ObjectNumber { get; init; }
-            public int PageNumber { get; init; }
-            public string Text { get; init; }
-            public bool VisibleElsewhere { get; init; }
-        }
-    }
-    public enum GlyphRemovalStrategy
-    {
-        AnyOverlap = 0,
-        FullyContained = 1,
-        CenterPoint = 2,
-    }
-    public static class HiddenTextDetector
-    {
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.HiddenTextRecord> Scan(Excise.Core.Document.PdfDocument document, bool includeVisibleFailedRedactions = false) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1, bool includeVisibleFailedRedactions = false) { }
-    }
-    public sealed class HiddenTextRecord : System.IEquatable<Excise.Core.Text.Segmentation.HiddenTextRecord>
-    {
-        public HiddenTextRecord(int PageNumber, string Text, Excise.Core.Document.PdfRectangle BoundingBox, string HiddenBy, Excise.Core.Document.PdfRectangle? ObstructionBox = default) { }
-        public Excise.Core.Document.PdfRectangle BoundingBox { get; init; }
-        public string HiddenBy { get; init; }
-        public Excise.Core.Document.PdfRectangle? ObstructionBox { get; init; }
-        public int PageNumber { get; init; }
-        public string Text { get; init; }
-    }
-    public sealed class HyphenatedTermCandidate : System.IEquatable<Excise.Core.Text.Segmentation.HyphenatedTermCandidate>
-    {
-        public HyphenatedTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
-        public string AfterBreak { get; init; }
-        public string BeforeBreak { get; init; }
-        public int PageNumber { get; init; }
-        public override string ToString() { }
-    }
-    public sealed class PageRedactionResult : System.IEquatable<Excise.Core.Text.Segmentation.PageRedactionResult>
-    {
-        public PageRedactionResult(int PageNumber, int MatchesLocated, int OccurrencesRemainingAfter, Excise.Core.Text.Segmentation.RedactionOutcome Outcome) { }
-        public int MatchesLocated { get; init; }
-        public int OccurrencesRemainingAfter { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionOutcome Outcome { get; init; }
-        public int PageNumber { get; init; }
-    }
-    public static class PdfDocumentRedactionExtensions
-    {
-        public static Excise.Core.Text.Segmentation.RedactionReport RedactText(this Excise.Core.Document.PdfDocument document, string text, Excise.Core.Text.Segmentation.RedactionOptions options, System.Action<int, int>? progress = null) { }
-    }
-    public static class PdfPageRedactionExtensions
-    {
-        public static void RedactArea(this Excise.Core.Document.PdfPage page, Excise.Core.Document.PdfRectangle area, Excise.Core.Text.Segmentation.RedactionOptions options) { }
-        public static Excise.Core.Text.Segmentation.RedactionReport RedactAreaWithReport(this Excise.Core.Document.PdfPage page, Excise.Core.Document.PdfRectangle area, Excise.Core.Text.Segmentation.RedactionOptions options) { }
-        public static void RedactAreas(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfRectangle> areas, Excise.Core.Text.Segmentation.RedactionOptions options) { }
-        public static Excise.Core.Text.Segmentation.RedactionReport RedactAreasWithReport(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfRectangle> areas, Excise.Core.Text.Segmentation.RedactionOptions options) { }
-    }
-    public enum RedactedContentVerificationStatus
-    {
-        NotChecked = 0,
-        Verified = 1,
-        Warning = 2,
-    }
-    public sealed class RedactedCopySafetyArea : System.IEquatable<Excise.Core.Text.Segmentation.RedactedCopySafetyArea>
-    {
-        public RedactedCopySafetyArea(int PageNumber, Excise.Core.Document.PdfPageRect PageArea, string? CapturedText = null) { }
-        public string? CapturedText { get; init; }
-        public Excise.Core.Document.PdfPageRect PageArea { get; init; }
-        public int PageNumber { get; init; }
-    }
-    public enum RedactedCopySafetyFailureStage
-    {
-        MetadataInspection = 0,
-        AttachmentInspection = 1,
-        MetadataScrub = 2,
-        AttachmentScrub = 3,
-        RequestedTermScrub = 4,
-        ContentVerification = 5,
-        HiddenTextAudit = 6,
-        RasterRedactionAudit = 7,
-        UnresolvedRedactAnnotationInspection = 8,
-    }
-    public sealed class RedactedCopySafetyOptions : System.IEquatable<Excise.Core.Text.Segmentation.RedactedCopySafetyOptions>
-    {
-        public RedactedCopySafetyOptions() { }
-        public bool InspectKeptAttachments { get; init; }
-        public bool RefuseOnUnresolvedRedactAnnotations { get; init; }
-        public bool RunCarrierAudit { get; init; }
-        public bool RunHiddenTextAudit { get; init; }
-        public bool RunRasterRedactionAudit { get; init; }
-        public bool ScrubMetadata { get; init; }
-        public bool ScrubRequestedTerms { get; init; }
-        public bool VerifyRequestedTerms { get; init; }
-        public static Excise.Core.Text.Segmentation.RedactedCopySafetyOptions Default { get; }
-    }
-    public static class RedactedCopySafetyPolicy
-    {
-        public static Excise.Core.Text.Segmentation.RedactedCopySafetyReport Evaluate(Excise.Core.Document.PdfDocument document, Excise.Core.Text.Segmentation.RedactedCopySafetyRequest request) { }
-    }
-    public sealed class RedactedCopySafetyReport : System.IEquatable<Excise.Core.Text.Segmentation.RedactedCopySafetyReport>
-    {
-        public bool AccessibilityAndInteractivityRemoved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? Attachments { get; init; }
-        public required bool AttachmentsScrubbed { get; init; }
-        public required int CheckedTermCount { get; init; }
-        public required Excise.Core.Text.Segmentation.RedactedContentVerificationStatus ContentVerificationStatus { get; init; }
-        public required int EmbeddedFileCountBefore { get; init; }
-        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedCopySafetyFailureStage> FailedStages { get; init; }
-        public required bool HadXmpMetadata { get; init; }
-        public bool HasWarnings { get; }
-        public required Excise.Core.Text.Segmentation.RedactedContentVerificationStatus HiddenTextAuditStatus { get; init; }
-        public required int HiddenTextFindingCount { get; init; }
-        public required int InfoFieldsScrubbed { get; init; }
-        public required bool MetadataScrubbed { get; init; }
-        public bool PdfAIdentificationPreserved { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionProfile Profile { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval>? ProfileRemovals { get; init; }
-        public required Excise.Core.Text.Segmentation.RedactedContentVerificationStatus RasterRedactionAuditStatus { get; init; }
-        public required int RedactionAreaCount { get; init; }
-        public required int RemainingRasterOverlapCount { get; init; }
-        public required int RemainingTermCount { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval> Removals { get; }
-        public required int RequestedTermCount { get; init; }
-        public required int SkippedRedactionAreaCount { get; init; }
-        public required int SkippedShortTermCount { get; init; }
-        public int UnresolvedRedactAnnotationCount { get; init; }
-        public required System.Collections.Generic.IReadOnlyList<string> Warnings { get; init; }
-        public System.Collections.Generic.IReadOnlyList<string>? XfaRemovals { get; init; }
-    }
-    public sealed class RedactedCopySafetyRequest : System.IEquatable<Excise.Core.Text.Segmentation.RedactedCopySafetyRequest>
-    {
-        public RedactedCopySafetyRequest(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedCopySafetyArea> RedactionAreas, System.Collections.Generic.IReadOnlyList<string> RequestedTerms, int SkippedRedactionAreaCount, Excise.Core.Text.Segmentation.RedactionOptions Redaction, Excise.Core.Text.Segmentation.RedactedCopySafetyOptions Options) { }
-        public Excise.Core.Text.Segmentation.RedactedCopySafetyOptions Options { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionOptions Redaction { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedCopySafetyArea> RedactionAreas { get; init; }
-        public System.Collections.Generic.IReadOnlyList<string> RequestedTerms { get; init; }
-        public int SkippedRedactionAreaCount { get; init; }
-        public static Excise.Core.Text.Segmentation.RedactedCopySafetyRequest ForAreas(System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedCopySafetyArea> areas, Excise.Core.Text.Segmentation.RedactionOptions redaction, int skippedRedactionAreaCount = 0, Excise.Core.Text.Segmentation.RedactedCopySafetyOptions? options = null) { }
-        public static Excise.Core.Text.Segmentation.RedactedCopySafetyRequest ForTerms(System.Collections.Generic.IReadOnlyList<string> terms, Excise.Core.Text.Segmentation.RedactionOptions redaction, Excise.Core.Text.Segmentation.RedactedCopySafetyOptions? options = null) { }
-    }
-    public sealed class RedactedFeatureRemoval : System.IEquatable<Excise.Core.Text.Segmentation.RedactedFeatureRemoval>
-    {
-        public RedactedFeatureRemoval(string Feature, int Count, string? Detail = null) { }
-        public int Count { get; init; }
-        public string? Detail { get; init; }
-        public string Feature { get; init; }
-        public override string ToString() { }
-    }
-    public sealed class RedactionOptions : System.IEquatable<Excise.Core.Text.Segmentation.RedactionOptions>
-    {
-        public RedactionOptions() { }
-        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
-                "R",
-                "G",
-                "B"})]
-        public System.ValueTuple<double, double, double>? BoxColor { get; init; }
-        public Excise.Core.Operations.CarrierScrubPolicy CarrierPolicy { get; init; }
-        public Excise.Core.Operations.RedactionCarriers Carriers { get; init; }
-        public bool CaseSensitive { get; init; }
-        public bool DrawBox { get; init; }
-        public bool FlattenInteractiveContent { get; init; }
-        public bool IgnoreAccents { get; init; }
-        public bool IncludeHiddenLayers { get; init; }
-        public bool KeepAttachments { get; init; }
-        public bool MatchClosedCompounds { get; init; }
-        public bool MatchHyphenAsSpace { get; init; }
-        public bool MatchWordForms { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionProfile Profile { get; init; }
-        public bool RemoveBookmarks { get; init; }
-        public bool RemoveExternalActions { get; init; }
-        public bool RemoveFieldNames { get; init; }
-        public bool RemoveHiddenAnnotationAppearances { get; init; }
-        public bool RemoveHiddenLayerContent { get; init; }
-        public bool RemoveLinkAnnotations { get; init; }
-        public bool RemoveMarkupAnnotations { get; init; }
-        public bool RemovePieceInfo { get; init; }
-        public bool RemoveScripts { get; init; }
-        public bool RemoveThumbnails { get; init; }
-        public bool RemoveVoidedCertification { get; init; }
-        public bool ScrubDocumentCarriers { get; init; }
-        public Excise.Core.Text.Segmentation.GlyphRemovalStrategy Strategy { get; init; }
-        public bool StripDocumentMetadata { get; init; }
-        public bool WholeWord { get; init; }
-        public Excise.Core.Text.Segmentation.WidthPolicy Width { get; init; }
-        public static Excise.Core.Text.Segmentation.RedactionOptions Default { get; }
-        public static Excise.Core.Text.Segmentation.RedactionOptions Maximum { get; }
-        public static Excise.Core.Text.Segmentation.RedactionOptions ForProfile(Excise.Core.Text.Segmentation.RedactionProfile profile) { }
-    }
-    public enum RedactionOutcome
-    {
-        RemovedVerified = 0,
-        RemovalUnverified = 1,
-        NothingToRemove = 2,
-    }
-    public enum RedactionProfile
-    {
-        Standard = 0,
-        Maximum = 1,
-    }
-    public sealed class RedactionReport
-    {
-        public RedactionReport() { }
-        public bool AccessibilityAndInteractivityRemoved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; init; }
-        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.CarrierResult> Carriers { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.HyphenatedTermCandidate> HyphenatedCandidates { get; init; }
-        public int ImageRegionsRedacted { get; init; }
-        public int ImagesDroppedWhole { get; init; }
-        public bool IsCleanSuccess { get; }
-        public bool MatchClosedCompounds { get; init; }
-        public bool MatchHyphenAsSpace { get; init; }
-        public bool MatchWordForms { get; init; }
-        public int MatchesLocated { get; }
-        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.PageRedactionResult> Pages { get; init; }
-        public Excise.Core.Text.Segmentation.RedactionProfile Profile { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.RedactedFeatureRemoval> Removals { get; init; }
-        public int Survived { get; }
-        public required string Term { get; init; }
-        public int VerifiedRemovals { get; }
-        public bool WholeWord { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Segmentation.WordWrapTermCandidate> WordWrapCandidates { get; init; }
-        public override string ToString() { }
-    }
-    public sealed class UnresolvedRedactAnnotationsException : System.InvalidOperationException
-    {
-        public UnresolvedRedactAnnotationsException(int annotationCount) { }
-        public int AnnotationCount { get; }
-    }
-    public enum WidthPolicy
-    {
-        CollapsePreserveLayout = 0,
-        CloseGap = 1,
-        OvershootPreserveLayout = 2,
-        FixedMarker = 3,
-        QuantizeGap = 4,
-    }
-    public sealed class WordWrapTermCandidate : System.IEquatable<Excise.Core.Text.Segmentation.WordWrapTermCandidate>
-    {
-        public WordWrapTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
-        public string AfterBreak { get; init; }
-        public string BeforeBreak { get; init; }
-        public int PageNumber { get; init; }
         public override string ToString() { }
     }
 }
@@ -2415,11 +2415,11 @@ namespace Excise.Core.Writing
     public static class PdfDocumentOptimizer
     {
         public static Excise.Core.Writing.PdfOptimizationResult Optimize(Excise.Core.Document.PdfDocument document, Excise.Core.Writing.PdfOptimizationOptions options, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Writing.PdfOptimizationResult SaveOptimizedCopy(byte[] savedPdf, string outputPath, Excise.Core.Writing.PdfOptimizationOptions options, Excise.Core.Security.PdfEncryptionOptions? encryptionOptions = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Core.Writing.PdfOptimizationResult SaveOptimizedCopy(byte[] savedPdf, string outputPath, Excise.Core.Writing.PdfOptimizationOptions options, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions = null, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public class PdfDocumentWriter
     {
-        public PdfDocumentWriter(Excise.Core.Document.PdfDocument document, Excise.Core.Security.PdfEncryptionOptions? encryptionOptions = null) { }
+        public PdfDocumentWriter(Excise.Core.Document.PdfDocument document, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions = null) { }
         public void Write(System.IO.Stream stream) { }
     }
     public sealed class PdfOptimizationOptions : System.IEquatable<Excise.Core.Writing.PdfOptimizationOptions>
