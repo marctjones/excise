@@ -1954,6 +1954,78 @@
                               Message="{Binding XfaNoticeMessage}"
                               Margin="0"/>
 
+                <!-- #2032: add and remove rows of the dynamic XFA form's repeating
+                     sections, within each section's occur min and max. Shown only
+                     while this session can fill the form; collapsed by default so it
+                     covers little of the page. -->
+                <Border x:Name="XfaRowsPanel"
+                        IsVisible="{Binding HasXfaRowSections}"
+                        HorizontalAlignment="Right"
+                        Width="340"
+                        Background="{DynamicResource SecondaryBackgroundBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                    <Expander x:Name="XfaRowsExpander"
+                              Header="Form rows"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Form rows">
+                        <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="XfaRowSectionsList"
+                                          ItemsSource="{Binding XfaRowSections}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:XfaRowSection">
+                                        <StackPanel Spacing="2" Margin="0,4,0,6">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right"
+                                                        Classes="xfaAddRow"
+                                                        Content="Add row"
+                                                        VerticalAlignment="Top"
+                                                        IsEnabled="{Binding CanAdd}"
+                                                        ToolTip.Tip="{Binding AddToolTip}"
+                                                        ToolTip.ShowOnDisabled="True"
+                                                        AutomationProperties.Name="{Binding AddAutomationName}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).AddXfaRowCommand}"
+                                                        CommandParameter="{Binding}"/>
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontWeight="SemiBold" FontSize="12"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Classes="caption" Text="{Binding Summary}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:XfaRow">
+                                                        <DockPanel Margin="8,1,0,1">
+                                                            <Button DockPanel.Dock="Right"
+                                                                    Classes="xfaRemoveRow"
+                                                                    Content="Remove"
+                                                                    FontSize="11"
+                                                                    Padding="6,1"
+                                                                    IsEnabled="{Binding CanRemove}"
+                                                                    ToolTip.Tip="{Binding RemoveToolTip}"
+                                                                    ToolTip.ShowOnDisabled="True"
+                                                                    AutomationProperties.Name="{Binding RemoveAutomationName}"
+                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).RemoveXfaRowCommand}"
+                                                                    CommandParameter="{Binding}"/>
+                                                            <TextBlock Text="{Binding Label}"
+                                                                       FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Expander>
+                </Border>
+
                 <!-- #1619: persistent attachments notice. Was a 5 s
                      auto-dismissing toast, and because the notices used to take
                      a layout row, that dismissal re-laid out the window and

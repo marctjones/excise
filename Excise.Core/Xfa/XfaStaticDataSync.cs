@@ -226,14 +226,8 @@ internal sealed class XfaStaticDataSync
             if (!add && target == null)
                 return $"'{expression}': no instance of the subform has that SOM name.";
 
-            var element = chain[^1].Element;
-            var match = BindMatch(element);
-            if (string.IsNullOrEmpty(element.Attr("name")) || match == "none")
-                return $"'{expression}': the subform binds no data, so its instances cannot be added or removed.";
-            if (match is "global" or "dataRef" || element.Attr("scope") == "none")
-                return $"'{expression}': the subform binds its data with match=\"{match}\"{(element.Attr("scope") == "none" ? " and scope=\"none\"" : "")}, which excise does not add or remove instances of.";
-            if (chain.Select(n => XfaFieldMap.AccessOf(n.Element)).Max() is var access && access != XfaAccess.Open)
-                return $"'{expression}': its access is {access switch { XfaAccess.ReadOnly => "readOnly", XfaAccess.Protected => "protected", _ => "nonInteractive" }} (on the subform or an enclosing one, p727).";
+            if (UnmanagedReason(chain) is { } unmanaged)
+                return $"'{expression}': {unmanaged}";
             if (!add && plans.Any(p => ReferenceEquals(p.Target, target)))
                 return $"'{expression}': that instance is already removed by an earlier expression.";
             plans.Add((expression, chain, target, instances));
@@ -302,6 +296,42 @@ internal sealed class XfaStaticDataSync
 
         snapshot.Store(document, note);
         return null;
+    }
+
+    /// <summary>
+    /// Why the instances of the subform at the end of <paramref name="chain"/> cannot be added or removed
+    /// (<see cref="WriteInstances"/>); null when they can.
+    /// </summary>
+    private static string? UnmanagedReason(List<XfaFormNode> chain)
+    {
+        var element = chain[^1].Element;
+        var match = BindMatch(element);
+        if (string.IsNullOrEmpty(element.Attr("name")) || match == "none")
+            return "the subform binds no data, so its instances cannot be added or removed.";
+        if (match is "global" or "dataRef" || element.Attr("scope") == "none")
+            return $"the subform binds its data with match=\"{match}\"{(element.Attr("scope") == "none" ? " and scope=\"none\"" : "")}, which excise does not add or remove instances of.";
+        if (chain.Select(n => XfaFieldMap.AccessOf(n.Element)).Max() is var access && access != XfaAccess.Open)
+            return $"its access is {access switch { XfaAccess.ReadOnly => "readOnly", XfaAccess.Protected => "protected", _ => "nonInteractive" }} (on the subform or an enclosing one, p727).";
+        return null;
+    }
+
+    /// <summary>
+    /// #2032: what <see cref="WriteInstances"/> would find for the repeating subform
+    /// <paramref name="expression"/> names in <paramref name="form"/>, without changing anything: its
+    /// instance count, its <c>occur</c> limits, and why its instances cannot be added or removed at all
+    /// (null when they can; the XML signature is the caller's check). False when the expression names no
+    /// subform. The app enables its row controls from this, so it never offers what the write refuses.
+    /// </summary>
+    internal static bool QueryInstances(XfaFormNode form, string expression, out int count, out int min, out int max, out string? refusal)
+    {
+        count = min = max = 0;
+        refusal = null;
+        if (!ResolveInstances(form, expression, out var chain, out _, out var instances))
+            return false;
+        count = instances.Count;
+        (min, max, _) = XfaMerge.Occur(chain[^1].Element);
+        refusal = UnmanagedReason(chain);
+        return true;
     }
 
     /// <summary>

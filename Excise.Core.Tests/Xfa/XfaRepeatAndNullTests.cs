@@ -224,6 +224,73 @@ public class XfaRepeatAndNullTests
         SessionValue(reopened, "form1[0].Row[1].Item[0]").Should().Be("kept");
     }
 
+    // ------------------------------------------------------------ the app's row controls (#2032)
+
+    [Fact]
+    public void RepeatingSections_ListInstances_AndEnableChangesOnlyWithinOccur()
+    {
+        using var document = LaidOut(Row("<occur min=\"1\" max=\"2\"/>"), XfaTestForms.Data("<Row><Item>a</Item></Row>"));
+
+        var section = XfaDynamicFill.RepeatingSections(document).Should().ContainSingle().Subject;
+        section.Name.Should().Be("Row");
+        (section.Count, section.Min, section.Max, section.Refusal).Should().Be((1, 1, 2, (string?)null));
+        section.Instances.Select(i => i.SomPath).Should().Equal("form1[0].Row[0]");
+        section.Instances[0].PageIndex.Should().Be(0);
+        section.CanAdd.Should().BeTrue();
+        section.CanRemove.Should().BeFalse("one instance is occur min");
+
+        XfaDynamicFill.AddInstance(document, section.Expression);
+        section = XfaDynamicFill.RepeatingSections(document).Single();
+        section.Instances.Select(i => i.SomPath).Should().Equal("form1[0].Row[0]", "form1[0].Row[1]");
+        section.CanAdd.Should().BeFalse("two instances are occur max");
+        section.CanRemove.Should().BeTrue();
+        ((Action)(() => XfaDynamicFill.AddInstance(document, section.Expression))).Should().Throw<InvalidOperationException>(
+            "a disabled control is one the engine refuses");
+    }
+
+    [Fact]
+    public void RepeatingSections_WithNoInstance_AndOnesTheEngineDoesNotManage_SayWhy()
+    {
+        var body = Row("<occur min=\"0\" max=\"-1\"/>")
+            + Row("<occur min=\"1\" max=\"-1\"/>", name: "Shared", bind: "<bind match=\"global\"/>")
+            + "<subform layout=\"tb\" w=\"8in\"><occur min=\"1\" max=\"-1\"/><field name=\"Loose\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui></field></subform>"
+            + Row("<occur min=\"1\"/>", name: "Fixed");
+        using var document = LaidOut(body, XfaTestForms.Data("<Shared><Item>s</Item></Shared>"));
+
+        var sections = XfaDynamicFill.RepeatingSections(document);
+
+        sections.Select(s => s.Name).Should().Equal(new[] { "Row", "Shared", "(unnamed section)" }, "Fixed has max = min and does not repeat");
+        var row = sections[0];
+        (row.Count, row.CanAdd, row.CanRemove, row.Refusal).Should().Be((0, true, false, (string?)null));
+        XfaDynamicFill.AddInstance(document, row.Expression);
+        XfaDynamicFill.RepeatingSections(document)[0].Count.Should().Be(1);
+
+        sections[1].Refusal.Should().Contain("match=\"global\"");
+        sections[2].Refusal.Should().NotBeNull();
+        sections.Skip(1).Should().OnlyContain(s => !s.CanAdd && !s.CanRemove);
+    }
+
+    [Fact]
+    public void RestoreData_PutsARemovedRowBack_WithItsValueAndPlace()
+    {
+        using var document = LaidOut(Row("<occur min=\"1\" max=\"-1\"/>"),
+            XfaTestForms.Data("<Row><Item>a</Item></Row><Row><Item>Bsecret</Item></Row><Row><Item>c</Item></Row>"));
+        var before = XfaDynamicFill.CaptureData(document);
+
+        XfaDynamicFill.RemoveInstance(document, "form1.Row[1]");
+        var after = XfaDynamicFill.CaptureData(document);
+        SessionValue(document, "form1[0].Row[1].Item[0]").Should().Be("c");
+
+        XfaDynamicFill.RestoreData(document, before);
+        Instances(document).Should().Be(3);
+        new[] { 0, 1, 2 }.Select(i => SessionValue(document, $"form1[0].Row[{i}].Item[0]")).Should().Equal("a", "Bsecret", "c");
+        Field(document, "form1[0].Row[1].Item[0]").Value.Should().Be("Bsecret", "the generated fields are laid out again from the data");
+
+        XfaDynamicFill.RestoreData(document, after);
+        new[] { 0, 1 }.Select(i => SessionValue(document, $"form1[0].Row[{i}].Item[0]")).Should().Equal("a", "c");
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "Bsecret").Should().BeEmpty();
+    }
+
     // ------------------------------------------------------------ multi-select (p198)
 
     private const string Colors =

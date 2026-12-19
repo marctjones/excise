@@ -385,6 +385,118 @@ internal static class XfaDynamicFill
             session.Note(note);
     }
 
+    /// <summary>
+    /// #2032: the repeating subforms of the form laid out in this session (an <c>occur</c> whose max is
+    /// above its min, p786), each with its instances and what <see cref="AddInstance"/> and
+    /// <see cref="RemoveInstance"/> would accept: the same resolution and checks, so a caller that
+    /// enables its controls from <see cref="XfaRepeatingSection.CanAdd"/> and
+    /// <see cref="XfaRepeatingSection.CanRemove"/> never offers a change the write refuses. A section
+    /// whose instances cannot be managed (nameless, <c>match="none"</c>, global, read-only, a signed
+    /// form) is listed with its reason. Empty when the document has no fill session.
+    /// </summary>
+    public static IReadOnlyList<XfaRepeatingSection> RepeatingSections(PdfDocument document)
+    {
+        if (document.XfaFillSession is not { } session)
+            return Array.Empty<XfaRepeatingSection>();
+        string? signed = XfaPackets.TryRead(document, out var packets, out _) && packets!.HasXmlSignature
+            ? "the form carries an XML signature, whose signed data must not change (XFA 3.3 p559)."
+            : null;
+        var paths = XfaFormSom.Paths(session.Form, new XfaBudget(TimeSpan.FromSeconds(10), CancellationToken.None));
+        var sections = new List<XfaRepeatingSection>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        Visit(session.Form, string.Empty);
+        return sections;
+
+        void Visit(XfaFormNode node, string enteredPath)
+        {
+            if (paths.TryGetValue(node, out var own) && own.Length > 0)
+                enteredPath = own;
+            foreach (var element in RepeatingChildren(node.Element))
+            {
+                var instances = node.Children.Where(c => ReferenceEquals(c.Element, element)).ToList();
+                var name = element.Attr("name");
+                string expression = instances.Count > 0 && paths.TryGetValue(instances[0], out var first)
+                    ? first
+                    : string.IsNullOrEmpty(name) ? string.Empty : (enteredPath.Length == 0 ? name : enteredPath + "." + name);
+                if (expression.Length == 0 || !seen.Add(expression))
+                    continue;
+                if (!XfaStaticDataSync.QueryInstances(session.Form, NormalizeExpression(expression), out var count, out var min, out var max, out var refusal))
+                {
+                    (min, max, _) = XfaMerge.Occur(element);
+                    count = instances.Count;
+                    refusal = "the subform has no name excise can address.";
+                }
+                var listed = instances
+                    .Select((instance, i) => paths.TryGetValue(instance, out var path)
+                        ? new XfaSectionInstance(path, i, PageOf(session, path))
+                        : null)
+                    .OfType<XfaSectionInstance>()
+                    .ToList();
+                sections.Add(new XfaRepeatingSection(
+                    string.IsNullOrEmpty(name) ? "(unnamed section)" : name, expression, count, min, max,
+                    signed ?? (listed.Count == count ? refusal : refusal ?? "its rows have no name excise can address."), listed));
+            }
+            foreach (var child in node.Children)
+            {
+                if (child.IsContainer)
+                    Visit(child, enteredPath);
+            }
+        }
+
+        static IEnumerable<System.Xml.Linq.XElement> RepeatingChildren(System.Xml.Linq.XElement container)
+        {
+            foreach (var child in container.Elements())
+            {
+                if (child.Name.LocalName == "subformSet")
+                {
+                    foreach (var inner in RepeatingChildren(child))
+                        yield return inner;
+                }
+                else if (child.Name.LocalName == "subform" && child.Child("occur") != null
+                         && XfaMerge.Occur(child) is var (min, max, _) && max != min)
+                {
+                    yield return child;
+                }
+            }
+        }
+
+        static int PageOf(XfaFillSession session, string instancePath)
+            => session.Fields.FirstOrDefault(f => !f.InPageArea && f.PageIndex >= 0
+                   && f.SomPath.StartsWith(instancePath + ".", StringComparison.Ordinal))?.PageIndex ?? -1;
+    }
+
+    /// <summary>
+    /// #2032: the XFA packets as they are now, for <see cref="RestoreData"/>. An undo of a row change
+    /// puts the data back exactly (a removed row's values and its place), which adding a row again
+    /// could not.
+    /// </summary>
+    public static XfaDataSnapshot CaptureData(PdfDocument document) => new(CarrierUndo.Capture(document));
+
+    /// <summary>
+    /// #2032: put the XFA packets back as <paramref name="snapshot"/> holds them and lay the form out
+    /// once, as a row change does. Throws <see cref="InvalidOperationException"/> when the document has
+    /// no fill session or the layout fails; the document is then unchanged.
+    /// </summary>
+    public static void RestoreData(PdfDocument document, XfaDataSnapshot snapshot)
+    {
+        if (document.XfaFillSession is not { } session)
+            throw new InvalidOperationException($"The XFA form data was not restored: {document.XfaFillRefusal ?? "the document is not a dynamic XFA form excise laid out"}.");
+        var current = CarrierUndo.Capture(document);
+        snapshot.Carrier.Restore(document);
+        IReadOnlyList<string> layoutNotes;
+        try
+        {
+            layoutNotes = PdfXfaLayout.Relayout(document, session);
+        }
+        catch (InvalidOperationException ex)
+        {
+            current.Restore(document);
+            throw new InvalidOperationException($"The XFA form data was not restored: {ex.Message}", ex);
+        }
+        foreach (var note in layoutNotes)
+            session.Note(note);
+    }
+
     /// <summary>A widget of <paramref name="field"/> is listed in a page's generated-widget record (#2028).</summary>
     private static bool IsGenerated(PdfDocument document, PdfField field)
     {
@@ -550,7 +662,7 @@ internal static class XfaDynamicFill
     /// every packet stream's bytes. A refused or failed fill puts them back, so the datasets never hold
     /// a value the pages do not show.
     /// </summary>
-    private sealed class CarrierUndo
+    internal sealed class CarrierUndo
     {
         private readonly PdfDictionary? _acroForm;
         private readonly PdfObject? _entry;
@@ -598,3 +710,29 @@ internal static class XfaDynamicFill
         }
     }
 }
+
+/// <summary>#2032: the XFA packets of a document at one moment (<see cref="XfaDynamicFill.CaptureData"/>).</summary>
+internal sealed class XfaDataSnapshot
+{
+    internal XfaDataSnapshot(XfaDynamicFill.CarrierUndo carrier) => Carrier = carrier;
+
+    internal XfaDynamicFill.CarrierUndo Carrier { get; }
+}
+
+/// <summary>
+/// #2032: one repeating subform of a laid-out dynamic XFA form (<see cref="XfaDynamicFill.RepeatingSections"/>).
+/// <see cref="Expression"/> names it for <see cref="XfaDynamicFill.AddInstance"/>; <see cref="Max"/> is -1
+/// when it has no upper bound; <see cref="Refusal"/> says why no instance can be added or removed.
+/// </summary>
+internal sealed record XfaRepeatingSection(
+    string Name, string Expression, int Count, int Min, int Max, string? Refusal, IReadOnlyList<XfaSectionInstance> Instances)
+{
+    /// <summary>An instance can be added: the section is managed and below its occur max.</summary>
+    public bool CanAdd => Refusal == null && (Max < 0 || Count < Max);
+
+    /// <summary>An instance can be removed: the section is managed and above its occur min.</summary>
+    public bool CanRemove => Refusal == null && Count > Min;
+}
+
+/// <summary>One instance of an <see cref="XfaRepeatingSection"/>: its SOM path (for <see cref="XfaDynamicFill.RemoveInstance"/>), 0-based index and page (-1 when it shows no field).</summary>
+internal sealed record XfaSectionInstance(string SomPath, int Index, int PageIndex);

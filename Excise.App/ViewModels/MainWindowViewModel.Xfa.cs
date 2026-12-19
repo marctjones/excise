@@ -50,12 +50,27 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
 
     public NoticeSeverity XfaNoticeSeverity => XfaNotice.XfaNoticeSeverity;
 
-    private void RefreshXfaNotice() => XfaNotice.RefreshXfaNotice();
+    private void RefreshXfaNotice()
+    {
+        XfaNotice.RefreshXfaNotice();
+        FormFields.RefreshXfaRowSections(); // #2032
+    }
+
+    /// <inheritdoc cref="FormFieldActions.XfaRowSections"/>
+    public IReadOnlyList<XfaRowSection> XfaRowSections => FormFields.XfaRowSections;
+
+    /// <inheritdoc cref="FormFieldActions.HasXfaRowSections"/>
+    public bool HasXfaRowSections => FormFields.HasXfaRowSections;
 
     private void ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
         XfaNotice.ReportCertificationRemovals(removals);
 
-    private void ClearXfaNotice() => XfaNotice.ClearXfaNotice();
+    private void ClearXfaNotice()
+    {
+        XfaNotice.ClearXfaNotice();
+        // #2032: not a refresh; on open the previous document is still current here.
+        FormFields.ClearXfaRowSections();
+    }
 
     /// <summary>Re-raises the banner's property changes under the same names.</summary>
     private void OnXfaNoticePropertyChanged(object? sender, PropertyChangedEventArgs e)
