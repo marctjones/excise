@@ -874,6 +874,80 @@ public class PdfViewerControlTests
         }
     }
 
+    /// <summary>
+    /// #2266: a single-page render still in flight when the view switches to continuous must
+    /// not land on the hidden single-page Image or in its cache. The switch happens while the
+    /// placeholder is up and the sharp render is running; the test then waits for that render
+    /// to finish (the settled count), not for a fixed time, before asserting what it did not do.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task SinglePageRenderInFlight_WhenTheViewSwitchesToContinuous_DoesNotLandOnTheHiddenImage()
+    {
+        var viewer = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
+        var window = new Window { Content = viewer, Width = 900, Height = 700 };
+        window.Show();
+        var image = viewer.SinglePagePart.PdfImage!;
+        var single = viewer.SinglePagePart;
+        try
+        {
+            viewer.Document = PdfCoreDocument.Open(SlowPagePdf());
+            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(
+                window, viewer, viewer.ContinuousPart.ContinuousItems!, pageNumber: 1);
+
+            long settledBefore = single.SinglePageRendersSettled;
+            long publishedBefore = single.SinglePagePublishCount;
+            viewer.ViewMode = PdfViewMode.SinglePage;
+            await PumpUntilAsync(window, () => image.Source != null);
+            viewer.IsLoading.Should().BeTrue("fixture: the placeholder is up and the sharp render is still running");
+
+            viewer.ViewMode = PdfViewMode.Continuous;
+            viewer.RenderVersion++;
+            await PumpUntilAsync(window, () => single.SinglePageRendersSettled > settledBefore);
+            RenderFrames(window);
+
+            image.Source.Should().BeNull("the superseded render must not publish to the hidden Image");
+            single.SinglePagePublishCount.Should().Be(publishedBefore);
+            viewer.GetRenderDiagnostics().SinglePageEntryCount.Should().Be(0,
+                "the superseded render must not cache a bitmap nobody shows");
+            viewer.IsLoading.Should().BeFalse("nothing renders the single page while it is hidden");
+
+            // Shown again: a fresh render publishes.
+            viewer.ViewMode = PdfViewMode.SinglePage;
+            await PumpUntilAsync(window, () => single.SinglePagePublishCount > publishedBefore && !viewer.IsLoading);
+            image.Source.Should().NotBeNull();
+        }
+        finally
+        {
+            window.Close();
+            viewer.Document?.Dispose();
+        }
+
+        // One page of 40,000 small filled squares: slow enough that the switch lands mid-render.
+        static byte[] SlowPagePdf()
+        {
+            var content = new StringBuilder();
+            for (int y = 0; y < 200; y++)
+                for (int x = 0; x < 200; x++)
+                    content.Append($"{0.3 + (x + y) % 5 * 0.1:F1} g {50 + x * 2.5:F1} {150 + y * 2.5:F1} 2 2 re f\n");
+            var stream = content.ToString();
+            var sb = new StringBuilder("%PDF-1.7\n");
+            var offsets = new int[5];
+            offsets[1] = sb.Length;
+            sb.Append("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
+            offsets[2] = sb.Length;
+            sb.Append("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n");
+            offsets[3] = sb.Length;
+            sb.Append("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n");
+            offsets[4] = sb.Length;
+            sb.Append($"4 0 obj << /Length {stream.Length} >>\nstream\n{stream}\nendstream endobj\n");
+            int xref = sb.Length;
+            sb.Append("xref\n0 5\n0000000000 65535 f \n");
+            for (int i = 1; i <= 4; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
+            sb.Append($"trailer << /Size 5 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+            return Encoding.ASCII.GetBytes(sb.ToString());
+        }
+    }
+
     private static void RenderFrames(Window w)
     {
         w.UpdateLayout();

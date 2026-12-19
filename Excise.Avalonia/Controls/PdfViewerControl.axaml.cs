@@ -1410,6 +1410,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
         if (ViewMode == PdfViewMode.Continuous)
         {
+            // #2266: a single-page render of the old content must not land after this.
+            SinglePagePart.CancelRender();
             ContinuousPart.RebuildContinuous();
             ContinuousPart.RenderVisibleContinuousTiles();
             // InvalidatePageCache above disposed the bitmap the hidden

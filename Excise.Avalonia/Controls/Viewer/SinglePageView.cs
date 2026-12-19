@@ -66,6 +66,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     private ScaleTransform? _zoomScaleTransform;
     private bool _renderAheadEnabled = true;
     private long _singlePagePublishCount;
+    private long _singlePageRendersSettled;
 
     // ── template parts (SinglePageView.axaml) ─────────────────────────────────
     internal ScrollViewer PdfScrollViewer { get; private set; } = null!;
@@ -445,6 +446,13 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// placeholder does not count. Report-only, for the edit-mode switch measurements.
     /// </summary>
     internal long SinglePagePublishCount => _singlePagePublishCount;
+
+    /// <summary>
+    /// Single-page renders that started and have finished, published or dropped (#2266). A
+    /// test waits on it to know a superseded render has completed before asserting what it
+    /// did not do.
+    /// </summary>
+    internal long SinglePageRendersSettled => _singlePageRendersSettled;
 
     /// <summary>Bytes held by the single-page LRU (BGRA, 4 bytes per pixel).</summary>
     internal long SinglePageCacheResidentBytes() => _singlePageRenderLifetime.ResidentBytes();
