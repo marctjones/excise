@@ -25,7 +25,8 @@ p(f"{len(recs)} files. Ink = inked-pixel share of the first pages (ppm, 50 dpi);
 
 fails = [d for d in recs if re.match(r"(HANG|CRASH)", d["excise_status"])]
 opens = [d for d in recs if d["excise_status"].startswith("OPEN_ERROR")]
-p(f"Excise outcome: {sum(d['excise_status']=='OK' for d in recs)} OK, {len(opens)} open errors, "
+p(f"Excise outcome: {sum(d['excise_status']=='OK' for d in recs)} OK, "
+  f"{sum(d['excise_status']=='REPAIRED' for d in recs)} repaired with a load warning, {len(opens)} open errors, "
   f"{len(fails)} hang/crash (per-file process timeout).\n")
 
 def pct(x): return f"{100*x:.0f}%"

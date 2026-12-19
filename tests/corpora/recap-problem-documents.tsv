@@ -2,3 +2,4 @@
 # Columns: filename<TAB>sha256-prefix<TAB>reported-size<TAB>pages<TAB>status<TAB>provenance
 # An unavailable row records only facts present in the issue; it is not fetchable.
 recap_neg_390a14872e8f0024.pdf	390a14872e8f0024	about 2.4 MB	39	unavailable	Original URL and full SHA-256 were in the untracked 1645 sweep ledger, absent from all Git refs and issue/PR records; do not substitute a fresh search result.
+recap_dcd190597_447.pdf	fea9621e6e7edc46	2611141 bytes	49	fetchable	#1670 stand-in chosen 2026-12-19 after the original was lost: https://storage.courtlistener.com/recap/gov.uscourts.dcd.190597/gov.uscourts.dcd.190597.447.0.pdf sha256 fea9621e6e7edc46402ba4a8e1e823000ea9c4c212f1579fbf1610760a0882ee (public storage URL; the CourtListener API and site now refuse anonymous clients). Not slow: open + 5 pages 4-39 ms.

@@ -72,6 +72,9 @@ partial class Program
         {
             doc = PdfDocument.Open(path);
             excisePages = doc.PageCount;
+            // A repaired open says so (#2265); such a file is not a silent loss.
+            if (doc.LoadWarnings.Count > 0)
+                exciseStatus = "REPAIRED";
         }
         catch (Exception ex)
         {

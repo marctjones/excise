@@ -527,23 +527,83 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
     }
 
+    /// <summary>
+    /// #2265: give a cross-reference table rebuilt from an object scan the
+    /// objects that live only inside object streams. A scan sees object headers
+    /// in the file body, and a page or catalog compressed into an
+    /// <c>/ObjStm</c> has none.
+    /// </summary>
+    /// <remarks>
+    /// <para><paramref name="containersInFileOrder"/> lists the scanned object
+    /// streams by file offset. The last definition in the file wins, as in the
+    /// scan itself: a later container replaces an earlier container's claim,
+    /// and a plain object header later than the container keeps its slot. An
+    /// incremental update that rewrites a page into a new object stream thus
+    /// supersedes the original's copy.</para>
+    /// <para>Runs after the security handler is set, so an encrypted file's
+    /// containers decrypt like any other stream. A container that cannot be
+    /// read is reported, never skipped silently.</para>
+    /// </remarks>
+    internal IReadOnlyList<string> AdoptRecoveredObjectStreams(IReadOnlyList<int> containersInFileOrder)
+    {
+        var warnings = new List<string>();
+        var containers = new HashSet<int>(containersInFileOrder);
+        lock (_parseLock)
+        {
+            foreach (var streamNumber in containersInFileOrder)
+            {
+                if (!_xref.TryGetValue(streamNumber, out var containerEntry) || containerEntry.IsCompressed)
+                    continue;
+
+                ObjectStreamCacheEntry index;
+                try
+                {
+                    if (GetObject(streamNumber) is not PdfStream stream || stream.GetNameOrNull("Type") != "ObjStm")
+                        continue;
+                    index = GetObjectStreamIndex(streamNumber, stream);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException
+                                           and not PdfParseException { IsResourceGuard: true })
+                {
+                    warnings.Add(
+                        $"Object stream {streamNumber} could not be read while rebuilding the cross-reference " +
+                        $"table ({ex.Message}); the objects stored in it are missing.");
+                    continue;
+                }
+
+                for (var slot = 0; slot < index.Offsets.Length; slot++)
+                {
+                    var member = index.Offsets[slot].ObjNum;
+                    if (member <= 0 || containers.Contains(member))
+                        continue;
+                    if (_xref.TryGetValue(member, out var current)
+                        && !current.IsCompressed
+                        && current.Offset > containerEntry.Offset)
+                    {
+                        continue;
+                    }
+
+                    _xref[member] = new XRefEntry
+                    {
+                        InUse = true,
+                        ObjectStreamNumber = streamNumber,
+                        IndexInStream = slot,
+                    };
+                    _objectCache.Remove(member);
+                    _unparseableObjects.Remove(member);
+                }
+            }
+        }
+
+        return warnings;
+    }
+
     private PdfObject GetObjectFromStream(int streamNumber, int objectNumber)
     {
         var stream = GetObject(streamNumber) as PdfStream
             ?? throw new PdfParseException($"Object stream {streamNumber} not found");
 
-        if (!stream.IsDecoded)
-            _decompressor.Decompress(stream);
-
-        var data = stream.DecodedData;
-        if (!_objectStreamCache.TryGetValue(streamNumber, out var cached)
-            || !ReferenceEquals(cached.Source, stream)
-            || !ReferenceEquals(cached.Data, data))
-        {
-            cached?.Parser.Dispose();
-            cached = MaterializeObjectStream(stream, data);
-            _objectStreamCache[streamNumber] = cached;
-        }
+        var cached = GetObjectStreamIndex(streamNumber, stream);
 
         // Resolve from the /ObjStm index's object numbers, not the type-2
         // xref entry's possibly wrapped position (#869).
@@ -561,6 +621,24 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         obj = cached.Parser.ParseObject();
         cached.Objects[slot] = obj;
         return obj;
+    }
+
+    private ObjectStreamCacheEntry GetObjectStreamIndex(int streamNumber, PdfStream stream)
+    {
+        if (!stream.IsDecoded)
+            _decompressor.Decompress(stream);
+
+        var data = stream.DecodedData;
+        if (!_objectStreamCache.TryGetValue(streamNumber, out var cached)
+            || !ReferenceEquals(cached.Source, stream)
+            || !ReferenceEquals(cached.Data, data))
+        {
+            cached?.Parser.Dispose();
+            cached = MaterializeObjectStream(stream, data);
+            _objectStreamCache[streamNumber] = cached;
+        }
+
+        return cached;
     }
 
     private static ObjectStreamCacheEntry MaterializeObjectStream(PdfStream stream, byte[] data)
