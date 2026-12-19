@@ -184,27 +184,28 @@ internal sealed class FormFieldActions : ViewModelBase
             WarnAboutValidation(document, field.FullName, newValue);
             XfaRefresh = RefreshAfterXfaFillAsync();
         }
-        else if (linked.Count > 0)
+        else if (field.FieldType == PdfFieldType.Button)
         {
-            LinkedRefresh = RefreshAfterLinkedChangeAsync();
+            CheckBoxRedraw = RedrawAfterCheckBoxEditAsync();
         }
     }
 
     /// <summary>
-    /// The input rebuild after an edit that switched other boxes (#2285); completed when there is none.
+    /// The page redraw after the latest check box or radio edit (#2286); completed when there is none.
     /// Tests await it.
     /// </summary>
-    internal Task LinkedRefresh { get; private set; } = Task.CompletedTask;
+    internal Task CheckBoxRedraw { get; private set; } = Task.CompletedTask;
 
     /// <summary>
-    /// #2285: checking one of the boxes a static XFA form binds to one value unchecks the others, and
-    /// their inputs must show it. Posted, not run inside the check box's own event handler: the rebuild
-    /// replaces that input.
+    /// #2286: a check box's input draws no mark of its own; the page draws the form's own appearance
+    /// for the state <c>/AS</c> names, so the page is drawn again after a check box changes, together
+    /// with any box a static XFA form binds to the same value (#2285). Posted, not run inside the
+    /// check box's own event handler: the rebuild replaces that input.
     /// </summary>
-    private async Task RefreshAfterLinkedChangeAsync()
+    private async Task RedrawAfterCheckBoxEditAsync()
     {
         await Task.Yield();
-        await _host.RefreshKeepingReadingPositionAsync();
+        await _host.RefreshAfterContentChangeAsync();
     }
 
     /// <summary>
@@ -535,6 +536,8 @@ internal sealed class FormFieldActions : ViewModelBase
             RefreshXfaRowSections();
             await _host.RefreshAfterContentChangeAsync();
         }
+        else if (field.FieldType == PdfFieldType.Button)
+            await _host.RefreshAfterContentChangeAsync(); // #2286: the page draws the box's state
         else
             await _host.RefreshKeepingReadingPositionAsync();
     }

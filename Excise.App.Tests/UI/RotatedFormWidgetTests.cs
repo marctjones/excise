@@ -94,12 +94,20 @@ public sealed class RotatedFormWidgetTests : IDisposable
         await vm.LoadDocumentAsync(source);
         vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
         for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
-        if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id}: final rotation {s.FinalRotation}, view {s.View}");
 
         // Where MuPDF draws the two widgets on the page as it now stands.
         var (textRegion, checkRegion, pageW, pageH) = WidgetRegions(vm.PdfCoreDocument!.SaveToBytes());
         _out.WriteLine($"MuPDF: text widget {textRegion}, checkbox {checkRegion}, page {pageW}x{pageH}");
+
+        // Continuous view builds a page's inputs in a render pass: build them at another zoom first,
+        // so the check below covers inputs following a zoom change, not only their first build.
+        if (s.View == RotationView.Continuous && s.Zoom > 0)
+        {
+            vm.ZoomLevel = s.Zoom * 0.75;
+            await EditorsAsync(window, viewer, s.View, pageW / pageH);
+        }
+        if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
 
         // 1) The editors cover the rendered widgets.
         var (page, textBox, checkBox) = await EditorsAsync(window, viewer, s.View, pageW / pageH);
@@ -121,6 +129,9 @@ public sealed class RotatedFormWidgetTests : IDisposable
         vm.PdfCoreDocument!.GetAcroForm()!.FindField("name")!.Value.Should().Be(Typed);
 
         // Tab from the text field reaches the other field.
+        // Ticking the box redraws the page, which builds the inputs again (#2286): find them again.
+        await vm.FormFields.CheckBoxRedraw;
+        (page, textBox, checkBox) = await EditorsAsync(window, viewer, s.View, pageW / pageH);
         Reveal(window, textBox);
         Click(window, W(textRegion));
         window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
@@ -198,6 +209,10 @@ public sealed class RotatedFormWidgetTests : IDisposable
             {
                 var container = viewer.ContinuousPart.ContinuousItems?.GetRealizedContainers()
                     .FirstOrDefault(c => (c.DataContext as PdfPageSlot)?.PageNumber == 1);
+                // Until the zoom's render pass rebuilds them, the inputs on screen are the previous
+                // zoom's, about to be replaced.
+                if ((container?.DataContext as PdfPageSlot)?.FormFieldsBuiltForZoom != viewer.ZoomLevel)
+                    return false;
                 host = container;
                 page = container?.GetVisualDescendants().OfType<Border>().FirstOrDefault();
             }

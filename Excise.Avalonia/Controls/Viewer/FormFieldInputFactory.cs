@@ -356,8 +356,62 @@ internal static class FormFieldInputFactory
             IsEnabled = !field.IsReadOnly,
             Background = new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0xAA, 0x44)),
         };
+        // #2286: the page draws the box and its mark, from the form's own appearance for the state
+        // /AS names (the W-9 draws a ZapfDingbats check). The theme's check box is a 20 px rounded box
+        // with its own glyph: squeezed into an 8 pt field it showed a clipped corner, and a green fill
+        // for checked. The input is the field's square tint and border, and the click, Space key and
+        // accessibility a CheckBox gives; the page is drawn again after an edit. While the viewer
+        // hides field widgets the page draws no mark, so the input draws one then.
+        global::Avalonia.Controls.Shapes.Path? mark = null;
+        checkBox.Template = new global::Avalonia.Controls.Templates.FuncControlTemplate<CheckBox>((_, _) =>
+        {
+            mark = new global::Avalonia.Controls.Shapes.Path
+            {
+                Data = CheckMarkGeometry,
+                Stretch = Stretch.Uniform,
+                Margin = new Thickness(2),
+                Stroke = new SolidColorBrush(PageTextColour(field)),
+                StrokeThickness = 1.5,
+                StrokeJoin = PenLineJoin.Round,
+                StrokeLineCap = PenLineCap.Round,
+            };
+            return new Border
+            {
+                [!Border.BackgroundProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty),
+                [!Border.BorderBrushProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BorderBrushProperty),
+                [!Border.BorderThicknessProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty),
+                Child = mark,
+            };
+        });
+        checkBox.FocusAdorner = null;
+        PdfViewerControl? viewer = null;
+        void ShowMark()
+        {
+            if (mark == null) return;
+            var pageDrawsWidgets = viewer is { ShowAnnotations: true, ShowFieldAndLinkAnnotations: true };
+            mark.IsVisible = checkBox.IsChecked == true && !pageDrawsWidgets;
+        }
+        void ViewerChanged(object? _, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == PdfViewerControl.ShowAnnotationsProperty
+                || e.Property == PdfViewerControl.ShowFieldAndLinkAnnotationsProperty)
+                ShowMark();
+        }
+        checkBox.TemplateApplied += (_, _) => ShowMark();
+        checkBox.AttachedToVisualTree += (_, _) =>
+        {
+            viewer = checkBox.FindAncestorOfType<PdfViewerControl>();
+            if (viewer != null) viewer.PropertyChanged += ViewerChanged;
+            ShowMark();
+        };
+        checkBox.DetachedFromVisualTree += (_, _) =>
+        {
+            if (viewer != null) viewer.PropertyChanged -= ViewerChanged;
+            viewer = null;
+        };
         checkBox.IsCheckedChanged += (_, _) =>
         {
+            ShowMark();
             // A refusal sets the box back, which raises this again with nothing to store.
             if (checkBox.IsChecked == FieldIsOn()) return;
             // #2051: checked is the widget's own on-state ("On", "1", ...), not
@@ -368,6 +422,9 @@ internal static class FormFieldInputFactory
         };
         return checkBox;
     }
+
+    /// <summary>The check mark an input draws when the page does not (#2286): the renderer's own shape.</summary>
+    private static readonly Geometry CheckMarkGeometry = Geometry.Parse("M 1,5.5 L 4,8.5 L 9,1.5");
 
     /// <summary>
     /// How much of a field overlay's colour shows at rest. The tint and border colours are
