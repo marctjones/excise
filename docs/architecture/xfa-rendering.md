@@ -87,7 +87,7 @@ named below), not to this page.
    generated field runs `XfaDynamicFill`: write the data node (created along the normal or
    `dataRef` path, p199), remerge and run FormCalc, lay out again and update the pages in place
    (`PdfXfaLayout.Relayout`, decision 13). A refusal leaves the document unchanged. A form
-   saved by excise and reopened is not fillable (#2031). The GUI form overlay (slice S3, #2030)
+   saved by excise and reopened is fillable again (decision 18, #2031). The GUI form overlay (slice S3, #2030)
    offers the generated fields of a form laid out in this session that have a shown widget
    (`XfaDynamicFill.OffersInput`), through `FormFieldInputFactory` like any field: no XFA input
    type. Read-only ones are disabled with their reasons in the tooltip (`XfaFieldEditInfo`). A
@@ -99,7 +99,7 @@ named below), not to this page.
    `validate` picture; the datatype test of an `integer`, `float` or `decimal` value; p381-386,
    p880-881) are hints and a warning after the commit (`XfaValidation`), never a refusal: p383
    recommends letting the user move on, and excise does not block a save. `scriptTest` never runs.
-   After Save the open document is the saved copy, which #2031 makes read-only. Static XFA forms are
+   After Save the open document is the saved copy, made fillable again on reload. Static XFA forms are
    fillable: their AcroForm fields are edited as usual and `PdfField.SetValue` writes the same
    value into the datasets (`XfaStaticDataSync`, #2013). Converting to AcroForm (#1569) is closed. A
    flattened static copy (layout applied, `/XFA` removed) comes from
@@ -229,7 +229,16 @@ named below), not to this page.
 18. **Reopening a form whose widgets and datasets disagree.** The datasets hash is stored with
     the layout marker. If the datasets still match it, a widget edit made by another tool is
     newer: it is written into the datasets and reported. If the datasets changed (Acrobat
-    edited them), the datasets win and the widgets are regenerated. Not built; slice S4.
+    edited them), the datasets win and the widgets are regenerated. Built in slice S4 (#2031):
+    `ApplyXfaLayout` on a marked document merges, runs FormCalc and lays the form out in memory,
+    builds the field map over the pages as they are and keeps it as the fill session. With the
+    hash equal and every generated field's `/V` equal to what the layout writes, the pages are
+    kept. A differing `/V` is written into the datasets through the same checks as a fill (a value
+    the field does not take is reported and dropped); calculated fields are skipped, because their
+    value is derived again. Then, or when the hash differs, the form is laid out again in place.
+    A form whose page ordinals no longer run 0..n-1, or that an older layout engine wrote, keeps
+    its pages and is not fillable; the field tooltips give the reason. A copy whose marker another
+    tool removed lays out afresh, as before.
 19. **Display formatting is separate from storage.** The Form DOM and `/V` hold canonical
     values (XFA 3.3 p152, p163-164); the drawn text goes through the format picture (decision 8).
     The datasets hold the bind picture's local form (p176): the merge parses data text through
@@ -306,18 +315,50 @@ documents (`usehref="file.xdp#..."`) are never fetched.
 
 The form DOM is a copy of the template with repeated subforms expanded:
 
-- `occur`: without data, `initial` (default `min`, default 1) instances. With
-  data, one instance per matching data group, clamped to `[min, max]`, where
-  `max="-1"` is capped by a hard limit.
+- `occur` (p786): `min` defaults to 1; `max` and `initial` to `min` (p340,
+  p344, p357), and a `max` below `min` reads as `min`, as in pdf.js. Without
+  data, `initial` instances, clamped to `[min, max]`. With data, one instance per matching data group,
+  clamped to `[min, max]`, where `max="-1"` is capped by a hard limit.
+- Instances are added and removed (#2032, `XfaDynamicFill.AddInstance` /
+  `RemoveInstance`, `excise fill-form --add-instance` / `--remove-instance`) by
+  editing the data and laying the form out again: every instance gets an
+  explicit data group marked `xfa:dataNode="dataGroup"` (p149; pdf.js binds a
+  subform only to a group), then one is appended after the last or the named
+  one is deleted, within `[min, max]`. A subform with no instance is named
+  through the template, as its instance manager `_Name` (p353). Nameless,
+  `match="none"`, `global`, `dataRef` and `scope="none"` subforms are refused:
+  they do not own the data their instances would be counted by. As for a fill,
+  an XML signature (p559) or an `access` other than open on the subform or an
+  enclosing one (p727) refuses the change. Several removals are resolved
+  against the form as it was, checked together, and laid out once. The app has
+  no add or remove control yet (#2032).
 - Normal binding: a named subform consumes the next same-named data group in
   the current scope. A named field consumes the next same-named data value.
   Unnamed subforms are transparent.
-- `bind match="none"` binds nothing. `match="global"` finds the first same-named
-  data value anywhere. `match="dataRef"` follows a simple SOM path (`$.a.b`,
+- `bind match="none"` binds nothing. `match="global"` is matched by the normal
+  rules first (p176, consuming the node); only when they find nothing does it
+  take the first same-named node anywhere under the record, unconsumed, which
+  many global fields share (p246, p348; pdf.js does the same). p246 gives
+  `global` no effect outside record mode, which excise does not implement. `match="dataRef"` follows a simple SOM path (`$.a.b`,
   `$record.a[2]`, `$data..a`, `[*]` for repeats).
 - `exclGroup`: the group binds to one value, and the member whose on-value
-  matches is drawn on.
+  matches is drawn on. A member of such a group (short format, p196) has no
+  data node: its selection is written through the group (#2035).
+- `bindItems` (p212) fills the items of a choice list, check box or radio
+  button from data nodes; for a check button the values are its on, off and
+  neutral values (p759). An `items` element's `ref` (p760) appends every child
+  of the data node it names. Both are resolved per instance.
 - A field with no bound data shows its template `<value>`.
+- A multi-select choice list binds a data group whose `<value>` children hold
+  one selection each (p198); a fill writes one child per selection. pdf.js
+  5.4.530 neither binds such a group by name nor shows more than one selection,
+  so qpdf's reading of the datasets is the independent check.
+- A data node marked `xsi:nil="true"` is null whatever it holds (p139) and shows
+  empty. A cleared value is written as its `nullType` says (p151): the nearest
+  `dd:nullType` on its path in the default data description (named after the
+  root subform, p987, p999), else `empty`: `empty` an empty element with no
+  marker, `xsi` an empty element marked `xsi:nil="true"`, `exclude` no element.
+  pdf.js ignores `xsi:nil`.
 
 ### Layout
 

@@ -82,6 +82,8 @@ public class FormCalcContainmentTests
             .Where(s => s.Text.Contains("PdfXfaLayout.Relayout(", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) != "XfaDynamicFill.cs")
             .Select(s => s.Path).ToList();
-        offenders.Should().BeEmpty("a re-layout runs scripts and is part of filling a field only (#2029)");
+        offenders.Should().BeEmpty(
+            "a re-layout runs scripts and is part of filling a field (#2029) or of reopening a form excise saved, " +
+            "inside ApplyXfaLayout (#2031)");
     }
 }

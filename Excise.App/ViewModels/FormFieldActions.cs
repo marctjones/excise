@@ -129,8 +129,9 @@ internal sealed class FormFieldActions : ViewModelBase
     /// The page's fields the form overlay offers for editing. A field excise generated for a dynamic
     /// XFA form (#2028) is offered when this session laid the form out and the field is shown
     /// (#2030, S3; <c>XfaDynamicFill.OffersInput</c>): setting it writes the datasets and lays the
-    /// form out again (#2029). A form excise saved and reopened keeps its generated fields out until
-    /// #2031: its pages show the values, and an input could only refuse.
+    /// form out again (#2029). A form excise saved is made fillable again when it is reopened (#2031);
+    /// one that could not be (pages added since) keeps its generated fields out: its pages show the
+    /// values, and an input could only refuse.
     /// </summary>
     internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
     {

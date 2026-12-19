@@ -13,8 +13,10 @@ internal static class FormMutationHandler
         CancellationToken cancellationToken = default)
     {
         ValidatePaths(request.InputPath, request.OutputPath);
-        if (request.Fields.Count == 0)
-            throw new ArgumentException("At least one field assignment is required.");
+        var addInstances = request.AddInstances ?? Array.Empty<string>();
+        var removeInstances = request.RemoveInstances ?? Array.Empty<string>();
+        if (request.Fields.Count == 0 && addInstances.Count == 0 && removeInstances.Count == 0)
+            throw new ArgumentException("At least one field assignment or instance change is required.");
         cancellationToken.ThrowIfCancellationRequested();
 
         var input = RequireInput(request.InputPath);
@@ -38,6 +40,13 @@ internal static class FormMutationHandler
 
         if (document.GetAcroForm() == null)
             throw new InvalidOperationException("Document has no /AcroForm — nothing to fill.");
+
+        // #2032: repeating subforms of a dynamic XFA form, before the values so that a value can name an
+        // added instance. Removals first, all at once: their indices name the instances the form has on open.
+        cancellationToken.ThrowIfCancellationRequested();
+        Excise.Core.Xfa.XfaDynamicFill.RemoveInstances(document, removeInstances);
+        cancellationToken.ThrowIfCancellationRequested();
+        Excise.Core.Xfa.XfaDynamicFill.AddInstances(document, addInstances);
 
         var updated = 0;
         foreach (var raw in request.Fields)
@@ -241,7 +250,9 @@ internal readonly record struct FillFormRequest(
     string OutputPath,
     IReadOnlyList<string> Fields,
     bool Flatten,
-    bool IgnorePermissions);
+    bool IgnorePermissions,
+    IReadOnlyList<string>? AddInstances = null,
+    IReadOnlyList<string>? RemoveInstances = null);
 
 internal sealed record FillFormResult(
     string InputPath,

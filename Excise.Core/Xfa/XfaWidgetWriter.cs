@@ -289,6 +289,58 @@ internal static class XfaWidgetWriter
         return document.Resolve(data.GetOptional("Private") ?? PdfNull.Instance) as PdfDictionary;
     }
 
+    /// <summary>
+    /// The <c>/V</c> the generated field of <paramref name="field"/> carries; null when it has none.
+    /// An exclusion group and a check button hold a name (an on state, or <c>Off</c>); a multi-select
+    /// list an array of its values; a password field never stores its value (ISO 32000-2 Table 231);
+    /// signatures and buttons have no text value.
+    /// </summary>
+    internal static PdfObject? ValueEntry(XfaFieldInfo field)
+    {
+        switch (field.UiKind)
+        {
+            case "exclGroup":
+            {
+                var selected = field.Value ?? string.Empty;
+                return new PdfName(selected.Length == 0 ? "Off" : StateName(selected));
+            }
+            case "checkButton":
+            {
+                var on = field.OnValue ?? "1";
+                return new PdfName(field.Value != null && field.Value == on ? StateName(on) : "Off");
+            }
+            case "signature" or "button" or "imageEdit" or "passwordEdit":
+                return null;
+            case "choiceList" when field.MultiSelect && field.Value is { } values:
+            {
+                var array = new PdfArray();
+                foreach (var v in values.Split('\n'))
+                    array.Add((PdfObject)new PdfString(v));
+                return array;
+            }
+            default:
+                return field.Value is { } value ? new PdfString(value) : null;
+        }
+    }
+
+    /// <summary>
+    /// A <c>/V</c> read as the text a user would type for it, for comparing a field's value with the
+    /// one <see cref="ValueEntry"/> gives (#2031): a name as itself with <c>Off</c> as empty, a string
+    /// as its text, an array as its items joined by newlines, nothing as empty.
+    /// </summary>
+    internal static string ValueText(PdfDocument document, PdfObject? value)
+    {
+        var resolved = value == null ? null : document.Resolve(value);
+        return resolved switch
+        {
+            PdfName { Value: "Off" } => string.Empty,
+            PdfName name => name.Value,
+            PdfString text => text.Value,
+            PdfArray array => string.Join("\n", array.Select(i => ValueText(document, i))),
+            _ => string.Empty,
+        };
+    }
+
     /// <summary>A PDF name for an on value: UTF-8 bytes, each written as one character (ISO 32000-2 §7.3.5).</summary>
     internal static string StateName(string onValue)
     {
@@ -364,7 +416,7 @@ internal static class XfaWidgetWriter
                     flags |= Radio;
                     dict.SetName("FT", "Btn");
                     var selected = field.Value ?? string.Empty;
-                    dict.SetName("V", selected.Length == 0 ? "Off" : StateName(selected));
+                    dict["V"] = ValueEntry(field)!;
                     var kids = new PdfArray();
                     foreach (var member in all.Where(m => m.GroupSomPath == field.SomPath && m.UiKind == "checkButton"))
                     {
@@ -383,7 +435,7 @@ internal static class XfaWidgetWriter
                     dict.SetName("FT", "Btn");
                     var on = field.OnValue ?? "1";
                     bool isOn = field.Value != null && field.Value == on;
-                    dict.SetName("V", isOn ? StateName(on) : "Off");
+                    dict["V"] = ValueEntry(field)!;
                     MergeWidget(dict, field, reference);
                     AddStates(dict, field, on, isOn);
                     break;
@@ -409,20 +461,8 @@ internal static class XfaWidgetWriter
                         opt.Add(pair);
                     }
                     dict["Opt"] = opt;
-                    if (field.Value is { } value)
-                    {
-                        if (field.MultiSelect)
-                        {
-                            var values = new PdfArray();
-                            foreach (var v in value.Split('\n'))
-                                values.Add((PdfObject)new PdfString(v));
-                            dict["V"] = values;
-                        }
-                        else
-                        {
-                            dict.SetString("V", value);
-                        }
-                    }
+                    if (ValueEntry(field) is { } choiceValue)
+                        dict["V"] = choiceValue;
                     MergeWidget(dict, field, reference);
                     break;
                 }
@@ -448,14 +488,9 @@ internal static class XfaWidgetWriter
                     if (field.Multiline)
                         flags |= Multiline;
                     if (field.UiKind == "passwordEdit")
-                    {
-                        // ISO 32000-2 Table 231: a password field's value is never stored in the PDF.
                         flags |= Password;
-                    }
-                    else if (field.Value is { } value)
-                    {
-                        dict.SetString("V", value);
-                    }
+                    if (ValueEntry(field) is { } textValue)
+                        dict["V"] = textValue;
                     if (field.CombCells > 0 && !field.Multiline && field.UiKind != "passwordEdit")
                     {
                         flags |= Comb;

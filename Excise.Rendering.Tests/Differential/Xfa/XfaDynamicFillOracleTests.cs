@@ -300,4 +300,141 @@ public class XfaDynamicFillOracleTests : IDisposable
         AssertNoTrace(decrypted, Secret);
         QpdfReferenceTool.XfaPacketObjects(decrypted).Should().BeNull();
     }
+
+    // ================================================================ #2031: reopen a form excise saved and edit it again
+
+    private static PdfDocument Reopened(string path)
+    {
+        var document = PdfDocument.Open(File.ReadAllBytes(path));
+        var result = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
+        result.Status.Should().Be(XfaLayoutStatus.AlreadyLaidOut, result.FailureReason);
+        document.XfaFillSession.Should().NotBeNull(document.XfaFillRefusal);
+        return document;
+    }
+
+    [Fact]
+    public void Reopen_SecondRoundOfEdits_QpdfChecksIt_AndTheFirstValueLeavesNoTrace()
+    {
+        RequireTools();
+        using var document = LaidOut(HiddenCopyForm());
+        Set(document, FullName, $"Jane {Secret}");
+        var first = Save(document, "round1");
+        QpdfReferenceTool.Check(first)!.Value.Success.Should().BeTrue();
+
+        using var reopened = Reopened(first);
+        Set(reopened, FullName, "Jane Beta");
+        var second = Save(reopened, "round2");
+
+        QpdfReferenceTool.Check(second)!.Value.Success.Should().BeTrue();
+        AssertNoTrace(second, Secret);
+        var values = QpdfReferenceTool.AcroFormFieldValues(second)!;
+        values.Should().Contain(new KeyValuePair<string, string?>(FullName, "Jane Beta"));
+        values.Should().Contain(new KeyValuePair<string, string?>("form1[0].Shadow[0]", "Jane Beta"),
+            "the hidden dataRef copy was regenerated from the same data node");
+        MutoolTextExtractor.ExtractPage(second, 1).Should().Contain("Jane Beta");
+    }
+
+    /// <summary>
+    /// Decision 18 with an independent editor: mutool changes the field's <c>/V</c> and nothing else, so the
+    /// datasets still match the recorded hash and the widget edit is newer. qpdf then reads the edit in
+    /// the hidden <c>dataRef</c> copy, which only a write into the datasets and a re-layout can reach.
+    /// </summary>
+    [Fact]
+    public void Reopen_AfterMutoolEditedAFieldValue_TakesTheEditIntoTheDatasets()
+    {
+        RequireTools();
+        using var document = LaidOut(HiddenCopyForm());
+        Set(document, FullName, "Jane Alpha");
+        var saved = Save(document, "before-mutool");
+
+        var script = Path.Combine(Path.GetTempPath(), $"excise-xfa-s4-setv-{Guid.NewGuid():N}.js");
+        var edited = Path.Combine(Path.GetTempPath(), $"excise-xfa-s4-mutool-{Guid.NewGuid():N}.pdf");
+        _temp.Add(script);
+        _temp.Add(edited);
+        File.WriteAllText(script,
+            "var doc = Document.openDocument(scriptArgs[0]);\n"
+            + "function walk(list) { for (var i = 0; i < list.length; i++) { var f = list[i];\n"
+            + "  if (f.T == 'FullName[0]') f.V = doc.newString('Jane Gamma');\n"
+            + "  if (f.Kids) walk(f.Kids); } }\n"
+            + "walk(doc.getTrailer().Root.AcroForm.Fields);\n"
+            + "doc.save(scriptArgs[1]);\n");
+        var run = ReferenceProcess.Run("mutool", new[] { "run", script, saved, edited }, 60_000);
+        run.ExitCode.Should().Be(0, run.Stderr);
+        QpdfReferenceTool.AcroFormFieldValues(edited)!.Should().Contain(new KeyValuePair<string, string?>(FullName, "Jane Gamma"),
+            "fixture sanity: mutool changed the value");
+        QpdfReferenceTool.AcroFormFieldValues(edited)!.Should().Contain(new KeyValuePair<string, string?>("form1[0].Shadow[0]", "Jane Alpha"),
+            "fixture sanity: mutool changed only the visible field");
+
+        using var reopened = Reopened(edited);
+        reopened.XfaFillSession!.Notes.Should().Contain(n => n.Contains(FullName, StringComparison.Ordinal));
+        var final = Save(reopened, "after-mutool");
+
+        QpdfReferenceTool.Check(final)!.Value.Success.Should().BeTrue();
+        QpdfReferenceTool.AcroFormFieldValues(final)!.Should().Contain(new KeyValuePair<string, string?>("form1[0].Shadow[0]", "Jane Gamma"));
+        Encoding.UTF8.GetString(QpdfReferenceTool.DecodedObjectDump(final)!).Should().Contain("<FullName>Jane Gamma</FullName>");
+        AssertNoTrace(final, "Jane Alpha");
+    }
+
+    [Fact]
+    public void Imm5257e_FillSaveReopenEditSave_StaysEncrypted_AndQpdfReadsTheSecondValue()
+    {
+        RequireTools();
+        using var document = LaidOut(Imm());
+        Set(document, ImmFamilyName, Secret);
+        var first = Save(document, "imm-round1", document.GetReEncryptionOptions(string.Empty));
+
+        using var reopened = Reopened(first);
+        Set(reopened, ImmFamilyName, "Betaname");
+        var second = Save(reopened, "imm-round2", reopened.GetReEncryptionOptions(string.Empty));
+
+        QpdfReferenceTool.Check(second, string.Empty)!.Value.Success.Should().BeTrue();
+        QpdfReferenceTool.IsEncrypted(second).Should().BeTrue();
+        var decrypted = Path.Combine(Path.GetTempPath(), $"excise-xfa-s4-imm-plain-{Guid.NewGuid():N}.pdf");
+        _temp.Add(decrypted);
+        QpdfReferenceTool.Decrypt(second, decrypted, string.Empty).Should().BeTrue();
+        AssertNoTrace(decrypted, Secret);
+        Encoding.UTF8.GetString(QpdfReferenceTool.DecodedObjectDump(decrypted)!).Should().Contain("<FamilyName>Betaname</FamilyName>");
+        MutoolTextExtractor.ExtractPage(second, 1, string.Empty).Should().Contain("Betaname");
+    }
+
+    // ================================================================ #2032: instances added and removed
+
+    /// <summary>
+    /// Rows added and removed through the instance manager, saved, reopened and changed again: qpdf checks
+    /// both copies and reads the rows' generated fields, mutool draws the remaining rows' values, and the
+    /// removed row's value is in no carrier. pdf.js's own layout of the rows from the datasets is the manual
+    /// run in the class summary (the Ohio expense report's OtherFields: two rows, values and boxes agree).
+    /// </summary>
+    [Fact]
+    public void RepeatingRows_AddRemoveSaveReopen_QpdfChecksIt_AndTheRemovedRowLeavesNoTrace()
+    {
+        RequireTools();
+        var form = XfaTestForms.BuildPdf(
+            XfaTestForms.Template(
+                "<subform name=\"Row\" layout=\"tb\" w=\"8in\"><occur min=\"1\" max=\"-1\"/>"
+                + "<field name=\"Item\" w=\"4in\" h=\"0.4in\"><ui><textEdit/></ui></field></subform>"),
+            XfaTestForms.Data("<Row><Item>Alpha row</Item></Row>"));
+        using var document = LaidOut(form);
+        XfaDynamicFill.AddInstance(document, "form1.Row");
+        XfaDynamicFill.AddInstance(document, "form1.Row");
+        Set(document, "form1[0].Row[1].Item[0]", $"Row {Secret}");
+        Set(document, "form1[0].Row[2].Item[0]", "Gamma row");
+        var first = Save(document, "rows1");
+        QpdfReferenceTool.Check(first)!.Value.Success.Should().BeTrue();
+        QpdfReferenceTool.AcroFormFieldValues(first)!.Keys.Count(k => k.EndsWith(".Item[0]", StringComparison.Ordinal)).Should().Be(3);
+
+        using var reopened = Reopened(first);
+        XfaDynamicFill.RemoveInstance(reopened, "form1.Row[1]");
+        Set(reopened, "form1[0].Row[1].Item[0]", "Gamma row 2");
+        var second = Save(reopened, "rows2");
+
+        QpdfReferenceTool.Check(second)!.Value.Success.Should().BeTrue();
+        AssertNoTrace(second, Secret);
+        var values = QpdfReferenceTool.AcroFormFieldValues(second)!;
+        values.Should().Contain(new KeyValuePair<string, string?>("form1[0].Row[0].Item[0]", "Alpha row"));
+        values.Should().Contain(new KeyValuePair<string, string?>("form1[0].Row[1].Item[0]", "Gamma row 2"));
+        values.Keys.Should().NotContain("form1[0].Row[2].Item[0]");
+        var text = MutoolTextExtractor.ExtractPage(second, 1);
+        text.Should().Contain("Alpha row").And.Contain("Gamma row 2");
+    }
 }

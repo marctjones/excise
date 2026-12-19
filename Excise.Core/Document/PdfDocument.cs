@@ -131,6 +131,12 @@ public partial class PdfDocument : IDisposable
     // the datasets and lay the form out again. Null otherwise.
     internal Excise.Core.Xfa.XfaFillSession? XfaFillSession { get; set; }
 
+    /// <summary>
+    /// #2031: why a dynamic XFA form excise laid out and saved could not be made fillable again when it
+    /// was reopened (pages added since, an older layout engine, a layout failure); null otherwise.
+    /// </summary>
+    internal string? XfaFillRefusal { get; set; }
+
     // #2024: what the saves of this document removed of its certification, one
     // line each, for the life of the document. Null until a save path asked for
     // the strip (CertificationStripper.StripOnEverySave); empty until a save ran it.

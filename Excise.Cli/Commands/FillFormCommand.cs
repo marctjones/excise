@@ -16,6 +16,16 @@ internal static class FillFormCommand
             Description = "Field assignment in the form 'FullName=Value'. May be repeated for multiple fields.",
             AllowMultipleArgumentsPerToken = false,
         };
+        var addInstanceOption = new Option<string[]>("--add-instance")
+        {
+            Description = "Dynamic XFA forms: add an instance of the repeating subform this SOM expression names, after its last one. May be repeated.",
+            AllowMultipleArgumentsPerToken = false,
+        };
+        var removeInstanceOption = new Option<string[]>("--remove-instance")
+        {
+            Description = "Dynamic XFA forms: remove the instance of a repeating subform this SOM expression names (e.g. form1.Page1.Row[2]). May be repeated: every index names an instance the form has on open. Removals run before additions, additions before values.",
+            AllowMultipleArgumentsPerToken = false,
+        };
         var flattenOption = new Option<bool>("--flatten")
         {
             Description = "Bake values into page content and remove the form (non-interactive output)",
@@ -27,7 +37,7 @@ internal static class FillFormCommand
             "fill-form",
             "Set AcroForm field values and save (optionally flatten to baked content)")
         {
-            inputArg, outputArg, fieldOption, flattenOption, ignorePermissionsOption
+            inputArg, outputArg, fieldOption, addInstanceOption, removeInstanceOption, flattenOption, ignorePermissionsOption
         };
 
         command.SetAction(parseResult =>
@@ -43,9 +53,11 @@ internal static class FillFormCommand
                 return 1;
             }
 
-            if (fields == null || fields.Length == 0)
+            var addInstances = parseResult.GetValue(addInstanceOption) ?? Array.Empty<string>();
+            var removeInstances = parseResult.GetValue(removeInstanceOption) ?? Array.Empty<string>();
+            if ((fields == null || fields.Length == 0) && addInstances.Length == 0 && removeInstances.Length == 0)
             {
-                Console.Error.WriteLine("At least one --field name=value assignment is required.");
+                Console.Error.WriteLine("At least one --field name=value assignment, --add-instance or --remove-instance is required.");
                 return 1;
             }
 
@@ -54,9 +66,11 @@ internal static class FillFormCommand
                 var result = FormMutationHandler.Fill(new FillFormRequest(
                     input.FullName,
                     output.FullName,
-                    fields,
+                    fields ?? Array.Empty<string>(),
                     flatten,
-                    ignorePermissions));
+                    ignorePermissions,
+                    addInstances,
+                    removeInstances));
                 Console.WriteLine($"Set {result.UpdatedFieldCount} field value(s){(flatten ? " (flattened)" : "")}");
                 Console.WriteLine($"Output: {result.OutputPath}");
                 foreach (var note in result.XfaNotes)

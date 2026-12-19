@@ -19,9 +19,11 @@ release notes:
   carry an experimental-layout notice. Verify the complete form in Adobe
   Acrobat Reader or Firefox. Its fields can be filled (#2030), but JavaScript
   and button scripts do not run, so totals, checks and barcodes the form
-  computes with them do not update. After a save the open copy is the one
-  excise saved, and a form excise saved cannot be filled yet (#2031): fill it
-  in one session, or reopen the original. This warning bounds the release
+  computes with them do not update. A form excise saved can be filled again
+  (#2031), unless pages were added or removed since or an earlier excise laid
+  it out. Rows of a repeating section are added and removed with `excise
+  fill-form --add-instance` / `--remove-instance`; the app has no control for
+  it yet (#2032). This warning bounds the release
   limitation; it does not fix clipping or pagination.
 - **Printing — macOS, Windows and Linux** (#1545, superseding #621; #1546; #1710).
   File → Print… (⌘P / Ctrl+P) prints the document **as currently edited**:
