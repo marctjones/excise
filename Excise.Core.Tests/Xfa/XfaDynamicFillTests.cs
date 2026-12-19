@@ -21,7 +21,7 @@ public class XfaDynamicFillTests
     private static string Text(string name, string y, string extra = "", string ui = "<textEdit/>", string attrs = "") =>
         $"<field name=\"{name}\" x=\"1in\" y=\"{y}\" w=\"3in\" h=\"0.3in\"{attrs}><ui>{ui}</ui>{extra}</field>";
 
-    private static readonly string FillTemplate = XfaTestForms.Template(
+    internal static readonly string FillTemplate = XfaTestForms.Template(
         "<subform name=\"S\" x=\"0in\" y=\"0in\" w=\"8in\" h=\"10in\" layout=\"position\">"
         + Text("Name", "0.5in")
         + Text("City", "1in")
@@ -41,7 +41,7 @@ public class XfaDynamicFillTests
         + "</subform>",
         layout: "position");
 
-    private const string FillData = "<S><Name>Ada Lovelace</Name><Country>CA</Country><Agree>N</Agree><Sex>M</Sex><Qty>1</Qty><Locked>fixed</Locked></S>";
+    internal const string FillData = "<S><Name>Ada Lovelace</Name><Country>CA</Country><Agree>N</Agree><Sex>M</Sex><Qty>1</Qty><Locked>fixed</Locked></S>";
 
     private static PdfDocument LaidOut(string? template = null, string? data = null)
     {
@@ -395,21 +395,6 @@ public class XfaDynamicFillTests
         using var document = LaidOut(data: data);
         var edit = () => Set(document, "form1[0].S[0].Name[0]", "Grace Hopper");
         edit.Should().Throw<InvalidOperationException>().WithMessage("*XML signature*");
-    }
-
-    [Fact]
-    public void AnExciseSavedCopy_IsRefused_UntilReopenIsBuilt()
-    {
-        using var laidOut = LaidOut();
-        using var reopened = PdfDocument.Open(laidOut.SaveToBytes());
-        reopened.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken).Status.Should().Be(XfaLayoutStatus.AlreadyLaidOut);
-        var datasets = Datasets(reopened);
-
-        var edit = () => Set(reopened, "form1[0].S[0].Name[0]", "Grace Hopper");
-
-        edit.Should().Throw<InvalidOperationException>().WithMessage("*#2031*");
-        Datasets(reopened).Should().Be(datasets);
-        Field(reopened, "form1[0].S[0].Name[0]").Value.Should().Be("Ada Lovelace", "/V is never changed alone");
     }
 
     [Fact]

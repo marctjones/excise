@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **A dynamic XFA form excise saved can be filled again** (#2031). Reopening it, in the app or with `excise fill-form`, rebuilds the form and its fields from the saved data, so a form filled and saved once can be changed and saved again, as many times as needed. When nothing changed since excise saved it, the pages are kept as they are. When another application changed a field's value but not the form data, that value is written into the form data and reported; one the field does not take (a read-only field) is reported and the data's value is shown. When the form data itself changed (Acrobat saved the form), the data wins and the pages and fields are laid out again from it. A copy whose pages were added or removed since, or that an earlier excise laid out, stays read-only, and its field tooltips say why. JavaScript still never runs.
+
 ### Fixed
 
 - **PDF/A validator now reports three ISO 19005-1 violations it missed** (#2264): data after the last `%%EOF`, a linearized file whose first-page trailer `/ID` differs from the last trailer's (§6.1.3), and an ICC v4 `/DestOutputProfile` (§6.2.2). The A-OutputIntent rule's text now says it checks presence only; it does not detect device colour used without an OutputIntent (§6.2.3.3).

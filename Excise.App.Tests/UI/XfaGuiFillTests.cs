@@ -181,10 +181,23 @@ public sealed class XfaGuiFillTests : IDisposable
         Value(again, BirthCountry).Should().Be("081");
         Value(again, Sex).Should().Be("Female");
         Value(again, FromDate).Should().Be("2020-01-31");
-        reopened.XfaNoticeMessage.Should().Contain(MainWindowViewModel.LaidOutSavedCopyXfaNoticeMessage,
-            "a form excise saved is not fillable yet (#2031), and the banner says so");
+        reopened.XfaNoticeMessage.Should().NotContain(XfaNoticeViewModel.SavedCopyXfaNoticeSentence,
+            "a form excise saved reopens fillable (#2031)");
         MainWindowViewModel.OverlayFields(again.GetPage(1))
-            .Should().NotContain(f => f.FullName == FamilyName, "no input that could only refuse (#2031)");
+            .Should().Contain(f => f.FullName == FamilyName, "#2031: the reopened copy is filled like the original");
+
+        // #2031: a second round on the reopened copy, saved and checked again.
+        var sinkAgain = new ViewModelSink(reopened);
+        await Type(reopened, sinkAgain, FamilyName, "Lovelace");
+        sinkAgain.Rejections.Should().BeEmpty();
+        Value(reopened.PdfCoreDocument!, FamilyName).Should().Be("Lovelace");
+        Value(reopened.PdfCoreDocument!, BirthCountry).Should().Be("081", "the other values stay");
+        var second = Path.Combine(_dir, "imm-filled-twice.pdf");
+        await reopened.SaveFileAsAsync(second);
+        var secondCheck = QpdfReferenceTool.Check(second, password: "");
+        secondCheck.Should().NotBeNull();
+        secondCheck!.Value.Success.Should().BeTrue(secondCheck.Value.Output);
+        MutoolTextExtractor.ExtractPage(second, 1, password: "").Should().Contain("Lovelace").And.NotContain("Hopper");
     }
 
     [FixedAvaloniaFact]

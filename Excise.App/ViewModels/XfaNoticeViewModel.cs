@@ -51,9 +51,12 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     /// <summary>#2030 (S3): the form was laid out in this session, so its fields can be filled.</summary>
     internal const string FillableXfaNoticeSentence =
         " You can fill its fields here. JavaScript and button scripts don't run, so totals, checks and barcodes the form computes with them don't update.";
-    /// <summary>#2031: a form excise saved reopens with its values but no fill session.</summary>
+    /// <summary>
+    /// #2031: a form excise saved reopens fillable; this is for one that could not be made fillable again
+    /// (pages added or removed since, an older excise laid it out). The field tooltips say why.
+    /// </summary>
     internal const string SavedCopyXfaNoticeSentence =
-        " excise saved this copy of the form, and filling a form excise saved is not supported yet: its fields are read-only here. Fill the original form instead. JavaScript and button scripts don't run.";
+        " excise saved this copy of the form and can't fill it again here, because its pages or layout changed since. Its fields are read-only; the field tooltips say why. JavaScript and button scripts don't run.";
     internal const string LaidOutXfaNoticeMessage = LaidOutXfaNoticeBase + FillableXfaNoticeSentence;
     internal const string LaidOutSavedCopyXfaNoticeMessage = LaidOutXfaNoticeBase + SavedCopyXfaNoticeSentence;
     internal const string IncompleteXfaNoticeTitle = "This XFA form may be incomplete.";
@@ -173,8 +176,8 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             && (layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);
         _xfaCertificationRemovedOnSave = IsXfaFormLaidOut
             && _documentService.XfaLayout is { CertificationRemovedOnSave: true };
-        // #2030: this session laid the form out, so PdfField.SetValue can fill it; a copy excise saved
-        // lays out for display only (#2031).
+        // #2030: the form was laid out on open, or (#2031) a copy excise saved was made fillable again on
+        // open, so PdfField.SetValue can fill it.
         _isXfaFormFillable = IsXfaFormLaidOut && _host.PdfCoreDocument?.XfaFillSession != null;
         this.RaisePropertyChanged(nameof(XfaNoticeMessage));
         XfaFormKind = kind;

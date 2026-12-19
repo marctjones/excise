@@ -22,7 +22,7 @@ namespace Excise.App.Tests.Unit;
 /// orchestrators (<see cref="RedactionService"/> for areas, <see cref="TermRedactionRunner"/> for
 /// terms, which the CLI also runs) still get it and still tell the user. And the form overlay offers
 /// the shown generated fields while this session can fill them (S3, #2030), and leaves them out of a
-/// form excise saved (#2031). Independent-tool checks of the same rules (mutool,
+/// form excise saved that cannot be filled again (#2031). Independent-tool checks of the same rules (mutool,
 /// qpdf) are in Excise.Rendering.Tests (XfaGeneratedWidgetOracleTests).
 /// </summary>
 public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
@@ -109,13 +109,26 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
         MainWindowViewModel.OverlayFields(document.GetPage(1)).Select(f => f.FullName)
             .Should().BeEquivalentTo(new[] { "form1[0].FullName[0]", "UserNote" });
 
-        // A form excise saved reopens with no fill session (#2031): its generated fields stay out, so
-        // no input can only refuse; the other fields stay.
+        // #2031: a form excise saved reopens with a fill session, so its generated fields are offered again.
         var saved = Path.Combine(_dir, "saved.pdf");
         document.Save(saved);
-        using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
-        reopened.ApplyXfaLayout();
-        reopened.XfaFillSession.Should().BeNull("fixture sanity: excise does not lay out a form it saved for filling (#2031)");
-        MainWindowViewModel.OverlayFields(reopened.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
+        using (var reopened = PdfDocument.Open(File.ReadAllBytes(saved)))
+        {
+            reopened.ApplyXfaLayout();
+            reopened.XfaFillSession.Should().NotBeNull();
+            MainWindowViewModel.OverlayFields(reopened.GetPage(1)).Select(f => f.FullName)
+                .Should().BeEquivalentTo(new[] { "form1[0].FullName[0]", "UserNote" });
+        }
+
+        // One that cannot be filled again (a page added since the layout) has no fill session: its
+        // generated fields stay out, so no input can only refuse; the other fields stay.
+        using var grown = PdfDocument.Open(File.ReadAllBytes(saved));
+        grown.Pages.AddBlank(612, 792);
+        var grownPath = Path.Combine(_dir, "grown.pdf");
+        grown.Save(grownPath);
+        using var reopenedGrown = PdfDocument.Open(File.ReadAllBytes(grownPath));
+        reopenedGrown.ApplyXfaLayout();
+        reopenedGrown.XfaFillSession.Should().BeNull("pages were added since excise laid the form out");
+        MainWindowViewModel.OverlayFields(reopenedGrown.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
     }
 }

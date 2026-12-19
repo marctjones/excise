@@ -88,8 +88,8 @@ public sealed class XfaLayoutResult
 
     /// <summary>
     /// Every field and exclusion group of the merged form, with its page box, access, items and data
-    /// binding (#2027). Filled only when this call laid the form out (<see cref="XfaLayoutStatus.LaidOut"/>);
-    /// rebuilding it for an already laid-out document is a later slice (#2031).
+    /// binding (#2027). Filled when this call laid the form out (<see cref="XfaLayoutStatus.LaidOut"/>), and
+    /// when it reopened a form excise laid out and could make it fillable again (#2031).
     /// </summary>
     internal IReadOnlyList<XfaFieldInfo> Fields { get; init; } = Array.Empty<XfaFieldInfo>();
 
@@ -147,11 +147,19 @@ public static class PdfXfaLayout
         if (document.HasXfaLayoutPages())
         {
             // A copy an earlier excise saved is a laid-out form too: its saves strip what it still certifies.
+            var certifiedCopy = StripCertificationOnSave(document);
+            var reopened = Reopen(document, options, cancellationToken);
             return new XfaLayoutResult
             {
                 Status = XfaLayoutStatus.AlreadyLaidOut,
                 PageCount = document.PageCount,
-                CertificationRemovedOnSave = StripCertificationOnSave(document),
+                CertificationRemovedOnSave = certifiedCopy,
+                Omissions = reopened.Report?.Notes ?? (IReadOnlyList<string>)Array.Empty<string>(),
+                ScriptsNotRun = new Dictionary<string, int>(reopened.Report?.ScriptEvents ?? new Dictionary<string, int>()),
+                ScriptsRun = new Dictionary<string, int>(reopened.Report?.ScriptsRun ?? new Dictionary<string, int>()),
+                ScriptFailures = reopened.Report?.ScriptFailures ?? (IReadOnlyList<string>)Array.Empty<string>(),
+                FieldsWrittenByScripts = reopened.Report?.ScriptWrites ?? (IReadOnlyCollection<string>)Array.Empty<string>(),
+                Fields = document.XfaFillSession?.Fields ?? Array.Empty<XfaFieldInfo>(),
             };
         }
 
@@ -197,6 +205,108 @@ public static class PdfXfaLayout
             Fields = fields,
             GeneratedFieldCount = generated,
         };
+    }
+
+    /// <summary>What reopening a laid-out form found: the in-memory layout's report, null when none ran.</summary>
+    private sealed record ReopenOutcome(XfaReport? Report);
+
+    /// <summary>
+    /// #2031 (XFA Phase 3 S4): make a form excise laid out and saved fillable again. The form DOM and
+    /// field map are rebuilt in memory (merge, FormCalc, layout; nothing is written) and kept as the
+    /// document's <see cref="XfaFillSession"/>. Then decision 18 of docs/architecture/xfa-rendering.md:
+    /// <list type="bullet">
+    /// <item>the datasets still hash to what the pages record, and every generated field's <c>/V</c> is
+    /// what the layout wrote: the pages are kept as they are;</item>
+    /// <item>the datasets still match, but another application changed a field's <c>/V</c> since: that
+    /// edit is newer, so it is written into the datasets, reported, and the form is laid out again;</item>
+    /// <item>the datasets changed since (another application saved the form): the data wins, and the
+    /// pages and fields are laid out again from it, which drops any stale <c>/V</c>.</item>
+    /// </list>
+    /// A form whose pages were added, removed or reordered since, or that an older layout engine wrote,
+    /// keeps its pages and is not fillable; <see cref="PdfDocument.XfaFillRefusal"/> says why. A file
+    /// another application rewrote without excise's marker is not a laid-out form and lays out afresh.
+    /// </summary>
+    private static ReopenOutcome Reopen(PdfDocument document, XfaLayoutOptions options, CancellationToken cancellationToken)
+    {
+        document.XfaFillSession = null;
+        document.XfaFillRefusal = null;
+        if (!options.EmitWidgets)
+        {
+            document.XfaFillRefusal = "it is shown without generated fields";
+            return new ReopenOutcome(null);
+        }
+
+        var pages = document.Pages.ToList();
+        string? recordedHash = null;
+        bool hashesAgree = true;
+        for (int i = 0; i < pages.Count; i++)
+        {
+            var record = IsMarked(document, pages[i]) ? XfaWidgetWriter.Record(document, pages[i]) : null;
+            if (record == null
+                || document.Resolve(record.GetOptional(XfaWidgetWriter.PageOrdinalKey) ?? PdfNull.Instance) is not PdfInteger { Value: var ordinal }
+                || ordinal != i)
+            {
+                document.XfaFillRefusal = "pages were added, removed or reordered since excise laid it out";
+                return new ReopenOutcome(null);
+            }
+            if (document.Resolve(record.GetOptional(XfaWidgetWriter.EngineKey) ?? PdfNull.Instance) is not PdfInteger { Value: var engine }
+                || engine != XfaWidgetWriter.LayoutEngineVersion)
+            {
+                document.XfaFillRefusal = "an earlier version of excise laid it out; open the original form to fill it";
+                return new ReopenOutcome(null);
+            }
+            var hash = (document.Resolve(record.GetOptional(XfaWidgetWriter.DatasetsHashKey) ?? PdfNull.Instance) as PdfString)?.Value;
+            recordedHash ??= hash;
+            hashesAgree &= hash != null && hash == recordedHash;
+        }
+
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
+        var report = new XfaReport();
+        if (!TryCompute(document, options, budget, report, cancellationToken, out var computed, out var reason))
+        {
+            document.XfaFillRefusal = $"the form could not be laid out again: {reason}";
+            return new ReopenOutcome(report);
+        }
+
+        var session = new XfaFillSession(options, computed.Form, Array.Empty<XfaFieldInfo>());
+        bool dataUnchanged = hashesAgree && computed.DatasetsHash == recordedHash;
+        if (dataUnchanged && computed.Pages.Count == pages.Count)
+        {
+            try
+            {
+                session.Update(computed.Form, XfaFieldMap.Build(computed.Form, computed.Pages, pages, computed.XmlSignature, budget));
+            }
+            catch (XfaLayoutException ex)
+            {
+                document.XfaFillRefusal = $"its field map could not be built: {ex.Message}";
+                return new ReopenOutcome(report);
+            }
+            document.XfaFillSession = session;
+            if (!XfaDynamicFill.TakeWidgetEdits(document, session))
+                return new ReopenOutcome(report);
+        }
+        else
+        {
+            document.XfaFillSession = session;
+            session.Note(dataUnchanged
+                ? "XFA: this version of excise lays the form out differently from the copy saved; the pages were laid out again"
+                : "XFA: the form data changed since excise laid this form out (another application saved it); the pages and " +
+                  "fields were laid out again from the data");
+        }
+
+        try
+        {
+            foreach (var note in Relayout(document, session, cancellationToken))
+                session.Note(note);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Relayout leaves the pages as they were. A value TakeWidgetEdits wrote stays in the datasets:
+            // it is what the user's other application showed, and the next successful layout draws it.
+            document.XfaFillSession = null;
+            document.XfaFillRefusal = ex.Message;
+        }
+        return new ReopenOutcome(report);
     }
 
     /// <summary>The pure part of a layout: packets read, template merged with the data, FormCalc run, pages paginated.</summary>
