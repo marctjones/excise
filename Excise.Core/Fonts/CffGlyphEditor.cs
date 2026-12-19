@@ -16,9 +16,14 @@ namespace Excise.Core.Fonts;
 /// <remarks>
 /// Refused rather than guessed: a name-keyed CFF (its charset spells each
 /// glyph's name), a font with subroutines (an outline fragment of an emptied
-/// glyph can live in one), more than one font in the set, a charset that lists
-/// only the CIDs the document draws (it would keep naming the removed ones), and
-/// an offset that must move but is not encoded in five bytes.
+/// glyph can live in one), more than one font in the set, and an offset that
+/// must move but is not encoded in five bytes.
+/// <para>#2167: where the charset lists only the CIDs the document draws, an
+/// emptied glyph would still be named by its CID, so the glyph is deleted
+/// instead (<c>DeleteCore</c>): charset, FDSelect and CharStrings lose it, later
+/// glyph ids move down, and the program is written out again. Only a bare
+/// CIDFontType0C program may take that, since nothing outside it addresses a
+/// glyph id; the OpenType route never reaches it.</para>
 /// </remarks>
 internal static class CffGlyphEditor
 {
@@ -36,6 +41,12 @@ internal static class CffGlyphEditor
     {
         public required byte[] Data;
         public required int TopDictStart;
+        public required int TopDictEnd;
+        public required int NameIndexStart;
+        public required int TopIndexStart;
+        public required int StringIndexStart;
+        public required int GsubrEnd;
+        public required List<(int Start, int End)> FdDictRanges;
         public required Dict Top;
         public required int GlobalSubrCount;
         public required List<(int Offset, int Length)> CharStrings;
@@ -88,19 +99,40 @@ internal static class CffGlyphEditor
     /// mostly those (it would still name the removed CIDs).
     /// </summary>
     public static byte[]? BlankGlyphs(byte[] cff, IReadOnlySet<int> blank, IReadOnlySet<int> drawnCids, out string? refusal)
+        => BlankCore(cff, blank, drawnCids, mayDelete: false, out _, out refusal);
+
+    /// <summary>
+    /// As <see cref="BlankGlyphs"/>, but where the charset lists only the drawn
+    /// CIDs the glyphs are deleted rather than refused;
+    /// <paramref name="removedCids"/> names the CIDs whose glyphs were deleted
+    /// outright (the charset no longer lists them), or is null when glyphs were
+    /// only emptied. A caller must take those CIDs out of the descriptor's
+    /// <c>/CIDSet</c> too. Only for a bare CIDFontType0C program: inside an sfnt
+    /// other tables share the glyph ids, so that route uses the overload above,
+    /// which refuses instead of deleting.
+    /// </summary>
+    public static byte[]? BlankOrDeleteGlyphs(byte[] cff, IReadOnlySet<int> blank, IReadOnlySet<int> drawnCids,
+        out IReadOnlySet<int>? removedCids, out string? refusal)
+        => BlankCore(cff, blank, drawnCids, mayDelete: true, out removedCids, out refusal);
+
+    private static byte[]? BlankCore(byte[] cff, IReadOnlySet<int> blank, IReadOnlySet<int> drawnCids, bool mayDelete,
+        out IReadOnlySet<int>? removedCids, out string? refusal)
     {
+        removedCids = null;
         try
         {
-            return BlankCore(cff, blank, drawnCids, out refusal);
+            return BlankOrDelete(cff, blank, drawnCids, mayDelete, ref removedCids, out refusal);
         }
         catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidOperationException)
         {
+            removedCids = null;
             refusal = "its CFF program could not be read (" + ex.Message + ")";
             return null;
         }
     }
 
-    private static byte[]? BlankCore(byte[] cff, IReadOnlySet<int> blank, IReadOnlySet<int> drawnCids, out string? refusal)
+    private static byte[]? BlankOrDelete(byte[] cff, IReadOnlySet<int> blank, IReadOnlySet<int> drawnCids, bool mayDelete,
+        ref IReadOnlySet<int>? removedCids, out string? refusal)
     {
         refusal = null;
         var p = Parse(cff);
@@ -113,18 +145,26 @@ internal static class CffGlyphEditor
             return null;
         }
 
-        // The charset must not itself be a list of the drawn CIDs.
+        var count = p.CharStrings.Count;
+        var targets = blank.Where(g => g > 0 && g < count).ToHashSet();
+        if (targets.Count == 0) return cff;
+
+        // #2167: a charset that lists the drawn CIDs only would still name the
+        // removed ones next to an emptied charstring, so there the glyph is
+        // deleted (charset, FDSelect and CharStrings), not emptied.
         var listed = new HashSet<int>(p.GidToCid[1..]);
         var undrawnListed = listed.Count(c => !drawnCids.Contains(c));
         if (listed.Count > 0 && undrawnListed * 2 < listed.Count)
         {
-            refusal = "its CFF charset lists the drawn CIDs only, so it would still list the removed ones";
-            return null;
+            if (!mayDelete)
+            {
+                refusal = "its CFF charset lists the drawn CIDs only, so it would still list the removed ones";
+                return null;
+            }
+            var deleted = DeleteCore(p, targets, out refusal);
+            if (deleted != null) removedCids = targets.Select(g => p.GidToCid[g]).ToHashSet();
+            return deleted;
         }
-
-        var count = p.CharStrings.Count;
-        var targets = blank.Where(g => g > 0 && g < count).ToHashSet();
-        if (targets.Count == 0) return cff;
 
         var empty = EmptyCharString(p, targets, drawnCids);
 
@@ -197,6 +237,314 @@ internal static class CffGlyphEditor
         return output;
     }
 
+    // ---- deleting glyphs (#2167) -------------------------------------------------
+
+    /// <summary>
+    /// The program without the <paramref name="targets"/> glyphs: their
+    /// charstrings, charset CIDs and FDSelect entries are gone and later glyph
+    /// ids move down. Safe only where nothing outside the CFF addresses a glyph
+    /// id: a bare CIDFontType0C program, which a CID reaches through the charset
+    /// (ISO 32000-2 §9.7.4.2), with no subroutines (checked by the caller). The
+    /// program is written out again in one fixed order (header, Name, Top DICT,
+    /// String and Global Subr INDEXes, charset, FDSelect, CharStrings, FDArray,
+    /// Private DICTs) with every offset in five bytes; every byte that describes
+    /// a kept glyph is copied, and the result is read back by CID.
+    /// </summary>
+    private static byte[]? DeleteCore(Parsed p, HashSet<int> targets, out string? refusal)
+    {
+        refusal = null;
+        var d = p.Data;
+        var count = p.CharStrings.Count;
+        var top = ReadDictOrdered(d, p.TopDictStart, p.TopDictEnd);
+        if (top.Any(e => e.Op == OpEncoding))
+        {
+            refusal = "its CID-keyed CFF program has an /Encoding offset the editor does not move";
+            return null;
+        }
+        if (!p.Top.Ops.TryGetValue(OpFdSelect, out var fdSelectOp) || fdSelectOp.Count < 1 || p.FdDicts.Count == 0)
+        {
+            refusal = "its CID-keyed CFF program has no FDSelect or FDArray";
+            return null;
+        }
+        var fdOfGid = ReadFdSelect(d, fdSelectOp[0].Value, count, out var fdSelectFormat);
+        var charsetFormat = d[p.Top.Ops[OpCharset][0].Value];
+        // The shapes a real font has needed so far (#2167 corpus: charset 0 or 1,
+        // FDSelect 0 or 3, one FD). Another is refused until a font needs it and
+        // a test covers it.
+        if (charsetFormat is not (0 or 1) || fdSelectFormat is not (0 or 3) || p.FdDicts.Count != 1)
+        {
+            refusal = $"its CFF charset format {charsetFormat}, FDSelect format {fdSelectFormat} with {p.FdDicts.Count} font dictionaries is not one the editor deletes glyphs from";
+            return null;
+        }
+
+        var keptGids = Enumerable.Range(0, count).Where(g => !targets.Contains(g)).ToList();
+        var newCids = keptGids.Select(g => p.GidToCid![g]).ToArray();
+        var newFds = keptGids.Select(g => fdOfGid[g]).ToArray();
+
+        // Private DICTs, each with the local Subrs INDEX that may follow it.
+        var privates = new List<(int Size, byte[] Block)>();
+        var topPrivate = PrivateBlock(d, p.Top, out var why);
+        if (why != null) { refusal = why; return null; }
+        var fdPrivates = new List<(int Size, byte[] Block)?>();
+        foreach (var (_, fd) in p.FdDicts)
+        {
+            fdPrivates.Add(PrivateBlock(d, fd, out why));
+            if (why != null) { refusal = why; return null; }
+        }
+
+        var header = d.AsSpan(0, d[2]).ToArray();
+        var nameIndex = d.AsSpan(p.NameIndexStart, p.TopIndexStart - p.NameIndexStart).ToArray();
+        var stringAndGsubrs = d.AsSpan(p.StringIndexStart, p.GsubrEnd - p.StringIndexStart).ToArray();
+        var charset = WriteCharset(newCids, charsetFormat);
+        var fdSelect = WriteFdSelect(newFds, fdSelectFormat);
+        var charStrings = BuildIndex(keptGids.Select(g => d.AsSpan(p.CharStrings[g].Offset, p.CharStrings[g].Length).ToArray()).ToList());
+        var fdDictEntries = p.FdDictRanges.Select(f => ReadDictOrdered(d, f.Start, f.End)).ToList();
+
+        // Offsets are five bytes wide, so the sizes do not depend on the values.
+        var offsets = new Dictionary<int, int> { [OpCharset] = 0, [OpCharStrings] = 0, [OpFdArray] = 0, [OpFdSelect] = 0 };
+        var topBytes = EncodeDict(d, top, offsets, topPrivate is { } tp0 ? (tp0.Size, 0) : null);
+        var topIndex = BuildIndex(new List<byte[]> { topBytes });
+        var fdArray = BuildIndex(fdDictEntries.Select((e, i) => EncodeDict(d, e, null, fdPrivates[i] is { } fp ? (fp.Size, 0) : null)).ToList());
+
+        var pos = header.Length + nameIndex.Length + topIndex.Length + stringAndGsubrs.Length;
+        offsets[OpCharset] = pos; pos += charset.Length;
+        offsets[OpFdSelect] = pos; pos += fdSelect.Length;
+        offsets[OpCharStrings] = pos; pos += charStrings.Length;
+        offsets[OpFdArray] = pos; pos += fdArray.Length;
+        (int Size, int Offset)? topPrivateAt = null;
+        if (topPrivate is { } tp) { topPrivateAt = (tp.Size, pos); pos += tp.Block.Length; }
+        var fdPrivateAt = new List<(int, int)?>();
+        foreach (var fp in fdPrivates)
+        {
+            if (fp is { } f) { fdPrivateAt.Add((f.Size, pos)); pos += f.Block.Length; }
+            else fdPrivateAt.Add(null);
+        }
+
+        topBytes = EncodeDict(d, top, offsets, topPrivateAt);
+        topIndex = BuildIndex(new List<byte[]> { topBytes });
+        fdArray = BuildIndex(fdDictEntries.Select((e, i) => EncodeDict(d, e, null, fdPrivateAt[i])).ToList());
+
+        var output = new List<byte>(pos);
+        output.AddRange(header);
+        output.AddRange(nameIndex);
+        output.AddRange(topIndex);
+        output.AddRange(stringAndGsubrs);
+        output.AddRange(charset);
+        output.AddRange(fdSelect);
+        output.AddRange(charStrings);
+        output.AddRange(fdArray);
+        if (topPrivate is { } tpb) output.AddRange(tpb.Block);
+        foreach (var fp in fdPrivates)
+            if (fp is { } f) output.AddRange(f.Block);
+        var result = output.ToArray();
+        if (result.Length != pos) { refusal = "its CFF program was laid out inconsistently"; return null; }
+
+        // Read it back: every kept CID keeps its charstring, FD and Private DICT; the removed CIDs are gone.
+        var check = Parse(result);
+        if (check?.GidToCid == null || !check.GidToCid.AsSpan().SequenceEqual(newCids) || check.CharStrings.Count != keptGids.Count
+            || !ReadFdSelect(result, check.Top.Ops[OpFdSelect][0].Value, keptGids.Count, out _).AsSpan().SequenceEqual(newFds)
+            || check.FdDicts.Count != p.FdDicts.Count)
+        {
+            refusal = "its CFF program did not read back as expected after the edit";
+            return null;
+        }
+        for (var g = 0; g < keptGids.Count; g++)
+        {
+            var (o1, l1) = p.CharStrings[keptGids[g]];
+            var (o2, l2) = check.CharStrings[g];
+            if (!d.AsSpan(o1, l1).SequenceEqual(result.AsSpan(o2, l2)))
+            {
+                refusal = "its CFF program did not read back as expected after the edit";
+                return null;
+            }
+        }
+        for (var i = 0; i < p.FdDicts.Count; i++)
+        {
+            if (!SamePrivate(d, p.FdDicts[i].Dict, result, check.FdDicts[i].Dict))
+            {
+                refusal = "its CFF program did not read back as expected after the edit";
+                return null;
+            }
+        }
+        if (!SamePrivate(d, p.Top, result, check.Top))
+        {
+            refusal = "its CFF program did not read back as expected after the edit";
+            return null;
+        }
+        return result;
+    }
+
+    private static bool SamePrivate(byte[] a, Dict da, byte[] b, Dict db)
+    {
+        var hasA = da.Ops.TryGetValue(OpPrivate, out var pa) && pa.Count >= 2;
+        var hasB = db.Ops.TryGetValue(OpPrivate, out var pb) && pb.Count >= 2;
+        if (hasA != hasB) return false;
+        if (!hasA) return true;
+        return pa![0].Value == pb![0].Value && a.AsSpan(pa[1].Value, pa[0].Value).SequenceEqual(b.AsSpan(pb[1].Value, pb[0].Value));
+    }
+
+    /// <summary>
+    /// A DICT's Private DICT bytes and the local Subrs INDEX straight after
+    /// them, copied as one block so the Subrs offset (relative to the Private
+    /// DICT) stays right. Null when the DICT has no Private; a Subrs INDEX
+    /// anywhere else is refused rather than copied with what lies between.
+    /// </summary>
+    private static (int Size, byte[] Block)? PrivateBlock(byte[] d, Dict dict, out string? refusal)
+    {
+        refusal = null;
+        if (!dict.Ops.TryGetValue(OpPrivate, out var priv) || priv.Count < 2) return null;
+        int size = priv[0].Value, offset = priv[1].Value;
+        var pd = ReadPrivate(d, size, offset);
+        var end = offset + size;
+        if (pd.Ops.TryGetValue(OpSubrs, out var subrs) && subrs.Count >= 1)
+        {
+            if (subrs[0].Value != size)
+            {
+                refusal = "its CFF local Subrs INDEX does not follow its Private DICT";
+                return null;
+            }
+            ReadIndex(d, end, out end);
+        }
+        return (size, d.AsSpan(offset, end - offset).ToArray());
+    }
+
+    private sealed record DictEntry(int Op, List<DictOperand> Operands, int OpStart, int OpLength);
+
+    /// <summary>A DICT's operators in the order they are written (§4 of Technical Note #5176).</summary>
+    private static List<DictEntry> ReadDictOrdered(byte[] d, int start, int end)
+    {
+        var entries = new List<DictEntry>();
+        var operands = new List<DictOperand>();
+        var i = start;
+        while (i < end)
+        {
+            int b = d[i];
+            if (b <= 21)
+            {
+                var len = b == 12 ? 2 : 1;
+                entries.Add(new DictEntry(b == 12 ? 1200 + d[i + 1] : b, operands, i, len));
+                i += len;
+                operands = new List<DictOperand>();
+                continue;
+            }
+            var operandEnd = NextOperandEnd(d, i);
+            operands.Add(new DictOperand(i, operandEnd - i, 0));
+            i = operandEnd;
+        }
+        if (operands.Count > 0) throw new InvalidOperationException("CFF DICT ends with operands");
+        return entries;
+    }
+
+    private static int NextOperandEnd(byte[] d, int i)
+    {
+        int b = d[i];
+        if (b == 28) return i + 3;
+        if (b == 29) return i + 5;
+        if (b == 30)
+        {
+            i++;
+            while ((d[i] & 0xF) != 0xF && (d[i] >> 4) != 0xF) i++;
+            return i + 1;
+        }
+        if (b is >= 32 and <= 246) return i + 1;
+        if (b is >= 247 and <= 254) return i + 2;
+        throw new InvalidOperationException($"CFF DICT byte {b}");
+    }
+
+    /// <summary>
+    /// The DICT again, operator for operator: offsets named in
+    /// <paramref name="offsets"/> and the Private DICT pair are written as
+    /// five-byte integers, every other operand byte for byte.
+    /// </summary>
+    private static byte[] EncodeDict(byte[] d, List<DictEntry> entries, Dictionary<int, int>? offsets, (int Size, int Offset)? privateAt)
+    {
+        var output = new List<byte>();
+        foreach (var e in entries)
+        {
+            if (offsets != null && offsets.TryGetValue(e.Op, out var value))
+                Int5(output, value);
+            else if (e.Op == OpPrivate && privateAt is { } pa)
+            {
+                Int5(output, pa.Size);
+                Int5(output, pa.Offset);
+            }
+            else
+                foreach (var operand in e.Operands)
+                    output.AddRange(d.AsSpan(operand.Position, operand.Length).ToArray());
+            output.AddRange(d.AsSpan(e.OpStart, e.OpLength).ToArray());
+        }
+        return output.ToArray();
+
+        static void Int5(List<byte> o, int v)
+        {
+            o.Add(29);
+            o.Add((byte)(v >> 24));
+            o.Add((byte)(v >> 16));
+            o.Add((byte)(v >> 8));
+            o.Add((byte)v);
+        }
+    }
+
+    /// <summary>The charset for glyphs 1.. in format 0 (one CID each) or 1 (ranges of up to 256).</summary>
+    private static byte[] WriteCharset(int[] cids, int format)
+    {
+        var output = new List<byte> { (byte)format };
+        if (format == 0)
+        {
+            for (var g = 1; g < cids.Length; g++) { output.Add((byte)(cids[g] >> 8)); output.Add((byte)cids[g]); }
+            return output.ToArray();
+        }
+        for (var g = 1; g < cids.Length;)
+        {
+            var first = cids[g];
+            var left = 0;
+            while (g + left + 1 < cids.Length && cids[g + left + 1] == first + left + 1 && left < 0xFF) left++;
+            output.Add((byte)(first >> 8));
+            output.Add((byte)first);
+            output.Add((byte)left);
+            g += left + 1;
+        }
+        return output.ToArray();
+    }
+
+    /// <summary>The FD index of each glyph from an FDSelect in format 0 or 3.</summary>
+    private static int[] ReadFdSelect(byte[] d, int offset, int glyphs, out int format)
+    {
+        format = d[offset];
+        var fds = new int[glyphs];
+        if (format == 0)
+        {
+            for (var g = 0; g < glyphs; g++) fds[g] = d[offset + 1 + g];
+            return fds;
+        }
+        if (format != 3) throw new InvalidOperationException($"CFF FDSelect format {format}");
+        var ranges = (d[offset + 1] << 8) | d[offset + 2];
+        var p = offset + 3;
+        for (var r = 0; r < ranges; r++, p += 3)
+        {
+            var first = (d[p] << 8) | d[p + 1];
+            var next = (d[p + 3] << 8) | d[p + 4]; // the next range's first, or the sentinel
+            if (first > next || next > glyphs) throw new InvalidOperationException("CFF FDSelect ranges");
+            for (var g = first; g < next; g++) fds[g] = d[p + 2];
+        }
+        if (((d[p] << 8) | d[p + 1]) != glyphs) throw new InvalidOperationException("CFF FDSelect sentinel");
+        return fds;
+    }
+
+    /// <summary>An FDSelect in format 0 (one FD per glyph) or 3 (a range per run of glyphs with the same FD, then the sentinel).</summary>
+    private static byte[] WriteFdSelect(int[] fds, int format)
+    {
+        if (format == 0) return new[] { (byte)0 }.Concat(fds.Select(f => (byte)f)).ToArray();
+        var ranges = new List<(int First, int Fd)>();
+        for (var g = 0; g < fds.Length; g++)
+            if (g == 0 || fds[g] != fds[g - 1]) ranges.Add((g, fds[g]));
+        var output = new List<byte> { 3, (byte)(ranges.Count >> 8), (byte)ranges.Count };
+        foreach (var (first, fd) in ranges) { output.Add((byte)(first >> 8)); output.Add((byte)first); output.Add((byte)fd); }
+        output.Add((byte)(fds.Length >> 8));
+        output.Add((byte)fds.Length);
+        return output.ToArray();
+    }
+
     /// <summary>
     /// What an unused glyph looks like in this font, so an emptied one does not
     /// stand out: the most common charstring among glyphs the document never
@@ -250,11 +598,14 @@ internal static class CffGlyphEditor
     {
         if (data.Length < 4 || data[0] != 1) return null;
         var pos = (int)data[2];
+        var nameStart = pos;
         var names = ReadIndex(data, pos, out pos);
+        var topIndexStart = pos;
         var tops = ReadIndex(data, pos, out pos);
         if (names.Count != 1 || tops.Count != 1) return null;
+        var stringStart = pos;
         ReadIndex(data, pos, out pos); // String INDEX
-        var gsubrs = ReadIndex(data, pos, out _);
+        var gsubrs = ReadIndex(data, pos, out var gsubrEnd);
         var (topStart, topLen) = tops[0];
         var top = ReadDict(data, topStart, topStart + topLen);
         if (!top.Ops.TryGetValue(OpCharStrings, out var cs) || cs.Count < 1) return null;
@@ -262,9 +613,13 @@ internal static class CffGlyphEditor
         var charStrings = ReadIndex(data, csStart, out var csEnd);
 
         var fdDicts = new List<(int, Dict)>();
+        var fdRanges = new List<(int, int)>();
         if (top.Ops.TryGetValue(OpFdArray, out var fda) && fda.Count >= 1)
             foreach (var (o, l) in ReadIndex(data, fda[0].Value, out _))
+            {
                 fdDicts.Add((o, ReadDict(data, o, o + l)));
+                fdRanges.Add((o, o + l));
+            }
 
         int[]? gidToCid = null;
         if (top.Ops.ContainsKey(OpRos))
@@ -277,6 +632,12 @@ internal static class CffGlyphEditor
         {
             Data = data,
             TopDictStart = topStart,
+            TopDictEnd = topStart + topLen,
+            NameIndexStart = nameStart,
+            TopIndexStart = topIndexStart,
+            StringIndexStart = stringStart,
+            GsubrEnd = gsubrEnd,
+            FdDictRanges = fdRanges,
             Top = top,
             GlobalSubrCount = gsubrs.Count,
             CharStrings = charStrings,
