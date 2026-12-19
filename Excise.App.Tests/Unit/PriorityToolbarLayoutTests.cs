@@ -253,4 +253,59 @@ public class PriorityToolbarLayoutTests
 
         act.Should().Throw<InvalidOperationException>();
     }
+    // ── #1988: the "More" overflow button ────────────────────────────────────
+    // Row: [a p10] [b p20] | [c p30] [d p40] [e p50] [More], More is 10 wide at
+    // every stage. Without More the widths are Full 301, IconOnly 101, Dense 81,
+    // Compact 61, exactly as above.
+
+    private static readonly ToolbarItem[] RowWithMore = [.. Row, new(0, false, IsOverflowButton: true)];
+
+    private static IReadOnlyList<double> RowWithMoreWidths(ToolbarStage stage) => [.. RowWidths(stage), 10.0];
+
+    [Theory]
+    [InlineData(301, (int)ToolbarStage.Full)]
+    [InlineData(101, (int)ToolbarStage.IconOnly)]
+    [InlineData(81, (int)ToolbarStage.Dense)]
+    [InlineData(61, (int)ToolbarStage.Compact)]
+    public void TheOverflowButton_CostsNothingWhileTheRowFitsWhole(double available, int expectedStage)
+    {
+        var (plan, _) = Plan(available, RowWithMore, RowWithMoreWidths);
+
+        plan.Stage.Should().Be((ToolbarStage)expectedStage);
+        plan.Width.Should().Be(available, "the row is exactly as wide as without the button");
+        plan.Shown[^1].Should().BeFalse("nothing is hidden, so there is nothing to offer");
+        plan.Overflowed.Should().AllBeEquivalentTo(false);
+    }
+
+    [Fact]
+    public void OnceSomethingHides_TheOverflowButtonIsCounted_AndIsNeverItselfHidden()
+    {
+        // Compact without More is 61. At 60 something must hide, and More (10 +
+        // one spacing) has to fit as well: hiding a (8 + 4) leaves 49 + 14 = 63,
+        // too wide, so b goes too: 37 + 14 = 51.
+        var (plan, _) = Plan(60, RowWithMore, RowWithMoreWidths);
+
+        plan.Stage.Should().Be(ToolbarStage.Compact);
+        plan.Overflowed.Should().Equal(true, true, false, false, false, false, false);
+        plan.Shown.Should().Equal(false, false, false, true, true, true, true);
+        plan.Width.Should().Be(8 + 8 + 8 + 10 + 3 * Spacing);
+    }
+
+    [Fact]
+    public void WhenOnlyTheOverflowButtonFits_EverythingElseIsInIt()
+    {
+        var (plan, _) = Plan(10, RowWithMore, RowWithMoreWidths);
+
+        plan.Overflowed.Take(6).Where((_, i) => !Row[i].IsSeparator).Should().AllBeEquivalentTo(true);
+        plan.Shown.Should().Equal(false, false, false, false, false, false, true);
+        plan.Width.Should().Be(10);
+    }
+
+    [Fact]
+    public void ARowWithoutAnOverflowButton_HidesExactlyAsBefore()
+    {
+        var (without, _) = Plan(40);
+
+        without.Overflowed.Should().Equal(true, true, false, false, false, false);
+    }
 }

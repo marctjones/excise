@@ -63,16 +63,12 @@ public class ToolbarWidthTests
     /// They may be hidden only at the high priorities checked below, and only
     /// appear while the user is in the task they serve.
     /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> NoMenuEquivalent = new Dictionary<string, string>
-    {
-        // The colours inside its flyout DO have menu entries (Edit > Typewriter
-        // Text Color), but the button itself runs no command: it opens a flyout
-        // whose size and alignment controls are two-way bindings with no command
-        // at all, so no menu item can stand in for the button.
-        ["TypewriterStyleFlyoutButton"] =
-            "opens a flyout of two-way bindings (TypewriterFontSize, TypewriterAlignmentIndex) plus the colour presets; the button runs no command",
-        ["FormFieldTypeComboBox"] = "SelectionChanged code-behind sets FormAuthoringFieldType; there is no command",
-    };
+    /// <remarks>
+    /// Empty since #1988: the typewriter style button and the form field type list, the
+    /// two such children, moved to the context strip under the toolbar, which shows them
+    /// with their tool and never hides them.
+    /// </remarks>
+    private static readonly IReadOnlyDictionary<string, string> NoMenuEquivalent = new Dictionary<string, string>();
 
     private const int MinimumPriorityWithoutMenuEquivalent = 90;
 
@@ -143,7 +139,9 @@ public class ToolbarWidthTests
 
                     var available = panel.LastAvailableWidth;
                     var participants = panel.Children.Where(PriorityToolbarPanel.GetIsAvailable).ToList();
-                    var items = participants.Where(c => !PriorityToolbarPanel.GetIsSeparator(c)).ToList();
+                    var items = participants
+                        .Where(c => !PriorityToolbarPanel.GetIsSeparator(c) && c is not ToolbarOverflowButton)
+                        .ToList();
                     var hidden = items.Where(PriorityToolbarPanel.GetIsOverflowed).ToList();
                     var shown = items.Where(c => c.IsVisible && !PriorityToolbarPanel.GetIsOverflowed(c)).ToList();
 
@@ -261,7 +259,16 @@ public class ToolbarWidthTests
                             problems.Add($"{label}: hid priority {highestHidden} while showing priority {lowestShown}");
                     }
 
-                    // 5. One row, inside the panel, nothing overlapping, nothing scrolling.
+                    // 4b. #1988: More appears exactly when something is hidden, and offers
+                    //     each hidden command (a flyout host becomes a submenu).
+                    var more = panel.Children.OfType<ToolbarOverflowButton>().Single();
+                    if (more.IsVisible != (hidden.Count > 0))
+                        problems.Add($"{label}: More is {(more.IsVisible ? "shown" : "hidden")} with {hidden.Count} item(s) hidden");
+                    var offered = ToolbarOverflowButton.BuildMenuItems(panel).OfType<MenuItem>().Count();
+                    if (offered != hidden.Count(c => c is Button))
+                        problems.Add($"{label}: More offers {offered} item(s) for {hidden.Count(c => c is Button)} hidden button(s)");
+
+                                        // 5. One row, inside the panel, nothing overlapping, nothing scrolling.
                     var previousRight = 0.0;
                     foreach (var child in participants.Where(c => c.IsVisible))
                     {
@@ -435,11 +442,14 @@ public class ToolbarWidthTests
                 $"(row {inspectorRow:F0} px)");
         }
 
-        // Stage parity at the two widths where the whole toolbar still fits
-        // comfortably. It is deliberately NOT asserted at 1024: there the
-        // inspector's ~100 px really does cost a stage, and demanding parity
-        // would mean demanding the inspector be free.
-        foreach (var width in new[] { 1600.0, 1280 })
+        // Stage parity where the whole toolbar fits comfortably. Since #1988
+        // the inspector lives in the context strip and adds no toolbar width;
+        // what remains is the selected tool keeping its label (approved
+        // design), ~37 px. MEASURED 2026-12-19: at 1280 the default row
+        // (1088) fits its 1102 px by 14 px, so ANY active tool tips 1280 to
+        // IconOnly; parity there would forbid the approved label, not the
+        // inspector. Not asserted at 1024 for the same reason as before.
+        foreach (var width in new[] { 1600.0 })
         {
             if (!stageByModeAndWidth.TryGetValue((inspector, width), out var inspectorStage) ||
                 !stageByModeAndWidth.TryGetValue(("default", width), out var defaultStage))
@@ -477,7 +487,8 @@ public class ToolbarWidthTests
         var nativeEntries = ToolbarOverflowMenuEntriesTests.NativeLeaves(MacNativeMenuBuilder.Create(vm)).ToList();
 
         foreach (var child in panel.Children.Where(c =>
-                     PriorityToolbarPanel.GetIsAvailable(c) && !PriorityToolbarPanel.GetIsSeparator(c)))
+                     PriorityToolbarPanel.GetIsAvailable(c) && !PriorityToolbarPanel.GetIsSeparator(c)
+                     && c is not ToolbarOverflowButton))
         {
             var name = $"{mode}: {Describe(child)}";
             var commands = ToolbarCommands(child);

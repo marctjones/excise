@@ -1,0 +1,49 @@
+using ReactiveUI;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// #1988: the toolbar's Tools group (Select Text, Type, Highlight, Note, Redact) and the
+/// context strip under the toolbar. The group is radio-like: at most one of its
+/// <c>Is…ToolSelected</c> properties is true, derived from the one <see cref="ActiveTool"/>
+/// value (#2149); with no tool active none is. The filled, outlined, announced "selected" state binds to it.
+/// </summary>
+internal partial class MainWindowViewModel
+{
+    /// <summary>
+    /// Highlight arms text selection as its gesture, so Select Text is selected only while
+    /// no markup kind is armed; otherwise two buttons in the group would show as selected at
+    /// once. With no tool (View Mode) no button in the group is selected.
+    /// </summary>
+    public bool IsSelectTextToolSelected => _activeTool == ActiveTool.TextSelection && !IsMarkupAnnotationMode;
+
+    /// <summary>The Highlight tool: highlight markup armed on text selection.</summary>
+    public bool IsHighlightToolSelected =>
+        _activeTool == ActiveTool.TextSelection && IsMarkupAnnotationMode
+        && AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.Highlight;
+
+    /// <summary>
+    /// The strip under the toolbar shows only while a tool with settings or actions of its
+    /// own is active: Type (text style), Redact (Apply the selection) and Form (the
+    /// next field's type). Nothing in the main row moves when it appears.
+    /// </summary>
+    public bool IsToolContextStripVisible =>
+        _activeTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring;
+
+    /// <summary>What the active tool does, at the start of the context strip.</summary>
+    public string ToolContextHint => _activeTool switch
+    {
+        ActiveTool.Typewriter => "Type: click the page to add a text box, or click a box to edit it.",
+        ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",
+        ActiveTool.FormAuthoring => "Form: drag on the page to add a field of this type.",
+        _ => string.Empty,
+    };
+
+    private void RaiseToolSelection()
+    {
+        this.RaisePropertyChanged(nameof(IsSelectTextToolSelected));
+        this.RaisePropertyChanged(nameof(IsHighlightToolSelected));
+        this.RaisePropertyChanged(nameof(IsToolContextStripVisible));
+        this.RaisePropertyChanged(nameof(ToolContextHint));
+    }
+}

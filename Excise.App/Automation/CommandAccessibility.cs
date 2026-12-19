@@ -32,8 +32,35 @@ internal static class CommandAccessibility
             typeof(CommandAccessibility),
             defaultValue: false);
 
+    /// <summary>
+    /// #1988: the control is the selected member of a radio-like group (the
+    /// toolbar's Tools). Announced as "selected" through ItemStatus, which this
+    /// class otherwise owns ("Available" / "Unavailable. …"), so the state is
+    /// heard and not only seen as a filled, outlined button.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsSelectedProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>(
+            "IsSelected",
+            typeof(CommandAccessibility),
+            defaultValue: false);
+
+    /// <summary>
+    /// #1989: a label that names what the command will do right now ("Undo
+    /// Add highlight"), used instead of the registry's fixed label for the
+    /// accessible name and the tooltip. Null or empty falls back to the registry.
+    /// </summary>
+    public static readonly AttachedProperty<string?> LabelOverrideProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>(
+            "LabelOverride",
+            typeof(CommandAccessibility));
+
+    internal const string SelectedItemStatus = "selected";
+
     static CommandAccessibility()
     {
+        IsSelectedProperty.Changed.AddClassHandler<Control>((control, _) => Reapply(control));
+        LabelOverrideProperty.Changed.AddClassHandler<Control>((control, _) => Reapply(control));
+
         CommandIdProperty.Changed.AddClassHandler<Control>((control, args) =>
         {
             Apply(control, args.NewValue as string);
@@ -54,6 +81,25 @@ internal static class CommandAccessibility
 
     public static string? GetCommandId(AvaloniaObject element) =>
         element.GetValue(CommandIdProperty);
+
+    public static void SetIsSelected(AvaloniaObject element, bool value) =>
+        element.SetValue(IsSelectedProperty, value);
+
+    public static bool GetIsSelected(AvaloniaObject element) =>
+        element.GetValue(IsSelectedProperty);
+
+    public static void SetLabelOverride(AvaloniaObject element, string? value) =>
+        element.SetValue(LabelOverrideProperty, value);
+
+    public static string? GetLabelOverride(AvaloniaObject element) =>
+        element.GetValue(LabelOverrideProperty);
+
+    private static void Reapply(Control control)
+    {
+        var commandId = GetCommandId(control);
+        if (!string.IsNullOrWhiteSpace(commandId))
+            ApplyMetadata(control, PdfCommandRegistry.Get(commandId));
+    }
 
     public static void SetKeepToolTip(AvaloniaObject element, bool value) =>
         element.SetValue(KeepToolTipProperty, value);
@@ -84,12 +130,13 @@ internal static class CommandAccessibility
 
     private static void ApplyMetadata(Control control, PdfCommandMetadata metadata)
     {
-        AutomationProperties.SetName(control, metadata.Label);
+        var label = GetLabelOverride(control) is { Length: > 0 } labelOverride ? labelOverride : metadata.Label;
+        AutomationProperties.SetName(control, label);
         AutomationProperties.SetHelpText(control, BuildHelpText(metadata));
         UpdateItemStatus(control, metadata);
 
         if (!GetKeepToolTip(control))
-            ToolTip.SetTip(control, GetShowToolTip(control) ? BuildTooltip(metadata) : null);
+            ToolTip.SetTip(control, GetShowToolTip(control) ? BuildTooltip(metadata, label) : null);
     }
 
     private static string BuildHelpText(PdfCommandMetadata metadata)
@@ -103,15 +150,15 @@ internal static class CommandAccessibility
         return helpText;
     }
 
-    private static string BuildTooltip(PdfCommandMetadata metadata) =>
+    private static string BuildTooltip(PdfCommandMetadata metadata, string label) =>
         Services.Input.CommandShortcutPolicy.GetDisplayText(metadata, OperatingSystem.IsMacOS()) is not { Length: > 0 } shortcut
-            ? metadata.Label
-            : $"{metadata.Label} ({shortcut})";
+            ? label
+            : $"{label} ({shortcut})";
 
     private static void UpdateItemStatus(Control control, PdfCommandMetadata metadata)
     {
-        AutomationProperties.SetItemStatus(control, control.IsEnabled
-            ? "Available"
-            : $"Unavailable. {metadata.DisabledReason}");
+        AutomationProperties.SetItemStatus(control, !control.IsEnabled
+            ? $"Unavailable. {metadata.DisabledReason}"
+            : GetIsSelected(control) ? SelectedItemStatus : "Available");
     }
 }
