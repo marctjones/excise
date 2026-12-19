@@ -64,6 +64,36 @@ public sealed class PdfField
     public IReadOnlyList<string>? Options { get; }
 
     /// <summary>
+    /// #2030: for a field excise generated for a dynamic XFA form, why it is read-only and the form's
+    /// validation hints; null for any other field. Read each time: a fill replaces the generated fields.
+    /// </summary>
+    internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => Excise.Core.Xfa.XfaDynamicFill.Describe(_document, this);
+
+    /// <summary>
+    /// #2030: the entry of <see cref="Options"/> that shows <paramref name="value"/>. A choice whose
+    /// <c>/Opt</c> holds [export, display] pairs (every field excise generates for an XFA choice list:
+    /// "081" shown as "Albania") stores the export value in <c>/V</c>, which is not in
+    /// <see cref="Options"/>. Returns <paramref name="value"/> itself when no pair exports it.
+    /// </summary>
+    internal string? OptionShowing(string? value)
+    {
+        if (value == null || Options == null || Options.Contains(value))
+            return value;
+        if (_document.Resolve(RawDictionary.GetOptional("Opt") ?? PdfNull.Instance) is not PdfArray opt)
+            return value;
+        foreach (var item in opt)
+        {
+            if (_document.Resolve(item) is PdfArray { Count: >= 2 } pair
+                && ResolveString(pair[0]) == value
+                && ResolveString(pair[1]) is { } display)
+            {
+                return display;
+            }
+        }
+        return value;
+    }
+
+    /// <summary>
     /// For a <see cref="PdfFieldType.Button"/> field, the selectable "on" export
     /// values — the appearance-state names from each widget's <c>/AP /N</c>
     /// dictionary other than <c>Off</c>, in widget order, de-duplicated. A radio

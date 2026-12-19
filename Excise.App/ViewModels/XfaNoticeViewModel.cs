@@ -44,11 +44,20 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal const string DynamicXfaNoticeMessage =
         "excise can't display this kind of form yet. Open it in Adobe Acrobat Reader or Firefox to see and fill it.";
     internal const string LaidOutXfaNoticeTitle = "This PDF is a dynamic XFA form.";
-    internal const string LaidOutXfaNoticeMessage =
-        "excise shows the form's layout and runs its FormCalc calculations. Layout is experimental: content may be missing or moved between pages. JavaScript and button scripts don't run and its fields can't be filled here yet. Verify the complete form and fill it in using Adobe Acrobat Reader or Firefox.";
+    private const string LaidOutXfaNoticeBase =
+        "excise shows the form's layout and runs its FormCalc calculations. Layout is experimental: content may be missing or moved between pages. Verify the complete form in Adobe Acrobat Reader or Firefox.";
+    private const string IncompleteXfaNoticeBase =
+        "excise detected layout omissions or failed calculations. Content may be missing, clipped, or moved between pages. Do not rely on this view as the complete form; verify it in Adobe Acrobat Reader or Firefox.";
+    /// <summary>#2030 (S3): the form was laid out in this session, so its fields can be filled.</summary>
+    internal const string FillableXfaNoticeSentence =
+        " You can fill its fields here. JavaScript and button scripts don't run, so totals, checks and barcodes the form computes with them don't update.";
+    /// <summary>#2031: a form excise saved reopens with its values but no fill session.</summary>
+    internal const string SavedCopyXfaNoticeSentence =
+        " excise saved this copy of the form, and filling a form excise saved is not supported yet: its fields are read-only here. Fill the original form instead. JavaScript and button scripts don't run.";
+    internal const string LaidOutXfaNoticeMessage = LaidOutXfaNoticeBase + FillableXfaNoticeSentence;
+    internal const string LaidOutSavedCopyXfaNoticeMessage = LaidOutXfaNoticeBase + SavedCopyXfaNoticeSentence;
     internal const string IncompleteXfaNoticeTitle = "This XFA form may be incomplete.";
-    internal const string IncompleteXfaNoticeMessage =
-        "excise detected layout omissions or failed calculations. Content may be missing, clipped, or moved between pages. Do not rely on this view as the complete form; verify it in Adobe Acrobat Reader or Firefox. JavaScript and button scripts don't run and its fields can't be filled here yet.";
+    internal const string IncompleteXfaNoticeMessage = IncompleteXfaNoticeBase + FillableXfaNoticeSentence;
     /// <summary>#2024: appended when the laid-out form is certified; every save removes the certification.</summary>
     internal const string CertifiedXfaNoticeSuffix =
         " This form is certified by its author. A copy excise saves is a new file that can't keep that certification or the Adobe Reader features it enables, so saving removes them.";
@@ -63,6 +72,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     private bool _isXfaNoticeOpen;
     private bool _hasXfaLayoutWarnings;
     private bool _xfaCertificationRemovedOnSave;
+    private bool _isXfaFormFillable;
 
     /// <summary>The open document's XFA classification.</summary>
     public PdfXfaFormKind XfaFormKind
@@ -124,12 +134,14 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
     public string XfaNoticeMessage => _xfaFormKind switch
     {
-        PdfXfaFormKind.Dynamic when _isXfaFormLaidOut && _hasXfaLayoutWarnings => IncompleteXfaNoticeMessage + CertifiedSuffix,
-        PdfXfaFormKind.Dynamic when _isXfaFormLaidOut => LaidOutXfaNoticeMessage + CertifiedSuffix,
+        PdfXfaFormKind.Dynamic when _isXfaFormLaidOut && _hasXfaLayoutWarnings => IncompleteXfaNoticeBase + FillSentence + CertifiedSuffix,
+        PdfXfaFormKind.Dynamic when _isXfaFormLaidOut => LaidOutXfaNoticeBase + FillSentence + CertifiedSuffix,
         PdfXfaFormKind.Dynamic => DynamicXfaNoticeMessage,
         PdfXfaFormKind.Static => StaticXfaNoticeMessage,
         _ => string.Empty,
     };
+
+    private string FillSentence => _isXfaFormFillable ? FillableXfaNoticeSentence : SavedCopyXfaNoticeSentence;
 
     private string CertifiedSuffix => _xfaCertificationRemovedOnSave ? CertifiedXfaNoticeSuffix : string.Empty;
 
@@ -161,6 +173,9 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             && (layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);
         _xfaCertificationRemovedOnSave = IsXfaFormLaidOut
             && _documentService.XfaLayout is { CertificationRemovedOnSave: true };
+        // #2030: this session laid the form out, so PdfField.SetValue can fill it; a copy excise saved
+        // lays out for display only (#2031).
+        _isXfaFormFillable = IsXfaFormLaidOut && _host.PdfCoreDocument?.XfaFillSession != null;
         this.RaisePropertyChanged(nameof(XfaNoticeMessage));
         XfaFormKind = kind;
         IsXfaNoticeOpen = kind != PdfXfaFormKind.None;
@@ -187,6 +202,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal void ClearXfaNotice()
     {
         _xfaCertificationRemovedOnSave = false;
+        _isXfaFormFillable = false;
         IsXfaFormLaidOut = false;
         HasXfaLayoutWarnings = false;
         XfaFormKind = PdfXfaFormKind.None;

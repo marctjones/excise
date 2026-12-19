@@ -93,6 +93,13 @@ internal partial class MainWindowViewModel : IFormFieldHost
         return RefreshAfterDocumentMutationAsync();
     }
 
+    async Task IFormFieldHost.RefreshAfterContentChangeAsync()
+    {
+        RequestPreserveReadingPosition();
+        await RefreshAfterDocumentMutationAsync();
+        RequestViewerRenderRefresh();
+    }
+
     void IFormFieldHost.ApplyPendingTypewriterText(PdfDocument copy) => ApplyPendingTypewriterText(copy);
 
     Task IFormFieldHost.ReopenSavedCopyAsync(string filePath)

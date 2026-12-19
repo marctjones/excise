@@ -17,9 +17,12 @@ release notes:
   their first page onto an extra page. Layout omissions or failed calculations
   trigger a persistent incomplete-content warning; other dynamic forms still
   carry an experimental-layout notice. Verify the complete form in Adobe
-  Acrobat Reader or Firefox. XFA fields cannot be filled here, and JavaScript
-  and button scripts do not run. This warning bounds the release limitation;
-  it does not fix clipping or pagination.
+  Acrobat Reader or Firefox. Its fields can be filled (#2030), but JavaScript
+  and button scripts do not run, so totals, checks and barcodes the form
+  computes with them do not update. After a save the open copy is the one
+  excise saved, and a form excise saved cannot be filled yet (#2031): fill it
+  in one session, or reopen the original. This warning bounds the release
+  limitation; it does not fix clipping or pagination.
 - **Printing — macOS, Windows and Linux** (#1545, superseding #621; #1546; #1710).
   File → Print… (⌘P / Ctrl+P) prints the document **as currently edited**:
   unsaved page changes, filled form fields, pending type-over text, and

@@ -19,9 +19,9 @@ namespace Excise.App.Tests.Unit;
 /// generated for a dynamic XFA form are baked into their pages BEFORE a redaction runs. Since #2037
 /// the engine does it (<c>PdfXfaLayout.RemoveXfaFormForRedaction</c>), so these check that the
 /// orchestrators (<see cref="RedactionService"/> for areas, <see cref="TermRedactionRunner"/> for
-/// terms, which the CLI also runs) still get it and still tell the user. And the form overlay leaves
-/// the generated fields alone: the app does not fill a dynamic form until S3, though the library and
-/// <c>fill-form</c> do (#2029). Independent-tool checks of the same rules (mutool,
+/// terms, which the CLI also runs) still get it and still tell the user. And the form overlay offers
+/// the shown generated fields while this session can fill them (S3, #2030), and leaves them out of a
+/// form excise saved (#2031). Independent-tool checks of the same rules (mutool,
 /// qpdf) are in Excise.Rendering.Tests (XfaGeneratedWidgetOracleTests).
 /// </summary>
 public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
@@ -93,18 +93,28 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
     }
 
     [Fact]
-    public void FormOverlay_LeavesGeneratedXfaFieldsOut_AndKeepsOtherFields()
+    public void FormOverlay_OffersTheShownGeneratedFields_OnlyWhileThisSessionCanFillThem_AndKeepsOtherFields()
     {
         using var document = LaidOutForm();
         var page = document.GetPage(1);
         page.GetFormFields().Should().NotBeEmpty("fixture sanity: the generated fields are on the page");
 
-        document.GetAcroForm()!.FindField("form1[0].FullName[0]")!.IsReadOnly.Should().BeFalse(
-            "fixture sanity (#2029): the library and fill-form can fill this field, so only the overlay filter keeps the GUI out");
-        MainWindowViewModel.OverlayFields(page).Should().BeEmpty(
-            "the app does not fill a dynamic form until S3: no overlay box, so no GUI edit reaches PdfField.SetValue's re-layout");
+        // #2030 (S3): the overlay offers the field the user can see; the hidden dataRef copy, whose one
+        // widget is hidden and zero-size (#2028), gets no input.
+        MainWindowViewModel.OverlayFields(page).Select(f => f.FullName).Should().Equal(new[] { "form1[0].FullName[0]" },
+            "S3 fills a dynamic form in the GUI through PdfField.SetValue's datasets write and re-layout (#2029)");
 
         document.AddTextField(1, new PdfRectangle(400, 100, 550, 120), "UserNote");
-        MainWindowViewModel.OverlayFields(document.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
+        MainWindowViewModel.OverlayFields(document.GetPage(1)).Select(f => f.FullName)
+            .Should().BeEquivalentTo(new[] { "form1[0].FullName[0]", "UserNote" });
+
+        // A form excise saved reopens with no fill session (#2031): its generated fields stay out, so
+        // no input can only refuse; the other fields stay.
+        var saved = Path.Combine(_dir, "saved.pdf");
+        document.Save(saved);
+        using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
+        reopened.ApplyXfaLayout();
+        reopened.XfaFillSession.Should().BeNull("fixture sanity: excise does not lay out a form it saved for filling (#2031)");
+        MainWindowViewModel.OverlayFields(reopened.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
     }
 }

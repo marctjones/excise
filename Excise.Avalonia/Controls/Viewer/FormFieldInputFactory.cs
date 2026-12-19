@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Excise.Core.Document;
 using Excise.Core.Text;
 
@@ -21,6 +22,9 @@ internal static class FormFieldInputFactory
     /// <summary>An input for <paramref name="field"/>, sized and dressed; null for a field type with no input.</summary>
     internal static Control? Build(PdfField field, double dipW, double dipH, int tabIndex, IFormFieldEditSink sink)
     {
+        // #2030: a field excise generated for a dynamic XFA form says why it is read-only and what
+        // the form asks of its value. Null for every other field.
+        var xfa = field.XfaEditInfo;
         Control? input = field.FieldType switch
         {
             PdfFieldType.Text   => CreateTextFieldInput(field, dipW, dipH, sink),
@@ -32,7 +36,7 @@ internal static class FormFieldInputFactory
 
         input.Width = dipW;
         input.Height = dipH;
-        ApplyFormFieldChrome(input, field, tabIndex);
+        ApplyFormFieldChrome(input, field, tabIndex, xfa);
         return input;
     }
 
@@ -75,7 +79,12 @@ internal static class FormFieldInputFactory
             .ToList();
     }
 
-    /// <summary>Names and rectangles only: a typed value must not look like a changed page.</summary>
+    /// <summary>
+    /// Names, rectangles and field dictionaries: a typed value must not look like a changed page, but
+    /// a field whose dictionary was replaced must (#2030: an XFA fill lays the form out again and
+    /// replaces every generated field, keeping names and often rectangles, so inputs built on the old
+    /// fields would set stale ones).
+    /// </summary>
     internal static int FormFieldSetSignature(IEnumerable<PdfField> fields)
     {
         var hash = new HashCode();
@@ -83,8 +92,51 @@ internal static class FormFieldInputFactory
         {
             hash.Add(field.FullName, StringComparer.Ordinal);
             hash.Add(field.Rect);
+            hash.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(field.RawDictionary));
         }
         return hash.ToHashCode();
+    }
+
+    /// <summary>
+    /// What a rebuild of an overlay must give back (#2030): the field whose input has the focus, and
+    /// the text typed into it but not yet committed. An XFA fill commits on Tab, rebuilds every input
+    /// on the page, and would otherwise drop the focus the Tab just moved.
+    /// </summary>
+    internal readonly record struct FocusedInput(string FieldName, string? PendingText, int CaretIndex);
+
+    internal static FocusedInput? CaptureFocus(IEnumerable<Control> inputs)
+    {
+        foreach (var input in inputs)
+        {
+            if (!input.IsKeyboardFocusWithin || input.Tag is not PdfField field)
+                continue;
+            return input is TextBox box && !string.Equals(box.Text ?? string.Empty, field.Value ?? string.Empty, StringComparison.Ordinal)
+                ? new FocusedInput(field.FullName, box.Text, box.CaretIndex)
+                : new FocusedInput(field.FullName, null, 0);
+        }
+        return null;
+    }
+
+    /// <returns>Whether an input of the field was found and given the focus.</returns>
+    internal static bool RestoreFocus(IEnumerable<Control> inputs, FocusedInput? focused)
+    {
+        if (focused is not { } f)
+            return false;
+        var input = inputs.FirstOrDefault(c => c.Tag is PdfField field && field.FullName == f.FieldName && c.IsEnabled);
+        if (input == null)
+            return false;
+        if (f.PendingText != null && input is TextBox box)
+        {
+            box.Text = f.PendingText;
+            box.CaretIndex = Math.Min(f.CaretIndex, f.PendingText.Length);
+        }
+        // The continuous view's inputs join the visual tree when their slot's items are realized,
+        // after this returns; a focus request before that is dropped.
+        if (input.IsAttachedToVisualTree())
+            input.Focus();
+        else
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => input.Focus(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+        return true;
     }
 
     // #1897: a text field authored as a small box (a form designer's way of
@@ -203,7 +255,8 @@ internal static class FormFieldInputFactory
         {
             ItemsSource = field.Options,
             ItemTemplate = EscapedLabelTemplate,
-            SelectedItem = field.Value,
+            // #2030: a choice with [export, display] pairs stores the export value.
+            SelectedItem = field.OptionShowing(field.Value),
             IsEnabled = !field.IsReadOnly,
             Background = new SolidColorBrush(Color.FromArgb(0x20, 0x80, 0xFF, 0xFF)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x00, 0x88, 0xAA)),
@@ -211,13 +264,13 @@ internal static class FormFieldInputFactory
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedItem is string s && !CommitFieldEdit(field, s, sink))
-                combo.SelectedItem = field.Value;
+                combo.SelectedItem = field.OptionShowing(field.Value);
         };
         combo.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
             {
-                combo.SelectedItem = field.Value;
+                combo.SelectedItem = field.OptionShowing(field.Value);
                 e.Handled = true;
             }
         };
@@ -280,10 +333,13 @@ internal static class FormFieldInputFactory
     private const byte RestingTintAlpha = 0x0A;
     private const byte RestingBorderAlpha = 0x48;
 
-    private static void ApplyFormFieldChrome(Control input, PdfField field, int tabIndex)
+    private static void ApplyFormFieldChrome(Control input, PdfField field, int tabIndex, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
         input.TabIndex = tabIndex;
-        input.IsEnabled = input.IsEnabled && !field.IsReadOnly;
+        input.IsEnabled = input.IsEnabled && !field.IsReadOnly && xfa is not { Editable: false };
+        // #2030: the input remembers its field, so a rebuild after an XFA fill (which replaces every
+        // generated field) can give the focus back to the same field's new input.
+        input.Tag = field;
         // The theme gives TextBox, ComboBox and CheckBox a 32 x 64 minimum size. On a form
         // with 10 pt boxes that drew every overlay three times too tall and pushed its edge
         // over the fields around it, so the overlay must be exactly the field's rectangle.
@@ -292,7 +348,9 @@ internal static class FormFieldInputFactory
         // #1205: the field's fully-qualified NAME is an identifier the document
         // supplies and the tooltip is where the user reads it. Display only —
         // an edit is written to the field itself, never looked up by name (#1865).
-        ToolTip.SetTip(input, UnicodeTextSafety.EscapeForDisplay(field.FullName));
+        ToolTip.SetTip(input, FieldTooltip(field, xfa));
+        // #2030: the reasons a field is read-only are only worth showing when they can be read.
+        ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
         var focused = false;
@@ -304,6 +362,22 @@ internal static class FormFieldInputFactory
         input.LostFocus += (_, _) => { focused = false; Apply(); };
         input.PointerEntered += (_, _) => { hovered = true; Apply(); };
         input.PointerExited += (_, _) => { hovered = false; Apply(); };
+    }
+
+    /// <summary>
+    /// The field's name, then (#2030, generated XFA fields) why it is read-only or what the form asks
+    /// of its value. Every line is document text and is escaped.
+    /// </summary>
+    internal static string FieldTooltip(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    {
+        var lines = new List<string> { UnicodeTextSafety.EscapeForDisplay(field.FullName) };
+        if (xfa != null)
+        {
+            if (!xfa.Editable)
+                lines.Add("Read-only: " + string.Join("; ", xfa.ReadOnlyReasons.Select(UnicodeTextSafety.EscapeForDisplay)) + ".");
+            lines.AddRange(xfa.Hints.Select(UnicodeTextSafety.EscapeForDisplay));
+        }
+        return string.Join("\n", lines);
     }
 
     private static (Color Tint, Color Border) FieldOverlayBrushes(Control input) => input switch
@@ -354,15 +428,28 @@ internal static class FormFieldInputFactory
     /// </returns>
     private static bool CommitFieldEdit(PdfField field, string? newValue, IFormFieldEditSink sink)
     {
-        // Skip a no-op assignment so we don't fire spurious re-render events.
-        if (string.Equals(field.Value, newValue, StringComparison.Ordinal)) return true;
+        // Skip a no-op assignment so we don't fire spurious re-render events. A choice may show its
+        // value by display text (#2030).
+        if (string.Equals(field.Value, newValue, StringComparison.Ordinal)
+            || (field.FieldType == PdfFieldType.Choice && newValue != null
+                && string.Equals(field.OptionShowing(field.Value), newValue, StringComparison.Ordinal)))
+        {
+            return true;
+        }
         if (!sink.AdmitEdit()) return false;
         var oldValue = field.Value;
         try
         {
             field.SetValue(newValue);
         }
-        catch (InvalidOperationException) { return false; } // read-only / signature
+        catch (InvalidOperationException ex)
+        {
+            // Read-only or signature fields never get here (their inputs are disabled). A field of
+            // a dynamic XFA form refuses with a reason the user must read (#2030): it was replaced by
+            // a fill, the re-layout would move annotations, the form was saved by excise (#2031).
+            sink.EditRejected(field.FullName, ex.Message);
+            return false;
+        }
         catch (ArgumentException ex)
         {
             // Choice value not in /Opt, or (#1671) text the field's font cannot

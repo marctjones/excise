@@ -59,6 +59,12 @@ public sealed class FormFieldActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public Task RefreshAfterContentChangeAsync()
+        {
+            Refreshes++;
+            return Task.CompletedTask;
+        }
+
         public void ApplyPendingTypewriterText(PdfDocument copy) { }
 
         public Task ReopenSavedCopyAsync(string filePath) => Task.CompletedTask;
