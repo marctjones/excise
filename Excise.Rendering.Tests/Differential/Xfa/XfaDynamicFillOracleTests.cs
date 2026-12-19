@@ -396,4 +396,45 @@ public class XfaDynamicFillOracleTests : IDisposable
         Encoding.UTF8.GetString(QpdfReferenceTool.DecodedObjectDump(decrypted)!).Should().Contain("<FamilyName>Betaname</FamilyName>");
         MutoolTextExtractor.ExtractPage(second, 1, string.Empty).Should().Contain("Betaname");
     }
+
+    // ================================================================ #2032: instances added and removed
+
+    /// <summary>
+    /// Rows added and removed through the instance manager, saved, reopened and changed again: qpdf checks
+    /// both copies and reads the rows' generated fields, mutool draws the remaining rows' values, and the
+    /// removed row's value is in no carrier. pdf.js's own layout of the rows from the datasets is the manual
+    /// run in the class summary (the Ohio expense report's OtherFields: two rows, values and boxes agree).
+    /// </summary>
+    [Fact]
+    public void RepeatingRows_AddRemoveSaveReopen_QpdfChecksIt_AndTheRemovedRowLeavesNoTrace()
+    {
+        RequireTools();
+        var form = XfaTestForms.BuildPdf(
+            XfaTestForms.Template(
+                "<subform name=\"Row\" layout=\"tb\" w=\"8in\"><occur min=\"1\" max=\"-1\"/>"
+                + "<field name=\"Item\" w=\"4in\" h=\"0.4in\"><ui><textEdit/></ui></field></subform>"),
+            XfaTestForms.Data("<Row><Item>Alpha row</Item></Row>"));
+        using var document = LaidOut(form);
+        XfaDynamicFill.AddInstance(document, "form1.Row");
+        XfaDynamicFill.AddInstance(document, "form1.Row");
+        Set(document, "form1[0].Row[1].Item[0]", $"Row {Secret}");
+        Set(document, "form1[0].Row[2].Item[0]", "Gamma row");
+        var first = Save(document, "rows1");
+        QpdfReferenceTool.Check(first)!.Value.Success.Should().BeTrue();
+        QpdfReferenceTool.AcroFormFieldValues(first)!.Keys.Count(k => k.EndsWith(".Item[0]", StringComparison.Ordinal)).Should().Be(3);
+
+        using var reopened = Reopened(first);
+        XfaDynamicFill.RemoveInstance(reopened, "form1.Row[1]");
+        Set(reopened, "form1[0].Row[1].Item[0]", "Gamma row 2");
+        var second = Save(reopened, "rows2");
+
+        QpdfReferenceTool.Check(second)!.Value.Success.Should().BeTrue();
+        AssertNoTrace(second, Secret);
+        var values = QpdfReferenceTool.AcroFormFieldValues(second)!;
+        values.Should().Contain(new KeyValuePair<string, string?>("form1[0].Row[0].Item[0]", "Alpha row"));
+        values.Should().Contain(new KeyValuePair<string, string?>("form1[0].Row[1].Item[0]", "Gamma row 2"));
+        values.Keys.Should().NotContain("form1[0].Row[2].Item[0]");
+        var text = MutoolTextExtractor.ExtractPage(second, 1);
+        text.Should().Contain("Alpha row").And.Contain("Gamma row 2");
+    }
 }

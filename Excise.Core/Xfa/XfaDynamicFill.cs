@@ -303,20 +303,79 @@ internal static class XfaDynamicFill
     {
         if (document.XfaFillSession is not { } session)
             return null;
-        var text = expression.Trim();
-        foreach (var prefix in new[] { "xfa.form.", "$form." })
-        {
-            if (text.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                text = "form." + text[prefix.Length..];
-                break;
-            }
-        }
-        var chain = XfaFormSom.ResolveChain(session.Form, text);
+        var chain = XfaFormSom.ResolveChain(session.Form, NormalizeExpression(expression));
         if (chain == null)
             return null;
         var target = chain[^1];
         return session.Fields.FirstOrDefault(f => !f.InPageArea && ReferenceEquals(f.Node, target))?.SomPath;
+    }
+
+    /// <summary><c>xfa.form.</c> or <c>$form.</c> in front of a typed SOM expression read as <c>form.</c> (p72-73, p87).</summary>
+    private static string NormalizeExpression(string expression)
+    {
+        var text = expression.Trim();
+        foreach (var prefix in new[] { "xfa.form.", "$form." })
+        {
+            if (text.StartsWith(prefix, StringComparison.Ordinal))
+                return "form." + text[prefix.Length..];
+        }
+        return text;
+    }
+
+    /// <summary>
+    /// #2032: add an instance of the repeating subform each of <paramref name="expressions"/> names (SOM
+    /// expressions, indices optional) after its last one, as the instance manager's <c>addInstance</c>
+    /// does, and lay the form out once. Throws <see cref="InvalidOperationException"/> when the form
+    /// cannot be filled or a subform takes no more instances; the document is then unchanged.
+    /// </summary>
+    public static void AddInstances(PdfDocument document, IReadOnlyList<string> expressions) => ChangeInstances(document, expressions, add: true);
+
+    /// <summary>
+    /// #2032: remove each instance of a repeating subform <paramref name="expressions"/> name, every index
+    /// read against the form as it is before the change, and lay the form out once; as
+    /// <see cref="AddInstances"/>.
+    /// </summary>
+    public static void RemoveInstances(PdfDocument document, IReadOnlyList<string> expressions) => ChangeInstances(document, expressions, add: false);
+
+    /// <summary>#2032: <see cref="AddInstances"/> for one subform.</summary>
+    public static void AddInstance(PdfDocument document, string expression) => ChangeInstances(document, new[] { expression }, add: true);
+
+    /// <summary>#2032: <see cref="RemoveInstances"/> for one instance.</summary>
+    public static void RemoveInstance(PdfDocument document, string expression) => ChangeInstances(document, new[] { expression }, add: false);
+
+    private static void ChangeInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add)
+    {
+        if (expressions.Count == 0)
+            return;
+        var verb = add ? "added" : "removed";
+        if (document.XfaFillSession is not { } session)
+        {
+            throw new InvalidOperationException(
+                $"No instance of the XFA form was {verb}: {document.XfaFillRefusal ?? "the document is not a dynamic XFA form excise laid out"}.");
+        }
+
+        var undo = CarrierUndo.Capture(document);
+        var notes = new List<string>();
+        var refusal = XfaStaticDataSync.WriteInstances(document, expressions.Select(NormalizeExpression).ToList(), add, notes.Add);
+        if (refusal != null)
+        {
+            undo.Restore(document);
+            throw new InvalidOperationException($"No instance of the XFA form was {verb}: {refusal}");
+        }
+
+        IReadOnlyList<string> layoutNotes;
+        try
+        {
+            layoutNotes = PdfXfaLayout.Relayout(document, session);
+        }
+        catch (InvalidOperationException ex)
+        {
+            undo.Restore(document);
+            throw new InvalidOperationException($"No instance of the XFA form was {verb}: {ex.Message}", ex);
+        }
+
+        foreach (var note in notes.Concat(layoutNotes))
+            session.Note(note);
     }
 
     /// <summary>A widget of <paramref name="field"/> is listed in a page's generated-widget record (#2028).</summary>

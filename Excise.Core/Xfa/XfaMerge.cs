@@ -235,10 +235,7 @@ internal sealed class XfaMerge
 
     private IEnumerable<XfaFormNode> ExpandSubform(XElement subform, XElement? scope, int depth)
     {
-        var occur = subform.Child("occur");
-        int min = Math.Max(0, occur.IntAttr("min", 1));
-        int max = occur == null ? 1 : occur.IntAttr("max", -1);
-        int initial = Math.Max(0, occur.IntAttr("initial", min));
+        var (min, max, initial) = Occur(subform);
         int cap = max < 0 ? XfaBudget.MaxInstancesPerSubform : Math.Min(max, XfaBudget.MaxInstancesPerSubform);
         min = Math.Min(min, cap);
 
@@ -273,6 +270,25 @@ internal sealed class XfaMerge
             instances.Add(BuildSubformInstance(subform, instanceScope, depth));
         }
         return instances;
+    }
+
+    /// <summary>
+    /// A subform's <c>occur</c> (XFA 3.3 p786), with the spec's defaults: <c>min</c> 1; <c>max</c> and
+    /// <c>initial</c> the value of <c>min</c> (p340, p344, p357), and <c>max</c> -1 for no upper bound.
+    /// A <c>max</c> below <c>min</c> is read as <c>min</c> (pdf.js does the same). Without an
+    /// <c>occur</c> element a subform occurs once.
+    /// </summary>
+    internal static (int Min, int Max, int Initial) Occur(XElement subform)
+    {
+        var occur = subform.Child("occur");
+        if (occur == null)
+            return (1, 1, 1);
+        int min = Math.Max(0, occur.IntAttr("min", 1));
+        int max = occur.Attr("max") != null ? occur.IntAttr("max", -1) : min;
+        if (max >= 0 && max < min)
+            max = min;
+        int initial = Math.Max(0, occur.IntAttr("initial", min));
+        return (min, max, initial);
     }
 
     private XfaFormNode BuildSubformInstance(XElement subform, XElement? scope, int depth)
@@ -521,7 +537,8 @@ internal sealed class XfaMerge
         return result;
     }
 
-    private static string DataText(XElement data) => data.Value;
+    /// <summary>A data value as text; a null one (<c>xsi:nil="true"</c>, p139, #2032) is empty whatever its content.</summary>
+    private static string DataText(XElement data) => XfaNulls.IsNil(data) ? string.Empty : data.Value;
 }
 
 /// <summary>Template values and check-button states.</summary>

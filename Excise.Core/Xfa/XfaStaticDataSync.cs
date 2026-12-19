@@ -192,6 +192,193 @@ internal sealed class XfaStaticDataSync
         return null;
     }
 
+    /// <summary>
+    /// #2032: add one instance of a repeating subform of a laid-out DYNAMIC form for each of
+    /// <paramref name="expressions"/> (after its last one), or remove each instance they name, as the
+    /// instance manager's <c>addInstance</c> and <c>removeInstance</c> do (XFA 3.3 p786: never above
+    /// <c>occur max</c> or below <c>min</c>). Every expression is resolved against the form as it is before
+    /// the change, so two removals name the instances the form had, and all are checked before anything
+    /// changes. The change is made in the datasets, which a merge reads the instances from: every
+    /// instance is given an explicit data group (<c>xfa:dataNode="dataGroup"</c>, p149, so an empty one
+    /// stays a group), and one is added after the last or the named one removed. The caller lays the form
+    /// out again. Only a named subform that binds by name (<c>match="once"</c>) is managed: a nameless or
+    /// <c>match="none"</c> one has no data to count its instances by, and a <c>global</c> or
+    /// <c>dataRef</c> one does not own the data it binds. As for a fill, a form with an XML signature
+    /// (p559) and a subform that is not open to the user (its own or an enclosing <c>access</c>, p727)
+    /// are refused. Returns null when stored, else why not, with nothing stored.
+    /// </summary>
+    internal static string? WriteInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add, Action<string> note)
+    {
+        if (!XfaXmlCarrier.TryGetXfa(document, out _, out var entry))
+            return "the document has no XFA form.";
+        if (XfaPackets.TryRead(document, out var packets, out _) && packets!.HasXmlSignature)
+            return "the form carries an XML signature, whose signed data must not change (XFA 3.3 p559).";
+        var snapshot = Snapshot.TryBuild(document, document.Resolve(entry), out var reason);
+        if (snapshot == null)
+            return reason;
+
+        // Resolve and check every expression first: nothing changes unless all can be applied.
+        var plans = new List<(string Expression, List<XfaFormNode> Chain, XfaFormNode? Target, List<XfaFormNode> Instances)>();
+        foreach (var expression in expressions)
+        {
+            if (!ResolveInstances(snapshot.Form, expression, out var chain, out var target, out var instances))
+                return $"'{expression}': no subform of the XFA form has that SOM name.";
+            if (!add && target == null)
+                return $"'{expression}': no instance of the subform has that SOM name.";
+
+            var element = chain[^1].Element;
+            var match = BindMatch(element);
+            if (string.IsNullOrEmpty(element.Attr("name")) || match == "none")
+                return $"'{expression}': the subform binds no data, so its instances cannot be added or removed.";
+            if (match is "global" or "dataRef" || element.Attr("scope") == "none")
+                return $"'{expression}': the subform binds its data with match=\"{match}\"{(element.Attr("scope") == "none" ? " and scope=\"none\"" : "")}, which excise does not add or remove instances of.";
+            if (chain.Select(n => XfaFieldMap.AccessOf(n.Element)).Max() is var access && access != XfaAccess.Open)
+                return $"'{expression}': its access is {access switch { XfaAccess.ReadOnly => "readOnly", XfaAccess.Protected => "protected", _ => "nonInteractive" }} (on the subform or an enclosing one, p727).";
+            if (!add && plans.Any(p => ReferenceEquals(p.Target, target)))
+                return $"'{expression}': that instance is already removed by an earlier expression.";
+            plans.Add((expression, chain, target, instances));
+        }
+
+        // One subform's instances are the same list for every expression that names them.
+        foreach (var group in plans.GroupBy(p => p.Instances.Count == 0 ? (object)p.Chain[^1].Element : p.Instances[0]))
+        {
+            var first = group.First();
+            int count = first.Instances.Count, changes = group.Count();
+            var (min, max, _) = XfaMerge.Occur(first.Chain[^1].Element);
+            if (add && max >= 0 && count + changes > max)
+                return $"'{first.Expression}': it has {count} instance(s), and {count + changes} would be more than its occur max={max} allows.";
+            if (!add && count - changes < min)
+                return $"'{first.Expression}': it has {count} instance(s), and {count - changes} would be fewer than its occur min={min} allows.";
+        }
+
+        var refusals = new List<string>();
+        var scopes = new List<XElement>();
+        foreach (var plan in plans)
+        {
+            XElement? scope;
+            try
+            {
+                scope = new Writer(snapshot, plan.Chain, refusals.Add).EnsureScope(new FieldRef(plan.Expression, Array.Empty<string>()));
+            }
+            catch (XfaLayoutException ex)
+            {
+                return ex.Message;
+            }
+            if (refusals.Count > 0)
+                return refusals[0];
+            if (scope == null)
+                return "the form has no data record to hold its instances.";
+            scopes.Add(scope);
+        }
+
+        for (int i = 0; i < plans.Count; i++)
+        {
+            var (_, chain, target, instances) = plans[i];
+            var scope = scopes[i];
+            var name = chain[^1].Element.Attr("name")!;
+            var ns = Writer.ChildNamespace(scope);
+            XElement NewGroup() => new(ns + name, new XAttribute(XName.Get("dataNode", DefaultDataNamespace), "dataGroup"));
+            void Append(XElement group)
+            {
+                var last = scope.Elements().LastOrDefault(e => e.Name.LocalName == name);
+                if (last != null)
+                    last.AddAfterSelf(group);
+                else
+                    scope.Add(group);
+            }
+
+            // Instances the merge made up to occur min have no data group yet; they get one so that the
+            // count survives the change (the merge makes max(data groups, min) instances).
+            foreach (var instance in instances.Where(n => n.DataScope == null))
+            {
+                instance.DataScope = NewGroup();
+                Append(instance.DataScope);
+            }
+            if (add)
+                Append(NewGroup());
+            else
+                target!.DataScope!.Remove();
+        }
+
+        snapshot.Store(document, note);
+        return null;
+    }
+
+    /// <summary>
+    /// The instances of the repeating subform <paramref name="expression"/> names, and the chain from the
+    /// root to the instance it names (<paramref name="target"/>) or, when it names none, to a stand-in
+    /// for the template subform. A subform with no instance (occur min 0, no data) has no node to name,
+    /// so the last segment is also looked up among the template children of its parent, as its instance
+    /// manager <c>_Name</c> is (XFA 3.3 p353), through subform sets, areas and nameless subforms (data
+    /// transparent, p95).
+    /// </summary>
+    private static bool ResolveInstances(XfaFormNode form, string expression, out List<XfaFormNode> chain,
+        out XfaFormNode? target, out List<XfaFormNode> instances)
+    {
+        target = null;
+        instances = new List<XfaFormNode>();
+        var found = XfaFormSom.ResolveChain(form, expression);
+        if (found is { Count: >= 2 } && found[^1].Kind == XfaNodeKind.Subform)
+        {
+            chain = found;
+            var named = found[^1];
+            target = named;
+            instances = found[^2].Children.Where(c => ReferenceEquals(c.Element, named.Element)).ToList();
+            return true;
+        }
+
+        chain = new List<XfaFormNode>();
+        int dot = expression.LastIndexOf('.');
+        if (dot <= 0)
+            return false;
+        var segment = expression[(dot + 1)..];
+        int bracket = segment.IndexOf('[');
+        if (bracket >= 0)
+            segment = segment[..bracket];
+        segment = segment.TrimStart('_');
+        var parents = XfaFormSom.ResolveChain(form, expression[..dot]);
+        if (segment.Length == 0 || parents == null || !parents[^1].IsContainer)
+            return false;
+
+        var parent = parents[^1];
+        var element = TemplateSubform(parent.Element, segment);
+        if (element == null)
+            return false;
+        Collect(parent, element, instances);
+        chain = parents.Append(new XfaFormNode(XfaNodeKind.Subform, element)).ToList();
+        return true;
+
+        static XElement? TemplateSubform(XElement container, string name)
+        {
+            foreach (var child in container.Elements())
+            {
+                switch (child.Name.LocalName)
+                {
+                    case "subform" when child.Attr("name") == name:
+                        return child;
+                    case "subform" when string.IsNullOrEmpty(child.Attr("name")):
+                    case "subformSet":
+                    case "area":
+                        if (TemplateSubform(child, name) is { } inner)
+                            return inner;
+                        break;
+                }
+            }
+            return null;
+        }
+
+        static void Collect(XfaFormNode node, XElement element, List<XfaFormNode> into)
+        {
+            foreach (var child in node.Children)
+            {
+                if (ReferenceEquals(child.Element, element))
+                    into.Add(child);
+                else if (child.Kind == XfaNodeKind.Area || (child.Kind == XfaNodeKind.Subform && string.IsNullOrEmpty(child.Element.Attr("name"))))
+                    Collect(child, element, into);
+            }
+        }
+    }
+
     private void Note(string line)
     {
         if (!_notes.Contains(line))
@@ -350,14 +537,17 @@ internal sealed class XfaStaticDataSync
                 return;
             // XFA 3.3 p198: a multi-select choice list binds to a data group whose
             // children hold one value each; the field value is them joined by newlines.
+            var lines = text.Split('\n').Where(l => l.Length > 0).ToList();
+            if (lines.Count == 0)
+            {
+                WriteNull(data);
+                return;
+            }
             RemoveNullMarker(data);
             data.RemoveNodes();
             var ns = ChildNamespace(data);
-            foreach (var line in text.Split('\n'))
-            {
-                if (line.Length > 0)
-                    data.Add(new XElement(ns + "value", line));
-            }
+            foreach (var line in lines)
+                data.Add(new XElement(ns + "value", line));
             _changed = true;
         }
 
@@ -381,14 +571,50 @@ internal sealed class XfaStaticDataSync
                     && a.Name.NamespaceName.StartsWith(DataNamespacePrefix, StringComparison.Ordinal)).Remove();
             }
 
+            if (text.Length == 0)
+            {
+                WriteNull(data);
+                return;
+            }
+
             bool hadNullMarker = RemoveNullMarker(data);
             if (!rich && !hadNullMarker && data.Value == text && !data.Nodes().Skip(1).Any())
                 return;
 
             data.RemoveNodes();
-            if (text.Length > 0)
-                data.Add(new XText(text));
+            data.Add(new XText(text));
             _changed = true;
+        }
+
+        /// <summary>
+        /// #2032: a cleared value is null, unloaded as its <c>nullType</c> says (XFA 3.3 p151): <c>empty</c>
+        /// (the default) as an empty element with no marker, <c>xsi</c> as an empty element marked
+        /// <c>xsi:nil="true"</c>, <c>exclude</c> as no element at all.
+        /// </summary>
+        private void WriteNull(XElement data)
+        {
+            var nullType = XfaNulls.Of(data);
+            if (nullType == XfaNullType.Exclude)
+            {
+                if (data.Parent != null)
+                {
+                    data.Remove();
+                    _changed = true;
+                }
+                return;
+            }
+
+            bool changedBefore = _changed;
+            var before = data.ToString(SaveOptions.DisableFormatting);
+            RemoveNullMarker(data);
+            data.RemoveNodes();
+            if (nullType == XfaNullType.Xsi)
+            {
+                if (data.GetPrefixOfNamespace(XfaNulls.Xsi) == null)
+                    data.SetAttributeValue(XNamespace.Xmlns + "xsi", XfaNulls.Xsi.NamespaceName);
+                data.SetAttributeValue(XfaNulls.Xsi + "nil", "true");
+            }
+            _changed = changedBefore || data.ToString(SaveOptions.DisableFormatting) != before;
         }
 
         /// <summary>
@@ -416,7 +642,8 @@ internal sealed class XfaStaticDataSync
         /// <summary>The node the merge bound, without creating one.</summary>
         private XElement? FindData(XfaFormNode node)
         {
-            if (node.BoundData != null)
+            // A node an exclude-null clear removed (#2032) is no longer bound.
+            if (node.BoundData != null && (node.BoundData.Parent != null || ReferenceEquals(node.BoundData, _snapshot.DataRoot)))
                 return node.BoundData;
             if (BindMatch(node.Element) == "global" && _snapshot.DataRoot != null
                 && node.Element.Attr("name") is { Length: > 0 } name)
@@ -493,7 +720,7 @@ internal sealed class XfaStaticDataSync
         /// chain and creating each missing data group a named,
         /// <c>match="once"</c> subform instance would have bound.
         /// </summary>
-        private XElement? EnsureScope(FieldRef field)
+        public XElement? EnsureScope(FieldRef field)
         {
             var scope = _snapshot.EnsureDataRoot(_chain[0].Element.Attr("name"));
             if (scope == null)
@@ -584,7 +811,7 @@ internal sealed class XfaStaticDataSync
                      || expr.StartsWith("xfa.", StringComparison.Ordinal));
         }
 
-        private static XNamespace ChildNamespace(XElement parent)
+        internal static XNamespace ChildNamespace(XElement parent)
             => parent.Name.NamespaceName.StartsWith(DataNamespacePrefix, StringComparison.Ordinal)
                 ? XNamespace.None
                 : parent.Name.Namespace;

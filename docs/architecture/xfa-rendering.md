@@ -315,9 +315,23 @@ documents (`usehref="file.xdp#..."`) are never fetched.
 
 The form DOM is a copy of the template with repeated subforms expanded:
 
-- `occur`: without data, `initial` (default `min`, default 1) instances. With
-  data, one instance per matching data group, clamped to `[min, max]`, where
-  `max="-1"` is capped by a hard limit.
+- `occur` (p786): `min` defaults to 1; `max` and `initial` to `min` (p340,
+  p344, p357), and a `max` below `min` reads as `min`, as in pdf.js. Without
+  data, `initial` instances, clamped to `[min, max]`. With data, one instance per matching data group,
+  clamped to `[min, max]`, where `max="-1"` is capped by a hard limit.
+- Instances are added and removed (#2032, `XfaDynamicFill.AddInstance` /
+  `RemoveInstance`, `excise fill-form --add-instance` / `--remove-instance`) by
+  editing the data and laying the form out again: every instance gets an
+  explicit data group marked `xfa:dataNode="dataGroup"` (p149; pdf.js binds a
+  subform only to a group), then one is appended after the last or the named
+  one is deleted, within `[min, max]`. A subform with no instance is named
+  through the template, as its instance manager `_Name` (p353). Nameless,
+  `match="none"`, `global`, `dataRef` and `scope="none"` subforms are refused:
+  they do not own the data their instances would be counted by. As for a fill,
+  an XML signature (p559) or an `access` other than open on the subform or an
+  enclosing one (p727) refuses the change. Several removals are resolved
+  against the form as it was, checked together, and laid out once. The app has
+  no add or remove control yet (#2032).
 - Normal binding: a named subform consumes the next same-named data group in
   the current scope. A named field consumes the next same-named data value.
   Unnamed subforms are transparent.
@@ -335,6 +349,16 @@ The form DOM is a copy of the template with repeated subforms expanded:
   neutral values (p759). An `items` element's `ref` (p760) appends every child
   of the data node it names. Both are resolved per instance.
 - A field with no bound data shows its template `<value>`.
+- A multi-select choice list binds a data group whose `<value>` children hold
+  one selection each (p198); a fill writes one child per selection. pdf.js
+  5.4.530 neither binds such a group by name nor shows more than one selection,
+  so qpdf's reading of the datasets is the independent check.
+- A data node marked `xsi:nil="true"` is null whatever it holds (p139) and shows
+  empty. A cleared value is written as its `nullType` says (p151): the nearest
+  `dd:nullType` on its path in the default data description (named after the
+  root subform, p987, p999), else `empty`: `empty` an empty element with no
+  marker, `xsi` an empty element marked `xsi:nil="true"`, `exclude` no element.
+  pdf.js ignores `xsi:nil`.
 
 ### Layout
 

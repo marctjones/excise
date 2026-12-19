@@ -369,10 +369,11 @@ public static class PdfXfaLayout
             fields = Array.Empty<XfaFieldInfo>();
         }
 
-        // #2028: the fields K.2 asks for.
+        // #2028: the fields K.2 asks for. Also with none: the pages' records (ordinal, engine, datasets
+        // hash) are what lets a fill or an added instance (#2032) lay the form out again.
         var taken = new HashSet<(XfaFormNode, int)>();
         int generated = 0;
-        if (options.EmitWidgets && fields.Count > 0)
+        if (options.EmitWidgets)
         {
             try
             {

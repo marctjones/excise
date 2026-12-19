@@ -285,6 +285,52 @@ public class FillFormCommandTests : IDisposable
         capturedErr.ToString().Should().Contain("Warning: XFA datasets not updated");
     }
 
+    /// <summary>
+    /// #2032: <c>--remove-instance</c> and <c>--add-instance</c> change a dynamic XFA form's repeating rows
+    /// (removals first, then additions, then values), and an instance past occur max is an error.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_FillForm_DynamicXfa_AddsAndRemovesInstances()
+    {
+        var input = TempPath(".pdf");
+        var output = TempPath(".pdf");
+        File.WriteAllBytes(input, Excise.TestSupport.XfaTestForms.BuildPdf(
+            Excise.TestSupport.XfaTestForms.Template(
+                "<subform name=\"Row\" layout=\"tb\" w=\"8in\"><occur min=\"1\" max=\"3\"/>"
+                + "<field name=\"Item\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui></field></subform>"),
+            Excise.TestSupport.XfaTestForms.Data("<Row><Item>a</Item></Row><Row><Item>Removedrow</Item></Row><Row><Item>Gone too</Item></Row>")));
+
+        // Both indices name rows the form has on open: [1] and [2], not [1] and then the shifted [2].
+        (await Program.RunAsync(new[]
+        {
+            "fill-form", input, output, "--remove-instance", "form1.Row[1]", "--remove-instance", "form1.Row[2]",
+            "--add-instance", "form1.Row", "--add-instance", "form1.Row", "--field", "form1.Row[2].Item=c",
+        })).Should().Be(0);
+
+        var saved = File.ReadAllBytes(output);
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, "Removedrow").Should().BeEmpty();
+        Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, "Gone too").Should().BeEmpty();
+        using (var doc = PdfDocument.Open(saved))
+        {
+            Excise.TestSupport.XfaStaticFillFixtures.DataRoot(doc).Elements().Select(e => e.Value).Should().Equal("a", "", "c");
+        }
+
+        var tooMany = TempPath(".pdf");
+        var prevErr = Console.Error;
+        var capturedErr = new StringWriter();
+        Console.SetError(capturedErr);
+        try
+        {
+            (await Program.RunAsync(new[] { "fill-form", output, tooMany, "--add-instance", "form1.Row" })).Should().Be(1);
+        }
+        finally
+        {
+            Console.SetError(prevErr);
+        }
+        capturedErr.ToString().Should().Contain("occur max=3");
+        File.Exists(tooMany).Should().BeFalse();
+    }
+
     /// <summary>#2024: an uncertified form's fill prints no certification warning (the certified case runs the
     /// real CLI out of process in Excise.Rendering.Tests, XfaCertificationStripOracleTests).</summary>
     [Fact]
