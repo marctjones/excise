@@ -807,11 +807,10 @@ internal static class RedactionFeatureStripper
                 ? $"its /Filter {string.Join(" ", form.Filters.Select(f => "/" + f))} could not be decoded"
                 : null;
             ContentStream? parsed = null;
-            // #1093: source spans, so the operators we KEEP are copied verbatim
-            // instead of round-tripping through this class's escaping and number
-            // formatting, as the page path does.
+            // Looked at without source spans first, as the page path below does: a form with no hidden span,
+            // the usual case, is never written back, and recording spans hashes every operator (#2075).
             if (why == null)
-                try { parsed = new ContentStreamParser(form.DecodedData, null) { TrackSourceSpans = true }.Parse(); }
+                try { parsed = new ContentStreamParser(form.DecodedData, null).Parse(); }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { why = "its content could not be parsed"; }
             if (parsed == null)
             {
@@ -828,6 +827,12 @@ internal static class RedactionFeatureStripper
 
             try
             {
+                // #1093: parsed again with source spans, so the operators we KEEP are copied verbatim instead
+                // of round-tripping through this class's escaping and number formatting. The same bytes, so
+                // the same spans are found.
+                parsed = new ContentStreamParser(form.DecodedData, null) { TrackSourceSpans = true }.Parse();
+                (kept, count) =
+                    FilterHiddenSpans(document, parsed.Operators, properties, nested, walk.HiddenGroups, walk.Dropped);
                 form.DecodedData = new Excise.Core.Content.ContentStreamWriter()
                     .Write(new ContentStream(kept)
                     {
