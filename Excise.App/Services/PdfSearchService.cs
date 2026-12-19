@@ -502,7 +502,8 @@ internal class PdfSearchService
         // at every kerned word gap (pdfTeX's TJ word space, no space glyph), as
         // redaction matching is. The pass only adds: a hit the first pass found is
         // not reported twice, and a term without a space never reaches it.
-        if (searchTerm.Any(char.IsWhiteSpace) && words.Any(w => w.Parts != null))
+        // #2067: under word forms every term takes the pass: a form is a whole word.
+        if ((searchTerm.Any(char.IsWhiteSpace) || separators.WordForms) && words.Any(w => w.Parts != null))
         {
             var (looseText, looseSpans) = BuildSearchableText(words, looseWordGaps: true);
             Collect(looseText, looseSpans, skipOverlapping: true);

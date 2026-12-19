@@ -13,7 +13,7 @@ excise batch             <workflow.json>  [--json] [--progress] [--output report
 excise draw              <file>                                 # graphics-API demo
 excise redact            <input> <output> <text>  [--case-sensitive] [--whole-word]
                                           [--exact-separators] [--match-closed-compounds]
-                                          [--exact-accents] [--verbose]
+                                          [--exact-accents] [--match-word-forms] [--verbose]
 excise optimize          <input> <output> [--preset lossless|high|standard|screen] [--password P] [--json]
 excise fill-form         <input> <output> --field Name=Value [...] [--flatten]
 excise add-field         <input> <output> --type T --name N --page P --rect "l,b,r,t" [--value v] [--option o]...
@@ -80,6 +80,9 @@ excise redact report.pdf report-redacted.pdf "cafe"
 
 # Only the spelling typed: an accented letter matches only itself
 excise redact report.pdf report-redacted.pdf "cafe" --exact-accents
+
+# Also remove the term's other English forms: "Geese", "geese" and "GOOSE" go too
+excise redact report.pdf report-redacted.pdf "goose" --match-word-forms
 
 # Write a smaller copy for email: downsample images above 188 dpi to 150 dpi
 excise optimize scan.pdf scan-small.pdf --preset standard

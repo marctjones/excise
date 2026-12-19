@@ -192,6 +192,32 @@ public class SearchOptionInteractionTests
         finally { window.Close(); }
     }
 
+    /// <summary>A goose and its irregular plural, and a word that only looks alike.</summary>
+    private const string WordFormsPageText = "a goose and two geese near a moose";
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task WordForms_DefaultsOff_AndAClickReRunsTheSearch_AddingTheForms()
+    {
+        var (window, vm) = await OpenWithSearchBar("wordforms", WordFormsPageText);
+        try
+        {
+            vm.SearchMatchWordForms.Should().BeFalse("word forms are off by default, as in redaction");
+            OptionCheckbox(window, "Word forms").IsChecked.Should().Be(false);
+
+            await RunSearch(window, vm, "goose");
+            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose"]);
+
+            await ClickOptionCheckbox(window, "Word forms");
+            vm.SearchMatchWordForms.Should().BeTrue("a real click must toggle the bound option");
+            await WaitForResults(vm, count: 2);
+            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose", "geese"],
+                "with the option on 'goose' also finds its plural, and not 'moose'");
+
+            AssertRecorded("Word forms");
+        }
+        finally { window.Close(); }
+    }
+
     [FixedAvaloniaTheory(Timeout = 60000)]
     [InlineData(1600)]
     [InlineData(1024)]
@@ -227,7 +253,7 @@ public class SearchOptionInteractionTests
                 control.Bounds.Width.Should().BeGreaterThan(0, $"{Describe(control)} must not be squeezed to nothing");
             }
 
-            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphen = space", "No space too", "Ignore accents", "Regex" })
+            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphen = space", "No space too", "Ignore accents", "Word forms", "Regex" })
                 AutomationProperties.GetName(OptionCheckbox(window, option)).Should().NotBeNullOrWhiteSpace(
                     $"'{option}' needs an accessible name");
         }

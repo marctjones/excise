@@ -62,6 +62,12 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
         set => Search.SearchIgnoreAccents = value;
     }
 
+    public bool SearchMatchWordForms
+    {
+        get => Search.SearchMatchWordForms;
+        set => Search.SearchMatchWordForms = value;
+    }
+
     /// <summary>True while a search is in flight. Drives the inline spinner.</summary>
     public bool IsSearching => Search.IsSearching;
 

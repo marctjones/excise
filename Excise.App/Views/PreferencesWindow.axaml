@@ -399,6 +399,27 @@
                     <StackPanel Spacing="4">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <Label Content="Also match word forms" Target="{Binding #RedactionWordFormsCheckBox}" Classes="field-label"/>
+                                <TextBlock Text="On: redacting 'goose' also removes 'geese', and 'burn' also removes 'burnt' and 'burning'." Classes="help"/>
+                            </StackPanel>
+                            <CheckBox x:Name="RedactionWordFormsCheckBox" Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      IsChecked="{Binding RedactionMatchWordForms}"
+                                      AutomationProperties.Name="Also Match Word Forms In Redaction"
+                                      AutomationProperties.HelpText="A one-word redacted term also removes its other English forms."/>
+                        </Grid>
+                        <ToggleButton x:Name="DetailsToggle16" Content="Details" Classes="details-toggle"
+                                      AutomationProperties.Name="Details"
+                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                        <TextBlock IsVisible="{Binding #DetailsToggle16.IsChecked}" Text="Off (default). On: a one-word term also removes its other English forms, as whole words in any case: 'goose' removes geese, Geese and GOOSE; 'burn' removes burnt, burns and burning; 'went' removes go and gone. The term itself is still removed as before, so this only ever removes more. Irregular forms come from a table; regular ones (-s, -ed, -ing, -er, -est) from suffix rules, which can over-match: 'numb' would also remove 'number', 'man' the surname 'Manning', and 'best' the surname 'Wells' (through 'well'). A term with a space, a hyphen or punctuation in it is unaffected. English only. Search has the same option ('Word forms'). Applies to page text and to metadata, outlines and link targets alike."
+                                       Classes="help"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="settings-row">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
                                 <Label Content="Keep attachments in redacted copies" Target="{Binding #RedactionKeepAttachmentsCheckBox}" Classes="field-label"/>
                                 <TextBlock Text="Off: a redacted copy has no attached files. On: text and PDF attachments are redacted too." Classes="help"/>
                             </StackPanel>
