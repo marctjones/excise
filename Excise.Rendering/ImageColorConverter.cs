@@ -624,9 +624,11 @@ internal sealed class ImageColorConverter
                     blue = (byte)Math.Min(255, (blue * 255 + alpha / 2) / alpha);
                 }
 
-                values[0] = red / 255.0;
-                values[1] = green / 255.0;
-                values[2] = blue / 255.0;
+                // #2281: samples, not unit values. Lab maps L* to 0..100 and a*/b*
+                // through /Range; ICCBased, CalGray and CalRGB take sample/255.
+                values[0] = colorSpace.DecodeSampleByte(0, red);
+                values[1] = colorSpace.DecodeSampleByte(1, green);
+                values[2] = colorSpace.DecodeSampleByte(2, blue);
                 var input = values[..components];
                 (byte R, byte G, byte B) rgb;
                 if (converter != null)
