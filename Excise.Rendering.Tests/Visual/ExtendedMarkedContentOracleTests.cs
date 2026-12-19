@@ -13,6 +13,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// row for row. On the unclosed-BDC fixture the two readings disagree the other way round
 /// (PAGESECRET: Poppler paints it, MuPDF does not), so the extended view is a superset of each
 /// and is checked against the pair: it paints a row exactly when either tool does.
+/// The CMYK-group fixture (#2267) is also checked against Ghostscript, the other one-stack viewer.
 /// </summary>
 [Trait("Kind", "Oracle")]
 public sealed class ExtendedMarkedContentOracleTests
@@ -23,6 +24,9 @@ public sealed class ExtendedMarkedContentOracleTests
         foreach (var fixture in new[] { "stray EMC", "stray EMC, group form" })
             foreach (var row in UnbalancedFormMarkedContentFixtures.StrayEmcRows)
                 rows.Add(fixture, row.Text);
+        // #2267: the same row-for-row agreement through DeviceCMYK group child contexts.
+        foreach (var row in UnbalancedFormMarkedContentFixtures.GroupCrossingRows)
+            rows.Add("span crosses a CMYK group", row.Text);
         return rows;
     }
 
@@ -54,6 +58,25 @@ public sealed class ExtendedMarkedContentOracleTests
         var excise = InkInRow(Render(pdf, extended: true), row.PdfY) > Painted;
         var mupdf = InkInRow(ReferenceRender(pdf, p => MutoolReferenceRenderer.RenderPage(p, 1, Dpi)), row.PdfY) > Painted;
         excise.Should().Be(mupdf, $"{fixtureName}: the extended view shows '{text}' as MuPDF does");
+    }
+
+    [Theory]
+    [MemberData(nameof(GroupCrossingRows))]
+    public void ExtendedView_MatchesGhostscript_WhenTheSpanCrossesACmykGroup(string text)
+    {
+        OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed");
+        var (pdf, row) = Find("span crosses a CMYK group", text);
+        var excise = InkInRow(Render(pdf, extended: true), row.PdfY) > Painted;
+        var gs = InkInRow(ReferenceRender(pdf, p => GhostscriptReferenceRenderer.RenderPage(p, 1, Dpi)), row.PdfY) > Painted;
+        excise.Should().Be(gs, $"the extended view shows '{text}' as Ghostscript does");
+    }
+
+    public static TheoryData<string> GroupCrossingRows()
+    {
+        var rows = new TheoryData<string>();
+        foreach (var row in UnbalancedFormMarkedContentFixtures.GroupCrossingRows)
+            rows.Add(row.Text);
+        return rows;
     }
 
     [Theory]

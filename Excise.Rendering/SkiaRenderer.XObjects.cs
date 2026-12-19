@@ -113,9 +113,9 @@ internal partial class RenderContext
     /// A <c>Do</c> met while optional content hides paint under both readings, with
     /// <see cref="RenderOptions.ShowExtendedOptionalContent"/> set (#2088). An image draws
     /// nothing. A form whose own /OC is off is skipped, as at a visible <c>Do</c>. Any other
-    /// form is walked in this context, outside the transparency-group machinery: the group
-    /// child contexts start with empty optional-content stacks and would paint the hidden
-    /// content. What the form reveals by ending the hidden span paints on this canvas
+    /// form is walked in this context, outside the transparency-group machinery: a group
+    /// child context starts with an empty per-stream stack (it shares only the unscoped one,
+    /// #2267) and would paint the hidden content. What the form reveals by ending the hidden span paints on this canvas
     /// without group compositing.
     /// </summary>
     private void WalkFormXObjectInHiddenContent(string nameOperand)
@@ -822,7 +822,7 @@ internal partial class RenderContext
             DeviceCmykChildGroupResult childResult;
             try
             {
-                child.RenderFormXObject(formStream);
+                RenderFormInGroupChild(child, formStream);
 
                 // Text, DeviceGray/RGB fills, and any fill carrying its OWN
                 // /SMask (TryPaintDeviceCmykBlendPath refuses those) are painted

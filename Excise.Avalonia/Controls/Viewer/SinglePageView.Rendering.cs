@@ -342,6 +342,9 @@ internal sealed partial class SinglePageView
         // rather than render it twice; any other look-ahead yields the CPU.
         if (!await JoinOrCancelSinglePageLookAheadAsync(doc, pageNumber, renderDpi, requestSequence))
             return;
+        // The view may have switched to continuous during the join (#2266).
+        if (ViewMode == PdfViewMode.Continuous)
+            return;
 
         // Cache hit short-circuits the renderer entirely — this is the
         // common case for backwards-paging, undoing redactions, and
@@ -407,8 +410,9 @@ internal sealed partial class SinglePageView
             {
                 // The user may have paged again while we were rendering —
                 // honour the cancellation rather than overwriting the
-                // freshly-rendered new page with the stale one.
-                if (!renderLease.IsCurrent) return;
+                // freshly-rendered new page with the stale one. Nor may it land
+                // once the single-page view is hidden (#2266).
+                if (!renderLease.IsCurrent || ViewMode == PdfViewMode.Continuous) return;
 
                 // Stamp 96 (dip Size == PixelSize) and carry the layout size
                 // separately: Avalonia's Image paints a non-96-stamped bitmap
@@ -475,6 +479,7 @@ internal sealed partial class SinglePageView
                 IsLoading = false;
                 ScheduleSinglePageLookAhead();
             }
+            _singlePageRendersSettled++;
         }
     }
 

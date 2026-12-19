@@ -64,6 +64,22 @@ public class PdfAStructuralValidatorTests
         report.CheckedSubsetConformant.Should().BeFalse();
     }
 
+    [Fact]
+    public void IccV4DestOutputProfile_FailsPdfA1_ButNotPdfA2()
+    {
+        // ICC v4 is barred by ISO 19005-1 §6.2.2 only; 19005-2 (PDF 1.7) allows it.
+        var doc = PdfDocument.Open(EmitPdfA(PdfAConformance.PdfA2B));
+        var intents = (Excise.Core.Primitives.PdfArray)doc.Resolve(doc.Catalog.GetOptional("OutputIntents")!);
+        var oi = (Excise.Core.Primitives.PdfDictionary)doc.Resolve(intents[0]);
+        var profile = (Excise.Core.Primitives.PdfStream)doc.Resolve(oi.GetOptional("DestOutputProfile")!);
+        profile.DecodedData[8] = 4;
+
+        Status(PdfAStructuralValidator.Validate(doc, PdfAConformance.PdfA1B), "A-OutputIntent")
+            .Should().Be(RuleStatus.Fail, "the edit took effect and -1 bars ICC v4");
+        Status(PdfAStructuralValidator.Validate(doc, PdfAConformance.PdfA2B), "A-OutputIntent")
+            .Should().Be(RuleStatus.Pass);
+    }
+
     private static RuleStatus Status(ValidationReport report, string ruleId) =>
         report.Results.Single(r => r.RuleId == ruleId).Status;
 }

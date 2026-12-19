@@ -19,8 +19,7 @@ namespace Excise.Core.Tests.Validation;
 /// file whose clause the validator claims (a clause its rules cite in
 /// <see cref="ValidationResult.Reference"/>), the validator must fail a rule
 /// that cites THAT clause. Any other failure does not count. A-OutputIntent fails
-/// on most Isartor files whatever they break (#2264), so "some finding" would
-/// prove nothing.
+/// on most Isartor files whatever they break, so "some finding" would prove nothing.
 /// </summary>
 /// <remarks>
 /// The claimed clauses come from the validator's own rule references. A new rule
@@ -31,21 +30,6 @@ namespace Excise.Core.Tests.Validation;
 public sealed class PdfAIsartorClauseTests
 {
     private const string SentinelNoCorpus = "<no-isartor-corpus>";
-
-    /// <summary>
-    /// Known gaps: files whose clause the validator claims and misses, each pinned
-    /// to its issue. These rows assert the clause is still NOT reported, so a fix
-    /// fails them until the pin is removed.
-    /// </summary>
-    private static readonly Dictionary<string, int> KnownMisses = new(StringComparer.Ordinal)
-    {
-        // Data after the last %%EOF: needs the source bytes, not the parsed document.
-        ["isartor-6-1-3-t03-fail-a.pdf"] = 2264,
-        // Linearized: first-page trailer /ID differs from the last trailer's.
-        ["isartor-6-1-3-t04-fail-a.pdf"] = 2264,
-        // ICC v4 DestOutputProfile in a PDF/A-1 file; only the header signature is checked.
-        ["isartor-6-2-2-t02-fail-b.pdf"] = 2264,
-    };
 
     private static readonly Regex ClauseInReference = new(@"§(?<clause>\d+(?:\.\d+)*)", RegexOptions.CultureInvariant);
 
@@ -112,13 +96,6 @@ public sealed class PdfAIsartorClauseTests
         var report = PdfAStructuralValidator.Validate(doc, PdfAConformance.PdfA1B);
         var failed = FailedClauses(report).ToList();
 
-        if (KnownMisses.TryGetValue(file, out var issue))
-        {
-            failed.Should().NotContain(clause,
-                $"{file} is pinned as a known miss (#{issue}). The validator now reports §{clause}: remove the pin. Report:\n{report}");
-            return;
-        }
-
         failed.Should().Contain(clause,
             $"{file} breaks ISO 19005-1 §{clause}, a clause the validator claims; it failed only [{string.Join(", ", failed)}]. Report:\n{report}");
     }
@@ -139,7 +116,5 @@ public sealed class PdfAIsartorClauseTests
 
         var covered = all.Select(Path.GetFileName).Where(f => claimed.Contains(NamedClause(f!))).ToList();
         covered.Should().HaveCount(12, "4 files for 6.1.3, 4 for 6.2.2 and 4 for 6.7.11");
-        KnownMisses.Keys.Should().OnlyContain(k => covered.Contains(k),
-            "a known-miss pin must name a covered file that is on disk");
     }
 }
