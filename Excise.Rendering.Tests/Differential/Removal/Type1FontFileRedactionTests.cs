@@ -43,6 +43,88 @@ public sealed class Type1FontFileRedactionTests : IDisposable
     }
 
     [Fact]
+    public void MaximumProfile_AlsoRemovesTheGlyphsFromTheProgram()
+    {
+        // The Maximum profile reflows the line and rebuilds the carrier policy
+        // from its own flags; the font scrub must still run under it.
+        var source = Corpus("pdfjs", "issue11473.pdf");
+        AssertRemoved(source, "grid", fontName: "CMR10", removed: ["g", "d"], kept: ["r", "i", "c", "n"], scannerReadsTerm: true,
+            options: RedactionOptions.Maximum with { DrawBox = false });
+    }
+
+    [Fact]
+    public void KeptText_RendersPixelForPixelAsBefore_InAnIndependentRenderer()
+    {
+        // Editing the program must not move or reshape any kept glyph. Poppler
+        // (pdftocairo) draws page 1 before and after; outside MuPDF's cells for
+        // the redacted word, not one pixel may change.
+        OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        const int dpi = 100;
+        var source = Corpus("pdfjs", "issue11473.pdf");
+        var stext = MutoolTextExtractor.ParseCharBoxes(MutoolTextExtractor.ExtractStext(source, 1, null)!)!;
+        var boxes = TermBoxes(stext, "grid");
+        boxes.Should().NotBeEmpty("anti-vacuity: MuPDF locates the word before the redaction");
+
+        byte[] after;
+        using (var doc = PdfDocument.Open(source))
+        {
+            var report = doc.RedactText("grid", RedactionOptions.Default with { DrawBox = false });
+            report.VerifiedRemovals.Should().BeGreaterThan(0);
+            report.Carriers.Where(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal)).Should().BeEmpty(
+                "the Type1 program is edited, not reported");
+            after = doc.SaveToBytes();
+        }
+        Type1GlyphNames(Write(after), "CMR10").Should().NotContain("g", "anti-vacuity: the program was edited");
+
+        using var before = PdftocairoReferenceRenderer.RenderPage(source, 1, dpi)!;
+        using var redacted = PdftocairoReferenceRenderer.RenderPage(Write(after), 1, dpi)!;
+        redacted.Width.Should().Be(before.Width);
+        redacted.Height.Should().Be(before.Height);
+        var scale = dpi / 72.0;
+        bool Masked(int x, int y) => boxes.Any(b =>
+            x >= (b.Left - 2) * scale && x <= (b.Right + 2) * scale && y >= (b.ScreenTop - 2) * scale && y <= (b.ScreenBottom + 2) * scale);
+
+        int changedOutside = 0, inkInsideBefore = 0, inkInsideAfter = 0, keptInk = 0;
+        for (var y = 0; y < before.Height; y++)
+        for (var x = 0; x < before.Width; x++)
+        {
+            var a = before.GetPixel(x, y);
+            var b = redacted.GetPixel(x, y);
+            if (Masked(x, y))
+            {
+                if (IsInk(a)) inkInsideBefore++;
+                if (IsInk(b)) inkInsideAfter++;
+            }
+            else
+            {
+                if (a != b) changedOutside++;
+                if (IsInk(a)) keptInk++;
+            }
+        }
+        keptInk.Should().BeGreaterThan(1000, "anti-vacuity: the page has kept text outside the word");
+        inkInsideBefore.Should().BeGreaterThan(0, "anti-vacuity: Poppler draws the word before the redaction");
+        inkInsideAfter.Should().Be(0, "Poppler draws nothing where the word was");
+        changedOutside.Should().Be(0, "every kept glyph renders exactly as before");
+
+        static bool IsInk(SKColor c) => c.Red < 200 || c.Green < 200 || c.Blue < 200;
+    }
+
+    /// <summary>MuPDF's cells for each occurrence of <paramref name="term"/> on the page, in points from the top-left.</summary>
+    private static List<(double Left, double ScreenTop, double Right, double ScreenBottom)> TermBoxes(MutoolStextPage page, string term)
+    {
+        var chars = page.Chars;
+        var text = string.Concat(chars.Select(c => c.Text.Length == 1 ? c.Text : "\uFFFD"));
+        var boxes = new List<(double Left, double ScreenTop, double Right, double ScreenBottom)>();
+        for (var at = text.IndexOf(term, StringComparison.Ordinal); at >= 0; at = text.IndexOf(term, at + 1, StringComparison.Ordinal))
+        {
+            var cells = chars.Skip(at).Take(term.Length).ToList();
+            boxes.Add((cells.Min(c => c.Left), cells.Min(c => c.Top), cells.Max(c => c.Right), cells.Max(c => c.Bottom)));
+        }
+        return boxes;
+    }
+
+    [Fact]
     public void ASubroutineOnlyTheRedactedGlyphsDraw_LeavesWithThem()
     {
         // issue18823: CMR17 subset whose /Subrs 9 and 13 hold path operators.
@@ -109,7 +191,8 @@ public sealed class Type1FontFileRedactionTests : IDisposable
         MutoolTextExtractor.ExtractPage(after, 1).Should().NotContain("waves");
     }
 
-    private string AssertRemoved(string source, string term, string fontName, string[] removed, string[] kept, bool scannerReadsTerm)
+    private string AssertRemoved(string source, string term, string fontName, string[] removed, string[] kept, bool scannerReadsTerm,
+        RedactionOptions? options = null)
     {
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
@@ -128,7 +211,7 @@ public sealed class Type1FontFileRedactionTests : IDisposable
         byte[] after;
         using (var doc = PdfDocument.Open(before))
         {
-            var report = doc.RedactText(term, RedactionOptions.Default with { DrawBox = false });
+            var report = doc.RedactText(term, options ?? RedactionOptions.Default with { DrawBox = false });
             report.VerifiedRemovals.Should().BeGreaterThan(0, "the term must be matched and removed");
             report.Carriers.Where(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal)).Should().BeEmpty(
                 "the Type1 program is edited, not reported");
