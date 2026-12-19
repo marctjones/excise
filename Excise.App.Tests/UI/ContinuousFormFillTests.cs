@@ -240,6 +240,92 @@ public class ContinuousFormFillTests
         }
     }
 
+    /// <summary>
+    /// The input on screen follows Undo and Redo (#2278), in both views, while it keeps the focus (Cmd+Z
+    /// typed in the box). Undo changes only the field's value, so continuous view kept the page's inputs
+    /// and the box went on showing the undone text; and a rebuild of the inputs took that text for typing
+    /// not yet committed and put it back, so the next edit appended to it ("Charlie3Delta4").
+    /// </summary>
+    [FixedAvaloniaTheory(Timeout = 120000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UndoAndRedoOfAFill_ShowInTheInput_AndTheNextEditDoesNotAppendToTheUndoneText(bool continuous)
+    {
+        var path = WriteFormPdf(pages: 1);
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(path);
+            vm.ApplyContinuousScrollPreference(continuous);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+
+            async Task<TextBox> Box()
+            {
+                TextBox? Find() => viewer.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(t => t.Tag is PdfField f && f.FullName == "name1" && t.IsEffectivelyVisible && t.Bounds.Height > 0);
+                for (var i = 0; i < 100 && Find() == null; i++)
+                {
+                    await Task.Delay(50);
+                    window.UpdateLayout();
+                }
+                return Find() ?? throw new InvalidOperationException("fixture sanity: no input for name1 on screen");
+            }
+
+            async Task Settle()
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    await Task.Delay(50);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                }
+            }
+
+            void ClickAndType(TextBox box, string text)
+            {
+                var centre = box.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(centre, MouseButton.Left);
+                window.MouseUp(centre, MouseButton.Left);
+                box.SelectAll();
+                window.KeyTextInput(text);
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            }
+
+            ClickAndType(await Box(), "Charlie3");
+            FieldValue(vm, "name1").Should().Be("Charlie3", "fixture sanity: Enter stored the fill");
+
+            await vm.UndoCommand.Execute();
+            await Settle();
+            FieldValue(vm, "name1").Should().BeNullOrEmpty();
+            (await Box()).Text.Should().BeNullOrEmpty("the input shows the value Undo put back, not the undone text");
+
+            await vm.RedoCommand.Execute();
+            await Settle();
+            (await Box()).Text.Should().Be("Charlie3", "the input shows the value Redo put back");
+
+            await vm.UndoCommand.Execute();
+            await Settle();
+            await vm.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
+            await Settle();
+            (await Box()).Text.Should().BeNullOrEmpty("a rebuild must not take the undone text for typing not yet committed");
+
+            var box = await Box();
+            var at = box.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            window.KeyTextInput("Delta4");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            FieldValue(vm, "name1").Should().Be("Delta4", "the next edit starts from what the field holds");
+            window.Close();
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
     private static string? FieldValue(MainWindowViewModel vm, string name) =>
         vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!.Value;
 
