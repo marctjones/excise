@@ -2175,11 +2175,18 @@ internal sealed class ContentStreamWalker
                 if (charCode >= firstChar && charCode <= lastChar)
                 {
                     var index = charCode - firstChar;
-                    if (index < widths.Count)
+                    // An entry may be an indirect reference (legal); one that is
+                    // not a number after resolving falls through to /MissingWidth
+                    // below, the width §9.2.4 gives a code /Widths does not
+                    // describe, instead of a raw InvalidCastException (#2299).
+                    var entry = index < widths.Count ? widths[index] : null;
+                    if (entry != null && _page != null)
+                        entry = _page.Document.Resolve(entry);
+                    if (entry.TryGetNumber(out var width))
                         // #1103: Type3 /Widths are glyph-space; scale through
                         // /FontMatrix. No-op (×1) for every other font type and
                         // for the default 0.001 matrix.
-                        return widths.GetNumber(index) * Type3WidthScale(_currentFont);
+                        return width * Type3WidthScale(_currentFont);
                 }
 
                 // §9.2.4: a font WITH /Widths gives every code outside it the

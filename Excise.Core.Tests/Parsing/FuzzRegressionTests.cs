@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using AwesomeAssertions;
 using System.Text;
 using System.Threading.Tasks;
 using Excise.Core.Document;
@@ -55,27 +57,32 @@ public class FuzzRegressionTests
 
     /// <summary>
     /// text target, #2299: a simple font whose /Widths entry for the shown code is a name.
-    /// ContentStreamWalker.GetCharWidth threw a raw InvalidCastException.
+    /// ContentStreamWalker.GetCharWidth threw a raw InvalidCastException. A non-numeric entry
+    /// now gets /MissingWidth (§9.2.4), and an indirect-reference entry, which is legal,
+    /// is resolved.
     /// </summary>
-    [Fact(Skip = "Open defect #2299: the width a non-numeric /Widths entry gets is a redaction-geometry decision for the owner")]
-    public async Task WidthsEntryNotANumber_ExtractsOrRefusesWithTypedException()
+    [Fact]
+    public async Task WidthsEntryNotANumber_AdvancesByMissingWidth()
     {
+        // A: /NotANumber -> /MissingWidth 250. B: 7 0 R -> 500. C: 600 (control). 12 pt.
         var pdf = OnePageDocument(
-            "BT /F1 12 Tf 72 720 Td (A) Tj ET",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 65 /LastChar 65 /Widths [/NotANumber] >>");
+            "BT /F1 12 Tf 72 720 Td (ABC) Tj ET",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 65 /LastChar 67 " +
+                "/Widths [/NotANumber 7 0 R 600] /FontDescriptor 6 0 R >>",
+            "<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /MissingWidth 250 >>",
+            "500");
 
+        IReadOnlyList<Excise.Core.Graphics.Letter>? letters = null;
         await AdversarialInputContract.WithinBudget("#2299", Budget, () =>
         {
-            try
-            {
-                using var doc = PdfDocument.Open(pdf);
-                _ = new TextExtractor(doc.GetPage(1)).ExtractLetters();
-            }
-            catch (Exception ex)
-            {
-                AdversarialInputContract.AssertGraceful(ex, "#2299 /Widths [/NotANumber]", pdf);
-            }
+            using var doc = PdfDocument.Open(pdf);
+            letters = new TextExtractor(doc.GetPage(1)).ExtractLetters();
         });
+
+        var shown = letters!;
+        shown.Select(l => l.Value).Should().Equal("A", "B", "C");
+        (shown[1].StartX - shown[0].StartX).Should().BeApproximately(250 / 1000.0 * 12, 1e-6);
+        (shown[2].StartX - shown[1].StartX).Should().BeApproximately(500 / 1000.0 * 12, 1e-6);
     }
 
     /// <summary>
@@ -111,7 +118,8 @@ public class FuzzRegressionTests
         });
     }
 
-    private static byte[] OnePageDocument(string content, string font)
+    /// <summary>Objects 1-5 are catalog, pages, page, content and font; <paramref name="more"/> follow from 6.</summary>
+    private static byte[] OnePageDocument(string content, string font, params string[] more)
     {
         var bodies = new[]
         {
@@ -120,7 +128,7 @@ public class FuzzRegressionTests
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
             font,
-        };
+        }.Concat(more).ToArray();
         var sb = new StringBuilder("%PDF-1.7\n");
         var offsets = new long[bodies.Length + 1];
         for (int i = 0; i < bodies.Length; i++)

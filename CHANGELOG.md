@@ -16,6 +16,12 @@ semantic versioning.
 
 ### Fixed
 
+- **Three crashes on damaged or hostile PDFs, found by fuzzing**:
+  - (#2296) An encrypted stream whose AES data is not a whole number of 16-byte blocks is read up to its last whole block.
+  - (#2298) An `/Encrypt` dictionary with no `/P`, or with a non-numeric `/V`, `/R`, `/Length` or `/P`, is refused as a damaged file.
+  - (#2299) A font whose `/Widths` holds a non-number for a character now gives that character the font's `/MissingWidth`. A width given as an object reference is now read too.
+
+  Each of these used to stop the open, or the page's text extraction, with an internal error.
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
 
 ## [3.22.0] - 2026-12-19

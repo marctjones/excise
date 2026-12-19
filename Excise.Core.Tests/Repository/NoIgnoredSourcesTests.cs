@@ -24,7 +24,7 @@ public class NoIgnoredSourcesTests
     // Excise.Core/artifacts-doc/ is not.
     private static readonly Regex OutputPrefix = new(
         @"^(artifacts|logs|dist|dist-[^/]*|coverage|coverage-report|coverage-results|publish|" +
-        @"output|test-output|screenshots|test-pdfs|packages|\.claude|\.vs|\.idea|\.wiki|" +
+        @"output|test-output|screenshots|test-pdfs|packages|\.claude|\.fuzz|\.vs|\.idea|\.wiki|" +
         @"tools/vendor|tools/\.store|node_modules)/", RegexOptions.Compiled);
     // Per-project build output, at any depth.
     private static readonly Regex BuildDirectory = new(@"(^|/)(bin|obj|TestResults|__pycache__)/", RegexOptions.Compiled);
