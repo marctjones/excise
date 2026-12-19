@@ -8,7 +8,7 @@
   "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
   "Pages": {
     "1": {
-      "ExpectedRawStatus": "PASS_ONE",
+      "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "NEEDS_REVIEW",
       "QualityStatus": "NEEDS_REVIEW",
       "PixelAgreement": "MATCHES_SOME",
@@ -20,7 +20,7 @@
       },
       "ImprovementPriority": "P2",
       "Confidence": "MEDIUM",
-      "QualityReason": "Raw PASS_ONE has not been assigned a reviewed target decision."
+      "QualityReason": "Raw PASS_ONE has not been assigned a reviewed target decision. Re-measured 2026-12-18 @06ff1445 against all five references: raw PASS (was PASS_ONE), perceptual OK, font-aware OK. 5/5 references agree, unchanged since 7351b3ef."
     }
   }
 }

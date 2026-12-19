@@ -85,7 +85,7 @@
       "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
     },
     "7": {
-      "ExpectedRawStatus": "PASS_ONE",
+      "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "PASS",
       "QualityStatus": "MATCHES_ACCEPTED_REFERENCE",
       "PixelAgreement": "MATCHES_TARGET",
@@ -94,7 +94,7 @@
       "ImprovementPriority": "NONE",
       "Confidence": "HIGH",
       "ReviewStatus": "REVIEWED",
-      "QualityReason": "Fresh no-cache verification shows a low-impact color/composite tone difference with references disagreeing. Page content and geometry are preserved, pdfe matches the accepted Poppler target threshold, and attempted CMYK-group/Lab compositor changes either had no pixel effect or worsened the Poppler metric.",
+      "QualityReason": "Fresh no-cache verification shows a low-impact color/composite tone difference with references disagreeing. Page content and geometry are preserved, pdfe matches the accepted Poppler target threshold, and attempted CMYK-group/Lab compositor changes either had no pixel effect or worsened the Poppler metric. Re-measured 2026-12-18 @06ff1445 against all five references: raw PASS (was PASS_ONE), perceptual OK, font-aware OK. 4/5 references agree (2/5 at 7351b3ef).",
       "Target": {
         "Mode": "ACCEPTED_REFERENCE",
         "Primary": "pdftocairo",
