@@ -23,12 +23,19 @@
       }
     },
     "7": {
-      "Confidence": "LOW",
+      "Confidence": "HIGH",
+      "ExpectedRawStatus": "PASS",
       "ImprovementPriority": "NONE",
-      "QualityReason": "Flagged by the 2026-12-17 scan: raw PASS, perceptual COLOUR_DIFF, font-aware COLOUR_DIFF. Not pinned as expected; see docs/corpus-reports/real-world-corpus-2026-12-17.md.",
-      "QualityStatus": "NEEDS_REVIEW",
-      "ReleaseStatus": "NEEDS_REVIEW",
-      "RootCause": "UNTRIAGED"
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "QualityReason": "Re-measured after #2268 (soft-mask /Matte un-premultiplied): perceptual and font-aware OK with five references. Reflection strip mean (249,249,247) vs pdftocairo (249,249,247), mutool (249,248,246); was (228,228,227).",
+      "QualityStatus": "PIXEL_EXACT",
+      "ReferenceSituation": "REFS_AGREE",
+      "ReleaseStatus": "PASS",
+      "RootCause": "UNKNOWN",
+      "Target": {
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "Re-measured after #2268 (soft-mask /Matte un-premultiplied): perceptual and font-aware OK with five references."
+      }
     },
     "8-9": {
       "Confidence": "MEDIUM",
