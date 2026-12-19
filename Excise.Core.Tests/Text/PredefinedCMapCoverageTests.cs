@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Fonts;
 using Excise.Core.Text;
 using Excise.Core.Text.Segmentation;
 using Xunit;

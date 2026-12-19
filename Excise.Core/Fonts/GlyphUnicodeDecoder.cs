@@ -1,8 +1,7 @@
 using System.Text;
-using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>
 /// Resolves a character code (and, under a registered encoding CMap, its CID)

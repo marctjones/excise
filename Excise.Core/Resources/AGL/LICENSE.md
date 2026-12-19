@@ -1,6 +1,6 @@
 # Adobe Glyph List (glyphlist.txt)
 
-Source: https://github.com/adobe-type-tools/agl-aglfn, commit 4036a9ca80a62f64f9de4f7321a9a045ad0ecfd6, file `glyphlist.txt`, unmodified. Loaded by `Excise.Core.Text.AdobeGlyphList` (#2205).
+Source: https://github.com/adobe-type-tools/agl-aglfn, commit 4036a9ca80a62f64f9de4f7321a9a045ad0ecfd6, file `glyphlist.txt`, unmodified. Loaded by `Excise.Core.Fonts.AdobeGlyphList` (#2205).
 
 License (BSD-3-Clause), reproduced from the source repository:
 

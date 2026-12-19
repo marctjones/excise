@@ -5,6 +5,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Filters;
 using Excise.Core.Filters.Jpx;
+using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;

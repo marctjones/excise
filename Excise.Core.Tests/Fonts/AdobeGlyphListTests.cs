@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.Core.Fonts;
 using Excise.Core.Text;
 using Xunit;
 

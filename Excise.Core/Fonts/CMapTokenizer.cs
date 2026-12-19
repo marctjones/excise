@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Fonts;
 
 /// <summary>One entry from a CMap <c>codespacerange</c> block.</summary>
 internal readonly record struct CodespaceRange(int Low, int High, int Bytes);
