@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.22.0] - 2026-12-19
+
 ### Added
 
 - **Document → Remove Restrictions…, permission check boxes, and a lock in the status bar** (#2086). Remove Restrictions saves a copy that allows printing, copying and editing. It asks for no password, lists what will no longer apply, and asks to confirm. The copy has no password and no encryption, so anyone with the file can open it, even when the open document needed a password. The command is enabled only when the open document restricts something. The Security dialog has a check box for each permission, started at what the document allows. Apply writes the document's own `/P` unchanged until a box is changed, then `-4` with the unchecked bits cleared. On a document that opens without a password, the dialog no longer accepts a blank Current password for Remove Protection. It hides that field, and its button is Remove Restrictions… instead (#1548). When the open document restricts anything, the status bar shows a Restricted lock whose tooltip lists each restriction. qpdf checks that each copy is unencrypted and valid.
