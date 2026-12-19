@@ -84,10 +84,22 @@ internal static class MarkedContentCarrierScrubber
     /// page's content, and every form XObject, tiling pattern, Type 3 glyph and
     /// appearance stream reachable from the object graph. A stream whose bytes
     /// <paramref name="mayHold"/> rules out is not parsed. Each stream is parsed
-    /// with source spans and without operator metadata, so an operator the edit
-    /// leaves alone keeps its bytes. <paramref name="unreadable"/> counts the
+    /// without operator metadata. <paramref name="unreadable"/> counts the
     /// streams that could not be read. Shared by the term stages that read
     /// content streams (#1854, #2256), so they examine the same streams.
+    ///
+    /// <para>Each stream is first parsed WITHOUT source spans and given to
+    /// <paramref name="edit"/>; most streams hold no term, so the edit returns
+    /// null and nothing is written. Recording spans hashes every operator
+    /// (SHA-256, the #1093 guard): on a 6-page form about 13% of the redaction's
+    /// time went to streams this method never wrote back (#2075). Only a stream the edit
+    /// changes is parsed again WITH spans and edited again, and that second
+    /// result is written, so every operator the edit leaves alone is still
+    /// copied verbatim. The two parses read the same bytes and differ only in
+    /// the spans, which no edit reads; an edit changes only the operands of the
+    /// parse it is given and <c>CarrierScrub.TryApply</c>'s found flag, so the
+    /// second run sees what the first saw and decides the same. The page
+    /// hidden-layer pass does the same (<c>RedactionFeatureStripper</c>).</para>
     /// </summary>
     internal static bool RewriteEveryContentStream(
         PdfDocument document, System.Func<byte[], bool>? mayHold,
@@ -121,6 +133,7 @@ internal static class MarkedContentCarrierScrubber
             {
                 var page = document.GetPage(p);   // a page tree that cannot be walked is an unreadable page
                 if (mayHold != null && !mayHold(page.GetContentStreamBytes())) continue;
+                if (edit(page.GetContentStream(trackSourceSpans: false, computeOperatorMetadata: false)) is null) continue;
                 var content = page.GetContentStream(trackSourceSpans: true, computeOperatorMetadata: false);
                 if (edit(content) is not { } edited) continue;
                 page.SetContentStream(edited);
@@ -136,6 +149,7 @@ internal static class MarkedContentCarrierScrubber
                 if (stream.IsFiltered && !stream.TryEnsureDecoded()) { unreadable++; continue; }
                 var bytes = stream.DecodedData;
                 if (mayHold != null && !mayHold(bytes)) continue;
+                if (edit(new ContentStreamParser(bytes) { ComputeOperatorMetadata = false }.Parse()) is null) continue;
                 var content = new ContentStreamParser(bytes)
                 {
                     TrackSourceSpans = true,

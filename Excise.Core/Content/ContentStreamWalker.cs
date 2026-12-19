@@ -265,6 +265,10 @@ internal sealed class ContentStreamWalker
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> _simpleEncodingCache =
         new(ReferenceEqualityComparer.Instance);
+    // A CID font's /DW, /W, /DW2, /W2, keyed by the CIDFont dictionary. Without it every Tf that selects a
+    // Type0 font rebuilt the width tables: a third of the memory a form redaction allocated (#2075).
+    private readonly Dictionary<PdfDictionary, Fonts.CidFontWidths> _cidMetricsCache =
+        new(ReferenceEqualityComparer.Instance);
     private bool _is2ByteFont;
     // Composite (Type0/CID) font, per §9.7. Distinct from _is2ByteFont, which
     // #659's explicitly-uniform-1-byte codespace can turn off on a font that is
@@ -1961,9 +1965,15 @@ internal sealed class ContentStreamWalker
         if (_cidFontDict == null) return;
 
         // /DW, /W, /DW2, /W2 via the shared hardened parser (§9.7.4.3, #515).
+        if (_cidMetricsCache.TryGetValue(_cidFontDict, out var cached))
+        {
+            _cidMetrics = cached;
+            return;
+        }
         _cidMetrics = Fonts.CidFontWidths.Parse(
             _cidFontDict,
             _page != null ? _page.Document.Resolve : null);
+        _cidMetricsCache[_cidFontDict] = _cidMetrics;
     }
 
     /// <summary>
