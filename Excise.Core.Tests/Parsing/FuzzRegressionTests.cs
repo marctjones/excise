@@ -92,13 +92,16 @@ public class FuzzRegressionTests
     /// <see cref="CidCMap"/>'s total budget the CMap is refused, never truncated, and the
     /// caller treats it as unreadable (#659). Here: 1,000 copies of the widest range the
     /// per-range cap allows, about 65 million writes before the fix.
+    /// The refusal is the check. The time budget only bounds the unfixed case: refusing still
+    /// costs the ~1 million writes under the budget, 0.6 to 1 s in Debug alone and over 2 s
+    /// in the loaded push gate, while the unfixed parse takes about 40 s.
     /// </summary>
     [Fact]
     public async Task CMapWithManyWideRanges_IsRefusedWithinBudget()
     {
         var bytes = CMapWithFullTwoByteRanges(1000);
 
-        await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(2), () =>
+        await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(15), () =>
         {
             var act = () => CidCMap.Parse(bytes);
             act.Should().Throw<Excise.Core.Parsing.PdfParseException>().WithMessage("*#2300*");
