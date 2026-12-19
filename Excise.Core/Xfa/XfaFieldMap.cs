@@ -341,7 +341,7 @@ internal static class XfaFieldMap
             bool isCheck = ui == "checkButton";
             bool inGroup = groupPath != null;
             var items = ui == "choiceList" ? XfaValues.ChoiceItems(node) : Array.Empty<XfaItem>();
-            var checkItems = isCheck ? XfaValues.ItemTexts(e.ChildrenNamed("items").FirstOrDefault()) : null;
+            var checkItems = isCheck ? XfaValues.CheckItems(node) ?? Array.Empty<string>() : null;
 
             return new XfaFieldInfo
             {
@@ -358,9 +358,9 @@ internal static class XfaFieldMap
                 HasCalculate = calculate != null,
                 CalculateOverride = overrideValue,
                 Items = items,
-                ItemsFromData = ui == "choiceList" && node.BoundItems != null,
-                OnValue = isCheck ? XfaValues.OnValue(e) : null,
-                OffValue = isCheck ? XfaValues.OffValue(e) : null,
+                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null,
+                OnValue = isCheck ? XfaValues.OnValue(node) : null,
+                OffValue = isCheck ? XfaValues.OffValue(node) : null,
                 // p759: the third value is the neutral one, ignored for a radio button.
                 NeutralValue = isCheck && !inGroup ? checkItems!.Skip(2).FirstOrDefault() ?? string.Empty : null,
                 GroupFormat = isGroup ? node.Format : XfaExclGroupFormat.Unbound,
@@ -370,7 +370,9 @@ internal static class XfaFieldMap
                 CombCells = CombCells(e, widget, ui),
                 Binding = binding,
                 BoundData = bound,
+                // #2035 item 4: a member whose selection its group's data value holds has no node to create.
                 CreatablePath = bound == null && binding != XfaBindingKind.None && !(isGroup && node.Format == XfaExclGroupFormat.Long)
+                                && !(inGroup && chain.Count > 1 && SelectsThroughGroup(chain[^2]))
                     ? CreatablePath(node, chain, binding)
                     : null,
                 HasBindPicture = !string.IsNullOrWhiteSpace(e.Child("bind")?.Child("picture")?.Value),
@@ -417,11 +419,21 @@ internal static class XfaFieldMap
         };
     }
 
+    /// <summary>
+    /// An exclusion group whose selection lives in the group's own data value (XFA 3.3 p196): the short
+    /// format, or a group that binds data but found none yet (it would be created in the short format).
+    /// Its members' selection is written through it (#2035 item 4), never into a member data node.
+    /// </summary>
+    internal static bool SelectsThroughGroup(XfaFormNode? group)
+        => group is { Kind: XfaNodeKind.ExclGroup }
+           && (group.Format == XfaExclGroupFormat.Short
+               || (group.Format == XfaExclGroupFormat.Unbound && BindingOf(group.Element) != XfaBindingKind.None));
+
     private static string GroupValue(XfaFormNode group)
     {
         foreach (var member in group.Children)
         {
-            if (member.Kind == XfaNodeKind.Field && member.Value != null && member.Value == XfaValues.OnValue(member.Element))
+            if (member.Kind == XfaNodeKind.Field && member.Value != null && member.Value == XfaValues.OnValue(member))
                 return member.Value;
         }
         return string.Empty;

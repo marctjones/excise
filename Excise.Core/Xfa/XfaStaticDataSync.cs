@@ -225,6 +225,10 @@ internal sealed class XfaStaticDataSync
             var node = Target;
             switch (node.Kind)
             {
+                case XfaNodeKind.Field when _chain.Count > 1 && XfaFieldMap.SelectsThroughGroup(_chain[^2])
+                                            && UiKind(node.Element) == "checkButton":
+                    WriteMemberThroughGroup(field, _chain[^2], node, value);
+                    break;
                 case XfaNodeKind.Field:
                     WriteField(field, node, value);
                     break;
@@ -246,8 +250,8 @@ internal sealed class XfaStaticDataSync
 
             if (ui == "checkButton")
             {
-                var on = OnValue(element);
-                var off = OffValue(element);
+                var on = XfaValues.OnValue(node);
+                var off = XfaValues.OffValue(node);
                 if (IsOff(value))
                 {
                     // Several check boxes can share one data node (the W-9's
@@ -275,10 +279,28 @@ internal sealed class XfaStaticDataSync
                     WriteMultiSelect(field, EnsureData(field, node), text);
                     return;
                 }
-                text = SaveValueFor(element, text);
+                text = SaveValueFor(node, text);
             }
 
             SetText(field, EnsureData(field, node), text);
+        }
+
+        /// <summary>
+        /// #2035 item 4: a member of an exclusion group whose selection the group's own data value holds
+        /// (the short format, p196) has no data node of its own. Creating one would turn the group into
+        /// the long format on the next merge, so its selection is written through the group: on selects
+        /// it, off clears the group only when this member is the selected one.
+        /// </summary>
+        private void WriteMemberThroughGroup(FieldRef field, XfaFormNode group, XfaFormNode member, string? value)
+        {
+            var on = XfaValues.OnValue(member);
+            if (!IsOff(value) && value != XfaValues.OffValue(member))
+            {
+                WriteExclGroup(field, group, on);
+                return;
+            }
+            if (group.BoundData != null && group.BoundData.Value == on)
+                WriteExclGroup(field, group, null);
         }
 
         private void WriteExclGroup(FieldRef field, XfaFormNode group, string? value)
@@ -287,7 +309,7 @@ internal sealed class XfaStaticDataSync
             XfaFormNode? selected = null;
             if (!IsOff(value))
             {
-                selected = members.FirstOrDefault(m => OnValue(m.Element) == value);
+                selected = members.FirstOrDefault(m => XfaValues.OnValue(m) == value);
                 if (selected == null)
                 {
                     // The AcroForm on-state names need not equal the XFA items
@@ -315,11 +337,11 @@ internal sealed class XfaStaticDataSync
             {
                 foreach (var member in boundMembers)
                     SetText(field, member.BoundData!,
-                        ReferenceEquals(member, selected) ? OnValue(member.Element) : OffValue(member.Element));
+                        ReferenceEquals(member, selected) ? XfaValues.OnValue(member) : XfaValues.OffValue(member));
                 return;
             }
 
-            SetText(field, EnsureData(field, group), selected == null ? string.Empty : OnValue(selected.Element));
+            SetText(field, EnsureData(field, group), selected == null ? string.Empty : XfaValues.OnValue(selected));
         }
 
         private void WriteMultiSelect(FieldRef field, XElement? data, string text)
@@ -399,7 +421,7 @@ internal sealed class XfaStaticDataSync
             if (BindMatch(node.Element) == "global" && _snapshot.DataRoot != null
                 && node.Element.Attr("name") is { Length: > 0 } name)
             {
-                return _snapshot.DataRoot.DescendantsAndSelf().FirstOrDefault(e => e.Name.LocalName == name);
+                return XfaMerge.FindGlobal(_snapshot.DataRoot, name, budget: null);
             }
             return null;
         }
@@ -579,29 +601,24 @@ internal sealed class XfaStaticDataSync
         => field.Child("ui")?.Elements()
             .FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"))?.Name.LocalName;
 
-    /// <summary>The on value: the first <c>items</c> entry, else "1" (as <see cref="XfaValues.OnValue"/>).</summary>
-    private static string OnValue(XElement field) => XfaValues.OnValue(field);
-
-    /// <summary>The off value (XFA 3.3 p759), as <see cref="XfaValues.OffValue"/>.</summary>
-    private static string OffValue(XElement field) => XfaValues.OffValue(field);
-
     /// <summary>
     /// A choice list with a display column and a <c>save="1"</c> column stores
     /// the saved value of the chosen row (XFA 3.3 p758, p760). The AcroForm
-    /// value may be either; a display text maps to its row's saved value.
+    /// value may be either; a display text maps to its row's saved value. The
+    /// rows are this instance's (<see cref="XfaValues.ChoiceItems"/>: resolved
+    /// <c>bindItems</c> and <c>items ref</c> included).
     /// </summary>
-    private static string SaveValueFor(XElement field, string value)
+    private static string SaveValueFor(XfaFormNode field, string value)
     {
-        var lists = field.ChildrenNamed("items").ToList();
-        var save = lists.FirstOrDefault(l => l.Attr("save") == "1");
-        var display = lists.FirstOrDefault(l => l.Attr("save") != "1");
-        if (save == null || display == null)
+        var items = XfaValues.ChoiceItems(field);
+        if (items.Any(i => i.Save == value))
             return value;
-        var saveTexts = XfaValues.ItemTexts(save);
-        if (saveTexts.Contains(value))
-            return value;
-        var index = XfaValues.ItemTexts(display).IndexOf(value);
-        return index >= 0 && index < saveTexts.Count ? saveTexts[index] : value;
+        foreach (var item in items)
+        {
+            if (item.Display == value)
+                return item.Save;
+        }
+        return value;
     }
 
     // ---------------------------------------------------------------- packets

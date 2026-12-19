@@ -312,11 +312,19 @@ The form DOM is a copy of the template with repeated subforms expanded:
 - Normal binding: a named subform consumes the next same-named data group in
   the current scope. A named field consumes the next same-named data value.
   Unnamed subforms are transparent.
-- `bind match="none"` binds nothing. `match="global"` finds the first same-named
-  data value anywhere. `match="dataRef"` follows a simple SOM path (`$.a.b`,
+- `bind match="none"` binds nothing. `match="global"` is matched by the normal
+  rules first (p176, consuming the node); only when they find nothing does it
+  take the first same-named node anywhere under the record, unconsumed, which
+  many global fields share (p246, p348; pdf.js does the same). p246 gives
+  `global` no effect outside record mode, which excise does not implement. `match="dataRef"` follows a simple SOM path (`$.a.b`,
   `$record.a[2]`, `$data..a`, `[*]` for repeats).
 - `exclGroup`: the group binds to one value, and the member whose on-value
-  matches is drawn on.
+  matches is drawn on. A member of such a group (short format, p196) has no
+  data node: its selection is written through the group (#2035).
+- `bindItems` (p212) fills the items of a choice list, check box or radio
+  button from data nodes; for a check button the values are its on, off and
+  neutral values (p759). An `items` element's `ref` (p760) appends every child
+  of the data node it names. Both are resolved per instance.
 - A field with no bound data shows its template `<value>`.
 
 ### Layout

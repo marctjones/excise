@@ -73,6 +73,13 @@ internal sealed class XfaFormNode
     /// </summary>
     public IReadOnlyList<XfaItem>? BoundItems { get; set; }
 
+    /// <summary>
+    /// The children an <c>items</c> element's <c>ref</c> incorporates (XFA 3.3 p760), keyed by that
+    /// <c>items</c> element; null when no <c>items</c> of the field has a <c>ref</c>. Kept on the node
+    /// because the referenced data differs per instance.
+    /// </summary>
+    public Dictionary<XElement, IReadOnlyList<string>>? ItemRefTexts { get; set; }
+
     /// <summary>Exclusion groups: how the data supplied the selection (XFA 3.3 p196-197).</summary>
     public XfaExclGroupFormat Format { get; set; }
 }
@@ -310,8 +317,8 @@ internal sealed class XfaMerge
         var selected = DataText(bound);
         foreach (var member in node.Children.Where(c => c.Kind == XfaNodeKind.Field))
         {
-            var on = XfaValues.OnValue(member.Element);
-            member.Value = on == selected ? on : XfaValues.OffValue(member.Element);
+            var on = XfaValues.OnValue(member);
+            member.Value = on == selected ? on : XfaValues.OffValue(member);
         }
         return node;
     }
@@ -347,6 +354,7 @@ internal sealed class XfaMerge
         }
 
         BindItems(field, node);
+        ResolveItemRefs(field, node, scope);
         return node;
     }
 
@@ -358,13 +366,15 @@ internal sealed class XfaMerge
     /// each giving a value (<c>valueRef</c>) and a label (<c>labelRef</c>, else the value), and they
     /// replace the template's <c>items</c>. <c>ref</c> is evaluated from the field's bound data node.
     /// Only the datasets-internal form is resolved: a <c>connection</c> (a web service) is never
-    /// contacted. Check buttons and radio buttons may also take bindItems; none in the corpus does,
-    /// and only choice lists are resolved here.
+    /// contacted. p212: the suitable user interfaces are choice lists, check boxes and radio buttons
+    /// (#2035 item 2); on any other the property is ignored. For a check button the items are its on,
+    /// off and neutral values in that order (p759), taken from the value strings.
     /// </summary>
     private void BindItems(XElement field, XfaFormNode node)
     {
         var bindItems = field.ChildrenNamed("bindItems").ToList();
-        if (bindItems.Count == 0 || field.Child("ui")?.Child("choiceList") == null)
+        var ui = field.Child("ui");
+        if (bindItems.Count == 0 || (ui?.Child("choiceList") == null && ui?.Child("checkButton") == null))
             return;
 
         var items = new List<XfaItem>();
@@ -397,6 +407,35 @@ internal sealed class XfaMerge
             node.BoundItems = items;
     }
 
+    /// <summary>
+    /// <c>items ref</c> (XFA 3.3 p760, #2035 item 2): "all of the child nodes of the referenced node are
+    /// incorporated into the list of items, regardless of the name of the child node". The expression
+    /// is evaluated like <c>bindItems</c>' <c>ref</c>, from the field's bound data node (else its
+    /// scope), and only data nodes are taken. The referenced children follow the <c>items</c> element's
+    /// own content, each child element's text one item; XML attributes of the node are not items.
+    /// </summary>
+    private void ResolveItemRefs(XElement field, XfaFormNode node, XElement? scope)
+    {
+        foreach (var items in field.ChildrenNamed("items"))
+        {
+            var reference = items.Attr("ref");
+            if (string.IsNullOrWhiteSpace(reference))
+                continue;
+            var texts = new List<string>();
+            var target = XfaSom.Evaluate(reference, node.BoundData ?? scope, _dataRoot, _budget, _datasets).FirstOrDefault();
+            if (target != null && (_datasets == null || target.AncestorsAndSelf().Contains(_datasets)))
+            {
+                foreach (var child in target.Elements())
+                {
+                    _budget.Tick();
+                    texts.Add(DataText(child));
+                }
+            }
+            node.ItemRefTexts ??= new Dictionary<XElement, IReadOnlyList<string>>();
+            node.ItemRefTexts[items] = texts;
+        }
+    }
+
     private XfaFormNode BuildDraw(XElement draw)
     {
         var node = new XfaFormNode(XfaNodeKind.Draw, draw);
@@ -422,15 +461,25 @@ internal sealed class XfaMerge
                 return XfaSom.Evaluate(bind.Attr("ref"), scope, _dataRoot, _budget).FirstOrDefault();
 
             case "global":
+            {
+                // XFA 3.3 p176, p246, p348: a global field is first matched by the normal rules, in its
+                // record (a match found there is consumed like any other); only "if the normal matching
+                // rules fail" is a global value sought, through the data as if it were flattened. A
+                // global value binds many fields, so it is not consumed. #2035 item 3: excise used to
+                // go straight to the first same-named node anywhere, so a record-local node could lose
+                // to an earlier one. p246 says marking a field global has no effect outside record mode,
+                // which excise does not implement; the fallback is kept because the shared-value forms
+                // (the W-9's c1_1 boxes) rely on it, as pdf.js does (bind.js _findDataByNameToConsume).
                 if (string.IsNullOrEmpty(name))
                     return null;
-                foreach (var candidate in _dataRoot.DescendantsAndSelf())
+                var local = Unconsumed(scope, name).FirstOrDefault();
+                if (local != null)
                 {
-                    _budget.Tick();
-                    if (candidate.Name.LocalName == name)
-                        return candidate;
+                    _consumed.Add(local);
+                    return local;
                 }
-                return null;
+                return FindGlobal(_dataRoot, name, _budget);
+            }
 
             default:
                 if (string.IsNullOrEmpty(name) || scope == null)
@@ -440,6 +489,22 @@ internal sealed class XfaMerge
                     _consumed.Add(value);
                 return value;
         }
+    }
+
+    /// <summary>
+    /// The global data value a <c>match="global"</c> field falls back to (XFA 3.3 p246): the first
+    /// same-named node in document order, the data treated as flattened. The write-back looks it up
+    /// the same way, so a fill writes the node the merge bound.
+    /// </summary>
+    internal static XElement? FindGlobal(XElement dataRoot, string name, XfaBudget? budget)
+    {
+        foreach (var candidate in dataRoot.DescendantsAndSelf())
+        {
+            budget?.Tick();
+            if (candidate.Name.LocalName == name)
+                return candidate;
+        }
+        return null;
     }
 
     private List<XElement> Unconsumed(XElement? scope, string name)
@@ -502,9 +567,16 @@ internal static class XfaValues
     public static string OnValue(XElement field)
         => ItemTexts(field.ChildrenNamed("items").FirstOrDefault()).FirstOrDefault() ?? "1";
 
+    /// <summary>
+    /// The on value of this check-button instance: its first item, where the items come from its
+    /// resolved <c>bindItems</c> (p212) or <c>items ref</c> (p760) when it has them, else "1".
+    /// </summary>
+    public static string OnValue(XfaFormNode node)
+        => CheckItems(node)?.FirstOrDefault() ?? "1";
+
     /// <summary>A check button holds its on value (drawn with its mark).</summary>
     public static bool IsOn(XfaFormNode node)
-        => node.Value != null && node.Value == OnValue(node.Element);
+        => node.Value != null && node.Value == OnValue(node);
 
     /// <summary>
     /// The check button's off value: its second <c>items</c> entry. When <c>items</c> is present
@@ -519,11 +591,32 @@ internal static class XfaValues
         return ItemTexts(items).Skip(1).FirstOrDefault() ?? string.Empty;
     }
 
+    /// <summary>The off value of this check-button instance, as <see cref="OffValue(XElement)"/> over its resolved items.</summary>
+    public static string OffValue(XfaFormNode node)
+    {
+        var items = CheckItems(node);
+        if (items == null)
+            return "0";
+        return items.Skip(1).FirstOrDefault() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// A check button's item values (on, off, neutral; p759): the resolved <c>bindItems</c> value
+    /// strings, else its first <c>items</c> with any <c>ref</c> children; null when it has no items.
+    /// </summary>
+    public static IReadOnlyList<string>? CheckItems(XfaFormNode node)
+    {
+        if (node.BoundItems != null)
+            return node.BoundItems.Select(i => i.Save).ToList();
+        var items = node.Element.ChildrenNamed("items").FirstOrDefault();
+        return items == null ? null : ItemTexts(node, items);
+    }
+
     /// <summary>
     /// A choice list's items as (display, save) pairs: the resolved <c>bindItems</c> when there are
-    /// any, else the template's <c>items</c>. With one <c>items</c> list the displayed text is also
-    /// what is saved; with two, the save column is the first flagged <c>save="1"</c> and the other
-    /// is displayed (XFA 3.3 p758, p760).
+    /// any, else the template's <c>items</c> (with any <c>ref</c> children, p760). With one
+    /// <c>items</c> list the displayed text is also what is saved; with two, the save column is the
+    /// first flagged <c>save="1"</c> and the other is displayed (XFA 3.3 p758, p760).
     /// </summary>
     public static IReadOnlyList<XfaItem> ChoiceItems(XfaFormNode node)
     {
@@ -533,8 +626,8 @@ internal static class XfaValues
         var lists = node.Element.ChildrenNamed("items").ToList();
         var saveList = lists.FirstOrDefault(l => l.Attr("save") == "1");
         var displayList = lists.FirstOrDefault(l => l.Attr("save") != "1") ?? lists.FirstOrDefault();
-        var display = ItemTexts(displayList);
-        var save = saveList != null ? ItemTexts(saveList) : display;
+        var display = displayList == null ? new List<string>() : ItemTexts(node, displayList);
+        var save = saveList != null ? ItemTexts(node, saveList) : display;
         var result = new List<XfaItem>(display.Count);
         for (int i = 0; i < display.Count; i++)
             result.Add(new XfaItem(display[i], i < save.Count ? save[i] : display[i]));
@@ -545,4 +638,13 @@ internal static class XfaValues
         => items == null
             ? new List<string>()
             : items.Elements().Select(e => e.Value).ToList();
+
+    /// <summary>An <c>items</c> element's texts for this instance: its own content, then what its <c>ref</c> incorporates (p760).</summary>
+    public static List<string> ItemTexts(XfaFormNode node, XElement items)
+    {
+        var texts = ItemTexts(items);
+        if (node.ItemRefTexts != null && node.ItemRefTexts.TryGetValue(items, out var referenced))
+            texts.AddRange(referenced);
+        return texts;
+    }
 }
