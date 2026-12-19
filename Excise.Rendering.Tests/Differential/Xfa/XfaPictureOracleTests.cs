@@ -249,6 +249,32 @@ public class XfaPictureOracleTests : IDisposable
         QpdfReferenceTool.XfaPacketObjects(path).Should().BeNull();
     }
 
+    /// <summary>
+    /// The canonical value is stored (<c>/V (4321.50)</c>) but never drawn: the page shows "$4,321.50". A term
+    /// redaction of the stored form must still leave no carrier holding it, though the page text has no hit.
+    /// Planted_NoRedaction_TheScannerSeesTheCanonicalAndTheLocalValue shows the scanner finds it otherwise.
+    /// </summary>
+    [Fact]
+    public void TermRedactionOfTheUndrawnCanonicalValue_LeavesNoCarrierHoldingIt()
+    {
+        RequireTools();
+        using var document = LaidOut(AmountForm());
+        Set(document, Amount, "4321.5");
+        var filled = Save(document, "amount-undrawn-filled");
+        MutoolTextExtractor.ExtractPage(filled, 1).Should().Contain("$4,321.50").And.NotContain("4321.50",
+            "fixture sanity: the canonical form is stored, not drawn");
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(filled), "4321.50").Should().NotBeEmpty("fixture sanity: /V holds it");
+
+        var report = document.RedactText("4321.50", RedactionOptions.Default);
+        var path = Save(document, "amount-undrawn-redacted");
+
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(path), "4321.50").Should().BeEmpty(
+            "no carrier keeps the redacted term, drawn or not (report: {0} removals, carriers {1})",
+            report.VerifiedRemovals, string.Join("; ", report.Carriers.Select(c => c.ToString())));
+        Encoding.Latin1.GetString(QpdfReferenceTool.DecodedObjectDump(path)!).Should().NotContain("4321.50");
+        MutoolTextExtractor.ExtractPage(path, 1).Should().Contain("kept");
+    }
+
     [Fact]
     public void Planted_NoRedaction_TheScannerSeesTheCanonicalAndTheLocalValue()
     {
