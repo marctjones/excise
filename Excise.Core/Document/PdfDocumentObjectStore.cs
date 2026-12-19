@@ -539,6 +539,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             || !ReferenceEquals(cached.Source, stream)
             || !ReferenceEquals(cached.Data, data))
         {
+            cached?.Parser.Dispose();
             cached = MaterializeObjectStream(stream, data);
             _objectStreamCache[streamNumber] = cached;
         }
@@ -552,9 +553,11 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         if (obj != null)
             return obj;
 
-        using var retryParser = new PdfParser(data);
-        retryParser.Seek(cached.First + cached.Offsets[slot].Offset);
-        obj = retryParser.ParseObject();
+        // Parsed on first request (#1670). The lexer keeps no state across a Seek, so a slot parsed alone is
+        // the object the whole-stream loop used to parse for it. A slot that fails to parse throws here, each
+        // time it is asked for, and is not cached.
+        cached.Parser.Seek(cached.First + cached.Offsets[slot].Offset);
+        obj = cached.Parser.ParseObject();
         cached.Objects[slot] = obj;
         return obj;
     }
@@ -575,7 +578,25 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 $"Object stream declares /N {count}, which does not fit its {data.Length}-byte index");
         }
 
-        using var parser = new PdfParser(data);
+        // Only the index is read here. The object bodies are parsed when asked for (GetObjectFromStream):
+        // a document's catalog often shares an object stream with tens of thousands of objects, and parsing
+        // all of them to open the file cost 0.4-0.6 s and 418 MB on pdfjs/bug1978317.pdf (#1670).
+        // The parser stays with the entry for those later parses; every use is under _parseLock.
+        var parser = new PdfParser(data);
+        try
+        {
+            return ReadObjectStreamIndex(stream, data, parser, count, first);
+        }
+        catch
+        {
+            parser.Dispose();
+            throw;
+        }
+    }
+
+    private static ObjectStreamCacheEntry ReadObjectStreamIndex(
+        PdfStream stream, byte[] data, PdfParser parser, int count, int first)
+    {
         var offsets = new (int ObjNum, int Offset)[count];
         for (var index = 0; index < count; index++)
         {
@@ -595,20 +616,6 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 PdfParser.ParseInt32Token(offsetToken, "offset in object stream index"));
         }
 
-        var objects = new PdfObject?[count];
-        for (var index = 0; index < count; index++)
-        {
-            try
-            {
-                parser.Seek(first + offsets[index].Offset);
-                objects[index] = parser.ParseObject();
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                // Preserve lazy failure: retry only when this slot is requested.
-            }
-        }
-
         var slotByObjectNumber = new Dictionary<int, int>(count);
         for (var index = 0; index < count; index++)
             slotByObjectNumber.TryAdd(offsets[index].ObjNum, index);
@@ -619,8 +626,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             Data = data,
             First = first,
             Offsets = offsets,
-            Objects = objects,
+            Objects = new PdfObject?[count],
             SlotByObjectNumber = slotByObjectNumber,
+            Parser = parser,
         };
     }
 
@@ -785,6 +793,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     public void Dispose()
     {
         _parser.Dispose();
+        foreach (var entry in _objectStreamCache.Values)
+            entry.Parser.Dispose();
         if (_ownsStream)
             _stream.Dispose();
     }
@@ -797,5 +807,6 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         public required (int ObjNum, int Offset)[] Offsets { get; init; }
         public required PdfObject?[] Objects { get; init; }
         public required Dictionary<int, int> SlotByObjectNumber { get; init; }
+        public required PdfParser Parser { get; init; }
     }
 }
