@@ -6,7 +6,8 @@
 //      and a matching synthetic PC table.
 //   2. A child that dies (stack overflow, FailFast) traps instead of exit(1), so libFuzzer
 //      saves the input as a crash artifact rather than losing it.
-//   3. --target_arg may carry several arguments separated by spaces.
+//   3. --target_arg may carry several arguments separated by commas (not spaces: libFuzzer
+//      re-runs itself for -merge and -minimize_crash with an unquoted command line).
 #include "errno.h"
 #include "stddef.h"
 #include "stdint.h"
@@ -191,11 +192,11 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 
         if (target_arg)
         {
-            // excise: 3. split on spaces (at most 8 arguments).
+            // excise: 3. split on commas (at most 8 arguments).
             char *copy = strdup(target_arg);
             char *argv_child[10] = {(char *)target_path};
             int n = 1;
-            for (char *tok = strtok(copy, " "); tok && n < 9; tok = strtok(NULL, " "))
+            for (char *tok = strtok(copy, ","); tok && n < 9; tok = strtok(NULL, ","))
             {
                 argv_child[n++] = tok;
             }

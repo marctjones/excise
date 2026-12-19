@@ -81,7 +81,7 @@ apply_limits() {
 
 driver() {
   local target=$1; shift
-  "$DRIVER" --target_path="$HARNESS" --target_arg="fuzz $target" \
+  "$DRIVER" --target_path="$HARNESS" --target_arg="fuzz,$target" \
     -timeout="$TIMEOUT" -max_len="$MAX_LEN" -rss_limit_mb=0 -dict="$DICT" "$@"
 }
 
@@ -95,8 +95,8 @@ seed() {
   {
     find "$TEST_PDFS" -name '*.pdf' -size -256k -not -path '*/verapdf-corpus/*'
     find "$TEST_PDFS/verapdf-corpus" -name '*.pdf' -size -256k 2>/dev/null | sort | awk 'NR % 4 == 0' | head -600
-  } | while read -r f; do
-    cp "$f" "$raw/pdf/$(shasum -a 256 "$f" | cut -c1-16).pdf"
+  } | tr '\n' '\0' | xargs -0 shasum -a 256 | while read -r sum f; do
+    cp "$f" "$raw/pdf/${sum:0:16}.pdf"
   done
   echo "$(ls "$raw/pdf" | wc -l | tr -d ' ') distinct seed PDFs"
   "$PLAIN" extract-content "$raw/content" "$raw"/pdf/*.pdf | tail -1
