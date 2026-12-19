@@ -79,13 +79,17 @@ internal sealed class XfaStaticDataSync
         }
     }
 
-    /// <summary>Write <paramref name="value"/> (null = cleared) into the data node of <paramref name="field"/>.</summary>
-    internal static void Apply(PdfDocument document, PdfField field, string? value)
+    /// <summary>
+    /// Write <paramref name="value"/> (null = cleared) into the data node of <paramref name="field"/>.
+    /// Returns the OTHER AcroForm check boxes this changed: those bound to the same data node
+    /// (#2285), each with the value it held before.
+    /// </summary>
+    internal static IReadOnlyList<PdfFieldLinkedChange> Apply(PdfDocument document, PdfField field, string? value)
     {
         if (!MayCarryStaticXfa(document))
-            return;
+            return Array.Empty<PdfFieldLinkedChange>();
         var sync = document.XfaStaticDataSync ??= new XfaStaticDataSync();
-        sync.ApplyCore(document, field, value);
+        return sync.ApplyCore(document, field, value);
     }
 
     /// <summary>
@@ -101,10 +105,11 @@ internal sealed class XfaStaticDataSync
                  && document.Resolve(needsRendering) is PdfBoolean { Value: true });
     }
 
-    private void ApplyCore(PdfDocument document, PdfField field, string? value)
+    private IReadOnlyList<PdfFieldLinkedChange> ApplyCore(PdfDocument document, PdfField field, string? value)
     {
+        var none = Array.Empty<PdfFieldLinkedChange>();
         if (!XfaXmlCarrier.TryGetXfa(document, out _, out var xfaEntry))
-            return;
+            return none;
         var xfa = document.Resolve(xfaEntry);
 
         if (!ReferenceEquals(_classifiedXfa, xfa))
@@ -113,7 +118,7 @@ internal sealed class XfaStaticDataSync
             _classifiedStatic = document.DetectXfaForm() == PdfXfaFormKind.Static;
         }
         if (!_classifiedStatic)
-            return;
+            return none;
         // #2024, decision 12: a filled save strips the certification and says so. Any fill of a
         // static XFA form counts, including one whose datasets value could not be written: the
         // field's /V changed and the full rewrite voids the signatures either way.
@@ -125,7 +130,7 @@ internal sealed class XfaStaticDataSync
             if (_snapshot == null)
             {
                 Note($"XFA datasets not updated for '{field.FullName}': {reason}");
-                return;
+                return none;
             }
         }
 
@@ -136,7 +141,7 @@ internal sealed class XfaStaticDataSync
                 ? $"XFA datasets not updated for '{field.FullName}': its #class index names a different template " +
                   "object counted among all siblings of the class (XFA 3.3 p96) than among the nameless ones."
                 : $"XFA datasets not updated for '{field.FullName}': no XFA template field has that SOM name.");
-            return;
+            return none;
         }
 
         var writer = new Writer(_snapshot, chain, Note);
@@ -148,11 +153,51 @@ internal sealed class XfaStaticDataSync
         catch (XfaLayoutException ex)
         {
             Note($"XFA datasets not updated for '{field.FullName}': {ex.Message}");
-            return;
+            return none;
         }
 
         if (changed)
             _snapshot.Store(document, Note);
+        return UpdateSharedCheckBoxes(document, writer);
+    }
+
+    /// <summary>
+    /// #2285: check boxes bound to ONE data node (XFA 3.3 p191, <c>bind match="global"</c>: the W-9's
+    /// seven <c>c1_1</c> boxes, on-values 1-7, off 0) are one value. The node now holds what the
+    /// written box put there, so each other box bound to it is on exactly when the node holds ITS
+    /// on-value, as an XFA processor shows them; their AcroForm <c>/V</c> and <c>/AS</c> follow, or
+    /// a viewer that reads only AcroForm shows two boxes checked where the datasets hold one.
+    /// </summary>
+    private IReadOnlyList<PdfFieldLinkedChange> UpdateSharedCheckBoxes(PdfDocument document, Writer writer)
+    {
+        var siblings = writer.SharedCheckSiblings();
+        if (siblings.Count == 0)
+            return Array.Empty<PdfFieldLinkedChange>();
+        var form = document.GetAcroForm();
+        if (form == null)
+            return Array.Empty<PdfFieldLinkedChange>();
+        var paths = XfaFormSom.Paths(_snapshot!.Form, new XfaBudget(MergeTimeLimit, CancellationToken.None));
+        var changes = new List<PdfFieldLinkedChange>();
+        foreach (var (node, onValue, isOn) in siblings)
+        {
+            if (!paths.TryGetValue(node, out var path) || form.FindField(path) is not { FieldType: PdfFieldType.Button } sibling)
+                continue;
+            var exports = sibling.ButtonExportValues;
+            var state = !isOn ? "Off"
+                : exports.Contains(onValue) ? onValue
+                : exports.Count == 1 ? exports[0]
+                : null;
+            if (state == null)
+            {
+                Note($"AcroForm field '{sibling.FullName}' not updated: it shares its XFA value with another box, " +
+                     $"and none of its appearance states is the on-value '{onValue}'.");
+                continue;
+            }
+            var old = sibling.Value;
+            if (sibling.SetLinkedButtonState(state))
+                changes.Add(new PdfFieldLinkedChange(sibling, old));
+        }
+        return changes;
     }
 
     /// <summary>
@@ -699,6 +744,34 @@ internal sealed class XfaStaticDataSync
         }
 
         /// <summary>The node the merge bound, without creating one.</summary>
+        /// <summary>
+        /// When the written field is a check box: every OTHER check box bound to the same data node,
+        /// with its on-value and whether the node holds it (#2285). Empty for anything else.
+        /// </summary>
+        public List<(XfaFormNode Node, string OnValue, bool IsOn)> SharedCheckSiblings()
+        {
+            var result = new List<(XfaFormNode, string, bool)>();
+            var target = Target;
+            if (target.Kind != XfaNodeKind.Field || UiKind(target.Element) != "checkButton"
+                || (_chain.Count > 1 && XfaFieldMap.SelectsThroughGroup(_chain[^2]))
+                || FindData(target) is not { } data)
+                return result;
+            var pending = new Stack<XfaFormNode>();
+            pending.Push(_snapshot.Form);
+            while (pending.Count > 0)
+            {
+                var node = pending.Pop();
+                foreach (var child in node.Children)
+                    pending.Push(child);
+                if (ReferenceEquals(node, target) || node.Kind != XfaNodeKind.Field
+                    || UiKind(node.Element) != "checkButton" || !ReferenceEquals(FindData(node), data))
+                    continue;
+                var on = XfaValues.OnValue(node);
+                result.Add((node, on, data.Value == on));
+            }
+            return result;
+        }
+
         private XElement? FindData(XfaFormNode node)
         {
             // A node an exclude-null clear removed (#2032) is no longer bound.

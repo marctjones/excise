@@ -660,6 +660,7 @@ namespace Excise.Core.Document
         public bool IsRadioButton { get; }
         public bool IsReadOnly { get; }
         public bool IsRequired { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfFieldLinkedChange> LinkedChanges { get; }
         public System.Collections.Generic.IReadOnlyList<string>? Options { get; }
         public int? PageNumber { get; }
         public string PartialName { get; }
@@ -670,6 +671,12 @@ namespace Excise.Core.Document
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfFieldWidget> Widgets { get; }
         public void SetValue(string? value) { }
         public override string ToString() { }
+    }
+    public sealed class PdfFieldLinkedChange : System.IEquatable<Excise.Core.Document.PdfFieldLinkedChange>
+    {
+        public PdfFieldLinkedChange(Excise.Core.Document.PdfField Field, string? OldValue) { }
+        public Excise.Core.Document.PdfField Field { get; init; }
+        public string? OldValue { get; init; }
     }
     public enum PdfFieldType
     {

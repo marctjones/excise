@@ -168,12 +168,14 @@ internal sealed class FormFieldActions : ViewModelBase
         var xfa = Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
         if (!xfa)
             ApplyFormFieldValue(field, newValue);
+        // #2285: boxes a static XFA form binds to one value changed with this one; Undo puts them back.
+        var linked = xfa ? Array.Empty<PdfFieldLinkedChange>() : field.LinkedChanges;
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
             $"Edit field '{shownName}'",
-            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1),
+            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1, linked),
             redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1));
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
@@ -182,6 +184,27 @@ internal sealed class FormFieldActions : ViewModelBase
             WarnAboutValidation(document, field.FullName, newValue);
             XfaRefresh = RefreshAfterXfaFillAsync();
         }
+        else if (linked.Count > 0)
+        {
+            LinkedRefresh = RefreshAfterLinkedChangeAsync();
+        }
+    }
+
+    /// <summary>
+    /// The input rebuild after an edit that switched other boxes (#2285); completed when there is none.
+    /// Tests await it.
+    /// </summary>
+    internal Task LinkedRefresh { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// #2285: checking one of the boxes a static XFA form binds to one value unchecks the others, and
+    /// their inputs must show it. Posted, not run inside the check box's own event handler: the rebuild
+    /// replaces that input.
+    /// </summary>
+    private async Task RefreshAfterLinkedChangeAsync()
+    {
+        await Task.Yield();
+        await _host.RefreshKeepingReadingPositionAsync();
     }
 
     /// <summary>
@@ -497,9 +520,14 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <see cref="ApplyFormFieldValue"/>, never <see cref="OnFormFieldEdited"/>,
     /// so replay cannot re-enter the history.
     /// </summary>
-    private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta)
+    private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
+        IReadOnlyList<PdfFieldLinkedChange>? linked = null)
     {
         var xfa = ApplyFormFieldValue(field, value);
+        // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
+        // through SetValue, so the form's shared XFA value follows the last one restored.
+        foreach (var change in linked ?? Array.Empty<PdfFieldLinkedChange>())
+            ApplyFormFieldValue(change.Field, change.OldValue);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         if (xfa)
