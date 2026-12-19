@@ -81,6 +81,12 @@ it as a precedent.
 A gate that compares excise to excise cannot see a defect excise holds consistently. Compare
 against the spec or an independent tool.
 
+Before writing a helper, parser, cache or decoder, search for an existing one with the LSP
+(csharp-lsp plugin: workspace symbol search, find references, hover). Grep misses a helper with
+a different name. The first query in a session can time out while `excise.sln` loads (~3 min):
+retry. Symbol search matches substrings and stops at 100 results, so search specific names. If
+the LSP errors or reports results "in files that git ignores", use grep.
+
 ## File Locations Quick Reference
 
 The redaction engine is in `Excise.Core`, not the GUI project. Independent reference oracles
