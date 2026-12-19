@@ -81,8 +81,17 @@ one row per value, each citing the table that defines it (`VARIANTS` in the
 generator): `Tr` 0–7 (Table 104), `J` and `j` 0–2 (Tables 53, 54), `cs`/`CS` per
 colour space family (Table 61), `scn`/`SCN` per pattern kind (Tables 74, 75), `sh`
 per shading type 1–7 (Tables 78–83, 85), `Do` image and form (Tables 87, 93), and
-`Tf` per font type (Table 108). A variant with no fixture says why (ICCBased: no
-ICC profile is tracked; MMType1: no multiple-master font) and stays `unknown`.
+`Tf` per font type (Table 108). A variant with no fixture says why and stays
+`unknown`; since 2026-12-19 every variant has one. The ICC profile and the
+Type 1 program those two need are written byte by byte in `Pdf20Programs.cs`,
+not tracked, so there is no licence question and no excise code in them.
+ICCBased's control is the `/Alternate` DeviceRGB, which is what a renderer that
+does not apply the profile draws. The profile swaps the red and blue colorants
+so the two differ. MMType1 embeds an ordinary Type 1 program, because ISO 32000-2
+§9.6.2.3 requires an embedded instance to be a snapshot, not a multiple master
+program. That is also why its pass is not credited: excise has no MMType1 path
+of its own, so its planted failure stays green and the row reads `unknown`
+(`UNCREDITED_VARIANTS` in the generator, #2339).
 
 The fixtures are in `Excise.Rendering.Tests/Differential/Conformance/Pdf20/`:
 `OperatorVariantCases.cs` builds one PDF 2.0 page per variant byte by byte
@@ -152,6 +161,13 @@ closes with one. Nothing else moved. The parse rows were already falsifiable:
 the invented-operator fact, and for the inline image an `EI` that touches its
 data, which the inline-image assertion rejects.
 
+The two variants added later were planted the same way. With `ICCBased` parsed
+as DeviceRGB in `PdfColorSpace`, `cs:ICCBased` and `CS:ICCBased` went red at
+218 from mutool, their control 218 away and pdftocairo 1, and nothing else
+moved. With `MMType1` removed from the simple-font gates in `PdfFontResolver`
+and `SimpleFontEncoding`, `Tf:MMType1` stayed green: excise loads `/FontFile`
+whatever the subtype, so the fixture cannot fail and is not credited.
+
 **To cover more of the spec,** add a value to `VARIANTS` with its table, and a
 case under the same id in `OperatorVariantCases.cs`: the variant, and the
 control that an excise ignoring it would draw. Run the class alone with
@@ -165,13 +181,13 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-19, the operator probes on `9952a142`.** 4,154 rows, 21 of them out of scope:
+**2026-12-19, the operator probes and the ICC and MMType1 fixtures on `SHA_PENDING`.** 4,154 rows, 21 of them out of scope:
 
 | rows | read | render | write |
 |---|---|---|---|
 | 3,973 object keys | 135 exposed (smoke, 10 docs; pdf20, 25 docs), 3,838 unknown | — | 3,973 unknown |
-| 73 operators | 73 recognised | 61 match the reference, 3 partial (`cs`, `CS`: CMYK, DeviceN, ICCBased unknown; `Tf`: MMType1), 9 unknown (`MP` `DP` `BX` `EX` `d0` `ri` `i` `ID` `EI`: no probe, reason in the row) | 73 unknown |
-| 57 operator variants | — | 50 match the reference, 7 unknown | 57 unknown |
+| 73 operators | 73 recognised | 61 match the reference, 3 partial (`cs`, `CS`: CMYK, DeviceN unknown; `Tf`: MMType1 uncredited), 9 unknown (`MP` `DP` `BX` `EX` `d0` `ri` `i` `ID` `EI`: no probe, reason in the row) | 73 unknown |
+| 57 operator variants | — | 52 match the reference, 5 unknown | 57 unknown |
 | 30 uncovered tables in scope, 21 out | 30 unknown | — | 30 unknown |
 
 Of the key rows, 382 cite no ISO table, because they belong to Arlington helper

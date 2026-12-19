@@ -186,8 +186,7 @@ VARIANTS: dict[str, tuple[list[str], str | None]] = {
     **{f"Tr:{m}": (["104"], None) for m in range(8)},
     **{f"J:{v}": (["53"], None) for v in range(3)},
     **{f"j:{v}": (["54"], None) for v in range(3)},
-    **{f"{op}:{fam}": (["61"], "no fixture: no ICC profile is tracked in the repository" if fam == "ICCBased" else None)
-       for op in ("cs", "CS") for fam in COLOUR_FAMILIES},
+    **{f"{op}:{fam}": (["61"], None) for op in ("cs", "CS") for fam in COLOUR_FAMILIES},
     **{f"{op}:{kind}": ([table], None) for op in ("scn", "SCN")
        for kind, table in (("tiling-coloured", "74"), ("tiling-uncoloured", "74"), ("shading", "75"))},
     **{f"sh:{t}": ([str(77 + t)], None) for t in range(1, 7)},
@@ -195,7 +194,7 @@ VARIANTS: dict[str, tuple[list[str], str | None]] = {
     "Do:Image": (["87"], None),
     "Do:Form": (["93"], None),
     **{f"Tf:{t}": (["108"], None) for t in ("Type1", "TrueType", "Type3", "Type0-CIDFontType0", "Type0-CIDFontType2")},
-    "Tf:MMType1": (["108"], "no fixture: no multiple-master font program is tracked in the repository"),
+    "Tf:MMType1": (["108"], None),
 }
 # HAND-AUTHORED: operators that enumerate no values, each probed by a case of
 # its own in OperatorVariantCases.Probes (same three checks as a variant). The
@@ -218,8 +217,8 @@ NO_RENDER_PROBE = {
           "pdftocairo both still paint after one (2026-12-19), and excise routes BX/EX to the ignored default",
     "d0": "no render probe: d0 declares a coloured glyph (\u00a79.6.4), which is what a renderer ignoring it draws; "
           "excise reads its wx only where /Widths misses the code, outside the route a mutation can isolate",
-    "ri": "no render probe: a Lab fill (D50 white point) renders identically under /AbsoluteColorimetric, /Perceptual "
-          "and no ri in mutool and pdftocairo (2026-12-19), and no ICC profile is tracked in the repository",
+    "ri": "no render probe: a Lab fill, and an ICCBased fill whose profile's white point is far from D50, render "
+          "identically under /AbsoluteColorimetric, /Perceptual and no ri in mutool and pdftocairo (2026-12-19)",
     "ID": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "
           "so no mutation can isolate them; BI's probe renders the data they delimit",
     "EI": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "
@@ -230,6 +229,15 @@ NO_RENDER_PROBE = {
 # The initial value of the state the operator sets: an excise that ignored the
 # operator would pass. Credited only when a non-initial sibling matches too.
 INITIAL_VALUE_VARIANTS = {"Tr:0": "9.3.6", "cs:DeviceGray": "8.6.8", "CS:DeviceGray": "8.6.8"}
+
+# HAND-AUTHORED: variants whose fixture passes but whose planted failure stayed
+# green, so a pass proves nothing about the variant (#2339). The test still runs
+# and a failure still reads differs-from-reference; a pass reads unknown.
+UNCREDITED_VARIANTS = {
+    "Tf:MMType1": "passed, but cannot fail: excise has no MMType1 path of its own (removing MMType1 from the "
+                  "simple-font gates in PdfFontResolver and SimpleFontEncoding left it green, 2026-12-19); the "
+                  "embedded instance is an ordinary Type 1 program (\u00a79.6.2.3), drawn as Tf:Type1 is (#2339)",
+}
 
 NON_KEY_ROUTES = {"hand-authored-syntax", "arlington-gap", "arlington-builtin", "unrouted"}
 
@@ -485,6 +493,9 @@ def main() -> int:
     missing = [v for v, (_, reason) in VARIANTS.items() if not reason and v not in variant_outcome]
     if missing:
         fail(f"no {VARIANT_CLASS} result for {missing} (renamed, deleted, or dropped by #1701)")
+    for vid in UNCREDITED_VARIANTS:
+        if vid not in VARIANTS:
+            fail(f"UNCREDITED_VARIANTS names '{vid}', which VARIANTS does not list")
     for vid in VARIANTS:
         if vid.split(":")[0] not in op_table:
             fail(f"variant {vid} names no Annex A operator")
@@ -514,6 +525,8 @@ def main() -> int:
                 rend = "unknown"
                 ev = (f"{VARIANT_CLASS} passed, but {vid} is the initial value (\u00a7{INITIAL_VALUE_VARIANTS[vid]}): "
                       "an excise ignoring the operator passes too; no non-initial sibling matches")
+            if vid in UNCREDITED_VARIANTS:
+                rend, ev = "unknown", f"{VARIANT_CLASS} {UNCREDITED_VARIANTS[vid]}"
         elif t["status"] == "failed":
             rend, ev = "differs-from-reference", f"{VARIANT_CLASS} failed: {(t.get('message') or '').splitlines()[0][:200]}"
         else:

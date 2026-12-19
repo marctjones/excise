@@ -192,12 +192,22 @@ internal static class OperatorVariantCases
              $"/C0 {op} 1 {scn}", []),
             ("DeviceN", "/ColorSpace << /C0 [/DeviceN [/A /B] /DeviceRGB 5 0 R] >>", $"/C0 {op} 0.9 0.3 {scn}",
              [Stream("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]", "{ 0 }")]),
-            // ICCBased has no case: no ICC profile is tracked in the repository.
         };
         foreach (var f in families)
             yield return new($"{op}:{f.Family}",
                 Page(paint(f.Set), f.Resources, f.Objects),
                 Page(paint(black), f.Resources, f.Objects));
+
+        // ICCBased: a profile written here (Pdf20Programs) whose red and blue
+        // colorants are swapped, so 0.9 0.1 0.1 is mostly blue. The control is
+        // the /Alternate DeviceRGB, which is what a renderer that does not
+        // apply the profile draws: mostly red (mutool 89,89,243 against
+        // 229,25,25, 2026-12-19). A black control would miss that renderer.
+        string[] icc = [HexStream("/N 3 /Alternate /DeviceRGB", Pdf20Programs.SwappedPrimariesRgbProfile())];
+        const string iccSpace = "/ColorSpace << /C0 [/ICCBased 5 0 R] >>";
+        yield return new($"{op}:ICCBased",
+            Page(paint($"/C0 {op} 0.9 0.1 0.1 {sc}"), iccSpace, icc),
+            Page(paint($"/DeviceRGB {op} 0.9 0.1 0.1 {sc}"), iccSpace, icc));
     }
 
     // ── scn/SCN: Table 74 (tiling), Table 75 (shading) patterns ──────────
@@ -296,7 +306,12 @@ internal static class OperatorVariantCases
     // ── Tf: Table 108 font types ─────────────────────────────────────────
     // Every font is embedded, so the references draw the same glyph program
     // and the case measures the font type's machinery, not substitution.
-    // MMType1 has no case: no multiple-master font program is tracked.
+    // MMType1: ISO 32000-2 §9.6.2.3 says an embedded multiple master instance
+    // "shall be an ordinary Type 1 font program", a snapshot of the instance,
+    // so the fixture is /Subtype /MMType1 over a Type 1 program written here
+    // (Pdf20Programs), whose H is a notched square, not a letter.
+    // Its planted failure stays green (excise has no MMType1 path of its own),
+    // so the table does not credit a pass (UNCREDITED_VARIANTS, #2339).
 
     private static IEnumerable<VariantCase> FontTypes()
     {
@@ -305,6 +320,16 @@ internal static class OperatorVariantCases
         const string text = "0 0 1 rg BT /F0 150 Tf 30 45 Td (H) Tj ET";
 
         yield return new("Tf:TrueType", Page(text, res, EmbeddedTrueType()), blank);
+
+        const string snapshot = "ExciseMM_400_";
+        var (clear, encrypted, trailer) = Pdf20Programs.Type1Program(snapshot);
+        yield return new("Tf:MMType1", Page(text, res,
+            $"<< /Type /Font /Subtype /MMType1 /BaseFont /{snapshot} /FirstChar 72 /LastChar 72 /Widths [1000] " +
+            "/FontDescriptor 6 0 R >>",
+            $"<< /Type /FontDescriptor /FontName /{snapshot} /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 " +
+            "/Ascent 1000 /Descent 0 /CapHeight 800 /StemV 100 /FontFile 7 0 R >>",
+            HexStream($"/Length1 {clear.Length} /Length2 {encrypted.Length} /Length3 {trailer.Length}",
+                [.. clear, .. encrypted, .. trailer])), blank);
 
         // A bare CFF: Skia cannot open it, and a simple font reaches the glyph
         // by name (H through WinAnsiEncoding), so only the bytes are needed.
