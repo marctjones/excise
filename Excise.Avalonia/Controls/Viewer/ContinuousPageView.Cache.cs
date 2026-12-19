@@ -223,6 +223,30 @@ internal sealed partial class ContinuousPageView : IDisposable
         return (count, bytes);
     }
 
+    /// <summary>
+    /// Every band tile of the pages that have a band render in flight. A Critical
+    /// trim keeps these (#2304): the render completes its band from them when it
+    /// lands, and nothing asks for them again if they are gone, because a trim
+    /// must not cause a render (#1478). At most the visible bands' tiles.
+    /// </summary>
+    internal HashSet<ContinuousTileKey> ContinuousBandKeysWithRenderInFlight()
+    {
+        var pages = new HashSet<int>();
+        foreach (var key in _continuousInFlight)
+        {
+            if (_continuousRequiredKeys.Contains(key))
+                pages.Add(key.Page);
+        }
+        var keys = new HashSet<ContinuousTileKey>();
+        if (pages.Count == 0) return keys;
+        foreach (var key in _continuousRequiredKeys)
+        {
+            if (pages.Contains(key.Page))
+                keys.Add(key);
+        }
+        return keys;
+    }
+
     /// <summary>Snapshot of the tile LRU, most recent first (tests only).</summary>
     internal IReadOnlyList<(ContinuousTileKey Key, WriteableBitmap Bitmap)> ContinuousCacheEntriesForTests() =>
         new List<(ContinuousTileKey, WriteableBitmap)>(_continuousCache);

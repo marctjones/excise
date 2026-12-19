@@ -214,11 +214,14 @@ public partial class PdfViewerControl
         SinglePagePart.SuppressSinglePageLookAheadAfterTrim();
 
         // Background and Warn keep the current bands' tiles; Critical keeps
-        // none. _continuousRequiredKeys is the set the last render pass
-        // computed, and the one a queued render checks, so it is the band the
-        // pipeline itself considers current.
+        // only those of a band still being rendered (#2304), which the landing
+        // render needs to complete it. _continuousRequiredKeys is the set the
+        // last render pass computed, and the one a queued render checks, so it
+        // is the band the pipeline itself considers current.
         var (tiles, tileBytes, lookAheadTiles) = ContinuousPart.TrimContinuousTiles(
-            level == PdfViewerCacheTrimLevel.Critical ? null : ContinuousPart.ContinuousRequiredKeysForTests);
+            level == PdfViewerCacheTrimLevel.Critical
+                ? ContinuousPart.ContinuousBandKeysWithRenderInFlight()
+                : ContinuousPart.ContinuousRequiredKeysForTests);
 
         int composites = 0;
         long compositeBytes = 0;
