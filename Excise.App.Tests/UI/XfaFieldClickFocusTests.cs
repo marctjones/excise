@@ -16,6 +16,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.TestSupport;
+using SkiaSharp;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -32,6 +33,7 @@ public sealed class XfaFieldClickFocusTests
     private const string ImmFamilyName = "form1[0].Page1[0].PersonalDetails[0].Name[0].FamilyName[0]";
     private const string ImmCity = "form1[0].Page1[0].PersonalDetails[0].PlaceBirthCity[0]";
     private const string OhioRegisteredVoters = "ElectCollect[0].Statistics[0].Number_of_Registered_Voters[0]";
+    private const string OhioFilingFeesSubtotal = "ElectCollect[0].Election_Statistical_Information[0].Filing_Fees[0].Filing_Fees_Subtotal[0]";
     private const string W9Line1 = "topmostSubform[0].Page1[0].f1_01[0]";
 
     private static string Corpus(string folder, string name)
@@ -173,5 +175,100 @@ public sealed class XfaFieldClickFocusTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>
+    /// A field of a dynamic XFA form shows its value once (#2280). Its page draws the value in the form's
+    /// picture and alignment ("$0.00", right-aligned); the input drew it again at the left, so Ohio's GRAND
+    /// TOTAL read "$0.00   $0.00", and "7   7" after 7 was typed. Measured as dark ink inside each box:
+    /// with the inputs shown it must be what the page alone draws, before an edit and after one.
+    /// </summary>
+    [FixedAvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Ohio_AFieldNotBeingEdited_ShowsItsValueOnce_TheInputDrawsItOnlyWhileEditing(bool continuous)
+    {
+        var (vm, window, viewer) = await Show("xfa-real", "ohio-expense-report.pdf", continuous);
+        try
+        {
+            // With no edits only the totals show a value; the first are on page 2 ("$0.00", read-only).
+            await vm.NextPageCommand.Execute();
+            await WaitForBox(window, viewer, OhioFilingFeesSubtotal);
+            await Task.Delay(300);
+            ValuesShouldShowOnce(window, viewer, "before an edit");
+
+            await vm.PreviousPageCommand.Execute();
+            var row = await WaitForBox(window, viewer, OhioRegisteredVoters);
+            await Task.Delay(300);
+            ClickTypeAndTab(window, row, "7");
+            await vm.FormFields.XfaRefresh;
+            await WaitForBox(window, viewer, OhioRegisteredVoters);
+            await Task.Delay(300);
+            window.UpdateLayout();
+            ValuesShouldShowOnce(window, viewer, "after 7 and Tab");
+
+            var edited = await WaitForBox(window, viewer, OhioRegisteredVoters);
+            var centre = edited.TranslatePoint(new Point(edited.Bounds.Width / 2, edited.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(centre, MouseButton.Left);
+            window.MouseUp(centre, MouseButton.Left);
+            window.UpdateLayout();
+            edited.IsKeyboardFocusWithin.Should().BeTrue("fixture sanity: the click focused the box");
+            edited.Text.Should().Be("7", "fixture sanity: the box holds the stored value while edited");
+            var withText = InkIn(window, edited);
+            edited.Text = string.Empty;
+            var caretAndBorder = InkIn(window, edited);
+            edited.Text = "7";
+            withText.Should().BeGreaterThan(caretAndBorder + 10,
+                "while it is being edited the box draws the value typed into it, not only its caret and border");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Every box on screen whose field shows a value adds no ink to what its page draws there.</summary>
+    private static void ValuesShouldShowOnce(Window window, PdfViewerControl viewer, string when)
+    {
+        var boxes = viewer.GetVisualDescendants().OfType<TextBox>()
+            .Where(b => b.Tag is PdfField f && !string.IsNullOrEmpty(f.XfaDisplayText ?? f.Value)
+                        && b.IsEffectivelyVisible && b.Bounds.Width > 0 && !b.IsKeyboardFocusWithin)
+            .Where(b => b.TranslatePoint(default, window) is { } p && p.Y >= 0 && p.Y + b.Bounds.Height <= window.Bounds.Height)
+            .ToList();
+        boxes.Should().NotBeEmpty($"fixture sanity ({when}): Ohio shows fields with values on screen");
+
+        var withInputs = boxes.Select(b => InkIn(window, b)).ToList();
+        foreach (var b in boxes) b.Opacity = 0;
+        var pageAlone = boxes.Select(b => InkIn(window, b)).ToList();
+        foreach (var b in boxes) b.Opacity = 1;
+
+        pageAlone.Sum().Should().BeGreaterThan(0, $"fixture sanity ({when}): the page draws the values");
+        for (var i = 0; i < boxes.Count; i++)
+        {
+            var name = ((PdfField)boxes[i].Tag!).FullName;
+            withInputs[i].Should().BeLessThanOrEqualTo(pageAlone[i] + 2,
+                $"{when}: '{name}' shows '{((PdfField)boxes[i].Tag!).XfaDisplayText}' once, as its page draws it, not again in its input");
+        }
+    }
+
+    /// <summary>Dark pixels inside the box's border.</summary>
+    private static int InkIn(Window window, Control box)
+    {
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame()!;
+        using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
+        var origin = box.TranslatePoint(default, window)!.Value;
+        var scale = bitmap.Width / window.Bounds.Width;
+        int x0 = (int)((origin.X + 2) * scale), y0 = (int)((origin.Y + 2) * scale);
+        int x1 = Math.Min(bitmap.Width, (int)((origin.X + box.Bounds.Width - 2) * scale));
+        int y1 = Math.Min(bitmap.Height, (int)((origin.Y + box.Bounds.Height - 2) * scale));
+        var ink = 0;
+        for (var y = Math.Max(0, y0); y < y1; y++)
+        for (var x = Math.Max(0, x0); x < x1; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if ((0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255.0 < 0.5) ink++;
+        }
+        return ink;
     }
 }
