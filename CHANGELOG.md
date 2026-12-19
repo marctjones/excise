@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
+
 ## [3.22.0] - 2026-12-19
 
 ### Added

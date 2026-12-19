@@ -395,7 +395,7 @@ public sealed class PdfField
             if (FieldType == PdfFieldType.Button)
                 SetButtonAppearanceState("Off");
             RefreshAppearances(null);
-            Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, null);
+            LinkedChanges = Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, null);
             return;
         }
 
@@ -440,7 +440,29 @@ public sealed class PdfField
         // ISO 32000-2 Annex K.2: the XFA field values shall be consistent with
         // the AcroForm /V. Writes the same value into the datasets of a static
         // XFA form; a no-op for any other document (#2013).
-        Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, value);
+        LinkedChanges = Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, value);
+    }
+
+    /// <summary>
+    /// The other fields the last <see cref="SetValue"/> on this object changed, each with the value
+    /// it held before; empty when it changed only this field. A static XFA form can bind several
+    /// check boxes to one value (the W-9's tax-classification boxes, #2285): checking one unchecks
+    /// the others, and an undo of the edit has to put them back too.
+    /// </summary>
+    public IReadOnlyList<PdfFieldLinkedChange> LinkedChanges { get; private set; } = Array.Empty<PdfFieldLinkedChange>();
+
+    /// <summary>
+    /// #2285: set a check box to <paramref name="state"/> (an on-state or <c>Off</c>) because another
+    /// box bound to the same XFA value changed: <c>/V</c> and each widget's <c>/AS</c>, and nothing
+    /// written back to the datasets, which already hold the value. Returns whether it changed.
+    /// </summary>
+    internal bool SetLinkedButtonState(string state)
+    {
+        if (FieldType != PdfFieldType.Button || string.Equals(Value ?? "Off", state, StringComparison.Ordinal))
+            return false;
+        RawDictionary.Set("V", new PdfName(state));
+        SetButtonAppearanceState(state);
+        return true;
     }
 
     /// <summary>

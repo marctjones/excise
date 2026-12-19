@@ -514,6 +514,43 @@ public class XfaStaticDataSyncTests
     }
 
     [Fact]
+    public void IrsW9_CheckingAnotherSharedBox_UnchecksTheFirst_InAcroFormToo()
+    {
+        // #2285: the seven c1_1 boxes are one global data value (on 1-7, off 0). Checking box 3 after
+        // box 1 left box 1's AcroForm /V and /AS on while the datasets held 3, so a viewer reading
+        // AcroForm showed two tax classifications and an XFA viewer one.
+        const string box1 = W9 + "Boxes3a-b_ReadOrder[0].c1_1[0]";
+        const string box3 = W9 + "Boxes3a-b_ReadOrder[0].c1_1[2]";
+        using var doc = Open(Corpus("irs-w9.pdf")!);
+        var form = doc.GetAcroForm()!;
+        form.FindField(box1)!.SetValue("1");
+        var third = form.FindField(box3)!;
+        third.SetValue("3");
+
+        third.LinkedChanges.Should().ContainSingle("checking box 3 unchecks box 1, the only other box that was on")
+            .Which.Should().Match<PdfFieldLinkedChange>(c => c.Field.FullName == box1 && c.OldValue == "1");
+
+        var saved = doc.SaveToBytes();
+        Data(saved).Element("c1_1")!.Value.Should().Be("3");
+        using var reopened = Open(saved);
+        var after = reopened.GetAcroForm()!;
+        foreach (var (name, expected) in new[] { (box1, "Off"), (box3, "3") })
+        {
+            var field = after.FindField(name)!;
+            field.Value.Should().Be(expected, $"{name} must agree with the datasets value 3");
+            field.WidgetDictionaries.Should().OnlyContain(w => w.Get<Excise.Core.Primitives.PdfName>("AS")!.Value == expected,
+                $"{name}'s widget draws the state its /V names");
+        }
+        Enumerable.Range(0, 7).Count(i => after.FindField(W9 + $"Boxes3a-b_ReadOrder[0].c1_1[{i}]")!.Value is { } v && v != "Off")
+            .Should().Be(1, "one tax classification is checked, as the datasets say");
+
+        // Unchecking box 3 clears the value; box 1 is not turned back on by it.
+        var reopenedThird = after.FindField(box3)!;
+        reopenedThird.SetValue("Off");
+        reopenedThird.LinkedChanges.Should().BeEmpty("no other box was on, so none changed");
+    }
+
+    [Fact]
     public void IrsW4_SharedCheckBoxGroup_AndTextFields()
     {
         var source = Corpus("irs-w4.pdf")!;
