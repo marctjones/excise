@@ -2760,13 +2760,14 @@ internal partial class RenderContext
     // Q cannot pop it either.
     private void ApplyType3GlyphBBoxClip(ContentOperator op)
     {
-        if (op.Operands.Count < 6)
+        var operands = op.ExecutedOperands;
+        if (operands.Count < 6)
             return;
 
-        var llx = (float)op.GetNumber(2);
-        var lly = (float)op.GetNumber(3);
-        var urx = (float)op.GetNumber(4);
-        var ury = (float)op.GetNumber(5);
+        var llx = (float)Number(operands, 2);
+        var lly = (float)Number(operands, 3);
+        var urx = (float)Number(operands, 4);
+        var ury = (float)Number(operands, 5);
         if (llx == 0f && lly == 0f && urx == 0f && ury == 0f)
             return;
 
@@ -2845,8 +2846,8 @@ internal partial class RenderContext
                 { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
             var first = content.Operators.Count > 0 ? content.Operators[0] : null;
-            if (first is { Name: "d0" or "d1" } && first.Operands.Count >= 1)
-                wx = (float)first.GetNumber(0);
+            if (first is { Name: "d0" or "d1" } && first.ExecutedOperands is { Count: >= 1 } glyphMetrics)
+                wx = (float)Number(glyphMetrics, 0);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

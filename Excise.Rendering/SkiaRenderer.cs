@@ -790,11 +790,12 @@ internal partial class RenderContext : IDisposable
 
     private bool ResolveMarkedContentVisibility(ContentOperator op)
     {
-        var tag = Name(op.Operands, 0);
-        if (tag != "OC" || op.Operands.Count < 2)
+        var operands = op.ExecutedOperands;
+        var tag = Name(operands, 0);
+        if (tag != "OC" || operands.Count < 2)
             return true;
 
-        var propertyObject = ResolveMarkedContentPropertyObject(op.Operands[1]);
+        var propertyObject = ResolveMarkedContentPropertyObject(operands[1]);
         if (propertyObject == null)
             return true;
 
@@ -1109,6 +1110,7 @@ internal partial class RenderContext : IDisposable
 
     private void ApplyTransform(ContentOperator op)
     {
+        var operands = op.ExecutedOperands;
         // Only non-finite and astronomically large components are limited:
         // veraPDF A019-pdfa2-pass-* puts ±FLT_MAX in `cm` to check the reader
         // neither overflows Skia's float CTM into NaN/Inf nor freezes. The
@@ -1116,12 +1118,12 @@ internal partial class RenderContext : IDisposable
         // reals in ISO 32000-2 Annex C, and clamping a legal
         // `18600 0 0 19725 0 -39452.8 cm` to it moved an image ~143 px
         // (pdfjs 22060_A1_01_Plans); MuPDF, Ghostscript and Poppler do not.
-        var a = ClampMatrix(op.GetNumber(0));
-        var b = ClampMatrix(op.GetNumber(1));
-        var c = ClampMatrix(op.GetNumber(2));
-        var d = ClampMatrix(op.GetNumber(3));
-        var e = ClampMatrix(op.GetNumber(4));
-        var f = ClampMatrix(op.GetNumber(5));
+        var a = ClampMatrix(Number(operands, 0));
+        var b = ClampMatrix(Number(operands, 1));
+        var c = ClampMatrix(Number(operands, 2));
+        var d = ClampMatrix(Number(operands, 3));
+        var e = ClampMatrix(Number(operands, 4));
+        var f = ClampMatrix(Number(operands, 5));
 
         var matrix = new SKMatrix(a, c, e, b, d, f, 0, 0, 1);
         _canvas.Concat(in matrix);

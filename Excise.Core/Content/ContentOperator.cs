@@ -217,17 +217,21 @@ public class ContentOperator
     /// string (<c>TJ</c>: array). <see cref="Operands"/> keeps every object
     /// so an untouched operator round-trips; code that rewrites an operator
     /// from its operands reads this, or it rewrites a different operand than
-    /// the one that was drawn and located (#2252, #2254).
+    /// the one that was drawn and located (#2252, #2254). The renderer executes
+    /// with it too (#2125), so the page shows what redaction locates.
+    /// Computed once: <see cref="Operands"/> never changes, and the renderer
+    /// replays a cached operator list per form, tile and Type 3 glyph (#598).
     /// </summary>
-    internal IReadOnlyList<PdfObject> ExecutedOperands
+    internal IReadOnlyList<PdfObject> ExecutedOperands => _executedOperands ??= ComputeExecutedOperands();
+
+    private IReadOnlyList<PdfObject>? _executedOperands;
+
+    private IReadOnlyList<PdfObject> ComputeExecutedOperands()
     {
-        get
-        {
-            var (start, count) = ContentStreamWalker.ExecutedWindow(Name, Operands);
-            return start == 0 && count == Operands.Count
-                ? Operands
-                : Operands.Skip(start).Take(count).ToArray();
-        }
+        var (start, count) = ContentStreamWalker.ExecutedWindow(Name, Operands);
+        return start == 0 && count == Operands.Count
+            ? Operands
+            : Operands.Skip(start).Take(count).ToArray();
     }
 
     /// <summary>
