@@ -8,7 +8,9 @@ namespace Excise.App.Services;
 /// </summary>
 internal sealed class RedactedCopyDialogFormatter
 {
-    public string Format(string savedPath, RedactedCopySafetyReport report)
+    /// <param name="sourcePath">The file the redactions were applied to. Null keeps the
+    /// sentence callers relied on before #1989, which assumed a separate output.</param>
+    public string Format(string savedPath, RedactedCopySafetyReport report, string? sourcePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(savedPath);
         ArgumentNullException.ThrowIfNull(report);
@@ -18,7 +20,12 @@ internal sealed class RedactedCopyDialogFormatter
             "Redacted PDF saved to:",
             savedPath,
             string.Empty,
-            "Original file preserved. Document reloaded.",
+            // #1989: say what became of the original, from the paths, not by assumption.
+            sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
+                ? "The redacted copy replaced the original file. Document reloaded."
+                : sourcePath is not null
+                    ? $"Original file not changed: {sourcePath}. Document reloaded."
+                    : "Original file preserved. Document reloaded.",
             string.Empty,
             "Verification report:",
             $"- Content removal: {FormatContentVerification(report)}",

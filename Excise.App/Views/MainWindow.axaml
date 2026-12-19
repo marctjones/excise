@@ -28,6 +28,29 @@
     </Window.Resources>
 
     <Window.Styles>
+        <!-- #1989: status-bar editing-state indicators. Outlined, not filled, so a state
+             is told by its glyph and words before its colour. -->
+        <Style Selector="Border.state-indicator">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="8,3"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-text">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="MaxWidth" Value="520"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-text.warning">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-glyph">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
         <StyleInclude Source="/Views/MenuEntryStyles.axaml"/>
         <!-- #1476: what the main toolbar's degradation stages mean. The panel
              (ToolbarActionsPanel, PriorityToolbarPanel) only sets :icon-only,
@@ -2330,7 +2353,7 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,8">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!-- Mode Indicator -->
                 <Border Grid.Column="0"
                         CornerRadius="4"
@@ -2354,6 +2377,7 @@
                                FontWeight="Medium"
                                AutomationProperties.Name="Current Interaction Mode"
                                AutomationProperties.ItemStatus="{Binding CurrentModeText}"
+                               AutomationProperties.LiveSetting="Polite"
                                Classes.redactionActive="{Binding IsRedactionMode}">
                         <TextBlock.Styles>
                             <!-- Normal mode text color -->
@@ -2368,8 +2392,82 @@
                     </TextBlock>
                 </Border>
 
+                <!-- #1989: the editing-state indicators. Each state is told by its words and its
+                     glyph as well as its colour, and is announced when it changes. The
+                     redaction glyph is the mark itself: a dashed outline while the areas are
+                     only marked or applied in memory, a solid box once a redacted file is on
+                     disk. These never give way to a hover or an operation message. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Border x:Name="RedactionStateIndicator"
+                            Classes="state-indicator"
+                            IsVisible="{Binding IsRedactionIndicatorVisible}"
+                            ToolTip.Tip="{Binding RedactionIndicatorText}"
+                            AutomationProperties.Name="Redaction state"
+                            AutomationProperties.ItemStatus="{Binding RedactionIndicatorText}"
+                            AutomationProperties.LiveSetting="Assertive">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Rectangle x:Name="RedactionStateGlyphPending" Width="12" Height="12"
+                                       VerticalAlignment="Center"
+                                       Fill="Transparent" Stroke="{DynamicResource DangerBrush}"
+                                       StrokeThickness="1.5" StrokeDashArray="2,1.5"
+                                       IsVisible="{Binding IsRedactionNotYetInFile}"/>
+                            <Rectangle x:Name="RedactionStateGlyphApplied" Width="12" Height="12"
+                                       VerticalAlignment="Center"
+                                       Fill="{DynamicResource TextPrimaryBrush}"
+                                       IsVisible="{Binding IsRedactionInFile}"/>
+                            <TextBlock x:Name="RedactionStateText"
+                                       Text="{Binding RedactionIndicatorText}"
+                                       Classes="state-indicator-text"
+                                       Classes.warning="{Binding IsRedactionNotYetInFile}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="StatusApplyRedactionsButton"
+                            Content="Apply Redactions…"
+                            Command="{Binding ApplyAllRedactionsCommand}"
+                            IsVisible="{Binding CanApplyMarkedRedactions}"
+                            Classes="modern-button compact" Padding="8,2"
+                            access:CommandAccessibility.CommandId="redaction.applyAll"/>
+                    <Border x:Name="ChangesStateIndicator"
+                            Classes="state-indicator"
+                            IsVisible="{Binding IsChangesIndicatorVisible}"
+                            ToolTip.Tip="{Binding ChangesIndicatorText}"
+                            AutomationProperties.Name="Document changes"
+                            AutomationProperties.ItemStatus="{Binding ChangesIndicatorText}"
+                            AutomationProperties.LiveSetting="Polite">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="●" Classes="state-indicator-glyph" IsVisible="{Binding IsChangesUnsaved}"/>
+                            <PathIcon Classes="menu-icon" Data="{StaticResource IconCheck}" Width="12" Height="12"
+                                      VerticalAlignment="Center" IsVisible="{Binding IsChangesSavedCopy}"/>
+                            <TextBlock Text="⚠" Classes="state-indicator-glyph" IsVisible="{Binding IsSaveFailed}"/>
+                            <TextBlock x:Name="ChangesStateText"
+                                       Text="{Binding ChangesIndicatorText}"
+                                       Classes="state-indicator-text"
+                                       Classes.warning="{Binding IsSaveFailed}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="SaveFailureDetailsButton"
+                            Content="Details"
+                            IsVisible="{Binding IsSaveFailed}"
+                            Classes="modern-button compact" Padding="8,2"
+                            AutomationProperties.Name="Save failure details">
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedLeft">
+                                <SelectableTextBlock Text="{Binding SaveFailureDetails}" MaxWidth="480"
+                                                     TextWrapping="Wrap" FontSize="12"/>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="SaveFailureSaveAsButton"
+                            Content="Save As…"
+                            Command="{Binding SaveAsCommand}"
+                            IsVisible="{Binding IsSaveFailed}"
+                            Classes="modern-button compact" Padding="8,2"
+                            access:CommandAccessibility.CommandId="app.saveAs"/>
+                </StackPanel>
+
                 <!-- Status Text / Operation Status -->
-                <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="2">
+                <StackPanel Grid.Column="2" Orientation="Vertical" Spacing="2" VerticalAlignment="Center">
                     <!-- Operation Status (shown when an operation is in progress). The text
                          form of the accent, not the fill: on this sunk bar the fill colour falls
                          under WCAG AA for 12px text (#1800, #1992). -->
@@ -2413,7 +2511,7 @@
                      hover popup can make these small footer targets hard to
                      click while the status bar is remeasuring. Accessibility
                      metadata still comes from CommandAccessibility. -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
                     <!-- #2086: the lock says what the open document restricts, before an action is
                          refused. Its tooltip lists each restriction; a click opens Document Security. -->
                     <Button x:Name="DocumentRestrictionsIndicator"

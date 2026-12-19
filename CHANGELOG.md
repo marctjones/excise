@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **The status bar says where redactions and edits are** (#1989). A redaction indicator reads "N areas marked for redaction, not yet removed" (a dashed box, with an Apply Redactions button) while areas are only marked, and "Redacted copy: <file>; original <file> not changed" (a solid box) once the copy is written, or "Redacted copy saved over the original" when it was. An edits indicator reads "N unsaved changes", or "Saved copy: <file>; original <file> not changed" after a Save As. Both are announced to screen readers when they change and no longer give way to a hovered link or an operation message. The mode word names the tool as the toolbar does: Redact Mode, Type Mode, Note Mode, Form Mode. The status line no longer calls a file "Redacted version" because its name contains `_REDACTED`.
+
+### Fixed
+
+- **A plain Save or Save As with areas marked for redaction no longer forgets the marks** (#1989). The file is written with the marks unapplied, as before, but they now stay pending and counted: the title keeps its edited mark, closing asks first, and a warning says the areas were not removed.
+- **A failed save keeps the edits and says what to do** (#1989). It said "Failed to save document" with the raw error in a toast. The status bar now says, for example, "Could not save out.pdf: you do not have permission to write there. Edits are kept; choose Save As to pick another place.", with Details and Save As beside it. Typewriter text was drawn into the page before the write; when the write then failed, the next save drew it a second time. It is now kept in the page, still unsaved, and written once.
+- **A failed Apply Redactions says the marks are kept and nothing was written** (#1989), and the success dialog says the original was replaced when the redacted copy was saved over it, instead of always saying it was preserved.
+
 ## [3.22.0] - 2026-12-19
 
 ### Added

@@ -287,8 +287,8 @@ public class TypewriterWorkflowTests
         vm.TypewriterTextOperations.Should().HaveCount(1, "mode-exit must not silently drop edits");
         vm.FileState.TypewriterEditsCount.Should().Be(1);
         vm.HasPendingTypewriterEdits.Should().BeTrue();
-        vm.StatusBarText.Should().Contain("typewriter edit(s) pending",
-            "the indicator must persist even after leaving the mode");
+        vm.ChangesIndicatorText.Should().Be("1 unsaved change",
+            "the indicator must persist even after leaving the mode (#1989 wording)");
 
         await vm.SaveFileAsAsync(outputPath);
 

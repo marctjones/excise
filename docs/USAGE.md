@@ -13,6 +13,14 @@ Common workflows and keyboard shortcuts.
 
 Multiple areas across multiple pages can be marked and applied as a single batch.
 
+The status bar says where the redactions are. **"N areas marked for redaction, not yet
+removed"**, with a dashed box and an Apply Redactions button, means nothing has been
+taken out of any file yet. A plain Save or Save As writes the marks out unapplied and
+leaves them pending. **"Redacted copy: <file>; original <file> not changed"**, with a
+solid box, means the redacted copy is on disk. Other edits show as "N unsaved
+changes". A failed save keeps every edit, says why and what to do, and has a Details
+button with the error.
+
 By default nothing else on the page moves. The removed text's width is then still
 recoverable from the file by a determined analyst with the font metrics. To close it,
 choose Preferences ▸ Redaction ▸ Output Profile ▸ Maximum, or Covering Box Width ▸

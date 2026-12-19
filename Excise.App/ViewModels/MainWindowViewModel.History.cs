@@ -36,6 +36,15 @@ internal partial class MainWindowViewModel
             ? $"_Redo {_history.RedoDescription}"
             : "_Redo";
 
+    /// <summary>
+    /// #1989: what Undo would do right now ("Undo Add highlight"), for the toolbar
+    /// button's accessible name and tooltip. Plain "Undo" when there is nothing to undo.
+    /// </summary>
+    public string UndoLabel => EditingStateText.HistoryLabel("Undo", _history.CanUndo, _history.UndoDescription);
+
+    /// <summary>The Redo counterpart of <see cref="UndoLabel"/>.</summary>
+    public string RedoLabel => EditingStateText.HistoryLabel("Redo", _history.CanRedo, _history.RedoDescription);
+
     private void InitializeHistory()
     {
         _history.Changed += (_, _) =>
@@ -44,6 +53,8 @@ internal partial class MainWindowViewModel
             this.RaisePropertyChanged(nameof(CanRedo));
             this.RaisePropertyChanged(nameof(UndoMenuHeader));
             this.RaisePropertyChanged(nameof(RedoMenuHeader));
+            this.RaisePropertyChanged(nameof(UndoLabel));
+            this.RaisePropertyChanged(nameof(RedoLabel));
         };
 
         // Executability is surfaced to the UI through the CanUndo/CanRedo

@@ -205,6 +205,22 @@ internal partial class MainWindowViewModel
         return true;
     }
 
+    /// <summary>
+    /// A save drew the pending typewriter text into the pages and then failed to write
+    /// (#1989). The text is now part of the in-memory pages, so keeping the overlays would
+    /// draw it a second time on the next save. The overlays go, the edits stay counted as
+    /// unsaved, and the undo history goes with the overlays it would restore.
+    /// </summary>
+    /// <returns>True: the caller re-renders the pages so the drawn text shows.</returns>
+    private bool KeepFlattenedTypewriterAfterFailedSave()
+    {
+        FileState.FlattenedTypewriterEditsCount += FileState.TypewriterEditsCount;
+        ClearPendingTypewriterText();
+        ClearEditHistory();
+        _logger.LogWarning("Save failed after typewriter text was drawn into the pages; kept it there, unsaved");
+        return true;
+    }
+
     private void ClearPendingTypewriterText()
     {
         if (TypewriterTextOperations.Count > 0)
