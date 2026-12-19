@@ -15,6 +15,10 @@ internal partial class RenderContext
     {
         _cancellationToken.ThrowIfCancellationRequested();
         var route = ContentOperatorRoute.Resolve(op.Name);
+        // The walker's operand window (#2125): the last n of a fixed arity, a
+        // text show's last string. Reading from the front drew `(Junk)` for
+        // `(Junk) (Hello) Tj`, where redaction, mutool and poppler all see Hello.
+        var operands = op.ExecutedOperands;
 
         // Ordering is semantic, not organizational:
         // 1. Cancellation is observed before any operator can mutate render state.
@@ -36,8 +40,8 @@ internal partial class RenderContext
             // walked, paint suppressed, because its unbalanced marked content can end the
             // hidden span under one reading, and then some viewer paints what follows.
             if (_options.ShowExtendedOptionalContent
-                && route.Kind == ContentOperatorKind.PaintXObject && op.Operands.Count >= 1)
-                WalkFormXObjectInHiddenContent(Name(op.Operands, 0));
+                && route.Kind == ContentOperatorKind.PaintXObject && operands.Count >= 1)
+                WalkFormXObjectInHiddenContent(Name(operands, 0));
             return;
         }
 
@@ -63,16 +67,16 @@ internal partial class RenderContext
                 // mutool both ignore. See GraphicsState.SuppressColorOperators
                 // (#1373).
                 if (!_state.SuppressColorOperators)
-                    ExecuteColorOperator(route.Kind, op.Operands);
+                    ExecuteColorOperator(route.Kind, operands);
                 break;
             case ContentOperatorFamily.Path:
-                ExecutePathOperator(route.Kind, op.Operands);
+                ExecutePathOperator(route.Kind, operands);
                 break;
             case ContentOperatorFamily.Text:
-                ExecuteTextOperator(route.Kind, op.Operands);
+                ExecuteTextOperator(route.Kind, operands);
                 break;
             case ContentOperatorFamily.Resource:
-                ExecuteResourceOperator(route.Kind, op.Operands);
+                ExecuteResourceOperator(route.Kind, operands);
                 break;
             case ContentOperatorFamily.XObjectImage:
                 ExecuteXObjectImageOperator(route.Kind, op);
@@ -111,7 +115,7 @@ internal partial class RenderContext
 
     private void ExecuteGraphicsStateOperator(ContentOperatorKind kind, ContentOperator op)
     {
-        var operands = op.Operands;
+        var operands = op.ExecutedOperands;
         switch (kind)
         {
             case ContentOperatorKind.SaveGraphicsState:
@@ -360,16 +364,18 @@ internal partial class RenderContext
         //
         // Deliberately NOT triggered by Tf/Tc/Tw/Tz/TL/Tr/Ts: those legally
         // appear BETWEEN text objects in well-formed files and must stay inert,
-        // or every ordinary page would open a spurious block. Triggering on Td
-        // (not only on Tj) is load-bearing — the operand order in the wild is
-        // "Td, Tf, Tj", and opening at Tj would reset the text matrix §9.4.1
-        // requires BT to reset, discarding the offset the file just set.
+        // or every ordinary page would open a spurious block.
+        //
+        // The implicit object does NOT reset the text and line matrices: only
+        // BT does (§9.4.1). After `ET`, `0 -40 Td (B) Tj` steps from the line
+        // matrix the last text object left, as the walker, mutool and poppler
+        // all place it; resetting to identity drew B off the page (#2125).
         //
         // This is structural lenience only. It changes no buffer arithmetic and
         // no component count, which is what keeps it safe; lenience about
         // geometry is how recovery turns into a memory-safety bug (#1383).
         if (!_inTextBlock && RequiresTextObject(kind))
-            BeginText();
+            OpenImplicitTextObject();
 
         switch (kind)
         {
@@ -441,12 +447,14 @@ internal partial class RenderContext
                     ShowText(operands[0] as PdfString);
                 break;
             case ContentOperatorKind.SetSpacingMoveAndShowText:
-                if (operands.Count >= 3)
+                if (operands.Count >= 1)
                 {
-                    _textState.WordSpacing = (float)Number(operands, 0);
-                    _textState.CharSpacing = (float)Number(operands, 1);
+                    // aw ac string; a short window reads 0 for what is missing,
+                    // from the end, as the walker and mutool do (#2254).
+                    _textState.WordSpacing = operands.Count >= 2 ? (float)Number(operands, 0) : 0f;
+                    _textState.CharSpacing = operands.Count >= 3 ? (float)Number(operands, 1) : 0f;
                     TextNewLine();
-                    ShowText(operands[2] as PdfString);
+                    ShowText(operands[operands.Count - 1] as PdfString);
                 }
                 break;
         }
@@ -469,7 +477,7 @@ internal partial class RenderContext
 
     private void ExecuteXObjectImageOperator(ContentOperatorKind kind, ContentOperator op)
     {
-        var operands = op.Operands;
+        var operands = op.ExecutedOperands;
         switch (kind)
         {
             case ContentOperatorKind.PaintXObject:
