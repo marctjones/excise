@@ -142,6 +142,43 @@ public class ExtGStateFontTests
         state.FontExtGState.Should().Be(extGState);
     }
 
+    /// <summary>
+    /// #2292: a <c>gs</c> inside a form XObject names the FORM's ExtGState
+    /// (§8.10.1), which shadows a page entry of the same name. The page's /GS1
+    /// selects Helvetica 10, the form's /GS1 Courier 30. The walker read the
+    /// page's, so the form's run was measured as Helvetica 10 (43 pt wide)
+    /// where mutool, pdftotext and the renderer all have Courier 30 (144 pt):
+    /// wrong glyph cells for redaction. Pinned against mutool, not excise.
+    /// </summary>
+    [Fact]
+    public void ExtGStateInsideAForm_ResolvesTheFormsOwnResources_AsMutoolDoes()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolStextOracle.IsAvailable, "mutool not installed");
+
+        const string form = "BT /GS1 gs 72 600 Td (FormText) Tj ET";
+        var pdf = ContentStreamFixture.Build(
+            "BT /GS1 gs 72 700 Td (PageText) Tj ET\n/Fm1 Do",
+            extraObjects: CourierObject
+                + "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] "
+                + "/Resources << /ExtGState << /GS1 << /Font [ 6 0 R 30 ] >> >> >> "
+                + $"/Length {form.Length} >>\nstream\n{form}\nendstream\nendobj\n",
+            extraResources: "/ExtGState << /GS1 << /Font [ 5 0 R 10 ] >> >> /XObject << /Fm1 7 0 R >>");
+
+        var mutool = MutoolStextOracle.Words(pdf, 1, 792).Single(w => w.Text == "FormText");
+        (mutool.Right - mutool.Left).Should().BeGreaterThan(100,
+            "mutool sets the form's run in the form's Courier 30");
+
+        var run = new TextExtractor(PdfDocument.Open(pdf).GetPage(1)) { IncludeFormFieldValues = false }
+            .ExtractLetters()
+            .Where(l => Math.Abs(l.StartY - 600) < 1)
+            .ToList();
+        run.Should().HaveCount(8);
+        run[0].StartX.Should().BeApproximately(mutool.Left, 1);
+        (run[^1].StartX + run[^1].Width - run[0].StartX).Should().BeApproximately(mutool.Right - mutool.Left, 2,
+            "the glyph cells redaction removes on carry the form's font, as mutool reads it");
+        run.Should().OnlyContain(l => Math.Abs(l.FontSize - 30) < 0.01);
+    }
+
     private static IReadOnlyList<Letter> Letters(string content) =>
         new TextExtractor(BuildPage(content)) { IncludeFormFieldValues = false }
             .ExtractLetters();
