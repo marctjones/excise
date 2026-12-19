@@ -75,13 +75,12 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialState = vm.IsSearchVisible;
 
         // Act
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.IsSearchVisible.Should().NotBe(initialState, "Ctrl+F should toggle search bar");
@@ -105,17 +104,16 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Open search bar first
         vm.ToggleSearchCommand?.Execute().Subscribe();
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         vm.IsSearchVisible.Should().BeTrue("search bar should be open");
 
         // Act
         await window.PressKeyAsync(Key.Escape);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.IsSearchVisible.Should().BeFalse("Escape should close search bar");
@@ -140,14 +138,13 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => window.Focus());
         var initialPage = vm.CurrentPageIndex;
 
         // Act
         await window.PressKeyAsync(Key.PageDown);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.CurrentPageIndex.Should().BeGreaterThan(initialPage, "PageDown should advance page");
@@ -167,18 +164,17 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Start at page 2
         vm.CurrentPageIndex = 1;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => window.Focus());
         var pageBeforeUp = vm.CurrentPageIndex;
 
         // Act
         await window.PressKeyAsync(Key.PageUp);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.CurrentPageIndex.Should().BeLessThan(pageBeforeUp, "PageUp should go to previous page");
@@ -198,16 +194,15 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Start at middle
         vm.CurrentPageIndex = 2;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
         await window.PressKeyAsync(Key.Home);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.CurrentPageIndex.Should().Be(0, "Home should jump to first page");
@@ -227,16 +222,15 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Start at page 1
         vm.CurrentPageIndex = 0;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
         await window.PressKeyAsync(Key.End);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.CurrentPageIndex.Should().Be(vm.TotalPages - 1, "End should jump to last page");
@@ -256,12 +250,12 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialPage = vm.CurrentPageIndex;
 
         // Act
         await InvokeMainWindowKeyDownAsync(window, Key.Down);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert
         vm.CurrentPageIndex.Should().BeGreaterThan(initialPage, "Down arrow should advance page");
@@ -281,16 +275,16 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Start at page 2
         vm.CurrentPageIndex = 1;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var pageBeforeUp = vm.CurrentPageIndex;
 
         // Act
         await InvokeMainWindowKeyDownAsync(window, Key.Up);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert
         vm.CurrentPageIndex.Should().BeLessThan(pageBeforeUp, "Up arrow should go to previous page");
@@ -344,13 +338,12 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialZoom = vm.ZoomLevel;
 
         // Act
         await window.PressKeyAsync(Key.OemPlus, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.ZoomLevel.Should().BeGreaterThan(initialZoom, "Ctrl++ should increase zoom");
@@ -370,17 +363,16 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // First zoom in so we can zoom out
         vm.ZoomLevel = 2.0;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialZoom = vm.ZoomLevel;
 
         // Act
         await window.PressKeyAsync(Key.OemMinus, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.ZoomLevel.Should().BeLessThan(initialZoom, "Ctrl+- should decrease zoom");
@@ -400,16 +392,15 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Change zoom first
         vm.ZoomLevel = 1.5;
-        await Task.Delay(50);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
         await window.PressKeyAsync(Key.D0, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert: Should be close to 1.0 (actual size)
         vm.ZoomLevel.Should().BeApproximately(1.0, 0.1, "Ctrl+0 should reset zoom to actual size (100%)");
@@ -429,12 +420,11 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
         await window.PressKeyAsync(Key.D1, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
         var fitWidthZoom = vm.ZoomLevel;
 
         // Assert: `BeGreaterThan(0)` alone was vacuous — ZoomLevel is >0 by
@@ -448,13 +438,11 @@ public class KeyboardShortcutTests : IDisposable
 
         vm.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
         vm.ZoomLevel.Should().BeApproximately(fitWidthZoom, 0.01,
             "Ctrl+1 must produce the same zoom as the fit-width command");
 
         vm.ZoomFitPageCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
         Math.Abs(fitWidthZoom - vm.ZoomLevel).Should().BeGreaterThan(0.01,
             "Ctrl+1 must route to fit-WIDTH, distinct from fit-page on this non-square page — not merely leave ZoomLevel > 0");
     }
@@ -473,12 +461,11 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
         await window.PressKeyAsync(Key.D2, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
         var fitPageZoom = vm.ZoomLevel;
 
         // Assert: `BeGreaterThan(0)` alone is vacuous — ZoomLevel is >0 by
@@ -496,7 +483,6 @@ public class KeyboardShortcutTests : IDisposable
 
         vm.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
         var fitWidthZoom = vm.ZoomLevel;
 
         Math.Abs(fitPageZoom - fitWidthZoom).Should().BeGreaterThan(0.01,
@@ -522,13 +508,12 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialState = vm.IsRedactionMode;
 
         // Act
         await window.PressKeyAsync(Key.R);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.IsRedactionMode.Should().Be(initialState, "bare R is ordinary input, not a mode shortcut (#1976)");
@@ -548,13 +533,12 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialState = vm.IsTextSelectionMode;
 
         // Act
         await window.PressKeyAsync(Key.T);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Assert
         vm.IsTextSelectionMode.Should().Be(initialState, "bare T is ordinary input, not a mode shortcut (#1977)");
@@ -589,17 +573,15 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act: Open search
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(100);
 
         // Act: Type search term
         await window.TypeTextAsync("Page");
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        await Task.Delay(200); // Give search time to find matches
 
         // Assert: Search should be visible and have populated SearchText
         vm.IsSearchVisible.Should().BeTrue("Search bar should be open after Ctrl+F");
@@ -620,7 +602,7 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var startPage = vm.CurrentPageIndex;
 
         // Act: Press PageDown three times
@@ -628,7 +610,6 @@ public class KeyboardShortcutTests : IDisposable
         {
             await window.PressKeyAsync(Key.PageDown);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            await Task.Delay(50);
         }
 
         // Assert: Should have advanced by 3 (unless we hit the end)
@@ -650,7 +631,7 @@ public class KeyboardShortcutTests : IDisposable
         _windows.Show(window);
 
         await vm.LoadDocumentAsync(pdfPath);
-        await Task.Delay(100);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
         var initialZoom = vm.ZoomLevel;
 
         // Act: Press Ctrl++ twice
@@ -658,7 +639,6 @@ public class KeyboardShortcutTests : IDisposable
         {
             await window.PressKeyAsync(Key.OemPlus, RawInputModifiers.Control);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            await Task.Delay(50);
         }
 
         // Assert: Zoom should be higher than initial (accounting for possible min/max bounds)

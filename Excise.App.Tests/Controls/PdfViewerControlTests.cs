@@ -755,7 +755,10 @@ public class PdfViewerControlTests
 
             // Shown: the single page renders.
             viewer.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => image.Source != null);
+            // Source != null alone is not "rendered": the placeholder (a copy of the continuous
+            // composite) is set first, while the real render is still in flight. Leaving single-page
+            // now would let that render land on the hidden Image after the view switch below (#2168).
+            await PumpUntilAsync(window, () => image.Source != null && !viewer.IsLoading);
             RenderFrames(window);
             long attemptsAfterShow = SinglePageRenderAttempts(viewer);
             attemptsAfterShow.Should().BeGreaterThan(0, "switching to single-page renders the current page");
@@ -781,7 +784,7 @@ public class PdfViewerControlTests
             // Shown again: renders, and the Image never measures a disposed bitmap.
             viewer.ViewMode = PdfViewMode.SinglePage;
             RenderFrames(window);
-            await PumpUntilAsync(window, () => image.Source != null);
+            await PumpUntilAsync(window, () => image.Source != null && !viewer.IsLoading);
             RenderFrames(window);
             ((global::Avalonia.Media.Imaging.Bitmap)image.Source!).PixelSize.Width.Should().BeGreaterThan(0);
             dispatcherErrors.Should().BeEmpty();
