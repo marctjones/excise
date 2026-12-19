@@ -320,7 +320,8 @@ The form DOM is a copy of the template with repeated subforms expanded:
   data, `initial` instances, clamped to `[min, max]`. With data, one instance per matching data group,
   clamped to `[min, max]`, where `max="-1"` is capped by a hard limit.
 - Instances are added and removed (#2032, `XfaDynamicFill.AddInstance` /
-  `RemoveInstance`, `excise fill-form --add-instance` / `--remove-instance`) by
+  `RemoveInstance`, `excise fill-form --add-instance` / `--remove-instance`,
+  the app's Form rows panel through `XfaRowService`) by
   editing the data and laying the form out again: every instance gets an
   explicit data group marked `xfa:dataNode="dataGroup"` (p149; pdf.js binds a
   subform only to a group), then one is appended after the last or the named

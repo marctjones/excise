@@ -188,6 +188,36 @@ public sealed class XfaGuiRowTests : IDisposable
         Value(reopened.PdfCoreDocument!, second.Name).Should().Be(KeptValue);
     }
 
+    /// <summary>Enough rows to flow onto a new page: the page count follows, and undo takes the page away again.</summary>
+    [FixedAvaloniaFact]
+    public async Task Ohio_RowsThatAddAPage_AndUndoingThem_KeepThePageCountAndPositionValid()
+    {
+        var (vm, toasts) = await OpenPath(Corpus(Ohio));
+        var startPages = vm.TotalPages;
+        startPages.Should().Be(vm.PdfCoreDocument!.PageCount);
+        vm.CurrentPageIndex = startPages - 1;
+
+        int added = 0;
+        while (vm.TotalPages == startPages && added < 60)
+        {
+            await vm.AddXfaRowCommand.Execute(OtherFields(vm));
+            added++;
+        }
+        vm.TotalPages.Should().BeGreaterThan(startPages, $"fixture sanity: {added} rows flow onto a new page");
+        vm.TotalPages.Should().Be(vm.PdfCoreDocument!.PageCount, "the view counts the pages the document has");
+
+        vm.CurrentPageIndex = vm.TotalPages - 1;
+        for (int i = 0; i < added; i++)
+            await vm.UndoCommand.Execute();
+
+        OtherFields(vm).Rows.Should().HaveCount(1);
+        vm.TotalPages.Should().Be(startPages);
+        vm.PdfCoreDocument!.PageCount.Should().Be(startPages);
+        vm.CurrentPageIndex.Should().BeInRange(0, startPages - 1, "the shown page is one the document still has");
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+        toasts.Where(t => t.Severity == ToastService.ToastSeverity.Error).Should().BeEmpty();
+    }
+
     [FixedAvaloniaFact]
     public async Task AtOccurMax_AddIsDisabled_AndARefusedChangeChangesNothing()
     {
