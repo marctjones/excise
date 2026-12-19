@@ -4,7 +4,7 @@ using Excise.Core.Operations;
 using Excise.Core.Primitives;
 using Excise.Core.Xfa;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 public static partial class CarrierTextRecovery
 {

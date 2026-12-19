@@ -7,7 +7,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.Core.Tests.Text.Segmentation.FormXObjectRedactionTests;

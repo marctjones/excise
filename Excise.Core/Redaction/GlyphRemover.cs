@@ -7,7 +7,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Orchestrates glyph-level redaction over a content-stream's operator list.

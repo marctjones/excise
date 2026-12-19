@@ -1,4 +1,5 @@
 using Excise.App.Models;
+using Excise.Core.Redaction;
 using ReactiveUI;
 using System;
 using System.Reactive;
@@ -265,16 +266,16 @@ internal class PreferencesViewModel : ViewModelBase
 
     // Per-carrier redaction policy (#1188/#1169). The same AOT-safe
     // Enum.GetValues<T>() form as the two above.
-    public Excise.Core.Operations.CarrierScrubMode[] CarrierScrubModeOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Operations.CarrierScrubMode>();
+    public Excise.Core.Redaction.CarrierScrubMode[] CarrierScrubModeOptions { get; } =
+        System.Enum.GetValues<Excise.Core.Redaction.CarrierScrubMode>();
 
     // Redaction output profile (#1586). AOT-safe Enum.GetValues<T>().
-    public Excise.Core.Text.Segmentation.RedactionProfile[] RedactionProfileOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Text.Segmentation.RedactionProfile>();
+    public Excise.Core.Redaction.RedactionProfile[] RedactionProfileOptions { get; } =
+        System.Enum.GetValues<Excise.Core.Redaction.RedactionProfile>();
 
     // Redaction width / box policy (#1189). AOT-safe Enum.GetValues<T>().
-    public Excise.Core.Text.Segmentation.WidthPolicy[] WidthPolicyOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Text.Segmentation.WidthPolicy>();
+    public Excise.Core.Redaction.WidthPolicy[] WidthPolicyOptions { get; } =
+        System.Enum.GetValues<Excise.Core.Redaction.WidthPolicy>();
 
     /// <summary>
     /// The dialog's own copy of the redaction preferences (#1840): the controls
@@ -295,7 +296,7 @@ internal class PreferencesViewModel : ViewModelBase
     // they are made a binding into it would never tell anyone; a switch to the
     // Maximum profile would then wait for the close flush alone. Each setter
     // writes into the same record and raises, so the change applies at once.
-    public Excise.Core.Text.Segmentation.RedactionProfile RedactionProfile
+    public Excise.Core.Redaction.RedactionProfile RedactionProfile
     {
         get => _redactionPreferences.Profile;
         set { if (_redactionPreferences.Profile == value) return; _redactionPreferences.Profile = value; this.RaisePropertyChanged(); }
@@ -337,19 +338,19 @@ internal class PreferencesViewModel : ViewModelBase
         set { if (_redactionPreferences.KeepAttachments == value) return; _redactionPreferences.KeepAttachments = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Text.Segmentation.WidthPolicy RedactionWidth
+    public Excise.Core.Redaction.WidthPolicy RedactionWidth
     {
         get => _redactionPreferences.Width;
         set { if (_redactionPreferences.Width == value) return; _redactionPreferences.Width = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Operations.CarrierScrubMode RedactionLinkUriPolicy
+    public Excise.Core.Redaction.CarrierScrubMode RedactionLinkUriPolicy
     {
         get => _redactionPreferences.LinkUriPolicy;
         set { if (_redactionPreferences.LinkUriPolicy == value) return; _redactionPreferences.LinkUriPolicy = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Operations.CarrierScrubMode RedactionMetadataPolicy
+    public Excise.Core.Redaction.CarrierScrubMode RedactionMetadataPolicy
     {
         get => _redactionPreferences.MetadataPolicy;
         set { if (_redactionPreferences.MetadataPolicy == value) return; _redactionPreferences.MetadataPolicy = value; this.RaisePropertyChanged(); }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Operations;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// How the term scrub treats ONE document-level carrier (#1188/#1169).

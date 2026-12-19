@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;

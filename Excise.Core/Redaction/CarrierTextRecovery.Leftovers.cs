@@ -3,9 +3,10 @@ using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 using Excise.Core.Xfa;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 public static partial class CarrierTextRecovery
 {
@@ -200,7 +201,7 @@ public static partial class CarrierTextRecovery
 
     private static void ScanLayerNames(PdfDocument doc, Collector c)
     {
-        foreach (var (key, text, _) in Excise.Core.Operations.PdfDocumentSanitizer.OptionalContentLabels(doc))
+        foreach (var (key, text, _) in Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentLabels(doc))
             c.Text($"layer /{key}", text, 0);
     }
 
@@ -213,10 +214,10 @@ public static partial class CarrierTextRecovery
     /// </summary>
     private static void ScanUnexecutedOperands(PdfDocument doc, Collector c)
     {
-        Excise.Core.Text.Segmentation.MarkedContentCarrierScrubber.RewriteEveryContentStream(doc, mayHold: null, content =>
+        Excise.Core.Redaction.MarkedContentCarrierScrubber.RewriteEveryContentStream(doc, mayHold: null, content =>
         {
             c.Token.ThrowIfCancellationRequested();
-            foreach (var text in Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.DeadStrings(content))
+            foreach (var text in Excise.Core.Redaction.UnexecutedOperandScrubber.DeadStrings(content))
                 c.Text("content-stream string no operator draws", text, 0);
             return null;
         }, out _);

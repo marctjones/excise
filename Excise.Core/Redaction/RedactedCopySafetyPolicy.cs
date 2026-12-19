@@ -4,10 +4,10 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
-using Excise.Core.Redaction;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Applies delivery-neutral scrub and audit policy to an already-redacted

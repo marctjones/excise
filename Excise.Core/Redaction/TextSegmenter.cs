@@ -4,7 +4,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Splits text operations into keep/remove segments based on letter positions and redaction area.

@@ -8,7 +8,7 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Tests.Fixtures;
-using Excise.Core.Text.Segmentation;   // RedactText (#1499)
+using Excise.Core.Redaction;   // RedactText (#1499)
 using Excise.TestSupport;              // SavedPdfLeakScanner (#1499)
 using Xunit;
 

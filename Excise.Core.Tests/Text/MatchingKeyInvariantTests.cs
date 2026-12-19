@@ -5,6 +5,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Text;
 using Xunit;
 
@@ -190,7 +191,7 @@ public class MatchingKeyInvariantTests
                 12, "F1", x, 700, 6, c));
             x += 6;
         }
-        Excise.Core.Text.Segmentation.PdfDocumentRedactionExtensions
+        Excise.Core.Redaction.PdfDocumentRedactionExtensions
             .FindTextMatches(letters, "cafe", caseSensitive: false, wholeWord: true, separators: Default)
             .Should().BeEmpty("cafe is the tail of the word xécafe");
     }

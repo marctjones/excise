@@ -6,6 +6,7 @@ using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 
 namespace Excise.Core.Text;
 
@@ -169,7 +170,7 @@ public partial class TextExtractor
     /// "Canada"), and a producer may format a value it draws. Reading only
     /// <c>/V</c> left the shown text unfindable, so a redaction of it removed
     /// nothing and reported success. The letters carry the "AcroForm:" font
-    /// prefix so a match routes to <see cref="Segmentation.InteractiveRedactionScrubber"/>,
+    /// prefix so a match routes to <see cref="Redaction.InteractiveRedactionScrubber"/>,
     /// which rewrites the appearance and the value carriers; no page operand
     /// backs them (<see cref="Letter.OperandByteOffset"/> -1).</para>
     ///
@@ -448,7 +449,7 @@ public partial class TextExtractor
         return words.Distinct(StringComparer.Ordinal).All(Find);
 
         bool Find(string term) =>
-            Segmentation.PdfDocumentRedactionExtensions.FindTextMatches(drawn, term, caseSensitive: true).Count > 0;
+            Redaction.PdfDocumentRedactionExtensions.FindTextMatches(drawn, term, caseSensitive: true).Count > 0;
     }
 
     /// <summary>

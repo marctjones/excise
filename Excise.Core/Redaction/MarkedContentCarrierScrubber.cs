@@ -3,8 +3,9 @@ using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Scrubs text carriers (/ActualText, /Alt, /E, any other string, #1892) carried INLINE in the content
@@ -201,7 +202,7 @@ internal static class MarkedContentCarrierScrubber
     /// (#1155); a container reached by reference is not the property list's.
     /// Not <c>/Lang</c>, a language tag (§14.9.2), and nothing of an
     /// optional-content group or membership dictionary (§8.11.3.2): its
-    /// <c>/Name</c> is the <see cref="Excise.Core.Operations.RedactionCarriers.OptionalContent"/>
+    /// <c>/Name</c> is the <see cref="Excise.Core.Redaction.RedactionCarriers.OptionalContent"/>
     /// carrier's (#1862), which a caller may have switched off.
     /// </summary>
     internal static List<(string Key, string Value, System.Action<string> Set)> TextEntries(

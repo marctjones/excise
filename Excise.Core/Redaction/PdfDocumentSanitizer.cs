@@ -4,7 +4,7 @@ using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Core.Xfa;
 
-namespace Excise.Core.Operations;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Removes redacted terms from document-level text carriers (issue #608).
@@ -484,7 +484,7 @@ public static class PdfDocumentSanitizer
                 continue;
             // #1583: /T, the element title, is in this list too — see
             // StructureTreeRedactionScrubber.StructureElementTextCarriers.
-            foreach (var key in Excise.Core.Text.Segmentation.StructureTreeRedactionScrubber.StructureElementTextCarriers)
+            foreach (var key in Excise.Core.Redaction.StructureTreeRedactionScrubber.StructureElementTextCarriers)
             {
                 if (document.Resolve(node.GetOptional(key) ?? PdfNull.Instance) is not PdfString str)
                     continue;
@@ -505,7 +505,7 @@ public static class PdfDocumentSanitizer
     /// </summary>
     private static bool ScrubMarkedContent(PdfDocument document, CarrierScrub scrub)
     {
-        var changed = Excise.Core.Text.Segmentation.MarkedContentCarrierScrubber.ScrubTerm(
+        var changed = Excise.Core.Redaction.MarkedContentCarrierScrubber.ScrubTerm(
             document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so their marked-content " +
@@ -519,12 +519,12 @@ public static class PdfDocumentSanitizer
     /// </summary>
     private static bool ScrubUnexecutedOperands(PdfDocument document, CarrierScrub scrub)
     {
-        var changed = Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.ScrubTerm(
+        var changed = Excise.Core.Redaction.UnexecutedOperandScrubber.ScrubTerm(
             document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
                                "that no operator draws were not examined and may still hold the term";
-        else if (Excise.Core.Text.Segmentation.UnexecutedOperandScrubber.CountStreamsHolding(document,
+        else if (Excise.Core.Redaction.UnexecutedOperandScrubber.CountStreamsHolding(document,
                      scrub.Matches) is > 0 and var residual)
         {
             // #2257 backstop: the term is still in the bytes somewhere this
@@ -879,7 +879,7 @@ public static class PdfDocumentSanitizer
         PdfDocument document, CarrierScrub scrub, HashSet<string> taken, Dictionary<string, string> renames)
     {
         var changed = false;
-        foreach (var dict in Excise.Core.Text.Segmentation.RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dict in Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
             foreach (var slot in dict.GetNameOrNull("S") == "GoTo" ? GoToSlots : DestinationSlots)
             {
                 switch (document.Resolve(dict.GetOptional(slot) ?? PdfNull.Instance))
@@ -909,16 +909,16 @@ public static class PdfDocumentSanitizer
     private static bool ScrubSignatures(PdfDocument document, CarrierScrub scrub)
     {
         var changed = false;
-        var signatures = Excise.Core.Text.Segmentation.RedactionFeatureStripper.SignatureDictionaries(document);
+        var signatures = Excise.Core.Redaction.RedactionFeatureStripper.SignatureDictionaries(document);
         foreach (var sig in signatures)
-            foreach (var key in Excise.Core.Text.Segmentation.RedactionFeatureStripper.SignerKeys)
+            foreach (var key in Excise.Core.Redaction.RedactionFeatureStripper.SignerKeys)
             {
                 if (!scrub.TryApply(ResolveStringOrNull(document, sig, key), out var scrubbed)) continue;
                 if (scrubbed.Length == 0) sig.Remove(key);
                 else sig[key] = new PdfString(scrubbed);
                 changed = true;
             }
-        if (Excise.Core.Text.Segmentation.RedactionFeatureStripper.CertificateData(document, signatures).Any(
+        if (Excise.Core.Redaction.RedactionFeatureStripper.CertificateData(document, signatures).Any(
                 bytes => scrub.Hits(Encoding.UTF8.GetString(bytes)) || scrub.Hits(Encoding.BigEndianUnicode.GetString(bytes))))
             scrub.Unexamined = "a certificate (a signature's /Contents or /Cert, or the /DSS) holds the term and was kept: "
                 + "a name cannot be cut out of DER, and the maximum profile removes the signature";
@@ -954,7 +954,7 @@ public static class PdfDocumentSanitizer
         var found = new List<(string, string, Action<string>)>();
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<(PdfObject Node, string Key)>(
-            Excise.Core.Text.Segmentation.RedactionFeatureStripper.ReachableDictionaries(document)
+            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
                 .Where(d => d.GetNameOrNull("Type") == "OCG")
                 .Select(d => ((PdfObject)d, "OCG")));
         if (document.Catalog.GetOptional("OCProperties") is { } properties) stack.Push((properties, "OCProperties"));

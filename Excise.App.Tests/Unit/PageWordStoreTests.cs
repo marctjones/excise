@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

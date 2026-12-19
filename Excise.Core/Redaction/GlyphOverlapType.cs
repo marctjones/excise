@@ -1,4 +1,4 @@
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Type of overlap between a glyph and a redaction area.

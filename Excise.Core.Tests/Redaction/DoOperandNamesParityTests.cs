@@ -1,7 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Redaction;

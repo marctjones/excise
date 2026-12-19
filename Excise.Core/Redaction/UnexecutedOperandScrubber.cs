@@ -4,7 +4,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// #2256: a string in a content stream that no operator draws. Readers skip it

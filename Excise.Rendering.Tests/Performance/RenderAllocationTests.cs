@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering.Differential;
 using Xunit;
 namespace Excise.Rendering.Tests.Performance;

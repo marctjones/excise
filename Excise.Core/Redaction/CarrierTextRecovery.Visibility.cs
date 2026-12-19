@@ -2,9 +2,10 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 using Excise.Core.Xfa;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 public static partial class CarrierTextRecovery
 {
@@ -183,7 +184,7 @@ public static partial class CarrierTextRecovery
         {
             foreach (var (_, value) in PdfNumberTree.Enumerate(doc, doc.Catalog?.GetOptional("PageLabels")))
                 if (doc.Resolve(value) is PdfDictionary label) parts.Add(ReadText(doc, label, "P") ?? "");
-            parts.AddRange(Excise.Core.Operations.PdfDocumentSanitizer.OptionalContentStrings(doc)
+            parts.AddRange(Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentStrings(doc)
                 .Where(s => s.Key is "Name" or "Order").Select(s => s.Text));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Core.Xfa;
 using Excise.Ocr;
 using Excise.TestSupport;

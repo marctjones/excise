@@ -5,7 +5,7 @@ using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Rebuilds a text block from the <see cref="TextSegment"/>s that a redaction

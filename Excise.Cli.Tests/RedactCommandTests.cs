@@ -5,7 +5,7 @@ using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 using Excise.Rendering.Differential;
 using Excise.TestSupport;
@@ -125,7 +125,7 @@ public class RedactCommandTests : IDisposable
         var keptOutput = TempPath(".pdf");
         using (var doc = PdfDocument.Open(input))
         {
-            doc.RedactText("Confidential", Excise.Core.Text.Segmentation.RedactionOptions.Default
+            doc.RedactText("Confidential", Excise.Core.Redaction.RedactionOptions.Default
                 with { StripDocumentMetadata = false });
             doc.Save(keptOutput);
         }
@@ -927,16 +927,16 @@ public class RedactCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("uri=remove-whole", Excise.Core.Operations.RedactionCarriers.ActionUris,
-        Excise.Core.Operations.CarrierScrubMode.RemoveWhole)]
-    [InlineData("INFO=Report-Only", Excise.Core.Operations.RedactionCarriers.Info,
-        Excise.Core.Operations.CarrierScrubMode.ReportOnly)]
-    [InlineData("outlines=strip", Excise.Core.Operations.RedactionCarriers.Outlines,
-        Excise.Core.Operations.CarrierScrubMode.Strip)]
+    [InlineData("uri=remove-whole", Excise.Core.Redaction.RedactionCarriers.ActionUris,
+        Excise.Core.Redaction.CarrierScrubMode.RemoveWhole)]
+    [InlineData("INFO=Report-Only", Excise.Core.Redaction.RedactionCarriers.Info,
+        Excise.Core.Redaction.CarrierScrubMode.ReportOnly)]
+    [InlineData("outlines=strip", Excise.Core.Redaction.RedactionCarriers.Outlines,
+        Excise.Core.Redaction.CarrierScrubMode.Strip)]
     public void TryParseCarrierPolicy_AcceptsCarrierEqualsMode(
         string spec,
-        Excise.Core.Operations.RedactionCarriers carrier,
-        Excise.Core.Operations.CarrierScrubMode mode)
+        Excise.Core.Redaction.RedactionCarriers carrier,
+        Excise.Core.Redaction.CarrierScrubMode mode)
     {
         RedactCommand.TryParseCarrierPolicy(new[] { spec }, out var policy, out var error)
             .Should().BeTrue();
@@ -1455,8 +1455,8 @@ public class RedactCommandTests : IDisposable
     {
         RedactCommand.TryParseCarrierPolicy(
             new[] { "uri=remove-whole" }, out var policy, out _).Should().BeTrue();
-        policy.ModeFor(Excise.Core.Operations.RedactionCarriers.Info)
-            .Should().Be(Excise.Core.Operations.CarrierScrubMode.Strip,
+        policy.ModeFor(Excise.Core.Redaction.RedactionCarriers.Info)
+            .Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip,
                 "only the carrier the user named changes");
     }
 

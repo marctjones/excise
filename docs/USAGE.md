@@ -153,7 +153,7 @@ alignment); page size/margins via `PageSize` and `PageMargins`. See issue #383.
 
 `Tools → Reveal Hidden Text` finds text that's been visually hidden by overlays:
 
-- **Yellow boxes** — structural detections from `Excise.Core.Text.Segmentation.HiddenTextDetector` (text covered by later filled rectangles, the classic bad-redaction pattern)
+- **Yellow boxes** — structural detections from `Excise.Core.Redaction.HiddenTextDetector` (text covered by later filled rectangles, the classic bad-redaction pattern)
 - **Orange boxes** — differential-OCR recoveries (`Excise.Ocr.DifferentialOcrAuditor`) for text hidden inside rasterized images by an opaque overlay
 
 Useful for auditing third-party redactions before relying on them.

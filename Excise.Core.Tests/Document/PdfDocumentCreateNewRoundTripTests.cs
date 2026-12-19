@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;
@@ -69,7 +70,7 @@ public class PdfDocumentCreateNewRoundTripTests
         using var created = PdfDocument.CreateNew();
         created.Pages.AddBlank();
 
-        Excise.Core.Text.Segmentation.CarrierTextRecovery.Scan(created, TestContext.Current.CancellationToken)
+        Excise.Core.Redaction.CarrierTextRecovery.Scan(created, TestContext.Current.CancellationToken)
             .Should().BeEmpty();
     }
 

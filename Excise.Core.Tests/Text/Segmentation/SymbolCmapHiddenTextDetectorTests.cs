@@ -8,7 +8,7 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Tests.Fixtures;
 using Excise.Core.Tests.Fonts;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Text.Segmentation;

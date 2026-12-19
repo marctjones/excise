@@ -7,7 +7,7 @@ using Excise.Core.Operations;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

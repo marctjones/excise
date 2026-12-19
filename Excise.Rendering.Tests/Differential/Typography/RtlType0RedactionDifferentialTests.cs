@@ -6,7 +6,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering.Differential;
 using SkiaSharp;
 using Xunit;

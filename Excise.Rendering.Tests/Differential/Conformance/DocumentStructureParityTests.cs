@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering.Differential;
 using Xunit;
 using Excise.TestSupport;

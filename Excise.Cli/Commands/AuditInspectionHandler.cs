@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 
 namespace Excise.Cli.Commands;

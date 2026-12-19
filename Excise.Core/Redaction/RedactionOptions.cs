@@ -1,6 +1,6 @@
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// How a redaction residue's per-character width is handled (#1187 surface for
@@ -289,15 +289,15 @@ public sealed record RedactionOptions
     public bool ScrubDocumentCarriers { get; init; } = true;
 
     /// <summary>Which document-level text carriers the term scrub touches
-    /// (#1188). Default <see cref="Operations.RedactionCarriers.All"/> — the safe
+    /// (#1188). Default <see cref="Redaction.RedactionCarriers.All"/> — the safe
     /// choice; disabling a carrier can leave the term in the document (turn one
     /// off only for the #1169 reveal-risk case). Enforced by: Core.</summary>
-    public Operations.RedactionCarriers Carriers { get; init; }
-        = Operations.RedactionCarriers.All;
+    public Redaction.RedactionCarriers Carriers { get; init; }
+        = Redaction.RedactionCarriers.All;
 
     /// <summary>
     /// HOW each in-scope carrier is scrubbed (#1188/#1169): cut the term out
-    /// (<see cref="Operations.CarrierScrubMode.Strip"/>, the default), drop the
+    /// (<see cref="Redaction.CarrierScrubMode.Strip"/>, the default), drop the
     /// whole value it was found in, or change nothing and report the hit.
     /// Enforced by: Core.
     /// </summary>
@@ -305,11 +305,11 @@ public sealed record RedactionOptions
     /// ⚠️ Orthogonal to <see cref="Carriers"/>: that says WHETHER a carrier is
     /// looked at, this says what happens when the term is there. A carrier that
     /// is off is not examined at all; a carrier set to
-    /// <see cref="Operations.CarrierScrubMode.ReportOnly"/> is examined, still
+    /// <see cref="Redaction.CarrierScrubMode.ReportOnly"/> is examined, still
     /// holds the term, and says so in <see cref="RedactionReport.Carriers"/>.
     /// </remarks>
-    public Operations.CarrierScrubPolicy CarrierPolicy { get; init; }
-        = Operations.CarrierScrubPolicy.Default;
+    public Redaction.CarrierScrubPolicy CarrierPolicy { get; init; }
+        = Redaction.CarrierScrubPolicy.Default;
 
     /// <summary>
     /// Keep the document's embedded files instead of removing them. Default
@@ -516,9 +516,9 @@ public sealed record RedactionOptions
     /// width closed (<see cref="WidthPolicy.FixedMarker"/>: the line reflows).
     /// </summary>
     /// <remarks>
-    /// The <see cref="CarrierPolicy"/> is <see cref="Operations.CarrierScrubMode.RemoveWhole"/>
+    /// The <see cref="CarrierPolicy"/> is <see cref="Redaction.CarrierScrubMode.RemoveWhole"/>
     /// on the carriers that are KEPT under Standard, and left at
-    /// <see cref="Operations.CarrierScrubMode.Strip"/> on the rest: <c>/Info</c>,
+    /// <see cref="Redaction.CarrierScrubMode.Strip"/> on the rest: <c>/Info</c>,
     /// XMP, JavaScript, embedded files and XFA are removed wholesale by the
     /// flags above, so asking for RemoveWhole there would only produce refusal
     /// rows (the XFA carrier refuses it by design) about carriers that are
@@ -535,19 +535,19 @@ public sealed record RedactionOptions
         RemoveMarkupAnnotations = true,
         RemoveFieldNames = true,
         FlattenInteractiveContent = true,
-        CarrierPolicy = Operations.CarrierScrubPolicy.Default.With(
-            Operations.RedactionCarriers.Outlines
-            | Operations.RedactionCarriers.Annotations
-            | Operations.RedactionCarriers.FormFields
-            | Operations.RedactionCarriers.StructTree
-            | Operations.RedactionCarriers.ActionUris
-            | Operations.RedactionCarriers.MarkedContent
-            | Operations.RedactionCarriers.PageLabels
-            | Operations.RedactionCarriers.NameTreeKeys
-            | Operations.RedactionCarriers.Signatures
-            | Operations.RedactionCarriers.OptionalContent
-            | Operations.RedactionCarriers.UnexecutedOperands,
-            Operations.CarrierScrubMode.RemoveWhole),
+        CarrierPolicy = Redaction.CarrierScrubPolicy.Default.With(
+            Redaction.RedactionCarriers.Outlines
+            | Redaction.RedactionCarriers.Annotations
+            | Redaction.RedactionCarriers.FormFields
+            | Redaction.RedactionCarriers.StructTree
+            | Redaction.RedactionCarriers.ActionUris
+            | Redaction.RedactionCarriers.MarkedContent
+            | Redaction.RedactionCarriers.PageLabels
+            | Redaction.RedactionCarriers.NameTreeKeys
+            | Redaction.RedactionCarriers.Signatures
+            | Redaction.RedactionCarriers.OptionalContent
+            | Redaction.RedactionCarriers.UnexecutedOperands,
+            Redaction.CarrierScrubMode.RemoveWhole),
     };
 
     // #1755: FixedMarker closes the gap the same way CloseGap does (that is

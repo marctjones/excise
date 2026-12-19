@@ -1,5 +1,4 @@
 using Excise.Core.Redaction;
-using Excise.Core.Text.Segmentation;
 
 namespace Excise.App.Services;
 

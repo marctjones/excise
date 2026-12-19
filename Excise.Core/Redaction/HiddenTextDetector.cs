@@ -8,7 +8,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// A piece of text that is present in the PDF content stream but

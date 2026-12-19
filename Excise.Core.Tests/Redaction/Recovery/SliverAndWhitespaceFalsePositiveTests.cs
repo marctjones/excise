@@ -82,7 +82,7 @@ public class SliverAndWhitespaceFalsePositiveTests
         using var document = PdfDocument.Open(
             RecoveryFixtureBuilder.TextUnderBox("     ", fontSize: 14));
 
-        global::Excise.Core.Text.Segmentation.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
+        global::Excise.Core.Redaction.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
             .Should().BeEmpty("a run of spaces carries no recoverable text");
     }
 
@@ -96,7 +96,7 @@ public class SliverAndWhitespaceFalsePositiveTests
         using var document = PdfDocument.Open(
             RecoveryFixtureBuilder.TextUnderBox("KILIMNIK", fontSize: 14));
 
-        global::Excise.Core.Text.Segmentation.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
+        global::Excise.Core.Redaction.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
             .Should().NotBeEmpty("the whitespace rule must not suppress real covered text");
     }
 

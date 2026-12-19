@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
@@ -178,7 +179,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         var highlights = new List<HiddenTextHighlight>();
 
         // Pass 1: structural — fast, exact characters, never wrong.
-        foreach (var h in Excise.Core.Text.Segmentation.HiddenTextDetector.ScanPage(page, pageNumber, includeVisibleFailedRedactions: true))
+        foreach (var h in Excise.Core.Redaction.HiddenTextDetector.ScanPage(page, pageNumber, includeVisibleFailedRedactions: true))
         {
             cancellationToken.ThrowIfCancellationRequested();
             highlights.Add(CreateHighlight(h.Text, h.BoundingBox, h.HiddenBy, pageNumber,

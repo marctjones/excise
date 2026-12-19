@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text.Json;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Rendering;
 
 namespace Excise.RenderTools;

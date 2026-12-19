@@ -2,7 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.Core.Operations;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.Ocr;
 using Excise.TestSupport;
 using Xunit;

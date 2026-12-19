@@ -1,9 +1,10 @@
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 using static Excise.Core.Document.PdfAttachmentGraph;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// What a redaction does with the attachments it keeps (#1572, #1582): text

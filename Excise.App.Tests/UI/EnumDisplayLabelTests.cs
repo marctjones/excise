@@ -11,7 +11,7 @@ using Excise.Core.Editing;
 using Excise.Core.Operations;
 using Excise.Core.Encryption;
 using Excise.Core.Text;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

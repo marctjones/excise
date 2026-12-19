@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Editing;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Printing;

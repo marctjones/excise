@@ -343,7 +343,7 @@ public partial class PdfPage
     /// x increasing right, y increasing <b>down</b>, sized
     /// <see cref="VisualWidth"/>×<see cref="VisualHeight"/> — into
     /// content-stream space (PDF default: MediaBox origin at the bottom-left,
-    /// y increasing up), which is what <see cref="Excise.Core.Text.Segmentation.PdfPageRedactionExtensions.RedactArea(PdfPage, PdfRectangle, Excise.Core.Text.Segmentation.RedactionOptions)"/>
+    /// y increasing up), which is what <see cref="Excise.Core.Redaction.PdfPageRedactionExtensions.RedactArea(PdfPage, PdfRectangle, Excise.Core.Redaction.RedactionOptions)"/>
     /// and the rest of the engine operate in.
     /// </summary>
     /// <remarks>

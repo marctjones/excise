@@ -6,7 +6,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Core.Text.Segmentation;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// Public entry point for glyph-level redaction on a <see cref="PdfPage"/>.

@@ -3,10 +3,10 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text.Segmentation;
+using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
-using Kind = Excise.Core.Text.Segmentation.CarrierTextRecovery.CarrierFindingKind;
+using Kind = Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind;
 
 namespace Excise.Core.Tests.Text.Segmentation;
 
