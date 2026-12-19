@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Controls;
 using Excise.App.Tests.Utilities;
@@ -49,8 +50,12 @@ public class TypewriterStyleFlyoutTests
         {
             var (button, content) = OpenStyleFlyout(window);
 
-            PriorityToolbarPanel.GetPriority(button).Should().Be(97,
-                "the inspector has no menu equivalent, so it must be among the last things hidden");
+            // #1988: it has no menu equivalent, so it lives in the context strip, which
+            // shows it with the Type tool and never hides it, not in the main row.
+            button.GetVisualAncestors().OfType<Border>().Any(b => b.Name == "ToolContextStrip")
+                .Should().BeTrue("the style button belongs to the Type tool's context strip");
+            button.GetVisualAncestors().OfType<PriorityToolbarPanel>()
+                .Should().BeEmpty("nothing without a menu equivalent may be hidden by the toolbar's overflow");
             AutomationProperties.GetName(button).Should().Be("Typewriter Text Style");
             ToolTip.GetTip(button).Should().NotBeNull("the icon-only button must say what it opens");
 

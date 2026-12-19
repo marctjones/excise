@@ -9,6 +9,7 @@ using Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.App.Models;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
@@ -500,7 +501,9 @@ public class GoldenPathTests
         vm.SearchMatches.Count.Should().BeGreaterThan(0);
         vm.RedactionWorkflow.PendingCount.Should().Be(1);
 
-        // Step 2: Close document via command
+        // Step 2: Close document via command. The pending mark makes the close ask
+        // (#1989); this test is about cleanup, so it discards.
+        vm.UnsavedChangesAnswer = () => UnsavedChangesDecision.Discard;
         try
         {
             vm.CloseDocumentCommand?.Execute().Subscribe(_ => { });

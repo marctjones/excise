@@ -202,12 +202,20 @@ internal partial class MainWindowViewModel
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error applying all redactions");
-            await _dialogService.ShowMessageAsync("Error", $"Failed to apply redactions: {ex.Message}");
+            // #1989: the marks are still pending (MoveToApplied runs only on success), and the
+            // engine worked on a private copy, so nothing was removed and nothing was written.
+            var count = RedactionWorkflow.PendingCount;
+            await _dialogService.ShowMessageAsync(
+                "Redactions Not Applied",
+                $"Could not create the redacted copy: {ex.Message}\n\n" +
+                $"Nothing was removed and no file was written. Your {count} marked {(count == 1 ? "area is" : "areas are")} " +
+                "still pending; fix the problem and choose Apply Redactions again.");
         }
     }
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)
     {
+        var sourcePath = _currentFilePath;
         RedactionWorkflow.MoveToApplied();
         FileState.PendingRedactionsCount = 0;
         ClearPendingTypewriterText();
@@ -221,11 +229,15 @@ internal partial class MainWindowViewModel
 
         _logger.LogInformation("Reloading saved document: {Path}", result.OutputPath);
         await LoadDocumentAsync(result.OutputPath);
+        // #1989: the reload reset the file state to the output; record what was written
+        // and from what, so the status bar can say the original was left alone.
+        RecordSavedOutput(result.OutputPath, sourcePath, isRedactedCopy: true);
         await _dialogService.ShowMessageAsync(
             "Success",
             _redactedCopyDialogFormatter.Format(
                 result.OutputPath,
-                result.Application.SafetyReport));
+                result.Application.SafetyReport,
+                sourcePath));
     }
 
     /// <summary>

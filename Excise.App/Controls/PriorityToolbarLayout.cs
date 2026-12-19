@@ -29,7 +29,12 @@ internal enum ToolbarStage
 }
 
 /// <summary>One participating toolbar child, as the planner sees it.</summary>
-internal readonly record struct ToolbarItem(int Priority, bool IsSeparator);
+/// <param name="Priority">Higher stays longer; equal values hide together.</param>
+/// <param name="IsSeparator">A divider, shown only between two shown items.</param>
+/// <param name="IsOverflowButton">The "More" button (#1988): never hidden by
+/// priority, and shown only while at least one item is overflowed, so a row
+/// that fits pays nothing for it.</param>
+internal readonly record struct ToolbarItem(int Priority, bool IsSeparator, bool IsOverflowButton = false);
 
 /// <summary>
 /// The outcome of <see cref="PriorityToolbarLayout.Plan"/>.
@@ -38,7 +43,7 @@ internal readonly record struct ToolbarItem(int Priority, bool IsSeparator);
 /// <param name="Shown">Per item: laid out with spacing. False for overflowed items,
 /// separators with no shown item on both sides, and zero-width items.</param>
 /// <param name="Overflowed">Per item: hidden because the row did not fit. Always
-/// false for separators.</param>
+/// false for separators and for the overflow button.</param>
 /// <param name="Width">Width of the shown row at <paramref name="Stage"/>.</param>
 /// <param name="StageWidths">Width of the row with nothing overflowed, for every
 /// stage that was measured. Stages the planner did not need are absent.</param>
@@ -59,6 +64,11 @@ internal sealed record ToolbarPlan(
 /// <see cref="ToolbarItem.Priority"/> first. Items that share a priority hide
 /// together (rotate left/right, Open/Save), so a pair never loses one half.
 /// Nothing wraps and nothing scrolls.</para>
+///
+/// <para>#1988: when the row has an overflow ("More") button, the hidden items
+/// move into it instead of only into the menu bar. The button costs width only
+/// once something is hidden, so it is left out of every stage that fits whole
+/// and counted in every row that hides.</para>
 ///
 /// <para>Stages are measured lazily, widest first, so a toolbar that fits at
 /// <see cref="ToolbarStage.Full"/> is measured once.</para>
@@ -93,13 +103,15 @@ internal static class PriorityToolbarLayout
         ArgumentNullException.ThrowIfNull(measure);
 
         var noOverflow = new bool[items.Count];
+        // The overflow button is out of the row until something overflows.
+        var overflowButtonHidden = items.Select(item => item.IsOverflowButton).ToArray();
         var stageWidths = new Dictionary<ToolbarStage, double>();
         IReadOnlyList<double> widths = Array.Empty<double>();
 
         foreach (var stage in StagesWidestFirst)
         {
             widths = Checked(measure(stage), items.Count);
-            var shown = ShownItems(items, widths, noOverflow);
+            var shown = ShownItems(items, widths, overflowButtonHidden);
             var width = RowWidth(widths, shown, spacing);
             stageWidths[stage] = width;
             if (width <= available + Epsilon)
@@ -109,7 +121,7 @@ internal static class PriorityToolbarLayout
         // Still too wide at Compact: hide whole priority groups, lowest first,
         // until the rest fits. `widths` holds the Compact measurements.
         var overflowed = new bool[items.Count];
-        var priorities = items.Where(item => !item.IsSeparator)
+        var priorities = items.Where(IsHideable)
             .Select(item => item.Priority)
             .Distinct()
             .Order();
@@ -117,7 +129,7 @@ internal static class PriorityToolbarLayout
         {
             for (var i = 0; i < items.Count; i++)
             {
-                if (!items[i].IsSeparator && items[i].Priority <= threshold)
+                if (IsHideable(items[i]) && items[i].Priority <= threshold)
                     overflowed[i] = true;
             }
 
@@ -127,10 +139,15 @@ internal static class PriorityToolbarLayout
                 return new ToolbarPlan(ToolbarStage.Compact, shown, overflowed, width, stageWidths);
         }
 
-        // Unreachable when there is at least one item: the last threshold hides
-        // every item and an empty row has width 0. Kept for an empty item list.
-        return new ToolbarPlan(ToolbarStage.Compact, new bool[items.Count], overflowed, 0, stageWidths);
+        // Reached only for an empty item list, or when the overflow button alone
+        // is wider than the row: the last threshold hides every other item, and
+        // the button is still the one way to reach them.
+        var lastShown = ShownItems(items, widths, overflowed);
+        return new ToolbarPlan(
+            ToolbarStage.Compact, lastShown, overflowed, RowWidth(widths, lastShown, spacing), stageWidths);
     }
+
+    private static bool IsHideable(ToolbarItem item) => !item.IsSeparator && !item.IsOverflowButton;
 
     /// <summary>
     /// Which items take part in the row. A separator is shown only between two

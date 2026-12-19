@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.App.Models;
+using Excise.App.Services;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.App.Tests.Utilities;
@@ -339,6 +340,9 @@ public class GuiFullResponsivenessCoverageTests
             AddResult(results, "save-as-after-edits", saveMs, 5_000, 12_000, "gui.save.save-as-after-edits");
             File.Exists(outputPath).Should().BeTrue("save-as workflow should write the edited document");
 
+            // #1989: Save As writes the marked area unapplied and keeps it pending, so the
+            // close asks; this workflow measures the close, so it discards the mark.
+            vm.UnsavedChangesAnswer = () => UnsavedChangesDecision.Discard;
             var closeMs = Measure(() => vm.CloseDocumentCommand.Execute().Subscribe());
             AddResult(results, "close-document", closeMs, 150, 500, "gui.close.document");
             await WaitForIdleLayout(window, iterations: 2);

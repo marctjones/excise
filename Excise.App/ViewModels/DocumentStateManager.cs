@@ -19,6 +19,7 @@ internal class DocumentStateManager : ReactiveObject
     private int _typewriterEditsCount;
     private int _annotationEditsCount;
     private int _appliedRedactionsCount;
+    private int _flattenedTypewriterEditsCount;
 
     /// <summary>
     /// Path to the currently open file
@@ -108,6 +109,29 @@ internal class DocumentStateManager : ReactiveObject
     }
 
     /// <summary>
+    /// Typewriter edits already drawn into the in-memory pages by a save that then
+    /// failed to write (#1989). They are no longer pending overlays, so the next save
+    /// must not draw them again, but they are still not on disk.
+    /// </summary>
+    public int FlattenedTypewriterEditsCount
+    {
+        get => _flattenedTypewriterEditsCount;
+        set => this.RaiseAndSetIfChanged(ref _flattenedTypewriterEditsCount, value);
+    }
+
+    /// <summary>
+    /// Unsaved edits other than redactions (#1989): the "N unsaved changes" count.
+    /// Redactions have their own indicator, so they are not counted here.
+    /// </summary>
+    public int UnsavedEditCount =>
+        RemovedPagesCount
+        + PageEditsCount
+        + FormFieldEditsCount
+        + TypewriterEditsCount
+        + AnnotationEditsCount
+        + FlattenedTypewriterEditsCount;
+
+    /// <summary>
     /// True if current file is the same as original (not saved as different file)
     /// </summary>
     public bool IsOriginalFile
@@ -151,7 +175,8 @@ internal class DocumentStateManager : ReactiveObject
         || FormFieldEditsCount > 0
         || TypewriterEditsCount > 0
         || AnnotationEditsCount > 0
-        || AppliedRedactionsCount > 0;
+        || AppliedRedactionsCount > 0
+        || FlattenedTypewriterEditsCount > 0;
 
     /// <summary>
     /// User-friendly description of file type
@@ -193,6 +218,7 @@ internal class DocumentStateManager : ReactiveObject
         TypewriterEditsCount = 0;
         AnnotationEditsCount = 0;
         AppliedRedactionsCount = 0;
+        FlattenedTypewriterEditsCount = 0;
     }
 
     /// <summary>
@@ -230,6 +256,7 @@ internal class DocumentStateManager : ReactiveObject
         TypewriterEditsCount = 0;
         AnnotationEditsCount = 0;
         AppliedRedactionsCount = 0;
+        FlattenedTypewriterEditsCount = 0;
     }
 
     /// <summary>

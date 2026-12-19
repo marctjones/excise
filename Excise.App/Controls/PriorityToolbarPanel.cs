@@ -39,6 +39,14 @@ namespace Excise.App.Controls;
 /// <c>IsVisible</c> or desired size while this panel is measuring reaches the panel
 /// through <c>ChildDesiredSizeChanged</c>, which Avalonia ignores during a
 /// measure, so the pass does not re-invalidate itself.</para>
+///
+/// <para><b>Overflow and the trailing group (#1988).</b> A
+/// <see cref="ToolbarOverflowButton"/> child appears only while something is
+/// hidden, and lists exactly the hidden items (<see cref="OverflowedChildren"/>),
+/// so a narrow window moves commands into "More" one priority group at a time
+/// instead of dropping them. Children marked <see cref="IsTrailingProperty"/> are
+/// laid out flush right (Find, Undo, Redo and the overflow button), which is
+/// arrangement only: the planner sees one row either way.</para>
 /// </summary>
 [PseudoClasses(IconOnlyPseudoClass, DensePseudoClass, CompactPseudoClass)]
 internal sealed class PriorityToolbarPanel : Panel
@@ -70,12 +78,21 @@ internal sealed class PriorityToolbarPanel : Panel
     public static readonly AttachedProperty<bool> IsOverflowedProperty =
         AvaloniaProperty.RegisterAttached<PriorityToolbarPanel, Control, bool>("IsOverflowed");
 
+    /// <summary>
+    /// Laid out flush right, after every leading item (#1988). Arrangement only:
+    /// it does not change what is hidden or in which order.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsTrailingProperty =
+        AvaloniaProperty.RegisterAttached<PriorityToolbarPanel, Control, bool>("IsTrailing");
+
     private readonly List<(Control Child, bool Shown)> _row = new();
+    private readonly List<Control> _overflowed = new();
 
     static PriorityToolbarPanel()
     {
         AffectsMeasure<PriorityToolbarPanel>(SpacingProperty);
-        AffectsParentMeasure<PriorityToolbarPanel>(PriorityProperty, IsSeparatorProperty, IsAvailableProperty);
+        AffectsParentMeasure<PriorityToolbarPanel>(
+            PriorityProperty, IsSeparatorProperty, IsAvailableProperty, IsTrailingProperty);
     }
 
     public double Spacing
@@ -108,6 +125,15 @@ internal sealed class PriorityToolbarPanel : Panel
 
     public static bool GetIsOverflowed(Control element) => element.GetValue(IsOverflowedProperty);
 
+    public static bool GetIsTrailing(Control element) => element.GetValue(IsTrailingProperty);
+    public static void SetIsTrailing(Control element, bool value) => element.SetValue(IsTrailingProperty, value);
+
+    /// <summary>
+    /// The children the most recent measure pass hid, in layout order: what the
+    /// overflow button offers. Separators are never in it.
+    /// </summary>
+    internal IReadOnlyList<Control> OverflowedChildren => _overflowed;
+
     protected override Size MeasureOverride(Size availableSize)
     {
         MeasurePassCount++;
@@ -129,7 +155,7 @@ internal sealed class PriorityToolbarPanel : Panel
             }
 
             participants.Add(child);
-            items.Add(new ToolbarItem(GetPriority(child), GetIsSeparator(child)));
+            items.Add(new ToolbarItem(GetPriority(child), GetIsSeparator(child), child is ToolbarOverflowButton));
         }
 
         var childConstraint = new Size(double.PositiveInfinity, availableSize.Height);
@@ -159,45 +185,87 @@ internal sealed class PriorityToolbarPanel : Panel
         // and every child's DesiredSize already match it.
 
         _row.Clear();
+        _overflowed.Clear();
+        var anyTrailingShown = false;
         for (var i = 0; i < participants.Count; i++)
         {
             var child = participants[i];
-            var hiddenSeparator = items[i].IsSeparator && !plan.Shown[i];
+            // A separator, or the overflow button, that the plan left out of the row.
+            var hiddenStructure = (items[i].IsSeparator || items[i].IsOverflowButton) && !plan.Shown[i];
             SetOverflowed(child, plan.Overflowed[i]);
-            SetVisible(child, !plan.Overflowed[i] && !hiddenSeparator);
+            SetVisible(child, !plan.Overflowed[i] && !hiddenStructure);
             _row.Add((child, plan.Shown[i]));
+            if (plan.Overflowed[i])
+                _overflowed.Add(child);
+            if (plan.Shown[i] && GetIsTrailing(child))
+                anyTrailingShown = true;
         }
 
-        var width = double.IsPositiveInfinity(availableSize.Width)
-            ? plan.Width
-            : System.Math.Min(plan.Width, availableSize.Width);
+        double width;
+        if (double.IsPositiveInfinity(availableSize.Width))
+            width = plan.Width;
+        else if (anyTrailingShown)
+            width = availableSize.Width; // the trailing group sits at the right edge
+        else
+            width = System.Math.Min(plan.Width, availableSize.Width);
         return new Size(width, rowHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        // Leading items from the left edge.
         var x = 0.0;
         var first = true;
         foreach (var (child, shown) in _row)
         {
-            if (!child.IsVisible)
+            if (!child.IsVisible || GetIsTrailing(child))
                 continue;
+            ArrangeNext(child, shown, ref x, ref first, finalSize.Height);
+        }
 
-            if (!shown)
+        // Trailing items end at the right edge. The plan already counted one
+        // spacing between the two groups, so they cannot meet.
+        var trailingWidth = 0.0;
+        var trailingCount = 0;
+        foreach (var (child, shown) in _row)
+        {
+            if (!child.IsVisible || !shown || !GetIsTrailing(child))
+                continue;
+            trailingWidth += child.DesiredSize.Width;
+            trailingCount++;
+        }
+
+        if (trailingCount > 0)
+        {
+            trailingWidth += Spacing * (trailingCount - 1);
+            var leadingEnd = first ? 0.0 : x + Spacing;
+            x = System.Math.Max(leadingEnd, finalSize.Width - trailingWidth);
+            first = true;
+            foreach (var (child, shown) in _row)
             {
-                // Visible but zero-width (its own content is collapsed): no spacing.
-                child.Arrange(new Rect(x, 0, 0, finalSize.Height));
-                continue;
+                if (!child.IsVisible || !GetIsTrailing(child))
+                    continue;
+                ArrangeNext(child, shown, ref x, ref first, finalSize.Height);
             }
-
-            if (!first)
-                x += Spacing;
-            child.Arrange(new Rect(x, 0, child.DesiredSize.Width, finalSize.Height));
-            x += child.DesiredSize.Width;
-            first = false;
         }
 
         return finalSize;
+    }
+
+    private void ArrangeNext(Control child, bool shown, ref double x, ref bool first, double height)
+    {
+        if (!shown)
+        {
+            // Visible but zero-width (its own content is collapsed): no spacing.
+            child.Arrange(new Rect(x, 0, 0, height));
+            return;
+        }
+
+        if (!first)
+            x += Spacing;
+        child.Arrange(new Rect(x, 0, child.DesiredSize.Width, height));
+        x += child.DesiredSize.Width;
+        first = false;
     }
 
     private void ApplyStage(ToolbarStage stage)

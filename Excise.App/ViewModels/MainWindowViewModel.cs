@@ -196,6 +196,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 : null;
         PropertyChanged += RaiseCanPrintWithDocumentState;
         PropertyChanged += RaiseWindowTitleWithDocumentState;
+        PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
+        RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
 
         InitializeCommands();
         _logger.LogInformation("MainWindowViewModel initialized");
@@ -550,17 +552,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             // annotation hover in that case, so this is belt and braces).
             if (!string.IsNullOrEmpty(_hoveredAnnotationInfo))
                 return _hoveredAnnotationInfo;
-            if (RedactionWorkflow.PendingRedactions.Count > 0)
-                return $"{RedactionWorkflow.PendingRedactions.Count} {(RedactionWorkflow.PendingRedactions.Count == 1 ? "area" : "areas")} marked";
-            if (FileState.TypewriterEditsCount > 0)
-                return $"{FileState.TypewriterEditsCount} typewriter edit(s) pending";
-            if (FileState.FormFieldEditsCount > 0)
-                return $"{FileState.FormFieldEditsCount} form edit(s) pending";
-            if (FileState.AnnotationEditsCount > 0)
-                return $"{FileState.AnnotationEditsCount} annotation edit(s) pending";
-            if (FileState.IsOriginalFile)
-                return "Ready";
-            return FileState.FileType;
+            // #1989: marks, unsaved edits, the saved output and a failed save have their own
+            // indicators beside this line, which never give way to a hover. This line no
+            // longer guesses "Redacted version" from a file name.
+            return IsDocumentLoaded ? "Ready" : FileState.FileType;
         }
     }
 
@@ -1210,19 +1205,29 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         // Safe to save directly - either redacted version or no changes
+        var keptFlattenedTypewriter = false;
         try
         {
             var document = _documentService.GetCurrentDocument();
             var flattenedTypewriter = document != null && ApplyPendingTypewriterText(document);
 
-            _documentService.SaveDocument();
+            try
+            {
+                _documentService.SaveDocument();
+            }
+            catch when (flattenedTypewriter)
+            {
+                keptFlattenedTypewriter = KeepFlattenedTypewriterAfterFailedSave();
+                throw;
+            }
             if (flattenedTypewriter)
                 ClearPendingTypewriterText();
             ShowSavedDocument(keepPagesOnScreen: !flattenedTypewriter && !flushedStickyNote);
             // Saved edits are committed to the file; nothing before this point
             // remains reversible in-session (#782).
             ClearEditHistory();
-            FileState.MarkSaved();
+            MarkFileSavedKeepingMarks();
+            ClearSaveFailure();
             this.RaisePropertyChanged(nameof(SaveButtonText));
             this.RaisePropertyChanged(nameof(StatusBarText));
 
@@ -1233,7 +1238,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving document");
-            _toastService.ShowError("Failed to save document", ex.Message);
+            RecordSaveFailure(_currentFilePath, ex);
+            if (keptFlattenedTypewriter)
+                await RefreshAfterDocumentMutationAsync();
         }
 
         await Task.CompletedTask;
@@ -2248,18 +2255,33 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // #1788: see SaveFileAsync's identical call for why.
         var flushedStickyNote = FlushOpenStickyNotePopupBeforeSave();
 
+        var keptFlattenedTypewriter = false;
         try
         {
             var document = _documentService.GetCurrentDocument();
             var flattenedTypewriter = document != null && ApplyPendingTypewriterText(document);
 
-            _documentService.SaveDocument(filePath);
+            try
+            {
+                _documentService.SaveDocument(filePath);
+            }
+            catch when (flattenedTypewriter)
+            {
+                keptFlattenedTypewriter = KeepFlattenedTypewriterAfterFailedSave();
+                throw;
+            }
+            var sourcePath = FileState.OriginalFilePath;
             _currentFilePath = filePath;
             FileState.UpdateCurrentPath(filePath);
             if (flattenedTypewriter)
                 ClearPendingTypewriterText();
             ClearEditHistory();
-            FileState.MarkSaved();
+            MarkFileSavedKeepingMarks();
+            // #1989: say which file is the output and that the original was left alone.
+            if (!EditingStateText.SamePath(filePath, sourcePath))
+                RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
+            else
+                ClearSaveFailure();
             this.RaisePropertyChanged(nameof(DocumentName));
             this.RaisePropertyChanged(nameof(SaveButtonText));
             this.RaisePropertyChanged(nameof(StatusBarText));
@@ -2270,11 +2292,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving document to: {FilePath}", filePath);
-            // #1803: a failed Save As was silent; plain Save already toasts.
-            _toastService.ShowError("Failed to save document", ex.Message);
+            // #1803: a failed Save As was silent. #1989: say why and what to do next.
+            RecordSaveFailure(filePath, ex);
+            if (keptFlattenedTypewriter)
+                await RefreshAfterDocumentMutationAsync();
         }
-
-        await Task.CompletedTask;
     }
 
     /// <summary>

@@ -4,14 +4,22 @@ Common workflows and keyboard shortcuts.
 
 ## Desktop redaction (mark-then-apply)
 
-1. **Enable redaction mode** — toolbar button or press `R`
+1. **Enable redaction mode** — **Redact** in the toolbar's Tools group, or press `R`
 2. **Mark areas** — click and drag (red dashed outline = pending)
 3. **Review pending marks** — sidebar shows preview text
-4. **Apply** — toolbar button or `Enter` (permanent removal)
+4. **Apply** — **Apply** in the strip under the toolbar, or `Enter`, for the current selection; **Apply Redactions…** in the status bar or **Apply All** in the sidebar for every marked area (permanent removal)
 5. **Verify** — Clipboard History panel shows exactly what came out
 6. **Save** — defaults to `filename_REDACTED.pdf`
 
 Multiple areas across multiple pages can be marked and applied as a single batch.
+
+The status bar says where the redactions are. **"N areas marked for redaction, not yet
+removed"**, with a dashed box and an Apply Redactions button, means nothing has been
+taken out of any file yet. A plain Save or Save As writes the marks out unapplied and
+leaves them pending. **"Redacted copy: <file>; original <file> not changed"**, with a
+solid box, means the redacted copy is on disk. Other edits show as "N unsaved
+changes". A failed save keeps every edit, says why and what to do, and has a Details
+button with the error.
 
 By default nothing else on the page moves. The removed text's width is then still
 recoverable from the file by a determined analyst with the font metrics. To close it,
@@ -62,9 +70,23 @@ A letter drawn several times on top of itself to look bold (copies a fraction of
 apart) reads once in search, page text and copied text, so "test" finds a "Test" stamped
 three times per letter; text redaction removes every copy.
 
+## The toolbar
+
+The toolbar groups the document actions (Open, Save, Print, Flatten Form), then the Tools
+group (Select Text, Type, Highlight, Note, Redact), then forms and rotation; Find, Undo, Redo
+and Zoom sit at the right. One tool is active at a time: its button is filled and outlined,
+keeps its label, and screen readers announce it as selected. A tool with settings of its own
+(Type, Redact, Form) shows them in a strip under the toolbar while it is active; switching
+tools never applies or discards pending edits. Undo and Redo name the operation they would
+undo or redo in their tooltip and accessible name.
+
+The toolbar never scrolls or wraps. As the window narrows it drops labels, then shrinks the
+icons, then moves the lowest-priority commands into a **More** menu at the right; More
+appears only when something no longer fits.
+
 ## Typewriter text on flat PDFs
 
-1. Click **✎ Type** in the toolbar.
+1. Click **Type** in the toolbar's Tools group. Its text style (size, alignment, colour) is in the strip under the toolbar.
 2. Click or drag on the page to place a text box.
 3. Type, move, resize, or delete the pending box before saving.
 4. Save to flatten the text into the PDF page content. When the open file is still the original, excise routes the save through **Save a Copy** so the original is preserved.

@@ -28,6 +28,29 @@
     </Window.Resources>
 
     <Window.Styles>
+        <!-- #1989: status-bar editing-state indicators. Outlined, not filled, so a state
+             is told by its glyph and words before its colour. -->
+        <Style Selector="Border.state-indicator">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="8,3"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-text">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="MaxWidth" Value="520"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-text.warning">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.state-indicator-glyph">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
         <StyleInclude Source="/Views/MenuEntryStyles.axaml"/>
         <!-- #1476: what the main toolbar's degradation stages mean. The panel
              (ToolbarActionsPanel, PriorityToolbarPanel) only sets :icon-only,
@@ -62,6 +85,11 @@
         <!-- Stage 1: labels go. Tooltips and CommandAccessibility's automation
              names still carry them. -->
         <Style Selector="toolbar|PriorityToolbarPanel:icon-only TextBlock.toolbar-label">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <!-- #1988: in the Tools group only the selected tool keeps its label at every
+             stage before :icon-only; the others are icons with tooltips. -->
+        <Style Selector="toolbar|PriorityToolbarPanel Button.tool:not(.active) TextBlock.toolbar-label">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
         <!-- Stage 2 (:dense) and stage 3 (:compact): icons shrink twice before
@@ -623,21 +651,20 @@
              hiding only decides what stays one click away. ToolbarWidthTests
              pins all of this.
 
+             #1988 groups, left to right: view | document | tools | forms | rotate, then a
+             trailing group flush right: Find, Undo, Redo and More. More appears only
+             while something does not fit and offers exactly the hidden items.
+             The tool-specific controls (typewriter style, Apply, form field type) are
+             in the context strip below, not in this row.
              Priorities (higher stays longer; equal values hide together):
-               97  typewriter style flyout      (size + alignment + the eight
-                                                 colour presets, in one flyout;
-                                                 the button has no command of its
-                                                 own, so no menu entry stands in
-                                                 for it; shown only while styling
-                                                 a box. The colours inside it ARE
-                                                 in Edit > Typewriter Text Color)
-               95  Redact, Apply
-               90  Open, Save; form field type (no command; form mode only)
+               95  Redact
+               90  Open, Save
                85  Find
                80  Select Text, Type
-               60  outline + thumbnails sidebars
+               70  Undo, Redo
+               60  outline + thumbnails sidebars, Print
                55  continuous scroll
-               50  highlight, sticky note
+               50  Highlight, Note
                25  Flatten Form
                20  Form Authoring
                15  Auto-detect Fields
@@ -696,10 +723,10 @@
                     </Button>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="6,0"
+                            Width="1" Height="24" Margin="3,0"
                             Background="{DynamicResource DividerBrush}"/>
 
-                    <!-- File Group -->
+                    <!-- Document group -->
                     <Button toolbar:PriorityToolbarPanel.Priority="90"
                             Command="{Binding OpenFileCommand}"
                             Classes="modern-button toolbar-button labelled"
@@ -754,14 +781,18 @@
                     </Button>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="6,0"
+                            Width="1" Height="24" Margin="3,0"
                             Background="{DynamicResource DividerBrush}"/>
 
-                    <!-- Mode Toggles -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="80"
+                    <!-- Tools group (#1988): one radio-like group; the selected tool is filled,
+                         outlined, keeps its label and is announced as "selected". The other tools
+                         show their icon, with the name in the tooltip and accessible name. -->
+                    <Button x:Name="ToolbarSelectTextButton"
+                            toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTextSelectionModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled"
-                            Classes.active="{Binding IsTextSelectionMode}"
+                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes.active="{Binding IsSelectTextToolSelected}"
+                            access:CommandAccessibility.IsSelected="{Binding IsSelectTextToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.selectTextMode"
                             ToolTip.Tip="Text Selection Mode"
@@ -773,10 +804,12 @@
                         </StackPanel>
                     </Button>
 
-                    <Button toolbar:PriorityToolbarPanel.Priority="80"
+                    <Button x:Name="ToolbarTypeButton"
+                            toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTypewriterModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled"
+                            Classes="modern-button toggle toolbar-button labelled tool"
                             Classes.active="{Binding IsTypewriterMode}"
+                            access:CommandAccessibility.IsSelected="{Binding IsTypewriterMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.typewriterMode"
                             ToolTip.Tip="Typewriter Mode"
@@ -788,6 +821,192 @@
                         </StackPanel>
                     </Button>
 
+                    <Button x:Name="ToolbarHighlightButton"
+                            toolbar:PriorityToolbarPanel.Priority="50"
+                            Command="{Binding ToggleHighlightModeCommand}"
+                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes.active="{Binding IsHighlightToolSelected}"
+                            access:CommandAccessibility.IsSelected="{Binding IsHighlightToolSelected}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
+                            ToolTip.Tip="Highlight tool: select text to highlight it"
+                            AutomationProperties.Name="Highlight Tool"
+                            AutomationProperties.HelpText="Arms highlight mode — selecting text applies a highlight the instant you release the mouse">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
+                            <TextBlock Classes="toolbar-label" Text="Highlight"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="ToolbarNoteButton"
+                            toolbar:PriorityToolbarPanel.Priority="50"
+                            Command="{Binding ToggleStickyNoteToolCommand}"
+                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes.active="{Binding IsStickyNoteToolActive}"
+                            access:CommandAccessibility.IsSelected="{Binding IsStickyNoteToolActive}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
+                            ToolTip.Tip="Note tool: click the page to place a sticky note"
+                            AutomationProperties.Name="Sticky Note Tool"
+                            AutomationProperties.HelpText="Arms the note tool; the next click on the page places a sticky note">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
+                            <TextBlock Classes="toolbar-label" Text="Note"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ToolbarRedactButton"
+                            toolbar:PriorityToolbarPanel.Priority="95"
+                            Command="{Binding ToggleRedactionModeCommand}"
+                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes.active="{Binding IsRedactionMode}"
+                            access:CommandAccessibility.IsSelected="{Binding IsRedactionMode}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="redaction.toggleMode"
+                            ToolTip.Tip="Redaction Mode"
+                            AutomationProperties.Name="Redaction Mode"
+                            AutomationProperties.HelpText="Toggle redaction mode to mark areas for removal">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
+                            <TextBlock Classes="toolbar-label" Text="Redact"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
+                            Width="1" Height="24" Margin="3,0"
+                            Background="{DynamicResource DividerBrush}"/>
+
+                    <!-- Forms -->
+                    <Button toolbar:PriorityToolbarPanel.Priority="20"
+                            Command="{Binding ToggleFormAuthoringModeCommand}"
+                            Classes="modern-button toggle toolbar-button"
+                            Classes.active="{Binding IsFormAuthoringMode}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="form.toggleAuthoring"
+                            ToolTip.Tip="Form Authoring Mode — drag to define a new field"
+                            AutomationProperties.Name="Form Authoring Mode">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
+                    </Button>
+
+                    <Button toolbar:PriorityToolbarPanel.Priority="15"
+                            Command="{Binding AutoDetectFieldsCommand}"
+                            Classes="modern-button toolbar-button"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="form.autoDetectFields"
+                            ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares"
+                            AutomationProperties.Name="Auto-detect Form Fields">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
+                    </Button>
+
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
+                            Width="1" Height="24" Margin="3,0"
+                            Background="{DynamicResource DividerBrush}"/>
+
+                    <!-- Page Rotation -->
+                    <Button toolbar:PriorityToolbarPanel.Priority="10"
+                            Content="↺" Command="{Binding RotatePageLeftCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="document.rotateLeft"
+                            ToolTip.Tip="Rotate Left (Ctrl+L)"
+                            AutomationProperties.Name="Rotate Page Left"
+                            AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise"/>
+                    <Button toolbar:PriorityToolbarPanel.Priority="10"
+                            Content="↻" Command="{Binding RotatePageRightCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="document.rotateRight"
+                            ToolTip.Tip="Rotate Right (Ctrl+R)"
+                            AutomationProperties.Name="Rotate Page Right"
+                            AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise"/>
+
+                    <!-- Trailing group (#1988), flush right: Find, Undo, Redo, More. -->
+                    <Button x:Name="ToolbarFindButton"
+                            toolbar:PriorityToolbarPanel.Priority="85"
+                            toolbar:PriorityToolbarPanel.IsTrailing="True"
+                            Command="{Binding ToggleSearchCommand}"
+                            Classes="modern-button toolbar-button labelled"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="search.open"
+                            ToolTip.Tip="Find Text (Ctrl+F)"
+                            AutomationProperties.Name="Find Text"
+                            AutomationProperties.HelpText="Opens the search bar to find text in the document">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
+                            <TextBlock Classes="toolbar-label" Text="Find"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- #1988/#1989: Undo and Redo name what they would do, in the tooltip and
+                         the accessible name ("Undo Rotate page left"), as the Edit menu does. -->
+                    <Button x:Name="ToolbarUndoButton"
+                            toolbar:PriorityToolbarPanel.Priority="70"
+                            toolbar:PriorityToolbarPanel.IsTrailing="True"
+                            Content="↶" Command="{Binding UndoCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding CanUndo}"
+                            access:CommandAccessibility.CommandId="edit.undo"
+                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}"/>
+                    <Button x:Name="ToolbarRedoButton"
+                            toolbar:PriorityToolbarPanel.Priority="70"
+                            toolbar:PriorityToolbarPanel.IsTrailing="True"
+                            Content="↷" Command="{Binding RedoCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding CanRedo}"
+                            access:CommandAccessibility.CommandId="edit.redo"
+                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}"/>
+                    <!-- #1988: shown only while something does not fit; offers exactly what the
+                         panel hid, lowest priority first, never a fixed set. -->
+                    <toolbar:ToolbarOverflowButton x:Name="ToolbarMoreButton"
+                                                   toolbar:PriorityToolbarPanel.IsTrailing="True"
+                                                   Classes="modern-button toolbar-button toolbar-glyph"/>
+                </toolbar:PriorityToolbarPanel>
+
+                <!-- Right: Zoom Controls -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button Content="−" Command="{Binding ZoomOutCommand}"
+                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="view.zoomOut"
+                            ToolTip.Tip="Zoom Out (Ctrl+-)"
+                            AutomationProperties.Name="Zoom Out"
+                            AutomationProperties.HelpText="Decrease zoom level"/>
+                    <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               MinWidth="45" TextAlignment="Center"
+                               FontSize="12" FontWeight="Medium"
+                               AutomationProperties.Name="Zoom Level"/>
+                    <Button Content="+" Command="{Binding ZoomInCommand}"
+                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="view.zoomIn"
+                            ToolTip.Tip="Zoom In (Ctrl++)"
+                            AutomationProperties.Name="Zoom In"
+                            AutomationProperties.HelpText="Increase zoom level"/>
+                    <Button Content="Fit" Command="{Binding ZoomFitWidthCommand}"
+                            Classes="modern-button" Padding="10,6" FontSize="11"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            access:CommandAccessibility.CommandId="view.zoomFitWidth"
+                            ToolTip.Tip="Fit Width (Ctrl+1)"
+                            AutomationProperties.Name="Fit Width"
+                            AutomationProperties.HelpText="Fit the page to the window width. Shortcut: Ctrl+1."/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- #1988: the context strip. Shown only while a tool with settings or actions of
+             its own is active (Type, Redact, Form), so those appear with their tool and no
+             control in the main row moves. Its few items fit at any window width the
+             main toolbar supports; the hint gives way first (it trims). -->
+        <Border x:Name="ToolContextStrip"
+                IsVisible="{Binding IsToolContextStripVisible}"
+                Background="{DynamicResource SecondaryBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,4"
+                AutomationProperties.Name="Tool options">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
                     <!-- #781: style inspector for the ACTIVE type-over box.
                          Available only in typewriter mode with a box active.
                          Every control routes through WithStyle on the active
@@ -812,8 +1031,7 @@
                          toolbar, so the :icon-only style would hide it while the
                          flyout is open. -->
                     <Button x:Name="TypewriterStyleFlyoutButton"
-                            toolbar:PriorityToolbarPanel.Priority="97"
-                            toolbar:PriorityToolbarPanel.IsAvailable="{Binding IsTypewriterStyleInspectorVisible}"
+                            IsVisible="{Binding IsTypewriterStyleInspectorVisible}"
                             Classes="modern-button toolbar-button"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="Typewriter Text Style"
@@ -937,50 +1155,21 @@
                         </Button.Flyout>
                     </Button>
 
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            toolbar:PriorityToolbarPanel.IsAvailable="{Binding IsTypewriterStyleInspectorVisible}"
-                            Width="1" Height="24" Margin="6,0"
-                            Background="{DynamicResource DividerBrush}"/>
+                    <ComboBox x:Name="FormFieldTypeComboBox"
+                              IsVisible="{Binding IsFormAuthoringMode}"
+                              SelectedIndex="0"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              SelectionChanged="OnFormFieldTypeChanged"
+                              ToolTip.Tip="Field type for the next drag"
+                              MinWidth="100" Margin="4,0">
+                        <ComboBoxItem Content="Text"/>
+                        <ComboBoxItem Content="Checkbox"/>
+                        <ComboBoxItem Content="Choice"/>
+                        <ComboBoxItem Content="Signature"/>
+                    </ComboBox>
 
-                    <Button toolbar:PriorityToolbarPanel.Priority="50"
-                            Command="{Binding ToggleHighlightModeCommand}"
-                            Classes="modern-button toolbar-button"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
-                            ToolTip.Tip="Highlight tool: select text to highlight it"
-                            AutomationProperties.Name="Highlight Tool"
-                            AutomationProperties.HelpText="Arms highlight mode — selecting text applies a highlight the instant you release the mouse">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
-                    </Button>
-
-                    <Button toolbar:PriorityToolbarPanel.Priority="50"
-                            Command="{Binding AddStickyNoteAnnotationCommand}"
-                            Classes="modern-button toolbar-button"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="annotation.addStickyNote"
-                            ToolTip.Tip="Add sticky note"
-                            AutomationProperties.Name="Add Sticky Note"
-                            AutomationProperties.HelpText="Creates a real PDF sticky-note annotation on the current page or text selection">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
-                    </Button>
-
-                    <Button toolbar:PriorityToolbarPanel.Priority="95"
-                            Command="{Binding ToggleRedactionModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled"
-                            Classes.active="{Binding IsRedactionMode}"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="redaction.toggleMode"
-                            ToolTip.Tip="Redaction Mode"
-                            AutomationProperties.Name="Redaction Mode"
-                            AutomationProperties.HelpText="Toggle redaction mode to mark areas for removal">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
-                            <TextBlock Classes="toolbar-label" Text="Redact"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button toolbar:PriorityToolbarPanel.Priority="95"
-                            toolbar:PriorityToolbarPanel.IsAvailable="{Binding IsRedactionMode}"
+                    <Button x:Name="ToolContextApplyButton"
+                            IsVisible="{Binding IsRedactionMode}"
                             Command="{Binding ApplyRedactionCommand}"
                             Classes="modern-button primary toolbar-button labelled"
                             IsEnabled="{Binding IsRedactionMode}"
@@ -993,120 +1182,14 @@
                             <TextBlock Classes="toolbar-label" Text="Apply"/>
                         </StackPanel>
                     </Button>
-
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="6,0"
-                            Background="{DynamicResource DividerBrush}"/>
-
-                    <!-- Form Authoring -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="20"
-                            Command="{Binding ToggleFormAuthoringModeCommand}"
-                            Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsFormAuthoringMode}"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="form.toggleAuthoring"
-                            ToolTip.Tip="Form Authoring Mode — drag to define a new field"
-                            AutomationProperties.Name="Form Authoring Mode">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
-                    </Button>
-
-                    <ComboBox x:Name="FormFieldTypeComboBox"
-                              toolbar:PriorityToolbarPanel.Priority="90"
-                              toolbar:PriorityToolbarPanel.IsAvailable="{Binding IsFormAuthoringMode}"
-                              SelectedIndex="0"
-                              IsEnabled="{Binding IsDocumentLoaded}"
-                              SelectionChanged="OnFormFieldTypeChanged"
-                              ToolTip.Tip="Field type for the next drag"
-                              MinWidth="100" Margin="4,0">
-                        <ComboBoxItem Content="Text"/>
-                        <ComboBoxItem Content="Checkbox"/>
-                        <ComboBoxItem Content="Choice"/>
-                        <ComboBoxItem Content="Signature"/>
-                    </ComboBox>
-
-                    <Button toolbar:PriorityToolbarPanel.Priority="15"
-                            Command="{Binding AutoDetectFieldsCommand}"
-                            Classes="modern-button toolbar-button"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="form.autoDetectFields"
-                            ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares"
-                            AutomationProperties.Name="Auto-detect Form Fields">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
-                    </Button>
-
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="6,0"
-                            Background="{DynamicResource DividerBrush}"/>
-
-                    <!-- Tools Group -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="85"
-                            Command="{Binding ToggleSearchCommand}"
-                            Classes="modern-button toolbar-button labelled"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="search.open"
-                            ToolTip.Tip="Find Text (Ctrl+F)"
-                            AutomationProperties.Name="Find Text"
-                            AutomationProperties.HelpText="Opens the search bar to find text in the document">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
-                            <TextBlock Classes="toolbar-label" Text="Find"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="6,0"
-                            Background="{DynamicResource DividerBrush}"/>
-
-                    <!-- Page Rotation -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Content="↺" Command="{Binding RotatePageLeftCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="document.rotateLeft"
-                            ToolTip.Tip="Rotate Left (Ctrl+L)"
-                            AutomationProperties.Name="Rotate Page Left"
-                            AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise"/>
-                    <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Content="↻" Command="{Binding RotatePageRightCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="document.rotateRight"
-                            ToolTip.Tip="Rotate Right (Ctrl+R)"
-                            AutomationProperties.Name="Rotate Page Right"
-                            AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise"/>
-                </toolbar:PriorityToolbarPanel>
-
-                <!-- Right: Zoom Controls -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                    <Button Content="−" Command="{Binding ZoomOutCommand}"
-                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="view.zoomOut"
-                            ToolTip.Tip="Zoom Out (Ctrl+-)"
-                            AutomationProperties.Name="Zoom Out"
-                            AutomationProperties.HelpText="Decrease zoom level"/>
-                    <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               MinWidth="45" TextAlignment="Center"
-                               FontSize="12" FontWeight="Medium"
-                               AutomationProperties.Name="Zoom Level"/>
-                    <Button Content="+" Command="{Binding ZoomInCommand}"
-                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="view.zoomIn"
-                            ToolTip.Tip="Zoom In (Ctrl++)"
-                            AutomationProperties.Name="Zoom In"
-                            AutomationProperties.HelpText="Increase zoom level"/>
-                    <Button Content="Fit" Command="{Binding ZoomFitWidthCommand}"
-                            Classes="modern-button" Padding="10,6" FontSize="11"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="view.zoomFitWidth"
-                            ToolTip.Tip="Fit Width (Ctrl+1)"
-                            AutomationProperties.Name="Fit Width"
-                            AutomationProperties.HelpText="Fit the page to the window width. Shortcut: Ctrl+1."/>
                 </StackPanel>
-            </Grid>
+                <TextBlock x:Name="ToolContextHintText"
+                           Text="{Binding ToolContextHint}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </DockPanel>
         </Border>
 
         <!-- #1789: the optional second annotation toolbar row — off by default,
@@ -2341,7 +2424,7 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,8">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!-- Mode Indicator -->
                 <Border Grid.Column="0"
                         CornerRadius="4"
@@ -2365,6 +2448,7 @@
                                FontWeight="Medium"
                                AutomationProperties.Name="Current Interaction Mode"
                                AutomationProperties.ItemStatus="{Binding CurrentModeText}"
+                               AutomationProperties.LiveSetting="Polite"
                                Classes.redactionActive="{Binding IsRedactionMode}">
                         <TextBlock.Styles>
                             <!-- Normal mode text color -->
@@ -2379,8 +2463,82 @@
                     </TextBlock>
                 </Border>
 
+                <!-- #1989: the editing-state indicators. Each state is told by its words and its
+                     glyph as well as its colour, and is announced when it changes. The
+                     redaction glyph is the mark itself: a dashed outline while the areas are
+                     only marked or applied in memory, a solid box once a redacted file is on
+                     disk. These never give way to a hover or an operation message. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Border x:Name="RedactionStateIndicator"
+                            Classes="state-indicator"
+                            IsVisible="{Binding IsRedactionIndicatorVisible}"
+                            ToolTip.Tip="{Binding RedactionIndicatorText}"
+                            AutomationProperties.Name="Redaction state"
+                            AutomationProperties.ItemStatus="{Binding RedactionIndicatorText}"
+                            AutomationProperties.LiveSetting="Assertive">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Rectangle x:Name="RedactionStateGlyphPending" Width="12" Height="12"
+                                       VerticalAlignment="Center"
+                                       Fill="Transparent" Stroke="{DynamicResource DangerBrush}"
+                                       StrokeThickness="1.5" StrokeDashArray="2,1.5"
+                                       IsVisible="{Binding IsRedactionNotYetInFile}"/>
+                            <Rectangle x:Name="RedactionStateGlyphApplied" Width="12" Height="12"
+                                       VerticalAlignment="Center"
+                                       Fill="{DynamicResource TextPrimaryBrush}"
+                                       IsVisible="{Binding IsRedactionInFile}"/>
+                            <TextBlock x:Name="RedactionStateText"
+                                       Text="{Binding RedactionIndicatorText}"
+                                       Classes="state-indicator-text"
+                                       Classes.warning="{Binding IsRedactionNotYetInFile}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="StatusApplyRedactionsButton"
+                            Content="Apply Redactions…"
+                            Command="{Binding ApplyAllRedactionsCommand}"
+                            IsVisible="{Binding CanApplyMarkedRedactions}"
+                            Classes="modern-button compact" Padding="8,2"
+                            access:CommandAccessibility.CommandId="redaction.applyAll"/>
+                    <Border x:Name="ChangesStateIndicator"
+                            Classes="state-indicator"
+                            IsVisible="{Binding IsChangesIndicatorVisible}"
+                            ToolTip.Tip="{Binding ChangesIndicatorText}"
+                            AutomationProperties.Name="Document changes"
+                            AutomationProperties.ItemStatus="{Binding ChangesIndicatorText}"
+                            AutomationProperties.LiveSetting="Polite">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="●" Classes="state-indicator-glyph" IsVisible="{Binding IsChangesUnsaved}"/>
+                            <PathIcon Classes="menu-icon" Data="{StaticResource IconCheck}" Width="12" Height="12"
+                                      VerticalAlignment="Center" IsVisible="{Binding IsChangesSavedCopy}"/>
+                            <TextBlock Text="⚠" Classes="state-indicator-glyph" IsVisible="{Binding IsSaveFailed}"/>
+                            <TextBlock x:Name="ChangesStateText"
+                                       Text="{Binding ChangesIndicatorText}"
+                                       Classes="state-indicator-text"
+                                       Classes.warning="{Binding IsSaveFailed}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="SaveFailureDetailsButton"
+                            Content="Details"
+                            IsVisible="{Binding IsSaveFailed}"
+                            Classes="modern-button compact" Padding="8,2"
+                            AutomationProperties.Name="Save failure details">
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedLeft">
+                                <SelectableTextBlock Text="{Binding SaveFailureDetails}" MaxWidth="480"
+                                                     TextWrapping="Wrap" FontSize="12"/>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="SaveFailureSaveAsButton"
+                            Content="Save As…"
+                            Command="{Binding SaveAsCommand}"
+                            IsVisible="{Binding IsSaveFailed}"
+                            Classes="modern-button compact" Padding="8,2"
+                            access:CommandAccessibility.CommandId="app.saveAs"/>
+                </StackPanel>
+
                 <!-- Status Text / Operation Status -->
-                <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="2">
+                <StackPanel Grid.Column="2" Orientation="Vertical" Spacing="2" VerticalAlignment="Center">
                     <!-- Operation Status (shown when an operation is in progress). The text
                          form of the accent, not the fill: on this sunk bar the fill colour falls
                          under WCAG AA for 12px text (#1800, #1992). -->
@@ -2424,7 +2582,7 @@
                      hover popup can make these small footer targets hard to
                      click while the status bar is remeasuring. Accessibility
                      metadata still comes from CommandAccessibility. -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
                     <!-- #2086: the lock says what the open document restricts, before an action is
                          refused. Its tooltip lists each restriction; a click opens Document Security. -->
                     <Button x:Name="DocumentRestrictionsIndicator"

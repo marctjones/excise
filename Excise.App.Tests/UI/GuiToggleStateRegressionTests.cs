@@ -253,8 +253,8 @@ public class GuiToggleStateRegressionTests
 
         operationStatus.IsVisible.Should().BeFalse();
         documentStatus.IsVisible.Should().BeTrue();
-        modeStatus.Text.Should().Be("Redaction Mode");
-        AutomationProperties.GetItemStatus(modeStatus).Should().Be("Redaction Mode");
+        modeStatus.Text.Should().Be("Redact Mode");
+        AutomationProperties.GetItemStatus(modeStatus).Should().Be("Redact Mode");
         modeStatus.Classes.Should().Contain("redactionActive");
         continuous.IsChecked.Should().BeFalse();
         continuousButton.Classes.Should().NotContain("active");

@@ -14,9 +14,14 @@ internal partial class MainWindowViewModel
     {
         get
         {
-            if (IsRedactionMode) return "Redaction Mode";
-            if (IsTypewriterMode) return "✎ Typewriter Mode";
-            if (IsStickyNoteToolActive) return "\U0001F4CC Sticky Note Mode — click to place a note";
+            // #1989: the mode word names the active tool as the toolbar does ("Redact",
+            // "Type", "Note"), so the status bar and the selected button say the same thing.
+            if (IsRedactionMode) return "Redact Mode";
+            if (IsTypewriterMode) return "✎ Type Mode";
+            if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
+            if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
+            if (IsShapeAnnotationMode) return "Shape Mode";
+            if (IsMarkupAnnotationMode) return $"{AnnotationTools.MarkupAnnotationKind} Mode — select text to mark it";
             if (IsPathAnnotationMode)
             {
                 return PathAnnotationKind switch

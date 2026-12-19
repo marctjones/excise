@@ -103,6 +103,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         this.RaisePropertyChanged(nameof(ShowClipboardHistoryPanel));
         this.RaisePropertyChanged(nameof(ShowRightModePanel));
         this.RaisePropertyChanged(nameof(IsRightSidebarVisible));
+        RaiseToolSelection(); // #1988
     }
 
     private void RaiseToolChanged(ActiveTool tool)
@@ -133,5 +134,6 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     {
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
+        RaiseToolSelection(); // #1988: arming Highlight moves the selection off Select Text
     }
 }
