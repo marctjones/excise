@@ -240,6 +240,59 @@ public class ContinuousFormFillTests
         }
     }
 
+    /// <summary>
+    /// Tab moves to the next field of the same page, then on to the next page, with several pages'
+    /// inputs in the tree (#2280). Each page numbered its inputs' tab order from 0, so pages shared tab
+    /// indexes and Tab from page 2's first field went to the first field with the next index anywhere:
+    /// page 1's second field, which focusing scrolled into view (the view jumped to page 1).
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task Tab_GoesToTheNextFieldOnTheSamePage_ThenTheNextPage_WithOtherPagesRealized()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"excise-contform-tab-{Guid.NewGuid():N}.pdf");
+        using (var doc = PdfDocument.CreateNew())
+        {
+            for (var p = 1; p <= 3; p++)
+            {
+                doc.Pages.AddBlank();
+                doc.AddTextField(p, new PdfRectangle(72, 700, 300, 724), $"p{p}a");
+                doc.AddTextField(p, new PdfRectangle(72, 600, 300, 624), $"p{p}b");
+            }
+            doc.Save(path);
+        }
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(path);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            vm.ViewMode.Should().Be(PdfViewMode.Continuous);
+            for (var i = 0; i < 6; i++) await vm.ZoomOutCommand.Execute(); // all three pages realized at once
+
+            TextBox Input(string name) => ContinuousFieldInputs<TextBox>(viewer)
+                .Single(t => t.Tag is PdfField f && f.FullName == name);
+            foreach (var name in new[] { "p1a", "p1b", "p2a", "p2b", "p3a" })
+                await WaitForFieldInputAsync<TextBox>(window, viewer, name, t => t.Tag is PdfField f && f.FullName == name);
+
+            string? TabFrom(string name)
+            {
+                Input(name).Focus();
+                window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+                return (TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement() as Control)?.Tag is PdfField f ? f.FullName : null;
+            }
+
+            TabFrom("p2a").Should().Be("p2b", "Tab from a page's first field goes to its second");
+            TabFrom("p2b").Should().Be("p3a", "Tab from a page's last field goes on to the next page");
+            TabFrom("p1b").Should().Be("p2a", "and page 1's last field to page 2");
+            window.Close();
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
     private static string? FieldValue(MainWindowViewModel vm, string name) =>
         vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!.Value;
 

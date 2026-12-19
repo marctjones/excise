@@ -34,6 +34,9 @@ internal sealed partial class ContinuousPageView
 {
     private const string ContinuousFormFieldClass = "continuous-form-field";
 
+    /// <summary>Room for one page's inputs in the document's tab order; no page has this many fields.</summary>
+    private const int TabIndexesPerPage = 10_000;
+
     /// <summary>Build (or keep) the inputs of one realized page slot at the current zoom.</summary>
     private void SyncContinuousSlotFormFields(PdfPageSlot slot)
     {
@@ -72,8 +75,12 @@ internal sealed partial class ContinuousPageView
             var dips = PdfCoordinateMapper.ToContinuousDips(
                 page, PdfPageRect.FromContentPoints(page.PageNumber, FormFieldInputFactory.InputRect(field)!.Value), unitsPerPoint);
 
+            // Tab order runs through the whole document (#2280): a page numbering its inputs from 0
+            // shared indexes with the pages around it, and Tab from page 2's first field went to page 1's
+            // second, which focusing scrolled into view.
             var input = FormFieldInputFactory.Build(
-                field, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4), tabIndex, _viewer);
+                field, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4),
+                (slot.PageNumber - 1) * TabIndexesPerPage + tabIndex, _viewer);
             if (input == null) continue;
 
             input.Classes.Add(ContinuousFormFieldClass);
