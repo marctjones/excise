@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -23,7 +24,7 @@ public static class PdfAStructuralValidator
     private static readonly string[] Uncovered =
     {
         "Font embedding and completeness (all fonts embedded, /CIDSet for subset CID fonts)",
-        "Colour-space and OutputIntent ICC-profile correctness (only presence is checked)",
+        "Colour-space and OutputIntent ICC-profile correctness (presence, header signature and major version only)",
         "Transparency, JavaScript, embedded-file, and encryption prohibitions",
         "Annotation and action restrictions",
         "Full XMP schema and Info/XMP consistency validation (only pdfaid keys are parsed)",
@@ -78,7 +79,8 @@ public static class PdfAStructuralValidator
         }
         results.Add(new ValidationResult(
             "A-OutputIntent",
-            "An OutputIntent (GTS_PDFA1) with a /DestOutputProfile is present.",
+            "Presence only: a GTS_PDFA1 OutputIntent with a /DestOutputProfile is present and is an ICC v2 profile. " +
+            "Whether device-dependent colour is used without one (§6.2.3.3) is not checked.",
             RuleSeverity.Error,
             hasOutputIntent ? RuleStatus.Pass : RuleStatus.Fail,
             location: "Catalog/OutputIntents" + (oiDetail.Length > 0 ? $" ({oiDetail})" : ""),
@@ -105,8 +107,88 @@ public static class PdfAStructuralValidator
             location: "Trailer/Encrypt",
             reference: "ISO 19005-1/-2 §6.1.3 (file structure)"));
 
+        // §6.1.3 file trailer rules that need the file's bytes, not the parsed
+        // document: nothing after the last %%EOF, and in a linearized file the
+        // first-page trailer /ID equals the last trailer's. One source-bytes read,
+        // shared by both.
+        var source = document.TryReadSourceBytes(MaxSourceBytes);
+        string fileTrailerDetail = "";
+        bool fileTrailerOk = source == null || FileTrailerIsClean(source, out fileTrailerDetail);
+        results.Add(new ValidationResult(
+            "A-FileTrailer",
+            "Nothing but white space follows the last %%EOF, and a linearized file's first-page trailer /ID equals its last trailer's.",
+            RuleSeverity.Error,
+            fileTrailerOk ? RuleStatus.Pass : RuleStatus.Fail,
+            location: "File trailer" + (fileTrailerDetail.Length > 0 ? $" ({fileTrailerDetail})" : ""),
+            reference: "ISO 19005-1 §6.1.3 (file trailer)"));
+
         return new ValidationReport(standard, results, Uncovered);
     }
+
+    private const long MaxSourceBytes = 512L * 1024 * 1024;
+
+    private static readonly System.Text.RegularExpressions.Regex TrailerId = new(
+        "/ID\\s*\\[\\s*<(?<a>[0-9A-Fa-f\\s]*)>\\s*<(?<b>[0-9A-Fa-f\\s]*)>",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(2));
+
+    private static bool FileTrailerIsClean(byte[] src, out string detail)
+    {
+        detail = "";
+        int eof = LastIndexOf(src, "%%EOF"u8, src.Length);
+        if (eof < 0) return true; // no %%EOF at all: a different (structural) defect
+        for (int i = eof + 5; i < src.Length; i++)
+        {
+            byte b = src[i];
+            if (b is 0x0A or 0x0D or 0x20 or 0x09 or 0x0C or 0x00) continue;
+            detail = "data after the last %%EOF";
+            return false;
+        }
+
+        // Linearized: the linearization dictionary is the first object, in the first 1 KB.
+        int head = Math.Min(src.Length, 1024);
+        if (IndexOf(src.AsSpan(0, head), "/Linearized"u8) < 0) return true;
+        // The file's final startxref may point at the first-page section, so the
+        // parsed Trailer is not necessarily the LAST one: read both from the bytes.
+        int firstKw = IndexOf(src, "trailer"u8);
+        int lastKw = LastIndexOf(src, "trailer"u8, src.Length);
+        if (firstKw < 0 || lastKw <= firstKw) return true; // xref-stream trailers: not read here
+        try
+        {
+            var first = TrailerIdAt(src, firstKw);
+            var last = TrailerIdAt(src, lastKw);
+            if (first != null && last != null && first != last)
+            {
+                detail = "linearized file: first-page trailer /ID differs from the last trailer's";
+                return false;
+            }
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { }
+        return true;
+    }
+
+    /// <summary>The <c>/ID</c> of the trailer dictionary at <paramref name="keyword"/>, as hex, or null.</summary>
+    private static string? TrailerIdAt(byte[] src, int keyword)
+    {
+        int end = IndexOf(src.AsSpan(keyword), "startxref"u8);
+        if (end < 0) return null;
+        var m = TrailerId.Match(System.Text.Encoding.Latin1.GetString(src, keyword, end));
+        return m.Success
+            ? Convert.ToHexString(Hex(m.Groups["a"].Value)) + "/" + Convert.ToHexString(Hex(m.Groups["b"].Value))
+            : null;
+    }
+
+    private static byte[] Hex(string s)
+    {
+        var digits = new string(s.Where(Uri.IsHexDigit).ToArray());
+        if (digits.Length % 2 == 1) digits += "0";
+        return Convert.FromHexString(digits);
+    }
+
+    private static int IndexOf(ReadOnlySpan<byte> hay, ReadOnlySpan<byte> needle) => hay.IndexOf(needle);
+
+    private static int LastIndexOf(byte[] hay, ReadOnlySpan<byte> needle, int end) =>
+        hay.AsSpan(0, end).LastIndexOf(needle);
 
     private static string ReadXmp(PdfDocument doc)
     {
@@ -189,6 +271,14 @@ public static class PdfAStructuralValidator
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 detail = "/DestOutputProfile does not decode";
+                return false;
+            }
+
+            // §6.2.2: ICC.1:1998-09 / ICC.1:2001-12, i.e. a v2 profile; the version
+            // is the major number in header byte 8. A v4 profile is not allowed.
+            if (bytes.Length > 8 && bytes[8] > 2)
+            {
+                detail = $"/DestOutputProfile is ICC v{bytes[8]}; PDF/A-1 allows v2 or earlier";
                 return false;
             }
 

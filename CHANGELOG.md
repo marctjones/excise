@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **PDF/A validator now reports three ISO 19005-1 violations it missed** (#2264): data after the last `%%EOF`, a linearized file whose first-page trailer `/ID` differs from the last trailer's (§6.1.3), and an ICC v4 `/DestOutputProfile` (§6.2.2). The A-OutputIntent rule's text now says it checks presence only; it does not detect device colour used without an OutputIntent (§6.2.3.3).
+
 ## [3.22.0] - 2026-12-19
 
 ### Added
