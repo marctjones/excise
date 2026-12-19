@@ -172,8 +172,9 @@ internal static class Program
     internal readonly record struct Finding(string Kind, string Hash, string Signature);
 
     /// <summary>
-    /// Dedupe key (#2121): the exception type and the top excise frames, without offsets,
-    /// so the same missing guard reached from different inputs hashes the same.
+    /// Dedupe key (#2121): the exception type and the innermost excise frame, without offsets,
+    /// so the same missing guard reached from different inputs hashes the same. The signature
+    /// keeps the top four frames for the reader.
     /// </summary>
     internal static Finding Classify(Exception ex)
     {
@@ -191,9 +192,14 @@ internal static class Program
         var core = methods.Where(m => m!.DeclaringType!.FullName?.StartsWith("Excise.Core", StringComparison.Ordinal) == true).ToList();
         var frames = (core.Count > 0 ? core : methods)
             .Take(4)
-            .Select(m => $"{m!.DeclaringType!.FullName}.{m.Name}");
+            .Select(m => $"{m!.DeclaringType!.FullName}.{m.Name}")
+            .ToList();
         var signature = ex.GetType().FullName + " | " + string.Join(" < ", frames);
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signature)))[..12].ToLowerInvariant();
+        // The hash keys on the type and the innermost frame only: Release inlining drops caller
+        // frames differently in the instrumented and plain builds, and the same missing guard
+        // reached through two callers is one bug.
+        var key = ex.GetType().FullName + " | " + frames.FirstOrDefault();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12].ToLowerInvariant();
         return new Finding(kind, hash, signature);
     }
 

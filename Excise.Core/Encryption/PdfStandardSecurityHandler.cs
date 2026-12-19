@@ -268,9 +268,13 @@ internal sealed class PdfStandardSecurityHandler
         {
             // Fall back to no-padding: some non-PKCS7 PDFs emit garbage
             // tails. Return whatever survives stripping the trailing block.
+            // No-padding CBC still needs whole blocks: drop a partial trailing block
+            // rather than throw a raw CryptographicException on hostile input (#2296).
             aes.Padding = PaddingMode.None;
+            int wholeBlocks = cipherLen - cipherLen % 16;
+            if (wholeBlocks == 0) return Array.Empty<byte>();
             using var decryptor = aes.CreateDecryptor();
-            return decryptor.TransformFinalBlock(cipherBytes, 16, cipherLen);
+            return decryptor.TransformFinalBlock(cipherBytes, 16, wholeBlocks);
         }
     }
 
