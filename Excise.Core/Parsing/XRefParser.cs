@@ -41,9 +41,98 @@ internal sealed class XRefParser : IDisposable
     /// headers. Found by root-causing #884; the initial hypothesis — that the
     /// repair path was never reached — was wrong.
     /// </remarks>
-    private static readonly Regex IndirectObjectHeaderRegex = new(
-        @"(?<![^\r\n])[\t\n\f\r ]*(\d{1,10})[\t\n\f\r ]+(\d{1,5})[\t\n\f\r ]+obj\b",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    // The pattern, kept as the specification of FindIndirectObjectHeaders:
+    // (?<![^\r\n])[\t\n\f\r ]*(\d{1,10})[\t\n\f\r ]+(\d{1,5})[\t\n\f\r ]+obj\b
+    //
+    // It was a Regex until #2265. A backtracking engine restarts the leading
+    // whitespace run at every line break inside it, so a run of n newlines cost
+    // O(n²): 60 KB of newlines after %%EOF took 4.3 s to open once every open
+    // scanned the tail. The hand scanner below visits each byte a bounded
+    // number of times.
+    private readonly record struct ObjectHeader(int NumberIndex, string Number, string Generation, int End);
+
+    private static List<ObjectHeader> FindIndirectObjectHeaders(string content, bool firstOnly = false)
+    {
+        var headers = new List<ObjectHeader>();
+        var atLineStart = true;
+        var i = 0;
+        while (i < content.Length)
+        {
+            var c = content[i];
+            if (IsHeaderWhitespace(c))
+            {
+                if (c is '\r' or '\n')
+                    atLineStart = true;
+                i++;
+                continue;
+            }
+
+            if (atLineStart && TryMatchObjectHeader(content, i, out var header))
+            {
+                headers.Add(header);
+                if (firstOnly)
+                    break;
+                i = header.End;
+            }
+            else
+            {
+                i++;
+            }
+
+            atLineStart = false;
+        }
+
+        return headers;
+    }
+
+    private static bool TryMatchObjectHeader(string content, int start, out ObjectHeader header)
+    {
+        header = default;
+        var pos = start;
+        if (!TakeDigits(content, ref pos, 10))
+            return false;
+        var numberEnd = pos;
+        if (!TakeHeaderWhitespace(content, ref pos))
+            return false;
+        var generationStart = pos;
+        if (!TakeDigits(content, ref pos, 5))
+            return false;
+        var generationEnd = pos;
+        if (!TakeHeaderWhitespace(content, ref pos))
+            return false;
+        if (string.CompareOrdinal(content, pos, "obj", 0, 3) != 0)
+            return false;
+        pos += 3;
+        if (pos < content.Length && (char.IsLetterOrDigit(content[pos]) || content[pos] == '_'))
+            return false;
+
+        header = new ObjectHeader(
+            start,
+            content[start..numberEnd],
+            content[generationStart..generationEnd],
+            pos);
+        return true;
+    }
+
+    /// <summary>1..<paramref name="max"/> ASCII digits, followed by whitespace (a longer run fails).</summary>
+    private static bool TakeDigits(string content, ref int pos, int max)
+    {
+        var start = pos;
+        while (pos < content.Length && content[pos] is >= '0' and <= '9')
+            pos++;
+        var length = pos - start;
+        return length >= 1 && length <= max && pos < content.Length && IsHeaderWhitespace(content[pos]);
+    }
+
+    private static bool TakeHeaderWhitespace(string content, ref int pos)
+    {
+        var start = pos;
+        while (pos < content.Length && IsHeaderWhitespace(content[pos]))
+            pos++;
+        return pos > start;
+    }
+
+    private static bool IsHeaderWhitespace(char c) => c is '\t' or '\n' or '\f' or '\r' or ' ';
 
     /// <summary>
     /// Creates a new XRef parser for the specified stream.
@@ -226,7 +315,7 @@ internal sealed class XRefParser : IDisposable
             read += n;
         }
 
-        return IndirectObjectHeaderRegex.IsMatch(Encoding.Latin1.GetString(buffer, 0, read));
+        return FindIndirectObjectHeaders(Encoding.Latin1.GetString(buffer, 0, read), firstOnly: true).Count > 0;
     }
 
     /// <summary>
@@ -565,7 +654,7 @@ internal sealed class XRefParser : IDisposable
     {
         var xref = new Dictionary<int, XRefEntry>();
 
-        foreach (Match match in IndirectObjectHeaderRegex.Matches(content))
+        foreach (var match in FindIndirectObjectHeaders(content))
         {
             // TryParse, not Parse. This is the best-effort xref RECONSTRUCTION
             // path, reached only for files whose xref is already broken, so the
@@ -576,13 +665,13 @@ internal sealed class XRefParser : IDisposable
             // so skipping the entry loses nothing — whereas throwing turns a
             // repairable file into an unhandled OverflowException, which is the
             // DoS shape #648 exists to close.
-            if (!int.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var objectNumber) ||
-                !int.TryParse(match.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var generation))
+            if (!int.TryParse(match.Number, NumberStyles.Integer, CultureInfo.InvariantCulture, out var objectNumber) ||
+                !int.TryParse(match.Generation, NumberStyles.Integer, CultureInfo.InvariantCulture, out var generation))
             {
                 continue;
             }
 
-            var offset = match.Groups[1].Index;
+            var offset = match.NumberIndex;
 
             xref[objectNumber] = new XRefEntry
             {
@@ -742,12 +831,12 @@ internal sealed class XRefParser : IDisposable
     private (PdfDictionary Trailer, int Position)? FindRecoverableXRefStreamTrailer(string content)
     {
         var candidates = new List<(int Position, int ObjectNumber)>();
-        foreach (Match match in IndirectObjectHeaderRegex.Matches(content))
+        foreach (var match in FindIndirectObjectHeaders(content))
         {
-            if (!int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var objectNumber))
+            if (!int.TryParse(match.Number, NumberStyles.None, CultureInfo.InvariantCulture, out var objectNumber))
                 continue;
 
-            var dictionaryStart = content.IndexOf("<<", match.Index + match.Length, StringComparison.Ordinal);
+            var dictionaryStart = content.IndexOf("<<", match.End, StringComparison.Ordinal);
             if (dictionaryStart < 0)
                 continue;
 
@@ -755,10 +844,10 @@ internal sealed class XRefParser : IDisposable
             if (streamIndex < 0)
                 continue;
 
-            if (streamIndex > match.Index && content.IndexOf("/Type", dictionaryStart, streamIndex - dictionaryStart, StringComparison.Ordinal) >= 0
+            if (streamIndex > match.NumberIndex && content.IndexOf("/Type", dictionaryStart, streamIndex - dictionaryStart, StringComparison.Ordinal) >= 0
                 && content.IndexOf("/XRef", dictionaryStart, streamIndex - dictionaryStart, StringComparison.Ordinal) >= 0)
             {
-                candidates.Add((match.Index, objectNumber));
+                candidates.Add((match.NumberIndex, objectNumber));
             }
         }
 
@@ -822,18 +911,18 @@ internal sealed class XRefParser : IDisposable
     {
         PdfReference? catalogRef = null;
 
-        foreach (Match match in IndirectObjectHeaderRegex.Matches(content))
+        foreach (var match in FindIndirectObjectHeaders(content))
         {
-            // The regex captures a digit RUN, which can be longer than an
+            // The scan captures a digit RUN, which can be longer than an
             // Int32 ("99999999999 0 obj"). int.Parse threw a raw
             // OverflowException out of PdfDocument.Open here; an object header
             // that cannot name an object is simply not a candidate, so skip it
             // and keep reconstructing (#974, found by the #960 token fuzzer).
-            if (!int.TryParse(match.Groups[1].Value, NumberStyles.Integer,
+            if (!int.TryParse(match.Number, NumberStyles.Integer,
                               CultureInfo.InvariantCulture, out var objectNumber))
                 continue;
 
-            var objectStart = match.Index + match.Length;
+            var objectStart = match.End;
             var objectEnd = content.IndexOf("endobj", objectStart, StringComparison.Ordinal);
             if (objectEnd < 0)
                 objectEnd = Math.Min(content.Length, objectStart + 4096);
@@ -845,7 +934,7 @@ internal sealed class XRefParser : IDisposable
             if (catalogRef != null)
                 return null;
 
-            if (!int.TryParse(match.Groups[2].Value, NumberStyles.Integer,
+            if (!int.TryParse(match.Generation, NumberStyles.Integer,
                               CultureInfo.InvariantCulture, out var generation))
                 continue;
 
@@ -855,11 +944,23 @@ internal sealed class XRefParser : IDisposable
         return catalogRef;
     }
 
+    /// <remarks>
+    /// Dictionary keys are unordered (ISO 32000-2 §7.3.7), so the two entries are
+    /// matched independently. The single pattern this replaced demanded <c>/Type</c>
+    /// before <c>/Pages</c>, and a file whose only trailer was cut off and whose
+    /// catalog reads <c>&lt;&lt; /Pages 1 0 R /Type /Catalog &gt;&gt;</c> failed to open at
+    /// all, where MuPDF repairs it (#2265).
+    /// </remarks>
     private static bool ContainsCatalogDictionary(string objectText)
-        => Regex.IsMatch(
-            objectText,
-            @"(?s)<<?.*?/Type\s*/Catalog\b.*?/Pages\s+\d+\s+\d+\s+R\b.*?>>?",
-            RegexOptions.CultureInvariant);
+        => objectText.Contains("<<", StringComparison.Ordinal)
+           && CatalogTypeRegex.IsMatch(objectText)
+           && CatalogPagesRegex.IsMatch(objectText);
+
+    private static readonly Regex CatalogTypeRegex = new(
+        @"/Type\s*/Catalog\b", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex CatalogPagesRegex = new(
+        @"/Pages\s+\d+\s+\d+\s+R\b", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static bool IsUsableTrailer(PdfDictionary dict)
         => dict.GetReferenceOrNull("Root") != null;

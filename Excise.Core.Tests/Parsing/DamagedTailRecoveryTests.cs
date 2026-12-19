@@ -79,6 +79,44 @@ public class DamagedTailRecoveryTests
     }
 
     [Fact]
+    public void SingleRevisionWithItsTrailerCutOff_CatalogKeysInEitherOrder_Opens()
+    {
+        // The only trailer is gone, so the catalog must be found by scanning. Keys are
+        // unordered (§7.3.7); /Pages before /Type used to defeat the scan.
+        var w = new PdfWriter();
+        w.Raw("%PDF-1.4\n");
+        w.Object(1, "<< /Pages 2 0 R /Type /Catalog >>");
+        w.Object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        w.Object(3, Page(cropBox: false));
+        w.Object(4, Content("hello " + Term));
+        w.Object(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        w.ClassicXRef(0, 6, "/Size 6 /Root 1 0 R");
+        var pdf = w.Bytes();
+        var damaged = pdf[..(LastIndexOf(pdf, "xref\n0 6") + 40)];
+
+        using var doc = PdfDocument.Open(damaged);
+
+        Text(doc).Should().Contain(Term);
+        doc.LoadWarnings.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void LongWhitespaceRunAfterEof_OpensInLinearTime()
+    {
+        // Every open now scans the bytes after the last startxref for object headers.
+        // The backtracking pattern that scan used to run took O(n²) on a run of line
+        // breaks: 4.3 s for 60 KB, minutes for 1 MB.
+        var padded = ClassicUpdate().Concat(Encoding.ASCII.GetBytes(new string('\n', 1_000_000))).ToArray();
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        using var doc = PdfDocument.Open(padded);
+        watch.Stop();
+
+        Text(doc).Should().Contain(Term);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public void RedactingOnARepairedFile_RemovesTheTermTheLostXRefHid()
     {
         var damaged = ClassicUpdate();
