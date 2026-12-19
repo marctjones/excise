@@ -678,7 +678,10 @@ internal partial class RenderContext
                         out var dctFailure,
                         out var dctReducedForCeiling);
                     if (decoded != null)
-                        return NoteCeilingReducedDecode(decoded, dctReducedForCeiling, width, height);
+                    {
+                        return NoteCeilingReducedDecode(
+                            ConvertDecodedJpegColorSpace(decoded, resolvedColorSpace), dctReducedForCeiling, width, height);
+                    }
 
                     // #1383 — a JPEG whose component count contradicts the
                     // dictionary's /ColorSpace describes two incompatible
@@ -703,6 +706,8 @@ internal partial class RenderContext
                         GetDecodeSize(width, height, targetWidth, targetHeight),
                         _cancellationToken),
                     out var encodedReducedForCeiling);
+                if (encoded != null)
+                    encoded = ConvertDecodedJpegColorSpace(encoded, ResolveSampleColorSpace(imageStream, colorSpace));
                 return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
@@ -2153,6 +2158,17 @@ internal partial class RenderContext
             return null;
         }
     }
+
+    /// <summary>
+    /// #2269: a DCT image decoded as the JPEG's own grey or RGB, run through an
+    /// ICCBased, CalGray, CalRGB or Lab <c>/ColorSpace</c> as a Flate image's
+    /// samples are. The Apple display profile on freeculture's cover drew the raw
+    /// (240,1,33) where mutool, pdftocairo, PDFium and Ghostscript draw (237,64,51).
+    /// </summary>
+    private SKBitmap ConvertDecodedJpegColorSpace(SKBitmap bitmap, PdfColorSpace colorSpace)
+        => ImageColorConverter.DecodedJpegNeedsConversion(colorSpace)
+            ? ImageColorConverter.ConvertDecodedPixels(bitmap, colorSpace, _cancellationToken)
+            : bitmap;
 
     private PdfColorSpace ResolveSampleColorSpace(
         Excise.Core.Primitives.PdfStream stream,
