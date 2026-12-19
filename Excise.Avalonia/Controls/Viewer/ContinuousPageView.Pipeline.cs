@@ -1201,7 +1201,15 @@ internal sealed partial class ContinuousPageView
                     // A visible batch's cells are stale once no band needs them.
                     // (A render-ahead batch is exempt: its cells are never in
                     // the bands; OnContinuousRequiredKeysChanged cancels it.)
-                    int stale = claimed.RemoveAll(e => !_continuousRequiredKeys.Contains(e.Key));
+                    // A dropped cell's claim ends here: the finally below ends only
+                    // the claims still in the list, and a claim left behind makes
+                    // every later pass coalesce onto a render that never comes.
+                    int stale = claimed.RemoveAll(e =>
+                    {
+                        if (_continuousRequiredKeys.Contains(e.Key)) return false;
+                        _continuousInFlight.Remove(e.Key);
+                        return true;
+                    });
                     ContinuousRenderCancellationCount += stale;
                     if (claimed.Count == 0) return;
                     ContinuousRenderStartCount++;
