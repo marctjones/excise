@@ -198,6 +198,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task RefreshAfterXfaFillAsync()
     {
         await Task.Yield();
+        RefreshXfaRowSections();
         await _host.RefreshAfterContentChangeAsync();
     }
 
@@ -216,6 +217,113 @@ internal sealed class FormFieldActions : ViewModelBase
             $"'{shownName}': {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
             string.Join(Environment.NewLine, problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay))
             + Environment.NewLine + "The value is kept; the form can still be saved.");
+    }
+
+    // ------------------------------------------------------------ XFA rows (#2032)
+
+    private IReadOnlyList<Excise.App.Models.XfaRowSection> _xfaRowSections = [];
+
+    /// <summary>
+    /// The repeating sections of the dynamic XFA form this session can fill, for the Form rows panel
+    /// (#2032); empty for any other document.
+    /// </summary>
+    public IReadOnlyList<Excise.App.Models.XfaRowSection> XfaRowSections
+    {
+        get => _xfaRowSections;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _xfaRowSections, value);
+            this.RaisePropertyChanged(nameof(HasXfaRowSections));
+        }
+    }
+
+    /// <summary>The open form has a repeating section: the Form rows panel shows.</summary>
+    public bool HasXfaRowSections => _xfaRowSections.Count > 0;
+
+    /// <summary>Read the sections again: on open, close, and after every change that lays the form out.</summary>
+    internal void RefreshXfaRowSections()
+    {
+        try
+        {
+            XfaRowSections = XfaRowService.Describe(_host.PdfCoreDocument);
+        }
+        catch (Exception ex)
+        {
+            // The panel must never stop a document opening or a fill.
+            _logger.LogWarning(ex, "Listing the XFA form's repeating sections failed");
+            XfaRowSections = [];
+        }
+    }
+
+    /// <summary>Empty the panel (the document is closing or another is opening).</summary>
+    internal void ClearXfaRowSections() => XfaRowSections = [];
+
+    /// <summary>Add a row after the last one of <paramref name="section"/> (#2032).</summary>
+    internal Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
+        => ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => XfaRowService.AddRow(document, section.Expression));
+
+    /// <summary>Remove <paramref name="row"/> and its values (#2032).</summary>
+    internal Task RemoveXfaRowAsync(Excise.App.Models.XfaRow row)
+        => ChangeXfaRowsAsync($"Remove {row.Label} of '{row.SectionTitle}'", document => XfaRowService.RemoveRow(document, row.SomPath));
+
+    /// <summary>
+    /// One row change, as a field fill of the form is made: the /P fill gate, the engine's change and
+    /// one layout, the edit counted for Save and recorded for Undo, then the view rebuilt. A refusal
+    /// changes nothing and says why. Undo and redo put the form data back exactly as it was before and
+    /// after the change.
+    /// </summary>
+    private async Task ChangeXfaRowsAsync(string description, Func<PdfDocument, XfaRowService.Change> change)
+    {
+        if (_host.PdfCoreDocument is not { } document)
+            return;
+        if (!_host.EnsureDocumentPermission(DocumentAction.FillForms, "Changing form rows"))
+            return;
+
+        XfaRowService.Change done;
+        try
+        {
+            done = change(document);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "XFA row change refused");
+            _toastService.ShowError("The form rows were NOT changed", ex.Message);
+            return;
+        }
+
+        _fileState.FormFieldEditsCount++;
+        NotifyFormDirtyStateChanged();
+        _history.Push(
+            description,
+            undo: () => RestoreXfaRowsAsync(document, done.Before, dirtyDelta: -1),
+            redo: () => RestoreXfaRowsAsync(document, done.After, dirtyDelta: +1));
+        _logger.LogInformation("{Change}", description);
+        await AfterXfaRowsChangedAsync();
+    }
+
+    private async Task RestoreXfaRowsAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
+    {
+        if (!ReferenceEquals(_host.PdfCoreDocument, document))
+            return;
+        try
+        {
+            XfaRowService.Restore(document, snapshot);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Restoring the XFA form rows failed");
+            _toastService.ShowError("The form rows were NOT changed", ex.Message);
+            return;
+        }
+        _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
+        NotifyFormDirtyStateChanged();
+        await AfterXfaRowsChangedAsync();
+    }
+
+    private async Task AfterXfaRowsChangedAsync()
+    {
+        RefreshXfaRowSections();
+        await _host.RefreshAfterContentChangeAsync();
     }
 
     /// <summary>
@@ -395,7 +503,10 @@ internal sealed class FormFieldActions : ViewModelBase
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         if (xfa)
+        {
+            RefreshXfaRowSections();
             await _host.RefreshAfterContentChangeAsync();
+        }
         else
             await _host.RefreshKeepingReadingPositionAsync();
     }

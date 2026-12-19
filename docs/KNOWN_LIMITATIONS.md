@@ -21,9 +21,9 @@ release notes:
   and button scripts do not run, so totals, checks and barcodes the form
   computes with them do not update. A form excise saved can be filled again
   (#2031), unless pages were added or removed since or an earlier excise laid
-  it out. Rows of a repeating section are added and removed with `excise
-  fill-form --add-instance` / `--remove-instance`; the app has no control for
-  it yet (#2032). This warning bounds the release
+  it out. Rows of a repeating section are added and removed in the app's
+  Form rows panel and with `excise fill-form --add-instance` /
+  `--remove-instance` (#2032); a row is always added after the last one. This warning bounds the release
   limitation; it does not fix clipping or pagination.
 - **Printing — macOS, Windows and Linux** (#1545, superseding #621; #1546; #1710).
   File → Print… (⌘P / Ctrl+P) prints the document **as currently edited**:
