@@ -61,6 +61,11 @@ public sealed class DocumentPermissionGateTests
             nameof(DocumentPermissionGate.CanCopyContent),
             nameof(DocumentPermissionGate.CopyDisabledReason),
             nameof(DocumentPermissionGate.CanAnnotateContent),
-            nameof(DocumentPermissionGate.AnnotateDisabledReason));
+            nameof(DocumentPermissionGate.AnnotateDisabledReason),
+            nameof(DocumentPermissionGate.DocumentRestrictionList),
+            nameof(DocumentPermissionGate.HasDocumentRestrictions),
+            nameof(DocumentPermissionGate.DocumentRestrictionsLabel),
+            nameof(DocumentPermissionGate.DocumentRestrictionsToolTip),
+            nameof(DocumentPermissionGate.CanRemoveRestrictions));
     }
 }
