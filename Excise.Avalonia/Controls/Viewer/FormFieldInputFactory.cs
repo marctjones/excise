@@ -26,9 +26,10 @@ internal static class FormFieldInputFactory
         // #2030: a field excise generated for a dynamic XFA form says why it is read-only and what
         // the form asks of its value. Null for every other field.
         var xfa = field.XfaEditInfo;
+        var rect = xfa?.InputRect ?? field.Rect;
         Control? input = field.FieldType switch
         {
-            PdfFieldType.Text   => CreateTextFieldInput(field, dipW, dipH, sink),
+            PdfFieldType.Text   => CreateTextFieldInput(field, rect, dipW, dipH, sink),
             PdfFieldType.Choice => CreateChoiceFieldInput(field, sink),
             PdfFieldType.Button => CreateButtonFieldInput(field, sink),
             _ => null,
@@ -40,6 +41,13 @@ internal static class FormFieldInputFactory
         ApplyFormFieldChrome(input, field, tabIndex, xfa);
         return input;
     }
+
+    /// <summary>
+    /// Where the field's input goes, in content-stream points: the field's rectangle, or (#2275) for a
+    /// field excise generated for a dynamic XFA form, the widget box the form draws without its caption,
+    /// which the generated widget's <c>/Rect</c> includes. Both views place and size inputs from this.
+    /// </summary>
+    internal static PdfRectangle? InputRect(PdfField field) => field.XfaEditInfo?.InputRect ?? field.Rect;
 
     /// <summary>
     /// Order fields the way a person reads a form: top to bottom, then left to right.
@@ -164,8 +172,8 @@ internal static class FormFieldInputFactory
     // follow zoom in continuous view.
     private const double DefaultMultilineFontSizePt = 10;
 
-    private static double LayerUnitsPerPoint(PdfField field, double layerHeight) =>
-        field.Rect is { Height: > 0 } rect ? layerHeight / rect.Height : 1.0;
+    private static double LayerUnitsPerPoint(PdfRectangle? rect, double layerHeight) =>
+        rect is { Height: > 0 } r ? layerHeight / r.Height : 1.0;
 
     /// <summary>
     /// The text a text field's input shows without the focus: for a field of a dynamic XFA form, the
@@ -173,11 +181,14 @@ internal static class FormFieldInputFactory
     /// </summary>
     internal static string Shown(PdfField field) => field.XfaDisplayText ?? field.Value ?? string.Empty;
 
-    private static TextBox CreateTextFieldInput(PdfField field, double w, double h, IFormFieldEditSink sink)
+    /// <param name="rect">The rectangle the input was sized from (<see cref="InputRect"/>).</param>
+    private static TextBox CreateTextFieldInput(PdfField field, PdfRectangle? rect, double w, double h, IFormFieldEditSink sink)
     {
-        bool looksLikeCheckbox = field.Rect is { } rect
-            && rect.Width <= CheckboxStyledFieldMaxWidthPt
-            && rect.Height <= CheckboxStyledFieldMaxHeightPt;
+        // The shape test reads the whole field (#2275: an XFA input rectangle omits the caption, and a
+        // date part's box would otherwise pass for a checkbox and centre its text).
+        bool looksLikeCheckbox = field.Rect is { } r
+            && r.Width <= CheckboxStyledFieldMaxWidthPt
+            && r.Height <= CheckboxStyledFieldMaxHeightPt;
 
         var box = new TextBox
         {
@@ -189,7 +200,7 @@ internal static class FormFieldInputFactory
             BorderThickness = new Thickness(1),
             Padding = new Thickness(2),
             FontSize = field.IsMultiline
-                ? (field.DefaultAppearanceFontSize ?? DefaultMultilineFontSizePt) * LayerUnitsPerPoint(field, h)
+                ? (field.DefaultAppearanceFontSize ?? DefaultMultilineFontSizePt) * LayerUnitsPerPoint(rect, h)
                 : Math.Max(10, h * 0.6),
             TextWrapping = field.IsMultiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
             VerticalContentAlignment = field.IsMultiline

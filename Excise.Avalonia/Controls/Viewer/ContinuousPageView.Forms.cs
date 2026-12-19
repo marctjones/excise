@@ -70,7 +70,7 @@ internal sealed partial class ContinuousPageView
         {
             var field = ordered[tabIndex];
             var dips = PdfCoordinateMapper.ToContinuousDips(
-                page, PdfPageRect.FromContentPoints(page.PageNumber, field.Rect!.Value), unitsPerPoint);
+                page, PdfPageRect.FromContentPoints(page.PageNumber, FormFieldInputFactory.InputRect(field)!.Value), unitsPerPoint);
 
             var input = FormFieldInputFactory.Build(
                 field, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4), tabIndex, _viewer);
