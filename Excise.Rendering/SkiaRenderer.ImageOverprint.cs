@@ -158,7 +158,7 @@ internal partial class RenderContext
             child._imageOverprintGroupDepth = _formXObjectDepth + 1;
             try
             {
-                child.RenderFormXObject(formStream);
+                RenderFormInGroupChild(child, formStream);
             }
             finally
             {
