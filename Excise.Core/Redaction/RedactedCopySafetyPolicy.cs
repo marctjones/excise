@@ -30,6 +30,9 @@ public static class RedactedCopySafetyPolicy
     ];
 
     private const int MinimumTermLength = 3;
+
+    /// <summary>Prefix of the note a redaction of a file repaired on open carries (#2276).</summary>
+    public const string SourceRepairedNotePrefix = "SOURCE REPAIRED ON OPEN: ";
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
     /// <summary>Evaluate and, where requested, scrub an in-memory document.</summary>
@@ -82,6 +85,13 @@ public static class RedactedCopySafetyPolicy
             warnings.Add(
                 $"{request.SkippedRedactionAreaCount} redaction area(s) were skipped because their page no longer exists.");
         }
+
+        // #2276: a file repaired on open is redacted as the parser reconstructed it.
+        // What the damage cut off or overwrote was never read, so it was never
+        // checked; say so rather than let the copy pass as a plain success.
+        foreach (var loadWarning in request.SourceLoadWarnings ?? document.LoadWarnings)
+            warnings.Add(SourceRepairedNotePrefix + loadWarning +
+                " The redaction covers only what the repair recovered.");
 
         // #1572: the attachment decisions that can REFUSE run before anything
         // below mutates the document, for the same reason as #1430 above.

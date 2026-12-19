@@ -131,6 +131,7 @@ internal partial class MainWindowViewModel
         ClearAttachments();
         ClearAttachmentsNotice();
         ClearXfaNotice();
+        ClearRepairNotice(); // #2276
 
         PdfCoreDocument = null;
 
@@ -306,6 +307,9 @@ internal partial class MainWindowViewModel
         // #1547: a dynamic XFA form shows only a placeholder page here; say why.
         RefreshXfaNotice();
 
+        // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
+        ShowRepairNoticeOnOpen();
+
         await RestoreDocumentStateAsync(filePath);
         await redactCountTask;
 
@@ -356,6 +360,7 @@ internal partial class MainWindowViewModel
         RefreshAttachments();
         ClearAttachmentsNotice();
         ClearXfaNotice();
+        ClearRepairNotice();
         OperationStatus = string.Empty;
 
         this.RaisePropertyChanged(nameof(DocumentName));

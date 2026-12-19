@@ -1863,6 +1863,7 @@ namespace Excise.Core.Redaction
     }
     public static class RedactedCopySafetyPolicy
     {
+        public const string SourceRepairedNotePrefix = "SOURCE REPAIRED ON OPEN: ";
         public static Excise.Core.Redaction.RedactedCopySafetyReport Evaluate(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.RedactedCopySafetyRequest request) { }
     }
     public sealed class RedactedCopySafetyReport : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyReport>
@@ -1904,6 +1905,7 @@ namespace Excise.Core.Redaction
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> RedactionAreas { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> RequestedTerms { get; init; }
         public int SkippedRedactionAreaCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string>? SourceLoadWarnings { get; init; }
         public static Excise.Core.Redaction.RedactedCopySafetyRequest ForAreas(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> areas, Excise.Core.Redaction.RedactionOptions redaction, int skippedRedactionAreaCount = 0, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
         public static Excise.Core.Redaction.RedactedCopySafetyRequest ForTerms(System.Collections.Generic.IReadOnlyList<string> terms, Excise.Core.Redaction.RedactionOptions redaction, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
     }
@@ -2005,6 +2007,7 @@ namespace Excise.Core.Redaction
         public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.PageRedactionResult> Pages { get; init; }
         public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> SourceLoadWarnings { get; init; }
         public int Survived { get; }
         public required string Term { get; init; }
         public int VerifiedRemovals { get; }

@@ -132,7 +132,8 @@ internal sealed class DocumentPrintWorkflowService
             // Applies the pending type-over edits too; do not flatten them twice.
             var application = _redactionWorkflow.ApplyToDocument(
                 RedactionApplicationRequest.Capture(
-                    copy, job.PendingRedactions, job.PendingTypewriterOperations, job.Redaction));
+                    copy, job.PendingRedactions, job.PendingTypewriterOperations, job.Redaction,
+                    job.Document.LoadWarnings)); // #2276: the copy re-reads as undamaged
             report = application.SafetyReport;
             _logger.LogInformation(
                 "Print copy: applied {Applied} pending redaction(s), skipped {Skipped}, flattened {Typewriter} type-over edit(s)",

@@ -151,6 +151,15 @@ public sealed record RedactedCopySafetyRequest(
             0,
             redaction,
             options ?? RedactedCopySafetyOptions.Default);
+
+    /// <summary>
+    /// The <see cref="Excise.Core.Document.PdfDocument.LoadWarnings"/> of the file the user
+    /// opened, when the document being redacted is a re-opened copy of it (#2276). A copy
+    /// re-read from saved bytes has a clean cross-reference table and no warnings of its own,
+    /// so without this the report would forget that the source was repaired. Null means
+    /// "read the redacted document's own".
+    /// </summary>
+    public IReadOnlyList<string>? SourceLoadWarnings { get; init; }
 }
 
 /// <summary>Structured evidence produced before a redacted copy is saved.</summary>

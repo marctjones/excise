@@ -58,6 +58,26 @@ public sealed class RedactCommandHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Execute_OnAFileRepairedOnOpen_SaysSoInTheNotes()
+    {
+        // #2276: an object after the last startxref is a lost newer revision (#2265), so the
+        // parser rebuilds the xref by scanning. The run must not read as a plain success.
+        var input = Path.Combine(_tempDirectory, "damaged.pdf");
+        var output = Path.Combine(_tempDirectory, "output.pdf");
+        File.WriteAllBytes(input, [
+            .. TestPdfBuilder.SinglePage("SECRET PUBLIC"),
+            .. System.Text.Encoding.ASCII.GetBytes("\n90 0 obj\n<< /Unused true >>\nendobj\n"),
+        ]);
+
+        var result = RedactCommandHandler.Execute(new RedactCommandRequest(input, output, "SECRET"),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Count.Should().Be(1);
+        result.CarrierNotes.Should().ContainSingle(n => n.StartsWith(
+            Excise.Core.Redaction.RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Execute_PreCancelled_DoesNotOpenOrWriteFiles()
     {
         var output = Path.Combine(_tempDirectory, "output.pdf");

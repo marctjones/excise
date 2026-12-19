@@ -180,7 +180,9 @@ internal partial class MainWindowViewModel
                 TypewriterTextOperations,
                 saveFilePath,
                 _documentService.GetReEncryptionOptions(),
-                RedactionPreferences.ToOptions());
+                RedactionPreferences.ToOptions(),
+                // #2276: the snapshot re-reads as an undamaged file; the report must still say the source was repaired.
+                document.LoadWarnings);
             OperationStatus = "Applying redactions…";
             RedactedCopyResult result;
             _isApplyingRedactions = true;
