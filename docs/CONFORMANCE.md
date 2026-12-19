@@ -56,8 +56,8 @@ appears in, not the key's own table, so every stream key also cites Table 5.
 | axis | rows | observed by | states |
 |---|---|---|---|
 | read | object keys | `ArlingtonKeyObservationTests` (the recorder) over real corpora | `exposed`, `mistyped`, `unknown` |
-| read | operators | `OperatorParseRecognitionTests`, which the generator runs: qpdf confirms the operator is in the fixture, excise must classify it, and an invented operator is the negative control | `recognised`, `not-recognised`, `unknown` |
-| render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build. A probe that only asserts "output unchanged" credits nothing: with `ri`, `i`, `n`, `h`, `BDC` and `EMC` routed to the ignored default, four such probes still passed | `matches-reference`, `differs-from-reference`, `unknown` |
+| read | operators | `OperatorParseRecognitionTests`, which the generator runs: qpdf confirms the operator is in the fixture, excise must classify it, and an invented operator is the negative control. `BI`, `ID` and `EI` never reach excise as operators (the parser returns one `BI` per image), so their rows assert what each delimits: the dictionary, exactly the data between `ID` and `EI`, and the operator after `EI`; an image whose `EI` touches its data is the control | `recognised`, `not-recognised`, `unknown` |
+| render | operators | the mutool/pdftocairo pixel differentials (`OperatorVerificationParityTests`, `RendererRequirementVerificationOperatorTests`, and the operator probes below), which the generator runs. The test → operator map is hand-authored in the script; a probe that did not run fails the build. A probe that only asserts "output unchanged" credits nothing: with `ri`, `i`, `n`, `h`, `BDC` and `EMC` routed to the ignored default, four such probes still passed | `matches-reference`, `differs-from-reference`, `unknown` |
 | render | operator variants | `OperatorVariantConformanceTests` (below) | `matches-reference`, `differs-from-reference`, `unknown` |
 | render | operators with variants | their in-scope variants: all match, or some match and none differ | `matches-reference`, `partial`, `differs-from-reference`, `unknown` |
 | write | all | nothing yet: the writer-delta check (#1732) is parked | `unknown` |
@@ -121,6 +121,36 @@ gone unchecked. The generator was checked the same way: a non-discriminating
 failure, a dropped theory row, a failed comparator test, an id outside the
 catalogue and an unused scope selector each stop the build.
 
+**Operators that enumerate nothing** (`Tc`, `BT`, `h`, ...) get one probe
+each, `OperatorVariantCases.Probes`, run by the same class under the same three
+checks (`Operator_RendersAsTheReferenceRenderersDo`) and credited to the
+operator row by `OPERATOR_PROBES` in the generator, not as variant rows. Ten
+have one: `Tc` and `Tw` move glyphs; `BT` resets the text matrix between two
+text objects; `ET` applies a `7 Tr` clip to the fill after it; `h` closes a
+stroked triangle (a fill closes implicitly, which is why the LVYH probe could
+not fail); `n` drops a square that a later `f` would otherwise fill; `d1`
+makes a glyph procedure's own red give way to the page's blue; `BMC` nested in
+an OFF `/OC BDC` keeps its `EMC` from ending the hidden span early; `EMC` ends
+it, so what follows paints; `BI` paints a 2×2 inline image. Seven have none,
+and their rows say why (`NO_RENDER_PROBE`): `MP` and `DP` have no visual
+effect; `BX` and `EX` only silence unknown-operator errors, which excise and
+both references never raise; `d0` declares the coloured glyph a renderer
+ignoring it draws; `ri` acts only through ICC conversion, and no profile is
+tracked; `i` is a tolerance renderers may ignore. `ID` and `EI` reach no
+renderer as operators, so no mutation isolates them; `BI`'s probe renders the
+data they delimit.
+
+**2026-12-19: each probe was shown able to fail.** Each operator was routed to
+the ignored default in `ContentOperatorRoute`, in batches that keep
+interacting operators apart (`BT` from `ET`, `BMC` from `EMC`). The first batch
+was `Tc BT h d1 BMC`, the second `Tw ET n EMC`, the third `BI`. Every probe
+went red at 188 to 255 from mutool. Its control sat 188 to 255 away and
+pdftocairo 0 to 6. With `ET` ignored, `Tr:4` to `Tr:7` failed too, since their
+clip applies at `ET`. With `EMC` ignored, `BMC` failed too, since its fixture
+closes with one. Nothing else moved. The parse rows were already falsifiable:
+the invented-operator fact, and for the inline image an `EI` that touches its
+data, which the inline-image assertion rejects.
+
 **To cover more of the spec,** add a value to `VARIANTS` with its table, and a
 case under the same id in `OperatorVariantCases.cs`: the variant, and the
 control that an excise ignoring it would draw. Run the class alone with
@@ -134,12 +164,12 @@ handled. The round-trip survival tests are never evidence: excise byte-copies
 unedited content streams, so they pass for invented operators
 (`OperatorRoundTripScopeTests`).
 
-**2026-12-18, excise `f5819125` plus the variant suite.** 4,154 rows, 21 of them out of scope:
+**2026-12-19, the operator probes on `888e2ff7`.** 4,154 rows, 21 of them out of scope:
 
 | rows | read | render | write |
 |---|---|---|---|
 | 3,973 object keys | 135 exposed (smoke, 10 docs; pdf20, 25 docs), 3,838 unknown | — | 3,973 unknown |
-| 73 operators | 70 recognised, 3 unknown (`BI` `ID` `EI`: not in the parse theory) | 51 match the reference, 3 partial (`cs`, `CS`: CMYK, DeviceN, ICCBased unknown; `Tf`: MMType1), 19 unknown | 73 unknown |
+| 73 operators | 73 recognised | 61 match the reference, 3 partial (`cs`, `CS`: CMYK, DeviceN, ICCBased unknown; `Tf`: MMType1), 9 unknown (`MP` `DP` `BX` `EX` `d0` `ri` `i` `ID` `EI`: no probe, reason in the row) | 73 unknown |
 | 57 operator variants | — | 50 match the reference, 7 unknown | 57 unknown |
 | 30 uncovered tables in scope, 21 out | 30 unknown | — | 30 unknown |
 
@@ -154,9 +184,9 @@ migrated from internal matrices. After it was deleted, the remaining
 73 operators and 22 one-row-per-area entries, with all of clause 11 as one row,
 and `pdf20-operator-evidence.json` citing the vacuous round-trip test for every
 operator. The new table has 4,076 rows. What is observed is 135 keys, 70
-operators parsed, 51 operators rendered against a reference (52 before the
-variant rows: an operator is no longer credited for one variant), and nothing
-written. The difference is the denominator: the old rows were our own list,
+operators parsed (73 since 2026-12-19), 51 operators rendered against a
+reference (52 before the variant rows: an operator is no longer credited for one
+variant; 61 since the operator probes), and nothing written. The difference is the denominator: the old rows were our own list,
 and the 3,838 key rows that no corpus document reaches are what that list
 could not show.
 

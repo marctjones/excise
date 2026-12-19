@@ -35,6 +35,24 @@ internal static class OperatorVariantCases
             .Concat(FontTypes())
             .ToDictionary(c => c.Id);
 
+    /// <summary>
+    /// One case per operator that enumerates no values but has an effect a
+    /// renderer can get wrong: the id is the operator, which
+    /// <c>OPERATOR_PROBES</c> in the generator credits. Same pair discipline as
+    /// <see cref="All"/>: the control is what a renderer ignoring the operator
+    /// draws. Operators with no visual effect for any renderer to get wrong
+    /// (<c>MP</c>, <c>DP</c>, <c>BX</c>, <c>EX</c>, <c>d0</c>, <c>ri</c>, <c>i</c>)
+    /// have no case: a probe for them could only assert "output unchanged".
+    /// Nor do <c>ID</c> and <c>EI</c>, which reach no renderer as operators.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, VariantCase> Probes =
+        TextObjectAndSpacingProbes()
+            .Concat(PathProbes())
+            .Concat(Type3ColourProbe())
+            .Concat(MarkedContentProbes())
+            .Append(InlineImageProbe())
+            .ToDictionary(c => c.Id);
+
     /// <summary>Operators whose variants are values of one operand. Each such
     /// variant must also render apart from every sibling, not only from its
     /// control: otherwise an excise that mapped one value onto another (mode 4
@@ -323,5 +341,128 @@ internal static class OperatorVariantCases
             $"/FontDescriptor 7 0 R /DW {otfWidth} >>",
             Descriptor("LibertinusSerif-Regular", "/FontFile3 8 0 R"),
             HexStream("/Subtype /OpenType", otf)), blank);
+    }
+
+    // ── Probes: BT, ET (Table 105), Tc, Tw (Table 103) ───────────────────
+
+    private static IEnumerable<VariantCase> TextObjectAndSpacingProbes()
+    {
+        const string res = "/Font << /F0 5 0 R >>";
+        var font = EmbeddedTrueTypeWithSpace();
+
+        // BT resets the text matrix to the identity (§9.4.1), so the second
+        // object's Td starts from the origin. Ignored, the second Td moves on
+        // from the first line start: one text object with both Td.
+        yield return new("BT",
+            Page("0 0 1 rg BT /F0 60 Tf 100 100 Td (H) Tj ET BT /F0 60 Tf 20 20 Td (H) Tj ET", res, font),
+            Page("0 0 1 rg BT /F0 60 Tf 100 100 Td (H) Tj /F0 60 Tf 20 20 Td (H) Tj ET", res, font));
+
+        // A clipping render mode adds the glyphs to the clip at ET (§9.3.6),
+        // so the fill after ET is confined to the H. Ignored, nothing clips.
+        yield return new("ET",
+            Page("q BT /F0 160 Tf 7 Tr 30 45 Td (H) Tj ET 0 1 0 rg 0 0 200 200 re f Q", res, font),
+            Page("q 0 1 0 rg 0 0 200 200 re f Q", res, font));
+
+        // Tc adds 25 after every glyph: the H's land 25 and 50 further right.
+        yield return new("Tc",
+            Page("0 0 1 rg BT /F0 50 Tf 25 Tc 10 80 Td (HHH) Tj ET", res, font),
+            Page("0 0 1 rg BT /F0 50 Tf 10 80 Td (HHH) Tj ET", res, font));
+
+        // Tw applies to single-byte code 32 only (§9.3.3): the second H moves 60.
+        yield return new("Tw",
+            Page("0 0 1 rg BT /F0 50 Tf 60 Tw 10 80 Td (H H) Tj ET", res, font),
+            Page("0 0 1 rg BT /F0 50 Tf 10 80 Td (H H) Tj ET", res, font));
+    }
+
+    /// <summary>The embedded TrueType of <see cref="EmbeddedTrueType"/>, with
+    /// code 32 declared too, so Tw has a space to act on.</summary>
+    private static string[] EmbeddedTrueTypeWithSpace()
+    {
+        const string path = "Excise.Rendering/Resources/StandardFonts/LiberationSans-Bold.ttf";
+        var (bytes, _, width) = Font(path);
+        using var typeface = SkiaSharp.SKTypeface.FromFile(TestRepoLayout.FindFile(path)!);
+        using var skFont = new SkiaSharp.SKFont(typeface, 1000);
+        int space = (int)System.Math.Round(skFont.GetGlyphWidths(typeface.GetGlyphs(" "))[0]);
+        var widths = Enumerable.Repeat(0, 72 - 32 + 1).ToArray();
+        widths[0] = space;
+        widths[^1] = width;
+        return
+        [
+            "<< /Type /Font /Subtype /TrueType /BaseFont /LiberationSans-Bold /FirstChar 32 /LastChar 72 " +
+            $"/Widths [{string.Join(' ', widths)}] /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
+            Descriptor("LiberationSans-Bold", "/FontFile2 7 0 R"),
+            HexStream($"/Length1 {bytes.Length}", bytes),
+        ];
+    }
+
+    // ── Probes: h (Table 58), n (Table 59) ───────────────────────────────
+
+    private static IEnumerable<VariantCase> PathProbes()
+    {
+        // h closes the subpath, so S strokes the third side. Ignored, the
+        // triangle is stroked open. (A fill closes implicitly and hides this:
+        // the LVYH probe passed with h ignored, 2026-12-18.)
+        yield return new("h",
+            Page("0 G 30 w 40 40 m 160 40 l 100 160 l h S"),
+            Page("0 G 30 w 40 40 m 160 40 l 100 160 l S"));
+
+        // n ends the path unpainted, so the later f paints only the second
+        // square. Ignored, the first square is still in the path and f fills both.
+        yield return new("n",
+            Page("0 0 1 rg 20 20 80 80 re n 100 100 80 80 re f"),
+            Page("0 0 1 rg 20 20 80 80 re 100 100 80 80 re f"));
+    }
+
+    // ── Probe: d1 (Table 111) ────────────────────────────────────────────
+    // d1 declares an uncoloured glyph: colour operators in its procedure are
+    // ignored and the glyph paints in the text's fill colour (§9.6.4). The
+    // page fills blue, the procedure sets red. The control declares the same
+    // procedure with d0 (coloured), which is what ignoring d1 draws: red.
+
+    private static IEnumerable<VariantCase> Type3ColourProbe()
+    {
+        static byte[] Glyph(string declare) => Page("0 0 1 rg BT /F0 150 Tf 30 45 Td (H) Tj ET", "/Font << /F0 5 0 R >>",
+            "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 100 100] /FontMatrix [0.01 0 0 0.01 0 0] " +
+            "/CharProcs << /sq 6 0 R >> /Encoding << /Type /Encoding /Differences [72 /sq] >> " +
+            "/FirstChar 72 /LastChar 72 /Widths [100] /Resources << >> >>",
+            Stream("", $"{declare} 1 0 0 rg 0 0 100 100 re f"));
+        yield return new("d1", Glyph("100 0 0 0 100 100 d1"), Glyph("100 0 d0"));
+    }
+
+    // ── Probe: BI (Table 90) ─────────────────────────────────────────────
+    // The 2x2 image of Do:Image, inline. The control is the empty page a
+    // renderer ignoring BI draws; the four colours also show a data window
+    // shifted off ID or EI.
+
+    private static VariantCase InlineImageProbe() => new("BI",
+        Page("q 160 0 0 160 20 20 cm BI /W 2 /H 2 /CS /RGB /BPC 8 /F /AHx ID FF000000FF000000FFFFFF00> EI Q"),
+        Page(""));
+
+    // ── Probes: BMC, EMC (Table 352) ─────────────────────────────────────
+    // Marked content paints nothing itself; what it changes is the extent of
+    // an optional-content span. /oc1 is OFF in the default configuration, so
+    // content between /OC /oc1 BDC and its own EMC is hidden (§8.11.3.3).
+    // Red is inside the hidden span, blue after it.
+
+    private const string OffGroup = "/OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >>";
+    private const string OffGroupResources = "/Properties << /oc1 5 0 R >>";
+    private const string Ocg = "<< /Type /OCG /Name (Hidden) >>";
+    private const string Red = "1 0 0 rg 20 20 160 80 re f";
+    private const string Blue = "0 0 1 rg 20 120 160 60 re f";
+
+    private static IEnumerable<VariantCase> MarkedContentProbes()
+    {
+        static byte[] OcPage(string content) => PageWithCatalog(OffGroup, content, OffGroupResources, Ocg);
+
+        // A nested BMC is paired with the first EMC. Ignored, that EMC ends
+        // the hidden span early and red paints.
+        yield return new("BMC",
+            OcPage($"/OC /oc1 BDC /Span BMC EMC {Red} EMC {Blue}"),
+            OcPage($"{Red} {Blue}"));
+
+        // EMC ends the hidden span, so blue paints. Ignored, blue stays hidden.
+        yield return new("EMC",
+            OcPage($"/OC /oc1 BDC {Red} EMC {Blue}"),
+            OcPage(""));
     }
 }
