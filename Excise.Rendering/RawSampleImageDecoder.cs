@@ -28,6 +28,17 @@ internal static class RawSampleImageDecoder
     private const int CmykCacheSize = 1 << CmykCacheBits;
     private const ulong CmykCacheValid = 1UL << 24;
 
+    // Tests only: counts the 8-bpc colour conversions SourcePixelReader runs (its
+    // cache misses) in the calling flow, Parallel.For bands included.
+    private static readonly AsyncLocal<StrongBox<long>?> ConversionCounter = new();
+
+    internal static StrongBox<long> CountReaderConversions()
+    {
+        var counter = new StrongBox<long>();
+        ConversionCounter.Value = counter;
+        return counter;
+    }
+
     public static SKBitmap? Decode(RawSampleImageDecodeRequest request)
     {
         request.CancellationToken.ThrowIfCancellationRequested();
@@ -554,6 +565,21 @@ internal static class RawSampleImageDecoder
         private bool _haveMemo;
         private uint _memoKey;
         private byte _memoRed, _memoGreen, _memoBlue;
+        private bool _memoKeyed;
+        private const ulong ColourCacheKeyed = 1UL << 25;
+        private readonly ulong[]? _colourCache = converter != null && request.ComponentsPerPixel <= 4
+            ? new ulong[CmykCacheSize]
+            : null;
+
+        private void Remember(uint key, byte red, byte green, byte blue, bool keyed)
+        {
+            _memoKey = key;
+            _memoRed = red;
+            _memoGreen = green;
+            _memoBlue = blue;
+            _memoKeyed = keyed;
+            _haveMemo = true;
+        }
 
         // A pixel that is one sample of at most 8 bits (1-bit scans, gray,
         // Indexed, Separation) has at most 256 colours: each is converted once,
@@ -604,8 +630,13 @@ internal static class RawSampleImageDecoder
                 }
 
                 // #2070: a pixel whose sample bytes equal the previous converted
-                // pixel's gets that pixel's colour. Only with the cached
-                // converter, which is a pure function of the samples.
+                // pixel's gets that pixel's colour, and any other first looks in
+                // the same direct-mapped cache ConvertCmykRows keeps. Only with
+                // the cached converter, which is a pure function of the samples;
+                // /Decode and the colour key are fixed per request, so the keyed
+                // bit is too. A reduction converts every source pixel it averages
+                // (#2228), so without the cache a reduced CMYK image cost several
+                // times the full-size decode.
                 uint key = 0;
                 if (_memoize)
                 {
@@ -613,27 +644,40 @@ internal static class RawSampleImageDecoder
                         key |= (uint)samples[baseOffset + component] << (8 * component);
                     if (_haveMemo && key == _memoKey)
                     {
-                        // _rawSamples already holds these same bytes.
                         red = _memoRed;
                         green = _memoGreen;
                         blue = _memoBlue;
-                        return IsKeyed();
+                        return _memoKeyed;
+                    }
+
+                    var slot = (int)((key * 2654435761u) >> (32 - CmykCacheBits));
+                    var entry = _colourCache![slot];
+                    if ((entry & CmykCacheValid) != 0 && (uint)(entry >> 32) == key)
+                    {
+                        red = (byte)entry;
+                        green = (byte)(entry >> 8);
+                        blue = (byte)(entry >> 16);
+                        var cachedKeyed = (entry & ColourCacheKeyed) != 0;
+                        Remember(key, red, green, blue, cachedKeyed);
+                        return cachedKeyed;
                     }
                 }
 
                 for (var component = 0; component < _components; component++)
                     SetSample(component, samples[baseOffset + component]);
                 ConvertPixel(colorSpace, converter, _values, out red, out green, out blue);
+                if (ConversionCounter.Value is { } counter)
+                    Interlocked.Increment(ref counter.Value);
+                var keyed = IsKeyed();
                 if (_memoize)
                 {
-                    _memoKey = key;
-                    _memoRed = red;
-                    _memoGreen = green;
-                    _memoBlue = blue;
-                    _haveMemo = true;
+                    var slot = (int)((key * 2654435761u) >> (32 - CmykCacheBits));
+                    _colourCache![slot] = ((ulong)key << 32) | CmykCacheValid | (keyed ? ColourCacheKeyed : 0) |
+                        ((ulong)blue << 16) | ((ulong)green << 8) | red;
+                    Remember(key, red, green, blue, keyed);
                 }
 
-                return IsKeyed();
+                return keyed;
             }
 
             if (_bitsPerComponent > 1)

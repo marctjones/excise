@@ -158,6 +158,44 @@ public sealed class RawSampleImageDecoderTests
     /// every 4 px reduced 32:1: evenly spaced taps every 2 px would never touch a
     /// line and draw 255; the true average is 191.
     /// </summary>
+    /// <summary>
+    /// A reduction converts every source pixel it averages (#2228), so the reader keeps
+    /// the full-size CMYK path's colour cache (#2070): a 256x256 checker of two CMYK
+    /// colours, where no pixel equals its left neighbour, converts each colour once,
+    /// not 65,536 times. Without the cache 3.22 rendered Altona's CMYK pages at 2-3x
+    /// the CPU of 3.21 on every zoom.
+    /// </summary>
+    [Fact]
+    public void Reduction_OfCmyk_ConvertsEachDistinctColourOnce()
+    {
+        const int source = 256;
+        var samples = new byte[source * source * 4];
+        for (var y = 0; y < source; y++)
+        {
+            for (var x = 0; x < source; x++)
+            {
+                var offset = ((y * source) + x) * 4;
+                if (((x + y) & 1) == 0)
+                    samples[offset] = 255; // cyan
+                else
+                    samples[offset + 2] = 255; // yellow
+            }
+        }
+
+        var conversions = RawSampleImageDecoder.CountReaderConversions();
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples, source, source, 8, PdfColorSpace.DeviceCMYK, 4, DecodeArray: null, ColorKeyMask: null,
+            TargetWidth: 32, TargetHeight: 32));
+
+        conversions.Value.Should().BeInRange(2, 64, "each band converts the two colours once and looks them up after");
+        var (cr, cg, cb) = PdfColorSpace.DeviceCMYK.ToRgb([1, 0, 0, 0]);
+        var (yr, yg, yb) = PdfColorSpace.DeviceCMYK.ToRgb([0, 0, 1, 0]);
+        var pixel = bitmap!.GetPixel(13, 7);
+        ((double)pixel.Red).Should().BeApproximately(((cr + yr) / 2) * 255, 3);
+        ((double)pixel.Green).Should().BeApproximately(((cg + yg) / 2) * 255, 3);
+        ((double)pixel.Blue).Should().BeApproximately(((cb + yb) / 2) * 255, 3);
+    }
+
     [Fact]
     public void Reduction_PastTheTapBound_StillAverages()
     {
