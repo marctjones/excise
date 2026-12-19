@@ -580,6 +580,7 @@ namespace Excise.Core.Document
         public bool IsTaggedPdf { get; }
         public string? Keywords { get; }
         public string? Language { get; set; }
+        public System.Collections.Generic.IReadOnlyList<string> LoadWarnings { get; }
         public Excise.Core.Document.PdfAction? OpenAction { get; }
         public bool OpenedWithOwnerPassword { get; }
         public int PageCount { get; }

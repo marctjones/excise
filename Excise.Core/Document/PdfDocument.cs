@@ -480,7 +480,15 @@ public partial class PdfDocument : IDisposable
         Catalog = openResult.Catalog;
         Info = openResult.Info;
         Version = openResult.Version;
+        LoadWarnings = openResult.LoadWarnings ?? [];
     }
+
+    /// <summary>
+    /// Damage the open repaired, one sentence each; empty for an intact file.
+    /// A non-empty list means content may be missing: redaction cannot remove
+    /// what the reader never recovered, so callers must surface it (#2265).
+    /// </summary>
+    public IReadOnlyList<string> LoadWarnings { get; }
 
     /// <summary>Open a PDF document from a file.</summary>
     public static PdfDocument Open(string path, PdfOpenOptions? options = null)

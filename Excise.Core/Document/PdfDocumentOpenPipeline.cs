@@ -16,7 +16,8 @@ internal sealed record PdfDocumentOpenResult(
     PdfDictionary Catalog,
     PdfDictionary? Info,
     string Version,
-    PdfPermissions Permissions);
+    PdfPermissions Permissions,
+    IReadOnlyList<string>? LoadWarnings = null);
 
 /// <summary>
 /// Composes the existing PDF header, xref, parser, and Standard security
@@ -42,11 +43,17 @@ internal static class PdfDocumentOpenPipeline
         try
         {
             var version = ReadVersion(stream);
-            var (trailer, xref) = AssembleCrossReferences(stream);
+            var warnings = new List<string>();
+            var (trailer, xref, recoveredObjectStreams) = AssembleCrossReferences(stream, warnings);
             objectStore = new PdfDocumentObjectStore(stream, ownsStream, xref);
             var permissions = NegotiateEncryption(
                 objectStore, trailer, allowEncrypted, userPassword);
-            var result = CompleteResult(objectStore, trailer, version, permissions);
+            if (recoveredObjectStreams != null)
+                warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(recoveredObjectStreams));
+            var result = CompleteResult(objectStore, trailer, version, permissions) with
+            {
+                LoadWarnings = warnings,
+            };
             return new PdfDocument(result);
         }
         catch
@@ -61,12 +68,22 @@ internal static class PdfDocumentOpenPipeline
         }
     }
 
-    private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef)
-        AssembleCrossReferences(Stream stream)
+    private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef, IReadOnlyList<int>? RecoveredObjectStreams)
+        AssembleCrossReferences(Stream stream, List<string> warnings)
     {
         using var xrefParser = new XRefParser(stream);
-        var (trailer, xref) = xrefParser.ParseRootXRef();
-        var fullXRef = new Dictionary<int, XRefEntry>(xref);
+        var root = xrefParser.ParseRootXRef();
+        if (root.Warning != null)
+            warnings.Add(root.Warning);
+
+        // A table rebuilt from an object scan already holds the newest
+        // definition of every object it found. /Prev sections describe OLDER
+        // revisions; filling gaps from them put a superseded page back (#2265).
+        if (root.Reconstructed)
+            return (root.Trailer, new Dictionary<int, XRefEntry>(root.XRef), root.RecoveredObjectStreams);
+
+        var trailer = root.Trailer;
+        var fullXRef = new Dictionary<int, XRefEntry>(root.XRef);
         var currentTrailer = trailer;
         var parsedPreviousXRefs = new HashSet<long>();
         var parsedHybridXRefStreams = new HashSet<long>();
@@ -74,7 +91,7 @@ internal static class PdfDocumentOpenPipeline
         // The root section may itself carry /XRefStm, so merge it before
         // walking /Prev rather than only inspecting older sections (#872).
         MergeHybridXRefStream(
-            xrefParser, stream, trailer, fullXRef, parsedHybridXRefStreams);
+            xrefParser, stream, trailer, fullXRef, parsedHybridXRefStreams, warnings);
 
         while (currentTrailer.GetReferenceOrNull("Prev") != null
                || currentTrailer.ContainsKey("Prev"))
@@ -86,15 +103,21 @@ internal static class PdfDocumentOpenPipeline
             // /Prev is a direct integer offset. A damaged link costs the
             // older revisions, not the otherwise readable document (#960).
             if (!prevObj.TryGetNumber(out var prevNumber))
-                break;
-
-            var prevXRef = (long)prevNumber;
-            if (prevXRef < 0
-                || prevXRef >= stream.Length
-                || !parsedPreviousXRefs.Add(prevXRef))
             {
+                warnings.Add(OlderRevisionsLost("a /Prev entry is not a byte offset"));
                 break;
             }
+
+            var prevXRef = (long)prevNumber;
+            if (prevXRef < 0 || prevXRef >= stream.Length)
+            {
+                warnings.Add(OlderRevisionsLost($"/Prev {prevXRef} lies outside the {stream.Length}-byte file"));
+                break;
+            }
+
+            // A /Prev cycle revisits a section already merged: nothing is lost.
+            if (!parsedPreviousXRefs.Add(prevXRef))
+                break;
 
             (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef) previous;
             try
@@ -103,6 +126,7 @@ internal static class PdfDocumentOpenPipeline
             }
             catch (Exception ex) when (IsRecoverableIncrementalXRefException(ex))
             {
+                warnings.Add(OlderRevisionsLost($"the section at /Prev {prevXRef} is unreadable ({ex.Message})"));
                 break;
             }
 
@@ -113,13 +137,17 @@ internal static class PdfDocumentOpenPipeline
                 stream,
                 previous.Trailer,
                 fullXRef,
-                parsedHybridXRefStreams);
+                parsedHybridXRefStreams,
+                warnings);
             currentTrailer = previous.Trailer;
         }
 
-        RecoverUnreachableRoot(xrefParser, trailer, fullXRef);
-        return (trailer, fullXRef);
+        RecoverUnreachableRoot(xrefParser, trailer, fullXRef, warnings);
+        return (trailer, fullXRef, null);
     }
+
+    private static string OlderRevisionsLost(string why)
+        => $"The cross-reference chain is damaged: {why}. Objects defined only in older revisions are missing.";
 
     /// <summary>
     /// Merge the cross-reference stream named by a classic trailer's
@@ -135,7 +163,8 @@ internal static class PdfDocumentOpenPipeline
         Stream stream,
         PdfDictionary sectionTrailer,
         Dictionary<int, XRefEntry> fullXRef,
-        HashSet<long> parsedHybridXRefStreams)
+        HashSet<long> parsedHybridXRefStreams,
+        List<string> warnings)
     {
         var xrefStmObj = sectionTrailer.GetOptional("XRefStm");
         if (xrefStmObj == null)
@@ -148,15 +177,18 @@ internal static class PdfDocumentOpenPipeline
         }
         catch
         {
+            warnings.Add(HybridSectionLost("its /XRefStm entry is not a byte offset"));
             return;
         }
 
-        if (offset <= 0
-            || offset >= stream.Length
-            || !parsedHybridXRefStreams.Add(offset))
+        if (offset <= 0 || offset >= stream.Length)
         {
+            warnings.Add(HybridSectionLost($"/XRefStm {offset} lies outside the {stream.Length}-byte file"));
             return;
         }
+
+        if (!parsedHybridXRefStreams.Add(offset))
+            return;
 
         Dictionary<int, XRefEntry> entries;
         try
@@ -167,16 +199,21 @@ internal static class PdfDocumentOpenPipeline
         {
             // Best effort: a broken hybrid stream leaves the classic section
             // usable rather than making the entire open fail.
+            warnings.Add(HybridSectionLost($"the stream at {offset} is unreadable ({ex.Message})"));
             return;
         }
 
         MergeMissingEntries(fullXRef, entries);
     }
 
+    private static string HybridSectionLost(string why)
+        => $"A hybrid cross-reference stream was skipped: {why}. Objects listed only there are missing.";
+
     private static void RecoverUnreachableRoot(
         XRefParser xrefParser,
         PdfDictionary trailer,
-        Dictionary<int, XRefEntry> fullXRef)
+        Dictionary<int, XRefEntry> fullXRef,
+        List<string> warnings)
     {
         // Reconstruction belongs after the complete /Prev walk. One healthy
         // incremental section may legitimately omit a catalog stored in an
@@ -189,6 +226,9 @@ internal static class PdfDocumentOpenPipeline
 
         // Real xref entries, including FREE entries, stay authoritative.
         MergeMissingEntries(fullXRef, rebuiltXRef);
+        warnings.Add(
+            "The document catalog is not in the cross-reference table; objects missing from the table " +
+            "were filled in by scanning the file.");
 
         if (!RootIsReachable(trailer, fullXRef)
             && rebuiltTrailer.GetOptional("Root") is { } rebuiltRoot
