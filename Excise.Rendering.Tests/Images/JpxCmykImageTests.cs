@@ -21,15 +21,12 @@ namespace Excise.Rendering.Tests.Images;
 [Trait("Kind", "Unit")]
 public sealed class JpxCmykImageTests
 {
-    private const string FlatCmykCodestream =
-        "/0//UQAyAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAEBwEBBwEBBwEBBwEB/1IADAAAAAEBAQQEAAH/XAAHQEBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAABIAAH/k8+0FBFQVKNvz7QUFABcr4fD5xoUAFyv/JCIAAAAGEhHz7RMEVBUr/yQiAAAABhIS7r1gAYSEYCAgID/2Q==";
-
     private const int Tolerance = 3;
 
     [Fact]
     public void Jp2WithCmykColrBox_DrawsAsTheSameDeviceCmykFill()
     {
-        var jp2 = Jp2WithCmykColrBox(Convert.FromBase64String(FlatCmykCodestream), 16, 16);
+        var jp2 = Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16);
 
         using var document = PdfDocument.Open(Pdf(jp2));
         using var bitmap = new SkiaRenderer().RenderPage(

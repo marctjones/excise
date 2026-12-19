@@ -195,6 +195,134 @@ internal static class DctImageDecoder
         => colorSpace.Type is PdfColorSpaceType.Indexed or PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN;
 
     /// <summary>
+    /// A grey or RGB JPEG decoded to a bitmap (by Skia or by excise's libjpeg RGB
+    /// path) still holds component samples: DCTDecode is a filter (§7.4.8). They are
+    /// read through the image dictionary as a Flate image's are, by the same code:
+    /// <c>/Decode</c> (§8.9.5.2, #2283), the <c>/Mask</c> colour key (§8.9.6.4) and
+    /// the <c>/ColorSpace</c> (ICCBased, CalGray, CalRGB, Lab: #2269, #2281). Only a
+    /// DeviceGray or DeviceRGB image with the default <c>/Decode</c> and no colour
+    /// key is already the colour drawn, and is returned as it is. CMYK and the
+    /// colorant spaces are interpreted on their own decode paths; any other
+    /// component count is returned unchanged. The caller owns whichever bitmap
+    /// comes back; <paramref name="decoded"/> is disposed when it is replaced.
+    /// </summary>
+    internal static SKBitmap InterpretDecodedSamples(
+        SKBitmap decoded,
+        PdfColorSpace colorSpace,
+        double[]? decodeArray,
+        int[]? colorKeyMask,
+        CancellationToken cancellationToken)
+    {
+        var components = colorSpace.Components;
+        if (components is not (1 or 3) || NeedsColorantSampleDecode(colorSpace))
+            return decoded;
+
+        if (colorSpace.Type is PdfColorSpaceType.DeviceGray or PdfColorSpaceType.DeviceRGB &&
+            colorKeyMask == null &&
+            IsDefaultDecode(decodeArray, components))
+        {
+            return decoded;
+        }
+
+        var samples = ReadSamples(decoded, components);
+        if (samples == null)
+            return decoded;
+
+        var interpreted = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples,
+            decoded.Width,
+            decoded.Height,
+            8,
+            colorSpace,
+            components,
+            decodeArray,
+            colorKeyMask,
+            cancellationToken));
+        if (interpreted == null)
+            return decoded;
+
+        decoded.Dispose();
+        return interpreted;
+    }
+
+    private static bool IsDefaultDecode(double[]? decodeArray, int components)
+    {
+        if (decodeArray == null)
+            return true;
+        if (decodeArray.Length < components * 2)
+            return false;
+        for (var i = 0; i < components; i++)
+        {
+            if (decodeArray[2 * i] != 0 || decodeArray[(2 * i) + 1] != 1)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The decoded bitmap's samples, one byte per component: grey from the red
+    /// channel, RGB in order. A decoded JPEG is opaque; a partly transparent pixel
+    /// is unpremultiplied all the same.
+    /// </summary>
+    private static byte[]? ReadSamples(SKBitmap decoded, int components)
+    {
+        SKBitmap? copy = null;
+        var source = decoded;
+        if (source.ColorType is not (SKColorType.Rgba8888 or SKColorType.Bgra8888))
+        {
+            copy = source.Copy(SKColorType.Rgba8888);
+            if (copy == null)
+                return null;
+            source = copy;
+        }
+
+        try
+        {
+            var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(source);
+            if (pixels.IsEmpty)
+                return null;
+
+            var redOffset = source.ColorType == SKColorType.Rgba8888 ? 0 : 2;
+            var premultiplied = source.AlphaType == SKAlphaType.Premul;
+            var width = source.Width;
+            var height = source.Height;
+            var rowBytes = source.RowBytes;
+            var samples = new byte[checked(width * height * components)];
+            var destination = 0;
+            for (var y = 0; y < height; y++)
+            {
+                var row = pixels.Slice(y * rowBytes, width * 4);
+                for (var x = 0; x < width; x++)
+                {
+                    var pixel = row.Slice(x * 4, 4);
+                    var alpha = pixel[3];
+                    byte red = pixel[redOffset], green = pixel[1], blue = pixel[2 - redOffset];
+                    if (premultiplied && alpha is not (0 or 255))
+                    {
+                        red = (byte)Math.Min(255, ((red * 255) + (alpha / 2)) / alpha);
+                        green = (byte)Math.Min(255, ((green * 255) + (alpha / 2)) / alpha);
+                        blue = (byte)Math.Min(255, ((blue * 255) + (alpha / 2)) / alpha);
+                    }
+
+                    samples[destination++] = red;
+                    if (components == 3)
+                    {
+                        samples[destination++] = green;
+                        samples[destination++] = blue;
+                    }
+                }
+            }
+
+            return samples;
+        }
+        finally
+        {
+            copy?.Dispose();
+        }
+    }
+
+    /// <summary>
     /// A DCTDecode image whose <c>/ColorSpace</c> is Indexed (#2182),
     /// Separation or DeviceN (#2223). DCTDecode is a filter (§7.4.8): its
     /// output is a byte stream of component samples, and the image dictionary

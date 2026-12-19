@@ -680,7 +680,8 @@ internal partial class RenderContext
                     if (decoded != null)
                     {
                         return NoteCeilingReducedDecode(
-                            ConvertDecodedJpegColorSpace(decoded, resolvedColorSpace), dctReducedForCeiling, width, height);
+                            InterpretDecodedJpegSamples(decoded, imageStream, resolvedColorSpace),
+                            dctReducedForCeiling, width, height);
                     }
 
                     // #1383 — a JPEG whose component count contradicts the
@@ -707,7 +708,7 @@ internal partial class RenderContext
                         _cancellationToken),
                     out var encodedReducedForCeiling);
                 if (encoded != null)
-                    encoded = ConvertDecodedJpegColorSpace(encoded, ResolveSampleColorSpace(imageStream, colorSpace));
+                    encoded = InterpretDecodedJpegSamples(encoded, imageStream, ResolveSampleColorSpace(imageStream, colorSpace));
                 return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
             }
 
@@ -1641,9 +1642,10 @@ internal partial class RenderContext
         var colorSpace = colorSpaceObject != null
             ? ResolveImageColorSpace(colorSpaceObject)
             : PdfColorSpace.DeviceRGB;
+        var jpxData = GetTerminalJpxData(imageStream);
         var estimatedTarget = EstimateImageDecodeSize(sourceWidth, sourceHeight);
         return JpxImageDecoder.Decode(new JpxImageDecodeRequest(
-            GetTerminalJpxData(imageStream),
+            jpxData,
             sourceWidth,
             sourceHeight,
             estimatedTarget.Width,
@@ -1651,7 +1653,35 @@ internal partial class RenderContext
             colorSpace,
             imageStream.GetOptional("SMask") != null,
             MaxExpandedSoftMaskPixels,
-            _cancellationToken));
+            _cancellationToken,
+            ColorSpaceFromDictionary: colorSpaceObject != null,
+            HeaderColour: colorSpaceObject == null ? GetJpxHeaderColour(imageStream, jpxData) : null,
+            DecodeArray: GetImageDecodeArray(imageStream),
+            // Without /ColorSpace the component count is known only once the
+            // decoder resolves the space, so it gets the whole key and takes
+            // two entries per component.
+            ColorKeyMask: TryGetColorKeyMask(
+                imageStream,
+                colorSpaceObject != null
+                    ? colorSpace.Components
+                    : (imageStream.GetOptional("Mask") as Excise.Core.Primitives.PdfArray)?.Count / 2 ?? 0),
+            SMaskInData: imageStream.GetInt("SMaskInData", 0)));
+    }
+
+    // #2279: one header reading per image stream, so an ICC profile from a JPX
+    // header is parsed once and the conversion tables keyed by its instance are
+    // reused, as #1208 does for /ICCBased streams.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        Excise.Core.Primitives.PdfStream, JpxHeaderColourBox> JpxHeaderColours = new();
+
+    private sealed record JpxHeaderColourBox(JpxColourInterpretation? Value);
+
+    private JpxColourInterpretation? GetJpxHeaderColour(Excise.Core.Primitives.PdfStream imageStream, byte[] jpxData)
+    {
+        var document = _page.Document;
+        return JpxHeaderColours.GetValue(
+            imageStream,
+            _ => new JpxHeaderColourBox(JpxHeaderColourSpace.Resolve(JpxDecoder.ReadJp2Header(jpxData), document))).Value;
     }
 
     private (int Width, int Height) EstimateImageDecodeSize(int sourceWidth, int sourceHeight)
@@ -2245,15 +2275,19 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// #2269: a DCT image decoded as the JPEG's own grey or RGB, run through an
-    /// ICCBased, CalGray, CalRGB or Lab <c>/ColorSpace</c> as a Flate image's
-    /// samples are. The Apple display profile on freeculture's cover drew the raw
-    /// (240,1,33) where mutool, pdftocairo, PDFium and Ghostscript draw (237,64,51).
+    /// A decoded grey or RGB JPEG read through its image dictionary, as a Flate
+    /// image's samples are; see <see cref="DctImageDecoder.InterpretDecodedSamples"/>.
     /// </summary>
-    private SKBitmap ConvertDecodedJpegColorSpace(SKBitmap bitmap, PdfColorSpace colorSpace)
-        => ImageColorConverter.DecodedJpegNeedsConversion(colorSpace)
-            ? ImageColorConverter.ConvertDecodedPixels(bitmap, colorSpace, _cancellationToken)
-            : bitmap;
+    private SKBitmap InterpretDecodedJpegSamples(
+        SKBitmap bitmap,
+        Excise.Core.Primitives.PdfStream imageStream,
+        PdfColorSpace colorSpace)
+        => DctImageDecoder.InterpretDecodedSamples(
+            bitmap,
+            colorSpace,
+            GetImageDecodeArray(imageStream),
+            TryGetColorKeyMask(imageStream, colorSpace.Components),
+            _cancellationToken);
 
     private PdfColorSpace ResolveSampleColorSpace(
         Excise.Core.Primitives.PdfStream stream,

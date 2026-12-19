@@ -25,24 +25,39 @@ internal static class JpxImageDecoder
 
         try
         {
-            var desiredComponents = Math.Max(1, request.ColorSpace.Components);
-            if (request.ColorSpace.Components >= 3 && !request.HasExternalSoftMask)
-                desiredComponents++;
-
-            // #2236: /Indexed samples are palette indices. Decode the bare codestream,
-            // so no JP2 pclr palette or ICC profile is applied, and at full
-            // resolution: a reduced wavelet level averages neighbouring indices
-            // into indices of unrelated palette entries.
-            var indexed = request.ColorSpace.Type == PdfColorSpaceType.Indexed;
-            // #2270: four-component samples are colorants for the dictionary's space
-            // (§7.4.9: a present /ColorSpace overrides the JPX colour information).
-            // Handed the JP2 file, opj_decompress reads a colr CMYK box and writes
-            // its own naive CMYK->RGB as a 3-channel PNM, which was drawn as display
-            // RGB, 8-14 levels off the SWOP table every vector CMYK fill uses
-            // (govdocs1 000142). The bare codestream keeps the four samples.
-            var bytes = indexed || request.ColorSpace.Components == 4
+            // #2279: the codec delivers samples; one interpretation step
+            // (RawSampleImageDecoder, as for every Flate image) applies /Decode, the
+            // colour key and the colour space, and excise applies the opacity
+            // channel. Handed the JP2 file, opj_decompress (built with lcms2) would
+            // apply the header's colour itself (sRGB, CIELab and ICC to sRGB, naive
+            // CMYK to RGB, #2270), so it gets the bare codestream, and the header
+            // facts excise needs (colr, cdef) are read from the bytes as stored.
+            // ISO 32000-2 §7.4.9: a dictionary /ColorSpace "shall determine how the
+            // image samples are interpreted"; without one, the JPEG 2000 colour
+            // information is used (JpxHeaderColourSpace, resolved by the caller).
+            // The codec keeps the header in two cases, where it does work excise
+            // would otherwise duplicate:
+            // - sYCC preferred: YCC to RGB with chroma upsampling; mutool,
+            //   Ghostscript and PDFium then apply the dictionary space (decision D1).
+            // - a pclr palette outside /Indexed: palette expansion (none in the
+            //   corpus). /Indexed always gets the bare codestream: its samples are
+            //   the indices (#2236).
+            var dictionarySpace = request.ColorSpaceFromDictionary ? request.ColorSpace : null;
+            var indexed = dictionarySpace?.Type == PdfColorSpaceType.Indexed;
+            var header = JpxDecoder.ReadJp2Header(request.Bytes);
+            var bare = indexed || !(header.PrefersSycc || header.HasPalette);
+            var bytes = bare
                 ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes)
                 : request.Bytes;
+            var headerColour = bare && dictionarySpace == null ? request.HeaderColour : null;
+            var knownSpace = dictionarySpace ?? headerColour?.ColorSpace;
+
+            // ISO 32000-2 Table 89: /SMaskInData 0 (the default) ignores opacity
+            // packaged with the samples; an /SMask, when present, replaces it.
+            var wantsAlpha = !request.HasExternalSoftMask && request.SMaskInData != 0;
+            int? desiredComponents = knownSpace == null
+                ? null
+                : Math.Max(1, knownSpace.Components) + (wantsAlpha ? 1 : 0);
             var reduceFactor = indexed
                 ? 0
                 : ChooseOpenJpegReduceFactor(
@@ -66,7 +81,26 @@ internal static class JpxImageDecoder
             if (image == null || image.Components <= 0 || image.ComponentData.Length == 0)
                 return null;
 
-            return ConvertToBitmap(image, request);
+            // The codec read no header from a bare codestream; its channel
+            // definitions come from the bytes as stored. Handed the JP2, both
+            // codecs have already put the colour channels in cdef order
+            // (opj_jp2_apply_cdef; CSJ2K likewise, measured with sYCC); applying
+            // the colour entries again would undo it. The opacity entries still
+            // name the alpha channel.
+            image.ComponentDefinitions = bare
+                ? header.ComponentDefinitions
+                : image.ComponentDefinitions.Where(d => d.Type != 0).ToArray();
+
+            var colourChannels = CountColourChannels(header, image);
+            var colorSpace = knownSpace is { } space && (dictionarySpace != null || space.Components <= colourChannels)
+                ? space
+                : SpaceForChannelCount(colourChannels);
+            var decodeArray = dictionarySpace != null
+                ? request.DecodeArray
+                : headerColour != null && ReferenceEquals(colorSpace, headerColour.ColorSpace)
+                    ? headerColour.SampleDecode
+                    : null;
+            return ConvertToBitmap(image, request, colorSpace, decodeArray, wantsAlpha);
         }
         catch (OperationCanceledException)
         {
@@ -80,7 +114,33 @@ internal static class JpxImageDecoder
         }
     }
 
-    private static SKBitmap? ConvertToBitmap(JpxImage image, JpxImageDecodeRequest request)
+    /// <summary>
+    /// The number of colour (not opacity) channels: the header's cdef colour
+    /// entries when it names them, else every channel but a second one of two
+    /// (grey plus opacity).
+    /// </summary>
+    private static int CountColourChannels(Jp2Header header, JpxImage image)
+    {
+        var colour = header.ComponentDefinitions.Count(d => d.Type == 0);
+        if (colour > 0)
+            return Math.Min(colour, image.ComponentData.Length);
+        return image.ComponentData.Length == 2 ? 1 : image.ComponentData.Length;
+    }
+
+    /// <summary>§7.4.9: no supported colour space in the data means DeviceGray, DeviceRGB or DeviceCMYK by colour channel count.</summary>
+    private static PdfColorSpace SpaceForChannelCount(int colourChannels) => colourChannels switch
+    {
+        <= 2 => PdfColorSpace.DeviceGray,
+        4 => PdfColorSpace.DeviceCMYK,
+        _ => PdfColorSpace.DeviceRGB,
+    };
+
+    private static SKBitmap? ConvertToBitmap(
+        JpxImage image,
+        JpxImageDecodeRequest request,
+        PdfColorSpace colorSpace,
+        double[]? decodeArray,
+        bool wantsAlpha)
     {
         var components = image.ComponentData;
         var decodedWidth = image.Width > 0 ? image.Width : request.SourceWidth;
@@ -99,134 +159,107 @@ internal static class JpxImageDecoder
                 request.TargetHeight,
                 request.MaximumPixels);
 
-        var bitmap = new SKBitmap(
-            target.Width,
-            target.Height,
-            SKColorType.Rgba8888,
-            SKAlphaType.Premul);
-        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
-        if (pixels.IsEmpty)
-        {
-            bitmap.Dispose();
-            return null;
-        }
+        var indexed = colorSpace.Type == PdfColorSpaceType.Indexed;
+        var colourCount = Math.Max(1, colorSpace.Components);
+        var channelIndex = new int[colourCount];
+        for (var c = 0; c < colourCount; c++)
+            channelIndex[c] = GetColorComponentIndex(image, c, components.Length);
 
-        try
+        var (alphaIndex, premultiplied) = wantsAlpha
+            ? GetAlphaComponent(image, colourCount, components.Length, request.SMaskInData)
+            : (-1, false);
+
+        var pixelCount = checked(target.Width * target.Height);
+        var samples = new byte[checked(pixelCount * colourCount)];
+        var alpha = alphaIndex >= 0 ? new byte[pixelCount] : null;
+        var sourcePixelCount = (long)decodedWidth * decodedHeight;
+        var destination = 0;
+        for (var y = 0; y < target.Height; y++)
         {
-            var destination = 0;
-            var sourcePixelCount = (long)decodedWidth * decodedHeight;
-            var hasEmbeddedAlpha = !request.HasExternalSoftMask &&
-                                   components.Length > request.ColorSpace.Components &&
-                                   request.ColorSpace.Components >= 1;
-            var converter = ImageColorConverter.For(request.ColorSpace);
-            for (var y = 0; y < target.Height; y++)
+            request.CancellationToken.ThrowIfCancellationRequested();
+            var sourceRow = (long)MapTargetToSource(y, target.Height, decodedHeight) * decodedWidth;
+            for (var x = 0; x < target.Width; x++)
             {
-                request.CancellationToken.ThrowIfCancellationRequested();
-                var sourceY = MapTargetToSource(y, target.Height, decodedHeight);
-                var sourceRow = (long)sourceY * decodedWidth;
-                for (var x = 0; x < target.Width; x++)
+                var pixel = (y * target.Width) + x;
+                var sourceIndex = sourceRow + MapTargetToSource(x, target.Width, decodedWidth);
+                if (sourceIndex >= sourcePixelCount)
                 {
-                    var sourceX = MapTargetToSource(x, target.Width, decodedWidth);
-                    var sourceIndex = sourceRow + sourceX;
-                    if (sourceIndex >= sourcePixelCount)
+                    destination += colourCount;
+                    continue;
+                }
+
+                var a = alpha == null ? 255 : Sample(components, alphaIndex, sourceIndex, image.BitsPerComponent);
+                if (alpha != null)
+                    alpha[pixel] = (byte)a;
+
+                for (var c = 0; c < colourCount; c++)
+                {
+                    byte value;
+                    if (indexed)
                     {
-                        destination += 4;
-                        continue;
+                        // Palette indices are numbers, not intensities.
+                        var raw = channelIndex[c] < components.Length && sourceIndex < components[channelIndex[c]].LongLength
+                            ? components[channelIndex[c]][(int)sourceIndex]
+                            : 0;
+                        value = (byte)Math.Clamp(raw, 0, 255);
+                    }
+                    else
+                    {
+                        value = (byte)Sample(components, channelIndex[c], sourceIndex, image.BitsPerComponent);
+                        if (premultiplied)
+                            value = a == 0 ? (byte)0 : (byte)Math.Min(255, ((value * 255) + (a / 2)) / a);
                     }
 
-                    var (red, green, blue) = ConvertColor(
-                        image,
-                        request.ColorSpace,
-                        converter,
-                        components,
-                        sourceIndex);
-                    var alpha = 255;
-                    if (hasEmbeddedAlpha)
-                    {
-                        var alphaComponentIndex = GetAlphaComponentIndex(
-                            image,
-                            request.ColorSpace.Components,
-                            components.Length);
-                        var alphaComponent = components[alphaComponentIndex];
-                        if (sourceIndex < alphaComponent.LongLength)
-                        {
-                            alpha = NormalizeSampleToByte(
-                                alphaComponent[(int)sourceIndex],
-                                image.BitsPerComponent);
-                        }
-                    }
-
-                    pixels[destination++] = red;
-                    pixels[destination++] = green;
-                    pixels[destination++] = blue;
-                    pixels[destination++] = (byte)alpha;
+                    samples[destination++] = value;
                 }
             }
+        }
 
+        // /Mask colour-key ranges are in the image's own sample values, which are
+        // these bytes only at 8 bits; two entries per component of the space.
+        var colorKeyMask = image.BitsPerComponent <= 8 && request.ColorKeyMask is { } key && key.Length == colourCount * 2
+            ? key
+            : null;
+        var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples,
+            target.Width,
+            target.Height,
+            8,
+            colorSpace,
+            colourCount,
+            decodeArray,
+            colorKeyMask,
+            request.CancellationToken));
+        if (bitmap == null || alpha == null)
             return bitmap;
-        }
-        catch
-        {
-            bitmap.Dispose();
-            throw;
-        }
+
+        ApplyOpacity(bitmap, alpha);
+        return bitmap;
     }
 
-    private static (byte Red, byte Green, byte Blue) ConvertColor(
-        JpxImage image,
-        PdfColorSpace colorSpace,
-        ImageColorConverter? converter,
-        int[][] components,
-        long sourceIndex)
+    private static int Sample(int[][] components, int index, long sourceIndex, int bitsPerComponent)
+        => index >= 0 && index < components.Length && sourceIndex < components[index].LongLength
+            ? NormalizeSampleToByte(components[index][(int)sourceIndex], bitsPerComponent)
+            : 0;
+
+    /// <summary>Multiplies the opacity channel into a premultiplied RGBA bitmap.</summary>
+    private static void ApplyOpacity(SKBitmap bitmap, byte[] alpha)
     {
-        if (colorSpace.Type == PdfColorSpaceType.Indexed)
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
+        var count = Math.Min(alpha.Length, pixels.Length / 4);
+        for (var i = 0; i < count; i++)
         {
-            var index = sourceIndex < components[0].LongLength
-                ? components[0][(int)sourceIndex]
-                : 0;
-            if (converter != null)
-                return converter.ToRgb(index);
-
-            var converted = colorSpace.ToRgb([index]);
-            return (UnitToByte(converted.R), UnitToByte(converted.G), UnitToByte(converted.B));
+            var a = alpha[i];
+            if (a == 255)
+                continue;
+            var p = i * 4;
+            pixels[p] = (byte)((pixels[p] * a + 127) / 255);
+            pixels[p + 1] = (byte)((pixels[p + 1] * a + 127) / 255);
+            pixels[p + 2] = (byte)((pixels[p + 2] * a + 127) / 255);
+            pixels[p + 3] = (byte)((pixels[p + 3] * a + 127) / 255);
         }
 
-        if (image.ComponentsAreDisplayRgb && components.Length >= 3)
-        {
-            return (
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[0].LongLength ? components[0][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)),
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[1].LongLength ? components[1][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)),
-                UnitToByte(NormalizeSampleToUnit(
-                    sourceIndex < components[2].LongLength ? components[2][(int)sourceIndex] : 0,
-                    image.BitsPerComponent)));
-        }
-
-        var values = new double[Math.Max(1, colorSpace.Components)];
-        for (var component = 0; component < values.Length; component++)
-        {
-            var decodedComponent = GetColorComponentIndex(
-                image,
-                colorSpace,
-                component,
-                components.Length);
-            var sample = decodedComponent < components.Length &&
-                         sourceIndex < components[decodedComponent].LongLength
-                ? components[decodedComponent][(int)sourceIndex]
-                : 0;
-            values[component] = colorSpace.DecodeSampleByte(
-                component,
-                NormalizeSampleToByte(sample, image.BitsPerComponent));
-        }
-
-        if (converter != null)
-            return converter.ToRgb(values);
-
-        var rgb = colorSpace.ToRgb(values);
-        return (UnitToByte(rgb.R), UnitToByte(rgb.G), UnitToByte(rgb.B));
+        bitmap.NotifyPixelsChanged();
     }
 
     private static int ChooseOpenJpegReduceFactor(
@@ -264,7 +297,6 @@ internal static class JpxImageDecoder
 
     private static int GetColorComponentIndex(
         JpxImage image,
-        PdfColorSpace colorSpace,
         int requestedComponent,
         int decodedComponentCount)
     {
@@ -283,39 +315,33 @@ internal static class JpxImageDecoder
             }
         }
 
-        if (decodedComponentCount >= 3 &&
-            requestedComponent < 3 &&
-            !image.ComponentsAreLogicalColorOrder &&
-            colorSpace.Components == 3 &&
-            colorSpace.Type is PdfColorSpaceType.DeviceRGB or
-                PdfColorSpaceType.CalRGB or
-                PdfColorSpaceType.ICCBased)
-        {
-            return 2 - requestedComponent;
-        }
-
         return requestedComponent;
     }
 
-    private static int GetAlphaComponentIndex(
+    /// <summary>
+    /// The opacity channel: the cdef opacity (1) or premultiplied opacity (2) entry,
+    /// else the first channel after the colour ones; -1 when there is none.
+    /// Premultiplied when cdef says so or <c>/SMaskInData</c> is 2 (Table 89).
+    /// </summary>
+    private static (int Index, bool Premultiplied) GetAlphaComponent(
         JpxImage image,
-        int fallbackIndex,
-        int decodedComponentCount)
+        int colourCount,
+        int decodedComponentCount,
+        int smaskInData)
     {
-        if (image.ComponentDefinitions.Count > 0)
+        foreach (var component in image.ComponentDefinitions)
         {
-            foreach (var component in image.ComponentDefinitions)
+            if (component.Type is 1 or 2 &&
+                component.ComponentIndex >= 0 &&
+                component.ComponentIndex < decodedComponentCount)
             {
-                if (component.Type is 1 or 2 &&
-                    component.ComponentIndex >= 0 &&
-                    component.ComponentIndex < decodedComponentCount)
-                {
-                    return component.ComponentIndex;
-                }
+                return (component.ComponentIndex, component.Type == 2 || smaskInData == 2);
             }
         }
 
-        return Math.Clamp(fallbackIndex, 0, Math.Max(0, decodedComponentCount - 1));
+        return decodedComponentCount > colourCount
+            ? (colourCount, smaskInData == 2)
+            : (-1, false);
     }
 
     private static (int Width, int Height) ClampTargetSize(
@@ -357,22 +383,6 @@ internal static class JpxImageDecoder
         var normalized = (long)Math.Clamp(sample, 0, maxSample) * 255 + (maxSample / 2);
         return (byte)(normalized / maxSample);
     }
-
-    private static double NormalizeSampleToUnit(int sample, int bitsPerComponent)
-    {
-        if (bitsPerComponent <= 8)
-            return Math.Clamp(sample, 0, 255) / 255.0;
-
-        var maxSample = bitsPerComponent >= 31
-            ? int.MaxValue
-            : (1 << bitsPerComponent) - 1;
-        return maxSample > 0
-            ? Math.Clamp(sample, 0, maxSample) / (double)maxSample
-            : 0;
-    }
-
-    private static byte UnitToByte(double value)
-        => (byte)Math.Clamp(value * 255, 0, 255);
 }
 
 internal readonly record struct JpxImageDecodeRequest(
@@ -385,4 +395,9 @@ internal readonly record struct JpxImageDecodeRequest(
     bool HasExternalSoftMask,
     long MaximumPixels,
     CancellationToken CancellationToken,
-    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes,
+    bool ColorSpaceFromDictionary = true,
+    JpxColourInterpretation? HeaderColour = null,
+    double[]? DecodeArray = null,
+    int[]? ColorKeyMask = null,
+    int SMaskInData = 0);

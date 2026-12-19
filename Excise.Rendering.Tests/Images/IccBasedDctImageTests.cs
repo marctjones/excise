@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -30,7 +31,7 @@ public sealed class IccBasedDctImageTests
     {
         var jpeg = ColorantDctFixture.FlatJpeg(ColorantDctFixture.Rgb, adobeRgb);
 
-        using var bitmap = ColorantDctFixture.Render(Pdf(jpeg, LinearSrgbPrimariesProfile()));
+        using var bitmap = ColorantDctFixture.Render(Pdf(jpeg, JpxColourFixtures.LinearSrgbPrimariesProfile()));
 
         var (x, y) = ColorantDctFixture.Device(8, 8);
         var drawn = ColorantDctFixture.Rgb3(bitmap.GetPixel(x, y));
@@ -49,78 +50,6 @@ public sealed class IccBasedDctImageTests
         var encoded = linear <= 0.0031308 ? 12.92 * linear : (1.055 * Math.Pow(linear, 1 / 2.4)) - 0.055;
         return (int)Math.Round(encoded * 255);
     }
-
-    /// <summary>ICC v2 display profile: rXYZ/gXYZ/bXYZ (sRGB, D50) and identity curv TRCs.</summary>
-    private static byte[] LinearSrgbPrimariesProfile()
-    {
-        var tags = new List<(string Signature, byte[] Data)>
-        {
-            ("rXYZ", Xyz(0.4360747, 0.2225045, 0.0139322)),
-            ("gXYZ", Xyz(0.3850649, 0.7168786, 0.0971045)),
-            ("bXYZ", Xyz(0.1430804, 0.0606936, 0.7139721)),
-            ("wtpt", Xyz(0.9642, 1.0, 0.8249)),
-            ("rTRC", IdentityCurve()),
-            ("gTRC", IdentityCurve()),
-            ("bTRC", IdentityCurve()),
-        };
-
-        var tableEnd = 132 + (tags.Count * 12);
-        var size = tableEnd + tags.Sum(t => t.Data.Length);
-        var profile = new byte[size];
-        WriteU32(profile, 0, (uint)size);
-        WriteAscii(profile, 4, "none");
-        profile[8] = 2; // version 2.0
-        WriteAscii(profile, 12, "mntr");
-        WriteAscii(profile, 16, "RGB ");
-        WriteAscii(profile, 20, "XYZ ");
-        WriteAscii(profile, 36, "acsp");
-        WriteU32(profile, 68, S15(0.9642));
-        WriteU32(profile, 72, S15(1.0));
-        WriteU32(profile, 76, S15(0.8249));
-        WriteU32(profile, 128, (uint)tags.Count);
-        var offset = tableEnd;
-        for (var i = 0; i < tags.Count; i++)
-        {
-            WriteAscii(profile, 132 + (i * 12), tags[i].Signature);
-            WriteU32(profile, 136 + (i * 12), (uint)offset);
-            WriteU32(profile, 140 + (i * 12), (uint)tags[i].Data.Length);
-            tags[i].Data.CopyTo(profile, offset);
-            offset += tags[i].Data.Length;
-        }
-
-        return profile;
-
-        static byte[] Xyz(double x, double y, double z)
-        {
-            var tag = new byte[20];
-            WriteAscii(tag, 0, "XYZ ");
-            WriteU32(tag, 8, S15(x));
-            WriteU32(tag, 12, S15(y));
-            WriteU32(tag, 16, S15(z));
-            return tag;
-        }
-
-        // ICC.1 curveType with count 0: the identity response.
-        static byte[] IdentityCurve()
-        {
-            var tag = new byte[12];
-            WriteAscii(tag, 0, "curv");
-            return tag;
-        }
-
-        static uint S15(double value) => (uint)(int)Math.Round(value * 65536);
-    }
-
-    private static void WriteU32(byte[] buffer, int offset, uint value)
-    {
-        buffer[offset] = (byte)(value >> 24);
-        buffer[offset + 1] = (byte)(value >> 16);
-        buffer[offset + 2] = (byte)(value >> 8);
-        buffer[offset + 3] = (byte)value;
-    }
-
-    private static void WriteAscii(byte[] buffer, int offset, string text)
-        => Encoding.ASCII.GetBytes(text).CopyTo(buffer, offset);
 
     /// <summary>The <see cref="ColorantDctFixture"/> page, with the profile as object 6.</summary>
     private static byte[] Pdf(byte[] jpeg, byte[] profile)

@@ -114,9 +114,15 @@ internal static class JpxDecoder
             if (maxComponents is > 0)
                 componentCount = Math.Min(componentCount, maxComponents.Value);
 
+            // #2279: CSJ2K's PortableImage holds a 3- or 4-component image in reverse
+            // order (BGR, KYMC: measured on opj_compress codestreams, with and without a
+            // JP2 header). Hand back codestream order, as opj_decompress does, so cdef
+            // channel numbers and every colour space read the same channels.
+            var total = image.NumberOfComponents;
+            var reversed = total >= 3;
             var components = new int[componentCount][];
             for (int i = 0; i < components.Length; i++)
-                components[i] = image.GetComponent(i);
+                components[i] = image.GetComponent(reversed ? total - 1 - i : i);
 
             return new JpxImage
             {
@@ -207,8 +213,6 @@ internal static class JpxDecoder
                 BitsPerComponent = maxValue > 255 ? 16 : 8,
                 ComponentData = components,
                 ComponentDefinitions = ReadComponentDefinitions(jpxData),
-                ComponentsAreLogicalColorOrder = true,
-                ComponentsAreDisplayRgb = components.Length == 3,
             };
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
@@ -636,6 +640,72 @@ internal static class JpxDecoder
         return (byte[])data.Clone();
     }
 
+    /// <summary>
+    /// The colour facts of a JP2 header (<c>jp2h</c>): every <c>colr</c> box in file
+    /// order, whether a <c>pclr</c> palette is present, and the <c>cdef</c> channel
+    /// definitions. Read from the bytes as stored, before any are stripped for a
+    /// codec, so a decision about what the codec sees never loses them. A raw
+    /// codestream has none of these and returns <see cref="Jp2Header.Empty"/>.
+    /// </summary>
+    public static Jp2Header ReadJp2Header(byte[] jpxData)
+    {
+        if (jpxData is not { Length: > 0 })
+            return Jp2Header.Empty;
+
+        try
+        {
+            foreach (var topLevel in EnumerateBoxes(jpxData, 0, jpxData.Length))
+            {
+                if (topLevel.Type != "jp2h")
+                    continue;
+
+                var colours = new List<Jp2ColourSpecification>();
+                var hasPalette = false;
+                var bitsPerComponent = -1;
+                IReadOnlyList<JpxComponentDefinition> definitions = Array.Empty<JpxComponentDefinition>();
+                foreach (var box in EnumerateBoxes(jpxData, topLevel.PayloadOffset, topLevel.PayloadLength))
+                {
+                    switch (box.Type)
+                    {
+                        case "colr" when box.PayloadLength >= 3:
+                            var method = jpxData[box.PayloadOffset];
+                            var enumerated = method == 1 && box.PayloadLength >= 7
+                                ? (int)ReadUInt32BigEndian(jpxData, box.PayloadOffset + 3)
+                                : -1;
+                            colours.Add(new Jp2ColourSpecification(
+                                method,
+                                (sbyte)jpxData[box.PayloadOffset + 1],
+                                jpxData[box.PayloadOffset + 2],
+                                enumerated,
+                                jpxData.AsSpan(box.PayloadOffset + 3, box.PayloadLength - 3).ToArray()));
+                            break;
+                        case "pclr":
+                            hasPalette = true;
+                            break;
+                        case "ihdr" when box.PayloadLength >= 11:
+                            // BPC: bit depth minus one in the low 7 bits; 255 means
+                            // the components differ (a bpcc box follows).
+                            var bpc = jpxData[box.PayloadOffset + 10];
+                            bitsPerComponent = bpc == 255 ? -1 : (bpc & 0x7F) + 1;
+                            break;
+                        case "cdef":
+                            definitions = ParseComponentDefinitionBox(jpxData, box.PayloadOffset, box.PayloadLength);
+                            break;
+                    }
+                }
+
+                return new Jp2Header(colours, hasPalette, definitions, bitsPerComponent);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A malformed header box is not a colour fact; the codec decides
+            // whether the image itself decodes.
+        }
+
+        return Jp2Header.Empty;
+    }
+
     private static IReadOnlyList<JpxComponentDefinition> ReadComponentDefinitions(byte[] data)
     {
         foreach (var topLevel in EnumerateBoxes(data, 0, data.Length))
@@ -774,11 +844,65 @@ internal sealed class JpxImage
     public int BitsPerComponent { get; set; }
     public byte[] Pixels { get; set; } = Array.Empty<byte>();
     public int[][] ComponentData { get; set; } = Array.Empty<int[]>();
-    public bool ComponentsAreLogicalColorOrder { get; set; }
-    public bool ComponentsAreDisplayRgb { get; set; }
     public IReadOnlyList<JpxComponentDefinition> ComponentDefinitions { get; set; } =
         Array.Empty<JpxComponentDefinition>();
 }
+
+/// <summary>
+/// The colour facts of a JP2 header; see <see cref="JpxDecoder.ReadJp2Header"/>.
+/// </summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+internal sealed record Jp2Header(
+    IReadOnlyList<Jp2ColourSpecification> ColourSpecifications,
+    bool HasPalette,
+    IReadOnlyList<JpxComponentDefinition> ComponentDefinitions,
+    int BitsPerComponent = -1)
+{
+    public static readonly Jp2Header Empty = new(
+        Array.Empty<Jp2ColourSpecification>(), false, Array.Empty<JpxComponentDefinition>());
+
+    /// <summary>
+    /// The <c>colr</c> boxes in the order ISO 32000-2 §7.4.9 asks a processor to try
+    /// them: highest precedence first, then best approximation (APPROX 1 is
+    /// accurate, 2-4 less so, 0 unspecified and tried last); file order breaks ties.
+    /// </summary>
+    public IEnumerable<Jp2ColourSpecification> ByPrecedence()
+        => ColourSpecifications
+            .Select((spec, index) => (spec, index))
+            .OrderByDescending(c => c.spec.Precedence)
+            .ThenBy(c => c.spec.Approximation is >= 1 and <= 4 ? c.spec.Approximation : 5)
+            .ThenBy(c => c.index)
+            .Select(c => c.spec);
+
+    /// <summary>
+    /// True when the preferred colour specification is sYCC (EnumCS 18): the samples
+    /// are YCC, which the codec converts to RGB (with chroma upsampling) before any
+    /// colour space reads them (decision D1 in the #2279 design note).
+    /// </summary>
+    public bool PrefersSycc
+        => ByPrecedence().FirstOrDefault() is { Method: 1, EnumeratedColourSpace: EnumeratedSycc };
+
+    /// <summary>ISO/IEC 15444-1 Annex I (colr box): EnumCS 18 is sYCC.</summary>
+    public const int EnumeratedSycc = 18;
+
+    /// <summary>True when any <c>colr</c> box names the enumerated space <paramref name="enumerated"/>.</summary>
+    public bool HasEnumeratedColourSpace(int enumerated)
+        => ColourSpecifications.Any(c => c.Method == 1 && c.EnumeratedColourSpace == enumerated);
+}
+
+/// <summary>
+/// One JP2/JPX <c>colr</c> box: METH, PREC, APPROX, then for method 1 the EnumCS
+/// (and any parameters, e.g. CIELab's), for methods 2/3 an ICC profile.
+/// <paramref name="Data"/> is everything after the three header bytes.
+/// <paramref name="EnumeratedColourSpace"/> is -1 unless the method is 1.
+/// </summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+internal sealed record Jp2ColourSpecification(
+    int Method,
+    int Precedence,
+    int Approximation,
+    int EnumeratedColourSpace,
+    byte[] Data);
 
 /// <summary>
 /// JP2 Component Definition box entry. The JPEG2000 Part 1 cdef box maps

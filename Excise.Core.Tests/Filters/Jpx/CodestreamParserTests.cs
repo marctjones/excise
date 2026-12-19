@@ -135,9 +135,11 @@ public class CodestreamParserTests
         image.Should().NotBeNull();
         image!.Components.Should().Be(4);
         image.ComponentData.Should().HaveCount(3);
-        image.ComponentData[0].Should().Equal(255);
-        image.ComponentData[1].Should().Equal(0);
-        image.ComponentData[2].Should().Equal(39);
+        // #2279: codestream order, as opj_decompress returns it for this pixel
+        // (254, 39, 0, alpha 255). CSJ2K's own order is reversed (alpha first).
+        image.ComponentData[0].Should().Equal(254);
+        image.ComponentData[1].Should().Equal(39);
+        image.ComponentData[2].Should().Equal(0);
         image.ComponentDefinitions.Should().Contain(definition =>
             definition.ComponentIndex == 0 && definition.Type == 0 && definition.Association == 1);
         image.ComponentDefinitions.Should().Contain(definition =>
