@@ -1384,6 +1384,72 @@ public class RedactCommandTests : IDisposable
             .Should().Throw<ArgumentException>().WithMessage("*accent-matching*");
     }
 
+    private static byte[] GooseFormsPdf()
+    {
+        using var doc = PdfDocument.CreateNew();
+        var page = doc.Pages.AddBlank(612, 792);
+        using (var g = page.GetGraphics())
+        {
+            var font = Excise.Core.Graphics.PdfFont.Helvetica(12);
+            var y = 700.0;
+            foreach (var line in new[] { "Line A Geese here", "Line B the goose's egg", "Line C GOOSE here", "Line D moose stays" })
+            {
+                g.DrawString(line, font, Excise.Core.Graphics.PdfBrush.Black, 72, y);
+                y -= 30;
+            }
+            g.Flush();
+        }
+        doc.SetTitle("Notes on Geese");
+        return doc.SaveToBytes();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAsync_Redact_MatchWordForms_RemovesEveryForm_WithoutIt_OnlyTheTerm(bool wordForms)
+    {
+        // #2067: Geese, goose's and GOOSE all go with the option; without it Geese stays,
+        // which is the oracles' proof that they can see a form left behind.
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        var inputPath = TempPath(".pdf");
+        var outputPath = TempPath(".pdf");
+        File.WriteAllBytes(inputPath, GooseFormsPdf());
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(inputPath), "Geese").Should().NotBeEmpty("the control");
+
+        string[] args = wordForms
+            ? ["redact", inputPath, outputPath, "goose", "--match-word-forms"]
+            : ["redact", inputPath, outputPath, "goose"];
+        var (exit, stdout) = await RunCapturedAsync(args);
+
+        exit.Should().Be(ExitFor(stdout));
+        var saved = File.ReadAllBytes(outputPath);
+        var mutool = MutoolTextExtractor.ExtractPage(outputPath, 1) ?? "";
+        SavedPdfLeakScanner.FindTerm(saved, "goose").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, "GOOSE").Should().BeEmpty();
+        mutool.Should().NotContainEquivalentOf("goose").And.Contain("moose stays");
+        if (wordForms)
+        {
+            stdout.Should().Contain("Redacted 3 occurrence(s)").And.Contain("(word forms matched)");
+            SavedPdfLeakScanner.FindTerm(saved, "Geese").Should().BeEmpty("the form goes from the page and the title");
+            SavedPdfLeakScanner.FindTerm(saved, "geese").Should().BeEmpty();
+            mutool.Should().NotContainEquivalentOf("geese");
+        }
+        else
+        {
+            stdout.Should().Contain("Redacted 2 occurrence(s)").And.NotContain("word forms");
+            SavedPdfLeakScanner.FindTerm(saved, "Geese").Should().NotBeEmpty("without the option the form stays");
+            mutool.Should().Contain("Geese here");
+        }
+    }
+
+    [Fact]
+    public void Execute_RejectsMatchWordForms_WithFlattenOcr_WhoseMatcherDoesNotApplyIt()
+    {
+        var request = new RedactCommandRequest("in.pdf", "out.pdf", "goose", FlattenOcr: true, MatchWordForms: true);
+        FluentActions.Invoking(() => RedactCommandHandler.Execute(request))
+            .Should().Throw<ArgumentException>().WithMessage("*word-forms*");
+    }
+
     [Fact]
     public void TryParseCarrierPolicy_LeavesUnnamedCarriersAtStrip()
     {

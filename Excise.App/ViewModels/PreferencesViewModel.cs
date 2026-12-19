@@ -325,6 +325,12 @@ internal class PreferencesViewModel : ViewModelBase
         set { if (_redactionPreferences.IgnoreAccents == value) return; _redactionPreferences.IgnoreAccents = value; this.RaisePropertyChanged(); }
     }
 
+    public bool RedactionMatchWordForms
+    {
+        get => _redactionPreferences.MatchWordForms;
+        set { if (_redactionPreferences.MatchWordForms == value) return; _redactionPreferences.MatchWordForms = value; this.RaisePropertyChanged(); }
+    }
+
     public bool RedactionKeepAttachments
     {
         get => _redactionPreferences.KeepAttachments;
@@ -356,6 +362,7 @@ internal class PreferencesViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(RedactionMatchHyphenAsSpace));
         this.RaisePropertyChanged(nameof(RedactionMatchClosedCompounds));
         this.RaisePropertyChanged(nameof(RedactionIgnoreAccents));
+        this.RaisePropertyChanged(nameof(RedactionMatchWordForms));
         this.RaisePropertyChanged(nameof(RedactionKeepAttachments));
         this.RaisePropertyChanged(nameof(RedactionWidth));
         this.RaisePropertyChanged(nameof(RedactionLinkUriPolicy));

@@ -104,6 +104,7 @@ public static class PdfDocumentRedactionExtensions
                 MatchHyphenAsSpace = options.MatchHyphenAsSpace,
                 MatchClosedCompounds = options.MatchClosedCompounds,
                 IgnoreAccents = options.IgnoreAccents,
+                MatchWordForms = options.MatchWordForms,
                 Profile = options.Profile,
             };
 
@@ -623,6 +624,7 @@ public static class PdfDocumentRedactionExtensions
             MatchHyphenAsSpace = options.MatchHyphenAsSpace,
             MatchClosedCompounds = options.MatchClosedCompounds,
             IgnoreAccents = options.IgnoreAccents,
+            MatchWordForms = options.MatchWordForms,
             ImageRegionsRedacted = imageCounts.RegionEdited,
             ImagesDroppedWhole = imageCounts.RemovedWhole,
             HyphenatedCandidates = hyphenCandidates,
@@ -1002,7 +1004,7 @@ public static class PdfDocumentRedactionExtensions
     {
         var lines = new PageLines(letters);
         var text = BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: true);
-        foreach (var (_, from, to) in Locate(letters, text, searchText, caseSensitive, wholeWord, accept: _ => true, separators))
+        foreach (var (_, from, to) in Locate(letters, text, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
         {
             // #1884: a break is judged between the glyphs either side of it. A
             // blank glyph left at the end of the line does not bridge it, for
@@ -1037,7 +1039,7 @@ public static class PdfDocumentRedactionExtensions
         if (TermMatch.IsFlexible(MatchingNormalization.Fold(searchText).Trim(), separators))
         {
             var kept = BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
-            foreach (var (_, from, to) in Locate(letters, kept, searchText, caseSensitive, wholeWord, accept: _ => true, separators))
+            foreach (var (_, from, to) in Locate(letters, kept, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
             {
                 Letter? last = null;
                 for (var v = kept.CharToLetter[from]; v <= kept.CharToLetter[to]; v++)
@@ -1068,7 +1070,7 @@ public static class PdfDocumentRedactionExtensions
         foreach (var (block, wrap) in lines.GapWraps)
         {
             var gapText = BuildSearchText(lines, block, joinEveryLineChange: true);
-            foreach (var (_, from, to) in Locate(letters, gapText, searchText, caseSensitive, wholeWord, accept: _ => true, separators))
+            foreach (var (_, from, to) in Locate(letters, gapText, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
             {
                 var at = gapText.CharToLetter.IndexOf(wrap, from);
                 if (at <= from || at > to) continue;
@@ -1125,7 +1127,9 @@ public static class PdfDocumentRedactionExtensions
         var matches = Locate(letters, BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: false),
                 searchText, caseSensitive, wholeWord, slice => IsSpatiallyCoherent(lines, slice), separators)
             .Select(m => m.Letters).ToList();
-        var looseGaps = searchText.Any(char.IsWhiteSpace);
+        // #2067: a form is a whole word, so a word glued to its neighbour by a kerned
+        // gap (#2242) would hide it; under word forms the loose pass runs for every term.
+        var looseGaps = searchText.Any(char.IsWhiteSpace) || separators.WordForms;
         if (lines.OffStreamBlocks.Count == 0 && !looseGaps) return matches;
 
         var taken = new HashSet<Letter>(matches.SelectMany(m => m), ReferenceEqualityComparer.Instance);
@@ -1268,7 +1272,8 @@ public static class PdfDocumentRedactionExtensions
     /// </summary>
     private static List<(List<Letter> Letters, int From, int To)> Locate(
         IReadOnlyList<Letter> letters, SearchText text, string searchText, bool caseSensitive, bool wholeWord,
-        Func<List<Letter>, bool> accept, Excise.Core.Text.SeparatorMatching separators = default)
+        Func<List<Letter>, bool> accept, Excise.Core.Text.SeparatorMatching separators = default,
+        bool formsCrossLines = false)
     {
         var matches = new List<(List<Letter> Letters, int From, int To)>();
         var (view, spanStart, spanEnd, fullText, characterToLetter, lines) = text;
@@ -1281,6 +1286,15 @@ public static class PdfDocumentRedactionExtensions
         // space search uses (TermMatch.MatchSpace), so a ß reads as ss here too.
         var needle = TermMatch.Needle(searchText, caseSensitive, separators);
         if (needle.Length == 0) return matches;
+        // #2067: under word forms, a whole word that is a form of a one-word term matches
+        // too. A word ends at a line change, as whole-word's boundary does (#1834), except
+        // in the wrap net's text (formsCrossLines), which puts a space at every line change
+        // and joins a line-end hyphen, so a form split by one is found there and reported.
+        var formKeys = separators.WordForms ? TermMatch.FormKeys(searchText, separators) : null;
+        bool JoinedWithNext(int at) =>
+            formsCrossLines
+            || (at + 1 < characterToLetter.Count
+                && lines.SameLine(view[characterToLetter[at]], view[characterToLetter[at + 1]]));
 
         // NOTE: not `i <= fullText.Length - needle.Length` — normalization can
         // EXPAND raw text (a lam-alef ligature is one raw char but two needle
@@ -1306,33 +1320,34 @@ public static class PdfDocumentRedactionExtensions
                     || !TermMatch.IsWordChar(fullText[neighbour])
                     || !lines.SameLine(view[characterToLetter[neighbour]], view[characterToLetter[inside]]);
                 if (wholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
+                    endIndex = -1;
+            }
+            if (formKeys != null)
+            {
+                var formEnd = TermMatch.FormEnd(fullText, i, formKeys, separators, JoinedWithNext);
+                if (formEnd > endIndex) endIndex = formEnd;
+            }
+            if (endIndex >= i && endIndex < characterToLetter.Count)
+            {
+                var firstLetter = characterToLetter[i];
+                var lastLetter = characterToLetter[endIndex];
+
+                // Expand back to EVERY original letter the matched view
+                // covers, so all overprinted copies are removed. Removing
+                // only the representative would leave the other stamps
+                // drawn and extractable — a redaction that looks done.
+                // Letter by letter, never a range of the stream: a block
+                // read line after line (#1883) is not contiguous in it, and
+                // the range would sweep in the other column (#942).
+                var slice = new List<Letter>();
+                for (var position = firstLetter; position <= lastLetter; position++)
+                    for (var letterIndex = spanStart[position]; letterIndex <= spanEnd[position]; letterIndex++)
+                        slice.Add(letters[letterIndex]);
+                if (accept(slice))
                 {
-                    i++;
+                    matches.Add((slice, i, endIndex));
+                    i = endIndex + 1;
                     continue;
-                }
-
-                if (endIndex >= i && endIndex < characterToLetter.Count)
-                {
-                    var firstLetter = characterToLetter[i];
-                    var lastLetter = characterToLetter[endIndex];
-
-                    // Expand back to EVERY original letter the matched view
-                    // covers, so all overprinted copies are removed. Removing
-                    // only the representative would leave the other stamps
-                    // drawn and extractable — a redaction that looks done.
-                    // Letter by letter, never a range of the stream: a block
-                    // read line after line (#1883) is not contiguous in it, and
-                    // the range would sweep in the other column (#942).
-                    var slice = new List<Letter>();
-                    for (var position = firstLetter; position <= lastLetter; position++)
-                        for (var letterIndex = spanStart[position]; letterIndex <= spanEnd[position]; letterIndex++)
-                            slice.Add(letters[letterIndex]);
-                    if (accept(slice))
-                    {
-                        matches.Add((slice, i, endIndex));
-                        i = endIndex + 1;
-                        continue;
-                    }
                 }
             }
 

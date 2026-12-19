@@ -35,9 +35,19 @@ namespace Excise.Core.Text;
 /// is GONE and for scrubbing carriers with text an area mark captured: both read text
 /// whose spaces come from a word-break heuristic. Never for search, where it would let
 /// <c>pen nest</c> match <c>pennest</c>.</param>
+/// <param name="WordForms">#2067: a one-word term also matches the whole words that are English
+/// forms of it (<see cref="EnglishWordForms"/>): <c>goose</c> finds <c>geese</c>, <c>burn</c> finds
+/// <c>burnt</c> and <c>burning</c>, <c>went</c> finds <c>go</c>. Forms match as whole words and in
+/// any case, whatever the case and whole-word rules say; the term itself still matches under
+/// them. Off by default everywhere. Like accents, it travels with the separator rule so that
+/// every matcher that takes the rule takes it too.</param>
 internal readonly record struct SeparatorMatching(
-    bool HyphenAsSpace, bool AllowNoSeparator, bool IgnoreAccents = false, bool IgnoreSeparators = false)
+    bool HyphenAsSpace, bool AllowNoSeparator, bool IgnoreAccents = false, bool IgnoreSeparators = false,
+    bool WordForms = false)
 {
+    /// <summary>This rule with <see cref="WordForms"/> off: the term alone, as the rule finds it.</summary>
+    public SeparatorMatching WithoutWordForms => this with { WordForms = false };
+
     /// <summary>This rule with <see cref="IgnoreSeparators"/> on: the one space-insensitive comparison (#2246).</summary>
     public SeparatorMatching IgnoringSeparators => this with { IgnoreSeparators = true };
 

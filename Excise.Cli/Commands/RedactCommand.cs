@@ -136,6 +136,15 @@ internal static class RedactCommand
                 "--exact-separators ('open source' then removes 'open source' and 'opensource' only).",
             DefaultValueFactory = _ => false,
         };
+        var matchWordFormsOption = new Option<bool>("--match-word-forms")
+        {
+            Description = "Also remove the other English forms of a one-word term, as whole " +
+                "words in any case: 'goose' also removes 'geese', 'burn' also removes 'burnt' " +
+                "and 'burning', 'went' also removes 'go' and 'gone' (#2067). Irregular forms come " +
+                "from a table; regular ones from suffix rules, which can over-match ('numb' also " +
+                "removes 'number', 'man' the surname 'Manning'). Off by default. Applies to page content AND the document-level carrier scrub.",
+            DefaultValueFactory = _ => false,
+        };
         var exactAccentsOption = new Option<bool>("--exact-accents")
         {
             Description = "Match an accented letter only as itself. By default accents are " +
@@ -220,6 +229,7 @@ internal static class RedactCommand
             exactSeparatorsOption,
             matchClosedCompoundsOption,
             exactAccentsOption,
+            matchWordFormsOption,
             carrierPolicyOption,
             keepAttachmentsOption,
             progressOption,
@@ -297,10 +307,10 @@ internal static class RedactCommand
                 (ocrImageText || noBox || boxColorSpec != null || closeWidth || overshootBox ||
                  fixedMarker || quantizeGap || preserveLayout || strict || allowLowConfidence || keepAttachments ||
                  parseResult.GetValue(exactSeparatorsOption) || parseResult.GetValue(matchClosedCompoundsOption) ||
-                 parseResult.GetValue(exactAccentsOption)))
+                 parseResult.GetValue(exactAccentsOption) || parseResult.GetValue(matchWordFormsOption)))
             {
                 Console.Error.WriteLine(
-                    "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching or accent-matching options.");
+                    "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching, accent-matching or word-forms options.");
                 return 1;
             }
 
@@ -364,7 +374,8 @@ internal static class RedactCommand
                     preserveLayout,
                     ExactSeparators: parseResult.GetValue(exactSeparatorsOption),
                     MatchClosedCompounds: parseResult.GetValue(matchClosedCompoundsOption),
-                    ExactAccents: parseResult.GetValue(exactAccentsOption)),
+                    ExactAccents: parseResult.GetValue(exactAccentsOption),
+                    MatchWordForms: parseResult.GetValue(matchWordFormsOption)),
                     progress);
 
                 foreach (var diagnostic in result.Diagnostics)
@@ -381,7 +392,8 @@ internal static class RedactCommand
                         (result.WholeWord ? " (whole-word matching)" : "") +
                         (parseResult.GetValue(exactSeparatorsOption) ? " (exact separators)" : "") +
                         (parseResult.GetValue(matchClosedCompoundsOption) ? " (closed compounds matched)" : "") +
-                        (parseResult.GetValue(exactAccentsOption) ? " (exact accents)" : ""));
+                        (parseResult.GetValue(exactAccentsOption) ? " (exact accents)" : "") +
+                        (parseResult.GetValue(matchWordFormsOption) ? " (word forms matched)" : ""));
 
                 // #1586: a removal made WITHOUT a term match is destruction the
                 // user is entitled to know about. Printing it is the only thing

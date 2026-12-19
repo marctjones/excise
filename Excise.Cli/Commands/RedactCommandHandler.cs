@@ -28,6 +28,7 @@ internal static class RedactCommandHandler
             MatchHyphenAsSpace = !request.ExactSeparators,
             MatchClosedCompounds = request.MatchClosedCompounds,
             IgnoreAccents = !request.ExactAccents,
+            MatchWordForms = request.MatchWordForms,   // #2067
             DrawBox = request.DrawBox,
             // A width flag is an explicit opt-in to its own trade-off; with
             // none, the PROFILE's policy stands (Standard keeps the layout,
@@ -93,10 +94,10 @@ internal static class RedactCommandHandler
              request.CloseWidth || request.OvershootBox || request.FixedMarker || request.QuantizeGap ||
              request.PreserveLayout ||
              request.Strict || request.AllowLowConfidence || request.KeepAttachments ||
-             request.ExactSeparators || request.MatchClosedCompounds || request.ExactAccents))
+             request.ExactSeparators || request.MatchClosedCompounds || request.ExactAccents || request.MatchWordForms))
         {
             throw new ArgumentException(
-                "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching or accent-matching options.");
+                "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching, accent-matching or word-forms options.");
         }
     }
 }
@@ -133,4 +134,6 @@ internal readonly record struct RedactCommandRequest(
     // A separator in the term also matches none ('open source' finds 'opensource').
     bool MatchClosedCompounds = false,
     // Accents are ignored in the term and the text unless this is set ('cafe' finds 'café').
-    bool ExactAccents = false);
+    bool ExactAccents = false,
+    // #2067: a one-word term also removes its English forms ('goose' finds 'geese').
+    bool MatchWordForms = false);

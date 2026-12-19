@@ -197,6 +197,13 @@ public sealed class RedactionReport
     internal bool IgnoreAccents { get; init; } = true;
 
     /// <summary>
+    /// Whether the English forms of a one-word term were matched too in this run
+    /// (<see cref="RedactionOptions.MatchWordForms"/>, #2067). Recorded for the same reason
+    /// as <see cref="WholeWord"/>.
+    /// </summary>
+    public bool MatchWordForms { get; init; }
+
+    /// <summary>
     /// The output profile this run was asked for (#1586). Recorded for the same
     /// reason as <see cref="WholeWord"/>: the policy that ran is part of the
     /// result.
@@ -298,6 +305,7 @@ public sealed class RedactionReport
         if (!MatchHyphenAsSpace) parts.Add("exact separators");
         if (MatchClosedCompounds) parts.Add("closed compounds matched");
         if (!IgnoreAccents) parts.Add("exact accents");
+        if (MatchWordForms) parts.Add("word forms matched");
         if (Survived > 0) parts.Add($"{Survived} STILL PRESENT");
         if (ImagesDroppedWhole > 0)
             parts.Add($"{ImagesDroppedWhole} whole image(s) removed (region redaction unavailable)");

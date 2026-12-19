@@ -35,6 +35,11 @@
     <EmbeddedResource Include="Resources\AGL\glyphlist.txt" LogicalName="AGL/glyphlist.txt" />
   </ItemGroup>
 
+  <!-- English irregular word forms, written for excise (see Resources/WordForms/LICENSE.md). Loaded by EnglishWordForms. #2067 -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\WordForms\english-irregular-forms.txt" LogicalName="WordForms/english-irregular-forms.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CSJ2K" />
     <!-- Digital signatures (Excise.Core.Signatures). Pure managed, MIT. 2.7.0 tightened

@@ -218,8 +218,27 @@ public sealed record RedactionOptions
     /// </remarks>
     public bool IgnoreAccents { get; init; } = true;
 
-    /// <summary>The matching rule <see cref="MatchHyphenAsSpace"/>, <see cref="MatchClosedCompounds"/> and <see cref="IgnoreAccents"/> describe.</summary>
-    internal Excise.Core.Text.SeparatorMatching Separators => new(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents);
+    /// <summary>
+    /// A one-word term also removes the whole words that are English forms of it:
+    /// <c>goose</c> also removes <c>geese</c>, <c>Geese</c> and <c>GOOSE</c>; <c>burn</c> also
+    /// removes <c>burnt</c>, <c>burns</c> and <c>burning</c>; <c>went</c> also removes <c>go</c>
+    /// and <c>gone</c>. Default false. Enforced by: Core (#2067).
+    /// </summary>
+    /// <remarks>
+    /// <para>Irregular forms come from a table and are exact; regular forms (-s, -es, -ed,
+    /// -ing, -er, -est) come from suffix rules, which can over-match (<c>numb</c> also
+    /// removes <c>number</c>, <c>man</c> the surname <c>Manning</c>). Forms match as whole words and in any case, whatever
+    /// <see cref="CaseSensitive"/> and <see cref="WholeWord"/> say; the term itself still
+    /// matches under them, so turning this on only ever removes more. A term with a space,
+    /// a hyphen or punctuation in it matches as if this were off. English only. Applies to
+    /// page content and to every carrier scrubbed by term, together (#896); the GUI search
+    /// finds the same forms with the same rule.</para>
+    /// </remarks>
+    public bool MatchWordForms { get; init; } = false;
+
+    /// <summary>The matching rule <see cref="MatchHyphenAsSpace"/>, <see cref="MatchClosedCompounds"/>, <see cref="IgnoreAccents"/> and <see cref="MatchWordForms"/> describe.</summary>
+    internal Excise.Core.Text.SeparatorMatching Separators =>
+        new(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms);
 
     /// <summary>Which glyph/image overlap rule selects content for removal.
     /// Default <see cref="GlyphRemovalStrategy.AnyOverlap"/>. Enforced by: Core.</summary>

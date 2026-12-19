@@ -47,6 +47,8 @@ internal static class TermMatch
         string value, string term, bool caseSensitive, bool wholeWord, int startIndex,
         SeparatorMatching separators, out int length)
     {
+        if (separators.WordForms)
+            return IndexOfWithForms(value, term, caseSensitive, wholeWord, startIndex, separators, out length);
         if (!IsKeyed(caseSensitive, separators))
             return LiteralIndexOf(value, term, wholeWord, startIndex, separators, out length);
 
@@ -260,7 +262,10 @@ internal static class TermMatch
     internal static bool Holds(
         string? value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
         SeparatorMatching separators = default) =>
-        separators.IgnoreSeparators
+        separators.WordForms
+            ? Holds(value, terms, caseSensitive, wholeWord, separators.WithoutWordForms)
+              || HoldsForm(value, terms, separators.WithoutWordForms)
+        : separators.IgnoreSeparators
             ? HoldsUnder(value, terms, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
               || HoldsUnder(value, terms, caseSensitive, wholeWord: true, separators)
             : HoldsUnder(value, terms, caseSensitive, wholeWord, separators);
@@ -317,7 +322,9 @@ internal static class TermMatch
     /// </summary>
     private static string? Cut(
         string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators) =>
-        separators.IgnoreSeparators
+        separators.WordForms
+            ? CutWithForms(value, term, caseSensitive, wholeWord, separators.WithoutWordForms)
+        : separators.IgnoreSeparators
             ? CutUnder(value, term, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
               ?? CutUnder(value, term, caseSensitive, wholeWord: true, separators)
             : CutUnder(value, term, caseSensitive, wholeWord, separators);
@@ -371,6 +378,175 @@ internal static class TermMatch
             }
             return (-1, -1);
         };
+    }
+
+    // #2067: word forms (SeparatorMatching.WordForms). Every path below starts from the
+    // rule with the option off, so a term matches exactly what it matched before, and adds
+    // the whole words that are forms of a one-word term. A form is judged on its whole word
+    // in the matching space with case folded (WordKey), so 'Geese', 'GEESE' and 'geese' are
+    // all forms of 'goose', whatever the case rule says about the term itself.
+
+    /// <summary>
+    /// The <see cref="EnglishWordForms.Keys"/> of a one-word term, or null when the term is
+    /// not one word (it holds a space, a hyphen or punctuation), which word forms leave to
+    /// the rule without them.
+    /// </summary>
+    internal static HashSet<string>? FormKeys(string term, SeparatorMatching separators)
+    {
+        var word = WordKey(term, separators);
+        if (word.Length == 0) return null;
+        foreach (var c in word)
+            if (!IsWordChar(c)) return null;
+        return EnglishWordForms.Keys(word);
+    }
+
+    /// <summary>A word as forms compare it: in the matching space, case folded, trimmed.</summary>
+    private static string WordKey(string word, SeparatorMatching separators) =>
+        MatchSpace(word, caseSensitive: false, separators with { IgnoreSeparators = false, WordForms = false }).Trim();
+
+    private static bool IsForm(string word, HashSet<string> termKeys, SeparatorMatching separators)
+    {
+        var key = WordKey(word, separators);
+        if (key.Length == 0) return false;
+        foreach (var candidate in EnglishWordForms.KeysOf(key))
+            if (termKeys.Contains(candidate)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The last index of the whole word of <paramref name="text"/> that starts at
+    /// <paramref name="start"/>, when it is a form of the term whose <see cref="FormKeys"/>
+    /// are <paramref name="termKeys"/>; -1 when <paramref name="start"/> does not start a
+    /// word or the word is not a form. <paramref name="joinedWithNext"/> says whether the
+    /// character at an index and the one after it can be one word: the page matcher's text
+    /// has no separator at a line change (#1834), so a word never runs onto another line.
+    /// </summary>
+    internal static int FormEnd(
+        string text, int start, HashSet<string> termKeys, SeparatorMatching separators,
+        Func<int, bool>? joinedWithNext = null)
+    {
+        if (start < 0 || start >= text.Length || !IsWordChar(text[start])) return -1;
+        if (start > 0 && IsWordChar(text[start - 1]) && (joinedWithNext?.Invoke(start - 1) ?? true)) return -1;
+        var end = start;
+        while (end + 1 < text.Length && IsWordChar(text[end + 1]) && (joinedWithNext?.Invoke(end) ?? true))
+            end++;
+        return IsForm(text.Substring(start, end - start + 1), termKeys, separators) ? end : -1;
+    }
+
+    /// <summary>The first whole word at or after <paramref name="startIndex"/> that is a form, or -1.</summary>
+    private static int FormIndexOf(
+        string value, HashSet<string> termKeys, int startIndex, SeparatorMatching separators, out int length)
+    {
+        length = 0;
+        var at = Math.Max(startIndex, 0);
+        // A word the start falls inside is not a whole word from there.
+        while (at > 0 && at < value.Length && IsWordChar(value[at]) && IsWordChar(value[at - 1])) at++;
+        while (at < value.Length)
+        {
+            if (!IsWordChar(value[at])) { at++; continue; }
+            var end = FormEnd(value, at, termKeys, separators);
+            if (end >= 0)
+            {
+                length = end - at + 1;
+                return at;
+            }
+            while (at < value.Length && IsWordChar(value[at])) at++;
+        }
+        return -1;
+    }
+
+    /// <summary>
+    /// <see cref="IndexOf(string, string, bool, bool, int, SeparatorMatching, out int)"/> under
+    /// word forms: the term as the rule without them finds it, or a form, whichever starts
+    /// first (the longer when both start at one place).
+    /// </summary>
+    private static int IndexOfWithForms(
+        string value, string term, bool caseSensitive, bool wholeWord, int startIndex,
+        SeparatorMatching separators, out int length)
+    {
+        var plain = separators.WithoutWordForms;
+        var literal = NextHit(ref s_literalHit, value, term, caseSensitive, wholeWord, plain, startIndex,
+            from => (IndexOf(value, term, caseSensitive, wholeWord, from, plain, out var l), l), out var literalLength);
+        if (FormKeys(term, plain) is not { } keys)
+        {
+            length = literalLength;
+            return literal;
+        }
+        var form = NextHit(ref s_formHit, value, term, caseSensitive: false, wholeWord: true, plain, startIndex,
+            from => (FormIndexOf(value, keys, from, plain, out var l), l), out var formLength);
+        if (form >= 0 && (literal < 0 || form < literal || (form == literal && formLength > literalLength)))
+        {
+            length = formLength;
+            return form;
+        }
+        length = literalLength;
+        return literal;
+    }
+
+    // A page search calls IndexOf once per hit. Under word forms two scans run, and each
+    // would otherwise restart from every hit of the other and cost hits x text (#2087), so
+    // the last next-hit of each is kept: it still answers a later start up to the hit.
+    [ThreadStatic] private static HitMemo? s_literalHit;
+    [ThreadStatic] private static HitMemo? s_formHit;
+
+    private sealed record HitMemo(
+        string Value, string Term, bool CaseSensitive, bool WholeWord, SeparatorMatching Separators,
+        int From, int At, int Length);
+
+    private static int NextHit(
+        ref HitMemo? memo, string value, string term, bool caseSensitive, bool wholeWord,
+        SeparatorMatching separators, int startIndex, Func<int, (int At, int Length)> find, out int length)
+    {
+        if (memo is { } m && ReferenceEquals(m.Value, value) && m.Term == term && m.CaseSensitive == caseSensitive
+            && m.WholeWord == wholeWord && m.Separators == separators
+            && m.From <= startIndex && (m.At < 0 || startIndex <= m.At))
+        {
+            length = m.Length;
+            return m.At;
+        }
+        var (at, found) = find(startIndex);
+        memo = new HitMemo(value, term, caseSensitive, wholeWord, separators, startIndex, at, found);
+        length = found;
+        return at;
+    }
+
+    /// <summary>
+    /// Does <paramref name="value"/> hold a form of one of <paramref name="terms"/>, raw or in
+    /// the <see cref="MatchingNormalization"/> fold (a soft hyphen inside it)? A form only the
+    /// fold sees is one no cut reaches, so <see cref="Mask"/> then drops the whole value.
+    /// </summary>
+    private static bool HoldsForm(string? value, IReadOnlyList<string> terms, SeparatorMatching separators)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        string? folded = null;
+        foreach (var term in terms)
+        {
+            if (string.IsNullOrEmpty(term) || FormKeys(term, separators) is not { } keys) continue;
+            if (FormIndexOf(value, keys, 0, separators, out _) >= 0) return true;
+            folded ??= MatchingNormalization.Fold(value);
+            if (!ReferenceEquals(folded, value) && FormIndexOf(folded, keys, 0, separators, out _) >= 0) return true;
+        }
+        return false;
+    }
+
+    /// <summary><see cref="Cut"/> under word forms: the term as the rule without them cuts it, then every form.</summary>
+    private static string? CutWithForms(
+        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching plain)
+    {
+        var literal = Cut(value, term, caseSensitive, wholeWord, plain);
+        if (FormKeys(term, plain) is not { } keys) return literal;
+        var rest = literal ?? value;
+        var at = FormIndexOf(rest, keys, 0, plain, out var length);
+        if (at < 0) return literal;
+
+        var sb = new StringBuilder(rest.Length);
+        var kept = 0;
+        for (; at >= 0; at = FormIndexOf(rest, keys, kept, plain, out length))
+        {
+            sb.Append(rest, kept, at - kept);
+            kept = at + length;
+        }
+        return sb.Append(rest, kept, rest.Length - kept).ToString();
     }
 
     /// <summary>

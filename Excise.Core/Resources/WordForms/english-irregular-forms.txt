@@ -1,0 +1,249 @@
+# English irregular word forms for the opt-in word-forms match (#2067).
+# Written for excise on 2026-12-18 by Claude in a Claude Code session, from general knowledge of English grammar;
+# not copied or derived from any word list, dictionary or corpus. See LICENSE.md here.
+#
+# One word per line: the base form first, then its forms that the suffix rules in
+# EnglishWordForms cannot derive. Regular forms (goes, going, wolves, burned) are left to
+# the rules. A form may appear under more than one base (lay: lie and lay). Lower case.
+
+# Verbs
+abide abode
+arise arose arisen
+awake awoke awoken
+be am is are was were been being
+bear bore borne born
+beat beaten
+become became
+begin began begun
+behold beheld
+bend bent
+bid bade bidden
+bind bound
+bite bit bitten
+bleed bled
+blow blew blown
+break broke broken
+breed bred
+bring brought
+build built
+burn burnt
+buy bought
+can could
+catch caught
+choose chose chosen
+cling clung
+come came
+creep crept
+deal dealt
+dig dug
+dive dove
+do does did done
+draw drew drawn
+dream dreamt
+drink drank drunk
+drive drove driven
+dwell dwelt
+eat ate eaten
+fall fell fallen
+feed fed
+feel felt
+fight fought
+find found
+flee fled
+fling flung
+fly flew flown
+forbid forbade forbidden
+foresee foresaw foreseen
+forget forgot forgotten
+forgive forgave forgiven
+freeze froze frozen
+get got gotten
+give gave given
+go went gone
+grind ground
+grow grew grown
+hang hung
+have has had
+hear heard
+hide hid hidden
+hold held
+keep kept
+kneel knelt
+know knew known
+lay laid
+lead led
+lean leant
+leap leapt
+learn learnt
+leave left
+lend lent
+lie lay lain
+light lit
+lose lost
+make made
+may might
+mean meant
+meet met
+mislay mislaid
+mislead misled
+mistake mistook mistaken
+overcome overcame
+overdo overdid overdone
+overpay overpaid
+oversee oversaw overseen
+override overrode overridden
+overtake overtook overtaken
+overthrow overthrew overthrown
+pay paid
+plead pled
+prepay prepaid
+prove proven
+redo redid redone
+rebuild rebuilt
+repay repaid
+retell retold
+rewrite rewrote rewritten
+ride rode ridden
+ring rang rung
+rise rose risen
+run ran
+say said
+see saw seen
+seek sought
+sell sold
+send sent
+sew sewn
+shake shook shaken
+shall should
+shear shorn
+shine shone
+shoot shot
+show shown
+shrink shrank shrunk
+sing sang sung
+sink sank sunk
+sit sat
+slay slew slain
+sleep slept
+slide slid
+smell smelt
+smite smote smitten
+sow sown
+speak spoke spoken
+speed sped
+spell spelt
+spend spent
+spill spilt
+spin spun
+spit spat
+spoil spoilt
+spring sprang sprung
+stand stood
+steal stole stolen
+stick stuck
+sting stung
+stink stank stunk
+stride strode stridden
+strike struck stricken
+string strung
+strive strove striven
+swear swore sworn
+sweep swept
+swell swollen
+swim swam swum
+swing swung
+take took taken
+teach taught
+tear tore torn
+tell told
+think thought
+throw threw thrown
+tread trod trodden
+undergo underwent undergone
+underpay underpaid
+understand understood
+undertake undertook undertaken
+undo undid undone
+uphold upheld
+wake woke woken
+wear wore worn
+weave wove woven
+weep wept
+will would
+win won
+wind wound
+withdraw withdrew withdrawn
+withhold withheld
+withstand withstood
+wring wrung
+write wrote written
+
+# Nouns
+alumnus alumni
+analysis analyses
+antenna antennae
+appendix appendices
+axis axes
+bacterium bacteria
+basis bases
+cactus cacti
+calf calves
+child children
+crisis crises
+criterion criteria
+curriculum curricula
+datum data
+diagnosis diagnoses
+die dice
+dwarf dwarves
+elf elves
+foot feet
+formula formulae
+fungus fungi
+goose geese
+half halves
+hoof hooves
+hypothesis hypotheses
+index indices
+knife knives
+larva larvae
+leaf leaves
+life lives
+loaf loaves
+louse lice
+man men
+matrix matrices
+medium media
+memorandum memoranda
+mouse mice
+nucleus nuclei
+ox oxen
+parenthesis parentheses
+penny pence
+person people
+phenomenon phenomena
+radius radii
+scarf scarves
+self selves
+shelf shelves
+stimulus stimuli
+syllabus syllabi
+thesis theses
+thief thieves
+tooth teeth
+vertebra vertebrae
+vertex vertices
+wife wives
+wolf wolves
+woman women
+
+# Adjectives and adverbs
+bad worse worst
+far farther further farthest furthest
+good better best
+ill worse worst
+little less least
+many more most
+much more most
+old elder eldest
+well better best

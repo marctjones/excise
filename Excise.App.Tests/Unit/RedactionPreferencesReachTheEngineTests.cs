@@ -171,4 +171,20 @@ public sealed class RedactionPreferencesReachTheEngineTests : IDisposable
         SavedPdfLeakScanner.FindTerm(wholeWord, "Lee").Should().BeEmpty("the standalone word is removed");
         SavedPdfLeakScanner.FindTerm(wholeWord, "Sleeman").Should().NotBeEmpty("whole-word matching spares the longer word");
     }
+
+    [Fact]
+    public void MatchWordForms_On_RemovesGeese_Off_LeavesIt()
+    {
+        // #2067: off by default; on, a one-word term also removes its forms.
+        var input = Pdf("BT /F1 12 Tf 72 700 Td (Geese and a goose) Tj ET\n");
+        new RedactionPreferences().MatchWordForms.Should().BeFalse("off by default");
+
+        var off = Redact(input, "goose", new RedactionPreferences());
+        var on = Redact(input, "goose", new RedactionPreferences { MatchWordForms = true });
+
+        SavedPdfLeakScanner.FindTerm(off, "goose").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(off, "Geese").Should().NotBeEmpty("the control: off removes the term only");
+        SavedPdfLeakScanner.FindTerm(on, "goose").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(on, "Geese").Should().BeEmpty("on, the form goes too");
+    }
 }

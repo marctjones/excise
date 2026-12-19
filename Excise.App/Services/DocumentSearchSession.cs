@@ -149,10 +149,12 @@ internal readonly record struct DocumentSearchQuery(
     bool UseRegex,
     bool HyphenAsSpace = true,
     bool MatchClosedCompounds = false,
-    bool IgnoreAccents = true)
+    bool IgnoreAccents = true,
+    bool MatchWordForms = false)
 {
-    /// <summary>The separator and accent rule the query's toggles describe (not applied to a regex).</summary>
-    public Excise.Core.Text.SeparatorMatching Separators => new(HyphenAsSpace, MatchClosedCompounds, IgnoreAccents);
+    /// <summary>The separator, accent and word-forms rule the query's toggles describe (not applied to a regex).</summary>
+    public Excise.Core.Text.SeparatorMatching Separators =>
+        new(HyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms);
 }
 
 internal sealed record DocumentSearchRequest(

@@ -54,6 +54,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     // Accents ignored: the same default as term redaction
     // (RedactionOptions.IgnoreAccents). Not persisted, like the other toggles.
     private bool _searchIgnoreAccents = true;
+    // #2067: English word forms (geese for goose). Off by default, as term redaction's.
+    private bool _searchMatchWordForms = false;
     private int _currentSearchMatchIndex = -1;
     private ObservableCollection<SearchMatch> _searchMatches = new();
     private bool _isSearchVisible = false;
@@ -173,6 +175,21 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchIgnoreAccents, value);
+            ScheduleSearchDebounced();
+        }
+    }
+
+    /// <summary>
+    /// "goose" also finds "geese", "burn" finds "burnt" and "burning", "went" finds "go"
+    /// (#2067). English only; a one-word term only. Default off, as term redaction's
+    /// (<c>RedactionOptions.MatchWordForms</c>). Not applied to a regex.
+    /// </summary>
+    public bool SearchMatchWordForms
+    {
+        get => _searchMatchWordForms;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _searchMatchWordForms, value);
             ScheduleSearchDebounced();
         }
     }
@@ -340,7 +357,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             _searchUseRegex,
             _searchHyphenAsSpace,
             _searchMatchClosedCompounds,
-            _searchIgnoreAccents));
+            _searchIgnoreAccents,
+            _searchMatchWordForms));
         _host.OperationStatus = "Searching…";
         _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay));
     }
