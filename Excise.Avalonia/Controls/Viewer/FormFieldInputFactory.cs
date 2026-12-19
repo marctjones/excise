@@ -119,12 +119,17 @@ internal static class FormFieldInputFactory
         {
             if (!input.IsKeyboardFocusWithin || input.Tag is not PdfField field)
                 continue;
-            return input is TextBox box && !string.Equals(box.Text ?? string.Empty, field.Value ?? string.Empty, StringComparison.Ordinal)
-                ? new FocusedInput(field.FullName, box.Text, box.CaretIndex)
+            // Uncommitted means typed since the box's last commit (#2278). Compared with the field's value
+            // instead, a box still showing an undone fill read as typing and the rebuild put it back.
+            return input is TextBox box && UncommittedText.TryGetValue(box, out var uncommitted) && uncommitted() is { } pending
+                ? new FocusedInput(field.FullName, pending, box.CaretIndex)
                 : new FocusedInput(field.FullName, null, 0);
         }
         return null;
     }
+
+    /// <summary>A text box's text not yet committed (#2278): what was typed since its last commit, or null.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Func<string?>> UncommittedText = new();
 
     /// <returns>Whether an input of the field was found and given the focus.</returns>
     internal static bool RestoreFocus(IEnumerable<Control> inputs, FocusedInput? focused)
@@ -270,6 +275,8 @@ internal static class FormFieldInputFactory
                 committedText = shown;
             }
         };
+        UncommittedText.AddOrUpdate(box,
+            () => string.Equals(box.Text ?? string.Empty, committedText, StringComparison.Ordinal) ? null : box.Text);
         return box;
 
         // A refused value must not stay on screen as if it had been stored.
