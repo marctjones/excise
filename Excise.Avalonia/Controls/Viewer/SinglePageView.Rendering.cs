@@ -204,7 +204,7 @@ internal sealed partial class SinglePageView
         for (var tabIndex = 0; tabIndex < orderedFields.Count; tabIndex++)
         {
             var field = orderedFields[tabIndex];
-            if (field.Rect is not Excise.Core.Primitives.PdfRectangle r) continue;
+            if (FormFieldInputFactory.InputRect(field) is not Excise.Core.Primitives.PdfRectangle r) continue;
 
             var viewerRect = ToAvaloniaRect(ToViewerDips(ContentRect(r, CurrentPage)));
             double dipW = Math.Max(viewerRect.Width, 4);

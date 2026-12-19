@@ -77,6 +77,13 @@ internal sealed record XfaFieldInfo
     /// <summary>The layout box in content-stream points (bottom-left origin); null when not drawn.</summary>
     public PdfPageRect? Rect { get; init; }
 
+    /// <summary>
+    /// The widget region of <see cref="Rect"/>: the box the value is typed in, without the caption
+    /// and the field's margins (<see cref="XfaLeaf.Regions"/>), in content-stream points; null for an
+    /// exclusion group, a field not drawn, or a caption that leaves the widget no room (#2275).
+    /// </summary>
+    public PdfPageRect? UiRect { get; init; }
+
     /// <summary>The <c>ui</c> widget (<c>textEdit</c>, <c>choiceList</c>, <c>checkButton</c>...); <c>exclGroup</c> for a group.</summary>
     public required string UiKind { get; init; }
 
@@ -200,8 +207,9 @@ internal static class XfaFieldMap
         bool xmlSignature,
         XfaBudget budget)
     {
-        // Where each object was drawn: page index and top-left page rectangle, every occurrence.
-        var placements = new Dictionary<XfaFormNode, List<(int Page, XfaRect Rect)>>(ReferenceEqualityComparer.Instance);
+        // Where each object was drawn: page index, top-left page rectangle and (a field) its widget
+        // region, the box the value goes in without the caption (#2275), every occurrence.
+        var placements = new Dictionary<XfaFormNode, List<(int Page, XfaRect Rect, XfaRect? Ui)>>(ReferenceEqualityComparer.Instance);
         for (int i = 0; i < pages.Count; i++)
         {
             foreach (var paint in pages[i].Paints)
@@ -213,8 +221,8 @@ internal static class XfaFieldMap
                 if (!isField && !isGroup)
                     continue;
                 if (!placements.TryGetValue(node, out var list))
-                    placements[node] = list = new List<(int, XfaRect)>();
-                list.Add((i, paint.Rect));
+                    placements[node] = list = new List<(int, XfaRect, XfaRect?)>();
+                list.Add((i, paint.Rect, isField ? paint.Box.Leaf?.Regions(paint.Rect, budget).Ui : null));
             }
         }
 
@@ -255,14 +263,14 @@ internal static class XfaFieldMap
 
     private sealed class Context
     {
-        private readonly Dictionary<XfaFormNode, List<(int Page, XfaRect Rect)>> _placements;
+        private readonly Dictionary<XfaFormNode, List<(int Page, XfaRect Rect, XfaRect? Ui)>> _placements;
         private readonly IReadOnlyList<PdfPage> _documentPages;
         private readonly bool _xmlSignature;
         private readonly XfaBudget _budget;
         private readonly List<XfaFieldInfo> _result;
 
         public Context(
-            Dictionary<XfaFormNode, List<(int Page, XfaRect Rect)>> placements,
+            Dictionary<XfaFormNode, List<(int Page, XfaRect Rect, XfaRect? Ui)>> placements,
             IReadOnlyList<PdfPage> documentPages,
             bool xmlSignature,
             XfaBudget budget,
@@ -313,6 +321,7 @@ internal static class XfaFieldMap
 
             int pageIndex = -1;
             PdfPageRect? rect = null;
+            PdfPageRect? uiRect = null;
             if (_placements.TryGetValue(node, out var drawn))
             {
                 // A body object is drawn once (an exclusion group split over pages: its first
@@ -322,6 +331,8 @@ internal static class XfaFieldMap
                 {
                     pageIndex = drawn[at].Page;
                     rect = ToContentPoints(pageIndex, drawn[at].Rect);
+                    if (drawn[at].Ui is { W: > 0, H: > 0 } widgetBox)
+                        uiRect = ToContentPoints(pageIndex, widgetBox);
                 }
             }
 
@@ -351,6 +362,7 @@ internal static class XfaFieldMap
                 GroupSomPath = isGroup ? null : groupPath,
                 PageIndex = pageIndex,
                 Rect = rect,
+                UiRect = uiRect,
                 UiKind = ui,
                 Presence = node.Presence,
                 Value = isGroup ? GroupValue(node) : node.Value,

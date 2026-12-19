@@ -55,7 +55,13 @@ internal sealed class XfaFillSession
 /// form's declarative validation tests, shown and never enforced. Both hold document text (designer
 /// messages): escape for display.
 /// </summary>
-internal sealed record XfaFieldEditInfo(IReadOnlyList<string> ReadOnlyReasons, IReadOnlyList<string> Hints)
+/// <param name="InputRect">
+/// #2275: where the field's input goes, in content-stream points: the widget box the form draws, without
+/// its caption. The generated widget's <c>/Rect</c> is the whole field (its appearance redraws the
+/// caption too), so an input sized from it covered the caption and, on a row-wide field, the row.
+/// Null when the layout drew no widget box; the caller falls back to the field's rectangle.
+/// </param>
+internal sealed record XfaFieldEditInfo(IReadOnlyList<string> ReadOnlyReasons, IReadOnlyList<string> Hints, PdfRectangle? InputRect = null)
 {
     public bool Editable => ReadOnlyReasons.Count == 0;
 }
@@ -243,7 +249,8 @@ internal static class XfaDynamicFill
                 new[] { $"the form excise saved cannot be filled again: {document.XfaFillRefusal ?? "it was not laid out on open"}" },
                 Array.Empty<string>());
         }
-        return new XfaFieldEditInfo(info.ReadOnlyReasons, info.Editable ? XfaValidation.Hints(info) : Array.Empty<string>());
+        return new XfaFieldEditInfo(info.ReadOnlyReasons, info.Editable ? XfaValidation.Hints(info) : Array.Empty<string>(),
+            info.UiRect?.ToPdfRectangle());
     }
 
     /// <summary>
