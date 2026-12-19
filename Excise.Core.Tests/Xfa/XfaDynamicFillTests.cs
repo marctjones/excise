@@ -35,7 +35,7 @@ public class XfaDynamicFillTests
         + Text("Total", "3.5in", "<calculate><script contentType=\"application/x-formcalc\">Qty * 2</script></calculate>", "<numericEdit/>")
         + Text("Locked", "4in", "", "<textEdit/>", " access=\"readOnly\"")
         + Text("Born", "4.5in", "<bind match=\"once\"><picture>date{MM/DD/YYYY}</picture></bind>", "<dateTimeEdit/>")
-        + Text("Odd", "5in", "<bind match=\"once\"><picture>num.integer{}</picture></bind>", "<numericEdit/>")
+        + Text("Odd", "5in", "<bind match=\"once\"><picture>num{99.999E}</picture></bind>", "<numericEdit/>")
         + Text("Js", "5.5in", "<calculate override=\"warning\"><script contentType=\"application/x-javascript\">this.rawValue = \"JSRAN\";</script></calculate>")
         + Text("Notes", "6in", "", "<textEdit multiLine=\"1\"/>")
         + "</subform>",
@@ -73,6 +73,32 @@ public class XfaDynamicFillTests
     }
 
     // ------------------------------------------------------------ write-back, re-layout
+
+    /// <summary>
+    /// #2033: Born binds date{MM/DD/YYYY} and has no format picture: the data holds the bind picture's text
+    /// and the field the canonical date. Its value is text (no <c>&lt;value&gt;&lt;date/&gt;</c>), so Rule 4's
+    /// default date picture does not apply (p165 keys it on the value's type) and the page draws the
+    /// canonical text. Amount's format picture is applied.
+    /// </summary>
+    [Fact]
+    public void DisplayText_IsWhatThePageDraws_TheValueStaysCanonical()
+    {
+        using var document = LaidOut();
+        Set(document, "form1[0].S[0].Born[0]", "2026-10-20");
+
+        DataText(document, "Born").Should().Be("10/20/2026");
+        var born = Field(document, "form1[0].S[0].Born[0]");
+        born.Value.Should().Be("2026-10-20");
+        born.XfaDisplayText.Should().Be("2026-10-20");
+        Field(document, "form1[0].S[0].Name[0]").XfaDisplayText.Should().Be("Ada Lovelace");
+
+        using var formatted = LaidOut(XfaTestForms.Template(
+            Text("Amount", "1in", "<value><decimal/></value><format><picture>num{$z,zz9.99}</picture></format>", "<numericEdit/>"),
+            layout: "position"), "<Amount>1234.5</Amount>");
+        var amount = Field(formatted, "form1[0].Amount[0]");
+        amount.Value.Should().Be("1234.5");
+        amount.XfaDisplayText.Should().Be("$1,234.50");
+    }
 
     [Fact]
     public void Text_WritesTheDataNode_AndTheRelayoutRegeneratesTheField()

@@ -167,6 +167,12 @@ internal static class FormFieldInputFactory
     private static double LayerUnitsPerPoint(PdfField field, double layerHeight) =>
         field.Rect is { Height: > 0 } rect ? layerHeight / rect.Height : 1.0;
 
+    /// <summary>
+    /// The text a text field's input shows without the focus: for a field of a dynamic XFA form, the
+    /// text its page draws (#2033); for any other field, its value.
+    /// </summary>
+    internal static string Shown(PdfField field) => field.XfaDisplayText ?? field.Value ?? string.Empty;
+
     private static TextBox CreateTextFieldInput(PdfField field, double w, double h, IFormFieldEditSink sink)
     {
         bool looksLikeCheckbox = field.Rect is { } rect
@@ -175,7 +181,7 @@ internal static class FormFieldInputFactory
 
         var box = new TextBox
         {
-            Text = field.Value ?? string.Empty,
+            Text = Shown(field),
             IsReadOnly = field.IsReadOnly,
             AcceptsReturn = field.IsMultiline,
             Background = new SolidColorBrush(Color.FromArgb(0x20, 0xFF, 0xFF, 0x80)),
@@ -232,7 +238,27 @@ internal static class FormFieldInputFactory
                 e.Handled = true;
             }
         };
-        box.LostFocus += (_, _) => CommitTextBox();
+        // #2033: a field of a dynamic XFA form shows what its page draws (the value through the form's
+        // format picture, "$1,234.50") until it has the focus, then its stored value ("1234.5"), which a
+        // fill takes back. Text restored into the box before the focus arrives (a rebuild after a Tab,
+        // RestoreFocus) is the user's and stays.
+        box.GotFocus += (_, _) =>
+        {
+            if (field.XfaDisplayText is not { } shown || shown == (field.Value ?? string.Empty)
+                || !string.Equals(box.Text ?? string.Empty, shown, StringComparison.Ordinal))
+                return;
+            box.Text = field.Value ?? string.Empty;
+            committedText = box.Text;
+        };
+        box.LostFocus += (_, _) =>
+        {
+            CommitTextBox();
+            if (field.XfaDisplayText is { } shown && !box.IsKeyboardFocusWithin)
+            {
+                box.Text = shown;
+                committedText = shown;
+            }
+        };
         return box;
 
         // A refused value must not stay on screen as if it had been stored.

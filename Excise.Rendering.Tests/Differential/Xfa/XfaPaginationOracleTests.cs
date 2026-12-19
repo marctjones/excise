@@ -155,11 +155,11 @@ public class XfaPaginationOracleTests : IDisposable
         var pages = Pages(path, OhioPdfJsWords.Length);
         for (int i = 0; i < OhioPdfJsWords.Length; i++)
         {
-            // pdf.js's text excludes field values; excise draws FormCalc's computed totals
-            // ("0.00000000"), which mutool reads. Without them the counts match exactly on
-            // macOS mutool; 2% absorbs extraction differences between mutool builds.
+            // pdf.js's text excludes field values; excise draws FormCalc's computed totals through
+            // their num.currency{} format picture ("$0.00", #2033), which mutool reads. Without them the counts
+            // match exactly on macOS mutool; 2% absorbs extraction differences between mutool builds.
             var words = pages[i].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-                .Count(w => w != "0.00000000");
+                .Count(w => w != "$0.00");
             words.Should().BeCloseTo(OhioPdfJsWords[i], (uint)Math.Max(2, OhioPdfJsWords[i] / 50), $"page {i + 1} against pdf.js");
         }
         // pdf.js page 9 opens with the last two rows of section I1.

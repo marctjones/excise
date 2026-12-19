@@ -213,7 +213,7 @@ public static class PdfXfaLayout
                 return false;
 
             var datasetsHash = DatasetsHash(packets!.Datasets);
-            var template = new XfaTemplate(packets.Template, budget, report);
+            var template = new XfaTemplate(packets.Template, budget, report, packets.LocaleSet);
             var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
             var form = merge.Merge(template.Root);
             if (options.RunFormCalc)

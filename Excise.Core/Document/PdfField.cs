@@ -70,6 +70,13 @@ public sealed class PdfField
     internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => Excise.Core.Xfa.XfaDynamicFill.Describe(_document, this);
 
     /// <summary>
+    /// #2033: for a text field excise generated for a dynamic XFA form, the text its page draws (the
+    /// value through the form's format picture, XFA 3.3 p164); null for any other field. <see cref="Value"/>
+    /// stays the canonical value. Read each time: a fill replaces the generated fields.
+    /// </summary>
+    internal string? XfaDisplayText => Excise.Core.Xfa.XfaDynamicFill.DisplayText(_document, this);
+
+    /// <summary>
     /// #2030: the entry of <see cref="Options"/> that shows <paramref name="value"/>. A choice whose
     /// <c>/Opt</c> holds [export, display] pairs (every field excise generates for an XFA choice list:
     /// "081" shown as "Albania") stores the export value in <c>/V</c>, which is not in

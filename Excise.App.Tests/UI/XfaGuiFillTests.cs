@@ -256,10 +256,10 @@ public sealed class XfaGuiFillTests : IDisposable
         await Pick(vm, sink, County, "Ashland");
         var countyPage = Enumerable.Range(1, vm.TotalPages)
             .First(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Any(f => f.FullName.EndsWith(County, StringComparison.Ordinal)));
+        // A number field with a format picture (num.currency{}) and no bind picture: stored as typed.
         var number = Enumerable.Range(1, vm.TotalPages)
             .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Select(f => (Page: p, Field: f)))
-            .First(x => x.Field.FieldType == PdfFieldType.Text && x.Field.XfaEditInfo is { Editable: true } info
-                && info.Hints.Any(h => h.StartsWith("A number", StringComparison.Ordinal)));
+            .First(x => x.Field.FullName.EndsWith(FilingFees, StringComparison.Ordinal));
         await Commit(vm, (TextBox)FormFieldInputFactory.Build(number.Field, 200, 20, 0, sink)!, "12.5");
 
         sink.Rejections.Should().BeEmpty();
@@ -272,11 +272,60 @@ public sealed class XfaGuiFillTests : IDisposable
         check.Should().NotBeNull();
         check!.Value.Success.Should().BeTrue(check.Value.Output);
         MutoolTextExtractor.ExtractPage(output, countyPage).Should().Contain("Ashland");
-        MutoolTextExtractor.ExtractPage(output, number.Page).Should().Contain("12.5");
+        MutoolTextExtractor.ExtractPage(output, number.Page).Should().Contain("$12.50", "the page draws the format picture's text");
 
         var (reopened, _) = await OpenPath(output);
         Value(reopened.PdfCoreDocument!, County).Should().Be("Ashland");
         Value(reopened.PdfCoreDocument!, number.Field.FullName).Should().Be("12.5");
+    }
+
+    private const string FilingFees = "Filing_Fees_Primary[0]";
+
+    /// <summary>
+    /// #2033: an input shows what the page draws, the value through the field's format picture, until it
+    /// has the focus; then it shows the stored value, which is what a fill takes back. Ohio's computed
+    /// totals (read-only, num.currency{}) show "$0.00", never the stored "0.00000000".
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task Ohio_TheInputShowsTheFormattedText_AndTheStoredValueWhileFocused()
+    {
+        var (vm, _) = await Open("ohio-expense-report.pdf");
+        var sink = new ViewModelSink(vm);
+        var fields = Enumerable.Range(1, vm.TotalPages)
+            .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
+            .ToList();
+        var fee = fields.First(f => f.FullName.EndsWith(FilingFees, StringComparison.Ordinal));
+        await Commit(vm, (TextBox)FormFieldInputFactory.Build(fee, 200, 20, 0, sink)!, "1234.5");
+        sink.Rejections.Should().BeEmpty();
+
+        var feeName = fee.FullName;
+        fee = Enumerable.Range(1, vm.TotalPages)
+            .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
+            .First(f => f.FullName == feeName);
+        fee.Value.Should().Be("1234.5", "the field keeps the canonical value");
+        var box = (TextBox)FormFieldInputFactory.Build(fee, 200, 20, 0, sink)!;
+        box.Text.Should().Be("$1,234.50");
+
+        var next = new TextBox();
+        var window = new Window { Width = 400, Height = 100, Content = new StackPanel { Children = { box, next } } };
+        window.Show();
+        try
+        {
+            box.Focus();
+            box.Text.Should().Be("1234.5", "while editing, the input holds the stored value");
+            next.Focus();
+            box.Text.Should().Be("$1,234.50", "nothing changed, so leaving shows the formatted text again");
+        }
+        finally
+        {
+            window.Close();
+        }
+        sink.Rejections.Should().BeEmpty();
+
+        var total = fields.First(f => f.FieldType == PdfFieldType.Text && f.Value == "0.00000000");
+        var totalBox = (TextBox)FormFieldInputFactory.Build(total, 200, 20, 0, sink)!;
+        totalBox.Text.Should().Be("$0.00");
+        totalBox.IsEnabled.Should().BeFalse("the totals are protected, so their input only shows");
     }
 
     /// <summary>

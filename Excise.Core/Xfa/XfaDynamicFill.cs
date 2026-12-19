@@ -175,6 +175,19 @@ internal static class XfaDynamicFill
     }
 
     /// <summary>
+    /// #2033: the text the page draws for <paramref name="field"/>, a plain-text field of this session's
+    /// fill: its canonical value through the format picture (<see cref="XfaFieldPictures.Display"/>), so
+    /// the form overlay shows what the page shows. Null for any other field and for rich text.
+    /// </summary>
+    public static string? DisplayText(PdfDocument document, PdfField field)
+    {
+        if (!PdfXfaLayout.HasXfaEntry(document) || document.XfaFillSession?.Find(field.FullName) is not { } info
+            || info.Node.RichValue != null)
+            return null;
+        return XfaFieldPictures.Display(info.Node.Element, info.Node.Value);
+    }
+
+    /// <summary>
     /// #2030: the validation tests the value just stored in the generated field
     /// <paramref name="fullName"/> fails (<see cref="XfaValidation.Problems"/>); empty for any other
     /// field. Warnings only: the value is stored and the document saves either way.
@@ -354,6 +367,16 @@ internal static class XfaDynamicFill
             return local;
         }
 
+        // p163 Rule 2: without a bind picture the data holds the canonical value; a ui picture reads the
+        // user's text into it.
+        var element = info.Node.Element;
+        if (XfaFieldPictures.Picture(element, "ui") is { IsSupported: true } ui
+            && ui.TryParse(text, XfaLocaleSet.Of(element), XfaFieldPictures.Locale(element), out var canonicalFromUi)
+            && canonicalFromUi.Length > 0)
+        {
+            text = canonicalFromUi;
+        }
+
         if (info.UiKind == "numericEdit" && !IsCanonicalNumber(text))
         {
             // p176: the canonical form of a number has "." as the decimal point and no thousands separator.
@@ -361,8 +384,7 @@ internal static class XfaDynamicFill
                 $"Field '{name}' is numeric: write the number with a '.' decimal point and no grouping (for example 1234.5).");
         }
         if (info.UiKind == "dateTimeEdit" && info.Node.Element.Child("value")?.Child("date") != null
-            && XfaBindPicture.TryCreate("date{YYYY-MM-DD}") is { } canonical
-            && !canonical.TryLocalize(text, out _, out _))
+            && !(XfaDateTimeValue.TryParseCanonical(text, out var date, out var time) && date != null && time == null))
         {
             // p156: a date field without a bind picture holds the canonical date.
             throw new ArgumentException($"Field '{name}' is a date: write it YYYY-MM-DD.");

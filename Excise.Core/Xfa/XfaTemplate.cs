@@ -41,7 +41,9 @@ internal sealed class XfaTemplate
     private readonly XElement _template;
     private readonly Dictionary<string, XElement?> _somTargets = new(StringComparer.Ordinal);
 
-    public XfaTemplate(XElement template, XfaBudget budget, XfaReport report)
+    /// <param name="localeSet">The form's <c>localeSet</c> packet; every element of the resolved tree finds it
+    /// through <see cref="XfaLocaleSet.Of"/> (picture clauses, #2019 / #2033).</param>
+    public XfaTemplate(XElement template, XfaBudget budget, XfaReport report, XElement? localeSet = null)
     {
         _budget = budget;
         _report = report;
@@ -61,6 +63,7 @@ internal sealed class XfaTemplate
         var root = template.Elements(Namespace + "subform").FirstOrDefault()
             ?? throw new XfaLayoutException("The XFA template has no root subform.");
         Root = Resolve(root, 0);
+        XfaLocaleSet.Attach(Root, localeSet);
     }
 
     public XNamespace Namespace { get; }
