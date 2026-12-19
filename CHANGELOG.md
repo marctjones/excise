@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Redaction allocates less on form pages** (Refs #2075). Finding which letters a text operator drew rebuilt the whole page's text and its letter index once per operator; it is now built once per page. On the 6-page DS-11 form a redaction allocates 15% less (2.20 to 1.88 GB). Output is unchanged: 193 reference redactions (federal forms, the adversarial carrier fixtures, synthetic fixtures; default, fixed-marker and maximum) save byte-identical files and identical reports before and after.
+
 ### Fixed
 
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
