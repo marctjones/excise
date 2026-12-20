@@ -3,6 +3,8 @@
   <Import Project="..\Packaging.props" />
 
   <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
     <!-- LibraryImport's generated stubs are unsafe code: libc xattr calls (#1802). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
