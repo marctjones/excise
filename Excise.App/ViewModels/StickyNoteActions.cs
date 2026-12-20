@@ -22,7 +22,7 @@ namespace Excise.App.ViewModels;
 /// note (<c>AddStickyNoteAnnotationAsync</c>) is an ordinary rect annotation and lives with the
 /// other authoring commands in <c>AnnotationActions</c>.
 /// </remarks>
-internal sealed class StickyNoteActions : ViewModelBase
+internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipant
 {
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
@@ -306,9 +306,16 @@ internal sealed class StickyNoteActions : ViewModelBase
     /// persists as open" (#1788) holds even when the user saves without first
     /// clicking away. Synchronous and save-document-only: the subsequent save
     /// path already reloads the viewer, so there is nothing else to refresh
-    /// here (see <c>SaveFileAsync</c>/<c>SaveFileAsAsync</c> callers).
+    /// here. Called through <see cref="Services.DocumentSaver"/> (#2381), and before a redacted copy.
     /// </summary>
     /// <returns>Whether a popup was open, so the document may differ from the pages drawn (#1876).</returns>
+    bool Services.ISaveParticipant.PrepareForSave(PdfDocument document) => FlushOpenStickyNotePopupBeforeSave();
+
+    void Services.ISaveParticipant.SaveCommitted() { }
+
+    /// <summary>The flushed text is an ordinary annotation edit: it stays in the document, unsaved.</summary>
+    bool Services.ISaveParticipant.SaveFailed() => false;
+
     public bool FlushOpenStickyNotePopupBeforeSave()
     {
         var popup = StickyNotePopup;

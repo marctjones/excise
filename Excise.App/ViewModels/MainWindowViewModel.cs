@@ -58,6 +58,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     /// <summary>The open document's lifecycle; features clear their state on <see cref="DocumentLifecycle.Closing"/> (#2381).</summary>
     internal DocumentLifecycle Lifecycle { get; } = new();
+
+    /// <summary>The write behind Save and Save As; features with pending edits take part (#2381).</summary>
+    private readonly DocumentSaver _saver;
     public RedactionWorkflowManager RedactionWorkflow { get; } = new();
 
     /// <summary>
@@ -193,6 +196,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
+        // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
+        _saver = new DocumentSaver(_documentService, _logger);
+        _saver.Register(StickyNotes);
+        _saver.Register(Typewriter);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
@@ -1170,17 +1177,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        // #1788: a still-open sticky-note popup's typed text lives only in
-        // the popup VM until now — flush it into the save document so "a note
-        // left open persists as open" holds even without clicking away first.
-        var flushedStickyNote = FlushOpenStickyNotePopupBeforeSave();
-
         // CRITICAL: an original is never overwritten. Pending redactions force the
         // redacted-copy workflow; other edits use the normal Save As picker.
         switch (FileState.SaveRoute)
         {
             case SaveRoute.RedactedCopy:
                 _logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
+                // #1788: an open note's typed text belongs in the redacted copy too.
+                StickyNotes.FlushOpenStickyNotePopupBeforeSave();
                 await ApplyAllRedactionsAsync();
                 return;
             case SaveRoute.SaveAsCopy:
@@ -1190,47 +1194,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         // Safe to save directly - either redacted version or no changes
-        var keptFlattenedTypewriter = false;
-        try
-        {
-            var document = _documentService.GetCurrentDocument();
-            var flattenedTypewriter = document != null && ApplyPendingTypewriterText(document);
-
-            try
-            {
-                _documentService.SaveDocument();
-            }
-            catch when (flattenedTypewriter)
-            {
-                keptFlattenedTypewriter = KeepFlattenedTypewriterAfterFailedSave();
-                throw;
-            }
-            if (flattenedTypewriter)
-                ClearPendingTypewriterText();
-            ShowSavedDocument(keepPagesOnScreen: !flattenedTypewriter && !flushedStickyNote);
-            // Saved edits are committed to the file; nothing before this point
-            // remains reversible in-session (#782).
-            ClearEditHistory();
-            MarkFileSavedKeepingMarks();
-            ClearSaveFailure();
-            this.RaisePropertyChanged(nameof(SaveButtonText));
-            this.RaisePropertyChanged(nameof(StatusBarText));
-
-            _logger.LogInformation("Document saved successfully");
-            _toastService.ShowSuccess("Document saved");
-            ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error saving document");
-            RecordSaveFailure(_currentFilePath, ex);
-            if (keptFlattenedTypewriter)
-                await RefreshAfterDocumentMutationAsync();
-        }
-#pragma warning restore CA1031
-
-        await Task.CompletedTask;
+        await SaveToAsync(null);
     }
 
     /// <summary>Point every pending redaction mark at where its page is now.</summary>
@@ -1657,51 +1621,58 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        // #1788: see SaveFileAsync's identical call for why.
-        var flushedStickyNote = FlushOpenStickyNotePopupBeforeSave();
+        await SaveToAsync(filePath);
+    }
 
-        var keptFlattenedTypewriter = false;
+    /// <summary>
+    /// Save and Save As after their window decisions (#2381): write through
+    /// <see cref="DocumentSaver"/>, then show the result. <paramref name="filePath"/> null
+    /// writes over the open file.
+    /// </summary>
+    private async Task SaveToAsync(string? filePath)
+    {
+        var target = filePath ?? _currentFilePath;
         try
         {
-            var document = _documentService.GetCurrentDocument();
-            var flattenedTypewriter = document != null && ApplyPendingTypewriterText(document);
+            var outcome = _saver.Save(filePath);
+            if (!outcome.Succeeded)
+            {
+                // #1803: a failed save was silent. #1989: say why and what to do next.
+                RecordSaveFailure(target, outcome.Failure!);
+                if (outcome.NeedsRerender)
+                    await RefreshAfterDocumentMutationAsync();
+                return;
+            }
 
-            try
-            {
-                _documentService.SaveDocument(filePath);
-            }
-            catch when (flattenedTypewriter)
-            {
-                keptFlattenedTypewriter = KeepFlattenedTypewriterAfterFailedSave();
-                throw;
-            }
             var sourcePath = FileState.OriginalFilePath;
-            _currentFilePath = filePath;
-            FileState.UpdateCurrentPath(filePath);
-            if (flattenedTypewriter)
-                ClearPendingTypewriterText();
+            if (filePath != null)
+            {
+                _currentFilePath = filePath;
+                FileState.UpdateCurrentPath(filePath);
+            }
+            // Saved edits are committed to the file; nothing before this point
+            // remains reversible in-session (#782).
             ClearEditHistory();
             MarkFileSavedKeepingMarks();
             // #1989: say which file is the output and that the original was left alone.
-            if (!EditingStateText.SamePath(filePath, sourcePath))
+            if (filePath != null && !EditingStateText.SamePath(filePath, sourcePath))
                 RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
             else
                 ClearSaveFailure();
             this.RaisePropertyChanged(nameof(DocumentName));
             this.RaisePropertyChanged(nameof(SaveButtonText));
             this.RaisePropertyChanged(nameof(StatusBarText));
-            ShowSavedDocument(keepPagesOnScreen: !flattenedTypewriter && !flushedStickyNote);
-            _logger.LogInformation("Document saved successfully to: {FilePath}", filePath);
+            ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
+            _logger.LogInformation("Document saved to: {FilePath}", target);
+            if (filePath == null)
+                _toastService.ShowSuccess("Document saved");
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error saving document to: {FilePath}", filePath);
-            // #1803: a failed Save As was silent. #1989: say why and what to do next.
-            RecordSaveFailure(filePath, ex);
-            if (keptFlattenedTypewriter)
-                await RefreshAfterDocumentMutationAsync();
+            _logger.LogError(ex, "Error saving document to: {FilePath}", target);
+            RecordSaveFailure(target, ex);
         }
 #pragma warning restore CA1031
     }

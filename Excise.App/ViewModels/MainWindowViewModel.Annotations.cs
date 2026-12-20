@@ -238,8 +238,6 @@ internal partial class MainWindowViewModel : IAnnotationHost
     /// <inheritdoc cref="StickyNoteActions.CommitOpenStickyNotePopup"/>
     public void CommitOpenStickyNotePopup() => StickyNotes.CommitOpenStickyNotePopup();
 
-    /// <inheritdoc cref="StickyNoteActions.FlushOpenStickyNotePopupBeforeSave"/>
-    internal bool FlushOpenStickyNotePopupBeforeSave() => StickyNotes.FlushOpenStickyNotePopupBeforeSave();
 
     /// <summary>Re-raises the sticky notes' property changes under the same names.</summary>
     private void OnStickyNotesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

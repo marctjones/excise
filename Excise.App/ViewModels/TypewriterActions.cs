@@ -20,7 +20,7 @@ namespace Excise.App.ViewModels;
 /// so XAML bindings and tests are unchanged. It reaches the window only through
 /// <see cref="ITypewriterHost"/>; the style inspector is <see cref="TypewriterStyleInspector"/>.
 /// </summary>
-internal sealed class TypewriterActions : ViewModelBase
+internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipant
 {
     private readonly ILogger _logger;
     private readonly ToastService _toastService;
@@ -234,6 +234,30 @@ internal sealed class TypewriterActions : ViewModelBase
         _history.Clear();
         _logger.LogWarning("Save failed after typewriter text was drawn into the pages; kept it there, unsaved");
         return true;
+    }
+
+    private bool _flattenedForSave;
+
+    /// <summary>A save draws the pending typed text into the pages (#2381).</summary>
+    bool Services.ISaveParticipant.PrepareForSave(PdfDocument document)
+    {
+        _flattenedForSave = ApplyPendingTypewriterText(document);
+        return _flattenedForSave;
+    }
+
+    /// <summary>The typed text is in the file: the overlays go.</summary>
+    void Services.ISaveParticipant.SaveCommitted()
+    {
+        if (_flattenedForSave)
+            ClearPendingTypewriterText();
+        _flattenedForSave = false;
+    }
+
+    bool Services.ISaveParticipant.SaveFailed()
+    {
+        var flattened = _flattenedForSave;
+        _flattenedForSave = false;
+        return flattened && KeepFlattenedTypewriterAfterFailedSave();
     }
 
     internal void ClearPendingTypewriterText()

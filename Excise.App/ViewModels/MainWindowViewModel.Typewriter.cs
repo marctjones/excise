@@ -60,8 +60,6 @@ internal partial class MainWindowViewModel : ITypewriterHost
 
     private bool ApplyPendingTypewriterText(PdfDocument document) => Typewriter.ApplyPendingTypewriterText(document);
 
-    private bool KeepFlattenedTypewriterAfterFailedSave() => Typewriter.KeepFlattenedTypewriterAfterFailedSave();
-
     private void ClearPendingTypewriterText() => Typewriter.ClearPendingTypewriterText();
 
     /// <summary>Re-raises the typewriter's property changes under the same names.</summary>
