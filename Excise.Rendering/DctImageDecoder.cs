@@ -224,6 +224,14 @@ internal static class DctImageDecoder
             return decoded;
         }
 
+        // #2310: an opaque decode converts in place, byte-identically, instead
+        // of copying the samples out into a second full-size bitmap.
+        if (decodeArray == null && colorKeyMask == null &&
+            RawSampleImageDecoder.TryInterpretOpaqueInPlace(decoded, colorSpace, components, cancellationToken))
+        {
+            return decoded;
+        }
+
         var samples = ReadSamples(decoded, components);
         if (samples == null)
             return decoded;
