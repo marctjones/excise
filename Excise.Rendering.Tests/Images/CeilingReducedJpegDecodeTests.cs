@@ -325,6 +325,64 @@ public class CeilingReducedJpegDecodeTests
         AssertQuadrants(bitmap, RgbQuadrants.Select(q => new[] { q[2], q[0], q[1] }).ToArray());
     }
 
+    /// <summary>
+    /// #2307: a one-component Separation JPEG drawn at a quarter of its size,
+    /// within the ceiling, decodes at 1/4 (natively, through libjpeg-turbo's
+    /// scaled IDCT) and averages the TINTS before the tint transform: columns
+    /// alternating tint 40 and 200 read as tint 120, so (120, 60, 0) through
+    /// <c>{dup 0.5 mul 0}</c>. Nothing is reported as ceiling-reduced.
+    /// </summary>
+    [Fact]
+    public void SeparationJpegDrawnSmall_AveragesTintsAtAReducedScale()
+    {
+        var jpeg = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var function = new PdfStream(new PdfDictionary
+        {
+            ["FunctionType"] = new PdfInteger(4),
+            ["Domain"] = Arr(new PdfInteger(0), new PdfInteger(1)),
+            ["Range"] = UnitCube(),
+        }, System.Text.Encoding.ASCII.GetBytes("{ dup 0.5 mul 0 }"));
+        var separation = PdfColorSpace.Parse(
+            Arr(new PdfName("Separation"), new PdfName("Spot"), new PdfName("DeviceRGB"), document.AddIndirectObject(function)),
+            document);
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, Size / 4, Size / 4, separation, null, null, null,
+                CancellationToken.None),
+            out var failure, out var reduced);
+
+        failure.Should().Be(DctImageDecoder.DctDecodeFailure.None);
+        reduced.Should().BeFalse("within the ceiling nothing is reported");
+        bitmap.Should().NotBeNull();
+        bitmap!.Width.Should().Be(Size / 4);
+        foreach (var (x, y) in new[] { (3, 3), (Size / 8, Size / 8), ((Size / 4) - 4, 10) })
+        {
+            var pixel = bitmap.GetPixel(x, y);
+            ((int)pixel.Red).Should().BeCloseTo(120, 4, "the mean tint, not either column's");
+            ((int)pixel.Green).Should().BeCloseTo(60, 4);
+            ((int)pixel.Blue).Should().Be(0);
+        }
+    }
+
+    /// <summary>
+    /// #2307: the native reduced decode serves a greyscale JPEG whose geometry
+    /// matches, and nothing else (a colour JPEG or another size takes libjpeg).
+    /// </summary>
+    [Fact]
+    public void GraySamplesReducedScale_OnlyForAMatchingGreyscaleJpeg()
+    {
+        var gray = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
+        var decoded = EncodedImageDecoder.DecodeGraySamplesReducedScale(gray, Size, Size, 4);
+        decoded.Should().NotBeNull();
+        (decoded!.Value.Width, decoded.Value.Height).Should().Be((Size / 4, Size / 4));
+        decoded.Value.Samples.Average(b => (double)b).Should().BeApproximately(120, 3);
+
+        EncodedImageDecoder.DecodeGraySamplesReducedScale(gray, Size, Size + 1, 4).Should().BeNull();
+        var rgb = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false);
+        EncodedImageDecoder.DecodeGraySamplesReducedScale(rgb, Size, Size, 4).Should().BeNull();
+    }
+
     /// <summary>DeviceN [/A /B /C] into DeviceRGB through <c>{3 1 roll}</c>: (a, b, c) -> (c, a, b).</summary>
     private static PdfColorSpace PermutingDeviceN(Excise.Core.Document.PdfDocument document)
     {

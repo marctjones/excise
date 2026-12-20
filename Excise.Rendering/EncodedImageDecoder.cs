@@ -106,6 +106,45 @@ internal static class EncodedImageDecoder
     }
 
     /// <summary>
+    /// #2307: the samples of a one-component JPEG decoded at 1/<paramref name="denominator"/>
+    /// with libjpeg-turbo's scaled IDCT, one byte per pixel. Null unless the codec's own
+    /// geometry is <paramref name="sourceWidth"/> x <paramref name="sourceHeight"/>, its
+    /// output is greyscale, and the scaled size is the libjpeg one, ceil(size / denominator).
+    /// </summary>
+    internal static (byte[] Samples, int Width, int Height)? DecodeGraySamplesReducedScale(
+        byte[] bytes, int sourceWidth, int sourceHeight, int denominator)
+    {
+        using var stream = new SKMemoryStream(bytes);
+        using var codec = SKCodec.Create(stream);
+        if (codec == null ||
+            codec.EncodedFormat != SKEncodedImageFormat.Jpeg ||
+            codec.Info.ColorType != SKColorType.Gray8 ||
+            codec.Info.Width != sourceWidth ||
+            codec.Info.Height != sourceHeight)
+        {
+            return null;
+        }
+
+        var size = codec.GetScaledDimensions(1f / denominator);
+        if (size.Width != (sourceWidth + denominator - 1) / denominator ||
+            size.Height != (sourceHeight + denominator - 1) / denominator)
+        {
+            return null;
+        }
+
+        var samples = new byte[checked(size.Width * size.Height)];
+        var info = new SKImageInfo(size.Width, size.Height, SKColorType.Gray8, SKAlphaType.Opaque);
+        unsafe
+        {
+            fixed (byte* pixels = samples)
+            {
+                var result = codec.GetPixels(info, (IntPtr)pixels);
+                return result == SKCodecResult.Success ? (samples, size.Width, size.Height) : null;
+            }
+        }
+    }
+
+    /// <summary>
     /// #2104: the full-size decode allocates the codec's own declared
     /// dimensions at four bytes a pixel, whatever the PDF dictionary said. The
     /// DCT and JPX paths budget their geometry; this is the fallback they and
