@@ -412,6 +412,44 @@ public class SecurityHandlerEdgeTests
         act.Should().Throw<PdfParseException>().WithMessage($"*/{key}*");
     }
 
+    /// <summary>
+    /// /P is a signed 32-bit value that many producers write unsigned (4294967292 for -4;
+    /// pdfium/bug_1124998.pdf). Algorithm 2 hashes its low 32 bits, so the unsigned spelling
+    /// must derive the same key and accept the same password (regression from #2298).
+    /// </summary>
+    [Fact]
+    public void Build_PermissionsWrittenUnsigned_AcceptsThePassword()
+    {
+        var id = new byte[16];
+        var user = "pw"u8.ToArray();
+        var enc = PdfStandardSecurityEncryptor.CreateR4(user, Array.Empty<byte>(), permissions: -4, encryptMetadata: true, firstId: id);
+        var dict = new PdfDictionary
+        {
+            ["Filter"] = new PdfName("Standard"),
+            ["V"] = new PdfInteger(4),
+            ["R"] = new PdfInteger(4),
+            ["Length"] = new PdfInteger(128),
+            ["CF"] = new PdfDictionary
+            {
+                ["StdCF"] = new PdfDictionary
+                {
+                    ["CFM"] = new PdfName("AESV2"),
+                    ["AuthEvent"] = new PdfName("DocOpen"),
+                    ["Length"] = new PdfInteger(16),
+                },
+            },
+            ["StmF"] = new PdfName("StdCF"),
+            ["StrF"] = new PdfName("StdCF"),
+            ["O"] = new PdfString(enc.O, isHex: true),
+            ["U"] = new PdfString(enc.U, isHex: true),
+            ["P"] = new PdfInteger(4294967292L),
+        };
+
+        var act = () => PdfStandardSecurityHandler.Build(dict, id, user);
+
+        act.Should().NotThrow();
+    }
+
     private static PdfStandardSecurityHandler BuildEmptyPasswordAes256Handler()
     {
         var enc = PdfStandardSecurityEncryptor.CreateR6(

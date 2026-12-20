@@ -245,9 +245,12 @@ internal sealed class PdfStandardSecurityHandler
     {
         if (!encryptDict.TryGetValue(key, out var value))
             throw new PdfParseException($"The /Encrypt dictionary has no /{key}, which it requires.");
-        if (!value.TryGetNumber(out var number))
+        if (!value.TryGetNumber(out _))
             throw new PdfParseException($"The /Encrypt dictionary's /{key} is not a number.");
-        return (int)number;
+        // GetInt wraps a PdfInteger to 32 bits. Producers write /P unsigned
+        // (4294967292 for -4), and Algorithm 2 hashes those 32 bits; a cast
+        // through double saturates instead and derives the wrong key.
+        return value.GetInt();
     }
 
     /// <summary>
