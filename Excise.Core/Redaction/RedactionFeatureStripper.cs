@@ -240,7 +240,7 @@ internal static class RedactionFeatureStripper
         for (var i = 1; i <= document.PageCount; i++)
         {
             try { document.GetPage(i); }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 refusals.Add(new CarrierResult($"page {i}", false,
                     "it could not be read from the page tree, so the output-profile removals did not reach it"));
@@ -811,7 +811,7 @@ internal static class RedactionFeatureStripper
             // the usual case, is never written back, and recording spans hashes every operator (#2075).
             if (why == null)
                 try { parsed = new ContentStreamParser(form.DecodedData, null).Parse(); }
-                catch (Exception ex) when (ex is not OutOfMemoryException) { why = "its content could not be parsed"; }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { why = "its content could not be parsed"; }
             if (parsed == null)
             {
                 // #1866: kept and reported once, never skipped in silence.
@@ -841,7 +841,7 @@ internal static class RedactionFeatureStripper
                     }, parsed.SourceBytes!);
                 removed += count;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // Its hidden spans are still in it: kept and reported, like #1866.
                 walk.Unreadable.TryAdd(form.ObjectNumber ?? 0, new CarrierResult(
@@ -932,7 +932,7 @@ internal static class RedactionFeatureStripper
             // operator verbatim (#1093). The two parses read the same bytes, so they find the same spans.
             ContentStream content;
             try { content = page.GetContentStream(trackSourceSpans: false); }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // Measured: one undecodable stream in a /Contents array left the
                 // hidden spans of the readable ones, and of the forms they draw,
@@ -960,7 +960,7 @@ internal static class RedactionFeatureStripper
                 });
                 spans += pageSpans;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 refusals.Add(new CarrierResult($"page {page.PageNumber} content stream", false,
                     "it could not be written back without its hidden optional-content spans, so they were left in place"));
@@ -1070,7 +1070,7 @@ internal static class RedactionFeatureStripper
                     : bytes.AsSpan().IndexOf("Do"u8) < 0 ? new List<string>()
                     : DoOperandNames(bytes);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { names = null; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { names = null; }
             var entries = xobjects == null ? xobjectDicts.SelectMany(d => d) : xobjects;
             return (entries.Where(e => names == null || names.Contains(e.Key.Value))
                     .Select(e => e.Value).OfType<PdfReference>().Select(r => r.ObjectNum).ToList(),
@@ -1412,7 +1412,7 @@ internal static class RedactionFeatureStripper
     {
         var flattened = 0;
         try { flattened = document.FlattenAcroForm(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { /* FormRemains reports it */ }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* FormRemains reports it */ }
 
         int signatures = 0, unpainted = 0;
         foreach (var page in SafePages(document))
@@ -1730,7 +1730,7 @@ internal static class RedactionFeatureStripper
     private static PdfObject Resolve(PdfDocument document, PdfObject obj)
     {
         try { return document.Resolve(obj); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return PdfNull.Instance; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return PdfNull.Instance; }
     }
 
     /// <summary>The pages the page tree gives; <see cref="Apply"/> refuses each one skipped.</summary>
@@ -1740,7 +1740,7 @@ internal static class RedactionFeatureStripper
         {
             PdfPage page;
             try { page = document.GetPage(i); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             yield return page;
         }
     }
@@ -1812,7 +1812,7 @@ internal static class RedactionFeatureStripper
         {
             PdfObject obj;
             try { obj = document.GetObject(objectNumber); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             Walk(obj);
         }
         return result;

@@ -62,7 +62,7 @@ internal static class Jbig2CapabilityClassifier
                 globals != null ? Jbig2StreamNormalizer.NormalizeFileHeader(globals) : null,
                 Jbig2StreamNormalizer.NormalizeFileHeader(data));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             diagnostics.Add($"{ex.GetType().Name}: {ex.Message}");
             return new Jbig2CapabilityReport(
@@ -86,7 +86,7 @@ internal static class Jbig2CapabilityClassifier
             {
                 header = parser.ParseSegmentHeader();
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 diagnostics.Add($"segment-header@{parser.Position}: {ex.GetType().Name}: {ex.Message}");
                 break;
@@ -139,7 +139,7 @@ internal static class Jbig2CapabilityClassifier
                 {
                     ClassifySegment(header, segmentData, segmentFeatures, segmentUnsupported);
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
                     diagnostic = $"{ex.GetType().Name}: {ex.Message}";
                 }

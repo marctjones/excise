@@ -114,7 +114,7 @@ public class BatesNumberingService
                 result.Documents.Add(docResult);
                 result.TotalPages += pageCount;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 _diagnostics?.Invoke($"Failed to apply Bates numbers to {filePath}: {ex}");
                 result.Documents.Add(new BatesDocumentResult
@@ -150,7 +150,7 @@ public class BatesNumberingService
                 using var document = Excise.Core.Document.PdfDocument.Open(filePath);
                 totalPages += document.Pages.Count;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 _diagnostics?.Invoke($"Could not count pages in {filePath}: {ex}");
             }

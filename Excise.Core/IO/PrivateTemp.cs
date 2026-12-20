@@ -34,7 +34,7 @@ public static class PrivateTemp
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { directory.Delete(recursive: true); }
-            catch (Exception) { /* best effort at exit; the directory is private either way */ }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* best effort at exit; the directory is private either way */ }
         };
         return directory.FullName;
     }

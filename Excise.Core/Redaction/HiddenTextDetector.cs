@@ -518,7 +518,7 @@ public static class HiddenTextDetector
                 }
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             map = null; // malformed embedded program — no audit signal
         }

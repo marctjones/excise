@@ -280,7 +280,7 @@ public static class PdfDocumentOptimizer
             {
                 operators = page.GetContentStream().Operators;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 MarkAllImages(xobjects, unmeasurable);
                 continue;
@@ -651,7 +651,7 @@ public static class PdfDocumentOptimizer
         {
             return document.GetObject(objectNumber);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -663,7 +663,7 @@ public static class PdfDocumentOptimizer
         {
             return document.Resolve(value);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

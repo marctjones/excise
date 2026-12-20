@@ -102,7 +102,7 @@ internal sealed class PdfIccProfile
             if (aToB[0] != null)
                 return new PdfIccProfile(colorSpace, pcs, null, aToB, bToA, mediaWhitePoint, deviceClass);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

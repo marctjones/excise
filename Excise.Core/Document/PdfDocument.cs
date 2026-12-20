@@ -339,7 +339,7 @@ public partial class PdfDocument : IDisposable
         {
             PdfObject obj;
             try { obj = GetObject(objNum); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             if (obj is not PdfDictionary dict) continue;
 
             var mdRef = dict.GetOptional("Metadata");
@@ -901,7 +901,7 @@ public partial class PdfDocument : IDisposable
         if (metaObj == null) return null;
         if (Resolve(metaObj) is not PdfStream stream) return null;
         try { return stream.DecodedData; }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException) { return null; }
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { return null; }
     }
 
     /// <summary>

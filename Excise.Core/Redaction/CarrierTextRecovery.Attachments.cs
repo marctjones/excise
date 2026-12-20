@@ -126,7 +126,7 @@ public static partial class CarrierTextRecovery
         {
             nested = PdfDocument.Open(bytes);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             c.Presence($"{carrier} payload (PDF)", $"'{displayName}': nested PDF could not be opened ({ex.GetType().Name})", page, obj);
             return;
@@ -143,7 +143,7 @@ public static partial class CarrierTextRecovery
                 {
                     text = LettersToText(nested.GetPage(i).GetLetters(c.Token));
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
                     child.Presence("page text", $"not examined: {ex.GetType().Name}", i);
                     continue;

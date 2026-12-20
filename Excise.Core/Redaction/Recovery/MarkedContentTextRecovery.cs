@@ -56,15 +56,19 @@ internal static class MarkedContentTextRecovery
     public readonly record struct MarkedContentText(
         int PageNumber, string Carrier, string Text, PdfRectangle? Enclosed, bool NamedPropertyList);
 
-    public static IReadOnlyList<MarkedContentText> Scan(PdfDocument document)
+    /// <param name="onIncomplete">Told, once, which pages and drawn forms could not be
+    /// read (#2365): unreadable content is unexamined, not free of marked-content text.</param>
+    public static IReadOnlyList<MarkedContentText> Scan(PdfDocument document, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<MarkedContentText>();
         var seen = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        var unreadablePages = new List<int>();
+        var unreadableForms = 0;
         for (var p = 1; p <= document.PageCount; p++)
         {
             var page = document.GetPage(p);
-            ScanPage(document, page, p, found);
+            if (!ScanPage(document, page, p, found)) unreadablePages.Add(p);
             var pending = new Stack<(PdfStream Stream, PdfDictionary? Resources)>(
                 Drawn(document, page.Resources, page.Dictionary));
             while (pending.TryPop(out var next))
@@ -72,11 +76,15 @@ internal static class MarkedContentTextRecovery
                 if (!seen.Add(next.Stream)) continue;
                 IReadOnlyList<ContentOperator> ops;
                 try { ops = new ContentStreamParser(next.Stream.DecodedData) { ComputeOperatorMetadata = false }.Parse().Operators; }
-                catch { continue; }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadableForms++; continue; }
                 Collect(document, page, p, ops, next.Resources?.ResolveDictionary(document, "Properties"), null, found);
                 foreach (var child in Drawn(document, next.Resources, null)) pending.Push(child);
             }
         }
+        var shortfall = new List<string>();
+        if (unreadablePages.Count > 0) shortfall.Add(RecoveryIncomplete.Pages(unreadablePages, "content would not parse"));
+        if (unreadableForms > 0) shortfall.Add($"{unreadableForms} drawn form or pattern stream(s) would not parse");
+        if (shortfall.Count > 0) onIncomplete?.Invoke(string.Join("; ", shortfall));
         return found;
     }
 
@@ -112,12 +120,13 @@ internal static class MarkedContentTextRecovery
                     yield return (ap, ap.ResolveDictionary(document, "Resources"));
     }
 
-    private static void ScanPage(
+    /// <returns>False when the page's content could not be read.</returns>
+    private static bool ScanPage(
         PdfDocument document, PdfPage page, int pageNumber, List<MarkedContentText> found)
     {
         IReadOnlyList<ContentOperator> ops;
         try { ops = page.GetContentStream().Operators; }
-        catch { return; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
 
         // A span's box accumulates everything drawn inside it, nested spans
         // included, so an /ActualText on an outer span still gets the box of
@@ -137,6 +146,7 @@ internal static class MarkedContentTextRecovery
         }
 
         Collect(document, page, pageNumber, ops, page.Resources?.ResolveDictionary(document, "Properties"), drawn, found);
+        return true;
     }
 
     /// <summary>
@@ -257,7 +267,7 @@ internal static class MarkedContentTextRecovery
         // A page whose marks cannot be read is not a reason to lose the
         // finding; it only costs the location preference.
         try { return Redaction.HiddenTextDetector.DarkFilledBoxes(page); }
-        catch { return Array.Empty<PdfRectangle>(); }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return Array.Empty<PdfRectangle>(); }
     }
 
     // `name` is the /Properties key of the NAMED form, null for inline. #1672

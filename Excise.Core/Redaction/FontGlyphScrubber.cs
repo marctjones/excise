@@ -466,7 +466,7 @@ internal static class FontGlyphScrubber
                             {
                                 parsed = TrueTypeFontFile.Parse(program);
                             }
-                            catch (Exception ex) when (ex is not OutOfMemoryException)
+                            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                             {
                                 info.Refusal = "its TrueType program could not be read";
                                 return info;

@@ -155,7 +155,7 @@ internal sealed class FontGlyphUsage
             if (!page.TryGetContentStreamBytes(out content, out _))
                 MarkUncertain(resources);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             MarkUncertain(resources);
             return;
@@ -168,7 +168,7 @@ internal sealed class FontGlyphUsage
         {
             walker.Walk(ref sink, _cancellationToken);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             MarkUncertain(resources);
         }
@@ -375,7 +375,7 @@ internal sealed class FontGlyphUsage
             var sink = new UsageSink(this, walker);
             walker.RunNested(stream.DecodedData, resources, null, fromIdentityCtm, ref sink);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             MarkUncertain(resources);
             foreach (var scope in walker.ActiveResources) MarkUncertain(scope);

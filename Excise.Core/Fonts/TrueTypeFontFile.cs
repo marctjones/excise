@@ -93,7 +93,7 @@ internal sealed class TrueTypeFontFile
         {
             return ParseCore(data);
         }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or NotSupportedException))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not NotSupportedException)
         {
             // #648: BE.U16/S16/U32 do raw, unchecked array indexing (by
             // design — this is a hot path). A truncated or adversarially
@@ -171,7 +171,7 @@ internal sealed class TrueTypeFontFile
             if (tables.TryGetValue("post", out var postTbl))
                 glyphNames = ParsePostGlyphNames(r, postTbl.off, postTbl.len, numGlyphs);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             symbolCmap = null; macCmap = null; glyphNames = new Dictionary<int, string>();
         }

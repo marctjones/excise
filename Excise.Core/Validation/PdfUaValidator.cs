@@ -368,7 +368,7 @@ public static class PdfUaValidator
         {
             PdfPage page;
             try { page = doc.GetPage(p); }
-            catch { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
 
             int untagged = ContentTaggingScanner.CountUntaggedTextRuns(page, p, qualified, agnostic);
             if (untagged > 0)
@@ -470,7 +470,7 @@ public static class PdfUaValidator
         {
             return ReadDcTitle(s.GetDecodedString(System.Text.Encoding.UTF8)) != null;
         }
-        catch { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
 
     private static ValidationResult NotApplicable(string id, string desc, string why, string reference) =>

@@ -23,7 +23,7 @@ internal static class TrueTypeSubsetter
         {
             return SubsetCore(data, usedGids);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return data; // never break embedding because subsetting failed
         }

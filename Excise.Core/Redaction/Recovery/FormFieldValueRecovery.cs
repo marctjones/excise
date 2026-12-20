@@ -34,21 +34,28 @@ internal static class FormFieldValueRecovery
     public readonly record struct FieldValue(
         int PageNumber, string FieldName, string Value, PdfRectangle? Rect);
 
-    public static IReadOnlyList<FieldValue> Scan(PdfDocument document)
+    /// <param name="onIncomplete">Told when the form or a field's value could not be read
+    /// (#2365): an unreadable value is unexamined, not empty.</param>
+    public static IReadOnlyList<FieldValue> Scan(PdfDocument document, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<FieldValue>();
 
         PdfAcroForm? form;
         try { form = document.GetAcroForm(); }
-        catch { return found; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            onIncomplete?.Invoke($"the interactive form could not be read ({ex.GetType().Name}); no field value was examined");
+            return found;
+        }
         if (form == null) return found;
 
+        var unreadable = new List<string>();
         foreach (var field in form.Fields)
         {
             string? value;
             try { value = field.Value; }
-            catch { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable.Add(field.FullName); continue; }
             if (string.IsNullOrWhiteSpace(value)) continue;
 
             // A field with no widget still holds the value; it has no page, so
@@ -60,6 +67,8 @@ internal static class FormFieldValueRecovery
                 field.Rect));
         }
 
+        if (unreadable.Count > 0)
+            onIncomplete?.Invoke($"{unreadable.Count} field value(s) could not be read (first: '{unreadable[0]}')");
         return found;
     }
 }

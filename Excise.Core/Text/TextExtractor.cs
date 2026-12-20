@@ -191,7 +191,7 @@ public partial class TextExtractor
         // #2040: every field with a widget on this page, not only those whose
         // first widget is here.
         try { fields = _page.GetFormFieldsWithWidgetsOnPage(); }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException) { return; }
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { return; }
 
         var pageWidgets = PageWidgetSet();
         foreach (var field in fields)
@@ -565,7 +565,7 @@ public partial class TextExtractor
     {
         IReadOnlyList<Document.PdfAnnotation> annotations;
         try { annotations = _page.GetAnnotations(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         foreach (var annot in annotations)
         {
@@ -1064,7 +1064,7 @@ public partial class TextExtractor
             {
                 RunFormXObject(walker, stream, fromIdentityCtm: true);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // A malformed carrier the page walk never entered must not
                 // fail the page's extraction; it is reported unexamined.

@@ -166,7 +166,7 @@ public class SignatureVerificationService
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Error verifying signatures: {ex}");
             results.Add(new SignatureVerificationResult 
@@ -282,7 +282,7 @@ public class SignatureVerificationService
             VerifySignatureBytes(contentsRead.CmsBytes, byteRangeValidation.SignedContent, result);
 
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Failed to verify signature {name}: {ex}");
             result.IsValid = false;
@@ -332,7 +332,7 @@ public class SignatureVerificationService
                             "Signing certificate was not valid at the claimed signing time: " + ex.Message;
                         return;
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                     {
                         result.IsValid = false;
                         result.ByteRangeIntegrityChecked = true;
@@ -376,7 +376,7 @@ public class SignatureVerificationService
                 result.StatusMessage = "No matching signing certificate found in CMS signature";
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Keep the underlying reason in the message. It used to be dropped, so a
             // caller saw only "BouncyCastle verification failed" — which is what made
@@ -402,7 +402,7 @@ public class SignatureVerificationService
             result.TrustStatus = trust.Status;
             result.TrustDetails = trust.Details;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Trust-chain evaluation failed for signer {result.SignedBy}: {ex}");
             result.TrustStatus = SignatureTrustStatus.Indeterminate;
@@ -422,7 +422,7 @@ public class SignatureVerificationService
                     .ToDateTime();
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Could not extract signing time for {result.SignedBy}: {ex}");
         }

@@ -196,7 +196,7 @@ public static class PdfAStructuralValidator
         if (doc.Resolve(doc.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream s)
             return "";
         try { return s.GetDecodedString(System.Text.Encoding.UTF8); }
-        catch { return ""; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return ""; }
     }
 
     private const string PdfAIdNamespace = "http://www.aiim.org/pdfa/ns/id/";
@@ -269,7 +269,7 @@ public static class PdfAStructuralValidator
 
             byte[] bytes;
             try { bytes = profile.DecodedData; }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 detail = "/DestOutputProfile does not decode";
                 return false;

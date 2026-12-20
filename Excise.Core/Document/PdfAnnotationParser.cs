@@ -216,7 +216,7 @@ internal static class PdfAnnotationParser
 
         byte[]? bytes;
         try { bytes = stream.DecodedData; }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException) { bytes = null; }
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }
 
         var mime = stream.GetNameOrNull("Subtype");
         return (fileName, bytes, mime);

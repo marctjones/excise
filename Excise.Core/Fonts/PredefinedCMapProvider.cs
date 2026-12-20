@@ -166,7 +166,7 @@ internal static class PredefinedCMapProvider
             if (content != null)
                 cmap = CidCMap.Parse(content, referenced => TryGetEncodingCMap(referenced, visited));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             cmap = null;
         }
@@ -192,7 +192,7 @@ internal static class PredefinedCMapProvider
                 var content = LoadResourceText(resourceName);
                 return content == null ? null : ToUnicodeCMapParser.Parse(content);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 return null;
             }

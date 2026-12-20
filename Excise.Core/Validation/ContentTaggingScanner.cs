@@ -30,7 +30,7 @@ internal static class ContentTaggingScanner
     {
         IReadOnlyList<ContentOperator> ops;
         try { ops = page.GetContentStream().Operators; }
-        catch { return 0; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return 0; }
 
         int untagged = 0;
         foreach (var op in ops)

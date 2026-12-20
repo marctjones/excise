@@ -178,7 +178,7 @@ internal static class PdfActionParser
         {
             return new PdfString(stream.DecodedData).Value;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

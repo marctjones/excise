@@ -66,7 +66,7 @@ internal static class OptionalContentVisibility
 
         PdfObject resolved;
         try { resolved = document.Resolve(ocPropertyObject); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return true; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
         // Rare: a /Properties entry that is a bare name rather than an OCG dict.
         // Preserve the historical name-based lookup for this edge case.

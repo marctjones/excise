@@ -61,7 +61,7 @@ internal static class EmbeddedFileEnumerator
                     found.Add(new Found(file, file.PageNumber ?? 0, "name tree"));
             }
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // A damaged name tree is not proof there are no attachments — the
             // /AF walk below may still find them, so this does not return.
@@ -88,7 +88,7 @@ internal static class EmbeddedFileEnumerator
             cancellationToken.ThrowIfCancellationRequested();
             PdfPage page;
             try { page = document.GetPage(i); }
-            catch { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
 
             FromAssociatedFiles(page.Dictionary, i, "page /AF");
 

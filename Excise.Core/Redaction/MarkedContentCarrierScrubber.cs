@@ -140,7 +140,7 @@ internal static class MarkedContentCarrierScrubber
                 page.SetContentStream(edited);
                 changed = true;
             }
-            catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.OperationCanceledException)) { unreadable++; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; }
         }
 
         foreach (var stream in streams)
@@ -160,7 +160,7 @@ internal static class MarkedContentCarrierScrubber
                 stream.DecodedData = new ContentStreamWriter().Write(edited, bytes);
                 changed = true;
             }
-            catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.OperationCanceledException)) { unreadable++; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; }
         }
         return changed;
     }

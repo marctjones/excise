@@ -186,7 +186,7 @@ public static class RestoredCopyBuilder
                 body,
                 author: "excise unredact");
         }
-        catch { /* an annotation that will not attach must not lose the drawn text */ }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* an annotation that will not attach must not lose the drawn text */ }
     }
 
     private static void StampMetadata(PdfDocument document)
@@ -195,7 +195,7 @@ public static class RestoredCopyBuilder
         {
             document.SetTitle("RECONSTRUCTION — recovered redacted material (excise unredact)");
         }
-        catch { /* metadata is a courtesy; the watermark is the load-bearing marker */ }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* metadata is a courtesy; the watermark is the load-bearing marker */ }
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ public static class RestoredCopyBuilder
                 open: false);
             return true;
         }
-        catch { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
 
     /// <summary>
@@ -282,7 +282,7 @@ public static class RestoredCopyBuilder
     private static string? FirstFontResource(PdfPage page)
     {
         try { return page.GetFonts().Select(f => f.Name).FirstOrDefault(); }
-        catch { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     private static ContentOperator Op(string name, params double[] values)

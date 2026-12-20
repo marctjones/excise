@@ -110,7 +110,7 @@ internal static class RedactionMarkDetector
                 ? page.GetContentStream().Operators
                 : new ContentStreamParser(form.DecodedData, page).Parse().Operators;
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // A page whose content will not parse has no readable marks. It is
             // not mark-free, and saying so is the honest outcome: the caller
@@ -210,7 +210,7 @@ internal static class RedactionMarkDetector
         var matrix = ContentTransform.FromArray(form.ResolveArray(page.Document, "Matrix"));
 
         try { CollectFills(page, form, matrix.Multiply(ctm), found, depth + 1); }
-        catch { /* a form whose content will not parse contributes no marks */ }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* a form whose content will not parse contributes no marks */ }
     }
 
     private static void CollectAnnotations(
@@ -218,7 +218,7 @@ internal static class RedactionMarkDetector
     {
         IReadOnlyList<PdfAnnotation> annots;
         try { annots = page.GetAnnotations(); }
-        catch { return; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         foreach (var annot in annots)
         {

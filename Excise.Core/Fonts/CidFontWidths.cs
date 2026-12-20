@@ -115,7 +115,7 @@ internal sealed class CidFontWidths
         {
             if (resolve == null) return obj;
             try { return resolve(obj); }
-            catch { return obj; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return obj; }
         }
 
         bool TryNumber(PdfObject? obj, out double value)

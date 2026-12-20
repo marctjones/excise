@@ -172,12 +172,12 @@ internal static class PdfAIdentityXmp
 
         byte[]? xmp;
         try { xmp = document.GetXmpMetadata(); }
-        catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (xmp is not { Length: > 0 }) return null;
 
         string text;
         try { text = Encoding.UTF8.GetString(xmp); }
-        catch (System.Exception ex) when (ex is not System.OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         return TryParse(text);
     }

@@ -151,7 +151,7 @@ public static class RedactedCopySafetyPolicy
                     document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false);
                 metadataScrubbed = true;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 AddFailure(
                     RedactedCopySafetyFailureStage.MetadataScrub,
@@ -173,7 +173,7 @@ public static class RedactedCopySafetyPolicy
                 removedAttachments.AddRange(Excise.Core.Document.PdfAttachmentGraph.RemoveAll(document));
                 attachmentsScrubbed = true;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 AddFailure(
                     RedactedCopySafetyFailureStage.AttachmentScrub,
@@ -209,7 +209,7 @@ public static class RedactedCopySafetyPolicy
                     }
                 }
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 AddFailure(
                     RedactedCopySafetyFailureStage.RequestedTermScrub,
@@ -376,7 +376,7 @@ public static class RedactedCopySafetyPolicy
                         count++;
             return count;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             AddFailure(
                 RedactedCopySafetyFailureStage.UnresolvedRedactAnnotationInspection,
@@ -436,7 +436,7 @@ public static class RedactedCopySafetyPolicy
 
             return RedactedContentVerificationStatus.Verified;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             AddFailure(
                 RedactedCopySafetyFailureStage.ContentVerification,
@@ -472,7 +472,7 @@ public static class RedactedCopySafetyPolicy
 
             return RedactedContentVerificationStatus.Verified;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             AddFailure(
                 RedactedCopySafetyFailureStage.HiddenTextAudit,
@@ -519,7 +519,7 @@ public static class RedactedCopySafetyPolicy
 
             return RedactedContentVerificationStatus.Verified;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             AddFailure(
                 RedactedCopySafetyFailureStage.RasterRedactionAudit,
@@ -557,7 +557,7 @@ public static class RedactedCopySafetyPolicy
         {
             return document.GetXmpMetadata() != null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             AddFailure(
                 RedactedCopySafetyFailureStage.MetadataInspection,

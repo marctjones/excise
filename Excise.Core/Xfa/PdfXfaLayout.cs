@@ -178,7 +178,7 @@ public static class PdfXfaLayout
             for (int i = original - 1; i >= 0; i--)
                 document.Pages.RemoveAt(i);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Any failure while writing leaves the document as it was opened.
             while (document.PageCount > original)
@@ -465,7 +465,7 @@ public static class PdfXfaLayout
             var written = writer.Write(computed.Pages, existing.Take(Math.Min(existing.Count, newCount)).ToList());
             MarkAll(written);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             while (document.PageCount > existing.Count)
                 document.Pages.RemoveAt(document.PageCount - 1);

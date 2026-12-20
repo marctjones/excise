@@ -252,7 +252,7 @@ internal static class PdfAttachmentGraph
     {
         if (stream == null) return null;
         try { return stream.DecodedData; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     internal static long? SizeOf(PdfDocument document, Found file)
@@ -307,7 +307,7 @@ internal static class PdfAttachmentGraph
                 if (!visitedObjects.Add(reference.ObjectNum)) return;
                 PdfObject resolved;
                 try { resolved = document.Resolve(reference); }
-                catch (Exception ex) when (ex is not OutOfMemoryException) { return; }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
                 Walk(resolved, depth + 1);
                 return;
             }
@@ -342,7 +342,7 @@ internal static class PdfAttachmentGraph
         var result = new List<PdfDictionary>();
         HashSet<int> reachable;
         try { reachable = document.ComputeReachableObjects(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return result; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return result; }
 
         var visitedDirect = new HashSet<object>(ReferenceEqualityComparer.Instance);
         void Walk(PdfObject obj, int depth)
@@ -366,7 +366,7 @@ internal static class PdfAttachmentGraph
         {
             PdfObject obj;
             try { obj = document.GetObject(objectNumber); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             Walk(obj, 0);
         }
         return result;

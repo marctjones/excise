@@ -110,7 +110,7 @@ internal static class ImageRegionRedactor
                 return false;
             pixels = (byte[])source.Clone();
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return false; // undecodable → caller drops the whole Do
         }

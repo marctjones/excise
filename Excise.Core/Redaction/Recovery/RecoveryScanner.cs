@@ -219,7 +219,8 @@ public static class RecoveryScanner
         CancellationToken cancellationToken)
     {
         builder.ChannelRan(Channels.MarkRegion);
-        foreach (var hit in MarkRegionTextRecovery.Scan(document, marks))
+        foreach (var hit in MarkRegionTextRecovery.Scan(
+                     document, marks, reason => builder.ChannelSkipped(Channels.MarkRegion + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             builder.AddFinding(RecoveredFinding.Certain(
@@ -286,7 +287,8 @@ public static class RecoveryScanner
         PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken)
     {
         builder.ChannelRan(Channels.MarkedContent);
-        foreach (var hit in MarkedContentTextRecovery.Scan(document))
+        foreach (var hit in MarkedContentTextRecovery.Scan(
+                     document, reason => builder.ChannelSkipped(Channels.MarkedContent + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var carrier = hit.NamedPropertyList
@@ -317,7 +319,8 @@ public static class RecoveryScanner
             builder.ChannelSkipped(Channels.CoveredImage,
                 RecoveryChannelTiers.DeferralReason(Channels.CoveredImage));
 
-        foreach (var hit in CoveredContentRecovery.Scan(document))
+        foreach (var hit in CoveredContentRecovery.Scan(
+                     document, reason => builder.ChannelSkipped(Channels.CoveredVector + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var isImage = hit.Kind == "image";
@@ -418,7 +421,9 @@ public static class RecoveryScanner
         {
             IReadOnlyList<Graphics.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
-            catch { continue; }
+            // A fit is a hint about a mark, never a finding: a page with no
+            // readable neighbours only gets no hint.
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             if (letters.Count == 0) continue;
 
             foreach (var mark in byPage)
@@ -548,7 +553,7 @@ public static class RecoveryScanner
                 if (!string.IsNullOrEmpty(baseFont)) return baseFont!;
             }
         }
-        catch { /* fall through to the resource name */ }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* fall through to the resource name */ }
         return resourceName;
     }
 
@@ -583,7 +588,8 @@ public static class RecoveryScanner
         IReadOnlySet<string> visibleCarrierText, CancellationToken cancellationToken)
     {
         builder.ChannelRan(Channels.FormField);
-        foreach (var field in FormFieldValueRecovery.Scan(document))
+        foreach (var field in FormFieldValueRecovery.Scan(
+                     document, reason => builder.ChannelSkipped(Channels.FormField + " (partial)", reason)))
         {
             cancellationToken.ThrowIfCancellationRequested();
 

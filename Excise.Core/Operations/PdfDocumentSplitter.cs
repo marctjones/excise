@@ -131,7 +131,7 @@ public static class PdfDocumentSplitter
                 fragments.Add(target);
             }
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             foreach (var fragment in fragments) fragment.Dispose();
             throw;

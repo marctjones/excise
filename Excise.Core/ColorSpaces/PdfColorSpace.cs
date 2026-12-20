@@ -566,7 +566,7 @@ public sealed class PdfColorSpace
                     return new OutputIntentProfileBox(profile);
             }
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return new OutputIntentProfileBox(null);
         }

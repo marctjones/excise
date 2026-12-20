@@ -224,7 +224,7 @@ internal static class CffParser
                 {
                     advanceWidths = InterpretAdvanceWidths(cff, topDict, globalSubrs, charStringsOffset, numGlyphs);
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
                     advanceWidths = Array.Empty<int>();
                 }
@@ -250,7 +250,7 @@ internal static class CffParser
                     : ReadBuiltInEncoding(cff, topDict, glyphNames, stringIndex),
             };
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex))
         {
             return null;
         }

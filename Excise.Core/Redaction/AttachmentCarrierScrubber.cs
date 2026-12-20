@@ -131,7 +131,7 @@ internal static class AttachmentCarrierScrubber
                         // empty; anything else throws and is refused below.
                         nested = PdfDocument.Open(bytes);
                     }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
+                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                     {
                         throw new AttachmentRedactionRefusedException(file.Name,
                             $"it is a PDF excise could not open, or one protected by a password ({ex.Message})");

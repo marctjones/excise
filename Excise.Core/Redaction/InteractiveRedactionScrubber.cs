@@ -342,7 +342,14 @@ internal static class InteractiveRedactionScrubber
         // FIRST widget is here: a match or an area on page 2 of a field
         // repeated on pages 1 and 2 otherwise scrubbed nothing.
         try { fields = page.GetFormFieldsWithWidgetsOnPage(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            // #2365: fields that cannot be listed were not checked against the
+            // redaction. Returning quietly let an area redaction report success
+            // over a widget that may still show the redacted value.
+            RecordUnreadableFormFields(page, ex);
+            return false;
+        }
 
         var changed = false;
         // #1098: a single-widget field often merges the field and widget into
@@ -885,6 +892,18 @@ internal static class InteractiveRedactionScrubber
             PruneUnreachableCandidates(document, pruneCandidates);
     }
 
+    private static void RecordUnreadableFormFields(PdfPage page, Exception ex)
+    {
+        var carrier = $"form fields on page {page.PageNumber}";
+        var ledger = page.Document.RedactionLedger;
+        if (ledger.AnnotationCutRefusals.Any(r => r.Carrier == carrier)) return;
+        // Widgets are annotations: the refusal rides with the annotation rows,
+        // which every redaction report and the redacted-copy dialog read.
+        ledger.RecordAnnotationCut(0, [new CarrierResult(carrier, false,
+            $"the page's form fields could not be read ({ex.GetType().Name}), so none was checked against " +
+            "the redaction; a field there may still show the redacted text")]);
+    }
+
     private static bool TryGetRect(PdfDocument document, PdfObject? rectObj, out PdfRectangle rect)
     {
         rect = default;
@@ -931,7 +950,7 @@ internal static class InteractiveRedactionScrubber
                 {
                     CaptureObjectGraph(document, document.GetObject(reference), objectNumbers, visited);
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
                     // An object that will not load cannot be walked further. The
                     // candidates only decide what the in-memory store drops
@@ -961,7 +980,7 @@ internal static class InteractiveRedactionScrubber
     {
         HashSet<int> reachable;
         try { reachable = document.ComputeReachableObjects(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Pruning is a tidy-up of the in-memory store; the save path computes
             // its own reachability, so an orphan left here is not written.

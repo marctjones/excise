@@ -106,7 +106,7 @@ internal static class PriorRevisionRecovery
             currentPageCount = current.PageCount;
             currentWords = WordsByPage(current, cancellationToken);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // If the CURRENT revision will not parse there is nothing to diff
             // against, and reporting every prior word as "removed" would be a
@@ -132,7 +132,7 @@ internal static class PriorRevisionRecovery
 
             PdfDocument prior;
             try { prior = PdfDocument.Open(prefix); }
-            catch { unreadable++; continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; continue; }
 
             using (prior)
             {
@@ -200,7 +200,7 @@ internal static class PriorRevisionRecovery
                 foreach (var word in document.GetPage(p).GetWords())
                     if (IsReportable(word.Text)) set.Add(word.Text);
             }
-            catch
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // The CURRENT revision's page: with no words here every earlier
                 // word on it looks removed, so the failure over-reports (never
@@ -232,7 +232,7 @@ internal static class PriorRevisionRecovery
                     words.Add((word.Text, box));
                 }
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // Counted, not swallowed: a page that will not lay out hides its
                 // words from the diff, which must never read as "clean".

@@ -66,7 +66,12 @@ public static partial class CarrierTextRecovery
             c.Token.ThrowIfCancellationRequested();
             var obj = doc.GetReferenceTo(stream)?.ObjectNum ?? 0;
             var bytes = SafeDecoded(stream);
-            if (bytes is null || bytes.Length == 0) continue;
+            if (bytes is null)
+            {
+                c.Presence("XMP", "XMP stream present but not decodable", 0, obj);
+                continue;
+            }
+            if (bytes.Length == 0) continue;
             if (!XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
             {
                 c.Presence("XMP", $"XMP packet ({bytes.Length} bytes) is not readable XML", 0, obj);
@@ -373,7 +378,12 @@ public static partial class CarrierTextRecovery
 
             PdfObject obj;
             try { obj = doc.GetObject(n); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+            {
+                // Unreadable is unexamined, not clean (#2365).
+                c.Presence("orphan object", $"unreferenced object could not be read ({ex.GetType().Name})", 0, n);
+                continue;
+            }
 
             switch (obj)
             {
@@ -510,7 +520,7 @@ public static partial class CarrierTextRecovery
             {
                 old = PdfDocument.Open(bytes[..end]);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 c.Presence(label, $"revision ending at byte {end} could not be opened ({ex.GetType().Name})", 0);
                 continue;
@@ -566,6 +576,19 @@ public static partial class CarrierTextRecovery
     /// section. A section whose revision would end at or past the current one
     /// (linearization's first-page section points FORWARD) is not history.
     /// </summary>
+    private static int CountEofMarkers(byte[] bytes)
+    {
+        var count = 0;
+        var span = bytes.AsSpan();
+        for (var i = span.IndexOf("%%EOF"u8); i >= 0; )
+        {
+            count++;
+            var next = span[(i + 5)..].IndexOf("%%EOF"u8);
+            i = next < 0 ? -1 : i + 5 + next;
+        }
+        return count;
+    }
+
     private static List<(int End, long XrefOffset)> PriorRevisionEnds(byte[] bytes, Collector c)
     {
         var result = new List<(int End, long XrefOffset)>();
@@ -578,8 +601,14 @@ public static partial class CarrierTextRecovery
             start = parser.FindStartXRef();
             trailer = parser.ParseXRef(start).Trailer;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
+            // #2365: with no readable cross-reference section there is no /Prev
+            // chain to follow. Earlier revisions were not looked for, which is
+            // not the same as there being none.
+            // Only a file with more than one end-of-file marker can have them.
+            if (CountEofMarkers(bytes) > 1)
+                c.Presence("prior revisions", $"the cross-reference section is unreadable ({ex.GetType().Name}); earlier revisions were not looked for", 0);
             return result;
         }
 
@@ -594,7 +623,7 @@ public static partial class CarrierTextRecovery
             {
                 trailer = parser.ParseXRef(prev).Trailer;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 c.Presence("prior revisions", $"earlier cross-reference section at byte {prev} is unreadable ({ex.GetType().Name})", 0);
                 break;

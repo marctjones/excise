@@ -134,7 +134,7 @@ internal static class JpxDecoder
                 ComponentDefinitions = componentDefinitions,
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // A codestream the managed codec cannot decode is a refusal. An
             // OutOfMemoryException is not: it says nothing about the stream, and
@@ -191,7 +191,7 @@ internal static class JpxDecoder
 
             if (!process.WaitForExit(10_000))
             {
-                try { process.Kill(entireProcessTree: true); } catch { /* already exited */ }
+                try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* already exited */ }
                 return null;
             }
 
@@ -215,7 +215,7 @@ internal static class JpxDecoder
                 ComponentDefinitions = ReadComponentDefinitions(jpxData),
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // Reading the decoded PNM back allocates the whole image; an
             // out-of-memory there is not "opj_decompress failed" (#1679).
@@ -223,7 +223,7 @@ internal static class JpxDecoder
         }
         finally
         {
-            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { /* private temp dir; cleanup is best effort */ }
+            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* private temp dir; cleanup is best effort */ }
         }
     }
 
@@ -247,19 +247,21 @@ internal static class JpxDecoder
         {
             return DecodeWithSuppressedCodecOutput(jpxData);
         }
-        catch when (TryExtractJp2Codestream(jpxData, out var codestream))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && TryExtractJp2Codestream(jpxData, out var codestream))
         {
             try
             {
                 return DecodeWithSuppressedCodecOutput(codestream);
             }
-            catch when (ShouldTryFirstComponentOnly(maxComponents) &&
+            catch (Exception inner) when (ExceptionPolicy.IsRecoverable(inner) &&
+                        ShouldTryFirstComponentOnly(maxComponents) &&
                         TryCreateFirstComponentOnlyJp2(jpxData, out var firstComponentJp2))
             {
                 return DecodeWithSuppressedCodecOutput(firstComponentJp2);
             }
         }
-        catch when (ShouldTryFirstComponentOnly(maxComponents) &&
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) &&
+                    ShouldTryFirstComponentOnly(maxComponents) &&
                     TryCreateFirstComponentOnlyJp2(jpxData, out var firstComponentJp2))
         {
             return DecodeWithSuppressedCodecOutput(firstComponentJp2);
@@ -288,7 +290,7 @@ internal static class JpxDecoder
                 if (File.Exists(candidate))
                     return candidate;
             }
-            catch
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // A malformed PATH entry is skipped; the next one is tried.
             }
@@ -502,7 +504,7 @@ internal static class JpxDecoder
             var (width, height, components, bpc) = ReadInfo(jpxData);
             return (width, height, components, bpc);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return (0, 0, 0, 8);
         }
@@ -572,7 +574,7 @@ internal static class JpxDecoder
             patched[codestreamComponentCountOffset - shift + 1] = 1;
             return true;
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             patched = Array.Empty<byte>();
             return false;
@@ -697,7 +699,7 @@ internal static class JpxDecoder
                 return new Jp2Header(colours, hasPalette, definitions, bitsPerComponent);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed header box is not a colour fact; the codec decides
             // whether the image itself decodes.

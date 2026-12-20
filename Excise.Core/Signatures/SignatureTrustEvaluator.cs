@@ -128,7 +128,7 @@ public class SignatureTrustEvaluator
                     : statusText
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return new SignatureTrustResult
             {

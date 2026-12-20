@@ -958,7 +958,7 @@ public static class PdfAnnotationAuthoring
     {
         IReadOnlyList<Graphics.Letter> letters;
         try { letters = document.GetPage(pageNumber).Letters; }
-        catch (Exception) { return (1, 0); }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return (1, 0); }
 
         var votes = new Dictionary<(int, int), int>();
         Graphics.Letter? previous = null;

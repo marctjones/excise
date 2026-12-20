@@ -56,7 +56,7 @@ internal static class PdfDocumentOpenPipeline
             };
             return new PdfDocument(result);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Before store construction the pipeline still owns the raw
             // stream. Afterwards disposal flows through the one store owner.
@@ -175,7 +175,7 @@ internal static class PdfDocumentOpenPipeline
         {
             offset = xrefStmObj.GetLong();
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             warnings.Add(HybridSectionLost("its /XRefStm entry is not a byte offset"));
             return;
@@ -369,7 +369,7 @@ internal static class PdfDocumentOpenPipeline
             {
                 info = objectStore.GetObject(infoReference) as PdfDictionary;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 info = null;
             }
@@ -425,7 +425,7 @@ internal static class PdfDocumentOpenPipeline
             if (value is PdfInteger or PdfReal)
                 return new PdfPermissions(value.GetLong());
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Fall through to the compatibility default.
         }

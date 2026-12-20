@@ -57,7 +57,7 @@ internal static class CffSubsetter
             var parser = new CffSubsetParser(originalCff);
             return parser.PerformSubset(usedGlyphIds, retainGlyphIds);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // On any error, return the original unchanged + log.
             // We'd rather not break the font than partially subset.

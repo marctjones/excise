@@ -70,7 +70,7 @@ internal sealed class SimpleTrueTypeAttribution
                 set.Add(gid);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

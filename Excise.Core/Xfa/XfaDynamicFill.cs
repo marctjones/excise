@@ -121,7 +121,7 @@ internal static class XfaDynamicFill
         {
             WriteData(document, session, info, value, field.FullName, notes);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             undo.Restore(document);
             throw;
@@ -226,7 +226,7 @@ internal static class XfaDynamicFill
                     session.Note(note);
             }
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             undo.Restore(document);
             throw;

@@ -162,7 +162,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                         {
                             target = GetObject(reference.ObjectNum);
                         }
-                        catch (Exception ex) when (ex is not OutOfMemoryException)
+                        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                         {
                             break;
                         }
@@ -456,7 +456,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             _decompressor.Decompress(stream);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Image and unsupported content filters may remain encoded.
             // A decode-ceiling refusal (#1408, #2104) records its reason too:
@@ -562,8 +562,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                         continue;
                     index = GetObjectStreamIndex(streamNumber, stream);
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException
-                                           and not PdfParseException { IsResourceGuard: true })
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)
+                                           && ex is not PdfParseException { IsResourceGuard: true })
                 {
                     warnings.Add(
                         $"Object stream {streamNumber} could not be read while rebuilding the cross-reference " +
@@ -666,7 +666,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             return ReadObjectStreamIndex(stream, data, parser, count, first);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             parser.Dispose();
             throw;
@@ -734,7 +734,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     parameters["JBIG2Globals"] = globals;
                 }
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // Leave unusable globals unresolved and let decoding classify it.
             }
@@ -756,7 +756,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             {
                 return GetObject(objectNumber);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 return null;
             }

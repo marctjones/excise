@@ -42,7 +42,7 @@ internal static class AppearanceStreamRedactor
                 .ExtractLettersFrom(ap.DecodedData, resources);
             return PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive, wholeWord, separators).Count > 0;
         }
-        catch { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ internal static class AppearanceStreamRedactor
                 return false;
             return !Draws(string.Concat(letters.Select(l => l.Value)));
         }
-        catch { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
 
     /// <summary>Letters and digits only: what is left of a matching-space key when
@@ -200,7 +200,7 @@ internal static class AppearanceStreamRedactor
     {
         byte[] content;
         try { content = ap.DecodedData; }
-        catch { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (content.Length == 0) return null;
 
         // The appearance's own /Resources; fall back to the AcroForm /DR that a
@@ -218,7 +218,7 @@ internal static class AppearanceStreamRedactor
             letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(content, resources);
         }
-        catch { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (parsed.Operators.Count == 0 || letters.Count == 0) return null;
 
         var matches = PdfDocumentRedactionExtensions.FindTextMatchLines(letters, term, caseSensitive, wholeWord, separators);
@@ -234,7 +234,7 @@ internal static class AppearanceStreamRedactor
             var newOps = new GlyphRemover().ProcessOperations(parsed.Operators, letters, areas);
             newBytes = new ContentStreamWriter().Write(new ContentStream(newOps));
         }
-        catch { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         // Verify the term is actually GONE from the rewritten stream — not by
         // comparing bytes (re-serialisation reformats whitespace even when
@@ -253,7 +253,7 @@ internal static class AppearanceStreamRedactor
             if (PdfDocumentRedactionExtensions.FindTextMatches(after, term, caseSensitive, wholeWord, separators).Count > 0)
                 return null;
         }
-        catch { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         return newBytes;
     }

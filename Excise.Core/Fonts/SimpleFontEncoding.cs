@@ -240,7 +240,7 @@ internal sealed class SimpleFontEncoding
                 ? CffParser.Parse(program.Stream.DecodedData)?.BuiltInEncodingNames
                 : Type1BuiltInEncoding.Parse(program.Stream.DecodedData);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

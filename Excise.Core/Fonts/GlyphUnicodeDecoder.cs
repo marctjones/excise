@@ -231,7 +231,7 @@ internal sealed class GlyphUnicodeDecoder
         {
             return ToUnicodeCMapParser.Parse(stream.DecodedData);
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex))
         {
             // If CMap parsing fails, fall back to encoding
             return null;
@@ -359,7 +359,7 @@ internal sealed class GlyphUnicodeDecoder
                     map = RekeyByCid(BuildCidToUnicodeFromCff(ff3.DecodedData), cidToGid);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Malformed/truncated embedded program — fall back to existing
             // behavior rather than failing extraction.
@@ -405,7 +405,7 @@ internal sealed class GlyphUnicodeDecoder
                     map = BuildSymbolCodeToUnicode(ttf);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             map = null; // malformed embedded program — keep existing behavior
         }

@@ -78,7 +78,7 @@ internal static class CidToGidMapPolicy
             map = ReadApplicableStreamMap(cidFont, resolve);
             return true;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not ArgumentNullException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not ArgumentNullException)
         {
             map = null;
             return false;
@@ -95,7 +95,7 @@ internal static class CidToGidMapPolicy
                 : bytes;
             return cff != null && CffParser.Parse(cff) is { IsCidKeyed: false };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // An unreadable program cannot be shown to be non-CID-keyed.
             return false;

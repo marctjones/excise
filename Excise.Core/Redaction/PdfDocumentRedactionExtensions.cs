@@ -837,7 +837,7 @@ public static class PdfDocumentRedactionExtensions
             // the removal never made.
             return FindTextMatches(searchLetters, text, caseSensitive, wholeWord, separators).Count;
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // A page that will not re-extract cannot be verified. Report it as
             // survived rather than as success: assuming the term is still there

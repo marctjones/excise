@@ -46,20 +46,26 @@ internal static class CoveredContentRecovery
         int PageNumber, string Kind, string Description,
         PdfRectangle Covered, PdfRectangle Obstruction);
 
-    public static IReadOnlyList<CoveredContent> Scan(PdfDocument document)
+    /// <param name="onIncomplete">Told, once, which pages could not be read (#2365): an
+    /// unreadable page is unexamined, never evidence that nothing is covered.</param>
+    public static IReadOnlyList<CoveredContent> Scan(PdfDocument document, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<CoveredContent>();
+        var unreadable = new List<int>();
         for (var p = 1; p <= document.PageCount; p++)
-            ScanPage(document.GetPage(p), p, found);
+            if (!ScanPage(document.GetPage(p), p, found)) unreadable.Add(p);
+        if (unreadable.Count > 0)
+            onIncomplete?.Invoke(RecoveryIncomplete.Pages(unreadable, "content would not parse"));
         return found;
     }
 
-    private static void ScanPage(PdfPage page, int pageNumber, List<CoveredContent> found)
+    /// <returns>False when the page's content could not be read.</returns>
+    private static bool ScanPage(PdfPage page, int pageNumber, List<CoveredContent> found)
     {
         IReadOnlyList<ContentOperator> ops;
         try { ops = page.GetContentStream().Operators; }
-        catch { return; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
 
         var pageArea = Math.Max(1e-6, page.CropBox.Width * page.CropBox.Height);
         var content = new List<(int Index, string Kind, string Description, PdfRectangle Box)>();
@@ -147,6 +153,7 @@ internal static class CoveredContentRecovery
                 break;   // one report per covered object: the first mark that hides it
             }
         }
+        return true;
     }
 
     /// <summary>

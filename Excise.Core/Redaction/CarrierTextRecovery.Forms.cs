@@ -93,7 +93,10 @@ public static partial class CarrierTextRecovery
                 c.Text(carrier, s.Value, page, objNum, location, area, scope);
                 break;
             case PdfStream st:
-                c.Text(carrier, DecodeTextBytes(SafeDecoded(st)), page, objNum, location, area, scope);
+                if (SafeDecoded(st) is { } valueBytes)
+                    c.Text(carrier, DecodeTextBytes(valueBytes), page, objNum, location, area, scope);
+                else
+                    c.Presence(carrier, "value stream present but not decodable", page, objNum, location, area);
                 break;
             case PdfName n when !TrivialStateNames.Contains(n.Value):
                 // A checkbox/radio export name is a state, not painted text:

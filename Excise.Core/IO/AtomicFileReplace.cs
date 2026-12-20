@@ -110,7 +110,7 @@ internal static class AtomicFileReplace
             CarryOverUnixMode(fullPath, temporary);
             MoveIntoPlace(temporary, fullPath);
         }
-        catch
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             try
             {

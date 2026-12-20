@@ -33,7 +33,7 @@ internal static class Type0EncodingCMap
             parsed = CidCMap.Parse(stream.DecodedData,
                 static name => PredefinedCMapProvider.TryGetEncodingCMap(name));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Unreadable: fall through to the stride fallback below.
         }

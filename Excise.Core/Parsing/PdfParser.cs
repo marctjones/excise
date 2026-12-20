@@ -689,7 +689,7 @@ internal class PdfParser : IDisposable
             _lexer.Seek(savedPos);
             return ParseIndirectObject();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex))
         {
             _lexer.Seek(savedPos);
             return null;

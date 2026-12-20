@@ -565,7 +565,7 @@ internal static class RemovedPageReferenceScrubber
         {
             annots = page.GetOptional("Annots") is { } raw ? document.Resolve(raw) : null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return;
         }
@@ -642,7 +642,7 @@ internal static class RemovedPageReferenceScrubber
         {
             return document.GetObject(objectNumber);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -654,7 +654,7 @@ internal static class RemovedPageReferenceScrubber
         {
             return document.Resolve(obj);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

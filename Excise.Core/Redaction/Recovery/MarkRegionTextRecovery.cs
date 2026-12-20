@@ -49,13 +49,16 @@ internal static class MarkRegionTextRecovery
     /// Text inside each annotation-derived mark in <paramref name="marks"/>.
     /// Marks are passed in rather than re-detected so the ids match the report's.
     /// </summary>
+    /// <param name="onIncomplete">Told, once, which marked pages could not be laid out
+    /// (#2365): a mark whose page will not read is unexamined, not empty.</param>
     public static IReadOnlyList<MarkRegionText> Scan(
-        PdfDocument document, IReadOnlyList<RedactionMark> marks)
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(marks);
 
         var found = new List<MarkRegionText>();
+        var unreadable = new List<int>();
         foreach (var byPage in marks
                      .Where(m => m.Kind is RedactionMarkKind.RedactAnnotation
                                         or RedactionMarkKind.ShapeAnnotation
@@ -64,7 +67,7 @@ internal static class MarkRegionTextRecovery
         {
             IReadOnlyList<Graphics.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
-            catch { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable.Add(byPage.Key); continue; }
             if (letters.Count == 0) continue;
 
             foreach (var mark in byPage)
@@ -92,6 +95,8 @@ internal static class MarkRegionTextRecovery
                 }
             }
         }
+        if (unreadable.Count > 0)
+            onIncomplete?.Invoke(RecoveryIncomplete.Pages(unreadable, "text would not lay out"));
         return found;
     }
 

@@ -123,7 +123,7 @@ internal static class PdfEmbeddedFileParser
             if (fileStreamObj != null && doc.Resolve(fileStreamObj) is PdfStream stream)
             {
                 try { bytes = stream.DecodedData; }
-                catch (Exception __ex) when (__ex is not OutOfMemoryException) { bytes = null; }
+                catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }
 
                 mimeType = stream.GetNameOrNull("Subtype");
 

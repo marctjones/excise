@@ -117,7 +117,7 @@ internal static class PdfAWriter
         {
             PdfDictionary pageDict;
             try { pageDict = document.GetPage(pageNumber).Dictionary; }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
 
             StripForbiddenActionTypes(document, pageDict);
             if (document.Resolve(pageDict.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)

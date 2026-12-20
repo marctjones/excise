@@ -2006,7 +2006,7 @@ internal sealed class ContentStreamWalker
                 if (ffObj is PdfStream ff)
                     ttf = Fonts.TrueTypeFontFile.Parse(ff.DecodedData);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { ttf = null; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { ttf = null; }
             _embeddedTtfCache[fontDescriptor] = ttf;
         }
         if (ttf == null || ttf.UnitsPerEm == 0) return 0;
@@ -2047,7 +2047,7 @@ internal sealed class ContentStreamWalker
                 if (ffObj is PdfStream ff)
                     cff = Fonts.CffParser.Parse(ff.DecodedData);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { cff = null; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { cff = null; }
             // A CID-keyed CFF has no glyph names to map a simple code through,
             // and its advances are unreachable on this path anyway (the 2-byte
             // /W+/DW branch of GetCharWidth returns first). Cache it as absent so

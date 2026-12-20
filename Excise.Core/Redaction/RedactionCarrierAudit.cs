@@ -203,7 +203,7 @@ internal sealed record RedactionCarrierAudit(
         {
             return CountTitles(PdfOutlineParser.Parse(document), terms, separators);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // A parse failure is an unexamined carrier, never evidence that the
             // document has no bookmark text. One synthetic count is enough to
@@ -250,7 +250,7 @@ internal sealed record RedactionCarrierAudit(
                     }
                 }
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // One synthetic finding per unreadable page prevents a parser
                 // failure from being reported as a clean carrier audit.
@@ -269,7 +269,7 @@ internal sealed record RedactionCarrierAudit(
                                && document.Resolve(label.GetOptional("P") ?? PdfNull.Instance) is PdfString prefix
                                && !string.IsNullOrWhiteSpace(prefix.Value) && Matches(prefix.Value, terms, separators));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }
@@ -293,7 +293,7 @@ internal sealed record RedactionCarrierAudit(
                 keys.AddRange(legacy.Keys.Select(key => key.Value));
             return keys.Count(key => Matches(key, terms, separators));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }
@@ -317,7 +317,7 @@ internal sealed record RedactionCarrierAudit(
                        bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, separators)
                                 || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, separators));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }
@@ -336,7 +336,7 @@ internal sealed record RedactionCarrierAudit(
                 : PdfDocumentSanitizer.OptionalContentStrings(document);
             return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, separators));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }
@@ -362,7 +362,7 @@ internal sealed record RedactionCarrierAudit(
             // has no term stage to report it.
             return count + unreadable;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }
@@ -377,7 +377,7 @@ internal sealed record RedactionCarrierAudit(
         {
             return XfaXmlCarrier.CountUnexaminedPackets(document, terms, caseSensitive: false, separators.IgnoringSeparators);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
         }

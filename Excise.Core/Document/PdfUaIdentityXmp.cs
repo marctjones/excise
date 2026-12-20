@@ -89,11 +89,11 @@ internal static class PdfUaIdentityXmp
 
         byte[]? xmp;
         try { xmp = document.GetXmpMetadata(); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (xmp is not { Length: > 0 }) return null;
 
         try { return TryParse(Encoding.UTF8.GetString(xmp)); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     /// <summary>

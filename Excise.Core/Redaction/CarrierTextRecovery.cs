@@ -200,7 +200,7 @@ public static partial class CarrierTextRecovery
         {
             scan();
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             c.Presence(carrier, $"not examined: {ex.GetType().Name}: {ex.Message}", 0);
         }
@@ -348,7 +348,7 @@ public static partial class CarrierTextRecovery
     private static byte[]? SafeDecoded(PdfStream stream)
     {
         try { return stream.DecodedData; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     /// <summary>BOM-aware text decode: UTF-8 when valid, otherwise Latin-1.</summary>
@@ -446,7 +446,8 @@ public static partial class CarrierTextRecovery
     // #1854: read by walking what each page draws, not the term scrub's object walk.
     private static void ScanMarkedContent(PdfDocument doc, Collector c)
     {
-        foreach (var hit in Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(doc))
+        foreach (var hit in Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(
+                     doc, reason => c.Presence("marked-content", $"not examined: {reason}", 0)))
             c.Text(hit.Carrier, hit.Text, hit.PageNumber, area: hit.Enclosed);
     }
 
@@ -494,7 +495,7 @@ public static partial class CarrierTextRecovery
         var boxes = new Dictionary<int, PdfRectangle>();
         IReadOnlyList<Graphics.Letter> letters;
         try { letters = page.Letters; }
-        catch { return boxes; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return boxes; }
 
         foreach (var letter in letters)
         {

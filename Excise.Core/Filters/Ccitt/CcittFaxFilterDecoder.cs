@@ -68,7 +68,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 return DecodeGroup3_2D(data, columns, rows, K, blackIs1, maxDecodedBytes);
             }
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -128,7 +128,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -483,7 +483,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }
@@ -569,7 +569,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(__ex))
+        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
         }

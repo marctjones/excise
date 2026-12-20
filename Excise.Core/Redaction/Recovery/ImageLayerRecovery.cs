@@ -54,7 +54,7 @@ internal static class ImageLayerRecovery
             ScanOrphans(document, found);
             ScanFullyMasked(document, found);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             onIncomplete?.Invoke($"the object graph would not walk ({ex.GetType().Name}); orphaned and fully-masked images were not looked for");
         }
@@ -63,17 +63,14 @@ internal static class ImageLayerRecovery
 
     private static void ScanOrphans(PdfDocument document, List<ImageLayerLeak> found)
     {
-        HashSet<int> reachable;
-        List<(int Number, PdfStream Image)> images;
-        try
-        {
-            reachable = document.ComputeReachableObjects();
-            images = document.GetAllObjects()
-                .Where(o => o.Object is PdfStream s && s.GetNameOrNull("Subtype") == "Image")
-                .Select(o => (o.ObjectNumber, (PdfStream)o.Object))
-                .ToList();
-        }
-        catch { return; }
+        // #2365: no catch here. A graph that will not walk goes to Scan's
+        // catch, which reports the channel incomplete; returning quietly here
+        // read as "no orphaned images".
+        var reachable = document.ComputeReachableObjects();
+        var images = document.GetAllObjects()
+            .Where(o => o.Object is PdfStream s && s.GetNameOrNull("Subtype") == "Image")
+            .Select(o => (Number: o.ObjectNumber, Image: (PdfStream)o.Object))
+            .ToList();
 
         var referenced = images.Where(i => reachable.Contains(i.Number)).ToList();
         if (referenced.Count == 0) return;   // nothing to have been swapped FOR
@@ -128,7 +125,7 @@ internal static class ImageLayerRecovery
     {
         byte[] data;
         try { data = mask.DecodedData; }
-        catch { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
         if (data.Length == 0) return false;
 
         // Only the simple 8-bit grey case is judged; anything else is left

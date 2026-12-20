@@ -44,7 +44,7 @@ public static partial class CarrierTextRecovery
         {
             (visible, marks) = BuildVisibility(doc, ct);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Unknown visibility: report everything as hidden rather than hide a leak.
             visible = "";
@@ -124,7 +124,7 @@ public static partial class CarrierTextRecovery
                 covered = HiddenTextDetector.ScanPage(page, i, includeVisibleFailedRedactions: true);
                 pageMarks.AddRange(covered.Select(h => h.BoundingBox));
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 // Marks are a ranking hint; their absence only lowers a rank.
             }
@@ -171,7 +171,7 @@ public static partial class CarrierTextRecovery
                 foreach (var child in item.Children) stack.Push(child);
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Visible text only ever DEMOTES a finding to "visible elsewhere". A
             // missing outline title can therefore make a finding look hidden
@@ -187,7 +187,7 @@ public static partial class CarrierTextRecovery
             parts.AddRange(Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentStrings(doc)
                 .Where(s => s.Key is "Name" or "Order").Select(s => s.Text));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Same direction as the outline walk above: missing page labels or
             // layer names over-report, they cannot hide a finding.
