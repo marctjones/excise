@@ -158,6 +158,7 @@ internal partial class MainWindowViewModel
         ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
         ApplyAppearancePreference(settings.Appearance); // #2002
         RunFormCalc = settings.RunFormCalc;
+        EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions; // #2409
         ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
     }
 
@@ -206,6 +207,7 @@ internal partial class MainWindowViewModel
         settings.DocumentOpenMode = DocumentOpenMode.ToString(); // #1463
         settings.Appearance = Appearance.ToString(); // #2002
         settings.RunFormCalc = RunFormCalc; // #1570
+        settings.EnforceDocumentRestrictions = EnforceDocumentRestrictionsPreference; // #2409
         _performanceSettings.WriteTo(settings);
     }
 }

@@ -29,7 +29,7 @@ public sealed class MenuDocumentGateTests
         // Picks the PDFs to combine itself; no open document is involved.
         "document.combine",
         // A session switch, not a document action: "stays on until you turn it off or quit".
-        "document.ignoreRestrictions",
+        "document.enforceRestrictions",
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.
         "view.toggleOutline", "view.toggleThumbnails", "view.toggleAttachments", "view.toggleAnnotations",
         "view.toggleCommentAnnotations", "view.toggleFieldAndLinkAnnotations", "view.toggleFormFieldHighlighting",

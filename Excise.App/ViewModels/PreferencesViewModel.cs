@@ -85,6 +85,15 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _runFormCalc, value);
     }
 
+    private bool _enforceDocumentRestrictions;
+
+    /// <summary>Refuse what a document's /P restrictions deny (#2409). Off by default.</summary>
+    public bool EnforceDocumentRestrictions
+    {
+        get => _enforceDocumentRestrictions;
+        set => this.RaiseAndSetIfChanged(ref _enforceDocumentRestrictions, value);
+    }
+
     // ── Performance ──────────────────────────────────────────────────────────
 
     /// <summary>AOT-safe preset list; see the note on <see cref="ReadingOrderStrategyOptions"/>.</summary>
@@ -422,6 +431,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;
         SelectedAppearance = AppearanceMode.System;
         RunFormCalc = true;
+        EnforceDocumentRestrictions = false;
     }
 
     public void LoadFromMainViewModel(MainWindowViewModel mainViewModel)
@@ -435,6 +445,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;
+        EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
     }
 
     public void SaveToMainViewModel(MainWindowViewModel mainViewModel)
@@ -447,5 +458,6 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;
         mainViewModel.RunFormCalc = RunFormCalc;
+        mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
     }
 }

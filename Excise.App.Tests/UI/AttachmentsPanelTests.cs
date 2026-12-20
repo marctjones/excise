@@ -773,6 +773,7 @@ public class AttachmentsPanelTests : IDisposable
         // Bit 5 (value 16) cleared: copying or otherwise extracting content is not allowed.
         var restricted = SaveEncrypted(PdfWithBothCarriers("restricted-src.pdf"), "restricted.pdf", -4 & ~16L);
         var (vm, toasts) = CreateWithToasts();
+        vm.EnforceDocumentRestrictions = true; // #2409: off by default
         await vm.LoadDocumentAsync(restricted);
         vm.IsDocumentLoaded.Should().BeTrue("an empty user password opens without a prompt");
         vm.Attachments.Should().HaveCount(2, "listing is disclosure, not extraction, and stays allowed");

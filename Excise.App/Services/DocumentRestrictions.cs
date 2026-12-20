@@ -41,6 +41,30 @@ internal static class DocumentRestrictions
         return denied;
     }
 
+    /// <summary>
+    /// <see cref="Denied"/> as one or two words each ("printing", "copying", …), for the status bar's
+    /// notice (#2409), in the same order.
+    /// </summary>
+    public static IReadOnlyList<string> DeniedShort(PdfPermissions permissions)
+    {
+        var denied = new List<string>(7);
+        if (!permissions.Allows(DocumentAction.Print))
+            denied.Add("printing");
+        else if (!permissions.Allows(DocumentAction.PrintHighQuality))
+            denied.Add("full-quality printing");
+        if (!permissions.Allows(DocumentAction.Extract))
+            denied.Add("copying");
+        if (!permissions.Allows(DocumentAction.ModifyContents))
+            denied.Add("editing");
+        if (!permissions.Allows(DocumentAction.Annotate))
+            denied.Add("comments");
+        if (!permissions.Allows(DocumentAction.FillForms))
+            denied.Add("forms");
+        if (!permissions.Allows(DocumentAction.AssembleDocument))
+            denied.Add("page changes");
+        return denied;
+    }
+
     /// <summary>Whether <paramref name="permissions"/> restricts anything <see cref="Denied"/> lists.</summary>
     public static bool Restricts(PdfPermissions permissions) => Denied(permissions).Count > 0;
 

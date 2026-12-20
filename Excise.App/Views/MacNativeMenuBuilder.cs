@@ -113,7 +113,7 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _extendedContentItem;
         private readonly NativeMenuItem _formAuthoringItem;
         private readonly NativeMenuItem _printItem;
-        private readonly NativeMenuItem _ignoreRestrictionsItem;
+        private readonly NativeMenuItem _enforceRestrictionsItem;
         private readonly NativeMenuItem _removeRestrictionsItem;
         private readonly NativeMenuItem _windowItem;
         private readonly List<NativeMenuItem> _tabActionItems = new();
@@ -166,7 +166,7 @@ internal static class MacNativeMenuBuilder
             // printing, so it is not a document item; Refresh sets it.
             _printItem = CommandItem("Print...", _viewModel.PrintCommand, PdfCommandIds.Print);
             // #2094: checkable so the override is visible; always enabled because it outlives the open document.
-            _ignoreRestrictionsItem = ToggleItem("Ignore Document Restrictions", _viewModel.ToggleIgnoreDocumentRestrictionsCommand, PdfCommandIds.IgnoreRestrictions);
+            _enforceRestrictionsItem = ToggleItem("Enforce Document Restrictions", _viewModel.ToggleEnforceDocumentRestrictionsCommand, PdfCommandIds.EnforceRestrictions);
             // #2086: enabled only when the open document's /P restricts something; Refresh sets it.
             _removeRestrictionsItem = CommandItem("Remove Restrictions...", _viewModel.RemoveRestrictionsCommand, PdfCommandIds.RemoveRestrictions);
             // #1598/#1552/#1553: this window's own document tabs, then macOS's
@@ -312,7 +312,7 @@ internal static class MacNativeMenuBuilder
                     // removing a document password is unreachable on macOS.
                     TrackDocumentItem(CommandItem("Security...", _viewModel.SecurityCommand)),
                     _removeRestrictionsItem,
-                    _ignoreRestrictionsItem,
+                    _enforceRestrictionsItem,
                     // #1550. Same reasoning: the in-window menu is hidden on macOS.
                     TrackDocumentItem(CommandItem("Reduce File Size...", _viewModel.ReduceFileSizeCommand))));
 
@@ -401,7 +401,7 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.IsAnnotationPaletteVisible)
             or nameof(MainWindowViewModel.IsClipboardSidebarVisible)
             or nameof(MainWindowViewModel.RevealHiddenText)
-            or nameof(MainWindowViewModel.IgnoreDocumentPermissions)
+            or nameof(MainWindowViewModel.EnforceDocumentRestrictions)
             or nameof(MainWindowViewModel.RevealRasterizedHidden)
             or nameof(MainWindowViewModel.IsExtendedContentViewEnabled)
             or nameof(MainWindowViewModel.OpenDocuments)
@@ -461,7 +461,7 @@ internal static class MacNativeMenuBuilder
             _viewClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
             _redactionClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
             _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
-            _ignoreRestrictionsItem.IsChecked = _viewModel.IgnoreDocumentPermissions;
+            _enforceRestrictionsItem.IsChecked = _viewModel.EnforceDocumentRestrictions;
             _revealRasterizedHiddenItem.IsChecked = _viewModel.RevealRasterizedHidden;
             _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;
 

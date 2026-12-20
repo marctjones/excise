@@ -117,6 +117,28 @@
                 </Border>
 
                 <!-- ── Performance ─────────────────────────────────────────── -->
+                <!-- Document restrictions (#2409) -->
+                <Border Classes="settings-row">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <Label Content="Enforce document restrictions" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
+                                <TextBlock Text="Refuse printing, copying or editing when a document's author restricted it." Classes="help"/>
+                            </StackPanel>
+                            <CheckBox x:Name="EnforceDocumentRestrictionsCheckBox" Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      IsChecked="{Binding EnforceDocumentRestrictions}"
+                                      AutomationProperties.Name="Enforce Document Restrictions"
+                                      AutomationProperties.HelpText="Refuse printing, copying or editing when a document's author restricted it."/>
+                        </Grid>
+                        <ToggleButton x:Name="DetailsToggle17" Content="Details" Classes="details-toggle"
+                                      AutomationProperties.Name="Details"
+                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                        <TextBlock IsVisible="{Binding #DetailsToggle17.IsChecked}" Text="Off (default): print, copy, export, comments, forms and page changes work on a document whose author restricted them, and printing is at full quality. The status bar names each restriction excise is not enforcing. On: those actions are refused, as the document asks. Either way, saving keeps the file's own restrictions and password, and a document that needs a password to open still asks for it. Document &gt; Enforce Document Restrictions changes this for the current session only."
+                                       Classes="help"/>
+                    </StackPanel>
+                </Border>
+
                 <TextBlock x:Name="SectionPerformance" Text="Performance" Classes="settings-section"/>
                 <TextBlock Text="Trade memory and CPU against how quickly pages you have already seen come back. Changes apply as you make them."
                            Classes="help"/>

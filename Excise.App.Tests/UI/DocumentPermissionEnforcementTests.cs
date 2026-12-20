@@ -135,6 +135,8 @@ public class DocumentPermissionEnforcementTests : IDisposable
             new SignatureVerificationService(null),
             new FilenameSuggestionService(),
             toastService);
+        // #2409: restrictions are not enforced by default; these tests pin enforcement when it is on.
+        vm.EnforceDocumentRestrictions = true;
         return (vm, toasts);
     }
 

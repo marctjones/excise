@@ -419,22 +419,50 @@ public class DocumentPrintingTests : IDisposable
 
     // ── permissions ─────────────────────────────────────────────────────
 
+    // #2409: restrictions are not enforced by default. A print-denied document prints, with no
+    // dialog and no toast, and the status bar names the restriction.
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task Print_PrintDeniedDocument_IsBlockedWithAToast_AndTheMenuItemIsDisabled()
+    public async Task Print_PrintAndCopyDeniedDocument_PrintsByDefault_WithoutAsking_AndTheStatusBarSaysSo()
     {
         var h = Create();
+        // Bits 3 (print) and 5 (copy) cleared.
+        var restricted = SaveEncrypted(CreateTwoTokenPdf("default-src.pdf"), "default.pdf", "", permissions: -4 & ~4L & ~16L);
+        await h.Vm.LoadDocumentAsync(restricted);
+        h.DocumentService.GetCurrentDocument()!.EffectivePermissions.Allows(DocumentAction.Print).Should().BeFalse("fixture precondition");
+
+        h.Vm.EnforceDocumentRestrictions.Should().BeFalse("restrictions are not enforced by default");
+        h.Vm.CanPrint.Should().BeTrue();
+        h.Vm.CanCopyContent.Should().BeTrue();
+        h.Vm.HasDocumentRestrictions.Should().BeTrue("the notice still shows");
+        h.Vm.DocumentRestrictionsLabel.Should().Be("Not enforced: printing, copying");
+        h.Vm.DocumentRestrictionsToolTip.Should().Contain("Printing").And.Contain("Copying text and images")
+            .And.Contain("does not enforce");
+
+        await h.Vm.PrintCommand.Execute();
+
+        h.Printer.Requests.Should().ContainSingle("a print-denied document prints by default");
+        h.Dialog.Confirms.Should().BeEmpty("nothing asks for confirmation");
+        h.Toasts.Should().BeEmpty("no toast on open or on print");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_PrintDeniedDocument_WhenEnforced_IsBlockedWithAToast_AndTheMenuItemIsDisabled()
+    {
+        var h = Create();
+        h.Vm.EnforceDocumentRestrictions = true;
         // Bit 3 (value 4) cleared; everything else allowed.
         var restricted = SaveEncrypted(CreateTwoTokenPdf("noprint-src.pdf"), "noprint.pdf", "", permissions: -4 & ~4L);
         await h.Vm.LoadDocumentAsync(restricted);
         h.Vm.IsDocumentLoaded.Should().BeTrue("an empty user password opens without a prompt");
         h.DocumentService.GetCurrentDocument()!.EffectivePermissions.Allows(DocumentAction.Print).Should().BeFalse("fixture precondition");
 
-        h.Vm.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing");
+        h.Vm.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing and enforcement is on");
         h.Vm.PrintDisabledReason.Should().Contain("do not allow printing");
+        h.Vm.DocumentRestrictionsLabel.Should().Be("Restricted: printing");
 
         await h.Vm.PrintCommand.Execute();
 
-        h.Printer.Requests.Should().BeEmpty("a print-denied document must never reach the printer");
+        h.Printer.Requests.Should().BeEmpty("an enforced print-denied document must never reach the printer");
         h.Toasts.Should().ContainSingle(t =>
             t.Message.Contains("Blocked by document permissions") &&
             t.Details != null && t.Details.Contains("/P bit 3"));
@@ -450,48 +478,56 @@ public class DocumentPrintingTests : IDisposable
         h.Printer.Requests.Should().ContainSingle("the override lets the print through");
     }
 
-    // #2094: the Document ▸ Ignore Document Restrictions toggle is the GUI route to the override.
+    // #2409: Document ▸ Enforce Document Restrictions is a per-session toggle that never asks.
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task IgnoreRestrictionsToggle_AsksFirst_ThenEnablesPrint_AndTurnsOffWithoutAsking()
+    public async Task EnforceRestrictionsToggle_FlipsEnforcement_WithoutAsking_AndLeavesThePreferenceAlone()
     {
         var h = Create();
         var restricted = SaveEncrypted(CreateTwoTokenPdf("toggle-src.pdf"), "toggle.pdf", "", permissions: -4 & ~4L);
         await h.Vm.LoadDocumentAsync(restricted);
-        h.Vm.CanPrint.Should().BeFalse("fixture precondition: /P bit 3 is cleared");
-        h.Vm.PrintToolTip.Should().Contain("Ignore Document Restrictions", "the disabled button says how to get past it");
+        h.Vm.CanPrint.Should().BeTrue("fixture precondition: not enforced by default");
 
-        h.Dialog.ConfirmAnswer = false;
-        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
-        h.Dialog.Confirms.Should().ContainSingle("turning the override on must be a deliberate, confirmed act");
-        h.Vm.IgnoreDocumentPermissions.Should().BeFalse("declining the confirmation leaves the restriction in force");
-        h.Vm.CanPrint.Should().BeFalse();
-
-        h.Dialog.ConfirmAnswer = true;
         var raised = new List<string?>();
         h.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
-        h.Vm.IgnoreDocumentPermissions.Should().BeTrue();
-        raised.Should().Contain(nameof(MainWindowViewModel.IgnoreDocumentPermissions), "the menu's check mark follows it");
+        await h.Vm.ToggleEnforceDocumentRestrictionsCommand.Execute();
+        h.Vm.EnforceDocumentRestrictions.Should().BeTrue();
+        raised.Should().Contain(nameof(MainWindowViewModel.EnforceDocumentRestrictions), "the menu's check mark follows it");
+        h.Vm.CanPrint.Should().BeFalse("the restriction binds");
+        h.Vm.PrintToolTip.Should().Contain("Enforce Document Restrictions", "the disabled button says how to get past it");
+        h.Vm.EnforceDocumentRestrictionsPreference.Should().BeFalse("the menu toggle is for this session only");
+
+        await h.Vm.ToggleEnforceDocumentRestrictionsCommand.Execute();
+        h.Vm.EnforceDocumentRestrictions.Should().BeFalse();
         h.Vm.CanPrint.Should().BeTrue();
+        h.Dialog.Confirms.Should().BeEmpty("neither direction asks");
+    }
 
-        await h.Vm.PrintCommand.Execute();
-        h.Printer.Requests.Should().ContainSingle("a print-denied document prints once the override is on");
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public void EnforcePreference_TurnsEnforcementOn_AndIsWrittenToSettings()
+    {
+        var h = Create();
+        h.Vm.EnforceDocumentRestrictionsPreference = true;
+        h.Vm.EnforceDocumentRestrictions.Should().BeTrue("the preference sets the session state");
 
-        await h.Vm.ToggleIgnoreDocumentRestrictionsCommand.Execute();
-        h.Dialog.Confirms.Should().HaveCount(2, "turning it off does not ask");
-        h.Vm.IgnoreDocumentPermissions.Should().BeFalse();
-        h.Vm.CanPrint.Should().BeFalse("the restriction binds again");
+        var settings = new Excise.App.Models.WindowSettings();
+        settings.EnforceDocumentRestrictions.Should().BeFalse("off by default");
+        h.Vm.WritePreferencesTo(settings);
+        settings.EnforceDocumentRestrictions.Should().BeTrue();
+
+        h.Vm.EnforceDocumentRestrictions = false;
+        h.Vm.WritePreferencesTo(settings);
+        settings.EnforceDocumentRestrictions.Should().BeTrue("the session toggle never changes the stored preference");
     }
 
     [Fact]
-    public void IgnoreRestrictionsCommand_IsInTheRegistry_AsASecuritySensitiveDocumentCommand()
+    public void EnforceRestrictionsCommand_IsInTheRegistry()
     {
-        var command = Excise.Core.Automation.PdfCommandRegistry.Get(Excise.Core.Automation.PdfCommandIds.IgnoreRestrictions);
+        var command = Excise.Core.Automation.PdfCommandRegistry.Get(Excise.Core.Automation.PdfCommandIds.EnforceRestrictions);
         command.Should().NotBeNull();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task Print_DegradedOnlyDocument_IsBlocked_BecauseExciseCannotDegrade()
+    public async Task Print_DegradedOnlyDocument_PrintsAtFullQualityByDefault_AndIsBlockedWhenEnforced()
     {
         var h = Create();
         // Bit 12 (value 2048) cleared: printing allowed only in degraded form.
@@ -501,10 +537,15 @@ public class DocumentPrintingTests : IDisposable
         permissions.Allows(DocumentAction.Print).Should().BeTrue("fixture precondition");
         permissions.Allows(DocumentAction.PrintHighQuality).Should().BeFalse("fixture precondition");
 
+        h.Vm.CanPrint.Should().BeTrue("not enforced by default; excise prints at full quality");
+        await h.Vm.PrintCommand.Execute();
+        h.Printer.Requests.Should().ContainSingle();
+
+        h.Vm.EnforceDocumentRestrictions = true;
         h.Vm.CanPrint.Should().BeFalse();
         await h.Vm.PrintCommand.Execute();
 
-        h.Printer.Requests.Should().BeEmpty();
+        h.Printer.Requests.Should().ContainSingle("enforced: excise cannot produce degraded output");
         h.Toasts.Should().ContainSingle(t => t.Details != null && t.Details.Contains("/P bit 12"));
     }
 

@@ -101,6 +101,12 @@ internal class WindowSettings
     public bool RunFormCalc { get; set; } = true;
 
     /// <summary>
+    /// Refuse what a document's /P restrictions deny (#2409). Off by default: print, copy, export,
+    /// annotations, forms and page edits work on a restricted document, and the status bar says so.
+    /// </summary>
+    public bool EnforceDocumentRestrictions { get; set; }
+
+    /// <summary>
     /// Trim the viewer's caches when the OS reports memory pressure (#1478).
     /// Only fires when the OS asks, so it is on by default. No UI: an
     /// internal switch for A/B measurement in a live session.

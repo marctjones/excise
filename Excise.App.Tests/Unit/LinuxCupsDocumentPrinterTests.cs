@@ -490,9 +490,10 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task PrintDenied_Bit3_NeverReachesCups()
+    public async Task PrintDenied_Bit3_WhenEnforced_NeverReachesCups()
     {
         var h = Create();
+        h.Vm.EnforceDocumentRestrictions = true; // #2409: off by default
         await h.Vm.LoadDocumentAsync(SaveEncrypted(CreatePdf("p-src.pdf"), "noprint.pdf", -4 & ~4L));
 
         h.Vm.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing");
@@ -503,9 +504,10 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task DegradedPrintingOnly_Bit12_NeverReachesCups()
+    public async Task DegradedPrintingOnly_Bit12_WhenEnforced_NeverReachesCups()
     {
         var h = Create();
+        h.Vm.EnforceDocumentRestrictions = true; // #2409: off by default
         // Bit 12 (value 2048) cleared: the document allows only degraded
         // printing, which excise cannot produce on any platform.
         await h.Vm.LoadDocumentAsync(SaveEncrypted(CreatePdf("d-src.pdf"), "degraded.pdf", -4 & ~2048L));

@@ -425,12 +425,12 @@
                           ToolTip.Tip="Save a copy with no password that allows printing, copying and editing."
                           IsEnabled="{Binding CanRemoveRestrictions}"
                           access:CommandAccessibility.CommandId="document.removeRestrictions"/>
-                <MenuItem Header="Ignore Document _Restrictions"
-                          ToolTip.Tip="Print, copy and edit even when the document's permissions forbid it. Stays on until you turn it off or quit."
+                <MenuItem Header="Enforce Document _Restrictions"
+                          ToolTip.Tip="Refuse printing, copying and editing that the document's author restricted. For this session; Preferences sets the default."
                           ToggleType="CheckBox"
-                          IsChecked="{Binding IgnoreDocumentPermissions, Mode=OneWay}"
-                          Command="{Binding ToggleIgnoreDocumentRestrictionsCommand}"
-                          access:CommandAccessibility.CommandId="document.ignoreRestrictions"/>
+                          IsChecked="{Binding EnforceDocumentRestrictions, Mode=OneWay}"
+                          Command="{Binding ToggleEnforceDocumentRestrictionsCommand}"
+                          access:CommandAccessibility.CommandId="document.enforceRestrictions"/>
                 <MenuItem Header="_Attachments" Command="{Binding AttachmentsCommand}"
                           ToolTip.Tip="Show the Attachments pane: files embedded in this document."
                           IsEnabled="{Binding IsDocumentLoaded}"
@@ -2709,8 +2709,8 @@
                      click while the status bar is remeasuring. Accessibility
                      metadata still comes from CommandAccessibility. -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
-                    <!-- #2086: the lock says what the open document restricts, before an action is
-                         refused. Its tooltip lists each restriction; a click opens Document Security. -->
+                    <!-- #2086, #2409: names what the open document restricts and whether excise enforces
+                         it. Its tooltip lists each restriction; a click opens Document Security. -->
                     <Button x:Name="DocumentRestrictionsIndicator"
                             Command="{Binding SecurityCommand}"
                             IsVisible="{Binding HasDocumentRestrictions}"

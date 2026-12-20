@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.Core.Encryption;
 
@@ -19,6 +20,40 @@ internal partial class MainWindowViewModel : IDocumentPermissionHost
     {
         get => Permissions.IgnoreDocumentPermissions;
         set => Permissions.IgnoreDocumentPermissions = value;
+    }
+
+    /// <inheritdoc cref="DocumentPermissionGate.EnforceDocumentRestrictions"/>
+    public bool EnforceDocumentRestrictions
+    {
+        get => Permissions.EnforceDocumentRestrictions;
+        set => Permissions.EnforceDocumentRestrictions = value;
+    }
+
+    private bool _enforceDocumentRestrictionsPreference;
+
+    /// <summary>
+    /// Preferences ▸ General ▸ Enforce document restrictions (#2409), off by default. Persisted;
+    /// changing it also sets this session's <see cref="EnforceDocumentRestrictions"/>. The Document
+    /// menu's toggle changes only the session, never this preference.
+    /// </summary>
+    internal bool EnforceDocumentRestrictionsPreference
+    {
+        get => _enforceDocumentRestrictionsPreference;
+        set
+        {
+            if (_enforceDocumentRestrictionsPreference == value)
+                return;
+            _enforceDocumentRestrictionsPreference = value;
+            EnforceDocumentRestrictions = value;
+        }
+    }
+
+    /// <summary>Document ▸ Enforce Document Restrictions: flip enforcement for this session, without asking (#2409).</summary>
+    private void ToggleEnforceDocumentRestrictions()
+    {
+        EnforceDocumentRestrictions = !EnforceDocumentRestrictions;
+        _logger.LogInformation("Document restrictions {State} for this session",
+            EnforceDocumentRestrictions ? "enforced" : "not enforced");
     }
 
     /// <inheritdoc cref="DocumentPermissionGate.CanCopyContent"/>

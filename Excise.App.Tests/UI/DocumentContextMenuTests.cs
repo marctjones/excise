@@ -241,6 +241,7 @@ public class DocumentContextMenuTests : IDisposable
         qpdf.Should().Contain("extract for any purpose: not allowed");
 
         var (vm, window, viewer) = await OpenFileAsync(path);
+        vm.EnforceDocumentRestrictions = true; // #2409: off by default
         await RightClickAsync(window, viewer);
 
         foreach (var header in new[] { "_Copy", "E_xport This Page" })

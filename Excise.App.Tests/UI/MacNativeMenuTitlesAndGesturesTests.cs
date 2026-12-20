@@ -100,7 +100,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Document/Print...|P+Meta",
         "Document/Security...|",
         "Document/Remove Restrictions...|",
-        "Document/Ignore Document Restrictions|",
+        "Document/Enforce Document Restrictions|",
         "Document/Reduce File Size...|",
         "Redaction|",
         "Redaction/Redaction Mode|",

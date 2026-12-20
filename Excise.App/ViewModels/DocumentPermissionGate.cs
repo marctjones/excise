@@ -8,25 +8,20 @@ using Excise.Core.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// Document-permission (/P) enforcement for GUI actions — issue #642.
+/// Document-permission (/P) handling for GUI actions — issues #642 and #2409.
 ///
-/// excise enforces ISO 32000-2 Table 22 permissions at the ACTION layer:
-/// user-initiated copy, export, edit, form and annotation commands check
-/// the document's <see cref="Excise.Core.Document.PdfDocument.EffectivePermissions"/>
-/// and refuse with a visible toast when denied. The engine and the GUI's
-/// internal extraction stay permission-blind on purpose: search, rendering,
-/// thumbnails, the accessibility/automation tree, and redaction all keep
-/// working on a copy-restricted document (the /P bit 10 accessibility
-/// carve-out, and basic layering sense). Redaction is deliberately NOT
-/// gated — it is excise's core security purpose, and a document author's
-/// no-modify bit must not prevent a user from redacting their own copy
-/// (the redact-encrypted-docs flow itself is #643).
+/// By default excise does NOT enforce a document's /P restrictions (#2409): print, copy, export,
+/// annotation, form and page commands just work, and the status bar says plainly which
+/// restrictions are not being enforced. Preferences ▸ Documents ▸ Enforce document restrictions
+/// (and the Document menu's per-session toggle) turns enforcement back on: user-initiated actions
+/// then check the document's <see cref="Excise.Core.Document.PdfDocument.EffectivePermissions"/>
+/// and refuse with a visible toast when denied. Saving never strips the file's own /P or
+/// encryption either way.
 ///
-/// Permissions bind user-password opens only; the owner password confers
-/// full permissions. excise cannot yet verify owner passwords (#324), so
-/// every open today is user-level and restricted documents stay restricted
-/// in the GUI unless a script sets <see cref="IgnoreDocumentPermissions"/>
-/// (the scripting counterpart of the CLI's <c>--ignore-permissions</c>).
+/// The engine and the GUI's internal extraction stay permission-blind on purpose: search,
+/// rendering, thumbnails, the accessibility/automation tree, and redaction keep working on a
+/// copy-restricted document. Redaction is never gated — a document author's no-modify bit must
+/// not prevent a user from redacting their own copy (#643).
 ///
 /// Split out of <c>MainWindowViewModel</c> (#2150): the main view-model keeps forwarding
 /// members with the same names, and this class reaches it only through
@@ -49,23 +44,30 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     }
 
     /// <summary>
-    /// Scripting/automation override for document /P permission enforcement
-    /// — the counterpart of the CLI's <c>--ignore-permissions</c> flag
-    /// (#642). Default <c>false</c>. When set (from a Roslyn script), gated
-    /// actions proceed despite the document's restrictions; each override
-    /// is logged. Intended for legitimate use by the document owner, who
-    /// may only hold the user password because owner-password verification
-    /// is not yet supported (#324).
+    /// Whether the open document's /P restrictions are NOT enforced (#2409). <c>true</c> by
+    /// default; the inverse of <see cref="EnforceDocumentRestrictions"/>. Kept under this name for
+    /// scripts (the counterpart of the CLI's <c>--ignore-permissions</c>) and page organisation.
     /// </summary>
     public bool IgnoreDocumentPermissions
     {
-        get => _ignoreDocumentPermissions;
+        get => !_enforceDocumentRestrictions;
+        set => EnforceDocumentRestrictions = !value;
+    }
+
+    /// <summary>
+    /// Whether gated actions refuse what the document's /P denies (#2409). Off by default: the
+    /// Preferences setting and the Document menu's per-session toggle turn it on.
+    /// </summary>
+    public bool EnforceDocumentRestrictions
+    {
+        get => _enforceDocumentRestrictions;
         set
         {
-            if (_ignoreDocumentPermissions == value)
+            if (_enforceDocumentRestrictions == value)
                 return;
-            _ignoreDocumentPermissions = value;
+            _enforceDocumentRestrictions = value;
             this.RaisePropertyChanged(nameof(IgnoreDocumentPermissions));
+            this.RaisePropertyChanged(nameof(EnforceDocumentRestrictions));
             // Print… is the one command whose enablement follows /P (#1545).
             _host.RaisePrintPermissionChanged();
             RaiseContentPermissionsChanged();
@@ -99,10 +101,25 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     /// <summary>Whether the status bar shows the lock: the open document restricts something.</summary>
     public bool HasDocumentRestrictions => DocumentRestrictionList.Count > 0;
 
-    /// <summary>The lock's label: "Restricted", or "Restrictions ignored" while the override is on.</summary>
-    public string DocumentRestrictionsLabel => IgnoreDocumentPermissions ? "Restrictions ignored" : "Restricted";
+    /// <summary>
+    /// The status-bar notice (#2409): "Not enforced: printing, copying" while restrictions are not
+    /// enforced, "Restricted: printing, copying" while they are. At most two restrictions are named;
+    /// the rest are counted, and the tooltip lists every one.
+    /// </summary>
+    public string DocumentRestrictionsLabel
+    {
+        get
+        {
+            var prefix = EnforceDocumentRestrictions ? "Restricted" : "Not enforced";
+            var names = DocumentRestrictions.DeniedShort(CurrentDocumentPermissions);
+            if (names.Count == 0)
+                return prefix;
+            var shown = string.Join(", ", System.Linq.Enumerable.Take(names, 2));
+            return names.Count > 2 ? $"{prefix}: {shown} +{names.Count - 2}" : $"{prefix}: {shown}";
+        }
+    }
 
-    /// <summary>The lock's tooltip and accessible help: each restriction, then how to lift it.</summary>
+    /// <summary>The notice's tooltip and accessible help: each restriction, then what excise does about it.</summary>
     public string? DocumentRestrictionsToolTip
     {
         get
@@ -110,12 +127,17 @@ internal sealed class DocumentPermissionGate : ViewModelBase
             var denied = DocumentRestrictionList;
             if (denied.Count == 0)
                 return null;
-            var lines = new List<string>(denied.Count + 2) { "This document's author restricted:" };
+            var lines = new List<string>(denied.Count + 3)
+            {
+                EnforceDocumentRestrictions
+                    ? "This document's author restricted:"
+                    : "This document's author restricted these, and excise does not enforce them:",
+            };
             foreach (var item in denied)
                 lines.Add("• " + char.ToUpperInvariant(item[0]) + item[1..]);
-            lines.Add(IgnoreDocumentPermissions
-                ? "Ignore Document Restrictions is on, so excise does not enforce them."
-                : "Document > Remove Restrictions... saves a copy without them.");
+            lines.Add(EnforceDocumentRestrictions
+                ? "Turn off Document > Enforce Document Restrictions to do these anyway."
+                : "Saving keeps the restrictions in the file. Document > Remove Restrictions... saves a copy without them.");
             return string.Join(Environment.NewLine, lines);
         }
     }
@@ -141,7 +163,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         this.RaisePropertyChanged(nameof(CanRemoveRestrictions));
     }
 
-    private bool _ignoreDocumentPermissions;
+    private bool _enforceDocumentRestrictions;
 
     /// <summary>
     /// The permissions in force for the currently loaded document
@@ -154,7 +176,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     /// <summary>
     /// Gate a user-initiated action on the document's /P permissions.
     /// Returns true when the action may proceed (allowed, no document, or
-    /// <see cref="IgnoreDocumentPermissions"/> set). Returns false after
+    /// restrictions not enforced, the default). Returns false after
     /// showing a warning toast — blocked actions must be visible, never a
     /// silent no-op.
     /// </summary>
@@ -166,11 +188,11 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         if (permissions.Allows(action))
             return true;
 
-        if (IgnoreDocumentPermissions)
+        if (!EnforceDocumentRestrictions)
         {
-            _logger.LogWarning(
-                "Overriding document permissions ({Permissions}): {Action} proceeds because " +
-                "IgnoreDocumentPermissions is set", permissions, actionDescription);
+            _logger.LogInformation(
+                "Document restrictions not enforced ({Permissions}): {Action} proceeds",
+                permissions, actionDescription);
             return true;
         }
 
@@ -179,8 +201,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         _toastService.ShowWarning(
             "Blocked by document permissions",
             $"{actionDescription} is not allowed: this document's security settings do not grant " +
-            $"{action.Requirement()}. Permissions bind user-password opens; owner-password " +
-            "opening is not yet supported (#324).");
+            $"{action.Requirement()}. Turn off Document > Enforce Document Restrictions to do it anyway.");
         return false;
     }
 }
