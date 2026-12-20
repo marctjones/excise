@@ -69,6 +69,10 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         " This form is certified by its author. A copy excise saves is a new file that can't keep that certification or the Adobe Reader features it enables, so saving removes them.";
     /// <summary>#2024: the toast after a save that removed a certification.</summary>
     internal const string CertificationRemovedToastTitle = "Certification removed from the saved copy";
+    /// <summary>#2385: the document could not be classified, so no banner explains a placeholder page.</summary>
+    internal const string XfaDetectionFailedToastTitle = "Couldn't check whether this PDF is an XFA form";
+    internal const string XfaDetectionFailedToastMessage =
+        "If it shows only a \"Please wait\" page, it is a dynamic XFA form excise couldn't read. Open it in Adobe Acrobat Reader or Firefox.";
     internal const string StaticXfaNoticeTitle = "This form also contains XFA data.";
     internal const string StaticXfaNoticeMessage =
         "excise fills the standard form fields and keeps the form's XFA copy of each value in step. Fields it can't match are listed when you save.";
@@ -168,8 +172,10 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             }
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
-                // A notice must never stop a document opening.
+                // A notice must never stop a document opening. #2385: but a dynamic form
+                // whose detection failed opens on its placeholder page, so say why.
                 _logger.LogWarning(ex, "XFA detection failed");
+                _toastService.ShowWarning(XfaDetectionFailedToastTitle, XfaDetectionFailedToastMessage);
             }
         }
 

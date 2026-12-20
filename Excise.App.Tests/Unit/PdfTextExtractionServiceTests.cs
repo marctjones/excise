@@ -71,6 +71,18 @@ public class PdfTextExtractionServiceTests
     }
 
     [Fact]
+    public void ExtractTextFromPage_OnAnUnreadableDocument_Throws_RatherThanReturningEmpty()
+    {
+        // #2385: "" used to stand for both "no text" and "could not read", so Copy
+        // reported nothing to copy instead of the failure.
+        using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes("not a pdf at all"));
+
+        var act = () => _service.ExtractTextFromPage(stream, 0);
+
+        act.Should().Throw<Exception>();
+    }
+
+    [Fact]
     public void StreamBasedExtraction_WorksWithMemoryStream()
     {
         // Arrange - This simulates the use case where we have modified PDF in memory

@@ -21,7 +21,8 @@ internal class PdfTextExtractionService
     }
 
     /// <summary>
-    /// Extract all text from a page (stream-based - primary method)
+    /// Extract all text from a page (stream-based - primary method).
+    /// Throws when the document or page cannot be read; an empty string means the page has no text.
     /// </summary>
     /// <param name="pdfStream">PDF document stream (can be file stream or memory stream)</param>
     /// <param name="pageIndex">Zero-based page index</param>
@@ -52,8 +53,10 @@ internal class PdfTextExtractionService
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
+            // #2385: rethrown, not turned into "": an empty string here made Copy and
+            // scripting report "no text" for a page that could not be read.
             _logger.LogError(ex, "Error extracting text from page {PageIndex}", pageIndex);
-            return string.Empty;
+            throw;
         }
     }
 
@@ -101,7 +104,7 @@ internal class PdfTextExtractionService
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error extracting all text from {FileName}", pdfPath);
-            return string.Empty;
+            throw; // #2385: a failure is not an empty document
         }
     }
 }

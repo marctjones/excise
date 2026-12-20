@@ -102,6 +102,24 @@ public sealed class XfaNoticeViewModelTests : IDisposable
     }
 
     [FixedAvaloniaFact]
+    public void Refresh_WhenDetectionFails_SaysSo_InsteadOfShowingNothing()
+    {
+        // #2385: a failed detection used to read as "not an XFA form", so a dynamic form
+        // opened on its "Please wait" page with no explanation.
+        var document = DynamicXfaDocument();
+        document.Dispose();
+        var toasts = new ToastService();
+        var titles = new List<string>();
+        toasts.ToastRequested += (_, e) => titles.Add(e.Message);
+        var notice = Create(new FakeHost { PdfCoreDocument = document }, toasts);
+
+        notice.RefreshXfaNotice();
+
+        titles.Should().Equal(XfaNoticeViewModel.XfaDetectionFailedToastTitle);
+        notice.IsXfaNoticeOpen.Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
     public void Clear_ResetsEveryFlag()
     {
         var notice = Create(new FakeHost { PdfCoreDocument = DynamicXfaDocument() });
