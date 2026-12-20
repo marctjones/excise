@@ -1675,18 +1675,26 @@ internal partial class RenderContext
 
     private SKBitmap? DecodeJpxImage(Excise.Core.Primitives.PdfStream imageStream, int sourceWidth, int sourceHeight)
     {
+        var estimatedTarget = EstimateImageDecodeSize(sourceWidth, sourceHeight);
+        var request = CreateJpxRequest(imageStream, sourceWidth, sourceHeight, estimatedTarget.Width, estimatedTarget.Height);
+        _resourceScope.WaitForJpxPrefetch(imageStream, _cancellationToken);
+        return JpxImageDecoder.Decode(request);
+    }
+
+    private JpxImageDecodeRequest CreateJpxRequest(
+        Excise.Core.Primitives.PdfStream imageStream, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight)
+    {
         var colorSpaceObject = imageStream.GetOptional("ColorSpace");
         var colorSpace = colorSpaceObject != null
             ? ResolveImageColorSpace(colorSpaceObject)
             : PdfColorSpace.DeviceRGB;
         var jpxData = GetTerminalJpxData(imageStream);
-        var estimatedTarget = EstimateImageDecodeSize(sourceWidth, sourceHeight);
-        return JpxImageDecoder.Decode(new JpxImageDecodeRequest(
+        return new JpxImageDecodeRequest(
             jpxData,
             sourceWidth,
             sourceHeight,
-            estimatedTarget.Width,
-            estimatedTarget.Height,
+            targetWidth,
+            targetHeight,
             colorSpace,
             imageStream.GetOptional("SMask") != null,
             MaxExpandedSoftMaskPixels,
@@ -1703,7 +1711,93 @@ internal partial class RenderContext
                     ? colorSpace.Components
                     : (imageStream.GetOptional("Mask") as Excise.Core.Primitives.PdfArray)?.Count / 2 ?? 0),
             SMaskInData: imageStream.GetInt("SMaskInData", 0),
-            CacheOwner: _options.ReleaseDecodedImageSamples ? null : imageStream));
+            CacheOwner: _options.ReleaseDecodedImageSamples ? null : imageStream,
+            CacheLookup: imageStream);
+    }
+
+    /// <summary>
+    /// #2355: a render that keeps samples (the viewer) starts the codec for every
+    /// full-resolution JPX image the page's resources reach, at once, before it
+    /// draws anything. The out-of-process codec otherwise ran one image after
+    /// another on the render thread (Altona's 13: ~260 ms). Each draw waits for
+    /// its own image's run and then finds the output kept (#2348), so the bytes
+    /// are the codec's either way.
+    /// </summary>
+    private void StartJpxPrefetch()
+    {
+        if (_options.ReleaseDecodedImageSamples)
+            return;
+
+        try
+        {
+            var images = new List<Excise.Core.Primitives.PdfStream>();
+            CollectPrefetchableJpxImages(_page.Resources, images,
+                new HashSet<object>(ReferenceEqualityComparer.Instance), depth: 0);
+            foreach (var image in images)
+            {
+                var width = image.GetInt("Width", 0);
+                var height = image.GetInt("Height", 0);
+                _resourceScope.StartJpxPrefetch(image, CreateJpxRequest(image, width, height, width, height));
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            // Prefetch is only a head start; each draw decodes what it needs.
+        }
+    }
+
+    private const int MaxPrefetchedJpxImages = 64;
+    private const int MaxPrefetchFormDepth = 8;
+
+    private void CollectPrefetchableJpxImages(
+        Excise.Core.Primitives.PdfDictionary? resources,
+        List<Excise.Core.Primitives.PdfStream> images,
+        HashSet<object> seen,
+        int depth)
+    {
+        if (resources == null || depth > MaxPrefetchFormDepth || !seen.Add(resources) ||
+            resources.GetOptional("XObject") is not { } xobjectsObject ||
+            _page.Document.Resolve(xobjectsObject) is not Excise.Core.Primitives.PdfDictionary xobjects)
+        {
+            return;
+        }
+
+        foreach (var key in xobjects.Keys)
+        {
+            if (images.Count >= MaxPrefetchedJpxImages)
+                return;
+            if (xobjects.GetOptional(key.Value) is not { } entry ||
+                _page.Document.Resolve(entry) is not Excise.Core.Primitives.PdfStream stream ||
+                !seen.Add(stream))
+            {
+                continue;
+            }
+
+            switch (stream.GetNameOrNull("Subtype"))
+            {
+                case "Image":
+                    var filters = stream.Filters;
+                    var width = stream.GetInt("Width", 0);
+                    var height = stream.GetInt("Height", 0);
+                    if (filters.Count > 0 && filters[^1] == "JPXDecode" &&
+                        !stream.GetBool("ImageMask") &&
+                        width > 0 && height > 0 &&
+                        (long)width * height <= JpxImageDecoder.FullResolutionMaxPixels)
+                    {
+                        images.Add(stream);
+                    }
+
+                    break;
+                case "Form":
+                    if (stream.GetOptional("Resources") is { } formResources)
+                    {
+                        CollectPrefetchableJpxImages(
+                            _page.Document.Resolve(formResources) as Excise.Core.Primitives.PdfDictionary,
+                            images, seen, depth + 1);
+                    }
+                    break;
+            }
+        }
     }
 
     // #2279: one header reading per image stream, so an ICC profile from a JPX

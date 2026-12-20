@@ -42,50 +42,14 @@ internal static class JpxImageDecoder
             // - a pclr palette outside /Indexed: palette expansion (none in the
             //   corpus). /Indexed always gets the bare codestream: its samples are
             //   the indices (#2236).
+            var plan = PlanCodecCall(request);
+            var header = plan.Header;
+            var bare = plan.Bare;
+            var headerColour = plan.HeaderColour;
+            var knownSpace = plan.KnownSpace;
+            var wantsAlpha = plan.WantsAlpha;
             var dictionarySpace = request.ColorSpaceFromDictionary ? request.ColorSpace : null;
-            var indexed = dictionarySpace?.Type == PdfColorSpaceType.Indexed;
-            var header = JpxDecoder.ReadJp2Header(request.Bytes);
-            var bare = indexed || !(header.PrefersSycc || header.HasPalette);
-            var bytes = bare
-                ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes)
-                : request.Bytes;
-            var headerColour = bare && dictionarySpace == null ? request.HeaderColour : null;
-            var knownSpace = dictionarySpace ?? headerColour?.ColorSpace;
-
-            // ISO 32000-2 Table 89: /SMaskInData 0 (the default) ignores opacity
-            // packaged with the samples; an /SMask, when present, replaces it.
-            var wantsAlpha = !request.HasExternalSoftMask && request.SMaskInData != 0;
-            int? desiredComponents = knownSpace == null
-                ? null
-                : Math.Max(1, knownSpace.Components) + (wantsAlpha ? 1 : 0);
-            var reduceFactor = indexed
-                ? 0
-                : ChooseOpenJpegReduceFactor(
-                    request.SourceWidth,
-                    request.SourceHeight,
-                    request.TargetWidth,
-                    request.TargetHeight,
-                    request.MaximumPixels);
-            var gray = desiredComponents == 1 && request.HasExternalSoftMask;
-            // Keyed on the stream's own bytes: the bare codestream is a fresh copy each time.
-            var codecKey = new JpxCodecOutputCache.Key(bare, gray, gray ? 0 : reduceFactor, desiredComponents);
-            var image = JpxCodecOutputCache.TryGet(request.CacheOwner, request.Bytes, codecKey);
-            if (image == null)
-            {
-                image = gray
-                    ? JpxDecoder.TryDecodeOpenJpegGray(bytes)
-                    : JpxDecoder.TryDecodeOpenJpeg(bytes, reduceFactor);
-
-                request.CancellationToken.ThrowIfCancellationRequested();
-                if (image == null &&
-                    (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
-                {
-                    image = JpxDecoder.TryDecodeManaged(bytes, desiredComponents, request.MaxDecodedBytes);
-                }
-
-                if (image != null)
-                    JpxCodecOutputCache.Store(request.CacheOwner, request.Bytes, codecKey, image);
-            }
+            var image = RunCodec(request, plan);
 
             request.CancellationToken.ThrowIfCancellationRequested();
             if (image == null || image.Components <= 0 || image.ComponentData.Length == 0)
@@ -122,6 +86,102 @@ internal static class JpxImageDecoder
             // out-of-memory reach the caller instead of drawing nothing.
             return null;
         }
+    }
+
+    /// <summary>
+    /// Runs the codec for <paramref name="request"/> ahead of its draw and keeps
+    /// the output for the draw to find (#2355): the render starts every JPX image
+    /// of the page at once instead of one opj_decompress process after another.
+    /// Only for an image the decoder will ask for at full resolution, whose codec
+    /// call does not depend on the draw's target size, and only with a
+    /// <see cref="JpxImageDecodeRequest.CacheOwner"/> to keep it.
+    /// </summary>
+    internal static void Prefetch(JpxImageDecodeRequest request)
+    {
+        if (request.CacheOwner == null || request.Bytes.Length == 0 ||
+            request.SourceWidth <= 0 || request.SourceHeight <= 0 ||
+            (long)request.SourceWidth * request.SourceHeight > FullResolutionMaxPixels)
+        {
+            return;
+        }
+
+        try
+        {
+            RunCodec(request, PlanCodecCall(request));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The draw decodes it again and reports what it reports.
+        }
+    }
+
+    private sealed record CodecCall(
+        Jp2Header Header,
+        bool Bare,
+        byte[] Bytes,
+        JpxColourInterpretation? HeaderColour,
+        PdfColorSpace? KnownSpace,
+        bool WantsAlpha,
+        int? DesiredComponents,
+        int ReduceFactor,
+        bool Gray,
+        JpxCodecOutputCache.Key Key);
+
+    private static CodecCall PlanCodecCall(JpxImageDecodeRequest request)
+    {
+        var dictionarySpace = request.ColorSpaceFromDictionary ? request.ColorSpace : null;
+        var indexed = dictionarySpace?.Type == PdfColorSpaceType.Indexed;
+        var header = JpxDecoder.ReadJp2Header(request.Bytes);
+        var bare = indexed || !(header.PrefersSycc || header.HasPalette);
+        var bytes = bare
+            ? JpxDecoder.CodestreamWithoutJp2Header(request.Bytes)
+            : request.Bytes;
+        var headerColour = bare && dictionarySpace == null ? request.HeaderColour : null;
+        var knownSpace = dictionarySpace ?? headerColour?.ColorSpace;
+
+        // ISO 32000-2 Table 89: /SMaskInData 0 (the default) ignores opacity
+        // packaged with the samples; an /SMask, when present, replaces it.
+        var wantsAlpha = !request.HasExternalSoftMask && request.SMaskInData != 0;
+        int? desiredComponents = knownSpace == null
+            ? null
+            : Math.Max(1, knownSpace.Components) + (wantsAlpha ? 1 : 0);
+        var reduceFactor = indexed
+            ? 0
+            : ChooseOpenJpegReduceFactor(
+                request.SourceWidth,
+                request.SourceHeight,
+                request.TargetWidth,
+                request.TargetHeight,
+                request.MaximumPixels);
+        var gray = desiredComponents == 1 && request.HasExternalSoftMask;
+        // Keyed on the stream's own bytes: the bare codestream is a fresh copy each time.
+        var codecKey = new JpxCodecOutputCache.Key(bare, gray, gray ? 0 : reduceFactor, desiredComponents);
+        return new CodecCall(header, bare, bytes, headerColour, knownSpace, wantsAlpha, desiredComponents,
+            reduceFactor, gray, codecKey);
+    }
+
+    private static JpxImage? RunCodec(JpxImageDecodeRequest request, CodecCall plan)
+    {
+        // A render that keeps nothing still reads what the viewer kept: the same
+        // bytes array and codec call give the same output (#2355).
+        var image = JpxCodecOutputCache.TryGet(request.CacheOwner ?? request.CacheLookup, request.Bytes, plan.Key);
+        if (image != null)
+            return image;
+
+        image = plan.Gray
+            ? JpxDecoder.TryDecodeOpenJpegGray(plan.Bytes)
+            : JpxDecoder.TryDecodeOpenJpeg(plan.Bytes, plan.ReduceFactor);
+
+        request.CancellationToken.ThrowIfCancellationRequested();
+        if (image == null &&
+            (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
+        {
+            image = JpxDecoder.TryDecodeManaged(plan.Bytes, plan.DesiredComponents, request.MaxDecodedBytes);
+        }
+
+        if (image != null)
+            JpxCodecOutputCache.Store(request.CacheOwner, request.Bytes, plan.Key, image);
+        return image;
     }
 
     /// <summary>
@@ -272,13 +332,27 @@ internal static class JpxImageDecoder
         bitmap.NotifyPixelsChanged();
     }
 
-    private static int ChooseOpenJpegReduceFactor(
+    /// <summary>
+    /// A JPX image of at most this many pixels is decoded at full resolution
+    /// whatever its target size, and reduced afterwards by the area average
+    /// every raw-sample image gets (issue #2355). Its codec output is then the
+    /// same at every zoom, so the viewer's kept copy (#2348) serves every zoom
+    /// level instead of re-running opj_decompress (~20 ms a process) for each
+    /// image whenever the zoom crosses an octave. The codec's own reduction
+    /// stays for larger images, where it bounds the decode's time and memory.
+    /// </summary>
+    internal const long FullResolutionMaxPixels = 4L * 1024 * 1024;
+
+    internal static int ChooseOpenJpegReduceFactor(
         int sourceWidth,
         int sourceHeight,
         int targetWidth,
         int targetHeight,
         long maximumPixels)
     {
+        if ((long)sourceWidth * sourceHeight <= FullResolutionMaxPixels)
+            return 0;
+
         const int maxOpenJpegReduction = 5;
         var reduce = 0;
         while (reduce < maxOpenJpegReduction)
@@ -411,7 +485,8 @@ internal readonly record struct JpxImageDecodeRequest(
     double[]? DecodeArray = null,
     int[]? ColorKeyMask = null,
     int SMaskInData = 0,
-    Excise.Core.Primitives.PdfStream? CacheOwner = null);
+    Excise.Core.Primitives.PdfStream? CacheOwner = null,
+    Excise.Core.Primitives.PdfStream? CacheLookup = null);
 
 /// <summary>
 /// The codec output of a JPX image, kept with its stream between renders that

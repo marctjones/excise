@@ -600,6 +600,7 @@ internal partial class RenderContext : IDisposable
             // top of this when entered; lookups fall back to the page when
             // a name isn't defined locally.
             _resourcesStack.Push(_page.Resources);
+            StartJpxPrefetch();
 
             _page.TryGetContentStreamBytes(out var contentBytes, out var contentWarnings);
             AddDiagnostics(contentWarnings);

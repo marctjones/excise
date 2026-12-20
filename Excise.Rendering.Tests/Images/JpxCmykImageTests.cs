@@ -66,6 +66,44 @@ public sealed class JpxCmykImageTests
         rerender.Bytes.Should().Equal(fresh.Bytes);
     }
 
+    // #2355: a small JPX image is decoded at full resolution at every zoom, so the
+    // kept codec output serves every zoom level; and a keeping render starts the
+    // codec for the page's JPX images before it draws, even one outside its band.
+    [Fact]
+    public void AKeepingRender_DecodesASmallJpxAtFullResolution_AndPrefetchesOneOutsideItsBand()
+    {
+        var pdf = Pdf(Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16));
+        var fullResolution = new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 0, DesiredComponents: 4);
+
+        using (var document = PdfDocument.Open(pdf))
+        {
+            var page = document.GetPage(1);
+            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+            // 2 dpi draws the 16 x 16 image about 1 x 3 pixels: the codec's own
+            // reduction (to 4 x 4) would have been asked for.
+            using (new SkiaRenderer().RenderPage(page, new RenderOptions
+                   {
+                       Dpi = 2, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false,
+                   })) { }
+            JpxCodecOutputCache.TryGet(image, image.EncodedData, fullResolution)
+                .Should().NotBeNull("a small image's codec call must not depend on the zoom");
+        }
+
+        using (var document = PdfDocument.Open(pdf))
+        {
+            var page = document.GetPage(1);
+            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+            // A band in the page's corner, away from the image, which #2343 skips.
+            using (new SkiaRenderer().RenderPage(page, new RenderOptions
+                   {
+                       Dpi = 72, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false,
+                       ClipRect = new SKRect(0, 0, 4, 4),
+                   })) { }
+            SpinWait.SpinUntil(() => JpxCodecOutputCache.TryGet(image, image.EncodedData, fullResolution) != null,
+                TimeSpan.FromSeconds(30)).Should().BeTrue("the render started the codec for every JPX image of the page");
+        }
+    }
+
     [Fact]
     public void AReleasingRender_DoesNotKeepTheCodecOutput()
     {
