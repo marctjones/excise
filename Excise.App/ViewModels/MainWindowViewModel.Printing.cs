@@ -165,6 +165,12 @@ internal partial class MainWindowViewModel
                 _windowHost.MainWindow),
                 cancellation.Token);
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // #2385: closing the window cancels the job; that is not a print failure.
+            _logger.LogInformation("Printing cancelled");
+            return;
+        }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {

@@ -423,6 +423,30 @@ public class FileOpsCommandTests
     }
 
     [FixedAvaloniaFact]
+    public async Task PrintCommand_CancelledByClosingTheWindow_IsNotReportedAsAFailure()
+    {
+        // #2385: closing the window cancels a print job still being sent; the user
+        // used to get "Printing failed: The operation was canceled."
+        var (sourcePath, _, tempDir) = MakePaths();
+        TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Print me");
+        var dialog = new RecordingUserDialogService();
+        var printer = new Excise.App.Tests.Utilities.Fakes.RecordingDocumentPrinter
+        {
+            ThrowOnPrint = new OperationCanceledException(),
+        };
+        var vm = CreateViewModelWithDialogSpy(dialog, printer);
+        printer.OnPrint = _ => vm.CancelPrintInProgress();
+        await vm.LoadDocumentAsync(sourcePath);
+
+        await vm.PrintCommand.Execute();
+
+        printer.Requests.Should().ContainSingle();
+        dialog.Messages.Should().BeEmpty();
+
+        Cleanup(tempDir);
+    }
+
+    [FixedAvaloniaFact]
     public async Task PrintCommand_Execute_UnsupportedPlatform_ShowsTheHonestExplanation()
     {
         var (sourcePath, _, tempDir) = MakePaths();
