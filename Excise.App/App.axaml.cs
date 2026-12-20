@@ -71,6 +71,9 @@ internal partial class App : Application
         logger.LogInformation("Framework initialization completed");
         logger.LogInformation("ReactiveUI configured to use Avalonia scheduler");
 
+        // #2385: an exception nothing caught is logged and written to a local crash report.
+        new CrashReporter(logger, CrashReporter.DefaultReportDirectory, NotifyActiveWindow).Install();
+
         // #1491: EXCISE_TRACE_VIEWER=<path> writes live metrics as JSONL. Started
         // before the main window so the first document open is captured.
         _metricsSink = MetricsJsonlSink.TryStartFromEnvironment(logger);
@@ -477,6 +480,16 @@ internal partial class App : Application
     // #1463: every PDF in the activation, same per-item rule.
     internal static IReadOnlyList<string> ResolveActivatedPdfPaths(IReadOnlyList<IStorageItem> files) =>
         Excise.App.Services.DroppedPdfResolver.ResolveAllPdfs(files);
+
+    /// <summary>Show an error on the active document window, or the main one (#2385).</summary>
+    private void NotifyActiveWindow(string title, string message)
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+            return;
+        var window = desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow;
+        if (window?.DataContext is MainWindowViewModel vm)
+            vm.ToastService.ShowError(title, message);
+    }
 
     private static void ConfigureServices(IServiceCollection services)
     {
