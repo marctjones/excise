@@ -142,6 +142,8 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ZoomFitWidth, "Fit Width", "Fit the page to the window width.", "Ctrl+1"),
         View(PdfCommandIds.ZoomFitPage, "Fit Page", "Fit the whole page in the window.", "Ctrl+2"),
         View(PdfCommandIds.ToggleContinuousView, "Continuous Scroll View", "Toggle continuous scrolling.", "Ctrl+Shift+C"),
+        View(PdfCommandIds.ToggleTwoPages, "Two Pages", "Show two pages side by side; turns on continuous scrolling.", null),
+        View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),
         View(PdfCommandIds.ToggleOutline, "Toggle Outline Sidebar", "Show or hide the outline sidebar.", "Ctrl+Shift+O"),
         View(PdfCommandIds.ToggleThumbnails, "Toggle Thumbnails Sidebar", "Show or hide page thumbnails.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleAttachments, "Toggle Attachments Pane", "Show or hide the pane listing the document's embedded files.", null),

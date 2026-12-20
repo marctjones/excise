@@ -60,10 +60,11 @@ public partial class PdfViewerControl
     /// <param name="viewport">The ScrollViewer viewport size.</param>
     /// <param name="quantumDip">Grid cell size in DIPs.</param>
     /// <param name="overscanDip">Extra margin rendered around the viewport, in DIPs.</param>
+    /// <param name="pageLeftDip">The page's left edge in items space; 0 in the one-page layout.</param>
     internal static IReadOnlyList<GridCell> RequiredTileCells(
         double pageWidthDip, double pageHeightDip, double pageTopDip,
         Vector viewportOffset, Size viewport,
-        int quantumDip, int overscanDip)
+        int quantumDip, int overscanDip, double pageLeftDip = 0)
     {
         var cells = new List<GridCell>();
         if (pageWidthDip <= 0 || pageHeightDip <= 0 ||
@@ -74,9 +75,10 @@ public partial class PdfViewerControl
         // TryCreateContinuousTileRequest convention: page-local x == items x
         // (the page fills the width when zoomed in; when narrower than the
         // viewport, offset.X is 0 and [0, pageWidth] is fully visible).
-        double visibleLeft = Math.Clamp(viewportOffset.X, 0, pageWidthDip);
+        // A two-page row (#2313) passes the page's left edge in items space.
+        double visibleLeft = Math.Clamp(viewportOffset.X - pageLeftDip, 0, pageWidthDip);
         double visibleTop = Math.Clamp(viewportOffset.Y - pageTopDip, 0, pageHeightDip);
-        double visibleRight = Math.Clamp(viewportOffset.X + viewport.Width, 0, pageWidthDip);
+        double visibleRight = Math.Clamp(viewportOffset.X + viewport.Width - pageLeftDip, 0, pageWidthDip);
         double visibleBottom = Math.Clamp(viewportOffset.Y + viewport.Height - pageTopDip, 0, pageHeightDip);
 
         if (visibleRight <= visibleLeft || visibleBottom <= visibleTop)

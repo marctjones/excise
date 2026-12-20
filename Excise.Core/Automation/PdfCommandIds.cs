@@ -152,6 +152,10 @@ internal static class PdfCommandIds
     public const string ZoomFitWidth = "view.zoomFitWidth";
     public const string ZoomFitPage = "view.zoomFitPage";
     public const string ToggleContinuousView = "view.toggleContinuous";
+    /// <summary>#2313 — two pages side by side in the continuous view.</summary>
+    public const string ToggleTwoPages = "view.toggleTwoPages";
+    /// <summary>#2313 — in the two-page view, show the first page alone, as a book's cover.</summary>
+    public const string ToggleCoverPage = "view.toggleCoverPage";
     public const string ToggleOutline = "view.toggleOutline";
     public const string ToggleThumbnails = "view.toggleThumbnails";
     /// <summary>#1563 — show or hide the Attachments pane.</summary>

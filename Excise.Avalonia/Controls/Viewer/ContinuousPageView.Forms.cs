@@ -114,9 +114,8 @@ internal sealed partial class ContinuousPageView
             return;
 
         var provider = PageFormFieldsProvider;
-        foreach (var container in ContinuousItems.GetRealizedContainers())
+        foreach (var slot in RealizedSlots())
         {
-            if (container.DataContext is not PdfPageSlot slot) continue;
             if (provider == null) { ClearContinuousFormFields(slot); continue; }
             try
             {

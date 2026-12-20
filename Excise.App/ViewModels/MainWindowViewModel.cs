@@ -303,6 +303,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             this.RaisePropertyChanged(nameof(IsContinuousView));
             this.RaisePropertyChanged(nameof(CurrentModeText));
+            // #2313: leaving or entering the continuous view changes how many pages a fit must hold.
+            if (IsTwoPageView)
+                Navigation?.ReapplyFitModeIfNeeded();
         }
     }
 

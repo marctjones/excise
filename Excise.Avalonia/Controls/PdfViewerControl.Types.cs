@@ -351,6 +351,22 @@ public enum PdfViewMode
 }
 
 /// <summary>
+/// How the continuous view arranges pages across (#2313). The single-page view always
+/// shows one page.
+/// </summary>
+public enum PdfPageSpread
+{
+    /// <summary>One page per row (the default).</summary>
+    Single,
+
+    /// <summary>Two pages side by side: 1|2, 3|4, ...</summary>
+    TwoPages,
+
+    /// <summary>Two pages side by side with the first page alone on the right, as a book's cover: 1, 2|3, 4|5, ...</summary>
+    TwoPagesWithCover,
+}
+
+/// <summary>
 /// How <see cref="InteractionMode.PathAnnotation"/> collects its points.
 ///
 /// The capture, the coordinate conversion and the event are shared; only the

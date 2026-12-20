@@ -13,6 +13,9 @@ internal interface IPageNavigationHost
     PdfCoreDocument? PdfCoreDocument { get; }
     int TotalPages { get; }
 
+    /// <summary>Pages shown side by side (#2313): 2 in the two-page continuous view, else 1. Fit Width and Fit Page fit them all.</summary>
+    int PagesAcross { get; }
+
     /// <summary>Called before the current page changes.</summary>
     void OnCurrentPageIndexChanging();
 

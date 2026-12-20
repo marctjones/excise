@@ -329,6 +329,8 @@ internal partial class MainWindowViewModel
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleAnnotationPaletteCommand = ReactiveCommand.Create(ToggleAnnotationPalette);
         ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);
+        ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
+        ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ToggleRevealRasterizedHiddenCommand = ReactiveCommand.Create(() => { RevealRasterizedHidden = !RevealRasterizedHidden; });
         CopyTextCommand = ReactiveCommand.CreateFromTask(CopyTextAsync);

@@ -93,7 +93,8 @@ public partial class PdfViewerControl
     // live session rather than only in the memory tests.
     internal const long ContinuousCompositeByteBound = 138L * 1024 * 1024;
     internal const double PointsToDip = 96.0 / 72.0;
-    internal const double PageGapDip = 12.0;   // matches the DataTemplate Border bottom margin
+    /// <summary>The gap between pages, down and across (#2313); matches the DataTemplate Border bottom margin and the row Spacing.</summary>
+    public const double PageGapDip = 12.0;
     internal const int ContinuousTileQuantumDip = 256;
     internal const int ContinuousTileOverscanDip = 256;
 
@@ -381,7 +382,7 @@ public partial class PdfViewerControl
             if (top >= viewBottom)
                 break;
 
-            var bottom = top + slots[i].DisplayHeight;
+            var bottom = top + slots[i].RowHeightDip;
             var visible = Math.Min(bottom, viewBottom) - Math.Max(top, viewTop);
             // Strictly greater: a tie keeps the earlier (upper) page.
             if (visible > bestVisible)
@@ -418,7 +419,7 @@ public partial class PdfViewerControl
         while (low <= high)
         {
             int mid = low + ((high - low) / 2);
-            var bottom = slots[mid].TopDip + slots[mid].DisplayHeight + PageGapDip;
+            var bottom = slots[mid].TopDip + slots[mid].RowHeightDip + PageGapDip;
             if (offsetY < bottom)
             {
                 result = mid;
@@ -456,19 +457,28 @@ public partial class PdfViewerControl
 
         // Candidate = the slot whose bottom edge (incl. trailing gap) is the
         // first to pass the point's Y; containment below rejects gap hits.
+        // In a two-page row (#2313) the candidate is the row's first page; try its
+        // neighbour on the same row too.
         var candidate = FindTopVisibleContinuousPage(slots, itemsPointDip.Y);
-        var slot = slots[candidate - 1];
+        for (var index = candidate - 1; index < slots.Count && index <= candidate; index++)
+        {
+            var slot = slots[index];
+            if (index > candidate - 1 && (slot.Row is null || slot.Row != slots[candidate - 1].Row))
+                break;
 
-        double yInPage = itemsPointDip.Y - slot.TopDip;
-        if (yInPage < 0 || yInPage > slot.DisplayHeight) return false;
+            double yInPage = itemsPointDip.Y - slot.TopDip;
+            if (yInPage < 0 || yInPage > slot.DisplayHeight) continue;
 
-        double xOffset = Math.Max(0, (itemsWidthDip - slot.DisplayWidth) / 2);
-        double xInPage = itemsPointDip.X - xOffset;
-        if (xInPage < 0 || xInPage > slot.DisplayWidth) return false;
+            double xOffset = Math.Max(0, (itemsWidthDip - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
+            double xInPage = itemsPointDip.X - xOffset;
+            if (xInPage < 0 || xInPage > slot.DisplayWidth) continue;
 
-        pageNumber = slot.PageNumber;
-        pagePointDip = new Point(xInPage, yInPage);
-        return true;
+            pageNumber = slot.PageNumber;
+            pagePointDip = new Point(xInPage, yInPage);
+            return true;
+        }
+
+        return false;
     }
     /// <summary>
     /// Lay out a set of grid cells (given each cell's pixel size) into one mosaic:

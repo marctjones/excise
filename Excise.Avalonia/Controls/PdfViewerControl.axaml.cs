@@ -114,6 +114,19 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
+    /// One or two pages across in the continuous view (#2313). The single-page view, which
+    /// every editing tool uses, always shows one page.
+    /// </summary>
+    public static readonly StyledProperty<PdfPageSpread> PageSpreadProperty =
+        AvaloniaProperty.Register<PdfViewerControl, PdfPageSpread>(nameof(PageSpread), defaultValue: PdfPageSpread.Single);
+
+    public PdfPageSpread PageSpread
+    {
+        get => GetValue(PageSpreadProperty);
+        set => SetValue(PageSpreadProperty, value);
+    }
+
+    /// <summary>
     /// How selected/copied text is linearised into reading order (#774).
     /// Defaults to <see cref="ReadingOrderStrategy.ColumnAware"/> — the
     /// highest-quality multi-column copy. Changing it drops the cached
@@ -641,6 +654,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
                 e.NewValue as System.Collections.Generic.IEnumerable<PdfTypewriterTextOperation>));
         ViewModeProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.OnViewModeChanged());
+        PageSpreadProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
+            control.ContinuousPart.OnPageSpreadChanged());
         RenderVersionProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.OnRenderVersionChanged());
         ReadingOrderStrategyProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>

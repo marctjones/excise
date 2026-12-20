@@ -99,6 +99,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     private int CurrentPage => _state.CurrentPage;
     private double ZoomLevel => _state.ZoomLevel;
     private PdfViewMode ViewMode => _state.ViewMode;
+    private PdfPageSpread PageSpread => _state.PageSpread;
     private InteractionMode InteractionMode => _state.InteractionMode;
     private double EffectiveRenderScaling => _state.RenderScaling;
     private ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;

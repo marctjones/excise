@@ -231,7 +231,7 @@ internal sealed partial class ContinuousPageView
         {
             if (slot.PageNumber < 1 || slot.PageNumber > pageCount) continue;
             var cells = RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-                predicted, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip);
+                predicted, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
             List<(GridCell, ContinuousTileKey)>? missing = null;
             foreach (var cell in cells)
             {
@@ -328,7 +328,7 @@ internal sealed partial class ContinuousPageView
         foreach (var slot in SlotsIntersecting(_continuousSlots, offset.Y, viewport.Height))
         {
             foreach (var cell in RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip))
+                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot)))
             {
                 if (keys.Contains(CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell)))
                     return true;

@@ -1041,6 +1041,71 @@ public class PdfViewerControlTests
     }
 
     [FixedAvaloniaFact]
+    public void ContinuousMode_TwoPages_ShowsRowsOfTwo_AndTheCoverAlone()
+    {
+        // #2313: Two Pages lays the page list out in rows; with a cover, page 1 sits alone
+        // on the right and the rest pair up as 2|3, 4|5.
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise_spread_{Guid.NewGuid():N}.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 5);
+        var bytes = System.IO.File.ReadAllBytes(path);
+        System.IO.File.Delete(path);
+
+        var control = new PdfViewerControl { Document = PdfCoreDocument.Open(bytes) };
+        control.ViewMode = PdfViewMode.Continuous;
+        control.PageSpread = PdfPageSpread.TwoPages;
+
+        var rows = control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfSpreadRow>().ToArray();
+        rows.Select(r => (r.Left?.PageNumber, r.Right?.PageNumber)).Should().Equal(
+            ((int?)1, (int?)2), (3, 4), (5, null));
+
+        control.PageSpread = PdfPageSpread.TwoPagesWithCover;
+        rows = control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfSpreadRow>().ToArray();
+        rows.Select(r => (r.Left?.PageNumber, r.Right?.PageNumber)).Should().Equal(
+            ((int?)null, (int?)1), (2, 3), (4, 5));
+
+        control.PageSpread = PdfPageSpread.Single;
+        control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfPageSlot>().Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void TwoPageLayout_SharesRowTops_AndHitTestsEachHalf()
+    {
+        // #2313: pages in one row share a top and the row height is the taller page's; the
+        // hit test finds the right-hand page by x, and the gap between them maps to nothing.
+        var slots = new List<PdfPageSlot>
+        {
+            new(1, 600, 800, 1.0),
+            new(2, 500, 700, 1.0),
+            new(3, 600, 800, 1.0),
+        };
+        var rows = PdfSpreadRow.Build(slots, coverAlone: false);
+        ContinuousPageView.ApplySpreadLayout(rows, 1.0);
+
+        slots[0].TopDip.Should().Be(slots[1].TopDip);
+        slots[1].RowHeightDip.Should().Be(slots[0].DisplayHeight);
+        slots[2].TopDip.Should().BeApproximately(slots[0].DisplayHeight + PdfViewerControl.PageGapDip, 1e-9);
+        PdfViewerControl.FindTopVisibleContinuousPage(slots, slots[2].TopDip + 1).Should().Be(3);
+
+        var column = rows[0].ColumnWidth;
+        var rowWidth = (2 * column) + PdfViewerControl.PageGapDip;
+        var itemsWidth = rowWidth + 100;   // the row is centred: 50 dip either side
+        var rightPageLeft = 50 + column + PdfViewerControl.PageGapDip + ((column - slots[1].DisplayWidth) / 2);
+
+        PdfViewerControl.TryMapContinuousPointToPage(slots, itemsWidth, new Point(rightPageLeft + 5, 10), out var page, out var local)
+            .Should().BeTrue();
+        page.Should().Be(2);
+        local.X.Should().BeApproximately(5, 1e-9);
+
+        PdfViewerControl.TryMapContinuousPointToPage(slots, itemsWidth, new Point(55, 10), out page, out _).Should().BeTrue();
+        page.Should().Be(1);
+
+        PdfViewerControl.TryMapContinuousPointToPage(slots, itemsWidth, new Point(50 + column + 6, 10), out _, out _)
+            .Should().BeFalse("the gap between the pages is not a page");
+        PdfViewerControl.TryMapContinuousPointToPage(slots, itemsWidth, new Point(rightPageLeft + 5, slots[1].DisplayHeight + 5), out _, out _)
+            .Should().BeFalse("below the shorter page, beside the taller one, is not a page");
+    }
+
+    [FixedAvaloniaFact]
     public void ContinuousMode_CachesSlotTopOffsetsForScrollLookup()
     {
         // Bytes-based open + upfront delete: see ContinuousMode_BuildsOneSlotPerPage.

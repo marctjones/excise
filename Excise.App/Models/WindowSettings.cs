@@ -28,6 +28,12 @@ internal class WindowSettings
     public bool IsMaximized { get; set; }
     public bool ContinuousScrollEnabled { get; set; } = true;
 
+    /// <summary>Two pages side by side in the continuous view (#2313).</summary>
+    public bool TwoPageView { get; set; }
+
+    /// <summary>In the two-page view, the first page alone as a cover (#2313).</summary>
+    public bool CoverPageAlone { get; set; }
+
     /// <summary>
     /// Whether the sidebar's Attachments pane is shown (#1563). Visible by
     /// default, so a window.json written before this field existed shows it.

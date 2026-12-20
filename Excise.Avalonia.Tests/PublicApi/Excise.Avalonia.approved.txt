@@ -91,6 +91,12 @@ namespace Excise.Avalonia.Controls
         Segment = 1,
         Vertices = 2,
     }
+    public enum PdfPageSpread
+    {
+        Single = 0,
+        TwoPages = 1,
+        TwoPagesWithCover = 2,
+    }
     public enum PdfViewMode
     {
         SinglePage = 0,
@@ -104,6 +110,7 @@ namespace Excise.Avalonia.Controls
     }
     public class PdfViewerControl : Avalonia.Controls.UserControl, System.IDisposable
     {
+        public const double PageGapDip = 12D;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
         public static readonly Avalonia.StyledProperty<int> ContextMenuPageNumberProperty;
@@ -118,6 +125,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
         public static readonly Avalonia.StyledProperty<System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>?> PageFormFieldsProviderProperty;
+        public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfPageSpread> PageSpreadProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PathCaptureKind> PathCaptureKindProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Text.ReadingOrderStrategy> ReadingOrderStrategyProperty;
         public static readonly Avalonia.StyledProperty<long> RenderVersionProperty;
@@ -149,6 +157,7 @@ namespace Excise.Avalonia.Controls
         public bool IsLoading { get; }
         public int MostVisiblePage { get; }
         public System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>? PageFormFieldsProvider { get; set; }
+        public Excise.Avalonia.Controls.PdfPageSpread PageSpread { get; set; }
         public Excise.Avalonia.Controls.PathCaptureKind PathCaptureKind { get; set; }
         public Excise.Core.Text.ReadingOrderStrategy ReadingOrderStrategy { get; set; }
         public long RenderVersion { get; set; }

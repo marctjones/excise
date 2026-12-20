@@ -26,6 +26,9 @@ internal interface IViewerState
 
     PdfViewMode ViewMode { get; }
 
+    /// <summary>One or two pages across in the continuous view (#2313).</summary>
+    PdfPageSpread PageSpread { get; }
+
     /// <summary>The display's device-pixel ratio, or the test override (#682).</summary>
     double RenderScaling { get; }
 

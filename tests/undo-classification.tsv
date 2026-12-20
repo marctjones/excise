@@ -124,6 +124,8 @@ view.zoomActualSize	NotMutating	-
 view.zoomFitWidth	NotMutating	-
 view.zoomFitPage	NotMutating	-
 view.toggleContinuous	NotMutating	-
+view.toggleTwoPages	NotMutating	-
+view.toggleCoverPage	NotMutating	-
 view.toggleOutline	NotMutating	-
 view.toggleThumbnails	NotMutating	-
 view.toggleAttachments	NotMutating	-

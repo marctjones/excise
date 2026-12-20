@@ -408,9 +408,10 @@ internal sealed class PageNavigationViewModel : ViewModelBase
             // Tiny gutter so the page edge does not touch the scrollbar or
             // central-pane border.
             const double margin = 8;
-            var target = Math.Max(1.0, ViewportWidth - margin);
+            var across = PagesAcrossForFit;
+            var target = Math.Max(1.0, ViewportWidth - margin - SpreadGapsDip(across));
             zoom = Math.Clamp(
-                target / pageW,
+                target / (pageW * across),
                 DocumentViewportSession.MinimumZoom,
                 DocumentViewportSession.MaximumZoom);
             _logger.LogDebug("Fit width: viewport={Viewport}, page={Page}, zoom={Zoom:P0}",
@@ -433,11 +434,12 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         {
             const double marginH = 8;
             const double marginV = 8;
-            var targetW = Math.Max(1.0, ViewportWidth - marginH);
+            var across = PagesAcrossForFit;
+            var targetW = Math.Max(1.0, ViewportWidth - marginH - SpreadGapsDip(across));
             var targetH = Math.Max(1.0, ViewportHeight - marginV);
             // Whichever dimension is the binding constraint wins.
             zoom = Math.Clamp(
-                Math.Min(targetW / pageW, targetH / pageH),
+                Math.Min(targetW / (pageW * across), targetH / pageH),
                 DocumentViewportSession.MinimumZoom,
                 DocumentViewportSession.MaximumZoom);
             _logger.LogDebug("Fit page: vp=({Vw}x{Vh}), pg=({Pw}x{Ph}), zoom={Zoom:P0}",
@@ -462,6 +464,12 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     /// parsed PdfCoreDocument so fit calculations share the live document's
     /// rotation-aware page geometry rather than a stale rendered bitmap.
     /// </summary>
+    // #2313: the two-page view fits both pages and the gap between them, which does not scale
+    // with zoom (the viewer's PageGapDip).
+    private int PagesAcrossForFit => Math.Max(1, _host.PagesAcross);
+
+    private static double SpreadGapsDip(int across) => (across - 1) * Excise.Avalonia.Controls.PdfViewerControl.PageGapDip;
+
     private bool TryGetMaxPageDimensionsInViewerDips(out double widthDip, out double heightDip)
     {
         // Largest page width/height across the WHOLE document (rotation-aware via

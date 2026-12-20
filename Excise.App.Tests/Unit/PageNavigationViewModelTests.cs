@@ -17,6 +17,7 @@ public class PageNavigationViewModelTests
     {
         public PdfCoreDocument? PdfCoreDocument { get; set; }
         public int TotalPages { get; set; }
+        public int PagesAcross { get; set; } = 1;
         public List<string> Calls { get; } = new();
         public void OnCurrentPageIndexChanging() => Calls.Add("changing");
         public void OnCurrentPageIndexChanged() => Calls.Add("changed");
@@ -155,6 +156,28 @@ public class PageNavigationViewModelTests
         nav.GoToPage(4);
         nav.PageBoxText.Should().Be("2");
         nav.PageCountText.Should().Be("(5 of 6)");
+    }
+
+    [Fact]
+    public void FitWidthAndFitPage_InTheTwoPageView_FitBothPagesAndTheGap()
+    {
+        // #2313: two pages side by side must both fit, with the 12 dip gap between them.
+        using var doc = BookWithFrontMatter();
+        var (nav, host, _) = Create(pages: 6);
+        host.PdfCoreDocument = doc;
+        nav.ViewportHeight = 5000;
+        nav.ViewportWidth = 1000;
+
+        nav.ZoomFitWidth();
+        var oneAcross = nav.ZoomLevel;
+        host.PagesAcross = 2;
+        nav.ZoomFitWidth();
+        var twoAcross = nav.ZoomLevel;
+        nav.ZoomFitPage();
+
+        // one across: (1000 - 8) / w; two across: (1000 - 8 - 12) / (2 * w).
+        twoAcross.Should().BeApproximately(oneAcross * 980.0 / (2 * 992.0), 1e-9);
+        nav.ZoomLevel.Should().BeApproximately(twoAcross, 1e-9, "a tall viewport leaves width as the constraint");
     }
 
     [Fact]

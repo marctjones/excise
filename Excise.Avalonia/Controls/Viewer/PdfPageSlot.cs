@@ -117,6 +117,30 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     {
         TopDip = topDip;
         ApplyZoom(zoom);
+        RowHeightDip = DisplayHeight;
+        RowWidthDip = DisplayWidth;
+        RowOffsetDip = 0;
+    }
+
+    /// <summary>The two-page row this slot sits in (#2313), or null in the one-page layout.</summary>
+    internal PdfSpreadRow? Row { get; set; }
+
+    /// <summary>Height of the slot's row: its own height, or the taller page of a two-page row (#2313).</summary>
+    internal double RowHeightDip { get; private set; }
+
+    /// <summary>Width of the slot's row, both pages and the gap between them (#2313).</summary>
+    internal double RowWidthDip { get; private set; }
+
+    /// <summary>The page's left edge within its row (#2313); 0 in the one-page layout.</summary>
+    internal double RowOffsetDip { get; private set; }
+
+    /// <summary>Place the slot in a two-page row (#2313). <see cref="ApplyZoom"/> must have run first.</summary>
+    internal void ApplyRowGeometry(double topDip, double rowHeightDip, double rowOffsetDip, double rowWidthDip)
+    {
+        TopDip = topDip;
+        RowHeightDip = rowHeightDip;
+        RowOffsetDip = rowOffsetDip;
+        RowWidthDip = rowWidthDip;
     }
 
     /// <summary>
@@ -187,5 +211,67 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
         field = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+}
+
+/// <summary>
+/// One row of the two-page continuous layout (#2313): a left and a right page, either of
+/// which may be missing (the cover page, or an odd last page). Both columns are
+/// <see cref="ColumnWidth"/> wide so the spine stays put; each page is centred in its column.
+/// </summary>
+internal sealed class PdfSpreadRow : INotifyPropertyChanged
+{
+    private double _columnWidth;
+
+    internal PdfSpreadRow(PdfPageSlot? left, PdfPageSlot? right)
+    {
+        Left = left;
+        Right = right;
+        if (left != null) left.Row = this;
+        if (right != null) right.Row = this;
+    }
+
+    public PdfPageSlot? Left { get; }
+    public PdfPageSlot? Right { get; }
+
+    public double ColumnWidth
+    {
+        get => _columnWidth;
+        internal set
+        {
+            if (_columnWidth.Equals(value)) return;
+            _columnWidth = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ColumnWidth)));
+        }
+    }
+
+    internal IEnumerable<PdfPageSlot> Slots
+    {
+        get
+        {
+            if (Left != null) yield return Left;
+            if (Right != null) yield return Right;
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>
+    /// Group slots into rows. With a cover, page 1 sits alone on the right; an odd page
+    /// left over at the end sits alone on the left.
+    /// </summary>
+    internal static List<PdfSpreadRow> Build(IReadOnlyList<PdfPageSlot> slots, bool coverAlone)
+    {
+        var rows = new List<PdfSpreadRow>((slots.Count / 2) + 1);
+        var i = 0;
+        if (coverAlone && slots.Count > 0)
+        {
+            rows.Add(new PdfSpreadRow(null, slots[0]));
+            i = 1;
+        }
+
+        for (; i < slots.Count; i += 2)
+            rows.Add(new PdfSpreadRow(slots[i], i + 1 < slots.Count ? slots[i + 1] : null));
+        return rows;
     }
 }

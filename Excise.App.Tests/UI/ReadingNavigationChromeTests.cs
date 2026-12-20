@@ -64,6 +64,43 @@ public sealed class ReadingNavigationChromeTests
     }
 
     [FixedAvaloniaFact]
+    public async Task TwoPages_FromSinglePage_TurnsOnContinuous_LaysOutRows_AndIsRemembered()
+    {
+        // #2313: View > Two Pages and Show Cover Page Alone, through the window's viewer.
+        var (vm, window, pdf) = await OpenAsync();
+        try
+        {
+            vm.ApplyContinuousScrollPreference(false);
+            var viewer = window.FindControl<Excise.Avalonia.Controls.PdfViewerControl>("PdfViewerControl")!;
+
+            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.IsContinuousView.Should().BeTrue("two pages is a continuous-view layout");
+            viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPages);
+            await UiWait.UntilAsync(() => viewer.ContinuousPart.ContinuousItems.ItemsSource is System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>, window);
+            var rows = (System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>)viewer.ContinuousPart.ContinuousItems.ItemsSource!;
+            rows.Should().HaveCount(4);
+            rows[0].Left!.PageNumber.Should().Be(1);
+
+            vm.ToggleCoverPageCommand.Execute().Subscribe();
+            viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPagesWithCover);
+
+            var settings = new Excise.App.Models.WindowSettings();
+            vm.WriteWindowStateTo(settings, annotationPaletteWasVisible: false);
+            settings.TwoPageView.Should().BeTrue();
+            settings.CoverPageAlone.Should().BeTrue();
+
+            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.Single);
+            vm.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
+        }
+        finally
+        {
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
+    }
+
+    [FixedAvaloniaFact]
     public async Task ZoomPresets_OfferFitAndLevels_AndALevelSetsTheZoom()
     {
         var (vm, window, pdf) = await OpenAsync();

@@ -545,6 +545,18 @@
                           Command="{Binding ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           InputGesture="Ctrl+Shift+C"
                           access:CommandAccessibility.CommandId="view.toggleContinuous"/>
+                <MenuItem x:Name="ViewTwoPagesMenuItem"
+                          Header="_Two Pages"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsTwoPageView, Mode=OneWay}"
+                          Command="{Binding ToggleTwoPageViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="view.toggleTwoPages"/>
+                <MenuItem x:Name="ViewCoverPageMenuItem"
+                          Header="Show Co_ver Page Alone"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
+                          Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
                 <Separator/>
                 <MenuItem x:Name="ViewOutlineMenuItem"
                           Header="Show _Outline"
@@ -1891,6 +1903,7 @@
                                                HighlightFormFields="{Binding AreFormFieldsHighlighted}"
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"
+                                               PageSpread="{Binding PageSpread}"
                                                ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                                WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                                RenderVersion="{Binding RenderVersion}"

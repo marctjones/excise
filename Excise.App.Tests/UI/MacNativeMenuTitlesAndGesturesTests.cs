@@ -69,6 +69,8 @@ public class MacNativeMenuTitlesAndGesturesTests
         $"View/Go Back|{Key.OemOpenBrackets}+Meta",
         $"View/Go Forward|{Key.OemCloseBrackets}+Meta",
         "View/Continuous Scroll|C+Shift, Meta",
+        "View/Two Pages|",
+        "View/Show Cover Page Alone|",
         "View/Show Outline|O+Shift, Meta",
         "View/Show Thumbnails|T+Shift, Meta",
         "View/Show Attachments|",

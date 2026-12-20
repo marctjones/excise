@@ -28,6 +28,8 @@ namespace Excise.Avalonia.Controls;
 internal sealed partial class ContinuousPageView
 {
     private List<PdfPageSlot>? _continuousSlots;
+    // #2313: the two-page rows the page list shows, or null in the one-page layout.
+    private List<PdfSpreadRow>? _continuousRows;
 
     // Grid-cell TILES, bounded by an LRU list and owned by it. A tile is disposed
     // the moment it leaves the list (eviction, or replacement under the same key)
@@ -271,7 +273,10 @@ internal sealed partial class ContinuousPageView
             var page = doc.GetPage(i);
             slots.Add(new PdfPageSlot(i, page.VisualWidth, page.VisualHeight, ZoomLevel) { Rotation = page.Rotation });
         }
-        ApplyContinuousSlotLayout(slots);
+        var rows = PageSpread == PdfPageSpread.Single
+            ? null
+            : PdfSpreadRow.Build(slots, PageSpread == PdfPageSpread.TwoPagesWithCover);
+        ApplyContinuousSlotLayout(slots, rows);
         // #1466: a return to this view replaces the slots without going through
         // InvalidateContinuousCache, so the outgoing slots can still hold their
         // band-sized composites. Release them rather than leave them to the
@@ -279,8 +284,9 @@ internal sealed partial class ContinuousPageView
         // (A structural refresh DOES invalidate now — #1651.)
         ReleaseSlotComposites(_continuousSlots);
         _continuousSlots = slots;
+        _continuousRows = rows;
         RefreshContinuousByteMirrors();
-        ContinuousItems.ItemsSource = slots;
+        ContinuousItems.ItemsSource = rows is null ? slots : rows;
 
         // Re-assert CurrentPage now that the slots exist.
         //
@@ -322,6 +328,7 @@ internal sealed partial class ContinuousPageView
         ReleaseSlotComposites(_continuousSlots);
         if (ContinuousItems != null) ContinuousItems.ItemsSource = null;
         _continuousSlots = null;
+        _continuousRows = null;
         RefreshContinuousByteMirrors();
     }
 
@@ -437,11 +444,8 @@ internal sealed partial class ContinuousPageView
             var pages = new HashSet<int>();
             if (ContinuousItems != null)
             {
-                foreach (var container in ContinuousItems.GetRealizedContainers())
-                {
-                    if (container.DataContext is PdfPageSlot slot)
-                        pages.Add(slot.PageNumber);
-                }
+                foreach (var slot in RealizedSlots())
+                    pages.Add(slot.PageNumber);
             }
             realizedPages = pages;
         }
@@ -516,7 +520,7 @@ internal sealed partial class ContinuousPageView
             anchorFraction = anchor.Fraction;
         }
 
-        ApplyContinuousSlotLayout(_continuousSlots);
+        ApplyContinuousSlotLayout(_continuousSlots, _continuousRows);
 
         if (anchorPage > 0 && ContinuousScrollViewer != null)
         {
@@ -606,7 +610,7 @@ internal sealed partial class ContinuousPageView
     {
         var boxes = new SlotBox[slots.Count];
         for (int i = 0; i < slots.Count; i++)
-            boxes[i] = new SlotBox(slots[i].TopDip, slots[i].DisplayHeight);
+            boxes[i] = new SlotBox(slots[i].TopDip, slots[i].RowHeightDip);
         return boxes;
     }
 
@@ -646,17 +650,99 @@ internal sealed partial class ContinuousPageView
         if (ContinuousScrollViewer == null || _continuousSlots == null || _continuousSlots.Count == 0)
             return true;
         var last = _continuousSlots[^1];
-        return Math.Abs(ContinuousScrollViewer.Extent.Height - (last.TopDip + last.DisplayHeight + PageGapDip)) < 2.0;
+        return Math.Abs(ContinuousScrollViewer.Extent.Height - (last.TopDip + last.RowHeightDip + PageGapDip)) < 2.0;
     }
 
-    private void ApplyContinuousSlotLayout(IReadOnlyList<PdfPageSlot> slots)
+    private void ApplyContinuousSlotLayout(IReadOnlyList<PdfPageSlot> slots, IReadOnlyList<PdfSpreadRow>? rows)
     {
+        if (rows is not null)
+        {
+            ApplySpreadLayout(rows, ZoomLevel);
+            return;
+        }
+
         double top = 0;
         foreach (var slot in slots)
         {
             slot.ApplyLayout(top, ZoomLevel);
             top += slot.DisplayHeight + PageGapDip;
         }
+    }
+
+    /// <summary>
+    /// Lay out two-page rows (#2313): both columns as wide as the row's wider page, each page
+    /// centred in its column and aligned to the row's top, the columns <see cref="PageGapDip"/>
+    /// apart. Mirrors the row template in ContinuousPageView.axaml, which the hit test and
+    /// the tile coverage rely on.
+    /// </summary>
+    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom)
+    {
+        double top = 0;
+        foreach (var row in rows)
+        {
+            double column = 0;
+            double height = 0;
+            foreach (var slot in row.Slots)
+            {
+                slot.ApplyZoom(zoom);
+                column = Math.Max(column, slot.DisplayWidth);
+                height = Math.Max(height, slot.DisplayHeight);
+            }
+
+            row.ColumnWidth = column;
+            var rowWidth = (2 * column) + PageGapDip;
+            row.Left?.ApplyRowGeometry(top, height, (column - row.Left.DisplayWidth) / 2, rowWidth);
+            row.Right?.ApplyRowGeometry(top, height, column + PageGapDip + ((column - row.Right.DisplayWidth) / 2), rowWidth);
+            top += height + PageGapDip;
+        }
+    }
+
+    /// <summary>The page layout across changed (#2313): rebuild the page list, keeping the current page.</summary>
+    internal void OnPageSpreadChanged()
+    {
+        if (_continuousSlots == null || ContinuousItems == null)
+            return;
+        RebuildContinuous();
+    }
+
+    /// <summary>
+    /// The slots whose containers are realized: the slot items themselves, or both pages of
+    /// each realized two-page row (#2313).
+    /// </summary>
+    private IEnumerable<PdfPageSlot> RealizedSlots()
+    {
+        if (ContinuousItems == null)
+            yield break;
+        foreach (var container in ContinuousItems.GetRealizedContainers())
+        {
+            switch (container.DataContext)
+            {
+                case PdfPageSlot slot:
+                    yield return slot;
+                    break;
+                case PdfSpreadRow row:
+                    foreach (var rowSlot in row.Slots)
+                        yield return rowSlot;
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Whether the slot's container (or its row's, #2313) is realized.</summary>
+    private bool IsSlotRealized(PdfPageSlot slot) =>
+        ContinuousItems?.ContainerFromItem(slot.Row is { } row ? row : (object)slot) != null;
+
+    /// <summary>
+    /// The page's left edge in the page list's coordinates, for the tile coverage. In the
+    /// one-page layout it is 0, as it always was (a page narrower than the window is fully in
+    /// view whatever its offset); in two-page rows it is the row's centred position plus the
+    /// page's place in the row (#2313).
+    /// </summary>
+    private double SlotLeftInItems(PdfPageSlot slot)
+    {
+        if (slot.Row is null || ContinuousItems == null)
+            return 0;
+        return Math.Max(0, (ContinuousItems.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
     }
 
     // ---- Scroll <-> CurrentPage sync -----------------------------------
@@ -875,11 +961,8 @@ internal sealed partial class ContinuousPageView
             return;
         try
         {
-            foreach (var container in ContinuousItems.GetRealizedContainers())
-            {
-                if (container.DataContext is PdfPageSlot slot)
-                    RecomposeSlot(slot);
-            }
+            foreach (var slot in RealizedSlots())
+                RecomposeSlot(slot);
         }
 #pragma warning disable CA1031 // UI boundary: a layout callback must not throw into the layout manager
         catch
@@ -954,16 +1037,15 @@ internal sealed partial class ContinuousPageView
         var required = new HashSet<ContinuousTileKey>();
         var realized = new HashSet<PdfPageSlot>(ReferenceEqualityComparer.Instance);
 
-        foreach (var container in ContinuousItems.GetRealizedContainers())
+        foreach (var slot in RealizedSlots())
         {
-            if (container.DataContext is not PdfPageSlot slot) continue;
             realized.Add(slot);
             if (slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) continue;
             SyncContinuousSlotFormFields(slot);
 
             var cells = RequiredTileCells(
                 slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip);
+                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
 
             var keyed = new List<(GridCell, ContinuousTileKey)>(cells.Count);
             foreach (var cell in cells)
@@ -1297,7 +1379,7 @@ internal sealed partial class ContinuousPageView
                         // A render-ahead page is normally not realized; only a
                         // realized one (zoomed out, or paged onto mid-render)
                         // has a composite to rebuild.
-                        if (lookAhead == null || ContinuousItems?.ContainerFromItem(slot) != null)
+                        if (lookAhead == null || IsSlotRealized(slot))
                             RecomposeSlot(slot);
                     }
                 }
@@ -1488,7 +1570,7 @@ internal sealed partial class ContinuousPageView
         // finish after its page's container was recycled (a page jump realizes
         // the destination only); publishing then would leave a composite that
         // nothing releases until the next render pass.
-        if (ContinuousItems?.ContainerFromItem(slot) == null)
+        if (!IsSlotRealized(slot))
         {
             slot.ClearComposite();
             RefreshContinuousByteMirrors();
@@ -1504,7 +1586,7 @@ internal sealed partial class ContinuousPageView
         int dpi = ContinuousRenderDpi;
 
         var cells = RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-            offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip);
+            offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
         if (cells.Count == 0) return; // page not visible — keep the last composite
 
         // Gather cached bitmaps for every required cell; bail (keep current

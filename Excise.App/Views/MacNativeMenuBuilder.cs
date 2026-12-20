@@ -101,6 +101,8 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _viewClipboardItem;
         private readonly NativeMenuItem _redactionClipboardItem;
         private readonly NativeMenuItem _continuousScrollItem;
+        private readonly NativeMenuItem _twoPagesItem;
+        private readonly NativeMenuItem _coverPageItem;
         private readonly NativeMenuItem _outlineItem;
         private readonly NativeMenuItem _thumbnailsItem;
         private readonly NativeMenuItem _attachmentsItem;
@@ -141,6 +143,8 @@ internal static class MacNativeMenuBuilder
             _viewClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
             _redactionClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
             _continuousScrollItem = CommandItem("Continuous Scroll", _viewModel.ToggleContinuousViewCommand, PdfCommandIds.ToggleContinuousView);
+            _twoPagesItem = CommandItem("Two Pages", _viewModel.ToggleTwoPageViewCommand, PdfCommandIds.ToggleTwoPages);
+            _coverPageItem = CommandItem("Show Cover Page Alone", _viewModel.ToggleCoverPageCommand, PdfCommandIds.ToggleCoverPage);
             _outlineItem = ToggleItem("Show Outline", _viewModel.ToggleOutlineCommand, PdfCommandIds.ToggleOutline);
             _thumbnailsItem = ToggleItem("Show Thumbnails", _viewModel.ToggleThumbnailsCommand, PdfCommandIds.ToggleThumbnails);
             // #1563: the in-window menu is hidden on macOS, so the pane toggle
@@ -260,6 +264,8 @@ internal static class MacNativeMenuBuilder
                     CommandItem("Go Forward", _viewModel.GoForwardCommand, PdfCommandIds.GoForward),
                     Separator(),
                     TrackDocumentItem(_continuousScrollItem),
+                    TrackDocumentItem(_twoPagesItem),
+                    TrackDocumentItem(_coverPageItem),
                     Separator(),
                     _outlineItem,
                     _thumbnailsItem,
@@ -384,6 +390,8 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.HasTextSelection)
             or nameof(MainWindowViewModel.IsRedactionMode)
             or nameof(MainWindowViewModel.IsContinuousView)
+            or nameof(MainWindowViewModel.IsTwoPageView)
+            or nameof(MainWindowViewModel.ShowCoverPageAlone)
             or nameof(MainWindowViewModel.IsOutlineSidebarVisible)
             or nameof(MainWindowViewModel.IsThumbnailsSidebarVisible)
             or nameof(MainWindowViewModel.IsAttachmentsSidebarVisible)
@@ -439,6 +447,10 @@ internal static class MacNativeMenuBuilder
             _redactionModeItem.IsChecked = _viewModel.IsRedactionMode;
             _continuousScrollItem.ToggleType = MenuItemToggleType.CheckBox;
             _continuousScrollItem.IsChecked = _viewModel.IsContinuousView;
+            _twoPagesItem.ToggleType = MenuItemToggleType.CheckBox;
+            _twoPagesItem.IsChecked = _viewModel.IsTwoPageView;
+            _coverPageItem.ToggleType = MenuItemToggleType.CheckBox;
+            _coverPageItem.IsChecked = _viewModel.ShowCoverPageAlone;
             _outlineItem.IsChecked = _viewModel.IsOutlineSidebarVisible;
             _thumbnailsItem.IsChecked = _viewModel.IsThumbnailsSidebarVisible;
             _attachmentsItem.IsChecked = _viewModel.IsAttachmentsSidebarVisible;
