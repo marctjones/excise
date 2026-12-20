@@ -311,7 +311,7 @@ internal partial class RenderContext
         {
             cmap = Type0EncodingCMap.Resolve(_page.Document.Resolve(fontDict.GetOptional("Encoding") ?? Excise.Core.Primitives.PdfNull.Instance));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             cmap = (null, false);
         }
@@ -353,7 +353,7 @@ internal partial class RenderContext
             var resolved = _page.Document.Resolve(obj);
             return resolved.TryGetNumber(out value);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             value = 0;
             return false;
@@ -436,16 +436,16 @@ internal partial class RenderContext
         bool isCff = false;
         if (ff1 != null && _page.Document.Resolve(ff1) is Excise.Core.Primitives.PdfStream s1)
         {
-            try { fontBytes = s1.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
+            try { fontBytes = s1.DecodedData; } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* undecodable font file: the substitute font is used */ }
             isType1 = fontBytes != null;
         }
         else if (ff2 != null && _page.Document.Resolve(ff2) is Excise.Core.Primitives.PdfStream s2)
         {
-            try { fontBytes = s2.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
+            try { fontBytes = s2.DecodedData; } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* undecodable font file: the substitute font is used */ }
         }
         else if (ff3 != null && _page.Document.Resolve(ff3) is Excise.Core.Primitives.PdfStream s3)
         {
-            try { fontBytes = s3.DecodedData; } catch { /* undecodable font file: the substitute font is used */ }
+            try { fontBytes = s3.DecodedData; } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* undecodable font file: the substitute font is used */ }
             var subtype = s3.GetNameOrNull("Subtype");
             // Type1C and CIDFontType0C are raw CFF without SFNT wrapper; OpenType
             // is already SFNT-wrapped and passes through.
@@ -487,7 +487,7 @@ internal partial class RenderContext
                 using var data = SKData.CreateCopy(loadableBytes);
                 typeface = SKTypeface.FromData(data);
             }
-            catch { typeface = null; }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { typeface = null; }
 
             if (typeface == null)
             {
@@ -538,7 +538,7 @@ internal partial class RenderContext
                 if (cffTable != null && CoreCffParser.Parse(cffTable) is { } otfCff)
                     cffByteToGlyph = BuildCffSimpleByteToGlyph(otfCff, codeToGlyphName);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // A malformed CFF table leaves the map null and the font falls
                 // back exactly as before.
@@ -639,7 +639,7 @@ internal partial class RenderContext
 
             return mapped > 0 ? map : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -939,7 +939,7 @@ internal partial class RenderContext
 
         Excise.Core.Fonts.TrueTypeFontFile ttf;
         try { ttf = Excise.Core.Fonts.TrueTypeFontFile.Parse(fontBytes); }
-        catch { return null; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         var map = new ushort[256];
         bool any = false;
@@ -1126,7 +1126,7 @@ internal partial class RenderContext
 
         int glyphCount;
         try { glyphCount = typeface.GlyphCount; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (glyphCount <= 0) return null;
 
         var map = new ushort[256];
@@ -2869,7 +2869,7 @@ internal partial class RenderContext
             if (first is { Name: "d0" or "d1" } && first.ExecutedOperands is { Count: >= 1 } glyphMetrics)
                 wx = (float)Number(glyphMetrics, 0);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Malformed CharProc: fall back to /MissingWidth like before.
         }

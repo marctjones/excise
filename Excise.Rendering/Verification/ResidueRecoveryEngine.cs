@@ -110,9 +110,9 @@ internal static class ResidueRecoveryEngine
                     .Where(o => o.BoundingBox.HasValue && IsFillOperator(o.Name))
                     .ToList();
             }
-            catch { /* box channel is best-effort; the glyph-gap path stands alone */ }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
         }
-        catch { return results; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return results; }
 
         if (letters.Count < 1) return results;
 

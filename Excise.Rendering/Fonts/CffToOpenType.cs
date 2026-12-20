@@ -136,7 +136,7 @@ internal static class CffToOpenType
 
             return buf;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

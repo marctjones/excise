@@ -234,7 +234,7 @@ public class SkiaRenderer
             var colorSpace = PdfColorSpace.Parse(colorSpaceObject, document);
             return colorSpace.Type == PdfColorSpaceType.DeviceCMYK;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }
@@ -826,7 +826,7 @@ internal partial class RenderContext : IDisposable
         {
             Excise.Core.Primitives.PdfObject resolved;
             try { resolved = _page.Document.Resolve(optionalContentObject); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { return true; }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
             // A bare name rather than an OCG dict: look it up by name, as Core does.
             if (resolved is PdfName directName)
@@ -891,7 +891,7 @@ internal partial class RenderContext : IDisposable
     {
         Excise.Core.Primitives.PdfObject resolved;
         try { resolved = _page.Document.Resolve(expressionObject); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return true; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
         // Pass the reference, not the resolved dictionary, so OCG identity and the
         // cycle guard see the object the file named.
@@ -2010,7 +2010,7 @@ internal partial class RenderContext : IDisposable
                 new Excise.Core.Filters.StreamDecompressor().Decompress(stream);
             RenderImageXObject(stream);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Single bad inline image shouldn't kill the page.
         }

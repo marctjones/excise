@@ -129,7 +129,7 @@ internal static class PdfFontResolver
                 ? ToUnicodeCMapParser.Parse(stream.DecodedData)
                 : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

@@ -143,7 +143,7 @@ internal partial class RenderContext
         if (intervals.All(v => v <= 0)) return null;
 
         try { return SKPathEffect.CreateDash(intervals, _state.DashPhase); }
-        catch { return null; }   // never let a degenerate dash array abort rendering
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }   // never let a degenerate dash array abort rendering
     }
 
     /// <summary>

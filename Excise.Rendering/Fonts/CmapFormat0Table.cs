@@ -39,7 +39,7 @@ internal static class CmapFormat0Table
     {
         byte[]? data;
         try { data = typeface.GetTableData(CmapTableTag); }
-        catch { return null; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (data == null || data.Length < 4) return null;
 
         // cmap header: uint16 version, uint16 numTables.

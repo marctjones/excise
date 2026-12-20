@@ -96,7 +96,7 @@ internal static class RawSampleImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -257,7 +257,7 @@ internal static class RawSampleImageDecoder
             bitmap.Dispose();
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             return null;
@@ -1474,7 +1474,7 @@ internal static class RawSampleImageDecoder
             bitmap.Dispose();
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // The materialised path owns the error handling (#878, #1396).
             bitmap.Dispose();
@@ -1781,7 +1781,7 @@ internal static class RawSampleImageDecoder
                     endRow,
                     cancellationToken));
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             throw;

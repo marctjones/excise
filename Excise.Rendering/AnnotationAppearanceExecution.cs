@@ -93,7 +93,7 @@ internal static class AnnotationAppearanceExecution
                 ? document.Resolve(value) as PdfArray
                 : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -113,7 +113,7 @@ internal static class AnnotationAppearanceExecution
         {
             return document.Resolve(array[index]).TryGetNumber(out value);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }

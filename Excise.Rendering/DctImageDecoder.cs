@@ -165,7 +165,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: a JPEG that cannot be decoded is refused (and stays eligible
             // for the generic decode); an out-of-memory must not be laundered
@@ -178,7 +178,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -523,7 +523,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             return null;
         }
@@ -533,7 +533,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -824,7 +824,7 @@ internal static class DctImageDecoder
             (width, height) = (decompressor.Image_width, decompressor.Image_height);
             coefficientBytes = CoefficientBufferBytes(decompressor);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return;
         }
@@ -834,7 +834,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -911,7 +911,7 @@ internal static class DctImageDecoder
             decompressor.jpeg_read_header(true);
             return decompressor.jpeg_has_multiple_scans();
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -921,7 +921,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -963,7 +963,7 @@ internal static class DctImageDecoder
             reader.Finish();
             return ResizeToTarget(bitmap, request, reducedForCeiling);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             throw;

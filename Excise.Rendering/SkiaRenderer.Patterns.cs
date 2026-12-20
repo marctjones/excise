@@ -724,7 +724,7 @@ internal partial class RenderContext
                     colorSpace);
                 vertex = new MeshVertex(flag, new SKPoint((float)x, (float)y), color);
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 break;
             }
@@ -791,7 +791,7 @@ internal partial class RenderContext
                     colorSpace);
                 vertices.Add(new MeshVertex(0, new SKPoint((float)x, (float)y), color));
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 break;
             }
@@ -843,7 +843,7 @@ internal partial class RenderContext
             {
                 flag = (int)(reader.Read(bitsPerFlag) & 0x3);
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 break;
             }
@@ -874,7 +874,7 @@ internal partial class RenderContext
                         colorSpace));
                 }
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 break;
             }
@@ -1754,7 +1754,7 @@ internal partial class RenderContext
                 ? ResolveColorSpaceSource(colorSpaceName.Value, out _)
                 : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // ResolveShadingColorSpace swallows lookup failures into
             // DeviceGray; keep that behaviour exactly by not memoising a
@@ -1833,7 +1833,7 @@ internal partial class RenderContext
 
             return PdfColorSpace.Parse(colorSpaceObj, _page.Document);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return PdfColorSpace.DeviceGray;
         }

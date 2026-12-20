@@ -27,7 +27,7 @@ internal partial class RenderContext
     {
         IReadOnlyList<Excise.Core.Document.PdfAnnotation> annots;
         try { annots = _page.GetAnnotations(); }
-        catch { return; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return; }
         var selections = AnnotationAppearancePolicy.SelectVisibleAnnotations(
             annots,
             _options,
@@ -169,7 +169,7 @@ internal partial class RenderContext
         {
             throw;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // One malformed overlay must not discard already-rendered page content.
         }
@@ -1026,7 +1026,7 @@ internal partial class RenderContext
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed /DA or a shaping failure must not kill the page.
             AddDiagnostic($"FreeText /Contents not drawn: {ex.GetType().Name}: {ex.Message} (#1363).");
@@ -1159,7 +1159,7 @@ internal partial class RenderContext
             ExecuteContentBytes(Encoding.Latin1.GetBytes(da));
             return _state.FillColor;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;   // Malformed /DA: fall back to black, never throw.
         }
@@ -1858,7 +1858,7 @@ internal partial class RenderContext
                         arr.GetNumber(2), arr.GetNumber(3));
             }
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed colour array means "no colour", the same as an absent one.
         }
@@ -2080,7 +2080,7 @@ internal partial class RenderContext
                 _currentFont = savedFont;
             }
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed /DA shouldn't kill the rest of the page; the
             // widget just stays unrendered.

@@ -56,7 +56,7 @@ internal static class EncodedImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // Unsupported codecs and malformed/truncated image payloads are
             // refused by returning null. The caller owns the PDF-specific

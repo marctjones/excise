@@ -300,7 +300,7 @@ internal partial class RenderContext
                 _canvas.Restore();
             }
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(__ex))
         {
             return false;
         }
@@ -823,7 +823,7 @@ internal partial class RenderContext
                 $"({width}x{height}, {bitsPerComponent} bpc, {colorSpace}) (#2104)");
             return null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -1101,7 +1101,7 @@ internal partial class RenderContext
             var (r, g, b) = colorSpace.ToRgb(values);
             return (UnitToByte(r), UnitToByte(g), UnitToByte(b));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -1189,7 +1189,7 @@ internal partial class RenderContext
 
             return result;
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(__ex))
         {
             result.Dispose();
             return null;
@@ -1601,7 +1601,7 @@ internal partial class RenderContext
 
             return bitmap;
         }
-        catch (Exception __ex) when (__ex is not OutOfMemoryException)
+        catch (Exception __ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(__ex))
         {
             bitmap.Dispose();
             return null;
@@ -1667,7 +1667,7 @@ internal partial class RenderContext
             var (r, g, b) = colorSpace.ToRgb(values);
             return RgbToColor(r, g, b);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return SKColors.Black;
         }
@@ -1740,7 +1740,7 @@ internal partial class RenderContext
                 _resourceScope.StartJpxPrefetch(image, CreateJpxRequest(image, width, height, width, height));
             }
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Prefetch is only a head start; each draw decodes what it needs.
         }
@@ -2153,7 +2153,7 @@ internal partial class RenderContext
             var value = (int)colorTransform;
             return value is 0 or 1 ? value : null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -2271,7 +2271,7 @@ internal partial class RenderContext
 
         PdfColorSpace pdfColorSpace;
         try { pdfColorSpace = ResolveSampleColorSpace(stream, colorSpace); }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
         var componentsPerPixel = pdfColorSpace.Components;
         if (componentsPerPixel <= 0)
             return null;
@@ -2400,7 +2400,7 @@ internal partial class RenderContext
             var colorSpace = ResolveImageColorSpace(colorSpaceObject);
             return DctImageDecoder.NeedsColorantSampleDecode(colorSpace) ? colorSpace : null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -2450,7 +2450,7 @@ internal partial class RenderContext
             System.Runtime.InteropServices.Marshal.Copy(pixels, 0, destination, pixels.Length);
             return bitmap;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             return null;
@@ -2652,7 +2652,7 @@ internal partial class RenderContext
             {
                 ranges[i] = (int)maskArray.GetNumber(i);
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 return null;   // a non-numeric entry means this is not a usable colour key
             }
@@ -2730,7 +2730,7 @@ internal partial class RenderContext
                 _ => colorSpaceObject is Excise.Core.Primitives.PdfName name ? name.Value : "DeviceRGB"
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return colorSpaceObject is Excise.Core.Primitives.PdfName name ? name.Value : "DeviceRGB";
         }

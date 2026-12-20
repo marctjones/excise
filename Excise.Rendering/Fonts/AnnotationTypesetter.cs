@@ -112,7 +112,7 @@ internal static class AnnotationTypesetter
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // DllNotFoundException / TypeInitializationException when the native
             // HarfBuzz library is not deployed, or anything the shaper throws.

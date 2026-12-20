@@ -80,7 +80,7 @@ internal static class JpxImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: refuse a stream that cannot be decoded; let an
             // out-of-memory reach the caller instead of drawing nothing.
@@ -109,7 +109,7 @@ internal static class JpxImageDecoder
         {
             RunCodec(request, PlanCodecCall(request));
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // The draw decodes it again and reports what it reports.
         }

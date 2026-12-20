@@ -55,7 +55,7 @@ internal static class ReferenceProcess
         var exited = ReferenceProcessResources.WaitForExitAndCapture(p, timeoutMs, out var resources);
         if (!exited)
         {
-            try { p.Kill(entireProcessTree: true); } catch { /* already exited */ }
+            try { p.Kill(entireProcessTree: true); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* already exited */ }
         }
         return new ReferenceProcessRun(true, !exited, exited ? p.ExitCode : -1,
             Drained(stdout), Drained(stderr), resources);
@@ -64,7 +64,7 @@ internal static class ReferenceProcess
     private static string Drained(Task<string> read)
     {
         try { return read.Wait(DrainGraceMs) ? read.Result : ""; }
-        catch { return ""; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return ""; }
     }
 
     private static ReferenceProcessRun? Probe(string command, int timeoutMs, string[] args)
@@ -74,7 +74,7 @@ internal static class ReferenceProcess
             var run = Run(command, args, timeoutMs);
             return run.Started ? run : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -102,13 +102,13 @@ internal static class ReferenceProcess
                 ? File.ReadAllText(outPath)
                 : null;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
         finally
         {
-            try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
+            try { File.Delete(outPath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
         }
     }
 

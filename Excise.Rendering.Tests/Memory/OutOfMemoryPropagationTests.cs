@@ -42,6 +42,22 @@ public class OutOfMemoryPropagationTests
             "an out-of-memory render must fail loudly; swallowing it draws a wrong page and reports success");
     }
 
+    /// <summary>#2365: a cancelled render must stop, not draw a page with a hole in it.</summary>
+    [Fact]
+    public void CancellationDuringImageDecode_PropagatesOutOfRenderPage()
+    {
+        using var doc = PdfDocument.Open(OneFlateImageDocument());
+        var page = doc.GetPage(1);
+        var image = ImageXObject(doc, page);
+
+        image.DeferDecode(_ => throw new OperationCanceledException("injected"));
+
+        var act = () => new SkiaRenderer().RenderPage(page, new RenderOptions { Dpi = 72 });
+
+        act.Should().Throw<OperationCanceledException>(
+            "a swallowed cancellation renders the page without the image and reports it complete");
+    }
+
     [Fact]
     public void OrdinaryDecodeFailure_StillDrawsNothingAndDoesNotThrow()
     {
