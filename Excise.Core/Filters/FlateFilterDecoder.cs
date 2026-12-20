@@ -50,6 +50,9 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
     /// </param>
     internal static byte[] DecodeFlateData(byte[] data, long maxDecodedBytes, long expectedDecodedBytes = 0)
     {
+        if (TryDecodeWithSystemZlib(data, maxDecodedBytes, expectedDecodedBytes) is { } fast)
+            return fast;
+
         var attempts = GetAttemptOrder(data, maxDecodedBytes, expectedDecodedBytes);
         Exception? firstError = null;
 
@@ -70,6 +73,35 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
 
         throw new PdfParseException("Could not decode Flate stream", firstError!);
     }
+
+    /// <summary>
+    /// #2345: the first attempt through the OS zlib where it is the faster
+    /// inflater (<see cref="SystemZlibInflateStream"/>), with the same first
+    /// strategy the managed order picks. Managed ZLibStream/DeflateStream end a
+    /// truncated stream (a missing Adler-32 included) without an error, so the
+    /// managed order would stop at that first attempt too; the native stream
+    /// ends it the same way with the same bytes. Any error returns null and runs
+    /// the managed attempts below exactly as before, so every retry with another
+    /// strategy is still the managed one. A resource-guard trip propagates, as
+    /// it does from the managed attempts.
+    /// </summary>
+    private static byte[]? TryDecodeWithSystemZlib(byte[] data, long maxDecodedBytes, long expected)
+    {
+        if (!SystemZlibInflateStream.IsAvailable || IsGzip(data))
+            return null;
+        try
+        {
+            using var inflate = new SystemZlibInflateStream(data, 0, data.Length,
+                LooksLikeZlibHeader(data) ? SystemZlibInflateStream.ZlibWindowBits : SystemZlibInflateStream.RawDeflateWindowBits);
+            return CopyToArray(inflate, maxDecodedBytes, expected);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsGzip(byte[] data) => data.Length >= 2 && data[0] == 0x1F && data[1] == 0x8B;
 
     private static IReadOnlyList<Func<byte[], byte[]>> GetAttemptOrder(byte[] data, long maxDecodedBytes, long expected)
     {
@@ -100,8 +132,13 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
     /// </summary>
     internal static Stream OpenDecodeStream(byte[] data)
     {
-        if (data.Length >= 2 && data[0] == 0x1F && data[1] == 0x8B)
+        if (IsGzip(data))
             return new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
+        // #2345: same first strategy, same endings (an error throws, a truncated
+        // stream just ends), through the faster OS inflater where there is one.
+        if (SystemZlibInflateStream.IsAvailable)
+            return new SystemZlibInflateStream(data, 0, data.Length,
+                LooksLikeZlibHeader(data) ? SystemZlibInflateStream.ZlibWindowBits : SystemZlibInflateStream.RawDeflateWindowBits);
         if (LooksLikeZlibHeader(data))
             return new ZLibStream(new MemoryStream(data), CompressionMode.Decompress);
         // No header skip here: DecodeRawDeflate only skips a zlib header when the zlib
