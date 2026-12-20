@@ -46,6 +46,7 @@ internal sealed class DocumentTextIndex
     private readonly IReadOnlyList<IndexedWord>?[] _pageWords;
     private readonly IReadOnlyList<PdfAnnotation>?[] _pageAnnotations;
     private readonly object[] _pageLocks;
+    private readonly bool[] _pageUnreadable;
     private readonly object _buildLock = new();
     private Task? _buildTask;
     private int _pagesIndexed;
@@ -58,6 +59,7 @@ internal sealed class DocumentTextIndex
         _pageTexts = new string?[doc.PageCount];
         _pageWords = new IReadOnlyList<IndexedWord>?[doc.PageCount];
         _pageAnnotations = new IReadOnlyList<PdfAnnotation>?[doc.PageCount];
+        _pageUnreadable = new bool[doc.PageCount];
         _pageLocks = new object[doc.PageCount];
         for (int i = 0; i < _pageLocks.Length; i++)
             _pageLocks[i] = new object();
@@ -120,8 +122,8 @@ internal sealed class DocumentTextIndex
     /// means a page they reach together is walked once (#2311).
     /// </summary>
     /// <remarks>
-    /// A page whose text cannot be extracted is indexed as empty and logged,
-    /// the same as live search, which skips such a page with a warning.
+    /// A page whose text cannot be extracted is indexed as empty and logged, and
+    /// <see cref="IsPageUnreadable"/> says so, so a search can report it (#2385).
     /// </remarks>
     public void EnsurePageIndexed(int pageIndex, CancellationToken cancellationToken = default)
     {
@@ -148,6 +150,7 @@ internal sealed class DocumentTextIndex
             {
                 _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
                 (text, words) = (string.Empty, Array.Empty<IndexedWord>());
+                Volatile.Write(ref _pageUnreadable[pageIndex], true);
             }
             // Words and annotations before text: IsPageIndexed keys off the
             // text, and a concurrent search must never see a page as indexed
@@ -167,6 +170,13 @@ internal sealed class DocumentTextIndex
     /// </summary>
     public bool IsPageIndexed(int pageIndex) =>
         pageIndex >= 0 && pageIndex < _pageTexts.Length && Volatile.Read(ref _pageTexts[pageIndex]) != null;
+
+    /// <summary>
+    /// True when page <paramref name="pageIndex"/> was indexed as empty because its text could
+    /// not be extracted (#2385): a search found nothing there because it could not look.
+    /// </summary>
+    public bool IsPageUnreadable(int pageIndex) =>
+        pageIndex >= 0 && pageIndex < _pageUnreadable.Length && Volatile.Read(ref _pageUnreadable[pageIndex]);
 
     /// <summary>Cached page text. Throws if the page hasn't been indexed yet.</summary>
     public string GetPageText(int pageIndex) =>

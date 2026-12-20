@@ -256,15 +256,33 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     {
         get
         {
+            string counter;
             if (SearchMatches.Count == 0)
-                return "No matches";
+                counter = "No matches";
+            else if (CurrentSearchMatchIndex >= 0 && CurrentSearchMatchIndex < SearchMatches.Count)
+                counter = $"{CurrentSearchMatchIndex + 1} of {SearchMatches.Count}";
+            else
+                counter = $"{SearchMatches.Count} matches";
 
-            if (CurrentSearchMatchIndex >= 0 && CurrentSearchMatchIndex < SearchMatches.Count)
-                return $"{CurrentSearchMatchIndex + 1} of {SearchMatches.Count}";
-
-            return $"{SearchMatches.Count} matches";
+            // #2385: pages the search could not read are named, so "no matches" is not
+            // taken to mean the text is not there.
+            return UnsearchedPageCount switch
+            {
+                0 => counter,
+                1 => $"{counter} (1 page could not be searched)",
+                var n => $"{counter} ({n} pages could not be searched)",
+            };
         }
     }
+
+    /// <summary>Pages the last search could not read (#2385).</summary>
+    public int UnsearchedPageCount
+    {
+        get => _unsearchedPageCount;
+        private set => this.RaiseAndSetIfChanged(ref _unsearchedPageCount, value);
+    }
+
+    private int _unsearchedPageCount;
 
     public bool IsSearchVisible
     {
@@ -473,6 +491,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         var publishStartedTimestamp = Stopwatch.GetTimestamp();
 
         SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
+        UnsearchedPageCount = result.UnsearchedPages.Count;
         CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
         this.RaisePropertyChanged(nameof(SearchResultText));
         ClearSearchStatus();
@@ -607,6 +626,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         SearchMatches.Clear();
         _matchesByPage.Clear();
         CurrentSearchMatchIndex = -1;
+        UnsearchedPageCount = 0;
         ClearSearchStatus();
         this.RaisePropertyChanged(nameof(SearchResultText));
     }

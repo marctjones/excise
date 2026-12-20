@@ -118,6 +118,35 @@ public sealed class DocumentSearchSessionTests
     }
 
     [Fact]
+    public void Execute_NamesThePagesItCouldNotRead_OnBothPaths()
+    {
+        // #2385: a page whose text cannot be extracted used to come back as "no matches",
+        // which reads as "the term is not there". Page 2's content stream is corrupt Flate.
+        using var document = PdfDocument.Open(TwoPagesSecondUnreadable());
+        var index = new DocumentTextIndex(document, NullLogger<DocumentTextIndex>.Instance);
+        using var session = CreateSession();
+
+        var live = session.Execute(session.Begin(Query), null, document, null);
+        var indexed = session.Execute(session.Begin(Query), index, document, null);
+
+        live.Matches.Should().ContainSingle("fixture: page 1 is readable and holds the term");
+        live.UnsearchedPages.Should().Equal(1);
+        indexed.Matches.Should().ContainSingle();
+        indexed.UnsearchedPages.Should().Equal(1);
+    }
+
+    [Fact]
+    public void Execute_ReportsNoUnsearchedPages_WhenEveryPageIsRead()
+    {
+        using var document = CreateTextDocument("needle");
+        using var session = CreateSession();
+
+        var result = session.Execute(session.Begin(Query), null, document, null);
+
+        result.UnsearchedPages.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Dispose_CancelsCurrentAndRejectsNewRequests()
     {
         var session = CreateSession();
@@ -142,5 +171,32 @@ public sealed class DocumentSearchSessionTests
         graphics.DrawString(text, PdfFont.Helvetica(18), PdfBrush.Black, 72, 600);
         graphics.Flush();
         return document;
+    }
+
+    /// <summary>Two pages; page 1 says "needle", page 2's /Contents is corrupt FlateDecode data.</summary>
+    private static byte[] TwoPagesSecondUnreadable()
+    {
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        void Obj(string body)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append($"{offsets.Count} 0 obj{body}endobj\n");
+        }
+        const string text = "BT /F1 12 Tf 10 100 Td (needle) Tj ET";
+        const string resources = "/Resources<</Font<</F1 6 0 R>>>>";
+        Obj("<</Type/Catalog/Pages 2 0 R>>");
+        Obj("<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>");
+        Obj($"<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]{resources}/Contents 5 0 R>>");
+        Obj($"<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]{resources}/Contents 7 0 R>>");
+        Obj($"<</Length {text.Length}>>stream\n{text}\nendstream ");
+        Obj("<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
+        Obj("<</Length 10/Filter/FlateDecode>>stream\n0123456789\nendstream ");
+        var xref = pdf.Length;
+        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+            pdf.Append($"{offset:D10} 00000 n \n");
+        pdf.Append($"trailer<</Size {offsets.Count + 1}/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
+        return System.Text.Encoding.ASCII.GetBytes(pdf.ToString());
     }
 }

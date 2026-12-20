@@ -63,6 +63,7 @@ internal sealed class DocumentSearchSession : IDisposable
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         List<SearchMatch> matches;
+        var unsearchedPages = new SortedSet<int>(); // #2385
         if (textIndex is not null)
         {
             matches = _searchService.Search(
@@ -73,7 +74,8 @@ internal sealed class DocumentSearchSession : IDisposable
                 request.Query.UseRegex,
                 request.CancellationToken,
                 progress,
-                request.Query.Separators);
+                request.Query.Separators,
+                unsearchedPages);
         }
         else if (document is not null)
         {
@@ -85,7 +87,8 @@ internal sealed class DocumentSearchSession : IDisposable
                 request.Query.UseRegex,
                 request.CancellationToken,
                 progress,
-                request.Query.Separators);
+                request.Query.Separators,
+                unsearchedPages);
         }
         else if (!string.IsNullOrEmpty(filePath))
         {
@@ -105,7 +108,7 @@ internal sealed class DocumentSearchSession : IDisposable
 
         stopwatch.Stop();
         ThrowIfStale(request);
-        return new DocumentSearchResult(true, matches, stopwatch.ElapsedMilliseconds);
+        return new DocumentSearchResult(true, matches, stopwatch.ElapsedMilliseconds, [.. unsearchedPages]);
     }
 
     public void Cancel() => Stop(markDisposed: false);
@@ -165,8 +168,12 @@ internal sealed record DocumentSearchRequest(
 internal sealed record DocumentSearchResult(
     bool HasSource,
     IReadOnlyList<SearchMatch> Matches,
-    long WorkerElapsedMilliseconds)
+    long WorkerElapsedMilliseconds,
+    IReadOnlyList<int>? UnsearchedPages = null)
 {
+    /// <summary>0-based pages the search could not read, so "no matches" there means nothing (#2385).</summary>
+    public IReadOnlyList<int> UnsearchedPages { get; } = UnsearchedPages ?? [];
+
     public static DocumentSearchResult NoSource { get; } = new(
         false,
         Array.Empty<SearchMatch>(),
