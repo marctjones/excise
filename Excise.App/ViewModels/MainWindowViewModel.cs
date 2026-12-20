@@ -149,6 +149,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _textIndexSession = textIndexSession;
         _filenameSuggestionService = filenameSuggestionService;
         _toastService = toastService;
+        Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this);
+        Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
         XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this);
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);

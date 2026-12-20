@@ -47,8 +47,8 @@ internal partial class MainWindowViewModel : ITypewriterStyleHost
         => this.RaisePropertyChanged(e.PropertyName);
 
     bool ITypewriterStyleHost.IsTypewriterMode => IsTypewriterMode;
-    ObservableCollection<PdfTypewriterTextOperation> ITypewriterStyleHost.TypewriterTextOperations => TypewriterTextOperations;
-    int ITypewriterStyleHost.IndexOfTypewriterOperation(Guid operationId) => IndexOfTypewriterOperation(operationId);
-    void ITypewriterStyleHost.RecordTypewriterEdit(string description, Action mutate) => RecordTypewriterEdit(description, mutate);
-    void ITypewriterStyleHost.RefreshTypewriterEditState() => RefreshTypewriterEditState();
+    ObservableCollection<PdfTypewriterTextOperation> ITypewriterStyleHost.TypewriterTextOperations => Typewriter.TypewriterTextOperations;
+    int ITypewriterStyleHost.IndexOfTypewriterOperation(Guid operationId) => Typewriter.IndexOfTypewriterOperation(operationId);
+    void ITypewriterStyleHost.RecordTypewriterEdit(string description, Action mutate) => Typewriter.RecordTypewriterEdit(description, mutate);
+    void ITypewriterStyleHost.RefreshTypewriterEditState() => Typewriter.RefreshTypewriterEditState();
 }
