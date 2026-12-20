@@ -265,8 +265,6 @@ public class UnredactCommandTests
             "page 1 (12.3,45.6) [black filled rectangle]: \"SECRET\"");
     }
 
-    private static string RepoRootPath() => RepoRoot();
-
     /// <summary>A synthetic corpus case path, or null if the corpus is absent.</summary>
     /// <summary>
     /// ⚠️ #1674: this resolves through <see cref="TestRepoLayout"/>, NOT

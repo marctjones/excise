@@ -23,8 +23,6 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class FormAuthoringTests
 {
-    private readonly ITestOutputHelper _out;
-    public FormAuthoringTests(ITestOutputHelper o) { _out = o; }
 
     internal static byte[] BarePdf(string contentStream = "")
     {

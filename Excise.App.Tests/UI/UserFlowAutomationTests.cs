@@ -21,12 +21,10 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class UserFlowAutomationTests
 {
-    private readonly ITestOutputHelper _out;
     private readonly string _tempDir;
 
-    public UserFlowAutomationTests(ITestOutputHelper output)
+    public UserFlowAutomationTests()
     {
-        _out = output;
         _tempDir = Path.Combine(Path.GetTempPath(), "Excise.AppTests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_tempDir);
     }

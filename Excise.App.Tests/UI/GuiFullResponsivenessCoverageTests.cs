@@ -490,20 +490,6 @@ public class GuiFullResponsivenessCoverageTests
         File.WriteAllText(path, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    private static string FindRepoFile(params string[] relativeParts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(new[] { dir.FullName }.Concat(relativeParts).ToArray());
-            if (File.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        throw new FileNotFoundException($"Could not find repository file: {Path.Combine(relativeParts)}");
-    }
-
     private sealed record GuiWorkflowResult(
         string workflow,
         string status,

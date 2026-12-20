@@ -51,11 +51,8 @@ namespace Excise.App.Tests.UI;
 public class CjkMouseSelectionClipboardTests : IDisposable
 {
     private const string CjkFixtureRelative = "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf";
-    private readonly ITestOutputHelper _out;
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
-
-    public CjkMouseSelectionClipboardTests(ITestOutputHelper o) { _out = o; }
 
     public void Dispose() => _windows.Dispose();
 

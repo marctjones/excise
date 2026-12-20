@@ -29,6 +29,9 @@
     <TreatWarningsAsErrors Condition="'$(_IsPublishing)' != 'true'">true</TreatWarningsAsErrors>
     <!-- MSBuild's own warnings (MSB*) too, so `dotnet build` needs no -warnaserror. -->
     <MSBuildTreatWarningsAsErrors Condition="'$(_IsPublishing)' != 'true'">true</MSBuildTreatWarningsAsErrors>
+    <!-- #2364: the IDE rules .editorconfig turns on (formatting, unused private members) run in
+         the build, not only in an editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <!-- Test projects are Microsoft.Testing.Platform executables (global.json opts dotnet test in). -->

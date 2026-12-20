@@ -156,6 +156,7 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
 
 ```bash
 dotnet restore && dotnet build          # 0 warnings, 0 errors; fix warnings as they appear
+dotnet format whitespace excise.sln     # the build enforces formatting (IDE0055); this fixes it
 cd Excise.App && dotnet run             # add -c Release for release mode
 ```
 

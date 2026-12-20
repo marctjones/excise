@@ -692,16 +692,6 @@ public class PdfViewerHeadlessRenderTests
             ?? throw new InvalidOperationException("Could not decode normalized renderer PNG.");
     }
 
-    private static SKBitmap RenderDirectPage(byte[] pdfBytes, int pageNumber, int dpi, string? password = null)
-    {
-        using var doc = password == null
-            ? Excise.Core.Document.PdfDocument.Open(pdfBytes)
-            : Excise.Core.Document.PdfDocument.Open(pdfBytes, new Excise.Core.Document.PdfOpenOptions { UserPassword = password });
-        var page = doc.GetPage(pageNumber);
-        var renderer = new Excise.Rendering.SkiaRenderer();
-        return renderer.RenderPage(page, new Excise.Rendering.RenderOptions { Dpi = dpi });
-    }
-
     private static SKBitmap RenderDirectViewerPage(byte[] pdfBytes, int pageNumber, string? password = null)
     {
         using var doc = password == null

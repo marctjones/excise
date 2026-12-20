@@ -36,12 +36,10 @@ public class KeyboardShortcutTests : IDisposable
 
     public void Dispose() => _windows.Dispose();
 
-    private readonly ITestOutputHelper _out;
     private readonly string _tempDir;
 
-    public KeyboardShortcutTests(ITestOutputHelper output)
+    public KeyboardShortcutTests()
     {
-        _out = output;
         _tempDir = Path.Combine(Path.GetTempPath(), "Excise.AppKeyboardTests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_tempDir);
     }

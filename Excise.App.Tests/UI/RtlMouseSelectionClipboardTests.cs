@@ -45,11 +45,8 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class RtlMouseSelectionClipboardTests : IDisposable
 {
-    private readonly ITestOutputHelper _out;
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
-
-    public RtlMouseSelectionClipboardTests(ITestOutputHelper o) { _out = o; }
 
     public void Dispose() => _windows.Dispose();
 

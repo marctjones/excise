@@ -38,8 +38,6 @@ public class FormCalcInterpreterTests
             _props[name] = value;
             return true;
         }
-
-        private object? value { set => _props["rawValue"] = value; }
     }
 
     private sealed class Host : IFcHost

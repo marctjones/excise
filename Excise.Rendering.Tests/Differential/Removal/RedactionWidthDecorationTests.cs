@@ -30,7 +30,6 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 [Trait("Kind", "Oracle")]
 public class RedactionWidthDecorationTests : IDisposable
 {
-    private const double Size = 12;
     private const double Baseline = 500;
     private const double LineX = 50;
     private const int Dpi = 144;

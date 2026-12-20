@@ -142,10 +142,4 @@ public class DegenerateGlyphWidthTests
         if (!string.IsNullOrEmpty(env) && System.IO.Directory.Exists(env)) return env;
         return TestRepoLayout.FindDirectory("test-pdfs");
     }
-
-    private static string FindRepoRoot()
-    {
-        return TestRepoLayout.LocalCheckoutRoot
-            ?? throw new InvalidOperationException("no repository checkout above " + AppContext.BaseDirectory);
-    }
 }

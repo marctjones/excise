@@ -71,9 +71,8 @@ public class AreaRedactionReportTests : IDisposable
     }
 
     // ── #2065 ───────────────────────────────────────────────────────────
-    // A 400 × 200 page; every carrier puts its text in Drawn.
+    // A 400 × 200 page; every carrier puts its text in (20, 100)–(320, 160).
 
-    private static readonly PdfRectangle Drawn = new(20, 100, 320, 160);
     private static readonly PdfRectangle Inside = new(100, 110, 200, 150);
     private static readonly PdfRectangle Outside = new(20, 5, 120, 25);
     private static readonly PdfRectangle Straddling = new(0, 90, 40, 130);

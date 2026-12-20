@@ -35,8 +35,6 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class ContinuousFormFillTests
 {
-    private readonly ITestOutputHelper _out;
-    public ContinuousFormFillTests(ITestOutputHelper o) { _out = o; }
 
     private static string WriteFormPdf(int pages)
     {

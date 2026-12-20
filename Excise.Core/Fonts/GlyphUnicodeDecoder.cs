@@ -640,10 +640,8 @@ internal sealed class GlyphUnicodeDecoder
 
     private static string DecodeWinAnsi(int charCode) => CharToString(WinAnsiEncoding.Decode(charCode));
 
-    private static string DecodeMacRoman(int charCode) => CharToString(MacRomanEncoding.Decode(charCode));
-
     // Single-character string cache (#600, widened to the BMP by #1485): the
-    // decode fallbacks (DecodeWinAnsi/DecodeMacRoman/identity) allocated a
+    // decode fallbacks (DecodeWinAnsi/identity) allocated a
     // fresh one-char string per glyph, and every /ToUnicode map re-parsed per
     // page held its own copy of each value, so a retained letter model kept
     // tens of thousands of equal one-char strings alive. Cached instances are
@@ -672,19 +670,4 @@ internal sealed class GlyphUnicodeDecoder
     /// </summary>
     internal static string ShareSingleChar(string value) =>
         value.Length == 1 ? CharToString(value[0]) : value;
-
-    /// <summary>
-    /// A numeric operand as a double. A private copy of TextExtractor's helper
-    /// of the same name — three lines, and importing it would mean widening a
-    /// private member of the class this one was extracted FROM.
-    /// </summary>
-    private static bool TryNumber(PdfObject? obj, out double v)
-    {
-        switch (obj)
-        {
-            case PdfInteger i: v = i.Value; return true;
-            case PdfReal r: v = r.Value; return true;
-            default: v = 0; return false;
-        }
-    }
 }

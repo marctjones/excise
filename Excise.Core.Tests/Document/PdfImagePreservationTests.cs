@@ -22,7 +22,6 @@ namespace Excise.Core.Tests.Document;
 /// </summary>
 public class PdfImagePreservationTests
 {
-    private static PdfDocument SaveAndReopen(PdfDocument doc) => SaveAndReopen(doc, out _);
 
     private static PdfDocument SaveAndReopen(PdfDocument doc, out byte[] savedBytes)
     {
@@ -48,9 +47,6 @@ public class PdfImagePreservationTests
         page.Dictionary["Resources"] = resources;
         page.SetContentStreamBytes(System.Text.Encoding.ASCII.GetBytes($"q 2 0 0 3 5 7 cm /{name} Do Q"));
     }
-
-    private static PdfStream ReopenAndGetImage(PdfDocument doc, out PdfDocument reopened, string name = "Im0")
-        => ReopenAndGetImage(doc, out reopened, out _, name);
 
     private static PdfStream ReopenAndGetImage(PdfDocument doc, out PdfDocument reopened, out byte[] savedBytes, string name = "Im0")
     {

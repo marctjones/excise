@@ -38,7 +38,6 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class AnnotationHoverReadingTests : IDisposable
 {
-    private const int RenderDpi = 96;
     private const string NoteText = "Budget figures need review before release.";
     private const string Author = "M. Jones";
 

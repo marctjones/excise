@@ -141,18 +141,6 @@ public sealed class RemoveRestrictionsTests : IDisposable
         check!.Value.Success.Should().BeTrue($"qpdf --check must accept the copy:\n{check.Value.Output}");
     }
 
-    private static void AllPermissionsAllowed(string qpdfOutput)
-    {
-        qpdfOutput.Should().Contain("P = -4");
-        foreach (var line in new[]
-                 {
-                     "extract for any purpose: allowed", "print low resolution: allowed", "print high resolution: allowed",
-                     "modify document assembly: allowed", "modify forms: allowed", "modify annotations: allowed",
-                     "modify other: allowed", "modify anything: allowed",
-                 })
-            qpdfOutput.Should().Contain(line);
-    }
-
     // ---- Remove Restrictions on a file with an open password ----------------------------------
 
     [FixedAvaloniaFact]

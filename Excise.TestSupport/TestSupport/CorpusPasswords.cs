@@ -31,7 +31,6 @@ namespace Excise.TestSupport;
 /// </summary>
 public static class CorpusPasswords
 {
-    private const string ManifestRelativePath = "tests/corpus-passwords.tsv";
 
     private static readonly Lazy<IReadOnlyList<Entry>> Loaded = new(Load);
 

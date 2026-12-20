@@ -252,18 +252,6 @@ public class XfaRedactionCarrierTests
         return Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
     }
 
-    private static XDocument ParseXfa(PdfDocument doc)
-    {
-        var xfa = ResolveXfa(doc).Should().BeOfType<PdfStream>().Subject;
-        using var input = new MemoryStream(xfa.DecodedData);
-        using var reader = XmlReader.Create(input, new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-        });
-        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-    }
-
     private static byte[] Save(PdfDocument doc)
     {
         using var output = new MemoryStream();

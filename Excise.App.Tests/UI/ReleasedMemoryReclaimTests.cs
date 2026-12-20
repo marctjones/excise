@@ -535,43 +535,6 @@ public class ReleasedMemoryReclaimTests
         return path;
     }
 
-    /// <summary>One page whose content stream is <paramref name="payloadBytes"/> of PDF comment lines.</summary>
-    private static string WriteLargePdf(int payloadBytes)
-    {
-        if (payloadBytes % 100 != 0)
-            throw new ArgumentOutOfRangeException(nameof(payloadBytes), "must be a multiple of the 100-byte line");
-        var path = Path.Combine(Path.GetTempPath(), $"excise-reclaim-large-{Guid.NewGuid():N}.pdf");
-        var offsets = new long[5];
-        using (var stream = File.Create(path))
-        {
-            void Write(string text)
-            {
-                var bytes = Encoding.ASCII.GetBytes(text);
-                stream.Write(bytes, 0, bytes.Length);
-            }
-
-            Write("%PDF-1.4\n");
-            offsets[1] = stream.Position;
-            Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-            offsets[2] = stream.Position;
-            Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-            offsets[3] = stream.Position;
-            Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n");
-            offsets[4] = stream.Position;
-            Write($"4 0 obj\n<< /Length {payloadBytes} >>\nstream\n");
-            var line = Encoding.ASCII.GetBytes("% " + new string('x', 97) + "\n");
-            for (int i = 0; i < payloadBytes / line.Length; i++)
-                stream.Write(line, 0, line.Length);
-            Write("\nendstream\nendobj\n");
-            long xref = stream.Position;
-            Write("xref\n0 5\n0000000000 65535 f \n");
-            for (int i = 1; i <= 4; i++)
-                Write($"{offsets[i]:D10} 00000 n \n");
-            Write($"trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        }
-        return path;
-    }
-
     /// <summary>
     /// One page drawing a <paramref name="side"/>x<paramref name="side"/> raw
     /// DeviceRGB image (#1691). Deliberately NOT a big content stream: after

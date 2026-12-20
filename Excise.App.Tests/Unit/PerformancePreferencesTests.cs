@@ -16,7 +16,6 @@ namespace Excise.App.Tests.Unit;
 /// </summary>
 public class PerformancePreferencesTests
 {
-    private const long MiB = 1024L * 1024L;
 
     [Fact]
     public void PresetTable_IsTheDecidedTable()

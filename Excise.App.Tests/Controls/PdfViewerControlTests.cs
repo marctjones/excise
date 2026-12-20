@@ -31,7 +31,6 @@ namespace Excise.App.Tests.Controls;
 [Collection("AvaloniaTests")]
 public class PdfViewerControlTests
 {
-    private const string TestPdfPath = "TestData/simple.pdf";
 
     #region Instantiation Tests
 
