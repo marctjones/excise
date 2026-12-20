@@ -292,9 +292,16 @@ public class DecodedImageSampleReleaseTests
 
         streams[0].IsDecoded.Should().BeTrue("decoded once, for the band render too");
         streams[2].IsDecoded.Should().BeTrue();
+
+        // The band reaches Im0 only (#2343 skips an image outside the band).
+        band.NoteImageSampleRead(streams[0]);
         band.Dispose();
-        sink.Should().Contain(new[] { streams[0], streams[2] },
-            "the band render's sink pins them with the page, so the viewer releases them with it");
+        sink.Should().Contain(streams[0],
+            "the band render's sink pins what it read with the page, so the viewer releases it with the page");
+        sink.Should().NotContain(streams[2]);
+        streams[2].IsDecoded.Should().BeFalse(
+            "an image the band never read is released at its end, as the thumbnail would have released it");
+        streams[0].IsDecoded.Should().BeTrue();
     }
 
     [Fact]

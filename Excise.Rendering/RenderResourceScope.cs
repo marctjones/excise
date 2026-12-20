@@ -74,6 +74,10 @@ internal sealed class RenderResourceScope : IDisposable
     private readonly List<RenderResourceScope>? _pageKeepers;
     private readonly object _sinkLock = new();
     private bool _sinkClosed;
+    // Streams handed over by a releasing render of this page (#2349). Pinned
+    // only if this render also reads them; one its band never reached (#2343)
+    // is released at its end instead, as the releasing render would have.
+    private HashSet<PdfStream>? _adoptedSampleStreams;
 
     public RenderResourceScope(
         bool releaseDecodedImageSamples = false,
@@ -138,7 +142,7 @@ internal sealed class RenderResourceScope : IDisposable
         {
             if (_sinkClosed || _readImageSampleStreams == null)
                 return false;
-            _readImageSampleStreams.Add(stream);
+            (_adoptedSampleStreams ??= new HashSet<PdfStream>(ReferenceEqualityComparer.Instance)).Add(stream);
             return true;
         }
     }
@@ -204,6 +208,14 @@ internal sealed class RenderResourceScope : IDisposable
             return false;
         lock (readers)
             return readers.Active == 1 && readers.Epoch == epoch;
+    }
+
+    private static bool IsReadByAnyRender(PdfStream stream)
+    {
+        if (!s_sampleReaders.TryGetValue(stream, out var readers))
+            return false;
+        lock (readers)
+            return readers.Active > 0;
     }
 
     private void StopReading(PdfStream stream)
@@ -454,6 +466,17 @@ internal sealed class RenderResourceScope : IDisposable
                 _sinkClosed = true;
                 foreach (var stream in _readImageSampleStreams)
                     _imageSampleStreamSink!.Add(stream);
+                if (_adoptedSampleStreams != null)
+                {
+                    foreach (var stream in _adoptedSampleStreams)
+                    {
+                        if (!_readImageSampleStreams.Contains(stream) && !IsReadByAnyRender(stream))
+                            stream.TryReleaseDecoded();
+                    }
+
+                    _adoptedSampleStreams.Clear();
+                }
+
                 _readImageSampleStreams.Clear();
             }
         }
