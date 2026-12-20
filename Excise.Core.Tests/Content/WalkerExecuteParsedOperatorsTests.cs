@@ -85,6 +85,32 @@ public class WalkerExecuteParsedOperatorsTests
     }
 
     [Fact]
+    public void WalkersSharingAFontCache_BuildEachFontOnce_AndSeeTheSameGlyphs()
+    {
+        // #2386 step 2: the renderer runs one walker per form, pattern cell and Type 3 glyph
+        // in a page render; they share one cache so a font's decode tables are built once.
+        using var document = OneTextPage();
+        var page = document.GetPage(1);
+        var bytes = page.GetContentStreamBytes();
+        var fonts = new ContentStreamWalker.FontCache();
+
+        var first = new RecordingSink { Events = [] };
+        var firstWalker = new ContentStreamWalker(bytes, page, fonts);
+        firstWalker.PushResources(page.Resources!);
+        firstWalker.Walk(ref first);
+        var second = new RecordingSink { Events = [] };
+        var secondWalker = new ContentStreamWalker(bytes, page, fonts);
+        secondWalker.PushResources(page.Resources!);
+        secondWalker.Walk(ref second);
+        var unshared = new RecordingSink { Events = [] };
+        NewWalker(page, bytes).Walk(ref unshared);
+
+        fonts.DecoderBuilds.Should().Be(1, "one font, built once for both walkers");
+        second.Events.Should().Equal(first.Events);
+        first.Events.Should().Equal(unshared.Events, "sharing the cache changes nothing a sink sees");
+    }
+
+    [Fact]
     public void Execute_ObservesCancellation()
     {
         using var document = OneTextPage();

@@ -268,14 +268,11 @@ internal sealed class ContentStreamWalker
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, double> _type3WidthScaleCache =
         new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<PdfDictionary, Fonts.GlyphUnicodeDecoder> _decoderCache =
-        new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> _simpleEncodingCache =
-        new(ReferenceEqualityComparer.Instance);
+    // Font-derived state, keyed by font dictionary; shared between walkers when a caller
+    // passes one cache to several (#2386). See FontCache.
+    private readonly FontCache _fonts;
     // A CID font's /DW, /W, /DW2, /W2, keyed by the CIDFont dictionary. Without it every Tf that selects a
     // Type0 font rebuilt the width tables: a third of the memory a form redaction allocated (#2075).
-    private readonly Dictionary<PdfDictionary, Fonts.CidFontWidths> _cidMetricsCache =
-        new(ReferenceEqualityComparer.Instance);
     private bool _is2ByteFont;
     // Composite (Type0/CID) font, per §9.7. Distinct from _is2ByteFont, which
     // #659's explicitly-uniform-1-byte codespace can turn off on a font that is
@@ -359,9 +356,20 @@ internal sealed class ContentStreamWalker
     /// <param name="content">Raw content stream bytes.</param>
     /// <param name="page">Optional page reference for font/ExtGState resolution.</param>
     public ContentStreamWalker(byte[] content, PdfPage? page = null)
+        : this(content, page, fonts: null)
+    {
+    }
+
+    /// <summary>
+    /// Create a walker that shares <paramref name="fonts"/> with other walkers of the same
+    /// document, so each font's decode tables and metrics are built once (#2386). Share a
+    /// cache only while the document's font dictionaries cannot change, as within one render.
+    /// </summary>
+    internal ContentStreamWalker(byte[] content, PdfPage? page, FontCache? fonts)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _page = page;
+        _fonts = fonts ?? new FontCache();
         MarkStreamEntry();
     }
 
@@ -371,6 +379,26 @@ internal sealed class ContentStreamWalker
         var frozen = _state.Clone();
         _state.Entry = new StreamEntry(frozen, CaptureTextState());
         frozen.Entry = _state.Entry;
+    }
+
+    /// <summary>
+    /// Everything a walker derives from a font dictionary alone: the Unicode decoder (#981),
+    /// the simple-font encoding (#2210), CID widths (#2075) and the selected-font state.
+    /// Keyed by dictionary reference. Nothing in it depends on the graphics or text state.
+    /// </summary>
+    internal sealed class FontCache
+    {
+        internal Dictionary<PdfDictionary, Fonts.GlyphUnicodeDecoder> Decoders { get; } =
+            new(ReferenceEqualityComparer.Instance);
+        internal Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> SimpleEncodings { get; } =
+            new(ReferenceEqualityComparer.Instance);
+        internal Dictionary<PdfDictionary, Fonts.CidFontWidths> CidMetrics { get; } =
+            new(ReferenceEqualityComparer.Instance);
+        internal Dictionary<PdfDictionary, FontState> FontStates { get; } =
+            new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>How many decoders this cache built; for tests and benchmarks.</summary>
+        internal int DecoderBuilds { get; set; }
     }
 
     /// <summary>
@@ -2159,7 +2187,7 @@ internal sealed class ContentStreamWalker
     /// <c>PdfDocument.Resolve</c> returns a stable instance per object number,
     /// so the same font hits.
     /// </summary>
-    private readonly record struct FontState(
+    internal readonly record struct FontState(
         Fonts.GlyphUnicodeDecoder Decoder,
         bool Is2ByteFont,
         bool IsCidFont,
@@ -2169,8 +2197,6 @@ internal sealed class ContentStreamWalker
         Fonts.CidCMap? RegisteredEncodingCMap,
         IReadOnlyDictionary<int, string>? RegisteredCidToUnicode);
 
-    private readonly Dictionary<PdfDictionary, FontState> _fontStateCache =
-        new(ReferenceEqualityComparer.Instance);
 
     private FontState CaptureFontState() => new(
         _decoder, _is2ByteFont, _isCidFont, _cidFontDict, _cidMetrics,
@@ -2204,7 +2230,7 @@ internal sealed class ContentStreamWalker
     {
         _currentFont = font;
 
-        if (_currentFont != null && _fontStateCache.TryGetValue(_currentFont, out var cached))
+        if (_currentFont != null && _fonts.FontStates.TryGetValue(_currentFont, out var cached))
         {
             ApplyFontState(cached);
             return;
@@ -2213,7 +2239,7 @@ internal sealed class ContentStreamWalker
         LoadFontDerivedState();
 
         if (_currentFont != null)
-            _fontStateCache[_currentFont] = CaptureFontState();
+            _fonts.FontStates[_currentFont] = CaptureFontState();
     }
 
     private void LoadFontDerivedState()
@@ -2296,21 +2322,22 @@ internal sealed class ContentStreamWalker
     {
         if (font == null || _page == null)
             return Fonts.GlyphUnicodeDecoder.None;
-        if (_decoderCache.TryGetValue(font, out var cached))
+        if (_fonts.Decoders.TryGetValue(font, out var cached))
             return cached;
         var decoder = Fonts.GlyphUnicodeDecoder.Build(_page.Document.Resolve, font);
-        _decoderCache[font] = decoder;
+        _fonts.DecoderBuilds++;
+        _fonts.Decoders[font] = decoder;
         return decoder;
     }
 
     /// <summary>The font's effective encoding (#2210), cached per /Font like the decoder.</summary>
     private Fonts.SimpleFontEncoding? GetSimpleEncoding(PdfDictionary font)
     {
-        if (_simpleEncodingCache.TryGetValue(font, out var cached))
+        if (_fonts.SimpleEncodings.TryGetValue(font, out var cached))
             return cached;
         var encoding = Fonts.SimpleFontEncoding.Build(
             _page != null ? _page.Document.Resolve : static o => o, font);
-        _simpleEncodingCache[font] = encoding;
+        _fonts.SimpleEncodings[font] = encoding;
         return encoding;
     }
 
@@ -2346,7 +2373,7 @@ internal sealed class ContentStreamWalker
         if (_cidFontDict == null) return;
 
         // /DW, /W, /DW2, /W2 via the shared hardened parser (§9.7.4.3, #515).
-        if (_cidMetricsCache.TryGetValue(_cidFontDict, out var cached))
+        if (_fonts.CidMetrics.TryGetValue(_cidFontDict, out var cached))
         {
             _cidMetrics = cached;
             return;
@@ -2354,7 +2381,7 @@ internal sealed class ContentStreamWalker
         _cidMetrics = Fonts.CidFontWidths.Parse(
             _cidFontDict,
             _page != null ? _page.Document.Resolve : null);
-        _cidMetricsCache[_cidFontDict] = _cidMetrics;
+        _fonts.CidMetrics[_cidFontDict] = _cidMetrics;
     }
 
     /// <summary>
