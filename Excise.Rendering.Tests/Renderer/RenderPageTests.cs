@@ -507,10 +507,8 @@ public class RenderPageTests
     }
 
     [Fact(Timeout = 20000)]
-    public void RenderPage_PdfjsIssue19326_OpenJpegFallbackKeepsJpxBackgroundClean()
+    public void RenderPage_PdfjsIssue19326_JpxCdefOpacityKeepsBackgroundClean()
     {
-        Assert.SkipWhen(!IsOpenJpegDecompressAvailable(),
-            "opj_decompress is not available; the strict JPX cdef-opacity regression only runs when the optional OpenJPEG fallback can execute.");
         var path = FindRepoFile("test-pdfs", "pdfjs", "issue19326.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19326 fixture found at test-pdfs/pdfjs/issue19326.pdf.");
@@ -1002,10 +1000,8 @@ public class RenderPageTests
     }
 
     [Fact(Timeout = 120000)]
-    public void RenderPage_AltonaJpxGrayImage_UsesOpenJpegForContinuousToneTiles()
+    public void RenderPage_AltonaJpxGrayImage_DecodesContinuousToneTiles()
     {
-        Assert.SkipWhen(!IsOpenJpegDecompressAvailable(),
-            "opj_decompress is not available; the Altona grayscale JPX regression only runs when the optional OpenJPEG decoder can execute.");
         var path = FindRepoFile(
             "test-pdfs",
             "altona",
@@ -1020,7 +1016,7 @@ public class RenderPageTests
             new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White });
 
         CountNeutralGrayPixels(bitmap, new SKRectI(0, 154, 103, 204)).Should().BeGreaterThan(2_500,
-            "DeviceGray JPX tiles without /SMask should use the OpenJPEG path; the managed fallback rendered this Altona grayscale panel as black/white noise");
+            "DeviceGray JPX tiles without /SMask must decode as continuous tone; CSJ2K 3.0.0 rendered this Altona grayscale panel as black/white noise (#2360)");
     }
 
     [Fact(Timeout = 120000)]

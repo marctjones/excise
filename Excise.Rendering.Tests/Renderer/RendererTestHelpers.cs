@@ -1568,29 +1568,6 @@ internal static class RendererTestHelpers
         return (red / (double)count, green / (double)count, blue / (double)count);
     }
 
-    internal static bool IsOpenJpegDecompressAvailable()
-    {
-        try
-        {
-            var configured = Environment.GetEnvironmentVariable("EXCISE_OPENJPEG_DECOMPRESS");
-            if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
-                return true;
-
-            var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-            foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var candidate = Path.Combine(dir, OperatingSystem.IsWindows() ? "opj_decompress.exe" : "opj_decompress");
-                if (File.Exists(candidate))
-                    return true;
-            }
-        }
-        catch
-        {
-        }
-
-        return false;
-    }
-
     internal static (double Red, double Green, double Blue, double Luminance) MeanRgb(SKBitmap bitmap, SKRectI region)
     {
         var left = Math.Clamp(region.Left, 0, bitmap.Width);

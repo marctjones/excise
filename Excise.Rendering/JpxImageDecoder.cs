@@ -28,9 +28,8 @@ internal static class JpxImageDecoder
             // #2279: the codec delivers samples; one interpretation step
             // (RawSampleImageDecoder, as for every Flate image) applies /Decode, the
             // colour key and the colour space, and excise applies the opacity
-            // channel. Handed the JP2 file, opj_decompress (built with lcms2) would
-            // apply the header's colour itself (sRGB, CIELab and ICC to sRGB, naive
-            // CMYK to RGB, #2270), so it gets the bare codestream, and the header
+            // channel. Handed the JP2 file, the codec would apply the header's
+            // colour itself (#2270), so it gets the bare codestream, and the header
             // facts excise needs (colr, cdef) are read from the bytes as stored.
             // ISO 32000-2 §7.4.9: a dictionary /ColorSpace "shall determine how the
             // image samples are interpreted"; without one, the JPEG 2000 colour
@@ -56,10 +55,9 @@ internal static class JpxImageDecoder
                 return null;
 
             // The codec read no header from a bare codestream; its channel
-            // definitions come from the bytes as stored. Handed the JP2, both
-            // codecs have already put the colour channels in cdef order
-            // (opj_jp2_apply_cdef; CSJ2K likewise, measured with sYCC); applying
-            // the colour entries again would undo it. The opacity entries still
+            // definitions come from the bytes as stored. Handed the JP2, the codec
+            // has already put the colour channels in cdef order (measured with
+            // sYCC); applying the colour entries again would undo it. The opacity entries still
             // name the alpha channel.
             image.ComponentDefinitions = bare
                 ? header.ComponentDefinitions
@@ -91,7 +89,7 @@ internal static class JpxImageDecoder
     /// <summary>
     /// Runs the codec for <paramref name="request"/> ahead of its draw and keeps
     /// the output for the draw to find (#2355): the render starts every JPX image
-    /// of the page at once instead of one opj_decompress process after another.
+    /// of the page at once instead of one after another.
     /// Only for an image the decoder will ask for at full resolution, whose codec
     /// call does not depend on the draw's target size, and only with a
     /// <see cref="JpxImageDecodeRequest.CacheOwner"/> to keep it.
@@ -124,7 +122,6 @@ internal static class JpxImageDecoder
         bool WantsAlpha,
         int? DesiredComponents,
         int ReduceFactor,
-        bool Gray,
         JpxCodecOutputCache.Key Key);
 
     private static CodecCall PlanCodecCall(JpxImageDecodeRequest request)
@@ -147,17 +144,16 @@ internal static class JpxImageDecoder
             : Math.Max(1, knownSpace.Components) + (wantsAlpha ? 1 : 0);
         var reduceFactor = indexed
             ? 0
-            : ChooseOpenJpegReduceFactor(
+            : ChooseReduceFactor(
                 request.SourceWidth,
                 request.SourceHeight,
                 request.TargetWidth,
                 request.TargetHeight,
                 request.MaximumPixels);
-        var gray = desiredComponents == 1 && request.HasExternalSoftMask;
         // Keyed on the stream's own bytes: the bare codestream is a fresh copy each time.
-        var codecKey = new JpxCodecOutputCache.Key(bare, gray, gray ? 0 : reduceFactor, desiredComponents);
+        var codecKey = new JpxCodecOutputCache.Key(bare, reduceFactor, desiredComponents);
         return new CodecCall(header, bare, bytes, headerColour, knownSpace, wantsAlpha, desiredComponents,
-            reduceFactor, gray, codecKey);
+            reduceFactor, codecKey);
     }
 
     private static JpxImage? RunCodec(JpxImageDecodeRequest request, CodecCall plan)
@@ -168,16 +164,8 @@ internal static class JpxImageDecoder
         if (image != null)
             return image;
 
-        image = plan.Gray
-            ? JpxDecoder.TryDecodeOpenJpegGray(plan.Bytes)
-            : JpxDecoder.TryDecodeOpenJpeg(plan.Bytes, plan.ReduceFactor);
-
+        image = JpxDecoder.TryDecodeManaged(plan.Bytes, plan.DesiredComponents, request.MaxDecodedBytes, plan.ReduceFactor);
         request.CancellationToken.ThrowIfCancellationRequested();
-        if (image == null &&
-            (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
-        {
-            image = JpxDecoder.TryDecodeManaged(plan.Bytes, plan.DesiredComponents, request.MaxDecodedBytes);
-        }
 
         if (image != null)
             JpxCodecOutputCache.Store(request.CacheOwner, request.Bytes, plan.Key, image);
@@ -337,13 +325,13 @@ internal static class JpxImageDecoder
     /// whatever its target size, and reduced afterwards by the area average
     /// every raw-sample image gets (issue #2355). Its codec output is then the
     /// same at every zoom, so the viewer's kept copy (#2348) serves every zoom
-    /// level instead of re-running opj_decompress (~20 ms a process) for each
-    /// image whenever the zoom crosses an octave. The codec's own reduction
-    /// stays for larger images, where it bounds the decode's time and memory.
+    /// level instead of decoding each image again whenever the zoom crosses an
+    /// octave. The codec's own reduction (dropping wavelet levels) stays for
+    /// larger images, where it bounds the decode's time and memory.
     /// </summary>
     internal const long FullResolutionMaxPixels = 4L * 1024 * 1024;
 
-    internal static int ChooseOpenJpegReduceFactor(
+    internal static int ChooseReduceFactor(
         int sourceWidth,
         int sourceHeight,
         int targetWidth,
@@ -353,9 +341,9 @@ internal static class JpxImageDecoder
         if ((long)sourceWidth * sourceHeight <= FullResolutionMaxPixels)
             return 0;
 
-        const int maxOpenJpegReduction = 5;
+        const int maxReduction = 5;
         var reduce = 0;
-        while (reduce < maxOpenJpegReduction)
+        while (reduce < maxReduction)
         {
             var next = reduce + 1;
             var nextWidth = Math.Max(1, sourceWidth >> next);
@@ -491,7 +479,7 @@ internal readonly record struct JpxImageDecodeRequest(
 /// <summary>
 /// The codec output of a JPX image, kept with its stream between renders that
 /// keep samples (the viewer) so a band or zoom re-render does not run the codec
-/// again: the out-of-process opj_decompress costs ~60 ms per image (issue #2348).
+/// again (issue #2348).
 /// One entry per stream, valid only for the same bytes array and the same
 /// codec request, so a stream whose bytes are replaced (a redaction) misses. The
 /// entry lives as long as the stream object, and the viewer drops it with the
@@ -507,7 +495,7 @@ internal static class JpxCodecOutputCache
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
         Excise.Core.Primitives.PdfStream, Entry> Entries = new();
 
-    internal readonly record struct Key(bool Bare, bool Gray, int ReduceFactor, int? DesiredComponents);
+    internal readonly record struct Key(bool Bare, int ReduceFactor, int? DesiredComponents);
 
     private sealed record Entry(WeakReference<byte[]> Bytes, Key Key, JpxImage Image);
 

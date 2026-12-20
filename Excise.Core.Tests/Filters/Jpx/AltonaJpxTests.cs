@@ -95,11 +95,9 @@ public class AltonaJpxTests
         using var doc = PdfDocument.Open(path);
         var imageStream = (PdfStream)doc.GetObject(objectNumber);
 
-        var image = JpxDecoder.TryDecodeManaged(imageStream.EncodedData, maxComponents: 2)
-                    ?? JpxDecoder.TryDecodeOpenJpegGray(imageStream.EncodedData);
+        var image = JpxDecoder.TryDecodeManaged(imageStream.EncodedData, maxComponents: 2);
 
-        Assert.SkipWhen(image == null,
-            "Neither managed JPX nor optional opj_decompress could decode the Altona grayscale JPX fixture.");
+        image.Should().NotBeNull("the one JPX codec must decode the Altona grayscale fixture (#2360)");
         image!.BitsPerComponent.Should().Be(bitsPerComponent);
         image.ComponentData.Should().ContainSingle(
             "single-component grayscale JPX images should not expose a bogus alpha component");

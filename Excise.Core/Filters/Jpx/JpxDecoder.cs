@@ -1,9 +1,5 @@
 namespace Excise.Core.Filters.Jpx;
 
-using CSJ2K;
-using CSJ2K.j2k.util;
-using System.Diagnostics;
-
 /// <summary>
 /// JPEG2000 (JPXDecode) decoder for PDF streams.
 /// Implements ISO/IEC 15444-1:2019 (JPEG2000 Part 1 - Core coding system).
@@ -26,15 +22,12 @@ using System.Diagnostics;
 /// - ReadInfo() returns dimensions/components/bpc: FULLY WORKING
 /// - Decode() returns NotSupportedException: HONEST about limitations
 ///
-/// Real-world usage: Call ReadInfo() first. If you need pixel data, use an external
-/// JPEG2000 library (OpenJPEG) or clarify required profile (typically simple images
-/// are single-tile, reversible 5/3, layer=0).
+/// Pixel data comes from <see cref="TryDecodeManaged"/>, which runs CoreJ2K
+/// (<see cref="Jpeg2000Codec"/>), the one JPEG 2000 decoder (#2366).
 /// </summary>
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal static class JpxDecoder
 {
-    private static readonly object ManagedCodecLock = new();
-
     /// <summary>
     /// Read image metadata from JPEG2000 codestream without decoding pixels.
     /// Works for JP2 box containers and raw J2K codestreams.
@@ -84,15 +77,24 @@ internal static class JpxDecoder
     }
 
     /// <summary>
-    /// Decode JPEG2000 data through the managed CSJ2K codec.
+    /// Decode JPEG2000 data to one sample plane per component through CoreJ2K, the
+    /// one JPEG 2000 decoder (#2360, #2366). Components come back in codestream order
+    /// (for a JP2 file, after its channel definitions, palette and colour mapping).
     /// This is intentionally separate from <see cref="Decode"/> so the stream
-    /// decompressor can keep its historical safe-fallback behavior for JPXDecode
-    /// filters while renderers can opt into pixel decoding for image XObjects.
+    /// decompressor keeps its safe pass-through for JPXDecode filters while
+    /// renderers opt into pixel decoding for image XObjects.
     /// </summary>
+    /// <param name="maxComponents">Return at most this many components.</param>
     /// <param name="maxDecodedBytes">The #2104 decode ceiling; tests that must
     /// reach a real allocation failure lift it.</param>
+    /// <param name="reduceFactor">Wavelet levels to drop: each halves both
+    /// dimensions, as far as the codestream has levels. The returned
+    /// <see cref="JpxImage.Width"/> and <see cref="JpxImage.Height"/> are the
+    /// decoded size.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled mid-decode.</exception>
     public static JpxImage? TryDecodeManaged(byte[] jpxData, int? maxComponents = null,
-        long maxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes)
+        long maxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes, int reduceFactor = 0,
+        CancellationToken cancellationToken = default)
     {
         if (jpxData == null || jpxData.Length == 0)
             return null;
@@ -100,130 +102,56 @@ internal static class JpxDecoder
         try
         {
             var info = ReadInfoOrDefault(jpxData);
-            // #2104: the managed codec allocates the full SIZ image. The caller's
+            // #2104: the codec allocates the whole (reduced) image. The caller's
             // pixel gate reads the image DICTIONARY's /Width /Height, which the
             // codestream is free to contradict, so budget the codestream's own
             // geometry before handing it over.
-            ThrowIfOverDecodeCeiling(info.Width, info.Height, info.Components, info.BitsPerComponent, maxDecodedBytes);
+            // A codestream drops at most the wavelet levels it has.
+            var shift = Math.Clamp(reduceFactor, 0, Math.Clamp(info.DecompositionLevels, 0, 30));
+            ThrowIfOverDecodeCeiling(
+                info.Width > 0 ? Math.Max(1, info.Width >> shift) : 0,
+                info.Height > 0 ? Math.Max(1, info.Height >> shift) : 0,
+                info.Components, info.BitsPerComponent, maxDecodedBytes);
             var componentDefinitions = ReadComponentDefinitions(jpxData);
-            var image = TryDecodeWithSuppressedCodecOutput(jpxData, maxComponents);
-            if (image.NumberOfComponents <= 0)
+            var planes = DecodePlanes(jpxData, info.DecompositionLevels, shift, maxComponents, maxDecodedBytes, cancellationToken);
+            if (planes.Components <= 0 || planes.Data.Length == 0)
                 return null;
-
-            var componentCount = image.NumberOfComponents;
-            if (maxComponents is > 0)
-                componentCount = Math.Min(componentCount, maxComponents.Value);
-
-            // #2279: CSJ2K's PortableImage holds a 3- or 4-component image in reverse
-            // order (BGR, KYMC: measured on opj_compress codestreams, with and without a
-            // JP2 header). Hand back codestream order, as opj_decompress does, so cdef
-            // channel numbers and every colour space read the same channels.
-            var total = image.NumberOfComponents;
-            var reversed = total >= 3;
-            var components = new int[componentCount][];
-            for (int i = 0; i < components.Length; i++)
-                components[i] = image.GetComponent(reversed ? total - 1 - i : i);
 
             return new JpxImage
             {
-                Width = info.Width,
-                Height = info.Height,
-                Components = image.NumberOfComponents,
-                BitsPerComponent = info.BitsPerComponent,
-                ComponentData = components,
+                Width = planes.Width,
+                Height = planes.Height,
+                Components = planes.Components,
+                BitsPerComponent = planes.BitsPerComponent,
+                ComponentData = planes.Data,
                 ComponentDefinitions = componentDefinitions,
             };
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
-            // A codestream the managed codec cannot decode is a refusal. An
+            // A codestream the codec cannot decode is a refusal. An
             // OutOfMemoryException is not: it says nothing about the stream, and
             // returning null would draw a wrong picture with a success exit (#1679).
             return null;
         }
     }
 
-    public static JpxImage? TryDecodeOpenJpegGray(byte[] jpxData)
+    /// <summary>
+    /// A JP2 file whose header the codec cannot map (an unsupported colour box, a
+    /// malformed cdef) still holds a decodable codestream: retry with that alone.
+    /// </summary>
+    private static Jpeg2000Codec.Planes DecodePlanes(
+        byte[] jpxData, int decompositionLevels, int reduceFactor, int? maxComponents, long maxDecodedBytes,
+        CancellationToken cancellationToken)
     {
-        var image = TryDecodeOpenJpeg(jpxData, reduceFactor: 0, outputFileName: "output.pgm");
-        return image is { ComponentData.Length: 1 } ? image : null;
-    }
-
-    public static JpxImage? TryDecodeOpenJpeg(byte[] jpxData, int reduceFactor = 0)
-        => TryDecodeOpenJpeg(jpxData, reduceFactor, outputFileName: "output.pnm");
-
-    private static JpxImage? TryDecodeOpenJpeg(byte[] jpxData, int reduceFactor, string outputFileName)
-    {
-        if (jpxData == null || jpxData.Length == 0)
-            return null;
-
-        var executable = ResolveOpenJpegDecompress();
-        if (executable == null)
-            return null;
-
-        var tempDir = Path.Combine(Excise.Core.IO.PrivateTemp.Root, "excise-openjpeg-" + Guid.NewGuid().ToString("N"));
         try
         {
-            Directory.CreateDirectory(tempDir);
-            var input = Path.Combine(tempDir, "input.jp2");
-            var output = Path.Combine(tempDir, outputFileName);
-            File.WriteAllBytes(input, jpxData);
-
-            using var process = new Process();
-            process.StartInfo = new ProcessStartInfo
-            {
-                FileName = executable,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-            };
-            process.StartInfo.ArgumentList.Add("-i");
-            process.StartInfo.ArgumentList.Add(input);
-            process.StartInfo.ArgumentList.Add("-o");
-            process.StartInfo.ArgumentList.Add(output);
-            if (reduceFactor > 0)
-            {
-                process.StartInfo.ArgumentList.Add("-r");
-                process.StartInfo.ArgumentList.Add(reduceFactor.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            }
-
-            if (!process.Start())
-                return null;
-
-            if (!process.WaitForExit(10_000))
-            {
-                try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* already exited */ }
-                return null;
-            }
-
-            if (process.ExitCode != 0 || !File.Exists(output))
-                return null;
-
-            // #2104: the PNM is the whole decoded image; refuse one past the
-            // decode ceiling before reading it into memory.
-            StreamDecodeLimits.ThrowIfExceeded(new FileInfo(output).Length, StreamDecodeLimits.MaxDecompressedBytes);
-            var pnm = File.ReadAllBytes(output);
-            if (!TryParsePnm(pnm, out var width, out var height, out var maxValue, out var components))
-                return null;
-
-            return new JpxImage
-            {
-                Width = width,
-                Height = height,
-                Components = components.Length,
-                BitsPerComponent = maxValue > 255 ? 16 : 8,
-                ComponentData = components,
-                ComponentDefinitions = ReadComponentDefinitions(jpxData),
-            };
+            return Jpeg2000Codec.Decode(jpxData, decompositionLevels, reduceFactor, maxComponents, maxDecodedBytes, cancellationToken);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex) &&
+                                   TryExtractJp2Codestream(jpxData, out var codestream))
         {
-            // Reading the decoded PNM back allocates the whole image; an
-            // out-of-memory there is not "opj_decompress failed" (#1679).
-            return null;
-        }
-        finally
-        {
-            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* private temp dir; cleanup is best effort */ }
+            return Jpeg2000Codec.Decode(codestream, decompositionLevels, reduceFactor, maxComponents, maxDecodedBytes, cancellationToken);
         }
     }
 
@@ -241,248 +169,6 @@ internal static class JpxDecoder
             ? codestream
             : jpxData;
 
-    private static CSJ2K.Util.PortableImage TryDecodeWithSuppressedCodecOutput(byte[] jpxData, int? maxComponents)
-    {
-        try
-        {
-            return DecodeWithSuppressedCodecOutput(jpxData);
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && TryExtractJp2Codestream(jpxData, out var codestream))
-        {
-            try
-            {
-                return DecodeWithSuppressedCodecOutput(codestream);
-            }
-            catch (Exception inner) when (ExceptionPolicy.IsRecoverable(inner) &&
-                        ShouldTryFirstComponentOnly(maxComponents) &&
-                        TryCreateFirstComponentOnlyJp2(jpxData, out var firstComponentJp2))
-            {
-                return DecodeWithSuppressedCodecOutput(firstComponentJp2);
-            }
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) &&
-                    ShouldTryFirstComponentOnly(maxComponents) &&
-                    TryCreateFirstComponentOnlyJp2(jpxData, out var firstComponentJp2))
-        {
-            return DecodeWithSuppressedCodecOutput(firstComponentJp2);
-        }
-    }
-
-    private static bool ShouldTryFirstComponentOnly(int? maxComponents)
-        => maxComponents is > 0 and <= 2;
-
-    private static string? ResolveOpenJpegDecompress()
-    {
-        var configured = Environment.GetEnvironmentVariable("EXCISE_OPENJPEG_DECOMPRESS");
-        if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
-            return configured;
-
-        var executableName = OperatingSystem.IsWindows() ? "opj_decompress.exe" : "opj_decompress";
-        var path = Environment.GetEnvironmentVariable("PATH");
-        if (string.IsNullOrWhiteSpace(path))
-            return null;
-
-        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                var candidate = Path.Combine(dir, executableName);
-                if (File.Exists(candidate))
-                    return candidate;
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-            {
-                // A malformed PATH entry is skipped; the next one is tried.
-            }
-        }
-
-        return null;
-    }
-
-    private static bool TryParsePnm(
-        byte[] data,
-        out int width,
-        out int height,
-        out int maxValue,
-        out int[][] components)
-    {
-        width = 0;
-        height = 0;
-        maxValue = 0;
-        components = Array.Empty<int[]>();
-
-        var offset = 0;
-        if (!TryReadPnmToken(data, ref offset, out var magic))
-            return false;
-
-        if (magic == "P7")
-        {
-            SkipPnmWhitespaceAndComments(data, ref offset);
-            return TryParsePam(data, ref offset, out width, out height, out maxValue, out components);
-        }
-
-        if (magic != "P5" && magic != "P6")
-            return false;
-
-        var componentCount = magic == "P6" ? 3 : 1;
-        if (!TryReadPnmToken(data, ref offset, out var widthToken) ||
-            !int.TryParse(widthToken, out width) ||
-            width <= 0)
-        {
-            return false;
-        }
-        if (!TryReadPnmToken(data, ref offset, out var heightToken) ||
-            !int.TryParse(heightToken, out height) ||
-            height <= 0)
-        {
-            return false;
-        }
-        if (!TryReadPnmToken(data, ref offset, out var maxValueToken) ||
-            !int.TryParse(maxValueToken, out maxValue) ||
-            maxValue <= 0)
-        {
-            return false;
-        }
-
-        SkipPnmWhitespace(data, ref offset);
-        return TryReadInterleavedSamples(data, offset, width, height, componentCount, maxValue, out components);
-    }
-
-    private static bool TryParsePam(
-        byte[] data,
-        ref int offset,
-        out int width,
-        out int height,
-        out int maxValue,
-        out int[][] components)
-    {
-        width = 0;
-        height = 0;
-        maxValue = 0;
-        components = Array.Empty<int[]>();
-        var depth = 0;
-
-        while (TryReadPamHeaderLine(data, ref offset, out var line))
-        {
-            if (line.Length == 0 || line[0] == '#')
-                continue;
-
-            if (line == "ENDHDR")
-                return width > 0 &&
-                       height > 0 &&
-                       depth > 0 &&
-                       maxValue > 0 &&
-                       TryReadInterleavedSamples(data, offset, width, height, depth, maxValue, out components);
-
-            var split = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            if (split.Length != 2)
-                continue;
-
-            _ = split[0] switch
-            {
-                "WIDTH" => int.TryParse(split[1], out width),
-                "HEIGHT" => int.TryParse(split[1], out height),
-                "DEPTH" => int.TryParse(split[1], out depth),
-                "MAXVAL" => int.TryParse(split[1], out maxValue),
-                _ => false
-            };
-        }
-
-        return false;
-    }
-
-    private static bool TryReadPamHeaderLine(byte[] data, ref int offset, out string line)
-    {
-        line = string.Empty;
-        if (offset >= data.Length)
-            return false;
-
-        var start = offset;
-        while (offset < data.Length && data[offset] != (byte)'\n')
-            offset++;
-
-        var end = offset;
-        if (offset < data.Length && data[offset] == (byte)'\n')
-            offset++;
-
-        line = System.Text.Encoding.ASCII.GetString(data, start, end - start).Trim();
-        return true;
-    }
-
-    private static bool TryReadInterleavedSamples(
-        byte[] data,
-        int offset,
-        int width,
-        int height,
-        int componentCount,
-        int maxValue,
-        out int[][] components)
-    {
-        components = Array.Empty<int[]>();
-        if (width <= 0 || height <= 0 || componentCount <= 0 || maxValue <= 0)
-            return false;
-
-        var count = checked(width * height);
-        var bytesPerSample = maxValue <= 255 ? 1 : 2;
-        var required = checked(count * componentCount * bytesPerSample);
-        if (data.Length - offset < required)
-            return false;
-
-        components = new int[componentCount][];
-        for (var c = 0; c < componentCount; c++)
-            components[c] = new int[count];
-
-        var pos = offset;
-        for (var i = 0; i < count; i++)
-        {
-            for (var c = 0; c < componentCount; c++)
-            {
-                components[c][i] = bytesPerSample == 1
-                    ? data[pos++]
-                    : (data[pos++] << 8) | data[pos++];
-            }
-        }
-
-        return true;
-    }
-
-    private static bool TryReadPnmToken(byte[] data, ref int offset, out string token)
-    {
-        token = string.Empty;
-        SkipPnmWhitespaceAndComments(data, ref offset);
-        if (offset >= data.Length)
-            return false;
-
-        var start = offset;
-        while (offset < data.Length && !char.IsWhiteSpace((char)data[offset]))
-            offset++;
-
-        if (offset == start)
-            return false;
-
-        token = System.Text.Encoding.ASCII.GetString(data, start, offset - start);
-        return true;
-    }
-
-    private static void SkipPnmWhitespaceAndComments(byte[] data, ref int offset)
-    {
-        while (true)
-        {
-            SkipPnmWhitespace(data, ref offset);
-            if (offset >= data.Length || data[offset] != (byte)'#')
-                return;
-
-            while (offset < data.Length && data[offset] != (byte)'\n')
-                offset++;
-        }
-    }
-
-    private static void SkipPnmWhitespace(byte[] data, ref int offset)
-    {
-        while (offset < data.Length && char.IsWhiteSpace((char)data[offset]))
-            offset++;
-    }
-
     /// <summary>
     /// #2104: refuses a JPX image whose declared geometry decodes past
     /// <see cref="StreamDecodeLimits.MaxDecompressedBytes"/>, counted as decoded
@@ -497,34 +183,16 @@ internal static class JpxDecoder
         => StreamDecodeLimits.ThrowIfImageExceeds(
             "JPXDecode image", width, height, (long)Math.Max(1, components) * (bitsPerComponent > 8 ? 2 : 1), maxBytes);
 
-    private static (int Width, int Height, int Components, int BitsPerComponent) ReadInfoOrDefault(byte[] jpxData)
+    private static ImageMetadata ReadInfoOrDefault(byte[] jpxData)
     {
         try
         {
-            var (width, height, components, bpc) = ReadInfo(jpxData);
-            return (width, height, components, bpc);
+            return new CodestreamParser(jpxData).ExtractMetadata();
         }
         // Header unreadable: the codec reads the same header next and refuses it.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return (0, 0, 0, 8);
-        }
-    }
-
-    private static CSJ2K.Util.PortableImage DecodeWithSuppressedCodecOutput(byte[] jpxData)
-    {
-        lock (ManagedCodecLock)
-        {
-            var oldLogger = FacilityManager.getMsgLogger();
-            try
-            {
-                FacilityManager.DefaultMsgLogger = NullMsgLogger.Instance;
-                return J2kImage.FromBytes(jpxData);
-            }
-            finally
-            {
-                FacilityManager.DefaultMsgLogger = oldLogger;
-            }
+            return new ImageMetadata { BitsPerComponent = 8 };
         }
     }
 
@@ -543,105 +211,6 @@ internal static class JpxDecoder
         }
 
         return false;
-    }
-
-    private static bool TryCreateFirstComponentOnlyJp2(byte[] data, out byte[] patched)
-    {
-        patched = Array.Empty<byte>();
-        try
-        {
-            if (!TryFindJp2HeaderAndCodestream(data, out var jp2h, out var jp2c))
-                return false;
-
-            var headerChildren = EnumerateBoxes(data, jp2h.PayloadOffset, jp2h.PayloadLength).ToArray();
-            var ihdr = headerChildren.FirstOrDefault(box => box.Type == "ihdr");
-            if (ihdr.PayloadLength < 14)
-                return false;
-
-            var componentCountOffset = ihdr.PayloadOffset + 8;
-            if (ReadUInt16BigEndian(data, componentCountOffset) < 2)
-                return false;
-
-            var codestreamOffset = jp2c.PayloadOffset;
-            if (!TryPatchCodestreamComponentCount(data, codestreamOffset, requiredComponentCount: 1, out var codestreamComponentCountOffset))
-                return false;
-
-            patched = RemoveJp2HeaderChild(data, jp2h, "cdef");
-            var shift = data.Length - patched.Length;
-
-            patched[componentCountOffset] = 0;
-            patched[componentCountOffset + 1] = 1;
-            patched[codestreamComponentCountOffset - shift] = 0;
-            patched[codestreamComponentCountOffset - shift + 1] = 1;
-            return true;
-        }
-        // Not patchable: the caller keeps the decode failure it already has.
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            patched = Array.Empty<byte>();
-            return false;
-        }
-    }
-
-    private static bool TryFindJp2HeaderAndCodestream(byte[] data, out Jp2Box header, out Jp2Box codestream)
-    {
-        header = default;
-        codestream = default;
-        foreach (var box in EnumerateBoxes(data, 0, data.Length))
-        {
-            if (box.Type == "jp2h")
-                header = box;
-            else if (box.Type == "jp2c")
-                codestream = box;
-        }
-
-        return header.PayloadLength > 0 && codestream.PayloadLength > 0;
-    }
-
-    private static bool TryPatchCodestreamComponentCount(
-        byte[] data,
-        int codestreamOffset,
-        int requiredComponentCount,
-        out int componentCountOffset)
-    {
-        componentCountOffset = 0;
-        if (codestreamOffset < 0 || codestreamOffset > data.Length - 46)
-            return false;
-
-        if (data[codestreamOffset] != 0xFF || data[codestreamOffset + 1] != 0x4F ||
-            data[codestreamOffset + 2] != 0xFF || data[codestreamOffset + 3] != 0x51)
-        {
-            return false;
-        }
-
-        var sizLength = ReadUInt16BigEndian(data, codestreamOffset + 4);
-        if (sizLength < 41 || codestreamOffset + 2 + sizLength > data.Length)
-            return false;
-
-        componentCountOffset = codestreamOffset + 40;
-        return ReadUInt16BigEndian(data, componentCountOffset) > requiredComponentCount;
-    }
-
-    private static byte[] RemoveJp2HeaderChild(byte[] data, Jp2Box header, string childType)
-    {
-        foreach (var child in EnumerateBoxes(data, header.PayloadOffset, header.PayloadLength))
-        {
-            if (child.Type != childType)
-                continue;
-
-            var childStart = child.PayloadOffset - 8;
-            var childLength = child.PayloadLength + 8;
-            var patched = new byte[data.Length - childLength];
-            Buffer.BlockCopy(data, 0, patched, 0, childStart);
-            Buffer.BlockCopy(data, childStart + childLength, patched, childStart, data.Length - childStart - childLength);
-
-            var headerStart = header.PayloadOffset - 8;
-            var headerSize = ReadUInt32BigEndian(data, headerStart);
-            WriteUInt32BigEndian(patched, headerStart, headerSize - (uint)childLength);
-            return patched;
-        }
-
-        return (byte[])data.Clone();
     }
 
     /// <summary>
@@ -807,32 +376,7 @@ internal static class JpxDecoder
         return value;
     }
 
-    private static void WriteUInt32BigEndian(byte[] data, int offset, ulong value)
-    {
-        data[offset] = (byte)((value >> 24) & 0xFF);
-        data[offset + 1] = (byte)((value >> 16) & 0xFF);
-        data[offset + 2] = (byte)((value >> 8) & 0xFF);
-        data[offset + 3] = (byte)(value & 0xFF);
-    }
-
     private readonly record struct Jp2Box(string Type, int PayloadOffset, int PayloadLength);
-
-    private sealed class NullMsgLogger : IMsgLogger
-    {
-        public static readonly NullMsgLogger Instance = new();
-
-        public void printmsg(int sev, string msg)
-        {
-        }
-
-        public void println(string str, int flind, int ind)
-        {
-        }
-
-        public void flush()
-        {
-        }
-    }
 }
 
 /// <summary>

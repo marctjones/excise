@@ -41,7 +41,7 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
     <PackageVersion Include="BitMiracle.LibJpeg.NET" Version="1.5.324" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
-    <PackageVersion Include="CSJ2K" Version="3.0.0" />
+    <PackageVersion Include="CoreJ2K" Version="2.4.2.112" />
     <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.13.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />

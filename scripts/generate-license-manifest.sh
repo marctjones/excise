@@ -137,19 +137,37 @@ SCANCODE_FALSE_POSITIVES = {
     "Portable.BouncyCastle": ["LicenseRef-scancode-proprietary-license"],
 }
 
-# CSJ2K's NuGet package ships no LICENSE file — only a licenseUrl pointing
-# at the generic OSI BSD page. The wrapper is BSD-licensed and the JPEG 2000
-# core (JJ2000) carries a specific copyright notice that BSD-style
-# redistribution requires we reproduce. Both are embedded here verbatim so
-# the About dialog can satisfy the attribution obligation offline.
-CSJ2K_LICENSE_TEXT = '''CSJ2K is licensed under the BSD License.
+# CoreJ2K's package ships its BSD-3-Clause LICENSE and, separately, the JJ2000
+# copyright notice (COPYRIGHT-JJ2000-5.1) of the JPEG 2000 core, which must be
+# reproduced in all copies. The nuspec's BSD-3-Clause expression covers only the
+# first, so both are embedded here verbatim for the About dialog to show offline.
+COREJ2K_LICENSE_TEXT = '''Copyright (c) 2007-2016, CSJ2K contributors.
+Copyright (c) 2024-2026, Sjofn LLC.
 
-Copyright (c) 1999-2000 JJ2000 Partners; original C# port (c) 2007-2012
-Jason S. Clary; C# encoding and adaptation to Portable Class Library with
-platform specific support (c) 2013-2018 Anders Gustafsson, Cureos AB.
+Redistribution and use in source and binary forms, with or without modification, 
+are permitted provided that the following conditions are met:
 
-Licensed and distributable under the terms of the BSD license:
-http://www.opensource.org/licenses/bsd-license.php
+1. Redistributions of source code must retain the above copyright notice, 
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, 
+   this list of conditions and the following disclaimer in the documentation 
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors 
+   may be used to endorse or promote products derived from this software without 
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, 
+OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------
 The JPEG 2000 core (JJ2000) carries the following copyright notice, which
@@ -205,18 +223,14 @@ LICENSE_OVERRIDES = {
         "spdx": "BSD-3-Clause",
         "licenseSpdxUrl": "https://spdx.org/licenses/BSD-3-Clause.html",
     },
-    # CSJ2K's generic BSD metadata does not describe the entire notice (#1914).
-    # Upstream COPYRIGHT-JJ2000-5.1 contains a conformance/field-of-use clause;
-    # its verbatim body is already embedded below the port's BSD attribution.
-    # Audit source blob: 61d89e7399179be27e682111bf9870656c78f3d3.
-    # The earlier BSD-2-Clause classification (#1063) relied on package/README
-    # links. Do not let it silently approve the additional JJ2000 terms:
-    # this custom identifier remains REVIEW until a distribution decision.
-    "CSJ2K": {
-        "licenseName": "CSJ2K BSD / JJ2000 restricted-use notice",
+    # CoreJ2K's nuspec declares BSD-3-Clause, which does not describe the JJ2000
+    # notice it also ships: a conformance/field-of-use clause (#1914, approved
+    # 2026-10-04 for the same notice in CSJ2K, the package CoreJ2K continues).
+    "CoreJ2K": {
+        "licenseName": "CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice",
         "spdx": "LicenseRef-CSJ2K-JJ2000",
-        "licenseSpdxUrl": "https://github.com/cureos/csj2k/blob/master/COPYRIGHT-JJ2000-5.1",
-        "licenseText": CSJ2K_LICENSE_TEXT,
+        "licenseSpdxUrl": "https://github.com/cinderblocks/CoreJ2K/blob/master/COPYRIGHT-JJ2000-5.1",
+        "licenseText": COREJ2K_LICENSE_TEXT,
     },
     # ANGLE ships its licence text in the package and it is the ANGLE Project
     # BSD with the third no-endorsement clause present, so this is a strong

@@ -7,14 +7,6 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Linked/ holds files that must be compiled INTO each test assembly rather than
-       referenced: Csj2kStdoutBomGuard is a [ModuleInitializer] that has to run in the test
-       host before xunit opens its result channel (#1701), and a referenced assembly's
-       initializer would not run until a type from it was first touched. -->
-  <ItemGroup>
-    <Compile Remove="Linked/**" />
-  </ItemGroup>
-
   <!-- The fixtures were internal while compiled into each test assembly; the same assemblies
        keep seeing them rather than every helper becoming public API. -->
   <ItemGroup>

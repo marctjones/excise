@@ -2049,23 +2049,24 @@ internal partial class RenderContext
 
         if (filters.Contains("JPXDecode"))
         {
-            var jpx = JpxDecoder.TryDecodeManaged(GetTerminalJpxData(maskStream));
-            if (jpx is { Components: > 0 } && jpx.ComponentData.Length > 0)
-            {
-                var component = jpx.ComponentData[0];
-                if (component.Length >= width * height)
-                {
-                    var alpha = CreateSoftMaskAlpha<int>(component, width, height, targetWidth, targetHeight, maskStream);
-                    return new SoftMaskAlpha(alpha, targetWidth, targetHeight);
-                }
-            }
-
-            using var maskBitmap = EncodedImageDecoder.Decode(
-                new EncodedImageDecodeRequest(
-                    maskStream.EncodedData,
-                    CancellationToken: _cancellationToken));
+            // #2287: a JPX soft mask takes the JPX image path (codec, resolution
+            // reduction, size guard, sample step) as DeviceGray, the only space a
+            // soft mask has (ISO 32000-2 §11.6.5.2); its /Decode is applied below
+            // with every other soft mask's.
+            using var maskBitmap = JpxImageDecoder.Decode(new JpxImageDecodeRequest(
+                GetTerminalJpxData(maskStream),
+                width,
+                height,
+                targetWidth,
+                targetHeight,
+                PdfColorSpace.DeviceGray,
+                HasExternalSoftMask: false,
+                MaxExpandedSoftMaskPixels,
+                _cancellationToken));
             if (maskBitmap != null)
                 return new SoftMaskAlpha(ExtractSoftMaskAlpha(maskBitmap, targetWidth, targetHeight, maskStream), targetWidth, targetHeight);
+
+            return null;
         }
 
         var bitsPerComponent = maskStream.GetInt("BitsPerComponent", 8);
@@ -2119,7 +2120,7 @@ internal partial class RenderContext
     private static byte[] GetTerminalDctData(Excise.Core.Primitives.PdfStream stream, IReadOnlyList<string> filters)
         => filters.Count == 1 ? stream.EncodedData : stream.DecodedData;
 
-    // The JPX codestream a chained image presents to CSJ2K/OpenJPEG is the bytes
+    // The JPX codestream a chained image presents to CSJ2K is the bytes
     // AFTER the generalized filters (ASCIIHex/ASCII85/LZW/Flate/RunLength) but
     // BEFORE JPXDecode, which the filter pipeline passes through untouched
     // (JpxFilterDecoder catches the deliberate NotSupportedException and returns

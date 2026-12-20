@@ -10,9 +10,8 @@ The rendering code is managed; the native libraries it stands on are SkiaSharp's
 `libSkiaSharp` and, for OpenType shaping of synthesised annotation text,
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz)'s `libHarfBuzzSharp` via
 `SkiaSharp.HarfBuzz`. Both are MIT and both arrive as NuGet runtime assets — there
-is nothing to install separately, and no PDF engine is embedded. An optional
-OpenJPEG command-line fallback can improve selected JPEG2000/JPX images when
-available.
+is nothing to install separately, and no PDF engine is embedded. JPEG 2000 (JPX)
+images decode in process through the managed CoreJ2K codec.
 
 For an Avalonia UI control built on this, see
 [`Excise.Avalonia`](https://www.nuget.org/packages/Excise.Avalonia). This package is the
@@ -81,11 +80,9 @@ Ghostscript/GhostPDF, Apache PDFBox, and PDFium escalation oracles for
 unsettled pages. Remaining `DIFF` cases are fixed, deferred, or documented
 through the #491 quality dashboard.
 
-For JPEG2000/JPX images, the renderer uses the managed CSJ2K decoder first. If
-`opj_decompress` from OpenJPEG is available on `PATH` (or configured with
-`EXCISE_OPENJPEG_DECOMPRESS`), grayscale JP2 images with explicit PDF soft masks
-can use OpenJPEG as a best-effort fallback for JP2 component-definition/opacity
-profiles that CSJ2K cannot decode cleanly.
+JPEG2000/JPX images and JPX soft masks decode through one path: the managed
+CoreJ2K codec, in process, with no external program. Large images decode at a
+reduced resolution by dropping wavelet levels.
 
 ## Color preview boundary
 

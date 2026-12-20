@@ -84,19 +84,15 @@
          app crashes at startup without it (see the DataGrid PackageReference
          note below). Functionality under AOT is covered by the packaged GUI
          smoke.
-       - CSJ2K (IL2104): its J2kSetup platform probe runs
-         Assembly.DefinedTypes scans from static constructors, unfixable from
-         outside the package. It scans only CSJ2K's own
-         untrimmed-because-reachable assembly; JPX decode is covered by the
-         Core filter tests. Terminal fix: the native JPX decoder (#403),
-         which removes the package. -->
+       CoreJ2K, the JPEG 2000 decoder, is built IsAotCompatible and needs no
+         suppression. -->
   <PropertyGroup Condition="'$(PublishAot)' == 'true'">
     <!-- ReadyToRun and NativeAOT are mutually exclusive publish modes; the
          Release block above turns R2R on, so it must be turned back off here. -->
     <PublishReadyToRun>false</PublishReadyToRun>
     <!-- PDF text handling needs culture data; do NOT trim globalization. -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- FluentAvalonia/DataGrid/CSJ2K only — see the #593 note above. -->
+    <!-- FluentAvalonia/DataGrid only — see the #593 note above. -->
     <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
   </PropertyGroup>
 

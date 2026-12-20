@@ -123,9 +123,9 @@ fi
 # IL2026/IL3050 here is a NEW reflection site, not background noise.
 # IL2026 (RequiresUnreferencedCode) and IL3050 (RequiresDynamicCode) are the two #1389
 # is about: a reflection-based serializer call that would emit `{}` at runtime. Scope the
-# check to those. IL2104 is a per-ASSEMBLY notice from a third-party dependency (CSJ2K,
-# the JPEG 2000 decoder) and fires on every clean build — folding it in here would make
-# this warn every time, which is how a check stops being read.
+# check to those. IL2104 is a per-ASSEMBLY notice from a third-party dependency and
+# can fire on every clean build — folding it in here would make this warn every time,
+# which is how a check stops being read.
 reflection_warnings="$(grep -cE "warning (IL2026|IL3050)" "$build_log" || true)"
 if [ "${reflection_warnings:-0}" -gt 0 ]; then
     echo "==> FAIL: $reflection_warnings IL2026/IL3050 warning(s) — a reflection site has been" >&2
@@ -135,7 +135,7 @@ if [ "${reflection_warnings:-0}" -gt 0 ]; then
     exit 1
 fi
 third_party="$(grep -cE "warning IL2104" "$build_log" || true)"
-[ "${third_party:-0}" -gt 0 ] && say "==> note: $third_party IL2104 third-party assembly notice(s) (CSJ2K) — expected, not ours"
+[ "${third_party:-0}" -gt 0 ] && say "==> note: $third_party IL2104 third-party assembly notice(s) — third-party, not ours"
 
 if [ "$QUIET" -eq 0 ]; then
     echo "==> size: $(ls -l "$BINARY" | awk '{print $5}') bytes"

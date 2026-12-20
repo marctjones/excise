@@ -20,10 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- #1701: CSJ2K's stdout BOM otherwise drops one test result per process. -->
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- Headless Avalonia platform for automation-peer tests (#631). Only the
          base package: tests dispatch through HeadlessUnitTestSession from
          plain [Fact]s, deliberately avoiding Avalonia.Headless.XUnit's
@@ -48,11 +44,6 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- A module initializer must run inside this test host; see Excise.TestSupport.csproj. -->
-    <Compile Include="..\Excise.TestSupport\Linked\Csj2kStdoutBomGuard.cs" Link="TestSupport\Csj2kStdoutBomGuard.cs" />
   </ItemGroup>
 
 </Project>

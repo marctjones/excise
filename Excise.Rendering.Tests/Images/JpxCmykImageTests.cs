@@ -55,7 +55,7 @@ public sealed class JpxCmykImageTests
         var keep = new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false };
         using (new SkiaRenderer().RenderPage(page, keep)) { }
         // Bare codestream (no sYCC, no palette), 4 components, no reduction at 16 x 16.
-        JpxCodecOutputCache.TryGet(image, image.EncodedData, new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 0, DesiredComponents: 4))
+        JpxCodecOutputCache.TryGet(image, image.EncodedData, new JpxCodecOutputCache.Key(Bare: true, ReduceFactor: 0, DesiredComponents: 4))
             .Should().NotBeNull("the viewer's next render must find the codec output under the stream's own bytes");
 
         using var rerender = new SkiaRenderer().RenderPage(page, keep with { Dpi = 144 });
@@ -73,7 +73,7 @@ public sealed class JpxCmykImageTests
     public void AKeepingRender_DecodesASmallJpxAtFullResolution_AndPrefetchesOneOutsideItsBand()
     {
         var pdf = Pdf(Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16));
-        var fullResolution = new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 0, DesiredComponents: 4);
+        var fullResolution = new JpxCodecOutputCache.Key(Bare: true, ReduceFactor: 0, DesiredComponents: 4);
 
         using (var document = PdfDocument.Open(pdf))
         {
@@ -119,7 +119,7 @@ public sealed class JpxCmykImageTests
     {
         var owner = new Excise.Core.Primitives.PdfStream(new Excise.Core.Primitives.PdfDictionary(), [1, 2, 3]);
         var bytes = new byte[] { 9, 9, 9 };
-        var key = new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 1, DesiredComponents: 4);
+        var key = new JpxCodecOutputCache.Key(Bare: true, ReduceFactor: 1, DesiredComponents: 4);
         var definitions = new[] { new Excise.Core.Filters.Jpx.JpxComponentDefinition(0, 0, 1) };
         JpxCodecOutputCache.Store(owner, bytes, key, new Excise.Core.Filters.Jpx.JpxImage
         {

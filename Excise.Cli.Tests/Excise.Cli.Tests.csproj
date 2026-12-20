@@ -25,12 +25,6 @@
   <ItemGroup>
     <!-- #1527/#1674: the ONE fixture locator. Linked the same way it is into
          Excise.App.Tests and Excise.Rendering.Tests. -->
-    <!-- #1701: CSJ2K's stdout BOM otherwise drops one test result per process. -->
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- A module initializer must run inside this test host; see Excise.TestSupport.csproj. -->
-    <Compile Include="..\Excise.TestSupport\Linked\Csj2kStdoutBomGuard.cs" Link="TestSupport\Csj2kStdoutBomGuard.cs" />
   </ItemGroup>
 
 </Project>

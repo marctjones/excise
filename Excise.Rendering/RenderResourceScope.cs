@@ -81,7 +81,7 @@ internal sealed class RenderResourceScope : IDisposable
 
     // #2355: codec runs for the page's JPX images, started together at the
     // render's start; a draw waits for its own image's run. The slots bound the
-    // opj_decompress processes all renders run at once.
+    // codec runs all renders hold at once (each holds a whole decoded image).
     private static readonly SemaphoreSlim s_jpxPrefetchSlots =
         new(Math.Clamp(Environment.ProcessorCount / 2, 2, 6));
     private Dictionary<PdfStream, Task>? _jpxPrefetches;

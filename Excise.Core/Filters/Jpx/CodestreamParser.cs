@@ -112,7 +112,7 @@ internal sealed class CodestreamParser
                     break;
 
                 case 0xFF52: // COD - coding style default
-                    ParseCOD(); // For now, just skip (wavelet info)
+                    metadata = ParseCOD(metadata);
                     break;
 
                 case 0xFF53: // COC - coding style component
@@ -128,9 +128,9 @@ internal sealed class CodestreamParser
                     break;
 
                 case 0xFF90: // SOT - start of tile
-                    // Tile-part header; skip for metadata-only extraction
-                    SkipMarkerPayload();
-                    break;
+                    // The main header (SIZ, COD) ends at the first tile-part;
+                    // nothing after it changes the image metadata.
+                    return metadata;
 
                 case 0xFF93: // SOD - start of data
                     // Codestream data follows; skip to next marker
@@ -196,11 +196,17 @@ internal sealed class CodestreamParser
         return metadata;
     }
 
-    private void ParseCOD()
+    private ImageMetadata ParseCOD(ImageMetadata metadata)
     {
-        // COD - Coding style default (Section 6.2.2.1)
-        // We skip this for metadata-only extraction; it contains decomposition levels, filter type, etc.
-        SkipMarkerPayload();
+        // COD - Coding style default (Annex A.6.1): Lcod, Scod, SGcod (progression
+        // order, layers, multiple component transform), then SPcod, whose first
+        // byte is the number of decomposition levels.
+        var start = _pos;
+        int length = ReadU16();
+        if (length >= 7 && start + 2 + 5 < _data.Length)
+            metadata.DecompositionLevels = _data[start + 2 + 5];
+        _pos = start + Math.Max(2, length);
+        return metadata;
     }
 
     private void ParseCOC()
@@ -323,4 +329,7 @@ internal sealed class ImageMetadata
     public int Components { get; set; }
     public int BitsPerComponent { get; set; }
     public bool SignedComponent { get; set; }
+
+    /// <summary>The main header's COD decomposition levels (0 when absent).</summary>
+    public int DecompositionLevels { get; set; }
 }

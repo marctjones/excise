@@ -135,8 +135,8 @@ public class CodestreamParserTests
         image.Should().NotBeNull();
         image!.Components.Should().Be(4);
         image.ComponentData.Should().HaveCount(3);
-        // #2279: codestream order, as opj_decompress returns it for this pixel
-        // (254, 39, 0, alpha 255). CSJ2K's own order is reversed (alpha first).
+        // #2279: codestream order, as OpenJPEG and mutool return it for this
+        // pixel (254, 39, 0, alpha 255).
         image.ComponentData[0].Should().Equal(254);
         image.ComponentData[1].Should().Equal(39);
         image.ComponentData[2].Should().Equal(0);
@@ -149,10 +149,8 @@ public class CodestreamParserTests
     }
 
     [Fact(Timeout = 20000)]
-    public void TryDecodeOpenJpeg_Jp2RgbaPamOutputParsesHeader()
+    public void TryDecodeManaged_ReduceFactorDecodesAtReducedResolution()
     {
-        Assert.SkipWhen(!IsOpenJpegDecompressAvailable(),
-            "opj_decompress is not available; the OpenJPEG PAM parser regression only runs when the optional fallback can execute.");
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19517.pdf");
         Assert.SkipWhen(path == null,
             "No pdf.js issue19517 fixture found at test-pdfs/pdfjs/issue19517.pdf.");
@@ -160,10 +158,11 @@ public class CodestreamParserTests
         using var doc = PdfDocument.Open(path);
         var imageStream = (PdfStream)doc.GetObject(8);
 
-        var image = JpxDecoder.TryDecodeOpenJpeg(imageStream.EncodedData, reduceFactor: 5);
+        // #2360: a large JPX image drops wavelet levels instead of decoding at full
+        // size; five levels halve each dimension five times.
+        var image = JpxDecoder.TryDecodeManaged(imageStream.EncodedData, reduceFactor: 5);
 
-        image.Should().NotBeNull(
-            "OpenJPEG writes this RGBA JP2 as PAM/P7, and the parser must consume the header after the magic token");
+        image.Should().NotBeNull();
         image!.Width.Should().Be(394);
         image.Height.Should().Be(526);
         image.ComponentData.Should().HaveCount(4);
@@ -173,7 +172,7 @@ public class CodestreamParserTests
     }
 
     [Fact]
-    public void TryDecodeManaged_Jp2GrayWithOpacityCanDecodeFirstColorComponent()
+    public void TryDecodeManaged_Jp2GrayWithOpacityDecodesBothChannels()
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "issue19326.pdf");
         Assert.SkipWhen(path == null,
@@ -188,7 +187,8 @@ public class CodestreamParserTests
         image!.Width.Should().Be(551);
         image.Height.Should().Be(337);
         image.BitsPerComponent.Should().Be(16);
-        image.ComponentData.Should().ContainSingle();
+        // Grey and its cdef opacity channel, as OpenJPEG decodes them.
+        image.ComponentData.Should().HaveCount(2);
         image.ComponentData[0].Should().Contain(sample => sample < 4096);
         image.ComponentData[0].Should().Contain(sample => sample > 60000);
     }
@@ -268,28 +268,4 @@ public class CodestreamParserTests
         stream.WriteByte((byte)((value >> 8) & 0xFF));
         stream.WriteByte((byte)(value & 0xFF));
     }
-
-    private static bool IsOpenJpegDecompressAvailable()
-    {
-        try
-        {
-            var configured = Environment.GetEnvironmentVariable("EXCISE_OPENJPEG_DECOMPRESS");
-            if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
-                return true;
-
-            var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-            foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var candidate = Path.Combine(dir, OperatingSystem.IsWindows() ? "opj_decompress.exe" : "opj_decompress");
-                if (File.Exists(candidate))
-                    return true;
-            }
-        }
-        catch
-        {
-        }
-
-        return false;
-    }
-
 }

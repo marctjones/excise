@@ -11,11 +11,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -82,11 +82,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Desktop",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -99,11 +99,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Fonts.Inter",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -116,11 +116,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.FreeDesktop",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -133,11 +133,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.FreeDesktop.AtSpi",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -150,11 +150,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.HarfBuzz",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -167,11 +167,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Native",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -184,11 +184,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Remote.Protocol",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -201,11 +201,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Skia",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -218,11 +218,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Themes.Fluent",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -235,11 +235,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.Win32",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Avalonia Team",
@@ -252,11 +252,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Avalonia.X11",
-      "nugetVersion": "12.1.2",
+      "nugetVersion": "12.2.2",
       "projectUrl": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link",
       "repositoryUrl": "https://github.com/AvaloniaUI/Avalonia/",
       "spdx": "MIT",
-      "version": "12.1.2"
+      "version": "12.2.2"
     },
     {
       "authors": "Bit Miracle",
@@ -299,22 +299,24 @@
       "version": "2.7.0"
     },
     {
-      "authors": "Anders Gustafsson, Jason S. Clary, JJ2000 Partners",
-      "copyright": "(c) 1999-2000 JJ2000 Partners; 2007-2012 Jason S. Clary; 2013-2018 Anders Gustafsson, Cureos AB",
-      "description": "Portable Class Library and platform specific support libraries for decoding and encoding JPEG2000 images. Works with Universal Windows (8.1 and 10), \n\t\t.NET Core for .NET Standard 1.0 and higher, .NET 3.5 (WPF and Windows Forms), Windows Phone 8 Silverlight, Silverlight 5, Xamarin iOS and Xamarin Android applications.",
-      "id": "CSJ2K",
-      "licenseKind": null,
-      "licenseName": "CSJ2K BSD / JJ2000 restricted-use notice",
-      "licenseSpdxUrl": "https://github.com/cureos/csj2k/blob/master/COPYRIGHT-JJ2000-5.1",
-      "licenseText": "CSJ2K is licensed under the BSD License.\n\nCopyright (c) 1999-2000 JJ2000 Partners; original C# port (c) 2007-2012\nJason S. Clary; C# encoding and adaptation to Portable Class Library with\nplatform specific support (c) 2013-2018 Anders Gustafsson, Cureos AB.\n\nLicensed and distributable under the terms of the BSD license:\nhttp://www.opensource.org/licenses/bsd-license.php\n\n----------------------------------------------------------------------\nThe JPEG 2000 core (JJ2000) carries the following copyright notice, which\nmust be included in all copies or derivative works of this software module:\n\nCOPYRIGHT:\n\nThis software module was originally developed by Rapha\u00ebl Grosbois and\nDiego Santa Cruz (Swiss Federal Institute of Technology-EPFL); Joel\nAskel\u00f6f (Ericsson Radio Systems AB); and Bertrand Berthelot, David\nBouchard, F\u00e9lix Henry, Gerard Mozelle and Patrice Onno (Canon Research\nCentre France S.A) in the course of development of the JPEG2000 standard\nas specified by ISO/IEC 15444 (JPEG 2000 Standard). This software module\nis an implementation of a part of the JPEG 2000 Standard. Swiss Federal\nInstitute of Technology-EPFL, Ericsson Radio Systems AB and Canon Research\nCentre France S.A (collectively JJ2000 Partners) agree not to assert\nagainst ISO/IEC and users of the JPEG 2000 Standard (Users) any of their\nrights under the copyright, not including other intellectual property\nrights, for this software module with respect to the usage by ISO/IEC and\nUsers of this software module or modifications thereof for use in hardware\nor software products claiming conformance to the JPEG 2000 Standard. Those\nintending to use this software module in hardware or software products are\nadvised that their use may infringe existing patents. The original\ndevelopers of this software module, JJ2000 Partners and ISO/IEC assume no\nliability for use of this software module or modifications thereof. No\nlicense or right to this software module is granted for non JPEG 2000\nStandard conforming products. JJ2000 Partners have full right to use this\nsoftware module for his/her own purpose, assign or donate this software\nmodule to any third party and to inhibit third parties from using this\nsoftware module for non JPEG 2000 Standard conforming products. This\ncopyright notice must be included in all copies or derivative works of\nthis software module.\n\nCopyright (c) 1999/2000 JJ2000 Partners.",
-      "licenseUrl": "http://www.opensource.org/licenses/bsd-license.php",
-      "licenseValue": null,
-      "nugetId": "CSJ2K",
-      "nugetVersion": "3.0.0",
-      "projectUrl": "https://github.com/cureos/csj2k",
-      "repositoryUrl": null,
+      "authors": "Sjofn LLC",
+      "copyright": "Copyright \u00a9 1999-2000 JJ2000 Partners.Copyright \u00a9 2007-2012 Jason S. Clary. Copyright \u00a9 2013-2018 Anders Gustafsson, Cureos AB. Copyright \u00a9 Sjofn LLC 2024-2026. All rights reserved.",
+      "description": ".NETStandard JPEG-2000 codec library core support",
+      "id": "CoreJ2K",
+      "licenseFileName": "license",
+      "licenseFileSha1": "8ed778cda36eb63edc6a8fc2228d23aa932cb133",
+      "licenseKind": "expression",
+      "licenseName": "CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice",
+      "licenseSpdxUrl": "https://github.com/cinderblocks/CoreJ2K/blob/master/COPYRIGHT-JJ2000-5.1",
+      "licenseText": "Copyright (c) 2007-2016, CSJ2K contributors.\nCopyright (c) 2024-2026, Sjofn LLC.\n\nRedistribution and use in source and binary forms, with or without modification, \nare permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, \n   this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice, \n   this list of conditions and the following disclaimer in the documentation \n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its contributors \n   may be used to endorse or promote products derived from this software without \n   specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND \nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED \nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. \nIN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, \nINDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT\nNOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, \nOR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, \nWHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) \nARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE \nPOSSIBILITY OF SUCH DAMAGE.\n\n----------------------------------------------------------------------\nThe JPEG 2000 core (JJ2000) carries the following copyright notice, which\nmust be included in all copies or derivative works of this software module:\n\nCOPYRIGHT:\n\nThis software module was originally developed by Rapha\u00ebl Grosbois and\nDiego Santa Cruz (Swiss Federal Institute of Technology-EPFL); Joel\nAskel\u00f6f (Ericsson Radio Systems AB); and Bertrand Berthelot, David\nBouchard, F\u00e9lix Henry, Gerard Mozelle and Patrice Onno (Canon Research\nCentre France S.A) in the course of development of the JPEG2000 standard\nas specified by ISO/IEC 15444 (JPEG 2000 Standard). This software module\nis an implementation of a part of the JPEG 2000 Standard. Swiss Federal\nInstitute of Technology-EPFL, Ericsson Radio Systems AB and Canon Research\nCentre France S.A (collectively JJ2000 Partners) agree not to assert\nagainst ISO/IEC and users of the JPEG 2000 Standard (Users) any of their\nrights under the copyright, not including other intellectual property\nrights, for this software module with respect to the usage by ISO/IEC and\nUsers of this software module or modifications thereof for use in hardware\nor software products claiming conformance to the JPEG 2000 Standard. Those\nintending to use this software module in hardware or software products are\nadvised that their use may infringe existing patents. The original\ndevelopers of this software module, JJ2000 Partners and ISO/IEC assume no\nliability for use of this software module or modifications thereof. No\nlicense or right to this software module is granted for non JPEG 2000\nStandard conforming products. JJ2000 Partners have full right to use this\nsoftware module for his/her own purpose, assign or donate this software\nmodule to any third party and to inhibit third parties from using this\nsoftware module for non JPEG 2000 Standard conforming products. This\ncopyright notice must be included in all copies or derivative works of\nthis software module.\n\nCopyright (c) 1999/2000 JJ2000 Partners.",
+      "licenseUrl": "https://licenses.nuget.org/BSD-3-Clause",
+      "licenseValue": "BSD-3-Clause",
+      "nugetId": "CoreJ2K",
+      "nugetVersion": "2.4.2.112",
+      "projectUrl": "https://github.com/cinderblocks/CoreJ2K",
+      "repositoryUrl": "https://github.com/cinderblocks/CoreJ2K",
       "spdx": "LicenseRef-CSJ2K-JJ2000",
-      "version": "3.0.0"
+      "version": "2.4.2.112"
     },
     {
       "authors": "Roland Pheasant",
@@ -461,11 +463,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "MicroCom.Runtime",
-      "nugetVersion": "0.11.6",
+      "nugetVersion": "0.11.7",
       "projectUrl": null,
       "repositoryUrl": "https://github.com/kekekeks/MicroCom",
       "spdx": "MIT",
-      "version": "0.11.6"
+      "version": "0.11.7"
     },
     {
       "authors": "Microsoft",
@@ -478,11 +480,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Configuration",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -495,11 +497,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Configuration.Abstractions",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -512,11 +514,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Configuration.Binder",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -529,11 +531,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.DependencyInjection",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -546,11 +548,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.DependencyInjection.Abstractions",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -563,11 +565,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Logging",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -580,11 +582,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Logging.Abstractions",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -597,11 +599,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Logging.Configuration",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -614,11 +616,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Logging.Console",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -631,11 +633,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Logging.Debug",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -648,11 +650,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Options",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -665,11 +667,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Options.ConfigurationExtensions",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -682,11 +684,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Extensions.Primitives",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": "Microsoft",
@@ -699,11 +701,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "Microsoft.Win32.SystemEvents",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://dot.net/",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": ".NET Foundation and Contributors",
@@ -924,11 +926,11 @@
       "licenseUrl": "https://licenses.nuget.org/MIT",
       "licenseValue": "MIT",
       "nugetId": "System.Drawing.Common",
-      "nugetVersion": "10.0.12",
+      "nugetVersion": "10.0.16",
       "projectUrl": "https://github.com/dotnet/winforms",
       "repositoryUrl": "https://github.com/dotnet/dotnet",
       "spdx": "MIT",
-      "version": "10.0.12"
+      "version": "10.0.16"
     },
     {
       "authors": ".NET Foundation and Contributors",

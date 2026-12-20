@@ -58,7 +58,6 @@
          Duplicating it is the drift shape this project keeps paying for; a
          whole TestSupport project for one class is not worth its weight.
          Precedent: the Inconsolata.cff link in Excise.Rendering.Tests. -->
-    <!-- #1701: CSJ2K's stdout BOM otherwise drops one test result per process. -->
     <!-- ONE fixture/corpus locator, same reasoning (#1527). Thirteen
          hand-rolled copies of "walk up N directories" is what put the
          redaction gates at 2 of 195 assertions in every worktree session for
@@ -73,11 +72,6 @@
          counts it. -->
     <!-- #1592: the tier-A bench builds its own fixtures; same linking pattern as
          SavedPdfLeakScanner so there is one fixture builder, not two. -->
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- A module initializer must run inside this test host; see Excise.TestSupport.csproj. -->
-    <Compile Include="..\Excise.TestSupport\Linked\Csj2kStdoutBomGuard.cs" Link="TestSupport\Csj2kStdoutBomGuard.cs" />
   </ItemGroup>
 
 </Project>
