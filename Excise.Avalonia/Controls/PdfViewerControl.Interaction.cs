@@ -129,7 +129,13 @@ public partial class PdfViewerControl
         }
 
         if (InteractionMode == InteractionMode.None)
-            return;
+        {
+            // #2320: with no tool active, a left press on text selects it, as in
+            // every other reader; anywhere else the press pans (OnPanPointerPressed).
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !IsPointerOverText(e))
+                return;
+            _ambientTextSelection = true;
+        }
 
         if (InteractionMode == InteractionMode.StickyNote)
         {
@@ -168,7 +174,7 @@ public partial class PdfViewerControl
 
             BeginFreehandStroke(point);
         }
-        else if (InteractionMode == InteractionMode.TextSelection)
+        else if (IsSelectingText)
         {
             if (ViewMode == PdfViewMode.Continuous)
             {
@@ -247,7 +253,8 @@ public partial class PdfViewerControl
                 var hoveredAnnotation = hoveredLink != null ? null : HitTestAnnotationForEvent(e);
                 UpdateLinkHoverState(hoveredLink);
                 UpdateAnnotationHoverState(hoveredAnnotation);
-                UpdateHoverCursor(hoveredLink, hoveredAnnotation);
+                UpdateHoverCursor(hoveredLink, hoveredAnnotation,
+                    overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true));
             }
             catch
             {
@@ -268,7 +275,7 @@ public partial class PdfViewerControl
             return;
         }
 
-        if (!_isDragging || InteractionMode == InteractionMode.None)
+        if (!_isDragging || (InteractionMode == InteractionMode.None && !_ambientTextSelection))
             return;
 
         var currentPoint = GetPressPoint(e);
@@ -287,12 +294,12 @@ public partial class PdfViewerControl
         {
             ExtendFreehandStroke(currentPoint);
         }
-        else if (InteractionMode == InteractionMode.TextSelection && ViewMode == PdfViewMode.Continuous)
+        else if (IsSelectingText && ViewMode == PdfViewMode.Continuous)
         {
             // Continuous reading view: extend the per-page highlight (#815).
             ContinuousPart.UpdateContinuousTextSelection(e);
         }
-        else if (InteractionMode == InteractionMode.TextSelection)
+        else if (IsSelectingText)
         {
             // Letter-by-letter highlight as the user drags from anchor. Nothing
             // to extend, or the same letter as before: not handled, as always.
@@ -323,6 +330,8 @@ public partial class PdfViewerControl
             return;
 
         _isDragging = false;
+        var selectingText = IsSelectingText;
+        _ambientTextSelection = false;
 
         if (InteractionMode == InteractionMode.Redaction)
         {
@@ -385,13 +394,12 @@ public partial class PdfViewerControl
             // slipped through — now it is an intentional, documented path.
             SinglePagePart.CreateTypewriterTextFromPointer(_dragStart, endPoint);
         }
-        else if (InteractionMode == InteractionMode.TextSelection && ViewMode == PdfViewMode.Continuous)
+        else if (selectingText && ViewMode == PdfViewMode.Continuous)
         {
             // Continuous reading view: finalize the per-page selection (#815).
             ContinuousPart.EndContinuousTextSelection();
         }
-        else if (InteractionMode == InteractionMode.TextSelection &&
-                 SinglePagePart.HasLetterSelection)
+        else if (selectingText && SinglePagePart.HasLetterSelection)
         {
             SinglePagePart.FinishLetterSelection();
         }
@@ -747,13 +755,54 @@ public partial class PdfViewerControl
     /// over an unchanging note. Cursor instances are cached; setting the same
     /// value is a no-op in Avalonia.
     /// </summary>
-    private void UpdateHoverCursor(PdfLink? link, PdfAnnotation? annotation)
+    private void UpdateHoverCursor(PdfLink? link, PdfAnnotation? annotation, bool overText = false)
     {
         Cursor = link != null || annotation?.Subtype == PdfAnnotationSubtype.Text
             ? HandCursor
-            : InteractionMode == InteractionMode.TextSelection
+            : InteractionMode == InteractionMode.TextSelection || overText
                 ? IbeamCursor
                 : Cursor.Default;
+    }
+
+    /// <summary>
+    /// True while a drag selects text: in the text-selection tool, or with no tool active when the
+    /// press landed on text (#2320).
+    /// </summary>
+    private bool IsSelectingText =>
+        InteractionMode == InteractionMode.TextSelection || _ambientTextSelection;
+
+    /// <summary>A no-tool press landed on text and is selecting it (#2320).</summary>
+    private bool _ambientTextSelection;
+
+    /// <summary>
+    /// Whether the pointer is on a line of text: inside a glyph, or between glyphs of one line
+    /// (a word space), so a drag started between two words still selects (#2320). Never throws:
+    /// it runs on every pointer move with no tool active. <paramref name="cachedLettersOnly"/>
+    /// is for the hover cursor: it never extracts a page's letters on a pointer move, so a heavy
+    /// page the pointer crosses cannot stall input; a press extracts them as the selection tool does.
+    /// </summary>
+    internal bool IsPointerOverText(PointerEventArgs e, bool cachedLettersOnly = false)
+    {
+        try
+        {
+            if (!TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
+                return false;
+            var page = Document!.GetPage(pageNumber);
+            var letters = cachedLettersOnly ? page.CachedLettersOrNull : page.Letters;
+            if (letters == null || letters.Count == 0)
+                return false;
+            var nearest = TextSelectionEngine.HitTest(letters, pdfX, pdfY);
+            if (nearest == null)
+                return false;
+            var r = nearest.GlyphRectangle;
+            var slack = Math.Max(1.0, r.Top - r.Bottom) * 0.5;
+            return pdfY >= r.Bottom && pdfY <= r.Top &&
+                   pdfX >= r.Left - slack && pdfX <= r.Right + slack;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return false;
+        }
     }
 
     private void UpdateLinkHoverState(PdfLink? link)

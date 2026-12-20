@@ -197,6 +197,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 ? open.Pages[pageNumber - 1].Dictionary
                 : null;
         PropertyChanged += RaiseCanPrintWithDocumentState;
+        PropertyChanged += RaiseCanCopyTextWithItsInputs; // #2320
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
@@ -960,6 +961,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     public bool HasTextSelection =>
         CurrentTextSelectionPageArea is { Width: > 0, Height: > 0 } &&
         !string.IsNullOrWhiteSpace(SelectedText);
+
+    /// <summary>
+    /// Copy is available when text is selected, whichever tool selected it (#2320: a drag over
+    /// text selects it with no tool active), or in the text-selection tool, where Copy with
+    /// nothing selected copies the page's text.
+    /// </summary>
+    public bool CanCopyText => IsDocumentLoaded && (IsTextSelectionMode || HasTextSelection);
+
+    private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode) or nameof(HasTextSelection))
+            this.RaisePropertyChanged(nameof(CanCopyText));
+    }
 
     /// <summary>
     /// Called by the View when the user finishes a text-line selection

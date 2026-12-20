@@ -62,10 +62,12 @@ public partial class PdfViewerControl
         }
 
         // The left button pans too, but only when no tool is active (InteractionMode.None), and never
-        // from a press on a scrollbar or an interactive control inside the page.
+        // from a press on a scrollbar or an interactive control inside the page, or on text, which
+        // a no-tool press selects (#2320).
         if (props.IsLeftButtonPressed &&
             InteractionMode == InteractionMode.None &&
-            !IsFromScrollBar(e) && !IsFromInteractiveControl(e))
+            !IsFromScrollBar(e) && !IsFromInteractiveControl(e) &&
+            !IsPointerOverText(e))
         {
             var scroller = ActiveViewportScrollViewer();
             if (scroller == null)

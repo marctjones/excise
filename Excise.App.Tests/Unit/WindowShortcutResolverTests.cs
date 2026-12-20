@@ -224,7 +224,7 @@ public class WindowShortcutResolverTests
         if (key == Key.C && modifiers.HasFlag(KeyModifiers.Control) &&
             !modifiers.HasFlag(KeyModifiers.Shift))
         {
-            if (!context.TextSelectionMode) return WindowShortcut.None;
+            if (!context.CanCopyText) return WindowShortcut.None;
             return WindowShortcut.CopyText;
         }
         return WindowShortcut.None;

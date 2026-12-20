@@ -253,12 +253,9 @@
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <MenuItem Header="_Copy Selected Text" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
                           access:CommandAccessibility.CommandId="edit.copyText">
-                    <!-- #2048: as the macOS menu, a document AND the mode. -->
                     <MenuItem.IsEnabled>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="IsDocumentLoaded"/>
-                            <Binding Path="IsTextSelectionMode"/>
-                        </MultiBinding>
+                        <!-- #2048: as the macOS menu. #2320: a selection, whichever tool made it. -->
+                        <Binding Path="CanCopyText"/>
                     </MenuItem.IsEnabled>
                 </MenuItem>
                 <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"

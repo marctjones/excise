@@ -124,6 +124,13 @@ public partial class PdfPage
     public IReadOnlyList<Excise.Core.Graphics.Letter> Letters => GetLetters();
 
     /// <summary>
+    /// The cached <see cref="Letters"/>, or null when the page has not been walked or its letters
+    /// were evicted. Never walks the page: for a UI-thread caller that only needs a hint, such as
+    /// the viewer's hover cursor (#2320), where a first walk of a heavy page would stall input.
+    /// </summary>
+    internal IReadOnlyList<Excise.Core.Graphics.Letter>? CachedLettersOrNull => Volatile.Read(ref _cachedLetters);
+
+    /// <summary>
     /// <see cref="Letters"/> with a cancellation token, so a caller with a
     /// timeout can abandon extraction of a hostile or very large page instead
     /// of blocking until it finishes (#982; CLAUDE.md Pitfall 3). A cancelled

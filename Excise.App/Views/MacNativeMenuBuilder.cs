@@ -417,7 +417,7 @@ internal static class MacNativeMenuBuilder
             foreach (var item in _selectedPageMoveLaterItems)
                 item.IsEnabled = isDocumentLoaded && _viewModel.CanMoveSelectedPagesLater;
             foreach (var item in _textSelectionItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.IsTextSelectionMode;
+                item.IsEnabled = _viewModel.CanCopyText;
             _cutItem.IsEnabled = _viewModel.CanCutFocusedText;
             foreach (var item in _annotationSelectionItems)
                 item.IsEnabled = isDocumentLoaded && _viewModel.HasTextSelection;

@@ -4,7 +4,7 @@ namespace Excise.App.Services.Input;
 
 // Matching only: commands, focus changes and event consumption stay in the view. See #1962.
 internal readonly record struct WindowShortcutContext(
-    bool SearchVisible, bool RedactionMode, bool TextSelectionMode, bool TextBoxFocused, bool ComboBoxFocused);
+    bool SearchVisible, bool RedactionMode, bool CanCopyText, bool TextBoxFocused, bool ComboBoxFocused);
 
 internal enum WindowShortcut
 {
@@ -91,7 +91,7 @@ internal static class WindowShortcutResolver
         new(Key.Y, Control, 0, WindowShortcut.Redo, Guard.NotTextInput),
         new(Key.A, Control, Shift, WindowShortcut.SelectAllText, Guard.NotTextInput),
         new(Key.C, Control | Shift, 0, WindowShortcut.ToggleContinuousView, Guard.NotTextInput),
-        new(Key.C, Control, Shift, WindowShortcut.CopyText, Guard.TextSelection)
+        new(Key.C, Control, Shift, WindowShortcut.CopyText, Guard.CopyText)
     ];
 
     internal static WindowShortcut Resolve(Key key, KeyModifiers modifiers, WindowShortcutContext context, bool mac = false)
@@ -125,11 +125,11 @@ internal static class WindowShortcutResolver
         Guard.SearchVisible => context.SearchVisible,
         Guard.ApplyRedaction => context.RedactionMode && !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.NotTextInput => !context.TextBoxFocused && !context.ComboBoxFocused,
-        Guard.TextSelection => context.TextSelectionMode && !context.TextBoxFocused && !context.ComboBoxFocused,
+        Guard.CopyText => context.CanCopyText && !context.TextBoxFocused && !context.ComboBoxFocused,
         _ => true
     };
 
-    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, TextSelection }
+    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, CopyText }
     private readonly record struct Binding(Key Key, KeyModifiers Required, KeyModifiers Forbidden,
         WindowShortcut Action, Guard Condition = Guard.Always);
 }

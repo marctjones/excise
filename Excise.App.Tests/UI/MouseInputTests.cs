@@ -468,6 +468,45 @@ public class MouseInputTests : IDisposable
         vm.SelectedText.Should().BeNullOrEmpty("a plain drag must not select text");
     }
 
+    /// <summary>
+    /// #2320: with no tool active a drag that starts on text selects it, and Copy works on the
+    /// result, as in every other reader; the tool stays unchanged.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task LeftButtonDrag_WithNoTool_OverText_SelectsText_AndCopyIsAvailable()
+    {
+        var (vm, window, _) = await OpenBookAsync();
+        vm.ViewMode = PdfViewMode.SinglePage;
+        var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.None);
+        var page = vm.PdfCoreDocument!.GetPage(1);
+        var ordered = TextSelectionEngine.SortReadingOrder(page.Letters!.ToList());
+        ordered.Count.Should().BeGreaterThanOrEqualTo(5);
+        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var anchorWindow = ToWindowPoint(ordered[0], page, overlay, window);
+        var focusWindow = ToWindowPoint(ordered[3], page, overlay, window);
+
+        string? selectedText = null;
+        viewer.TextSelected += (_, e) => selectedText = e.Text;
+
+        // Hovering text shows the I-beam with no tool active.
+        await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(anchorWindow, RawInputModifiers.None));
+        await UiWait.UntilAsync(() => viewer.Cursor?.ToString()?.Contains("Ibeam") == true, window);
+
+        await Dispatcher.UIThread.InvokeAsync(() => window.MouseDown(anchorWindow, MouseButton.Left));
+        await Task.Delay(50);
+        await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(focusWindow, RawInputModifiers.LeftMouseButton));
+        await Task.Delay(50);
+        await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(focusWindow, MouseButton.Left));
+        await UiWait.UntilAsync(() => vm.HasTextSelection, window);
+
+        selectedText.Should().NotBeNullOrEmpty("a drag over text selects it with no tool active");
+        vm.InteractionMode.Should().Be(InteractionMode.None, "selecting text must not switch tools");
+        vm.CanCopyText.Should().BeTrue("Copy must work on a selection made with no tool active");
+        Excise.App.Services.Input.WindowShortcutResolver.Resolve(Key.C, KeyModifiers.Control,
+                new(vm.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
+            .Should().Be(Excise.App.Services.Input.WindowShortcut.CopyText);
+    }
+
     [FixedAvaloniaFact]
     public async Task LeftButtonDrag_InTextSelectionMode_DoesNotPan()
     {

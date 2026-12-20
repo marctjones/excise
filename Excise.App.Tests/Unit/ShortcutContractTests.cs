@@ -122,7 +122,7 @@ public class ShortcutContractTests
         try
         {
             var context = new WindowShortcutContext(
-                SearchVisible: true, RedactionMode: true, TextSelectionMode: true,
+                SearchVisible: true, RedactionMode: true, CanCopyText: true,
                 TextBoxFocused: false, ComboBoxFocused: false);
             var unhandled = window.GetLogicalDescendants().OfType<MenuItem>()
                 .Where(m => m.InputGesture is KeyGesture)
@@ -147,7 +147,7 @@ public class ShortcutContractTests
     public void EveryRegistryChord_IsHandledByTheWindowShortcutResolver()
     {
         var context = new WindowShortcutContext(
-            SearchVisible: true, RedactionMode: true, TextSelectionMode: true,
+            SearchVisible: true, RedactionMode: true, CanCopyText: true,
             TextBoxFocused: false, ComboBoxFocused: false);
         var unhandled = new List<string>();
         foreach (var command in PdfCommandRegistry.All.Where(c => !string.IsNullOrEmpty(c.Shortcut)))
