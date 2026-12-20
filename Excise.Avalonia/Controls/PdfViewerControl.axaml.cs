@@ -795,6 +795,15 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         base.OnPropertyChanged(change);
 
+        // #2346: the viewer is hidden until a document loads, and Avalonia 12.2 can
+        // arrange it while hidden. That records the slot and marks the arrange valid
+        // without setting Bounds. When IsVisible turns true while the measure is
+        // already invalid, Avalonia's own InvalidateMeasure is a no-op, the arrange
+        // stays "valid", the parent re-arranges with the same rect and the arrange is
+        // skipped: the viewer keeps 0x0 bounds and no page is ever drawn.
+        if (change.Property == IsVisibleProperty && change.GetNewValue<bool>())
+            InvalidateArrange();
+
         if (change.Property == InteractionModeProperty ||
             change.Property == PathCaptureKindProperty)
         {
