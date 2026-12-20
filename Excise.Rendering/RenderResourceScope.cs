@@ -41,6 +41,24 @@ internal sealed class RenderResourceScope : IDisposable
     // not, when RenderOptions.ImageSampleStreamSink asked for them (#1492).
     // Handed to the sink once, at Dispose. Null when nothing asked.
     private readonly HashSet<PdfStream>? _readImageSampleStreams;
+
+    // Every image and mask stream this render has noted and not yet let go,
+    // with the stream's read epoch as this render left it (#2344). Counted in
+    // SampleReaders so that a releasing render can tell whether another render
+    // (the viewer's band render, a thumbnail) has read the stream meanwhile.
+    private readonly Dictionary<PdfStream, long> _notedSampleStreams =
+        new(ReferenceEqualityComparer.Instance);
+
+    // Process-wide, per stream: how many renders are reading it now and how
+    // many first reads it has had. Keyed weakly, so it never roots a stream.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfStream, SampleReaders>
+        s_sampleReaders = new();
+
+    private sealed class SampleReaders
+    {
+        public int Active;
+        public long Epoch;
+    }
     private readonly ICollection<PdfStream>? _imageSampleStreamSink;
     private bool _disposed;
 
@@ -74,13 +92,55 @@ internal sealed class RenderResourceScope : IDisposable
     /// (#1492) the stream is recorded there WHETHER OR NOT it is decoded: the
     /// sink answers "which samples does this page use", and a stream another
     /// page already decoded is still one this page needs pinned.</para>
+    /// <para>#2344: the snapshot alone let a thumbnail render that noted a
+    /// stream first release the samples the viewer's band render decoded
+    /// meanwhile, and evict the object the viewer still held, so the viewer's
+    /// next render inflated the page's images again (465 MB on the Altona
+    /// stress page at the first zoom). So a stream is also this render's only
+    /// when no other render was reading it at the note, and it is released or
+    /// evicted only while no other render has read it since
+    /// (<see cref="IsSoleReader"/>).</para>
     /// </remarks>
     public void NoteImageSampleRead(PdfStream stream)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _readImageSampleStreams?.Add(stream);
-        if (_decodedImageSampleStreams != null && !stream.IsDecoded)
+        if (_notedSampleStreams.ContainsKey(stream))
+            return;
+
+        var readers = s_sampleReaders.GetValue(stream, static _ => new SampleReaders());
+        bool sole;
+        lock (readers)
+        {
+            readers.Active++;
+            readers.Epoch++;
+            _notedSampleStreams[stream] = readers.Epoch;
+            sole = readers.Active == 1;
+        }
+        if (_decodedImageSampleStreams != null && sole && !stream.IsDecoded)
             _decodedImageSampleStreams.Add(stream);
+    }
+
+    /// <summary>
+    /// True while this render is the only one reading <paramref name="stream"/>
+    /// and no other render has started reading it since this one did (#2344).
+    /// </summary>
+    private bool IsSoleReader(PdfStream stream)
+    {
+        if (!_notedSampleStreams.TryGetValue(stream, out var epoch)
+            || !s_sampleReaders.TryGetValue(stream, out var readers))
+            return false;
+        lock (readers)
+            return readers.Active == 1 && readers.Epoch == epoch;
+    }
+
+    private void StopReading(PdfStream stream)
+    {
+        if (!_notedSampleStreams.Remove(stream)
+            || !s_sampleReaders.TryGetValue(stream, out var readers))
+            return;
+        lock (readers)
+            readers.Active--;
     }
 
     /// <summary>
@@ -102,11 +162,22 @@ internal sealed class RenderResourceScope : IDisposable
     /// <see cref="NoteImageSampleRead"/>, since a released stream is not
     /// decoded.
     /// </remarks>
-    public void ReleaseImageSamplesEarly(PdfStream stream)
+    /// <returns>
+    /// True when the stream was this render's to let go: recorded as decoded by
+    /// it, and read by no other render since (#2344). Only then may the caller
+    /// also make the document forget the object.
+    /// </returns>
+    public bool ReleaseImageSamplesEarly(PdfStream stream)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_decodedImageSampleStreams?.Remove(stream) == true)
+        if (_decodedImageSampleStreams == null)
+            return false;
+
+        var ours = _decodedImageSampleStreams.Remove(stream) && IsSoleReader(stream);
+        if (ours)
             stream.TryReleaseDecoded();
+        StopReading(stream);
+        return ours;
     }
 
     /// <summary>
@@ -311,9 +382,15 @@ internal sealed class RenderResourceScope : IDisposable
         if (_decodedImageSampleStreams != null)
         {
             foreach (var stream in _decodedImageSampleStreams)
-                stream.TryReleaseDecoded();
+            {
+                if (IsSoleReader(stream))
+                    stream.TryReleaseDecoded();
+            }
             _decodedImageSampleStreams.Clear();
         }
+
+        foreach (var stream in _notedSampleStreams.Keys.ToList())
+            StopReading(stream);
 
         foreach (var path in _glyphOutlines.Values)
             path?.Dispose();

@@ -620,7 +620,7 @@ internal partial class RenderContext
         bitmap = DecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace);
         _resourceScope.CacheDecodedImage(imageStream, key, bitmap);
         // The bitmap is all the rest of this draw needs from the samples.
-        _resourceScope.ReleaseImageSamplesEarly(imageStream);
+        var released = _resourceScope.ReleaseImageSamplesEarly(imageStream);
 
         // F3 (#1207): and nothing else needs the ENCODED bytes either. The store
         // pins every resolved object for the document's lifetime; for a one-shot
@@ -633,8 +633,11 @@ internal partial class RenderContext
         // holding decoded bytes refused it, which means someone else wrote them,
         // and that stream is not ours to forget. The store refuses anything
         // that is not byte-for-byte the file's object (edited, replaced, added):
-        // the cache is where an edit lives until the save.
-        if (_options.ReleaseDecodedImageSamples && !imageStream.IsDecoded)
+        // the cache is where an edit lives until the save. Nor while another
+        // render reads the stream (#2344): the viewer would keep drawing from
+        // the instance the store forgot, and its next render would inflate a
+        // fresh copy of every image on the page.
+        if (released && !imageStream.IsDecoded)
             _page.Document.TryEvictFromCache(imageStream);
         return bitmap;
     }

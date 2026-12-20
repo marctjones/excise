@@ -199,6 +199,75 @@ public class DecodedImageSampleReleaseTests
     }
 
     /// <summary>
+    /// #2344: a thumbnail render (releasing) notes an image before the viewer's
+    /// band render decodes it. The snapshot said "not decoded, so mine", and the
+    /// thumbnail released the viewer's samples, so the viewer inflated the page
+    /// again at its next render. Another render's read since then makes the
+    /// samples not the thumbnail's to release.
+    /// </summary>
+    [Fact]
+    public void AReleasingRender_KeepsSamplesAnotherRenderDecodedAfterItFirstReadThem()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var image = Streams(doc)[0];
+        image.IsDecoded.Should().BeFalse("precondition");
+
+        using var thumbnail = new RenderResourceScope(releaseDecodedImageSamples: true);
+        thumbnail.NoteImageSampleRead(image);
+        using (var band = new RenderResourceScope())
+        {
+            band.NoteImageSampleRead(image);
+            image.TryEnsureDecoded().Should().BeTrue();
+        }
+
+        thumbnail.ReleaseImageSamplesEarly(image).Should().BeFalse(
+            "the band render read the stream after the thumbnail did; its samples are pinned by the viewer");
+        image.IsDecoded.Should().BeTrue();
+        thumbnail.Dispose();
+        image.IsDecoded.Should().BeTrue("nor does the end of the thumbnail render release them");
+    }
+
+    /// <summary>
+    /// #2344, the other order: the band render is decoding when the thumbnail
+    /// first reads the stream. It was never the thumbnail's, so it is neither
+    /// released nor evicted from the document, even after the band finishes.
+    /// </summary>
+    [Fact]
+    public void AReleasingRender_NeverOwnsAStreamAnotherRenderWasReadingWhenItStarted()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var image = Streams(doc)[0];
+
+        var band = new RenderResourceScope();
+        band.NoteImageSampleRead(image);
+        using var thumbnail = new RenderResourceScope(releaseDecodedImageSamples: true);
+        thumbnail.NoteImageSampleRead(image);
+        image.TryEnsureDecoded().Should().BeTrue();
+        band.Dispose();
+
+        thumbnail.ReleaseImageSamplesEarly(image).Should().BeFalse();
+        thumbnail.Dispose();
+        image.IsDecoded.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AReleasingRender_StillReleasesWhatItAloneDecoded_OnceTheOtherRenderHasFinished()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var image = Streams(doc)[0];
+        using (var earlier = new RenderResourceScope())
+            earlier.NoteImageSampleRead(image);
+
+        using var thumbnail = new RenderResourceScope(releaseDecodedImageSamples: true);
+        thumbnail.NoteImageSampleRead(image);
+        image.TryEnsureDecoded().Should().BeTrue();
+
+        thumbnail.ReleaseImageSamplesEarly(image).Should().BeTrue(
+            "a render that finished before this one started is no reason to keep the samples");
+        image.IsDecoded.Should().BeFalse();
+    }
+
+    /// <summary>
     /// #2343: a band render (ClipRect) does not decode an image wholly outside
     /// the band, and still draws one inside it. The viewer draws a zoomed page
     /// as several bands, and each used to decode every image on the page.
