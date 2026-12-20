@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -354,12 +355,22 @@ public class ReleasedMemoryReclaimTests
 
             await vm.LoadDocumentAsync(large);
             vm.TotalPages.Should().Be(1, "fixture: the large document opens");
-            // The viewer renders on a pool thread; opening alone decodes
-            // nothing. Pump until the decode has actually landed on the heap,
-            // rather than sleeping a guessed interval.
-            await PumpUntilAsync(
-                () => GC.GetTotalMemory(forceFullCollection: false) - baseline > payloadBytes / 2,
-                TimeSpan.FromSeconds(30));
+            // The viewer and the thumbnail sidebar render on pool threads;
+            // opening alone decodes nothing. Wait until BOTH have finished, not
+            // merely until the decode is on the heap (#2347): the decoded
+            // samples land early in a render, and replacing the document then
+            // left an in-flight render holding it while the reclaim ran. Heap
+            // dumps taken inside the reclaim found exactly that as the only
+            // root, once the viewer's band render (ContinuousPageView
+            // RenderContinuousCellsAsync) and once the sidebar's thumbnail load
+            // (ThumbnailSidebarSession.EnsureLoadedAsync); the document was gone
+            // a few frames later. This test measures what a settled document
+            // leaves behind; a replace while its renders are still running is
+            // #2384.
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            await AnnotationPlacementAccuracyTests.WaitForContinuousPageRendered(window, viewer, 1);
+            await PumpUntilAsync(() => vm.PageThumbnails.Count == 1 && vm.PageThumbnails[0].ThumbnailImage != null,
+                TimeSpan.FromSeconds(60));
             long withLarge = GC.GetTotalMemory(forceFullCollection: true);
 
             // Captured while the large document is still current: once the

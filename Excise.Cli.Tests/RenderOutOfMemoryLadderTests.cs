@@ -44,14 +44,15 @@ public class RenderOutOfMemoryLadderTests
         try
         {
             var baselinePng = Path.Combine(work.FullName, "baseline.png");
-            var (baselineExit, baselineOut) = Render(pdf!, baselinePng, heapLimitHex: null);
+            var (baselineExit, baselineOut, baselineTime) = Render(pdf!, baselinePng, heapLimitHex: null, HangGuard);
             baselineExit.Should().Be(0, "the unconstrained render is the reference: " + baselineOut);
             var baseline = File.ReadAllBytes(baselinePng);
+            var rungLimit = StallLimit(baselineTime);
 
             foreach (var (label, hex) in Rungs)
             {
                 var png = Path.Combine(work.FullName, $"cap-{hex}.png");
-                var (exit, output) = Render(pdf!, png, hex);
+                var (exit, output, _) = Render(pdf!, png, hex, rungLimit);
 
                 if (exit == 0)
                 {
@@ -100,9 +101,10 @@ public class RenderOutOfMemoryLadderTests
         try
         {
             var baseline = Path.Combine(work.FullName, "baseline.png");
-            Render(pdf!, baseline, null).Exit.Should().Be(0);
+            var (baselineExit, baselineOut, baselineTime) = Render(pdf!, baseline, null, HangGuard);
+            baselineExit.Should().Be(0, "the unconstrained render is the reference: " + baselineOut);
             var capped = Path.Combine(work.FullName, "capped.png");
-            var (exit, output) = Render(pdf!, capped, hex);
+            var (exit, output, _) = Render(pdf!, capped, hex, StallLimit(baselineTime));
             exit.Should().Be(0, $"under a {label} cap this page must now fit — F2 removed the source-sized decode array. Output: {output}");
             File.ReadAllBytes(capped).Should().Equal(File.ReadAllBytes(baseline));
         }
@@ -114,7 +116,23 @@ public class RenderOutOfMemoryLadderTests
 
     private const int TimedOut = -9;
 
-    private static (int Exit, string Out) Render(string pdf, string png, string? heapLimitHex)
+    // #2302. The unconstrained render costs ~55 s of CPU in Debug, so a fixed
+    // 120 s wall-clock cap failed whenever the machine was busy (43-52% CPU at a
+    // load average of 100+), with byte-identical output. The baseline gets only
+    // a hang guard far above its normal cost. The capped rungs do the same work
+    // under the same load, so their limit scales from the baseline's measured
+    // time: it still kills a GC stall near the cap, but load alone cannot trip it.
+    private static readonly TimeSpan HangGuard = TimeSpan.FromSeconds(600);
+
+    private static TimeSpan StallLimit(TimeSpan baseline)
+    {
+        var scaled = TimeSpan.FromTicks(baseline.Ticks * 3);
+        var floor = TimeSpan.FromSeconds(120);
+        return scaled < floor ? floor : scaled > HangGuard ? HangGuard : scaled;
+    }
+
+    private static (int Exit, string Out, TimeSpan Elapsed) Render(
+        string pdf, string png, string? heapLimitHex, TimeSpan limit)
     {
         var root = TestRepoLayout.LocalCheckoutRoot ?? throw new InvalidOperationException(
             "no local checkout above " + AppContext.BaseDirectory);
@@ -132,10 +150,11 @@ public class RenderOutOfMemoryLadderTests
         psi.ArgumentList.Add("--output"); psi.ArgumentList.Add(png);
         if (heapLimitHex != null)
             psi.Environment["DOTNET_GCHeapHardLimit"] = heapLimitHex;
+        var clock = Stopwatch.StartNew();
         using var p = Process.Start(psi)!;
         var o = p.StandardOutput.ReadToEndAsync();
         var e = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(120_000))
+        if (!p.WaitForExit(limit))
         {
             // Measured 2026-09-19: near a hard cap the runtime can sit at 0% CPU for
             // tens of seconds to minutes before it gives up (F2 removed the single big
@@ -147,8 +166,8 @@ public class RenderOutOfMemoryLadderTests
             // that stalls is visible in the output, not silently green.
             try { p.Kill(entireProcessTree: true); } catch { }
             p.WaitForExit(10_000);
-            return (TimedOut, "[ladder] killed after 120 s without exiting\n" + o.GetAwaiter().GetResult() + e.GetAwaiter().GetResult());
+            return (TimedOut, $"[ladder] killed after {limit.TotalSeconds:F0} s without exiting\n" + o.GetAwaiter().GetResult() + e.GetAwaiter().GetResult(), clock.Elapsed);
         }
-        return (p.ExitCode, o.GetAwaiter().GetResult() + e.GetAwaiter().GetResult());
+        return (p.ExitCode, o.GetAwaiter().GetResult() + e.GetAwaiter().GetResult(), clock.Elapsed);
     }
 }
