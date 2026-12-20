@@ -59,11 +59,13 @@ internal static class SaveSizeReportCommand
                 Console.WriteLine(json);
                 return report.OverallStatus == "PASS" ? 0 : 1;
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
+            catch (Exception ex)
             {
                 Console.Error.WriteLine($"save-size-report failed: {ex.Message}");
                 return 1;
             }
+            #pragma warning restore CA1031
         });
 
         return command;

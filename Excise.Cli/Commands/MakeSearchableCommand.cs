@@ -80,11 +80,13 @@ internal static class MakeSearchableCommand
                 Console.Error.WriteLine($"Page out of range (document has {ex.PageCount} pages).");
                 return 1;
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
+            catch (Exception ex)
             {
                 Console.Error.WriteLine($"Error: {ex.Message}");
                 return 1;
             }
+            #pragma warning restore CA1031
         });
 
         return command;

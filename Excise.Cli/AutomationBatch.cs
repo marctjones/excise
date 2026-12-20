@@ -188,7 +188,8 @@ partial class Program
                     null,
                     new AutomationStepError(ex.Code, ex.Category, ex.Message));
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            #pragma warning disable CA1031 // process boundary: a failed step, out of memory included, is reported FAIL with a non-zero exit (#1679)
+            catch (Exception ex)
             {
                 stopwatch.Stop();
                 var error = CategorizeAutomationException(ex);
@@ -201,6 +202,7 @@ partial class Program
                     null,
                     error);
             }
+            #pragma warning restore CA1031
 
             reports.Add(stepReport);
 
