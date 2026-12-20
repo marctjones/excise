@@ -67,7 +67,15 @@ public class OperatorParseRecognitionTests
         "/P <</MCID 0>> BDC /Span BMC EMC EMC /Pt 1 MP /Tg /Val DP BX /Unknown EX\n" +
         "750 0 d0 750 0 0 0 700 700 d1\n" +
         "/Im1 Do\n" +
+        InlineImage + "\n" +
         "Q";
+
+    /// <summary>An unfiltered 4x1 grey inline image whose data, <c>xEIx</c>,
+    /// contains the letters EI inside a word: only a parser that ends the data
+    /// at a delimited <c>EI</c> token returns exactly those four bytes. No
+    /// whitespace in the data, so qpdf's token split gains no stray tokens.</summary>
+    private const string InlineImage = "BI /W 4 /H 1 /BPC 8 /CS /G ID xEIx EI";
+    private const string InlineImageData = "xEIx";
 
     public static TheoryData<string> Operators()
     {
@@ -106,6 +114,68 @@ public class OperatorParseRecognitionTests
             $"excise must RECOGNISE '{op}' — the registry defines parse as \"Recognize, validate, " +
             "and expose a feature\", and an unrecognised operator is echoed with " +
             "Category=Unknown, which is what an operator excise has never heard of also produces");
+    }
+
+    /// <summary>
+    /// <c>BI</c>, <c>ID</c> and <c>EI</c> (Table 90). excise's parser never
+    /// returns ID or EI as operators: it reads the whole inline image as one
+    /// <c>BI</c> operator carrying the dictionary and the data. So recognition
+    /// is asserted on what each token delimits: the BI dictionary is exposed,
+    /// the data starts after ID and ends before EI (exactly
+    /// <see cref="InlineImageData"/>), and parsing resumes after EI (the
+    /// operator that follows is the fixture's closing <c>Q</c>). qpdf confirms
+    /// each token is in the bytes, as for the other operators. This is one
+    /// assertion shared by three rows: a parser that got any of the three
+    /// wrong fails all three.
+    /// </summary>
+    [Theory]
+    [InlineData("BI")]
+    [InlineData("ID")]
+    [InlineData("EI")]
+    public void InlineImageOperator_IsSeenByQpdf_AndDelimitsTheImageInExcisesParser(string op)
+    {
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+
+        QpdfTokensOfInventory().Should().Contain(op,
+            $"qpdf's own decompressed view of the fixture must contain '{op}'");
+
+        var problem = InlineImageProblem(Inventory);
+        problem.Should().BeNull($"excise must parse the inline image '{op}' delimits");
+    }
+
+    /// <summary>
+    /// The control for the inline-image theory: the same image with no
+    /// delimited EI (<c>xEIxEI Q</c>: the EI touches the data). A parser that
+    /// accepted an EI with no whitespace before it would end the data there,
+    /// return the four bytes and the Q, and pass; excise must not. (A parser
+    /// that stopped at the first EI letters fails the theory itself, on
+    /// <c>xEIx</c>.)
+    /// </summary>
+    [Fact]
+    public void AnInlineImageWithoutADelimitedEI_FailsTheInlineImageAssertion()
+    {
+        InlineImageProblem("q BI /W 4 /H 1 /BPC 8 /CS /G ID xEIxEI Q").Should().NotBeNull(
+            "with no EI token after the data there is no end of image for the parser to find");
+    }
+
+    /// <summary>Null when <paramref name="content"/> parses to exactly one
+    /// recognised BI whose dictionary has /W 4 and whose data is
+    /// <see cref="InlineImageData"/>, followed by Q; otherwise what was wrong.</summary>
+    private static string? InlineImageProblem(string content)
+    {
+        var ops = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse().Operators;
+        var at = ops.Select((o, i) => (o, i)).Where(x => x.o.Name == "BI").ToList();
+        if (at.Count != 1) return $"{at.Count} BI operators, want 1";
+        var (bi, index) = at[0];
+        if (bi.Category == OperatorCategory.Unknown) return "BI has Category=Unknown";
+        if (bi.Operands.Count < 1 || bi.Operands[0] is not Excise.Core.Primitives.PdfDictionary dict)
+            return "BI exposes no image dictionary";
+        if (dict.GetInt("W", -1) != 4) return $"/W is {dict.GetInt("W", -1)}, want 4";
+        var data = bi.InlineImageData is null ? "<null>" : Encoding.ASCII.GetString(bi.InlineImageData);
+        if (data != InlineImageData) return $"image data is '{data}', want '{InlineImageData}'";
+        if (index + 1 >= ops.Count || ops[index + 1].Name != "Q")
+            return $"after the image comes '{(index + 1 < ops.Count ? ops[index + 1].Name : "<end>")}', want Q";
+        return null;
     }
 
     /// <summary>

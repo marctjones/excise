@@ -50,13 +50,30 @@ public sealed class OperatorVariantConformanceTests : IDisposable
         return data;
     }
 
+    public static TheoryData<string> Probes()
+    {
+        var data = new TheoryData<string>();
+        foreach (var id in OperatorVariantCases.Probes.Keys) data.Add(id);
+        return data;
+    }
+
     [Theory]
     [MemberData(nameof(Variants))]
-    public void Variant_RendersAsTheReferenceRenderersDo(string variant)
+    public void Variant_RendersAsTheReferenceRenderersDo(string variant) =>
+        RendersAsTheReferenceRenderersDo(variant, OperatorVariantCases.All[variant], siblings: true);
+
+    /// <summary>An operator that enumerates no values (<c>Tc</c>, <c>BT</c>,
+    /// <c>h</c>, ...), under the same three checks. The generator credits the
+    /// operator's own row from it.</summary>
+    [Theory]
+    [MemberData(nameof(Probes))]
+    public void Operator_RendersAsTheReferenceRenderersDo(string probe) =>
+        RendersAsTheReferenceRenderersDo(probe, OperatorVariantCases.Probes[probe], siblings: false);
+
+    private void RendersAsTheReferenceRenderersDo(string variant, OperatorVariantCases.VariantCase c, bool siblings)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         Excise.TestSupport.OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
-        var c = OperatorVariantCases.All[variant];
         var variantPath = Write(c.Variant);
         var controlPath = Write(c.Control);
 
@@ -71,7 +88,7 @@ public sealed class OperatorVariantConformanceTests : IDisposable
         if (discrimination < CellGrid.ControlMargin)
             Assert.Fail($"{NonDiscriminating} {variant}: mutool renders the control {discrimination} from the " +
                         $"variant (< {CellGrid.ControlMargin}), so the case passes for a renderer that ignores it");
-        RequireDistinctFromSiblings(variant, mutool);
+        if (siblings) RequireDistinctFromSiblings(variant, mutool);
 
         int references = CellGrid.Distance(mutool, cairo);
         Assert.SkipWhen(references > CellGrid.MatchTolerance,

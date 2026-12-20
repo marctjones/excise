@@ -22,11 +22,16 @@ internal static class Pdf20Fixture
 
     /// <summary>A 200x200 page with <paramref name="content"/>, the page's
     /// <c>/Resources</c> dictionary body, and extra objects numbered from 5.</summary>
-    public static byte[] Page(string content, string resources = "", params string[] objects)
+    public static byte[] Page(string content, string resources = "", params string[] objects) =>
+        PageWithCatalog("", content, resources, objects);
+
+    /// <summary>As <see cref="Page"/>, with <paramref name="catalog"/> added to
+    /// the catalog dictionary (an optional-content configuration, say).</summary>
+    public static byte[] PageWithCatalog(string catalog, string content, string resources, params string[] objects)
     {
         var bodies = new List<string>
         {
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Catalog /Pages 2 0 R {catalog}>>",
             $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
             $"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << {resources} >> >>",
             Stream("", content),

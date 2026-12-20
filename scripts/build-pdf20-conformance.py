@@ -25,13 +25,20 @@ THE STATUS is machine output, never a claim:
           level: it says the bytes were read, not that the feature is handled.
           operators: OperatorParseRecognitionTests, run now. 'recognised' means qpdf
           confirmed the operator is in the fixture and excise classified it.
+          BI, ID and EI never reach excise as operators (the parser returns the
+          whole image as one BI), so their rows say excise found the image they
+          delimit: the dictionary, exactly the data between ID and EI, and the
+          operator after EI.
   render  operators and their variants: the mutool/pdftocairo pixel
           differentials, run now. A variant row (Tr:4, sh:6, cs:Lab, ...) is
           one value of an operand or one kind of resource the spec enumerates
           (VARIANTS); its status is OperatorVariantConformanceTests' outcome for
           that id. An operator with variants takes its status from them:
           'matches-reference' only when every in-scope variant matches,
-          'partial' when some do and none differ.
+          'partial' when some do and none differ. An operator that enumerates
+          nothing (Tc, BT, h, ...) is credited by its probe in the same class
+          (OPERATOR_PROBES); one with no visual effect to probe says why
+          (NO_RENDER_PROBE).
   write   nothing observes it yet (the writer-delta check #1732 is parked), so
           every row is 'unknown'.
 No evidence means 'unknown'. Nothing here ever reads 'supported'.
@@ -96,8 +103,9 @@ ANNEX_A_FOLDED = {"104": "Tr", "50": None, "A.1": None}   # 50 and A.1 are index
 # the operator, so it credits nothing. Checked 2026-12-18 by routing ri, i, n, h,
 # BDC and EMC to the ignored default: RenderingIntent_ri_AndFlatness_i, NoOpPathPaint_n,
 # MarkedContent_BDC_EMC_DoNotAlterRendering and the h in the LVYH fixture all still
-# passed, so ri, i, n, h and EMC have no render probe; BDC keeps the OCG-off one,
-# which failed.
+# passed, so they credit nothing here; BDC keeps the OCG-off one, which failed.
+# n, h and EMC are credited by OPERATOR_PROBES instead, whose probes each failed
+# with the operator ignored (2026-12-19).
 RENDER_PROBES = {
     "OperatorVerificationParityTests": {
         "NonzeroFill_F_DonutIsSolid_MatchesIndependentRenderers": ["f"],
@@ -155,6 +163,10 @@ RENDER_PROBES = {
 }
 PARSE_CLASS = "OperatorParseRecognitionTests"
 PARSE_THEORY = "EachAnnexAOperator_IsSeenByQpdf_AndRecognisedByExcisesParser"
+# BI, ID, EI: the parser returns one BI per image, so their rows rest on the
+# image each token delimits. The control fact must pass, or the theory grades nothing.
+PARSE_INLINE_THEORY = "InlineImageOperator_IsSeenByQpdf_AndDelimitsTheImageInExcisesParser"
+PARSE_INLINE_CONTROL = "AnInlineImageWithoutADelimitedEI_FailsTheInlineImageAssertion"
 
 SCOPE_FILE = MANIFESTS / "pdf20-scope.tsv"
 
@@ -174,8 +186,7 @@ VARIANTS: dict[str, tuple[list[str], str | None]] = {
     **{f"Tr:{m}": (["104"], None) for m in range(8)},
     **{f"J:{v}": (["53"], None) for v in range(3)},
     **{f"j:{v}": (["54"], None) for v in range(3)},
-    **{f"{op}:{fam}": (["61"], "no fixture: no ICC profile is tracked in the repository" if fam == "ICCBased" else None)
-       for op in ("cs", "CS") for fam in COLOUR_FAMILIES},
+    **{f"{op}:{fam}": (["61"], None) for op in ("cs", "CS") for fam in COLOUR_FAMILIES},
     **{f"{op}:{kind}": ([table], None) for op in ("scn", "SCN")
        for kind, table in (("tiling-coloured", "74"), ("tiling-uncoloured", "74"), ("shading", "75"))},
     **{f"sh:{t}": ([str(77 + t)], None) for t in range(1, 7)},
@@ -183,11 +194,50 @@ VARIANTS: dict[str, tuple[list[str], str | None]] = {
     "Do:Image": (["87"], None),
     "Do:Form": (["93"], None),
     **{f"Tf:{t}": (["108"], None) for t in ("Type1", "TrueType", "Type3", "Type0-CIDFontType0", "Type0-CIDFontType2")},
-    "Tf:MMType1": (["108"], "no fixture: no multiple-master font program is tracked in the repository"),
+    "Tf:MMType1": (["108"], None),
 }
+# HAND-AUTHORED: operators that enumerate no values, each probed by a case of
+# its own in OperatorVariantCases.Probes (same three checks as a variant). The
+# probe id -> the operators its fixture isolates. Each was shown able to fail on
+# 2026-12-19 by routing the operator to the ignored default in ContentOperatorRoute.
+PROBE_THEORY = "Operator_RendersAsTheReferenceRenderersDo"
+OPERATOR_PROBES = {
+    "Tc": ["Tc"], "Tw": ["Tw"], "BT": ["BT"], "ET": ["ET"],
+    "h": ["h"], "n": ["n"], "d1": ["d1"], "BMC": ["BMC"], "EMC": ["EMC"],
+    "BI": ["BI"],
+}
+# Operators left without a render probe, and why. Each would be an "output
+# unchanged" probe: it passes with the operator ignored, so it credits nothing.
+NO_RENDER_PROBE = {
+    "MP": "no render probe: a marked-content point has no visual effect (\u00a714.6), so a renderer ignoring it is correct",
+    "DP": "no render probe: a marked-content point has no visual effect (\u00a714.6), so a renderer ignoring it is correct",
+    "BX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); outside BX, mutool and "
+          "pdftocairo both still paint after one (2026-12-19), and excise routes BX/EX to the ignored default",
+    "EX": "no render probe: BX/EX only silence errors for unknown operators (\u00a77.8.2); outside BX, mutool and "
+          "pdftocairo both still paint after one (2026-12-19), and excise routes BX/EX to the ignored default",
+    "d0": "no render probe: d0 declares a coloured glyph (\u00a79.6.4), which is what a renderer ignoring it draws; "
+          "excise reads its wx only where /Widths misses the code, outside the route a mutation can isolate",
+    "ri": "no render probe: a Lab fill, and an ICCBased fill whose profile's white point is far from D50, render "
+          "identically under /AbsoluteColorimetric, /Perceptual and no ri in mutool and pdftocairo (2026-12-19)",
+    "ID": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "
+          "so no mutation can isolate them; BI's probe renders the data they delimit",
+    "EI": "no render probe of its own: ID and EI delimit BI's data and reach no renderer as operators, "
+          "so no mutation can isolate them; BI's probe renders the data they delimit",
+    "i": "no render probe: flatness is a tolerance; renderers may ignore it (\u00a710.7.2), so no fixture discriminates",
+}
+
 # The initial value of the state the operator sets: an excise that ignored the
 # operator would pass. Credited only when a non-initial sibling matches too.
 INITIAL_VALUE_VARIANTS = {"Tr:0": "9.3.6", "cs:DeviceGray": "8.6.8", "CS:DeviceGray": "8.6.8"}
+
+# HAND-AUTHORED: variants whose fixture passes but whose planted failure stayed
+# green, so a pass proves nothing about the variant (#2339). The test still runs
+# and a failure still reads differs-from-reference; a pass reads unknown.
+UNCREDITED_VARIANTS = {
+    "Tf:MMType1": "passed, but cannot fail: excise has no MMType1 path of its own (removing MMType1 from the "
+                  "simple-font gates in PdfFontResolver and SimpleFontEncoding left it green, 2026-12-19); the "
+                  "embedded instance is an ordinary Type 1 program (\u00a79.6.2.3), drawn as Tf:Type1 is (#2339)",
+}
 
 NON_KEY_ROUTES = {"hand-authored-syntax", "arlington-gap", "arlington-builtin", "unrouted"}
 
@@ -377,6 +427,18 @@ def main() -> int:
             parse_by_op[op] = status
     if not parse_by_op:
         fail(f"no {PARSE_THEORY} rows in the parse report (#1701: a dropped test reads as no evidence)")
+    control = parse.get(f"{TEST_NS}{PARSE_CLASS}.{PARSE_INLINE_CONTROL}")
+    if control != "passed":
+        fail(f"{PARSE_INLINE_CONTROL} {control or 'did not run'}: the inline-image rows rest on it")
+    iprefix = f"{TEST_NS}{PARSE_CLASS}.{PARSE_INLINE_THEORY}(op: "
+    for name, status in parse.items():
+        if name.startswith(iprefix):
+            op = theory_argument(name, iprefix)
+            if op not in ("BI", "ID", "EI"):
+                fail(f"{PARSE_INLINE_THEORY} tests '{op}', which is not an inline-image operator")
+            if op in parse_by_op:
+                fail(f"'{op}' is in both {PARSE_THEORY} and {PARSE_INLINE_THEORY}")
+            parse_by_op[op] = status
 
     render_by_op: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
     for cls, probes in RENDER_PROBES.items():
@@ -395,8 +457,27 @@ def main() -> int:
         fail(f"{COMPARATOR_CLASS} did not pass ({comparator}): the variant verdicts rest on that comparison")
     vprefix = f"{TEST_NS}Pdf20.{VARIANT_CLASS}.{VARIANT_THEORY}(variant: "
     variant_outcome: dict[str, dict] = {}
+    pprefix = f"{TEST_NS}Pdf20.{VARIANT_CLASS}.{PROBE_THEORY}(probe: "
+    probes_run: set[str] = set()
     for name, t in variant_tests.items():
-        if f".{VARIANT_CLASS}." not in name:
+        if not name.startswith(pprefix):
+            continue
+        pid = theory_argument(name, pprefix)
+        if pid not in OPERATOR_PROBES:
+            fail(f"{VARIANT_CLASS} probes '{pid}', which OPERATOR_PROBES does not list")
+        if NON_DISCRIMINATING in (t.get("message") or ""):
+            fail(f"the probe {pid} cannot fail: {t['message'][:300]}")
+        probes_run.add(pid)
+        for op in OPERATOR_PROBES[pid]:
+            if op not in op_table:
+                fail(f"probe {pid} credits '{op}', which is not an Annex A operator")
+            if op in NO_RENDER_PROBE:
+                fail(f"probe {pid} credits '{op}', which NO_RENDER_PROBE says has none")
+            render_by_op[op].append((f"{PROBE_THEORY}({pid})", t["status"]))
+    if missing_probes := sorted(set(OPERATOR_PROBES) - probes_run):
+        fail(f"no {PROBE_THEORY} result for {missing_probes} (renamed, deleted, or dropped by #1701)")
+    for name, t in variant_tests.items():
+        if f".{VARIANT_CLASS}." not in name or name.startswith(pprefix):
             continue
         if not name.startswith(vprefix):
             # A theory that failed as a whole (its data threw) has no argument.
@@ -412,6 +493,9 @@ def main() -> int:
     missing = [v for v, (_, reason) in VARIANTS.items() if not reason and v not in variant_outcome]
     if missing:
         fail(f"no {VARIANT_CLASS} result for {missing} (renamed, deleted, or dropped by #1701)")
+    for vid in UNCREDITED_VARIANTS:
+        if vid not in VARIANTS:
+            fail(f"UNCREDITED_VARIANTS names '{vid}', which VARIANTS does not list")
     for vid in VARIANTS:
         if vid.split(":")[0] not in op_table:
             fail(f"variant {vid} names no Annex A operator")
@@ -441,6 +525,8 @@ def main() -> int:
                 rend = "unknown"
                 ev = (f"{VARIANT_CLASS} passed, but {vid} is the initial value (\u00a7{INITIAL_VALUE_VARIANTS[vid]}): "
                       "an excise ignoring the operator passes too; no non-initial sibling matches")
+            if vid in UNCREDITED_VARIANTS:
+                rend, ev = "unknown", f"{VARIANT_CLASS} {UNCREDITED_VARIANTS[vid]}"
         elif t["status"] == "failed":
             rend, ev = "differs-from-reference", f"{VARIANT_CLASS} failed: {(t.get('message') or '').splitlines()[0][:200]}"
         else:
@@ -476,6 +562,8 @@ def main() -> int:
             evidence.append(f"variants {vstates['matches-reference']}/{len(variants)} match" +
                             "".join(f", {n} {s}" for s, n in sorted(vstates.items()) if s != "matches-reference"))
         evidence += [f"{t} {s}" for t, s in probes]
+        if not evidence and op in NO_RENDER_PROBE:
+            evidence.append(NO_RENDER_PROBE[op])
         rend_ev = "; ".join(evidence) or "-"
         clause, cited = cite([table])
         sc, sc_ev = scope_of("operator", op)
