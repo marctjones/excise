@@ -33,9 +33,20 @@ internal partial class MainWindowViewModel : IPageNavigationHost
     {
         if (e.PropertyName is nameof(TotalPages) or nameof(PdfCoreDocument) or nameof(IsDocumentLoaded))
             Navigation.RefreshPageBox();
-        // #2314: page indices of another document, or of reordered pages, mean nothing here.
-        if (e.PropertyName is nameof(TotalPages) or nameof(PdfCoreDocument))
+        // #2314: page indices of another document, or of reordered pages, mean nothing here,
+        // unless a page move renumbered them first (#2388).
+        if (e.PropertyName is nameof(TotalPages) or nameof(PdfCoreDocument) && _keepNavigationHistoryDepth == 0)
             Navigation.ClearHistory();
+    }
+
+    private int _keepNavigationHistoryDepth;
+
+    /// <inheritdoc cref="IPageOrganizationHost.KeepNavigationHistory"/>
+    internal System.IDisposable KeepNavigationHistory(System.Func<int, int> map)
+    {
+        Navigation.RemapHistory(map);
+        _keepNavigationHistoryDepth++;
+        return System.Reactive.Disposables.Disposable.Create(() => _keepNavigationHistoryDepth--);
     }
 
     private void OnNavigationPropertyChanged(object? sender, PropertyChangedEventArgs e)

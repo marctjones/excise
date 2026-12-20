@@ -211,7 +211,26 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         return null;
     }
 
-    /// <summary>Forget the history: another document, or its pages were reordered.</summary>
+    /// <summary>
+    /// Renumber the history after pages moved (#2388): each entry follows its page. An entry the
+    /// map sends outside the document is dropped.
+    /// </summary>
+    internal void RemapHistory(Func<int, int> map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var back = new List<int>(_back);
+        _back.Clear();
+        foreach (var page in back)
+            _back.AddLast(map(page));
+
+        var forward = _forward.ToArray();   // top first
+        _forward.Clear();
+        for (var i = forward.Length - 1; i >= 0; i--)
+            _forward.Push(map(forward[i]));
+        RefreshHistoryState();
+    }
+
+    /// <summary>Forget the history: another document, or its pages changed in a way no map follows.</summary>
     internal void ClearHistory()
     {
         _back.Clear();

@@ -31,6 +31,13 @@ internal interface IPageOrganizationHost
     /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>
     bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
 
+    /// <summary>
+    /// Renumber Go Back / Go Forward with <paramref name="map"/> and keep the history through the
+    /// reload that follows a page move, until the returned scope ends (#2388). Without it the
+    /// reload clears the history.
+    /// </summary>
+    IDisposable KeepNavigationHistory(Func<int, int> map);
+
     /// <summary>Snapshot the reading position before the page count or order changes (#846).</summary>
     void RequestPreserveReadingPosition();
 

@@ -439,9 +439,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             if (!result.DidChange)
                 return;
 
-            _host.CurrentPageIndex = newCurrentPageIndex;
-            _host.MarkPageOrganizationChanged();
-            await _host.RefreshAfterDocumentMutationAsync();
+            using (_host.KeepNavigationHistory(page => RemapCurrentPageAfterSingleMove(page, fromIndex, toIndex)))
+            {
+                _host.CurrentPageIndex = newCurrentPageIndex;
+                _host.MarkPageOrganizationChanged();
+                await _host.RefreshAfterDocumentMutationAsync();
+            }
             _history.Push("Reorder page",
                 () => MovePageInternalAsync(toIndex, fromIndex),
                 () => MovePageInternalAsync(fromIndex, toIndex));
@@ -455,7 +458,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 #pragma warning restore CA1031
     }
 
-    private static int RemapCurrentPageAfterSingleMove(int currentPageIndex, int fromIndex, int toIndex)
+    /// <summary>Where a page index lands after the page at <paramref name="fromIndex"/> moves to <paramref name="toIndex"/>.</summary>
+    internal static int RemapCurrentPageAfterSingleMove(int currentPageIndex, int fromIndex, int toIndex)
     {
         if (currentPageIndex == fromIndex)
             return toIndex;
@@ -564,9 +568,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         var newCurrent = RemapCurrentPageAfterSingleMove(_host.CurrentPageIndex, fromIndex, toIndex);
         _documentService.MovePage(fromIndex, toIndex, ignorePermissions: true);
-        _host.CurrentPageIndex = newCurrent;
-        _host.MarkPageOrganizationChanged();
-        await _host.RefreshAfterDocumentMutationAsync();
+        using (_host.KeepNavigationHistory(page => RemapCurrentPageAfterSingleMove(page, fromIndex, toIndex)))
+        {
+            _host.CurrentPageIndex = newCurrent;
+            _host.MarkPageOrganizationChanged();
+            await _host.RefreshAfterDocumentMutationAsync();
+        }
     }
 
     private async Task MoveSelectedPagesInternalAsync(IReadOnlyList<int> indices, int delta)

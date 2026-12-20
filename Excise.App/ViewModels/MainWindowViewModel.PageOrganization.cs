@@ -36,6 +36,8 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     void IPageOrganizationHost.RequestPreserveReadingPosition() => RequestPreserveReadingPosition();
 
+    System.IDisposable IPageOrganizationHost.KeepNavigationHistory(System.Func<int, int> map) => KeepNavigationHistory(map);
+
     Task IPageOrganizationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 
     void IPageOrganizationHost.MarkPageOrganizationChanged(bool removedPage, int removedPageCount) =>

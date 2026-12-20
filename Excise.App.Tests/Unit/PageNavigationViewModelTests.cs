@@ -181,6 +181,27 @@ public class PageNavigationViewModelTests
     }
 
     [Fact]
+    public void RemapHistory_RenumbersBackAndForward_InOrder()
+    {
+        // #2388: after a page move each entry follows its page.
+        var (nav, _, _) = Create(pages: 10);
+        nav.JumpTo(3);
+        nav.JumpTo(6);
+        nav.JumpTo(9);
+        nav.GoBackCommand.Execute().Subscribe();   // at 6; back 0,3; forward 9
+
+        nav.RemapHistory(page => page == 3 ? 8 : page);
+
+        nav.GoForwardCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(9);
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(8, "page 3's entry followed it to 8");
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(0);
+    }
+
+    [Fact]
     public void PageBox_WithoutLabels_ShowsTheNumberAndTheTotal()
     {
         var (nav, _, _) = Create(pages: 12);
