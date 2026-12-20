@@ -189,6 +189,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesStore = recentFilesStore ?? throw new ArgumentNullException(nameof(recentFilesStore));
+        Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
+        Navigation.PropertyChanged += OnNavigationPropertyChanged;
         _documentService.DocumentReleased += OnDocumentReleased;
         RedactionWorkflow.PageIdentityProvider = pageNumber =>
             _documentService.GetCurrentDocument() is { } open && pageNumber >= 1 && pageNumber <= open.PageCount
@@ -209,7 +211,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         ObserveRecentFiles(_recentFiles);
         LoadRecentFiles();
-        LoadZoomPreference(); // Issue #32: Persist zoom level
+        Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
     }
 
     // Properties
@@ -389,24 +391,31 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _renderVersion, value);
     }
 
-    public int CurrentPage => CurrentPageIndex + 1; // 1-based for PdfViewerControl
+    public int CurrentPage => Navigation.CurrentPage; // 1-based for PdfViewerControl
 
     public int CurrentPageIndex
     {
-        get => _viewportSession.CurrentPageIndex;
-        set
-        {
-            if (CurrentPageIndex == value)
-                return;
+        get => Navigation.CurrentPageIndex;
+        set => Navigation.CurrentPageIndex = value;
+    }
 
-            this.RaisePropertyChanging(nameof(CurrentPageIndex));
-            _viewportSession.SetCurrentPageIndex(value);
-            this.RaisePropertyChanged(nameof(CurrentPageIndex));
-            RefreshCurrentPageBindings();
-            // #1565: turning a page is the reader working; the thumbnail
-            // pre-warm must not render 126 pages underneath them.
-            _thumbnailSession.NotifyActivity();
-        }
+    void IPageNavigationHost.OnCurrentPageIndexChanging() =>
+        this.RaisePropertyChanging(nameof(CurrentPageIndex));
+
+    void IPageNavigationHost.OnCurrentPageIndexChanged()
+    {
+        this.RaisePropertyChanged(nameof(CurrentPageIndex));
+        RefreshCurrentPageBindings();
+        // #1565: turning a page is the reader working; the thumbnail
+        // pre-warm must not render 126 pages underneath them.
+        _thumbnailSession.NotifyActivity();
+    }
+
+    void IPageNavigationHost.OnZoomLevelChanged()
+    {
+        this.RaisePropertyChanged(nameof(ZoomLevel));
+        // #1565: a zoom change re-renders the page; the pre-warm waits again.
+        _thumbnailSession.NotifyActivity();
     }
 
     /// <summary>
@@ -512,7 +521,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
 
-    public int DisplayPageNumber => CurrentPageIndex + 1;
+    public int DisplayPageNumber => Navigation.DisplayPageNumber;
 
     /// <summary>
     /// Context-aware text for Save button.
@@ -561,20 +570,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public double ZoomLevel
     {
-        get => _viewportSession.ZoomLevel;
-        set => ApplyZoomTransition(_viewportSession.SetManualZoom(value));
-    }
-
-    private void ApplyZoomTransition(ZoomTransition transition)
-    {
-        if (!transition.ZoomChanged)
-            return;
-
-        this.RaisePropertyChanged(nameof(ZoomLevel));
-        // #1565: a zoom change re-renders the page; the pre-warm waits again.
-        _thumbnailSession.NotifyActivity();
-        if (transition.ShouldPersist)
-            SaveZoomPreference();
+        get => Navigation.ZoomLevel;
+        set => Navigation.ZoomLevel = value;
     }
 
     /// <summary>Visibility of the left thumbnail strip. Toggled from View menu / toolbar.</summary>
@@ -1037,47 +1034,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
-    // Viewport dimensions (set by View for accurate zoom calculations).
-    // Re-applies the active fit mode when they change so window resizes
-    // keep the page snapped to the viewport.
+    // Viewport dimensions (set by the view for accurate zoom calculations); see PageNavigationViewModel.
     public double ViewportWidth
     {
-        get => _viewportSession.ViewportWidth;
-        set
-        {
-            var transition = _viewportSession.UpdateViewport(value, ViewportHeight);
-            if (!transition.WidthChanged)
-                return;
-            this.RaisePropertyChanged(nameof(ViewportWidth));
-            ReapplyFitModeIfNeeded();
-        }
+        get => Navigation.ViewportWidth;
+        set => Navigation.ViewportWidth = value;
     }
 
     public double ViewportHeight
     {
-        get => _viewportSession.ViewportHeight;
-        set
-        {
-            var transition = _viewportSession.UpdateViewport(ViewportWidth, value);
-            if (!transition.HeightChanged)
-                return;
-            this.RaisePropertyChanged(nameof(ViewportHeight));
-            ReapplyFitModeIfNeeded();
-        }
-    }
-
-    private void ReapplyFitModeIfNeeded()
-    {
-        if (PdfCoreDocument == null) return;
-        switch (_viewportSession.FitMode)
-        {
-            case ZoomFitMode.FitWidth:
-                ZoomFitWidthInternal();
-                break;
-            case ZoomFitMode.FitPage:
-                ZoomFitPageInternal();
-                break;
-        }
+        get => Navigation.ViewportHeight;
+        set => Navigation.ViewportHeight = value;
     }
 
     // Search highlight rectangles for current page. Stored in PDF content coordinates;
@@ -1692,7 +1659,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // within the now-wider stack) shift horizontally as the reader scrolls
         // past them ("the center of the content shifts on the visible page").
         // Re-fit against the new widest page (#847) so every page fits and centres.
-        ReapplyFitModeIfNeeded();
+        Navigation.ReapplyFitModeIfNeeded();
         this.RaisePropertyChanged(nameof(TotalPages));
         RefreshRedactAnnotationCount();
         this.RaisePropertyChanged(nameof(StatusBarText));
@@ -1897,159 +1864,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void ZoomIn()
-    {
-        ZoomLevel = Math.Min(ZoomLevel * 1.25, DocumentViewportSession.MaximumZoom);
-    }
-
-    private void ZoomOut()
-    {
-        ZoomLevel = Math.Max(ZoomLevel / 1.25, DocumentViewportSession.MinimumZoom);
-    }
-
-    private void ZoomActualSize()
-    {
-        _logger.LogInformation("Setting zoom to actual size (100%)");
-        ZoomLevel = 1.0;
-    }
-
     /// <summary>
     /// Clamp a viewer-originated zoom to the supported range. Both this method
     /// and direct <see cref="ZoomLevel"/> assignments explicitly end fit mode.
     /// </summary>
-    internal void SetManualZoom(double zoom)
-    {
-        ZoomLevel = Math.Clamp(
-            zoom,
-            DocumentViewportSession.MinimumZoom,
-            DocumentViewportSession.MaximumZoom);
-    }
-
-    private void ZoomFitWidth() => ZoomFitWidthInternal();
-    private void ZoomFitPage() => ZoomFitPageInternal();
-
-    /// <summary>
-    /// Resize zoom to fit the page width and latch that fit mode so subsequent
-    /// viewport-size changes re-apply it until the user manually zooms.
-    /// </summary>
-    private void ZoomFitWidthInternal()
-    {
-        _logger.LogInformation("Setting zoom to fit width");
-        double zoom;
-        if (TryGetMaxPageDimensionsInViewerDips(out var pageW, out _) &&
-            ViewportWidth > 0)
-        {
-            // Tiny gutter so the page edge does not touch the scrollbar or
-            // central-pane border.
-            const double margin = 8;
-            var target = Math.Max(1.0, ViewportWidth - margin);
-            zoom = Math.Clamp(
-                target / pageW,
-                DocumentViewportSession.MinimumZoom,
-                DocumentViewportSession.MaximumZoom);
-            _logger.LogDebug("Fit width: viewport={Viewport}, page={Page}, zoom={Zoom:P0}",
-                ViewportWidth, pageW, zoom);
-        }
-        else
-        {
-            zoom = 1.0;
-        }
-
-        ApplyZoomTransition(_viewportSession.SetAutomaticFitZoom(ZoomFitMode.FitWidth, zoom));
-    }
-
-    private void ZoomFitPageInternal()
-    {
-        _logger.LogInformation("Setting zoom to fit page");
-        double zoom;
-        if (TryGetMaxPageDimensionsInViewerDips(out var pageW, out var pageH) &&
-            ViewportWidth > 0 && ViewportHeight > 0)
-        {
-            const double marginH = 8;
-            const double marginV = 8;
-            var targetW = Math.Max(1.0, ViewportWidth - marginH);
-            var targetH = Math.Max(1.0, ViewportHeight - marginV);
-            // Whichever dimension is the binding constraint wins.
-            zoom = Math.Clamp(
-                Math.Min(targetW / pageW, targetH / pageH),
-                DocumentViewportSession.MinimumZoom,
-                DocumentViewportSession.MaximumZoom);
-            _logger.LogDebug("Fit page: vp=({Vw}x{Vh}), pg=({Pw}x{Ph}), zoom={Zoom:P0}",
-                ViewportWidth, ViewportHeight, pageW, pageH, zoom);
-        }
-        else
-        {
-            zoom = 1.0;
-        }
-
-        ApplyZoomTransition(_viewportSession.SetAutomaticFitZoom(ZoomFitMode.FitPage, zoom));
-    }
-
-    /// <summary>
-    /// Page dimensions in DISPLAYED dips at zoom 1.0. Since the #693 fix,
-    /// both view modes show a page at pt × 96/72 × zoom on screen — the
-    /// continuous slots lay out at 96-dpi dips, and the single-page
-    /// ZoomHost applies a 96/renderDpi correction to its 120-dpi layout.
-    /// Fit-width/fit-page therefore compute zoom against 96-dpi dips;
-    /// using the 120-dpi internal size here made continuous fit-width
-    /// silently underfill the viewport by 20%. Reads page size from the
-    /// parsed PdfCoreDocument so fit calculations share the live document's
-    /// rotation-aware page geometry rather than a stale rendered bitmap.
-    /// </summary>
-    private bool TryGetMaxPageDimensionsInViewerDips(out double widthDip, out double heightDip)
-    {
-        // Largest page width/height across the WHOLE document (rotation-aware via
-        // VisualWidth/VisualHeight). Fit-Width / Fit-Page use the MAX, not the
-        // current page: the continuous view shares one zoom across all pages and
-        // centres each page horizontally, so fitting only the current page left
-        // any wider page (e.g. a landscape/rotated page in an otherwise portrait
-        // document) overflowing the viewport and shifted off-centre. Fitting the
-        // widest page makes every page fit and centre consistently (#847).
-        widthDip = 0; heightDip = 0;
-        var doc = PdfCoreDocument;
-        if (doc == null || doc.PageCount < 1) return false;
-        for (int pageNumber = 1; pageNumber <= doc.PageCount; pageNumber++)
-        {
-            var page = doc.GetPage(pageNumber);
-            var viewerRect = PdfCoordinateMapper.ToViewerDips(
-                page,
-                PdfPageRect.VisualPoints(pageNumber, 0, 0, page.VisualWidth, page.VisualHeight),
-                96);
-            if (viewerRect.Width > widthDip) widthDip = viewerRect.Width;
-            if (viewerRect.Height > heightDip) heightDip = viewerRect.Height;
-        }
-        return widthDip > 0 && heightDip > 0;
-    }
-
-    private Task NextPageAsync()
-    {
-        if (CurrentPageIndex < TotalPages - 1)
-        {
-            CurrentPageIndex++;
-        }
-
-        return Task.CompletedTask;
-    }
-
-    private Task PreviousPageAsync()
-    {
-        if (CurrentPageIndex > 0)
-        {
-            CurrentPageIndex--;
-        }
-
-        return Task.CompletedTask;
-    }
+    internal void SetManualZoom(double zoom) => Navigation.SetManualZoom(zoom);
 
     private Task GoToPageAsync(int pageIndex)
     {
-        _logger.LogInformation("Navigating to page {PageIndex}", pageIndex);
-
-        if (pageIndex >= 0 && pageIndex < TotalPages && pageIndex != CurrentPageIndex)
-        {
-            CurrentPageIndex = pageIndex;
-        }
-
+        Navigation.GoToPage(pageIndex);
         return Task.CompletedTask;
     }
 
@@ -2404,7 +2227,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         IsFormAuthoringMode = false;
         IsPathAnnotationMode = false;
         CurrentPageIndex = 0;
-        ApplyZoomTransition(_viewportSession.ResetZoomWithoutPersisting());
+        Navigation.ResetZoomWithoutPersisting();
     }
 
     private void PublishClosedDocumentState()
@@ -2643,12 +2466,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
     /// outside the document is ignored.
     /// </summary>
-    internal void FollowInternalLink(int pageNumber)
-    {
-        var idx = pageNumber - 1;
-        if (idx < 0 || idx >= TotalPages) return;
-        CurrentPageIndex = idx;
-    }
+    internal void FollowInternalLink(int pageNumber) => Navigation.FollowInternalLink(pageNumber);
 
     private async Task OpenExternalLinkAsync(string uri)
     {
@@ -3006,42 +2824,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
-    // Zoom Level Persistence (Issue #32)
-
-    private void LoadZoomPreference()
-    {
-        try
-        {
-            if (_settingsStore.LoadZoom() is { } savedZoom)
-            {
-                // Validate range (25% to 500%). The store hands back whatever
-                // was persisted; the viewport owns what is acceptable.
-                if (savedZoom >= DocumentViewportSession.MinimumZoom &&
-                    savedZoom <= DocumentViewportSession.MaximumZoom)
-                {
-                    _viewportSession.LoadZoomPreference(savedZoom);
-                    _logger.LogInformation("Loaded zoom preference: {Zoom:P0}", savedZoom);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error loading zoom preference");
-        }
-    }
-
-    private void SaveZoomPreference()
-    {
-        try
-        {
-            _settingsStore.SaveZoom(ZoomLevel);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error saving zoom preference");
-        }
-    }
-
     // OCR removed in the pure-Excise.Core migration. Reintroduce later
     // as a excise CLI subcommand if needed.
 
@@ -3099,7 +2881,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 if (docState.ZoomLevel > 0 &&
                     docState.ZoomLevel <= DocumentViewportSession.MaximumZoom)
                 {
-                    ApplyZoomTransition(_viewportSession.RestoreManualZoom(docState.ZoomLevel));
+                    Navigation.RestoreManualZoom(docState.ZoomLevel);
                     _logger.LogDebug("Zoom restored: {Zoom}", docState.ZoomLevel);
                 }
 

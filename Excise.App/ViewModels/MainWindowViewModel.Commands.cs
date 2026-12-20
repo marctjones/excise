@@ -193,19 +193,19 @@ internal partial class MainWindowViewModel
 
     /// <summary>Reopen the right-clicked sticky note for editing (#1815).</summary>
     public ReactiveCommand<Unit, Unit> EditContextStickyNoteCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ZoomInCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ZoomOutCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> NextPageCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> PreviousPageCommand { get; private set; } = null!;
-    public ReactiveCommand<int, Unit> GoToPageCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ZoomInCommand => Navigation.ZoomInCommand;
+    public ReactiveCommand<Unit, Unit> ZoomOutCommand => Navigation.ZoomOutCommand;
+    public ReactiveCommand<Unit, Unit> NextPageCommand => Navigation.NextPageCommand;
+    public ReactiveCommand<Unit, Unit> PreviousPageCommand => Navigation.PreviousPageCommand;
+    public ReactiveCommand<int, Unit> GoToPageCommand => Navigation.GoToPageCommand;
 
     public ReactiveCommand<Unit, Unit> RotatePageLeftCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> RotatePageRightCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> RotatePage180Command { get; private set; } = null!;
 
-    public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ZoomFitPageCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand => Navigation.ZoomActualSizeCommand;
+    public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand => Navigation.ZoomFitWidthCommand;
+    public ReactiveCommand<Unit, Unit> ZoomFitPageCommand => Navigation.ZoomFitPageCommand;
 
     public ReactiveCommand<Unit, Unit> SaveAsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> CloseDocumentCommand { get; private set; } = null!;
@@ -354,19 +354,10 @@ internal partial class MainWindowViewModel
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
         EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
-        ZoomInCommand = ReactiveCommand.Create(ZoomIn);
-        ZoomOutCommand = ReactiveCommand.Create(ZoomOut);
-        NextPageCommand = ReactiveCommand.CreateFromTask(NextPageAsync);
-        PreviousPageCommand = ReactiveCommand.CreateFromTask(PreviousPageAsync);
-        GoToPageCommand = ReactiveCommand.CreateFromTask<int>(GoToPageAsync);
 
         RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(270, "Rotate page left"));
         RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(90, "Rotate page right"));
         RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(180, "Rotate page 180°"));
-
-        ZoomActualSizeCommand = ReactiveCommand.Create(ZoomActualSize);
-        ZoomFitWidthCommand = ReactiveCommand.Create(ZoomFitWidth);
-        ZoomFitPageCommand = ReactiveCommand.Create(ZoomFitPage);
     }
 
     private void InitializeDocumentUtilityCommands()
@@ -528,12 +519,10 @@ internal partial class MainWindowViewModel
                 PreviousPageCommand?.Execute().Subscribe();
                 break;
             case WindowShortcut.FirstPage:
-                GoToPageCommand?.Execute(0).Subscribe();
+                Navigation.GoToFirstPage();
                 break;
             case WindowShortcut.LastPage:
-                var lastPage = TotalPages - 1;
-                if (lastPage >= 0)
-                    GoToPageCommand?.Execute(lastPage).Subscribe();
+                Navigation.GoToLastPage();
                 break;
             case WindowShortcut.Undo:
                 UndoCommand?.Execute().Subscribe();

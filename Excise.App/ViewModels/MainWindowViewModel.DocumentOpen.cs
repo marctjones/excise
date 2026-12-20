@@ -201,7 +201,7 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 5: Document instance loaded");
         CurrentPageIndex = 0;
         timings.FirstPageVisibleElapsedMs = stopwatch.ElapsedMilliseconds;
-        ReapplyFitModeIfNeeded();
+        Navigation.ReapplyFitModeIfNeeded();
 
         await StartThumbnailSessionAsync(filePath);
         timings.ThumbnailPlaceholdersReadyElapsedMs = stopwatch.ElapsedMilliseconds;
