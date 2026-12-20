@@ -1,0 +1,60 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Excise.Core.Encryption;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// What <see cref="PageOrganizationViewModel"/> needs from the window's view-model: the page
+/// shown and the page a command acts on, the page selection, the /P gate, the file pickers, and
+/// the bookkeeping every page change shares (the change counters, pending redaction marks, the
+/// reading position and the rebuilt view) (#2381).
+/// </summary>
+internal interface IPageOrganizationHost
+{
+    /// <summary>The 0-based page shown.</summary>
+    int CurrentPageIndex { get; set; }
+
+    int TotalPages { get; }
+
+    /// <summary>The page a page command acts on: the one filling the viewport (#1650).</summary>
+    int CommandTargetPageIndex { get; }
+
+    /// <summary>The 1-based page number shown to the user.</summary>
+    int DisplayPageNumber { get; }
+
+    /// <summary>The open document's file name; empty when it has none.</summary>
+    string DocumentName { get; }
+
+    bool IgnoreDocumentPermissions { get; }
+
+    /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>
+    bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
+
+    /// <summary>Snapshot the reading position before the page count or order changes (#846).</summary>
+    void RequestPreserveReadingPosition();
+
+    /// <summary>Rebuild the viewer document and thumbnails after the document changed.</summary>
+    Task RefreshAfterDocumentMutationAsync();
+
+    /// <summary>Count a page change: the edit counters, the Save button and the status bar.</summary>
+    void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1);
+
+    /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates.</summary>
+    void FreezePendingMarksBeforeRotation(int pageIndex);
+
+    void RefreshRedactAnnotationCount();
+
+    void RaiseTotalPagesChanged();
+
+    Task<IReadOnlyList<string>> PickPdfFilesAsync(string title, bool allowMultiple);
+
+    Task<string?> PickSavePdfPathAsync(string title, string suggestedName);
+
+    Task<string?> PickFolderAsync(string title);
+
+    /// <summary>The 0-based indices of the pages selected in the thumbnails, ascending.</summary>
+    IReadOnlyList<int> GetSelectedPageIndices();
+
+    void RestoreSelectedPages(IEnumerable<int> pageIndices);
+}

@@ -59,20 +59,20 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> TogglePolyLineModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> OpenFileCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveFileCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> RemoveCurrentPageCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddPagesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> InsertPagesBeforeCurrentCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> InsertPagesAfterCurrentCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ExtractCurrentPageCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ExtractSelectedPagesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> CombineDocumentsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> SplitDocumentCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> RemoveSelectedPagesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesEarlierCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesLaterCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> RemoveCurrentPageCommand => PageOrganization.RemoveCurrentPageCommand;
+    public ReactiveCommand<Unit, Unit> AddPagesCommand => PageOrganization.AddPagesCommand;
+    public ReactiveCommand<Unit, Unit> InsertPagesBeforeCurrentCommand => PageOrganization.InsertPagesBeforeCurrentCommand;
+    public ReactiveCommand<Unit, Unit> InsertPagesAfterCurrentCommand => PageOrganization.InsertPagesAfterCurrentCommand;
+    public ReactiveCommand<Unit, Unit> ExtractCurrentPageCommand => PageOrganization.ExtractCurrentPageCommand;
+    public ReactiveCommand<Unit, Unit> ExtractSelectedPagesCommand => PageOrganization.ExtractSelectedPagesCommand;
+    public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
+    public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
+    public ReactiveCommand<Unit, Unit> RemoveSelectedPagesCommand => PageOrganization.RemoveSelectedPagesCommand;
+    public ReactiveCommand<Unit, Unit> MoveSelectedPagesEarlierCommand => PageOrganization.MoveSelectedPagesEarlierCommand;
+    public ReactiveCommand<Unit, Unit> MoveSelectedPagesLaterCommand => PageOrganization.MoveSelectedPagesLaterCommand;
     public ReactiveCommand<Unit, Unit> ClearSelectedPagesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageEarlierCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageLaterCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> MoveCurrentPageEarlierCommand => PageOrganization.MoveCurrentPageEarlierCommand;
+    public ReactiveCommand<Unit, Unit> MoveCurrentPageLaterCommand => PageOrganization.MoveCurrentPageLaterCommand;
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
     public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
@@ -199,9 +199,9 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> PreviousPageCommand => Navigation.PreviousPageCommand;
     public ReactiveCommand<int, Unit> GoToPageCommand => Navigation.GoToPageCommand;
 
-    public ReactiveCommand<Unit, Unit> RotatePageLeftCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> RotatePageRightCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> RotatePage180Command { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> RotatePageLeftCommand => PageOrganization.RotatePageLeftCommand;
+    public ReactiveCommand<Unit, Unit> RotatePageRightCommand => PageOrganization.RotatePageRightCommand;
+    public ReactiveCommand<Unit, Unit> RotatePage180Command => PageOrganization.RotatePage180Command;
 
     public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand => Navigation.ZoomActualSizeCommand;
     public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand => Navigation.ZoomFitWidthCommand;
@@ -243,25 +243,8 @@ internal partial class MainWindowViewModel
     {
         OpenFileCommand = ReactiveCommand.CreateFromTask(OpenFileAsync);
         SaveFileCommand = ReactiveCommand.CreateFromTask(SaveFileAsync);
-        RemoveCurrentPageCommand = ReactiveCommand.CreateFromTask(RemoveCurrentPageAsync);
-        AddPagesCommand = ReactiveCommand.CreateFromTask(AddPagesAsync);
-        InsertPagesBeforeCurrentCommand = ReactiveCommand.CreateFromTask(InsertPagesBeforeCurrentAsync);
-        InsertPagesAfterCurrentCommand = ReactiveCommand.CreateFromTask(InsertPagesAfterCurrentAsync);
-        ExtractCurrentPageCommand = ReactiveCommand.CreateFromTask(ExtractCurrentPageAsync);
-        ExtractSelectedPagesCommand = ReactiveCommand.CreateFromTask(ExtractSelectedPagesAsync);
-        CombineDocumentsCommand = ReactiveCommand.CreateFromTask(CombineDocumentsAsync);
-        SplitDocumentCommand = ReactiveCommand.CreateFromTask(SplitDocumentAsync);
 
-        CombineDocumentsCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "CombineDocumentsCommand threw exception"));
-        SplitDocumentCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "SplitDocumentCommand threw exception"));
-        RemoveSelectedPagesCommand = ReactiveCommand.CreateFromTask(RemoveSelectedPagesAsync);
-        MoveSelectedPagesEarlierCommand = ReactiveCommand.CreateFromTask(() => MoveSelectedPagesAsync(-1));
-        MoveSelectedPagesLaterCommand = ReactiveCommand.CreateFromTask(() => MoveSelectedPagesAsync(1));
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
-        MoveCurrentPageEarlierCommand = ReactiveCommand.CreateFromTask(MoveCurrentPageEarlierAsync);
-        MoveCurrentPageLaterCommand = ReactiveCommand.CreateFromTask(MoveCurrentPageLaterAsync);
     }
 
     private void InitializeRedactionCommands()
@@ -355,9 +338,6 @@ internal partial class MainWindowViewModel
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
         EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
 
-        RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(270, "Rotate page left"));
-        RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(90, "Rotate page right"));
-        RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(180, "Rotate page 180°"));
     }
 
     private void InitializeDocumentUtilityCommands()
