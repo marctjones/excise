@@ -410,6 +410,24 @@ internal static class DctImageDecoder
                     decompressor, request.Bytes, 1, targetDenominator, maxBytes);
                 reducedForCeiling = denominator > 1;
             }
+            else if (colorSpace.Type != PdfColorSpaceType.Indexed &&
+                     request.ColorKeyMask == null &&
+                     decompressor.Image_width == request.SourceWidth &&
+                     decompressor.Image_height == request.SourceHeight &&
+                     decompressor.Num_components == components)
+            {
+                // #2307: a Separation or DeviceN JPEG drawn smaller than its
+                // pixel size is box-averaged to the deepest 1/2, 1/4 or 1/8 that
+                // still covers the draw while the scanlines stream past, instead
+                // of buffering every full-size sample and reducing after. The
+                // tints are averaged before the tint transform, as the reduction
+                // below averages raw samples (#2306). Indexed stays full-size:
+                // an index cannot be averaged. So does a colour-keyed image: the
+                // /Mask ranges test each source sample, and an average of keyed
+                // and unkeyed tints could land on either side.
+                denominator = ChooseScaleDenominator(
+                    request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
+            }
 
             // libjpeg's defaults already follow the JFIF / Adobe markers. A
             // declared /DecodeParms /ColorTransform governs only when the
@@ -429,18 +447,40 @@ internal static class DctImageDecoder
                 }
             }
 
-            decompressor.Scale_num = 1;
-            decompressor.Scale_denom = 1;
-            request.CancellationToken.ThrowIfCancellationRequested();
-            decompressor.jpeg_start_decompress();
-            var rowBytes = checked(decompressor.Output_width * decompressor.Output_components);
-            if (rowBytes <= 0)
-                return null;
+            // #2307: a one-component JPEG's samples need no colour transform,
+            // so libjpeg-turbo (through Skia) decodes them at 1/d with its
+            // scaled IDCT, natively, instead of LibJpeg.NET running the
+            // full-size IDCT in managed code (its own scaled IDCT returns
+            // zeros, #2222). The tints are still averaged before the tint
+            // transform. Anything Skia cannot decode to grey takes the
+            // libjpeg path below.
+            var gray = denominator > 1 && !reducedForCeiling && components == 1 &&
+                       decompressor.Num_components == 1 &&
+                       colorSpace.Type != PdfColorSpaceType.Indexed
+                ? EncodedImageDecoder.DecodeGraySamplesReducedScale(
+                    request.Bytes, request.SourceWidth, request.SourceHeight, denominator)
+                : null;
+
+            var rowBytes = 0;
+            if (gray == null)
+            {
+                decompressor.Scale_num = 1;
+                decompressor.Scale_denom = 1;
+                request.CancellationToken.ThrowIfCancellationRequested();
+                decompressor.jpeg_start_decompress();
+                rowBytes = checked(decompressor.Output_width * decompressor.Output_components);
+                if (rowBytes <= 0)
+                    return null;
+            }
 
             byte[] samples;
             int width;
             int height;
-            if (denominator == 1)
+            if (gray is { } reduced)
+            {
+                (samples, width, height) = reduced;
+            }
+            else if (denominator == 1)
             {
                 (width, height) = (request.SourceWidth, request.SourceHeight);
                 samples = ReadSampleStream(decompressor, rowBytes, checked(width * height * components), request.CancellationToken);
