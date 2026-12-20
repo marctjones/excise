@@ -62,9 +62,23 @@ internal sealed class RenderResourceScope : IDisposable
     private readonly ICollection<PdfStream>? _imageSampleStreamSink;
     private bool _disposed;
 
+    // #2349: the renders of a page that keep its samples (they hand them to an
+    // image-sample sink, as the viewer's band renders do), in flight now, keyed
+    // weakly by the page dictionary. A releasing render of the same page (its
+    // thumbnail) hands such a render the samples it decoded instead of letting
+    // them go: the thumbnail is faster per image, runs ahead of the band render,
+    // and otherwise released every image just before the band render read it,
+    // so the page's images were inflated twice at every open.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, List<RenderResourceScope>>
+        s_pageKeepers = new();
+    private readonly List<RenderResourceScope>? _pageKeepers;
+    private readonly object _sinkLock = new();
+    private bool _sinkClosed;
+
     public RenderResourceScope(
         bool releaseDecodedImageSamples = false,
-        ICollection<PdfStream>? imageSampleStreamSink = null)
+        ICollection<PdfStream>? imageSampleStreamSink = null,
+        object? pageKey = null)
     {
         if (releaseDecodedImageSamples)
             _decodedImageSampleStreams = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
@@ -72,6 +86,60 @@ internal sealed class RenderResourceScope : IDisposable
         {
             _imageSampleStreamSink = imageSampleStreamSink;
             _readImageSampleStreams = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        }
+
+        if (pageKey != null)
+        {
+            _pageKeepers = s_pageKeepers.GetValue(pageKey, static _ => new List<RenderResourceScope>());
+            if (_readImageSampleStreams != null && !releaseDecodedImageSamples)
+            {
+                lock (_pageKeepers)
+                    _pageKeepers.Add(this);
+            }
+        }
+    }
+
+    /// <summary>
+    /// True while another render of this page keeps its samples (#2349); the
+    /// page's decoded content streams are then left for it too.
+    /// </summary>
+    public bool AnotherRenderKeepsPage()
+    {
+        if (_pageKeepers == null)
+            return false;
+        lock (_pageKeepers)
+            return _pageKeepers.Exists(keeper => !ReferenceEquals(keeper, this));
+    }
+
+    /// <summary>
+    /// Gives <paramref name="stream"/> to a render of the same page that keeps
+    /// its samples and has not handed its sink yet (#2349), so it is pinned with
+    /// the page instead of released. False when there is none.
+    /// </summary>
+    private bool HandToPageKeeper(PdfStream stream)
+    {
+        if (_pageKeepers == null)
+            return false;
+        lock (_pageKeepers)
+        {
+            foreach (var keeper in _pageKeepers)
+            {
+                if (!ReferenceEquals(keeper, this) && keeper.TryAdoptSampleStream(stream))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool TryAdoptSampleStream(PdfStream stream)
+    {
+        lock (_sinkLock)
+        {
+            if (_sinkClosed || _readImageSampleStreams == null)
+                return false;
+            _readImageSampleStreams.Add(stream);
+            return true;
         }
     }
 
@@ -104,7 +172,11 @@ internal sealed class RenderResourceScope : IDisposable
     public void NoteImageSampleRead(PdfStream stream)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        _readImageSampleStreams?.Add(stream);
+        if (_readImageSampleStreams != null)
+        {
+            lock (_sinkLock)
+                _readImageSampleStreams.Add(stream);
+        }
         if (_notedSampleStreams.ContainsKey(stream))
             return;
 
@@ -173,7 +245,8 @@ internal sealed class RenderResourceScope : IDisposable
         if (_decodedImageSampleStreams == null)
             return false;
 
-        var ours = _decodedImageSampleStreams.Remove(stream) && IsSoleReader(stream);
+        var ours = _decodedImageSampleStreams.Remove(stream) && IsSoleReader(stream)
+            && !HandToPageKeeper(stream);
         if (ours)
             stream.TryReleaseDecoded();
         StopReading(stream);
@@ -368,11 +441,21 @@ internal sealed class RenderResourceScope : IDisposable
 
         // Before the release below: the sink reports what the render READ,
         // which is independent of whether this render then let it go.
+        if (_pageKeepers != null)
+        {
+            lock (_pageKeepers)
+                _pageKeepers.Remove(this);
+        }
+
         if (_readImageSampleStreams != null)
         {
-            foreach (var stream in _readImageSampleStreams)
-                _imageSampleStreamSink!.Add(stream);
-            _readImageSampleStreams.Clear();
+            lock (_sinkLock)
+            {
+                _sinkClosed = true;
+                foreach (var stream in _readImageSampleStreams)
+                    _imageSampleStreamSink!.Add(stream);
+                _readImageSampleStreams.Clear();
+            }
         }
 
         // Catches every recorded stream the early release did not reach (an
@@ -383,7 +466,7 @@ internal sealed class RenderResourceScope : IDisposable
         {
             foreach (var stream in _decodedImageSampleStreams)
             {
-                if (IsSoleReader(stream))
+                if (IsSoleReader(stream) && !HandToPageKeeper(stream))
                     stream.TryReleaseDecoded();
             }
             _decodedImageSampleStreams.Clear();

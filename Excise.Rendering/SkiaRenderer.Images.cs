@@ -771,8 +771,12 @@ internal partial class RenderContext
             // grid. The 88 MiB source array for a 6784x3392 CMYK image is never
             // allocated; the previous image's copy therefore never lingers as garbage
             // either. Falls through to the materialised path for anything it does not
-            // handle, so pixels and refusals are unchanged there.
+            // handle, so pixels and refusals are unchanged there. Not while another
+            // render of this page keeps its samples (#2349): that render needs the
+            // decoded samples anyway, and a streamed read inflates the image a second
+            // time, beside it, instead of once for both.
             if (_options.ReleaseDecodedImageSamples && !imageStream.IsDecoded
+                && !_resourceScope.AnotherRenderKeepsPage()
                 && TryDecodeStreamedSubsampled(imageStream, width, height, bitsPerComponent, colorSpace) is { } streamed)
                 return streamed;
 
