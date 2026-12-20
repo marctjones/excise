@@ -24,7 +24,13 @@
       "make": "bench/make-reader-bench-plans.sh",
       "why": "20 copies of a dense CAD drawing: thousands of vector paths per page, so this stresses the path rasteriser where altona and scan stress image decode. Caveat: the 20 pages share ONE content stream, so an app that caches by object may render pages 2-20 cheaper than a real 20-page drawing" },
     { "id": "ds11",   "path": "test-pdfs/smoke/state-ds11-passport.pdf",
-      "why": "6 pages of a real AcroForm (state-ds11 passport application): widget and appearance-stream rendering" }
+      "why": "6 pages of a real AcroForm (state-ds11 passport application): widget and appearance-stream rendering" },
+    { "id": "stress-altona1", "path": "test-pdfs/altona/eci_altona-test-suite-v2_technical2_x4.pdf",
+      "why": "stress: one 126 MB page of CMYK images and transparency, the slowest page excise renders (~3.3 s CPU, #2306)" },
+    { "id": "stress-indexed33mp", "path": "test-pdfs/pdfium/bug_2034.pdf",
+      "why": "stress: one 33-megapixel 4-bit indexed image; decode memory" },
+    { "id": "stress-hugepage", "path": "test-pdfs/pdfjs/issue19517.pdf",
+      "why": "stress: a ~175x233 in page with a JPX image (pdf.js issue 19517); a full-size raster would be 0.9 gigapixel at 150 dpi" }
   ],
   "apps": {
     "excise": {

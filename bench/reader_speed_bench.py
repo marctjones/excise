@@ -335,8 +335,9 @@ def one_run(app_id, app, doc, repeat, out, cfg, excise_app, probe_on=True, extra
         for i in range(min(BURST, doc["pages"] - 1)):
             burst_ticks.append(post_key(nk["keyCode"], nk["modifiers"]))
             time.sleep(BURST_GAP_S)
-        log["events"].append({"kind": "burst", "tick": burst_ticks[0], "ticks": burst_ticks})
-        gap(3.0, "after-burst")
+        if burst_ticks:  # a one-page document has no burst to time
+            log["events"].append({"kind": "burst", "tick": burst_ticks[0], "ticks": burst_ticks})
+            gap(3.0, "after-burst")
         log["events"].append({"kind": "end", "tick": post_key(119)})
         gap(3.0, "after-end")
         log["events"].append({"kind": "revisit", "tick": post_key(115)})

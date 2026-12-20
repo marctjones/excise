@@ -541,7 +541,7 @@ def ocr_chrome_page_box(png):
     enlarged and digit-whitelisted, read 4, 7 and 7 correctly against screenshots."""
     from PIL import Image, ImageOps
     from collections import Counter
-    base = ImageOps.invert(Image.open(png).convert("L").crop((772, 204, 846, 258)))
+    base = ImageOps.invert(Image.open(png).convert("L").crop((748, 204, 812, 258)))
     # Hard black-on-white: a lone "1" in the grey-on-grey inverted box read as
     # NOTHING (w9 verify-start and back-at-start, 2026-09-21) while "6" and "7"
     # read fine. One reading is not enough either: the 455-page book's last page
@@ -922,6 +922,8 @@ def read_page(app_id, pid, run_dir, label, win_cfg):
     if app_id == "preview":
         title = window_title(pid)
         m = re.search(r"Page (\d+) of (\d+)", title)
+        if not m and re.search(r"\u2013 1 page$", title or ""):
+            return 1, title  # a one-page document's title carries no "Page N of M"
         return (int(m.group(1)) if m else None), title
     if not png.exists():
         return None, "no screenshot"
