@@ -249,7 +249,7 @@ internal partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (!_closeApproved && HostedViewModels().Any(vm => vm.HasUnsavedDocumentChanges))
+        if (!_closeApproved && HasUnsavedChanges)
         {
             e.Cancel = true;
 
@@ -267,35 +267,24 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Every session this window holds: all of its tabs (#1554), or the one
-    /// session it shows.
+    /// Whether closing would lose changes: in any of this window's tabs (#1554), or in the one
+    /// session it shows. A window whose tabs were all merged elsewhere holds nothing, even though
+    /// it still shows the last of them until it closes.
     /// </summary>
-    private IReadOnlyList<MainWindowViewModel> HostedViewModels()
-    {
-        // A window whose tabs were all merged elsewhere holds nothing, even
-        // though it still shows the last of them until it closes.
-        if (_documentTabs is { } tabs)
-            return tabs.Tabs.Select(t => t.Session.ViewModel).ToArray();
-        return DataContext is MainWindowViewModel vm ? new[] { vm } : Array.Empty<MainWindowViewModel>();
-    }
+    private bool HasUnsavedChanges => _documentTabs is { } tabs
+        ? tabs.HasUnsavedChanges
+        : DataContext is MainWindowViewModel { HasUnsavedDocumentChanges: true };
 
     private async System.Threading.Tasks.Task PromptThenCloseAsync()
     {
         try
         {
-            foreach (var viewModel in HostedViewModels())
-            {
-                if (!viewModel.HasUnsavedDocumentChanges)
-                    continue;
-
-                // Show the tab being asked about.
-                if (_documentTabs?.Tabs.FirstOrDefault(t => ReferenceEquals(t.Session.ViewModel, viewModel)) is { } tab)
-                    _documentTabs.SelectedTab = tab;
-
-                var proceed = await viewModel.ConfirmDiscardUnsavedChangesAsync("close this window");
-                if (!proceed)
-                    return;
-            }
+            var proceed = _documentTabs is { } tabs
+                ? await tabs.ConfirmDiscardAllAsync("close this window")
+                : DataContext is not MainWindowViewModel { HasUnsavedDocumentChanges: true } viewModel
+                    || await viewModel.ConfirmDiscardUnsavedChangesAsync("close this window");
+            if (!proceed)
+                return;
 
             _closeApproved = true;
             Close();

@@ -134,6 +134,27 @@ internal sealed class DocumentTabsViewModel : ReactiveObject
         return true;
     }
 
+    /// <summary>Whether any tab holds changes that closing the window would lose.</summary>
+    internal bool HasUnsavedChanges => Tabs.Any(t => t.HasUnsavedChanges);
+
+    /// <summary>
+    /// Ask about each tab with unsaved changes in turn, showing it while asking. False as soon
+    /// as the user keeps one; true when every tab may be discarded.
+    /// </summary>
+    internal async Task<bool> ConfirmDiscardAllAsync(string actionDescription)
+    {
+        foreach (var tab in Tabs.ToArray())
+        {
+            if (!tab.HasUnsavedChanges)
+                continue;
+
+            SelectedTab = tab;
+            if (!await tab.Session.ViewModel.ConfirmDiscardUnsavedChangesAsync(actionDescription))
+                return false;
+        }
+        return true;
+    }
+
     /// <summary>The window closed: let go of every tab and its session.</summary>
     internal void DetachAll()
     {
