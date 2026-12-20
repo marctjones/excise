@@ -83,7 +83,9 @@ public sealed class PdfRasterRedactionConverter
     {
         int l = Math.Max(0, (int)Math.Floor(pixels.X) - 2), r = Math.Min(bitmap.Width, (int)Math.Ceiling(pixels.Right) + 2);
         int t = Math.Max(0, (int)Math.Floor(pixels.Y) - 2), b = Math.Min(bitmap.Height, (int)Math.Ceiling(pixels.Y2) + 2);
-        using var canvas = new SKCanvas(bitmap); canvas.DrawRect(l, t, r - l, b - t, new SKPaint { Color = SKColors.Black });
+        using var canvas = new SKCanvas(bitmap);
+        using var black = new SKPaint { Color = SKColors.Black };
+        canvas.DrawRect(l, t, r - l, b - t, black);
     }
 
     private static byte[] ToRgb(SKBitmap bitmap)

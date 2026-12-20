@@ -153,7 +153,9 @@ internal partial class App : Application
             // #1553: documents a second launch hands over (Windows, Linux).
             if (Workspace.SingleInstanceChannel.IsEnabled)
             {
+                #pragma warning disable CA2000 // #2363: disposed on desktop.Exit below
                 var channel = Workspace.SingleInstanceChannel.Server.TryStart(
+                #pragma warning restore CA2000
                     Workspace.SingleInstanceChannel.DefaultPipeName(),
                     paths => Dispatcher.UIThread.Post(() => OpenPathsOnUiThread(vm, paths, logger)),
                     logger);
@@ -218,10 +220,12 @@ internal partial class App : Application
                     logger.LogInformation("Visual trace requested; running after document load");
                     desktop.Startup += (_, _) =>
                     {
+                        #pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
                         DispatcherTimer.RunOnce(
                             () => _ = Automation.VisualTraceRunner.RunAsync(desktop.MainWindow!, vm),
                             TimeSpan.FromMilliseconds(1200),
                             DispatcherPriority.Background);
+                        #pragma warning restore CA2025
                     };
                 }
             }
@@ -239,6 +243,7 @@ internal partial class App : Application
                 var trimForScenario = scenarioCacheTrim;
                 desktop.Startup += (_, _) =>
                 {
+                    #pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
                     DispatcherTimer.RunOnce(
                         () => _ = Automation.PerfScenarioHost.RunAsync(
                             desktop.MainWindow!, vm, trimForScenario, trimPolicy, logger,
@@ -246,6 +251,7 @@ internal partial class App : Application
                             scenarioWindow => cacheTrims.TryGetValue(scenarioWindow, out var scenarioTrim) ? scenarioTrim : null),
                         TimeSpan.FromMilliseconds(1200),
                         DispatcherPriority.Background);
+                    #pragma warning restore CA2025
                 };
             }
 
@@ -468,7 +474,7 @@ internal partial class App : Application
     internal static IReadOnlyList<string> ResolveActivatedPdfPaths(IReadOnlyList<IStorageItem> files) =>
         Excise.App.Services.DroppedPdfResolver.ResolveAllPdfs(files);
 
-    private void ConfigureServices(IServiceCollection services)
+    private static void ConfigureServices(IServiceCollection services)
     {
         // Configure logging
         services.AddLogging(builder =>

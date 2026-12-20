@@ -374,7 +374,9 @@ internal partial class RenderContext
             cellCanvas.Save();
             cellCanvas.ClipRect(cellBounds, SKClipOperation.Intersect, antialias: false);
 
+            #pragma warning disable CA2000 // #2363: released by child.DisposeOwnedResources() in the finally below
             child = new RenderContext(cellCanvas, _page, _options, _resourceScope, _cancellationToken);
+            #pragma warning restore CA2000
             CopyRenderScopeTo(child);
             child._state = _state.Clone();
             child._state.FillPatternName = null;

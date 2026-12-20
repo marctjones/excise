@@ -174,8 +174,10 @@ internal partial class MainWindowViewModel
             // document is never half-redacted, and a failure leaves it untouched. The copy is reloaded from the
             // saved output afterwards exactly as before.
             var snapshot = document.SaveToBytes();
+            // #2363 (CA2000): the private copy is released once the copy is written and reloaded.
+            using var snapshotDocument = Excise.Core.Document.PdfDocument.Open(snapshot);
             var request = RedactedCopyRequest.Capture(
-                Excise.Core.Document.PdfDocument.Open(snapshot),
+                snapshotDocument,
                 RedactionWorkflow.PendingRedactions,
                 TypewriterTextOperations,
                 saveFilePath,

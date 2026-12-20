@@ -45,7 +45,9 @@ internal static class PdfDocumentOpenPipeline
             var version = ReadVersion(stream);
             var warnings = new List<string>();
             var (trailer, xref, recoveredObjectStreams) = AssembleCrossReferences(stream, warnings);
+            #pragma warning disable CA2000 // #2363: owned by the returned document; the catch below disposes it on failure
             objectStore = new PdfDocumentObjectStore(stream, ownsStream, xref);
+            #pragma warning restore CA2000
             var permissions = NegotiateEncryption(
                 objectStore, trailer, allowEncrypted, userPassword);
             if (recoveredObjectStreams != null)

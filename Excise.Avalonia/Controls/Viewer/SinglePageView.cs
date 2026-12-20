@@ -59,6 +59,8 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(ErrorMessageText), typeof(TextBlock), IsRequired = true)]
 internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, ITypewriterEditSink, IDisposable
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Back-reference to the owning viewer, which disposes this view.")]
     private PdfViewerControl _viewer = null!;
     private IViewerState _state = null!;
     private IPagePreviewSource _preview = null!;

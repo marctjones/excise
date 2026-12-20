@@ -185,7 +185,7 @@ internal static class CffSubsetter
             return output.ToArray();
         }
 
-        private int ExtractCharStringsOffset(byte[] topDict)
+        private static int ExtractCharStringsOffset(byte[] topDict)
         {
             var dict = ParseDict(topDict);
             if (dict.TryGetValue(17, out var csOp) && csOp.Count > 0)
@@ -193,7 +193,7 @@ internal static class CffSubsetter
             throw new InvalidOperationException("CharStrings offset not found in Top DICT");
         }
 
-        private int ExtractCharsetOffset(byte[] topDict)
+        private static int ExtractCharsetOffset(byte[] topDict)
         {
             var dict = ParseDict(topDict);
             if (dict.TryGetValue(15, out var csetOp) && csetOp.Count > 0)
@@ -201,7 +201,7 @@ internal static class CffSubsetter
             return 0; // Default to predefined ISOAdobe
         }
 
-        private Dictionary<int, List<double>> ParseDict(byte[] dict)
+        private static Dictionary<int, List<double>> ParseDict(byte[] dict)
         {
             var result = new Dictionary<int, List<double>>();
             var stack = new List<double>();
@@ -261,7 +261,7 @@ internal static class CffSubsetter
             return result;
         }
 
-        private byte[] PatchTopDict(byte[] topDict, int charsetOffset, int charStringsOffset)
+        private static byte[] PatchTopDict(byte[] topDict, int charsetOffset, int charStringsOffset)
         {
             var output = new MemoryStream();
             int segmentStart = 0;
@@ -341,7 +341,7 @@ internal static class CffSubsetter
             return output.ToArray();
         }
 
-        private void EncodeOperand(MemoryStream ms, int value)
+        private static void EncodeOperand(MemoryStream ms, int value)
         {
             if (value >= -107 && value <= 107)
             {
@@ -370,7 +370,7 @@ internal static class CffSubsetter
             }
         }
 
-        private HashSet<int> ComputeKeptGlyphIds(IReadOnlySet<int> usedGlyphIds, int numGlyphs)
+        private static HashSet<int> ComputeKeptGlyphIds(IReadOnlySet<int> usedGlyphIds, int numGlyphs)
         {
             var kept = new HashSet<int> { 0 }; // Always keep .notdef
             foreach (var gid in usedGlyphIds)
@@ -432,7 +432,7 @@ internal static class CffSubsetter
             return v;
         }
 
-        private byte[] EncodeIndex(IReadOnlyList<byte[]> entries)
+        private static byte[] EncodeIndex(IReadOnlyList<byte[]> entries)
         {
             if (entries.Count == 0)
             {
@@ -471,13 +471,13 @@ internal static class CffSubsetter
             return output.ToArray();
         }
 
-        private void WriteU16(MemoryStream ms, ushort v)
+        private static void WriteU16(MemoryStream ms, ushort v)
         {
             ms.WriteByte((byte)(v >> 8));
             ms.WriteByte((byte)v);
         }
 
-        private void WriteOffset(MemoryStream ms, int v, int offSize)
+        private static void WriteOffset(MemoryStream ms, int v, int offSize)
         {
             for (int i = offSize - 1; i >= 0; i--)
                 ms.WriteByte((byte)((v >> (i * 8)) & 0xFF));
@@ -515,7 +515,7 @@ internal static class CffSubsetter
             }
         }
 
-        private byte[] BuildSubsetCharset(HashSet<int> keptGlyphIds, int[] sidByGlyph)
+        private static byte[] BuildSubsetCharset(HashSet<int> keptGlyphIds, int[] sidByGlyph)
         {
             // Format 0: one SID per glyph (1..n), glyph 0 (.notdef) omitted
             var ms = new MemoryStream();
@@ -532,7 +532,7 @@ internal static class CffSubsetter
             return ms.ToArray();
         }
 
-        private byte[] BuildRetainedCharset(int numGlyphs, int[] sidByGlyph)
+        private static byte[] BuildRetainedCharset(int numGlyphs, int[] sidByGlyph)
         {
             var ms = new MemoryStream();
             ms.WriteByte(0); // format 0, one SID per glyph after .notdef
@@ -546,7 +546,7 @@ internal static class CffSubsetter
             return ms.ToArray();
         }
 
-        private byte[] BuildSubsetCharStrings(List<byte[]> originalCharStrings, HashSet<int> keptGlyphIds)
+        private static byte[] BuildSubsetCharStrings(List<byte[]> originalCharStrings, HashSet<int> keptGlyphIds)
         {
             var keptCharstrings = new List<byte[]>();
             foreach (var gid in keptGlyphIds.OrderBy(g => g))
@@ -557,7 +557,7 @@ internal static class CffSubsetter
             return EncodeIndex(keptCharstrings);
         }
 
-        private byte[] BuildRetainedCharStrings(List<byte[]> originalCharStrings, HashSet<int> keptGlyphIds)
+        private static byte[] BuildRetainedCharStrings(List<byte[]> originalCharStrings, HashSet<int> keptGlyphIds)
         {
             var entries = new List<byte[]>(originalCharStrings.Count);
             for (int gid = 0; gid < originalCharStrings.Count; gid++)

@@ -682,6 +682,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public void Dispose()
     {
+        _viewportSubscription?.Dispose();
+        _viewportSubscription = null;
         SinglePagePart.Dispose();
         ContinuousPart.Dispose();
         GC.SuppressFinalize(this);

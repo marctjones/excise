@@ -27,8 +27,35 @@ dotnet_diagnostic.CA1816.severity = warning
 dotnet_diagnostic.CA2016.severity = warning
 dotnet_diagnostic.CA2208.severity = warning
 
+# #2363: measured with AnalysisMode=All on 2026-12-20, then enabled by name:
+# disposal (CA2000, CA2213, CA2025), reliability (CA2012, CA2019, CA2201), performance
+# that is a defect rather than a style (CA1822 on private members, CA1825, CA1851
+# multiple enumeration), and security (CA3075 XML, CA5350/CA5351/CA5358/CA5401 crypto,
+# CA5392 native-library search path). The crypto the PDF standard security handler
+# requires carries a justified suppression. Micro-optimisation suggestions (CA1845,
+# CA1846, CA1854, CA1859, CA1861, CA1865, CA1868, CA1870), sync calls in async code
+# (CA1849) and logging style (CA1848, CA1873, CA2007) stay off.
+dotnet_diagnostic.CA1822.severity = warning
+# Private members only: a public or internal member made static breaks its callers and the
+# packaged libraries' API.
+dotnet_code_quality.CA1822.api_surface = private
+dotnet_diagnostic.CA1825.severity = warning
+dotnet_diagnostic.CA1851.severity = warning
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA2012.severity = warning
+dotnet_diagnostic.CA2019.severity = warning
+dotnet_diagnostic.CA2025.severity = warning
+dotnet_diagnostic.CA2201.severity = warning
+dotnet_diagnostic.CA2213.severity = warning
+dotnet_diagnostic.CA3075.severity = warning
+dotnet_diagnostic.CA5350.severity = warning
+dotnet_diagnostic.CA5351.severity = warning
+dotnet_diagnostic.CA5358.severity = warning
+dotnet_diagnostic.CA5392.severity = warning
+dotnet_diagnostic.CA5401.severity = warning
+
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
-[{Excise.*Tests,Excise.TestSupport,tools,Excise.Demo,Excise.Avalonia.Sample}/**.cs]
+[{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Demo,Excise.Avalonia.Sample}/**.cs]
 dotnet_diagnostic.CA1001.severity = none
 dotnet_diagnostic.CA1304.severity = none
 dotnet_diagnostic.CA1305.severity = none
@@ -37,3 +64,18 @@ dotnet_diagnostic.CA1311.severity = none
 dotnet_diagnostic.CA1816.severity = none
 dotnet_diagnostic.CA2016.severity = none
 dotnet_diagnostic.CA2208.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1825.severity = none
+dotnet_diagnostic.CA1851.severity = none
+dotnet_diagnostic.CA2000.severity = none
+dotnet_diagnostic.CA2012.severity = none
+dotnet_diagnostic.CA2019.severity = none
+dotnet_diagnostic.CA2025.severity = none
+dotnet_diagnostic.CA2201.severity = none
+dotnet_diagnostic.CA2213.severity = none
+dotnet_diagnostic.CA3075.severity = none
+dotnet_diagnostic.CA5350.severity = none
+dotnet_diagnostic.CA5351.severity = none
+dotnet_diagnostic.CA5358.severity = none
+dotnet_diagnostic.CA5392.severity = none
+dotnet_diagnostic.CA5401.severity = none

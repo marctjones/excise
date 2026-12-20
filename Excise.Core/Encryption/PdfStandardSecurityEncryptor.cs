@@ -1,6 +1,11 @@
 using System.Linq;
 using System.Security.Cryptography;
 
+// #2363: the PDF standard security handler (ISO 32000-2 §7.6.4) mandates MD5 and RC4 for
+// R2-R4, AES-ECB for /Perms, and fixed or key-derived IVs for /UE, /OE and Algorithm 2.B.
+// These are format requirements, not choices: a document keeps the revision it was opened with.
+#pragma warning disable CA5351, CA5358, CA5401
+
 namespace Excise.Core.Encryption;
 
 /// <summary>

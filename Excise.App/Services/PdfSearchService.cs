@@ -324,7 +324,7 @@ internal class PdfSearchService
     /// annotation's rect (caller doesn't have per-character positions
     /// in this text source).
     /// </summary>
-    private IEnumerable<SearchMatch> MatchAnnotationText(
+    private static IEnumerable<SearchMatch> MatchAnnotationText(
         string text,
         PdfAnnotation annot,
         int pageIndex,
@@ -386,7 +386,7 @@ internal class PdfSearchService
     private static string NormalizeNeedle(string searchTerm) =>
         MatchingNormalization.Fold(searchTerm).Trim();
 
-    private SearchMatch BuildAnnotationMatch(
+    private static SearchMatch BuildAnnotationMatch(
         Excise.Core.Primitives.PdfRectangle rect,
         int pageIndex,
         string matched,
@@ -474,7 +474,7 @@ internal class PdfSearchService
     /// <summary>
     /// Search for substring matches; under <paramref name="wholeWord"/> only those a non-word character bounds (#1834)
     /// </summary>
-    private List<SearchMatch> SearchSubstring(
+    private static List<SearchMatch> SearchSubstring(
         string pageText,
         IReadOnlyList<IndexedWord> words,
         string searchTerm,
@@ -691,7 +691,7 @@ internal class PdfSearchService
     /// <summary>
     /// Get surrounding context for a match
     /// </summary>
-    private string GetContext(string pageText, int matchIndex, int matchLength, int contextChars = 30)
+    private static string GetContext(string pageText, int matchIndex, int matchLength, int contextChars = 30)
     {
         int start = Math.Max(0, matchIndex - contextChars);
         int end = Math.Min(pageText.Length, matchIndex + matchLength + contextChars);

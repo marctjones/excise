@@ -162,7 +162,7 @@ public class BatesNumberingService
         => MapToStandardFont(options.FontName, options.FontSize)
             .EnsureCanEncode(options.Prefix + options.Suffix, "the Bates prefix and suffix");
 
-    private void ApplyBatesNumberToPage(PdfPage page, string batesNumber, BatesOptions options)
+    private static void ApplyBatesNumberToPage(PdfPage page, string batesNumber, BatesOptions options)
     {
         using var gfx = page.GetGraphics();
 
@@ -220,7 +220,7 @@ public class BatesNumberingService
     /// bottom margin is the baseline itself and the top margin is taken off the cap
     /// height below the page's top edge.
     /// </remarks>
-    private (double x, double y) CalculatePosition(PdfPage page, PdfSize textSize, BatesOptions options)
+    private static (double x, double y) CalculatePosition(PdfPage page, PdfSize textSize, BatesOptions options)
     {
         // The displayed page (after /Rotate, inside the CropBox), not the raw MediaBox (#2047).
         var pageWidth = page.VisualWidth;
@@ -243,13 +243,13 @@ public class BatesNumberingService
         return (x, y);
     }
 
-    private string FormatBatesNumber(int number, BatesOptions options)
+    private static string FormatBatesNumber(int number, BatesOptions options)
     {
         var numberPart = number.ToString(CultureInfo.InvariantCulture).PadLeft(options.NumberOfDigits, '0');
         return $"{options.Prefix}{numberPart}{options.Suffix}";
     }
 
-    private string GenerateOutputPath(string inputPath, string? outputDirectory, string outputSuffix)
+    private static string GenerateOutputPath(string inputPath, string? outputDirectory, string outputSuffix)
     {
         var directory = outputDirectory ?? Path.GetDirectoryName(inputPath) ?? ".";
         var fileName = Path.GetFileNameWithoutExtension(inputPath);

@@ -39,6 +39,8 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(ContinuousItems), typeof(ItemsControl), IsRequired = true)]
 internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSurface, IReadingPositionSource
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Back-reference to the owning viewer, which disposes this view.")]
     private PdfViewerControl _viewer = null!;
     private IViewerState _state = null!;
     private IDisposable? _continuousOffsetSubscription;

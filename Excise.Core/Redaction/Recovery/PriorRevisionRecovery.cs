@@ -131,7 +131,9 @@ internal static class PriorRevisionRecovery
             Array.Copy(pdfBytes, prefix, prefix.Length);
 
             PdfDocument prior;
+            #pragma warning disable CA2000 // #2363: disposed by the using block below
             try { prior = PdfDocument.Open(prefix); }
+            #pragma warning restore CA2000
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; continue; }
 
             using (prior)

@@ -25,6 +25,8 @@ namespace Excise.Avalonia.Controls;
 /// </remarks>
 internal sealed partial class SinglePageView
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Released by ReleaseSinglePagePlaceholder once the Image binding has moved off it; disposing it while still bound would hand the renderer a dead bitmap.")]
     private WriteableBitmap? _singlePagePlaceholder;
 
     internal long SinglePagePlaceholderShownCount { get; private set; }

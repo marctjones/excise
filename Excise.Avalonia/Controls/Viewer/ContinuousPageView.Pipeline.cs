@@ -71,6 +71,8 @@ internal sealed partial class ContinuousPageView
     // Not readonly: ContinuousRenderConcurrency replaces the gate for renders
     // that start after the change. A render captures the gate it waited on and
     // releases that same instance, so in-flight renders finish on the old gate.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Renders still waiting on the gate release it themselves; SemaphoreSlim owns no handle until AvailableWaitHandle is read, which nothing does.")]
     private SemaphoreSlim _continuousRenderGate = new(DefaultContinuousRenderConcurrency);
     private int _continuousRenderConcurrency = DefaultContinuousRenderConcurrency;
 
@@ -1386,7 +1388,9 @@ internal sealed partial class ContinuousPageView
             if (y + h > band.Height) h = band.Height - y;
             if (w <= 0 || h <= 0) continue;
 
+            #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
             using var sub = new SKBitmap();
+            #pragma warning restore CA2000
             if (!band.ExtractSubset(sub, new SKRectI(x, y, x + w, y + h))) continue;
             var bitmap = Imaging.SkiaInterop.ToAvaloniaBitmap(sub);
             if (bitmap == null) continue;

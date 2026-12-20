@@ -124,7 +124,9 @@ public static unsafe class NativeExports
         PdfDocument doc;
         try
         {
+            #pragma warning disable CA2000 // #2363: owned by the handle table once added
             doc = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = password });
+            #pragma warning restore CA2000
         }
         catch (Exception ex) when (ex is not NativeException)
         {

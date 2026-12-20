@@ -157,7 +157,7 @@ internal sealed class WidthClosureLedger
 
         /// <summary>Ink extents: the first and last non-space glyph.</summary>
         public (double Left, double Right) Ink =>
-            Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)) is var ink && ink.Any()
+            Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList() is var ink && ink.Count > 0
                 ? (ink.Min(l => l.StartX), ink.Max(RightOf))
                 : (Lo, Hi);
 

@@ -129,7 +129,9 @@ internal static class AttachmentCarrierScrubber
                     {
                         // An encrypted member opens only if its user password is
                         // empty; anything else throws and is refused below.
+                        #pragma warning disable CA2000 // #2363: disposed by the using block below
                         nested = PdfDocument.Open(bytes);
+                        #pragma warning restore CA2000
                     }
                     catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                     {

@@ -1,6 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
 
+// #2363 (CA5392): NativeLibraryResolver loads libtesseract by name or full path; the default fallback stays out of the current directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+
 namespace Excise.Ocr.Native;
 
 /// <summary>

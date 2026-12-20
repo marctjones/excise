@@ -93,6 +93,7 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
             if (handle == 0)
             {
                 logger?.LogWarning("Memory-pressure source unavailable: dispatch_source_create returned null (#1478)");
+                source.Dispose();
                 return null;
             }
 

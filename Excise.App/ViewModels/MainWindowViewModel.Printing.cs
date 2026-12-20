@@ -35,6 +35,8 @@ internal partial class MainWindowViewModel
     /// aborts that job (best effort: the process may exit first, and the
     /// Windows spooler then discards the unfinished job itself).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Borrowed: the print command owns the source in a using and clears this field when it ends.")]
     private CancellationTokenSource? _printCancellation;
 
     /// <summary>

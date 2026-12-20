@@ -94,6 +94,8 @@ internal sealed partial class ContinuousPageView
         double OffsetX, double OffsetY, double ViewportWidth, double ViewportHeight,
         int Dpi, int CurrentPage, List<PdfPageSlot>? Slots, Excise.Core.Document.PdfDocument? Document);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Borrowed: the look-ahead render that created the batch disposes it in its own finally.")]
     private ContinuousLookAheadBatch? _continuousLookAheadBatch;
     private bool _continuousLookAheadScheduled;
     private ContinuousLookAheadAnchor _continuousLookAheadAnchor;

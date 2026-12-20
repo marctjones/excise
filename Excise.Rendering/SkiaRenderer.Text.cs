@@ -1911,10 +1911,14 @@ internal partial class RenderContext
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
+        #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
+        #pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
+        #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
+        #pragma warning restore CA2000
 
         // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
         // both arguments rather than a paint that wraps a font.
@@ -2001,7 +2005,9 @@ internal partial class RenderContext
                 float tc = _textState.CharSpacing;
                 float tw = _textState.WordSpacing;
                 var spacingYScale = ComputeTextMatrixYScale();
+                #pragma warning disable CA2000 // #2363: disposed at the end of the run
                 SKPath? localClipPath = clipText ? new SKPath() : null;
+                #pragma warning restore CA2000
                 for (int i = 0; i < sourceBytes!.Length; i++)
                 {
                     var glyphText = text[i].ToString();
@@ -3100,10 +3106,14 @@ internal partial class RenderContext
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
+        #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
+        #pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
+        #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
+        #pragma warning restore CA2000
 
         // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
         // SKTextBlob (built below) embeds glyph IDs natively, so DrawText

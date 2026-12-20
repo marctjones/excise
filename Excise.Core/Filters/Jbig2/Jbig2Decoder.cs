@@ -566,7 +566,7 @@ internal class Jbig2PageDecoder
     /// <summary>
     /// Extract segment data from the combined buffer.
     /// </summary>
-    private byte[] ExtractSegmentData(byte[] data, int offset, int length)
+    private static byte[] ExtractSegmentData(byte[] data, int offset, int length)
     {
         int actualLen = Math.Min(length, data.Length - offset);
         if (actualLen <= 0)
@@ -581,7 +581,7 @@ internal class Jbig2PageDecoder
     /// Estimate the remaining data length when segment header doesn't specify it.
     /// Used for streaming/unknown-length segments (rare in PDF context).
     /// </summary>
-    private int EstimateRemainingLength(byte[] data, int currentPos)
+    private static int EstimateRemainingLength(byte[] data, int currentPos)
     {
         // Conservative: return remaining bytes or a reasonable maximum
         return Math.Min(data.Length - currentPos, 1024 * 1024);

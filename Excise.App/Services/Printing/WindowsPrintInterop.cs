@@ -9,6 +9,9 @@ using System.Runtime.Versioning;
 using System.Threading;
 using Microsoft.Extensions.Logging;
 
+// #2363 (CA5392): the app imports only Windows system DLLs; load them from System32, never the current or application directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Excise.App.Services.Printing;
 
 /// <summary>

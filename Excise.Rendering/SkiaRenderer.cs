@@ -520,6 +520,8 @@ internal partial class RenderContext : IDisposable
     // shapes their CharProcs paint (path fills, stroke outlines, image
     // bounds) are collected here and folded into _pendingTextClipPath when
     // the glyph finishes. Null whenever no clipping Type 3 glyph is running.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Borrowed: the Type 3 glyph draw that installs a collector owns and disposes it, then restores the saved one.")]
     private SKPath? _type3ClipCollector;
     // True while a CharProc is executed ONLY for its clip contribution
     // (Tr 7, clip-without-paint). Painting operators still contribute their
@@ -1815,7 +1817,9 @@ internal partial class RenderContext : IDisposable
             $"half4 main(half4 src, half4 dst) {{ return half4((src.rgb - src.a * {K}) / {H} + src.a * dst.rgb, src.a); }}");
 
         private static SKBlender? Compile(string sksl)
+            #pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
             => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
+            #pragma warning restore CA2000
     }
 
     /// <summary>
@@ -1844,14 +1848,18 @@ internal partial class RenderContext : IDisposable
             if (Difference == null || ScaleByMask == null || RestoreEffect == null)
                 return false;
 
+            #pragma warning disable CA2000 // #2363: disposing the builder disposes RestoreEffect, the shared static effect (checked against SkiaSharp 3.119)
             var builder = new SKRuntimeBlenderBuilder(RestoreEffect);
+            #pragma warning restore CA2000
             builder.Uniforms["ca"] = Math.Clamp(ca, 0f, 1f);
             blender = builder.Build();
             return blender != null;
         }
 
         private static SKBlender? Compile(string sksl)
+            #pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
             => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
+            #pragma warning restore CA2000
     }
 
     /// <summary>

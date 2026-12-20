@@ -89,7 +89,7 @@ internal sealed class DialogButtonPanel : Panel
 
     // Extra buttons on macOS/Linux sit at the left edge, away from the
     // Cancel/Primary pair; everything else is one right-aligned row.
-    private bool IsLeftGroup(Control child) => !UsesWindowsOrder && GetRole(child) == DialogButtonRole.Extra;
+    private static bool IsLeftGroup(Control child) => !UsesWindowsOrder && GetRole(child) == DialogButtonRole.Extra;
 
     protected override Size MeasureOverride(Size availableSize)
     {

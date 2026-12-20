@@ -632,7 +632,7 @@ public sealed class PdfColorSpace
     internal static (double R, double G, double B) ConvertDeviceCmykToRgb(double c, double m, double y, double k)
         => PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
 
-    private (double R, double G, double B) CmykToRgb(double c, double m, double y, double k)
+    private static (double R, double G, double B) CmykToRgb(double c, double m, double y, double k)
         => PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
 
     private static (double R, double G, double B) XyzToRgb(double x, double y, double z)

@@ -169,6 +169,8 @@ internal static class SingleInstanceChannel
     /// </summary>
     internal sealed class Server : IDisposable
     {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+            Justification = "Cancelled, not disposed: a listen loop that outlives the 2 s wait in Dispose still reads its token.")]
         private readonly CancellationTokenSource _cancellation = new();
         private readonly string _pipeName;
         private readonly Action<IReadOnlyList<string>> _onPaths;
@@ -205,7 +207,9 @@ internal static class SingleInstanceChannel
                 NamedPipeServerStream server;
                 try
                 {
+                    #pragma warning disable CA2000 // #2363: disposed by the await using below
                     server = new NamedPipeServerStream(
+                    #pragma warning restore CA2000
                         _pipeName,
                         PipeDirection.InOut,
                         1,

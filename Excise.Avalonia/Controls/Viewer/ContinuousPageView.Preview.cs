@@ -24,7 +24,9 @@ internal sealed partial class ContinuousPageView : IPagePreviewSource
         if (!TryPlanCompositeCopy(pageNumber, widthPt, heightPt, out var plan))
             return null;
 
+        #pragma warning disable CA2000 // #2363: returned to the caller, which owns it; every failure path disposes it
         var copy = new WriteableBitmap(plan.Size, new Vector(96, 96),
+        #pragma warning restore CA2000
             PixelFormat.Bgra8888, AlphaFormat.Premul);
         try
         {
@@ -36,6 +38,11 @@ internal sealed partial class ContinuousPageView : IPagePreviewSource
         {
             copy.Dispose();
             return null;
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
         }
     }
 
@@ -66,7 +73,8 @@ internal sealed partial class ContinuousPageView : IPagePreviewSource
         {
             // The planned size, not the destination's: BlitCell clips to the framebuffer's
             // width, and a wider one would let it copy columns the bitmap copy never has.
-            CopyComposite(new CallerFramebuffer(destination, plan.Size, rowBytes), plan);
+            using var framebuffer = new CallerFramebuffer(destination, plan.Size, rowBytes);
+            CopyComposite(framebuffer, plan);
             return true;
         }
         catch (ObjectDisposedException)

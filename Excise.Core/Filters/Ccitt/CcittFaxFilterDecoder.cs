@@ -33,7 +33,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// Decode CCITTFaxDecode (Group 3 and Group 4 fax encoding).
     /// ISO 32000-2:2020 Section 8.3.5.
     /// </summary>
-    private byte[] DecodeCCITTFax(byte[] data, PdfDictionary? parms, PdfStream? stream, long maxDecodedBytes)
+    private static byte[] DecodeCCITTFax(byte[] data, PdfDictionary? parms, PdfStream? stream, long maxDecodedBytes)
     {
         try
         {
@@ -71,14 +71,14 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
-            return new byte[0];
+            return [];
         }
     }
 
     /// <summary>
     /// Decode Group 4 (Modified READ / MMR) fax data.
     /// </summary>
-    private byte[] DecodeGroup4(
+    private static byte[] DecodeGroup4(
         byte[] data,
         int columns,
         int rows,
@@ -132,7 +132,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
-            return new byte[0];
+            return [];
         }
     }
 
@@ -222,7 +222,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode a single Group 4 row using 2D MMR encoding.
     /// </summary>
-    private bool[]? DecodeGroup4Row(
+    private static bool[]? DecodeGroup4Row(
         CcittBitReader reader,
         bool[] refRow,
         int columns,
@@ -232,13 +232,13 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode a single Group 3 2D row.
     /// </summary>
-    private bool[]? DecodeGroup3_2DRow(CcittBitReader reader, bool[] refRow, int columns)
+    private static bool[]? DecodeGroup3_2DRow(CcittBitReader reader, bool[] refRow, int columns)
         => DecodeTwoDimensionalRow(reader, refRow, columns, new CcittTwoDimensionalState());
 
     /// <summary>
     /// Decode one T.4/T.6 two-dimensional row using changing-element coordinates.
     /// </summary>
-    private bool[]? DecodeTwoDimensionalRow(
+    private static bool[]? DecodeTwoDimensionalRow(
         CcittBitReader reader,
         bool[] refRow,
         int columns,
@@ -457,7 +457,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode Group 3 1D (each row independently encoded).
     /// </summary>
-    private byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, long maxDecodedBytes)
+    private static byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, long maxDecodedBytes)
     {
         try
         {
@@ -488,14 +488,14 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
-            return new byte[0];
+            return [];
         }
     }
 
     /// <summary>
     /// Decode Group 3 2D (K > 0: mixed 1D/2D encoding).
     /// </summary>
-    private byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, int K, bool blackIs1, long maxDecodedBytes)
+    private static byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, int K, bool blackIs1, long maxDecodedBytes)
     {
         try
         {
@@ -575,7 +575,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
-            return new byte[0];
+            return [];
         }
     }
 
@@ -720,7 +720,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode a 1D row (T4 Huffman-encoded runs).
     /// </summary>
-    private bool[] Decode1DRow(CcittBitReader reader, int columns, bool currentColor)
+    private static bool[] Decode1DRow(CcittBitReader reader, int columns, bool currentColor)
     {
         var row = new bool[columns];
         int pos = 0;
@@ -744,7 +744,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode a Huffman-encoded run length (T4/T6 tables).
     /// </summary>
-    private int DecodeHuffmanRun(CcittBitReader reader, bool color, (int code, int bits)[] terminating)
+    private static int DecodeHuffmanRun(CcittBitReader reader, bool color, (int code, int bits)[] terminating)
     {
         int totalLen = 0;
 
@@ -790,7 +790,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         }
     }
 
-    private int FindChangingElement(bool[] row, int startIdx, bool targetColor)
+    private static int FindChangingElement(bool[] row, int startIdx, bool targetColor)
     {
         int start = startIdx <= 0 ? 0 : Math.Min(startIdx + 1, row.Length);
         bool previousColor = start == 0 ? false : row[start - 1];
@@ -809,7 +809,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         return row.Length;
     }
 
-    private void FillRun(bool[] row, int start, int end, bool color)
+    private static void FillRun(bool[] row, int start, int end, bool color)
     {
         for (int i = start; i < end && i < row.Length; i++)
         {
@@ -866,7 +866,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         }
     }
 
-    private void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1, long maxDecodedBytes)
+    private static void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1, long maxDecodedBytes)
     {
         StreamDecodeLimits.ThrowIfExceeded(output.Count + (long)bytesPerRow, maxDecodedBytes);
         for (int i = 0; i < bytesPerRow; i++)

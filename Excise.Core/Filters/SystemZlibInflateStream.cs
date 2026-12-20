@@ -68,7 +68,11 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
             {
                 NativeMemory.Free(_z);
                 _z = null;
+                // #2363 (CA2201): native zlib out of memory surfaces as the managed OutOfMemoryException,
+                // which no broad catch may swallow (#1679).
+                #pragma warning disable CA2201
                 throw rc == -4 ? new OutOfMemoryException("zlib inflateInit2 failed") : new InvalidDataException($"zlib inflateInit2 returned {rc}");
+                #pragma warning restore CA2201
             }
         }
     }
@@ -120,7 +124,11 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
                     case Z_NEED_DICT:
                         throw new InvalidDataException("Flate stream needs a preset dictionary");
                     case -4:
+                        // #2363 (CA2201): native zlib out of memory surfaces as the managed OutOfMemoryException,
+                        // which no broad catch may swallow (#1679).
+                        #pragma warning disable CA2201
                         throw new OutOfMemoryException("zlib inflate ran out of memory");
+                        #pragma warning restore CA2201
                     default:
                         throw new InvalidDataException($"Flate data is invalid (zlib {rc})");
                 }

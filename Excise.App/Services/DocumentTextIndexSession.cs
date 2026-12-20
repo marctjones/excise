@@ -58,7 +58,9 @@ internal sealed class DocumentTextIndexSession : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            #pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next build or Stop disposes it
             nextCancellation = new CancellationTokenSource();
+            #pragma warning restore CA2000
             nextIndex = new DocumentTextIndex(document, _logger);
             previousCancellation = _buildCancellation;
             _buildCancellation = nextCancellation;

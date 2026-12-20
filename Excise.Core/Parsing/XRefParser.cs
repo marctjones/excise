@@ -728,7 +728,7 @@ internal sealed class XRefParser : IDisposable
             {
                 var trailerBodyPosition = trailerIndex + "trailer".Length;
                 _lexer.Seek(trailerBodyPosition);
-                if (new PdfParser(_lexer).ParseObject() is PdfDictionary trailer
+                if (ParseObjectAtLexer() is PdfDictionary trailer
                     && trailer.GetReferenceOrNull("Root") != null)
                 {
                     return (trailer, trailerIndex);
@@ -774,7 +774,7 @@ internal sealed class XRefParser : IDisposable
     private PdfDictionary? ParseBareTrailerDictionary(PdfToken firstKeyToken)
     {
         var dict = new PdfDictionary();
-        var parser = new PdfParser(_lexer);
+        using var parser = new PdfParser(_lexer);
         var keyToken = firstKeyToken;
 
         while (true)
@@ -802,7 +802,7 @@ internal sealed class XRefParser : IDisposable
     private PdfDictionary? ParsePartialTrailerDictionary(bool dictionaryDelimited)
     {
         var dict = new PdfDictionary();
-        var parser = new PdfParser(_lexer);
+        using var parser = new PdfParser(_lexer);
 
         while (true)
         {
@@ -857,7 +857,7 @@ internal sealed class XRefParser : IDisposable
             try
             {
                 _lexer.Seek(position);
-                var parsed = new PdfParser(_lexer).ParseIndirectObject();
+                var parsed = ParseIndirectObjectAtLexer();
                 if (parsed.Value is PdfStream stream
                     && stream.GetNameOrNull("Type") == "XRef"
                     && IsUsableTrailer(stream))
@@ -874,7 +874,7 @@ internal sealed class XRefParser : IDisposable
                 try
                 {
                     _lexer.Seek(dictionaryStart);
-                    if (new PdfParser(_lexer).ParseObject() is PdfDictionary trailer
+                    if (ParseObjectAtLexer() is PdfDictionary trailer
                         && trailer.GetNameOrNull("Type") == "XRef"
                         && IsUsableTrailer(trailer))
                     {
@@ -1056,7 +1056,7 @@ internal sealed class XRefParser : IDisposable
         }
 
         // Parse trailer dictionary
-        var parser = new PdfParser(_lexer);
+        using var parser = new PdfParser(_lexer);
         var trailer = parser.ParseObject() as PdfDictionary
             ?? throw new PdfParseException("Expected trailer dictionary");
 
@@ -1114,7 +1114,7 @@ internal sealed class XRefParser : IDisposable
 
     private (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef) ParseXRefStream()
     {
-        var parser = new PdfParser(_lexer);
+        using var parser = new PdfParser(_lexer);
         var indirectObj = parser.ParseIndirectObject();
 
         if (indirectObj.Value is not PdfStream stream)
@@ -1251,6 +1251,20 @@ internal sealed class XRefParser : IDisposable
             result = (result << 8) | data[offset + i];
         }
         return result;
+    }
+
+    // A parser over the shared lexer does not own it; disposing it is a no-op kept so the
+    // ownership rule (CA2000) holds at every call site.
+    private PdfObject ParseObjectAtLexer()
+    {
+        using var parser = new PdfParser(_lexer);
+        return parser.ParseObject();
+    }
+
+    private PdfIndirectObject ParseIndirectObjectAtLexer()
+    {
+        using var parser = new PdfParser(_lexer);
+        return parser.ParseIndirectObject();
     }
 }
 

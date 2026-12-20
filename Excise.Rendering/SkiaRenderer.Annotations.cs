@@ -1062,8 +1062,12 @@ internal partial class RenderContext
 
             foreach (var run in line.Runs)
             {
+                #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
                 using var font = CreateTextFont(run.Typeface, fontSize);
+                #pragma warning restore CA2000
+                #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
                 using var path = new SKPath();
+                #pragma warning restore CA2000
                 for (int g = 0; g < run.Glyphs.Length; g++)
                 {
                     using var glyphPath = font.GetGlyphPath(run.Glyphs[g]);
@@ -1294,7 +1298,7 @@ internal partial class RenderContext
     /// does, and poppler and Ghostscript BOTH draw nothing for it. A file that
     /// wrote a broken /Border has not asked for the default.
     /// </summary>
-    private double EffectiveLinkBorderWidth(Excise.Core.Document.PdfAnnotation annot)
+    private static double EffectiveLinkBorderWidth(Excise.Core.Document.PdfAnnotation annot)
     {
         if (annot.BorderWidth is { } stated) return stated;
 
@@ -1373,11 +1377,11 @@ internal partial class RenderContext
             var offset = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.03f);
             var shadowRect = new SKRect(
                 rect.Left + offset, rect.Top - offset, rect.Right + offset, rect.Bottom - offset);
-            _canvas.DrawRoundRect(
-                new SKRoundRect(shadowRect, rect.Width * 0.06f, rect.Height * 0.06f), shadow);
+            using var shadowRound = new SKRoundRect(shadowRect, rect.Width * 0.06f, rect.Height * 0.06f);
+            _canvas.DrawRoundRect(shadowRound, shadow);
         }
 
-        var round = new SKRoundRect(rect, rect.Width * 0.06f, rect.Height * 0.06f);
+        using var round = new SKRoundRect(rect, rect.Width * 0.06f, rect.Height * 0.06f);
         using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
             _canvas.DrawRoundRect(round, body);
         using (var outline = new SKPaint

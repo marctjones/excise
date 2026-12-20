@@ -534,8 +534,10 @@ public partial class PdfDocument : IDisposable
     /// </remarks>
     public static PdfDocument CreateNew(string version = "1.7")
     {
+        #pragma warning disable CA2000 // #2363: owned by the returned document
         var store = new PdfDocumentObjectStore(
             new MemoryStream(), ownsStream: true, new Dictionary<int, XRefEntry>());
+        #pragma warning restore CA2000
         var catalog = new PdfDictionary { ["Type"] = new PdfName("Catalog") };
         var catalogReference = store.AddIndirectObject(catalog);
         catalog["Pages"] = store.AddIndirectObject(new PdfDictionary

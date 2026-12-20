@@ -452,7 +452,7 @@ internal sealed class XfaMerge
         }
     }
 
-    private XfaFormNode BuildDraw(XElement draw)
+    private static XfaFormNode BuildDraw(XElement draw)
     {
         var node = new XfaFormNode(XfaNodeKind.Draw, draw);
         XfaValues.ReadTemplateValue(draw, node);

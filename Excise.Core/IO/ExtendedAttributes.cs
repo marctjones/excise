@@ -1,5 +1,8 @@
 using System.Runtime.InteropServices;
 
+// #2363 (CA5392): Core imports only the OS C library (and zlib by full path); never search the current directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Excise.Core.IO;
 
 /// <summary>

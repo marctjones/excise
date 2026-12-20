@@ -201,7 +201,7 @@ internal class TextSegmenter
     /// <param name="redactionAreas">The redaction areas.</param>
     /// <param name="strategy">The removal strategy to apply.</param>
     /// <returns>Tuple of (shouldRemove, overlapType).</returns>
-    private (bool ShouldRemove, GlyphOverlapType OverlapType) GetLetterOverlapInfo(
+    private static (bool ShouldRemove, GlyphOverlapType OverlapType) GetLetterOverlapInfo(
         Letter glyph,
         IReadOnlyList<GlyphArea> redactionAreas,
         GlyphRemovalStrategy strategy)

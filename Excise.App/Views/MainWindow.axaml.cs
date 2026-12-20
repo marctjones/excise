@@ -1503,7 +1503,7 @@ internal partial class MainWindow : Window
     /// handler), on the UI thread, so it is inherently bound to the dispatcher's
     /// lifetime — no cross-thread marshaling, nothing left to drain at teardown.
     /// </summary>
-    private DispatcherTimer CreateToastTimer(FluentAvalonia.UI.Controls.FAInfoBar infoBar)
+    private static DispatcherTimer CreateToastTimer(FluentAvalonia.UI.Controls.FAInfoBar infoBar)
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         timer.Tick += (s, args) =>

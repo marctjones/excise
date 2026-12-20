@@ -137,7 +137,7 @@ internal sealed partial class SinglePageView
     internal PdfPageRect ViewerDipsRect(Rect rect, int pageNumber) =>
         PdfPageRect.ViewerDips(pageNumber, rect.X, rect.Y, rect.Width, rect.Height, _currentSinglePageRenderDpi);
 
-    private PdfPageRect ContentRect(PdfRectangle rect, int pageNumber) =>
+    private static PdfPageRect ContentRect(PdfRectangle rect, int pageNumber) =>
         PdfPageRect.FromPdfRectangle(pageNumber, rect, PdfCoordinateSpace.ContentPoints);
 
     internal void RedrawAnnotationsLayer()
@@ -423,7 +423,9 @@ internal sealed partial class SinglePageView
                 // px × 96 / bitmapDpi missed pt × logicalDpi / 72 — the space
                 // the overlay and every input rect map into — by up to ~0.4%.
                 // Stretch="Fill" absorbs the sub-pixel raster difference.
+                #pragma warning disable CA2000 // #2363: owned by the page cache once AddToCache takes it
                 var bitmap = SkiaInterop.ToAvaloniaBitmap(skBitmap);
+                #pragma warning restore CA2000
                 if (bitmap != null)
                 {
                     var dip = spec.LayoutSize;

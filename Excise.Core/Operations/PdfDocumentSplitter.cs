@@ -121,6 +121,8 @@ public static class PdfDocumentSplitter
                 if (indices.Count == 0) continue;
                 // Carry the source PDF version forward (PDF/A-4 needs %PDF-2.n).
                 var target = PdfDocument.CreateNew(source.Version);
+                // Owned by the list from here, so the catch below disposes it if the clone throws.
+                fragments.Add(target);
                 var (cloner, clonedRefsBySource) =
                     PdfDocumentMerger.ClonePagesInto(target, [(source, indices)]);
                 // #1059: conserve the source's page-independent identity
@@ -128,7 +130,6 @@ public static class PdfDocumentSplitter
                 // valid PDF/A input splits into outputs conforming to nothing.
                 PdfDocumentMerger.ConserveCatalogIdentity(
                     target, source, cloner, clonedRefsBySource[source]);
-                fragments.Add(target);
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
