@@ -974,8 +974,8 @@ internal static class RawSampleImageDecoder
     /// serial call below <see cref="MinimumParallelRows"/> rows or
     /// <see cref="MinimumParallelPixels"/> pixels, or when
     /// <paramref name="allowParallel"/> is false; otherwise bands of equal
-    /// height via Parallel.For, capped at <see cref="Environment.ProcessorCount"/>
-    /// workers.
+    /// height via Parallel.For, on this decode's share of
+    /// <see cref="DecodeWorkerBudget"/> (#2312).
     /// <para>
     /// The caller's thread executes bands itself, so a saturated thread pool —
     /// for instance several GUI page bands decoding at once, each asking for
@@ -998,9 +998,7 @@ internal static class RawSampleImageDecoder
         RowRangeAction action,
         int minimumParallelRows = MinimumParallelRows)
     {
-        var processors = Environment.ProcessorCount;
         if (!allowParallel ||
-            processors < 2 ||
             rows < minimumParallelRows ||
             (long)rows * columns < MinimumParallelPixels)
         {
@@ -1008,16 +1006,30 @@ internal static class RawSampleImageDecoder
             return;
         }
 
-        var rowsPerBand = (rows + (processors * BandsPerProcessor) - 1) / (processors * BandsPerProcessor);
-        var bandCount = (rows + rowsPerBand - 1) / rowsPerBand;
+        // #2312: the decode workers are one budget for the whole process. The
+        // viewer renders up to six page bands at once, each decoding its images;
+        // each used to fan out over every core, so one zoom could queue six times
+        // the core count and spend the surplus spinning. A decode now takes its
+        // share of DecodeWorkerBudget given how many are running, and runs alone
+        // on the calling thread when that share is one.
+        var running = Interlocked.Increment(ref s_parallelDecodes);
         try
         {
+            var workers = Math.Max(1, DecodeWorkerBudget / running);
+            if (workers < 2)
+            {
+                action(0, rows);
+                return;
+            }
+
+            var rowsPerBand = (rows + (workers * BandsPerProcessor) - 1) / (workers * BandsPerProcessor);
+            var bandCount = (rows + rowsPerBand - 1) / rowsPerBand;
             Parallel.For(
                 0,
                 bandCount,
                 new ParallelOptions
                 {
-                    MaxDegreeOfParallelism = processors,
+                    MaxDegreeOfParallelism = workers,
                     CancellationToken = cancellationToken,
                 },
                 band =>
@@ -1033,7 +1045,21 @@ internal static class RawSampleImageDecoder
             ExceptionDispatchInfo.Capture(failure).Throw();
             throw;
         }
+        finally
+        {
+            Interlocked.Decrement(ref s_parallelDecodes);
+        }
     }
+
+    private static int s_parallelDecodes;
+
+    /// <summary>
+    /// #2312: decode workers shared by every concurrent decode in the process.
+    /// Measured on a 10-core M-series Mac (NativeAOT CLI, Altona, plans, IRS,
+    /// freeculture at 72-600 dpi): two workers render as fast as four or ten and
+    /// spend 5-16% less CPU; past two the extra workers mostly wait.
+    /// </summary>
+    private static readonly int DecodeWorkerBudget = Math.Min(2, Environment.ProcessorCount);
 
     private static void ConvertPixel(
         PdfColorSpace colorSpace,
