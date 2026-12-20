@@ -66,15 +66,25 @@ internal static class JpxImageDecoder
                     request.TargetWidth,
                     request.TargetHeight,
                     request.MaximumPixels);
-            var image = desiredComponents == 1 && request.HasExternalSoftMask
-                ? JpxDecoder.TryDecodeOpenJpegGray(bytes)
-                : JpxDecoder.TryDecodeOpenJpeg(bytes, reduceFactor);
-
-            request.CancellationToken.ThrowIfCancellationRequested();
-            if (image == null &&
-                (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
+            var gray = desiredComponents == 1 && request.HasExternalSoftMask;
+            // Keyed on the stream's own bytes: the bare codestream is a fresh copy each time.
+            var codecKey = new JpxCodecOutputCache.Key(bare, gray, gray ? 0 : reduceFactor, desiredComponents);
+            var image = JpxCodecOutputCache.TryGet(request.CacheOwner, request.Bytes, codecKey);
+            if (image == null)
             {
-                image = JpxDecoder.TryDecodeManaged(bytes, desiredComponents, request.MaxDecodedBytes);
+                image = gray
+                    ? JpxDecoder.TryDecodeOpenJpegGray(bytes)
+                    : JpxDecoder.TryDecodeOpenJpeg(bytes, reduceFactor);
+
+                request.CancellationToken.ThrowIfCancellationRequested();
+                if (image == null &&
+                    (long)request.SourceWidth * request.SourceHeight <= request.MaximumPixels)
+                {
+                    image = JpxDecoder.TryDecodeManaged(bytes, desiredComponents, request.MaxDecodedBytes);
+                }
+
+                if (image != null)
+                    JpxCodecOutputCache.Store(request.CacheOwner, request.Bytes, codecKey, image);
             }
 
             request.CancellationToken.ThrowIfCancellationRequested();
@@ -400,4 +410,77 @@ internal readonly record struct JpxImageDecodeRequest(
     JpxColourInterpretation? HeaderColour = null,
     double[]? DecodeArray = null,
     int[]? ColorKeyMask = null,
-    int SMaskInData = 0);
+    int SMaskInData = 0,
+    Excise.Core.Primitives.PdfStream? CacheOwner = null);
+
+/// <summary>
+/// The codec output of a JPX image, kept with its stream between renders that
+/// keep samples (the viewer) so a band or zoom re-render does not run the codec
+/// again: the out-of-process opj_decompress costs ~60 ms per image (issue #2348).
+/// One entry per stream, valid only for the same bytes array and the same
+/// codec request, so a stream whose bytes are replaced (a redaction) misses. The
+/// entry lives as long as the stream object, and the viewer drops it with the
+/// stream's samples when the page leaves the retained set
+/// (<c>DecodedImageSampleRetention</c>). A render that releases samples (CLI,
+/// thumbnails, print) passes no owner and neither reads nor fills it.
+/// </summary>
+internal static class JpxCodecOutputCache
+{
+    /// <summary>An image whose samples exceed this is decoded every time.</summary>
+    internal const long MaxEntryBytes = 64L * 1024 * 1024;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        Excise.Core.Primitives.PdfStream, Entry> Entries = new();
+
+    internal readonly record struct Key(bool Bare, bool Gray, int ReduceFactor, int? DesiredComponents);
+
+    private sealed record Entry(WeakReference<byte[]> Bytes, Key Key, JpxImage Image);
+
+    public static JpxImage? TryGet(Excise.Core.Primitives.PdfStream? owner, byte[] bytes, Key key)
+    {
+        if (owner == null ||
+            !Entries.TryGetValue(owner, out var entry) ||
+            entry.Key != key ||
+            !entry.Bytes.TryGetTarget(out var cachedBytes) ||
+            !ReferenceEquals(cachedBytes, bytes))
+        {
+            return null;
+        }
+
+        return Copy(entry.Image);
+    }
+
+    public static void Store(Excise.Core.Primitives.PdfStream? owner, byte[] bytes, Key key, JpxImage image)
+    {
+        if (owner == null)
+            return;
+
+        long sampleBytes = image.Pixels.LongLength;
+        foreach (var component in image.ComponentData)
+            sampleBytes += (long)component.Length * sizeof(int);
+        if (sampleBytes > MaxEntryBytes)
+        {
+            Entries.Remove(owner);
+            return;
+        }
+
+        Entries.AddOrUpdate(owner, new Entry(new WeakReference<byte[]>(bytes), key, Copy(image)));
+    }
+
+    public static void Forget(Excise.Core.Primitives.PdfStream stream) => Entries.Remove(stream);
+
+    internal static bool Contains(Excise.Core.Primitives.PdfStream stream) => Entries.TryGetValue(stream, out _);
+
+    // The decoder reassigns ComponentDefinitions on the image it is handed; the
+    // sample arrays are only read. A shallow copy keeps the cached image intact.
+    private static JpxImage Copy(JpxImage image) => new()
+    {
+        Width = image.Width,
+        Height = image.Height,
+        Components = image.Components,
+        BitsPerComponent = image.BitsPerComponent,
+        Pixels = image.Pixels,
+        ComponentData = image.ComponentData,
+        ComponentDefinitions = image.ComponentDefinitions,
+    };
+}

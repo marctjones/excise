@@ -31,6 +31,9 @@ internal partial class RenderContext
         if (_type3ClipOnlyPass)
             return;
 
+        if (ImageMissesBandClip())
+            return;
+
         // Before the first sample read below (the pattern stencil reads them
         // too), so the scope can tell whether this render is the one that
         // decoded them (#1468).
@@ -572,6 +575,33 @@ internal partial class RenderContext
         return coveredArea > 0 ? weightedAlpha / coveredArea : 0;
     }
 
+    /// <summary>
+    /// True when this is a band render (<see cref="RenderOptions.ClipRect"/>) and
+    /// the image's unit square, mapped to device space and padded for
+    /// antialiasing and filtering, lies wholly outside the canvas's device clip.
+    /// Nothing the image draws can then reach the canvas, so skipping it is
+    /// pixel-identical, and it saves decoding and reducing the whole image at
+    /// the band's dpi: the viewer draws a zoomed page as several bands, and each
+    /// paid for every image on the page (see issue #2343).
+    /// Full-page renders are left alone, so what they report about an image
+    /// they cannot decode is unchanged.
+    /// </summary>
+    private bool ImageMissesBandClip()
+    {
+        if (!_options.ClipRect.HasValue)
+            return false;
+
+        var device = _canvas.TotalMatrix.MapRect(new SKRect(0, 0, 1, 1));
+        if (!float.IsFinite(device.Left) || !float.IsFinite(device.Top)
+            || !float.IsFinite(device.Right) || !float.IsFinite(device.Bottom))
+            return false;
+
+        device.Inflate(2, 2);
+        var clip = _canvas.DeviceClipBounds;
+        return device.Right <= clip.Left || device.Left >= clip.Right
+            || device.Bottom <= clip.Top || device.Top >= clip.Bottom;
+    }
+
     private SKBitmap? GetOrDecodeImageBitmap(
         Excise.Core.Primitives.PdfStream imageStream,
         int width,
@@ -590,7 +620,7 @@ internal partial class RenderContext
         bitmap = DecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace);
         _resourceScope.CacheDecodedImage(imageStream, key, bitmap);
         // The bitmap is all the rest of this draw needs from the samples.
-        _resourceScope.ReleaseImageSamplesEarly(imageStream);
+        var released = _resourceScope.ReleaseImageSamplesEarly(imageStream);
 
         // F3 (#1207): and nothing else needs the ENCODED bytes either. The store
         // pins every resolved object for the document's lifetime; for a one-shot
@@ -603,8 +633,11 @@ internal partial class RenderContext
         // holding decoded bytes refused it, which means someone else wrote them,
         // and that stream is not ours to forget. The store refuses anything
         // that is not byte-for-byte the file's object (edited, replaced, added):
-        // the cache is where an edit lives until the save.
-        if (_options.ReleaseDecodedImageSamples && !imageStream.IsDecoded)
+        // the cache is where an edit lives until the save. Nor while another
+        // render reads the stream (#2344): the viewer would keep drawing from
+        // the instance the store forgot, and its next render would inflate a
+        // fresh copy of every image on the page.
+        if (released && !imageStream.IsDecoded)
             _page.Document.TryEvictFromCache(imageStream);
         return bitmap;
     }
@@ -1665,7 +1698,8 @@ internal partial class RenderContext
                 colorSpaceObject != null
                     ? colorSpace.Components
                     : (imageStream.GetOptional("Mask") as Excise.Core.Primitives.PdfArray)?.Count / 2 ?? 0),
-            SMaskInData: imageStream.GetInt("SMaskInData", 0)));
+            SMaskInData: imageStream.GetInt("SMaskInData", 0),
+            CacheOwner: _options.ReleaseDecodedImageSamples ? null : imageStream));
     }
 
     // #2279: one header reading per image stream, so an ICC profile from a JPX

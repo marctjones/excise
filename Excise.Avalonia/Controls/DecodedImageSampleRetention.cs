@@ -117,6 +117,9 @@ internal sealed class DecodedImageSampleRetention
         long bytes = 0;
         foreach (var stream in releasable)
         {
+            // #2348: a JPX image's codec output is kept with the stream for the
+            // same pages its samples are; it goes with them.
+            Excise.Rendering.JpxCodecOutputCache.Forget(stream);
             switch (stream.TryReleaseDecodedWithoutWaiting(out long streamBytes))
             {
                 case DecodedReleaseOutcome.Released:
