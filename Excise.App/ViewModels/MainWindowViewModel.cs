@@ -36,6 +36,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly FilenameSuggestionService _filenameSuggestionService;
     private readonly ToastService _toastService;
     private readonly IUserDialogService _dialogService;
+    private readonly DocumentAcquirer _documentAcquirer;
     private readonly DocumentTextIndexSession _textIndexSession;
     private readonly ReleasedMemoryReclaimer _memoryReclaimer;
 
@@ -162,6 +163,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
         };
         _dialogService = dialogService;
+        _documentAcquirer = new DocumentAcquirer(_documentService, _dialogService);
         UnsavedChanges = new UnsavedChangesGuard(_logger, _dialogService, FileState, this);
         _signatureWorkflowService = signatureWorkflowService;
         _imageExportWorkflow = imageExportWorkflow;
