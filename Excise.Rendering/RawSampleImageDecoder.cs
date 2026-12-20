@@ -1056,8 +1056,10 @@ internal static class RawSampleImageDecoder
     /// <summary>
     /// #2312: decode workers shared by every concurrent decode in the process.
     /// Measured on a 10-core M-series Mac (NativeAOT CLI, Altona, plans, IRS,
-    /// freeculture at 72-600 dpi): two workers render as fast as four or ten and
-    /// spend 5-16% less CPU; past two the extra workers mostly wait.
+    /// freeculture at 72-1200 dpi): two workers spend 5-16% less CPU than ten.
+    /// Most pages render as fast on one core as on ten; where parallel decode
+    /// does pay (full-size CMYK at 600-1200 dpi, 6-11% faster on ten cores than
+    /// on one), two workers are within 2% of ten.
     /// </summary>
     private static readonly int DecodeWorkerBudget = Math.Min(2, Environment.ProcessorCount);
 
