@@ -44,7 +44,8 @@ internal sealed class FormFieldActions : ViewModelBase
         ToastService toastService,
         DocumentStateManager fileState,
         EditHistoryService history,
-        IFormFieldHost host)
+        IFormFieldHost host,
+        DocumentLifecycle? lifecycle = null)
     {
         _logger = logger;
         _documentService = documentService;
@@ -54,6 +55,8 @@ internal sealed class FormFieldActions : ViewModelBase
         _fileState = fileState;
         _history = history;
         _host = host;
+        if (lifecycle != null)
+            lifecycle.Closing += (_, _) => ClearXfaRowSections(); // #2032
     }
 
     private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;

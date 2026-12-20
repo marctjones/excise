@@ -32,12 +32,15 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     private readonly IXfaNoticeHost _host;
 
     public XfaNoticeViewModel(
-        ILogger logger, PdfDocumentService documentService, ToastService toastService, IXfaNoticeHost host)
+        ILogger logger, PdfDocumentService documentService, ToastService toastService, IXfaNoticeHost host,
+        DocumentLifecycle? lifecycle = null)
     {
         _logger = logger;
         _documentService = documentService;
         _toastService = toastService;
         _host = host;
+        if (lifecycle != null)
+            lifecycle.Closing += (_, _) => ClearXfaNotice();
     }
 
     internal const string DynamicXfaNoticeTitle = "This PDF is a dynamic XFA form.";

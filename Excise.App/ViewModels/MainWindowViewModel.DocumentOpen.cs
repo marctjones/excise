@@ -111,20 +111,14 @@ internal partial class MainWindowViewModel
         _textIndexSession.Cancel();
         CurrentRedactionArea = default;
         ClearCurrentTextSelection();
-        RedactionWorkflow.Reset();
-        ClearPendingTypewriterText();
-        ClearEditHistory();
+        // Each feature clears what it keeps about the previous document: pending redaction
+        // marks, undo history, typewriter boxes, attachments, the XFA notice (#2381).
+        Lifecycle.RaiseClosing();
         ClipboardHistory.Clear();
 
         ResetThumbnailSession();
         OutlineNodes.Clear();
         this.RaisePropertyChanged(nameof(HasOutline));
-        // #1563: the previous document's attachments must not stay listed
-        // while (or if) this one loads. Not RefreshAttachments(): the previous
-        // document is still current here and would be re-listed.
-        ClearAttachments();
-        ClearAttachmentsNotice();
-        ClearXfaNotice();
         ClearRepairNotice(); // #2276
 
         PdfCoreDocument = null;

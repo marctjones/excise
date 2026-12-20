@@ -77,8 +77,6 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 
     internal void RefreshAttachments() => AttachmentsPane.RefreshAttachments();
 
-    private void ClearAttachments() => AttachmentsPane.ClearAttachments();
-
     /// <inheritdoc cref="DocumentAttachmentsViewModel.SaveAttachmentAsync"/>
     public Task<bool> SaveAttachmentAsync(AttachmentEntry entry, string outputPath) =>
         AttachmentsPane.SaveAttachmentAsync(entry, outputPath);

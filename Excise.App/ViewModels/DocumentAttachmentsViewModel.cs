@@ -58,7 +58,8 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         ToastService toastService,
         DocumentStateManager fileState,
         EditHistoryService history,
-        IDocumentAttachmentsHost host)
+        IDocumentAttachmentsHost host,
+        DocumentLifecycle? lifecycle = null)
     {
         _logger = logger;
         _documentService = documentService;
@@ -68,6 +69,13 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         _fileState = fileState;
         _history = history;
         _host = host;
+        if (lifecycle != null)
+            lifecycle.Closing += (_, _) =>
+            {
+                // #1563: not a refresh; the previous document is still current here.
+                ClearAttachments();
+                ClearAttachmentsNotice();
+            };
     }
 
     /// <summary>Embedded files in the open document, refreshed on open.</summary>

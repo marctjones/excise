@@ -55,6 +55,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     // State managers
     public DocumentStateManager FileState { get; } = new();
+
+    /// <summary>The open document's lifecycle; features clear their state on <see cref="DocumentLifecycle.Closing"/> (#2381).</summary>
+    internal DocumentLifecycle Lifecycle { get; } = new();
     public RedactionWorkflowManager RedactionWorkflow { get; } = new();
 
     /// <summary>
@@ -150,9 +153,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _textIndexSession = textIndexSession;
         _filenameSuggestionService = filenameSuggestionService;
         _toastService = toastService;
-        Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this);
+        // #2381: the window's own document state first, then each feature's, in this order.
+        Lifecycle.Closing += (_, _) =>
+        {
+            RedactionWorkflow.Reset();
+            _history.Clear();
+        };
+        Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
-        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this);
+        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this, Lifecycle);
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);
         Permissions.PropertyChanged += OnPermissionsPropertyChanged;
@@ -175,10 +184,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         Security = new DocumentSecurityActions(
             _logger, _documentService, _filePicker, _dialogService, _toastService, this);
         AttachmentsPane = new DocumentAttachmentsViewModel(
-            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this, Lifecycle);
         AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
         FormFields = new FormFieldActions(
-            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this);
+            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
@@ -1790,9 +1799,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         CurrentRedactionArea = default;
         ClearCurrentTextSelection();
-        RedactionWorkflow.Reset();
-        ClearPendingTypewriterText();
-        ClearEditHistory();
+        // Each feature clears what it keeps about the closed document (#2381).
+        Lifecycle.RaiseClosing();
         ClipboardHistory.Clear();
 
         SearchText = string.Empty;
@@ -1808,8 +1816,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         OutlineNodes.Clear();
         this.RaisePropertyChanged(nameof(HasOutline));
         RefreshAttachments(); // no document loaded -> empties the list
-        ClearAttachmentsNotice(); // #1619
-        ClearXfaNotice(); // #1547
         ClearRepairNotice(); // #2276
         HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"

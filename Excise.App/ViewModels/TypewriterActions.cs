@@ -35,7 +35,8 @@ internal sealed class TypewriterActions : ViewModelBase
         EditHistoryService history,
         DocumentStateManager fileState,
         TypewriterStyleInspector style,
-        ITypewriterHost host)
+        ITypewriterHost host,
+        DocumentLifecycle? lifecycle = null)
     {
         _logger = logger;
         _toastService = toastService;
@@ -43,6 +44,8 @@ internal sealed class TypewriterActions : ViewModelBase
         _fileState = fileState;
         _style = style;
         _host = host;
+        if (lifecycle != null)
+            lifecycle.Closing += (_, _) => ClearPendingTypewriterText();
     }
 
     public ObservableCollection<PdfTypewriterTextOperation> TypewriterTextOperations { get; } = new();

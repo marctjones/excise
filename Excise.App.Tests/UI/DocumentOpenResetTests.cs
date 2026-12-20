@@ -1,7 +1,9 @@
 using System.IO;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Models;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
@@ -13,7 +15,7 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// Pins what opening a document clears from the one before it, feature by feature, so the
+/// Pins what opening (or closing) a document clears from the one before it, feature by feature, so the
 /// reset can move out of <c>MainWindowViewModel.PrepareDocumentOpen</c> (#2381, design step 6)
 /// without a feature keeping the previous document's state. A pending redaction mark that
 /// survived an open would point at a page of a different file.
@@ -65,6 +67,31 @@ public class DocumentOpenResetTests
             AssertNothingFromThePreviousDocument(vm);
             vm.IsDocumentLoaded.Should().BeFalse();
             vm.DocumentName.Should().Be("No document open");
+        }
+        finally
+        {
+            window.Close();
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ClosingTheDocument_ClearsEveryFeaturesState()
+    {
+        var (first, _, tempDir) = MakeDocuments();
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        try
+        {
+            await vm.LoadDocumentAsync(first);
+            LeaveStateInEveryFeature(vm);
+            vm.UnsavedChangesAnswer = () => UnsavedChangesDecision.Discard;
+
+            await vm.CloseDocumentCommand.Execute();
+
+            AssertNothingFromThePreviousDocument(vm);
+            vm.IsDocumentLoaded.Should().BeFalse();
         }
         finally
         {
