@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Coverage-guided fuzz harness (#2115, #2117). In excise.sln so it always compiles,
+    but not in excise.fast.slnf and not a test project: nothing runs it automatically.
+    scripts/fuzz.sh publishes it to a gitignored directory, instruments the published
+    Excise.Core.dll with SharpFuzz, and drives it from libFuzzer. See README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- One process, one input at a time: tiered compilation only adds noise to the timeouts. -->
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpFuzz" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The graceful-exception contract the regression tests assert; one copy, so the fuzzer
+       and the tests cannot disagree about what a finding is. -->
+  <ItemGroup>
+    <Compile Include="..\Excise.Core.Tests\Parsing\AdversarialInputContract.Graceful.cs" Link="AdversarialInputContract.Graceful.cs" />
+  </ItemGroup>
+
+</Project>

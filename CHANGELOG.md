@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Coverage-guided fuzzing of the parser, xref and object streams, content streams and text extraction** (#2115, #2116, #2117, #2121, #2122). `Excise.Fuzz` runs `Excise.Core` under libFuzzer through SharpFuzz on macOS. `scripts/fuzz.sh` builds it, seeds and minimises a corpus from `test-pdfs/`, fuzzes one target for a set time, and replays or minimises a finding. Each target has its own time and memory limits. A hang or an exhausted memory cap is saved as a finding, not a failed run. Nothing runs it automatically. See `Excise.Fuzz/README.md`.
+
 ### Changed
 
 - **Redaction allocates less on form pages** (Refs #2075). Finding which letters a text operator drew rebuilt the whole page's text and its letter index once per operator; it is now built once per page. On the 6-page DS-11 form a redaction allocates 15% less (2.20 to 1.88 GB). Output is unchanged: 193 reference redactions (federal forms, the adversarial carrier fixtures, synthetic fixtures; default, fixed-marker and maximum) save byte-identical files and identical reports before and after.
@@ -19,6 +23,13 @@ semantic versioning.
 - **Text in a form XObject is measured in the font the form selects** (#2292). A form that selects its font through its own graphics state (`/GS1 gs` with `/Font` in the form's `/ExtGState`) had that name looked up in the page's resources instead. When the page had an entry of the same name, extraction, Find and redaction measured the form's text in the page's font, so the glyph boxes redaction removes on were in the wrong place: on the fixture, a 30 pt Courier run was measured 43 pt wide instead of 144. The page always drew it correctly. A form's own graphics states now come first, as its fonts and images already did; mutool and pdftotext agree on the fixture.
 - **Form check boxes look like the form's own check boxes** (#2286). The app drew its own control over each box, which on small boxes showed a stray curved line, and a green fill with no check mark when checked. The page now draws the box and its check mark from the form itself, and is redrawn when a box changes.
 - **The page shows the text redaction finds, in four malformed or unusual cases** (#2290, #2291, #2294; Refs #2125). The renderer kept its own reading of some text operators, and it differed from the one redaction and text extraction use. A text operator preceded by a stray string, such as `(Junk) (Hello) Tj`, drew "Junk" while Find and redaction saw "Hello". A `"` operator with only its string drew nothing. Text positioned after `ET` without a new `BT` was drawn off the page. Text rise (`Ts`) under a scaled text matrix raised the text by a fraction of the distance it should. Each is now drawn where mutool and pdftocairo draw it and where redaction locates it. Well-formed pages without text rise are unchanged.
+- **Three crashes on damaged or hostile PDFs, found by fuzzing**:
+  - (#2296) An encrypted stream whose AES data is not a whole number of 16-byte blocks is read up to its last whole block.
+  - (#2298) An `/Encrypt` dictionary with no `/P`, or with a non-numeric `/V`, `/R`, `/Length` or `/P`, is refused as a damaged file.
+  - (#2299) A font whose `/Widths` holds a non-number for a character now gives that character the font's `/MissingWidth`. A width given as an object reference is now read too.
+
+  Each of these used to stop the open, or the page's text extraction, with an internal error.
+- **An embedded CMap that expands to more than about a million codes is refused** (#2300). Such a CMap could take 30 s of text extraction on a 38 KB file. The font is treated as having an unreadable CMap, as for any other damaged CMap. No real CMap comes near the limit: the largest built-in one expands to about 29,000 codes.
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
 - **Single-page view no longer errors when you click right after filling a field** (#2289). A change to the page's content, such as an XFA form fill, released the page image while it was still on screen, and a click before the page was redrawn threw an error. The old image now stays on screen until the redrawn page replaces it, and is released then.
 

@@ -174,3 +174,6 @@ tests/test-count-loss-ledger.tsv
 # redactions — victim names and similar. The manifest beside it IS committed;
 # the values never are. test-pdfs/* already covers the documents themselves.
 tests/unredaction-bench/*.local.tsv
+
+# Fuzzing (scripts/fuzz.sh): instrumented build, corpora and findings, rebuilt on demand (#2116)
+/.fuzz/

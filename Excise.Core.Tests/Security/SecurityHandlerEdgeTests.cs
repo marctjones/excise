@@ -351,6 +351,69 @@ public class SecurityHandlerEdgeTests
     {
         // Per the read-side convention (seen in qpdf-emitted files), an AES
         // string shorter than the 16-byte IV decodes as empty, not a crash.
+        var handler = BuildEmptyPasswordAes256Handler();
+
+        handler.DecryptString(1, 0, new byte[7]).Should().BeEmpty();
+        handler.DecryptString(1, 0, new byte[16]).Should().BeEmpty(
+            "an IV with zero ciphertext blocks is an empty string");
+    }
+
+    /// <summary>
+    /// Found by the libFuzzer xref target (#2296): an AES stream whose ciphertext is not
+    /// a whole number of 16-byte blocks threw a raw CryptographicException out of
+    /// GetObject. PKCS#7 fails on it, and the no-padding fallback threw too, because
+    /// no-padding CBC still needs whole blocks. The trailing partial block is dropped.
+    /// </summary>
+    [Theory]
+    [InlineData(16 + 20, 16)]
+    [InlineData(16 + 5, 0)]
+    [InlineData(16 + 33, 32)]
+    public void DecryptStream_AesCipherNotWholeBlocks_DropsThePartialBlock(int length, int expected)
+    {
+        var handler = BuildEmptyPasswordAes256Handler();
+        var cipher = new byte[length];
+        for (int i = 0; i < cipher.Length; i++) cipher[i] = (byte)(i * 37 + 11);
+
+        byte[]? plain = null;
+        var act = () => plain = handler.DecryptStream(3, 0, cipher);
+
+        act.Should().NotThrow();
+        plain!.Length.Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Found by the libFuzzer parser target (#2298): /P is required (ISO 32000-2 Table 21) and
+    /// Algorithm 2 needs it, but a missing /P threw a raw KeyNotFoundException, and a
+    /// non-numeric /V, /R, /Length or /P a raw InvalidCastException.
+    /// </summary>
+    [Theory]
+    [InlineData("P", null)]
+    [InlineData("P", "name")]
+    [InlineData("V", "name")]
+    [InlineData("R", "name")]
+    [InlineData("Length", "name")]
+    public void Build_EncryptEntryMissingOrNotANumber_RefusesWithParseException(string key, string? replacement)
+    {
+        var dict = new PdfDictionary
+        {
+            ["Filter"] = new PdfName("Standard"),
+            ["V"] = new PdfInteger(2),
+            ["R"] = new PdfInteger(3),
+            ["Length"] = new PdfInteger(128),
+            ["O"] = new PdfString(new byte[32], isHex: true),
+            ["U"] = new PdfString(new byte[32], isHex: true),
+            ["P"] = new PdfInteger(-4),
+        };
+        if (replacement == null) dict.Remove(key);
+        else dict[key] = new PdfName("NotANumber");
+
+        var act = () => PdfStandardSecurityHandler.Build(dict, new byte[16], Array.Empty<byte>());
+
+        act.Should().Throw<PdfParseException>().WithMessage($"*/{key}*");
+    }
+
+    private static PdfStandardSecurityHandler BuildEmptyPasswordAes256Handler()
+    {
         var enc = PdfStandardSecurityEncryptor.CreateR6(
             Array.Empty<byte>(), Array.Empty<byte>(), permissions: -4, encryptMetadata: true);
         var dict = new PdfDictionary
@@ -376,10 +439,6 @@ public class SecurityHandlerEdgeTests
             ["UE"] = new PdfString(enc.UE!, isHex: true),
             ["P"] = new PdfInteger(-4),
         };
-        var handler = PdfStandardSecurityHandler.Build(dict, new byte[16], Array.Empty<byte>());
-
-        handler.DecryptString(1, 0, new byte[7]).Should().BeEmpty();
-        handler.DecryptString(1, 0, new byte[16]).Should().BeEmpty(
-            "an IV with zero ciphertext blocks is an empty string");
+        return PdfStandardSecurityHandler.Build(dict, new byte[16], Array.Empty<byte>());
     }
 }

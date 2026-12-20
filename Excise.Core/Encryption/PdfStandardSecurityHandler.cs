@@ -103,9 +103,9 @@ internal sealed class PdfStandardSecurityHandler
             throw new PdfEncryptionNotSupportedException(
                 "The /Encrypt dictionary has no /V or /R -- likely certificate/public-key " +
                 "encryption (/Adobe.PubSec), which is not supported.");
-        int v = encryptDict.GetInt("V");
-        int r = encryptDict.GetInt("R");
-        int lengthBits = encryptDict.ContainsKey("Length") ? encryptDict.GetInt("Length") : 40;
+        int v = RequiredInt(encryptDict, "V");
+        int r = RequiredInt(encryptDict, "R");
+        int lengthBits = encryptDict.ContainsKey("Length") ? RequiredInt(encryptDict, "Length") : 40;
         // /Length is in bits per spec; some files (incorrectly) store bytes.
         // Bytes vs bits is unambiguous: encryption keys are 40-128 bits = 5-16 bytes.
         int keyBytes = lengthBits >= 40 ? lengthBits / 8 : lengthBits;
@@ -145,7 +145,7 @@ internal sealed class PdfStandardSecurityHandler
         var oBytes = GetByteString(encryptDict, "O", 32);
         var uBytes = GetByteString(encryptDict, "U", 32);
         // /P is a 32-bit signed integer of permission flags.
-        long permissions = encryptDict.GetInt("P");
+        long permissions = RequiredInt(encryptDict, "P");
         bool encryptMetadata = !encryptDict.ContainsKey("EncryptMetadata") ||
                                encryptDict.GetBool("EncryptMetadata");
 
@@ -194,7 +194,7 @@ internal sealed class PdfStandardSecurityHandler
             throw new PdfEncryptionNotSupportedException(
                 "The /Encrypt dictionary has no /V or /R -- likely certificate/public-key " +
                 "encryption (/Adobe.PubSec), which is not supported.");
-        var revision = encryptDict.GetInt("R");
+        var revision = RequiredInt(encryptDict, "R");
         PdfEncryptionNotSupportedException? lastPasswordFailure = null;
 
         foreach (var candidate in EncodeUserPasswordCandidates(password, revision))
@@ -237,6 +237,20 @@ internal sealed class PdfStandardSecurityHandler
     }
 
     /// <summary>
+    /// A required integer entry of the /Encrypt dictionary. Missing or not a number is a
+    /// malformed document, refused with a typed exception rather than the raw
+    /// KeyNotFoundException / InvalidCastException of <see cref="PdfDictionary.GetInt(string)"/> (#2298).
+    /// </summary>
+    private static int RequiredInt(PdfDictionary encryptDict, string key)
+    {
+        if (!encryptDict.TryGetValue(key, out var value))
+            throw new PdfParseException($"The /Encrypt dictionary has no /{key}, which it requires.");
+        if (!value.TryGetNumber(out var number))
+            throw new PdfParseException($"The /Encrypt dictionary's /{key} is not a number.");
+        return (int)number;
+    }
+
+    /// <summary>
     /// AES-128/CBC with PKCS#7 padding. Per PDF spec the first 16 bytes
     /// of <paramref name="cipherBytes"/> are the IV; the rest is the
     /// ciphertext. Empty/under-block-size inputs are returned as-is —
@@ -268,9 +282,13 @@ internal sealed class PdfStandardSecurityHandler
         {
             // Fall back to no-padding: some non-PKCS7 PDFs emit garbage
             // tails. Return whatever survives stripping the trailing block.
+            // No-padding CBC still needs whole blocks: drop a partial trailing block
+            // rather than throw a raw CryptographicException on hostile input (#2296).
             aes.Padding = PaddingMode.None;
+            int wholeBlocks = cipherLen - cipherLen % 16;
+            if (wholeBlocks == 0) return Array.Empty<byte>();
             using var decryptor = aes.CreateDecryptor();
-            return decryptor.TransformFinalBlock(cipherBytes, 16, cipherLen);
+            return decryptor.TransformFinalBlock(cipherBytes, 16, wholeBlocks);
         }
     }
 
@@ -449,7 +467,7 @@ internal sealed class PdfStandardSecurityHandler
     /// </summary>
     private static PdfStandardSecurityHandler BuildR6(PdfDictionary encryptDict, byte[] userPassword)
     {
-        int r = encryptDict.GetInt("R");
+        int r = RequiredInt(encryptDict, "R");
         if (r != 5 && r != 6)
             throw new PdfEncryptionNotSupportedException(
                 $"V=5 with R={r} is not supported. Only R=5 (transitional Adobe " +
