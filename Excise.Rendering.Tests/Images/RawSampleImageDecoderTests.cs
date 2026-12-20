@@ -182,9 +182,12 @@ public sealed class RawSampleImageDecoderTests
             }
         }
 
+        // A colour key that masks nothing keeps this on the convert-then-average
+        // path (#2306 averages unkeyed CMYK before converting).
         var conversions = RawSampleImageDecoder.CountReaderConversions();
         using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
-            samples, source, source, 8, PdfColorSpace.DeviceCMYK, 4, DecodeArray: null, ColorKeyMask: null,
+            samples, source, source, 8, PdfColorSpace.DeviceCMYK, 4, DecodeArray: null,
+            ColorKeyMask: [0, 0, 1, 1, 0, 0, 1, 1],
             TargetWidth: 32, TargetHeight: 32));
 
         conversions.Value.Should().BeInRange(2, 64, "each band converts the two colours once and looks them up after");
@@ -194,6 +197,62 @@ public sealed class RawSampleImageDecoderTests
         ((double)pixel.Red).Should().BeApproximately(((cr + yr) / 2) * 255, 3);
         ((double)pixel.Green).Should().BeApproximately(((cg + yg) / 2) * 255, 3);
         ((double)pixel.Blue).Should().BeApproximately(((cb + yb) / 2) * 255, 3);
+    }
+
+    /// <summary>
+    /// #2306: an unkeyed 8-bpc CMYK reduction averages the samples over each
+    /// footprint and converts the average once, as mutool's fz_subsample_pixmap
+    /// does. A cyan/yellow checkerboard averages to (128, 0, 128, 0) everywhere,
+    /// so every target pixel is that one colour and it is converted once per band.
+    /// </summary>
+    [Fact]
+    public void Reduction_OfCmyk_AveragesSamplesThenConvertsOnce()
+    {
+        const int source = 256;
+        var samples = new byte[source * source * 4];
+        for (var y = 0; y < source; y++)
+        {
+            for (var x = 0; x < source; x++)
+            {
+                var offset = ((y * source) + x) * 4;
+                if (((x + y) & 1) == 0)
+                    samples[offset] = 255; // cyan
+                else
+                    samples[offset + 2] = 255; // yellow
+            }
+        }
+
+        var conversions = RawSampleImageDecoder.CountReaderConversions();
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples, source, source, 8, PdfColorSpace.DeviceCMYK, 4, DecodeArray: null, ColorKeyMask: null,
+            TargetWidth: 32, TargetHeight: 32));
+
+        conversions.Value.Should().BeInRange(1, 32, "every footprint averages to the same CMYK value");
+        var expected = ImageColorConverter.For(PdfColorSpace.DeviceCMYK)!.ToRgb([128 / 255.0, 0, 128 / 255.0, 0]);
+        foreach (var (x, y) in new[] { (0, 0), (13, 7), (31, 31) })
+        {
+            var pixel = bitmap!.GetPixel(x, y);
+            (pixel.Red, pixel.Green, pixel.Blue, pixel.Alpha).Should().Be((expected.R, expected.G, expected.B, (byte)255));
+        }
+    }
+
+    /// <summary>
+    /// #2306: a footprint partly past the end of truncated data is that share
+    /// opaque black, as the convert-then-average path draws it, not CMYK zero (white).
+    /// </summary>
+    [Fact]
+    public void Reduction_OfTruncatedCmyk_FillsMissingShareWithBlack()
+    {
+        const int source = 64;
+        var samples = new byte[source * (source / 2) * 4]; // top half only, all CMYK zero (white)
+
+        using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples, source, source, 8, PdfColorSpace.DeviceCMYK, 4, DecodeArray: null, ColorKeyMask: null,
+            TargetWidth: 8, TargetHeight: 8));
+
+        var white = ImageColorConverter.For(PdfColorSpace.DeviceCMYK)!.ToRgb([0.0, 0, 0, 0]);
+        bitmap!.GetPixel(3, 1).Red.Should().Be(white.R);
+        bitmap.GetPixel(3, 6).Should().Be(new SKColor(0, 0, 0, 255));
     }
 
     [Fact]

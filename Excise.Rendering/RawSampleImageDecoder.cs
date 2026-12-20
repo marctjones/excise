@@ -296,6 +296,25 @@ internal static class RawSampleImageDecoder
     {
         var targetWidth = plan.TargetWidth;
         var rowTaps = plan.RowTaps;
+        if (AveragesInSourceSpace(plan))
+        {
+            var sourceAccumulator = new SourceSpaceAccumulator(targetWidth, plan.Request.ComponentsPerPixel);
+            for (var ty = startRow; ty < endRow; ty++)
+            {
+                plan.Request.CancellationToken.ThrowIfCancellationRequested();
+                sourceAccumulator.Clear();
+                for (var tap = rowTaps.Offsets[ty]; tap < rowTaps.Offsets[ty + 1]; tap++)
+                {
+                    sourceAccumulator.AddRow(
+                        rows, plan.Layout.RowStart(rowTaps.Taps[tap]) - rowsOrigin, plan.ColumnTaps, rowTaps.Weights[tap]);
+                }
+
+                sourceAccumulator.WriteRow(reader, output.Slice(ty * targetWidth * 4, targetWidth * 4));
+            }
+
+            return;
+        }
+
         var accumulator = new AreaAccumulator(targetWidth);
         for (var ty = startRow; ty < endRow; ty++)
         {
@@ -308,6 +327,164 @@ internal static class RawSampleImageDecoder
             }
 
             accumulator.WriteRow(output.Slice(ty * targetWidth * 4, targetWidth * 4));
+        }
+    }
+
+    /// <summary>
+    /// #2306: a reduction of an 8-bpc, 3- or 4-component image in a continuous
+    /// colour space (DeviceCMYK, ICCBased, CalRGB, Lab) with no /Decode and no
+    /// colour key averages the raw samples over each footprint and converts the
+    /// average once, as mutool's fz_subsample_pixmap does, instead of converting
+    /// every source pixel and averaging the RGB. The conversion is not linear, so
+    /// the pixels move slightly where colours mix; the reference renderers were
+    /// checked on the #2306 pages. Indexed, Separation and DeviceN keep the RGB
+    /// average: an Indexed sample is a palette index, and a tint transform may
+    /// be anything. DeviceRGB is excluded too, because its conversion is the
+    /// identity and the RGB average already is the source average.
+    /// </summary>
+    private static bool AveragesInSourceSpace(ReductionPlan plan)
+    {
+        var request = plan.Request;
+        return plan.Converter != null &&
+            request.BitsPerComponent == 8 &&
+            request.DecodeArray == null &&
+            request.ColorKeyMask == null &&
+            request.ComponentsPerPixel is 3 or 4 &&
+            request.ComponentsPerPixel == plan.ColorSpace.Components &&
+            plan.ColorSpace.Type is PdfColorSpaceType.DeviceCMYK or PdfColorSpaceType.ICCBased or
+                PdfColorSpaceType.CalRGB or PdfColorSpaceType.Lab;
+    }
+
+    /// <summary>
+    /// One target row's weighted sums of raw 8-bit samples per component (#2306).
+    /// A tap past the end of the data adds nothing, and its weight is missing from
+    /// <c>_present</c>; the row writes it as opaque black, as the RGB path does.
+    /// Weights sum to 256 per axis, so a sum is at most 255 * 65536.
+    /// </summary>
+    private sealed class SourceSpaceAccumulator(int targetWidth, int components)
+    {
+        private const int FullWeight = AxisWeightOne * AxisWeightOne;
+        private readonly int[] _sums = new int[targetWidth * components];
+        private readonly int[] _present = new int[targetWidth];
+        private readonly byte[] _average = new byte[components];
+
+        public void Clear()
+        {
+            Array.Clear(_sums);
+            Array.Clear(_present);
+        }
+
+        public void AddRow(ReadOnlySpan<byte> samples, long rowStart, AreaTaps columnTaps, int rowWeight)
+        {
+            var offsets = columnTaps.Offsets;
+            var taps = columnTaps.Taps;
+            var weights = columnTaps.Weights;
+            var rowBytes = (long)components * (taps.Length == 0 ? 0 : taps[^1] + 1);
+            if (rowStart >= 0 && rowStart + rowBytes <= samples.Length)
+            {
+                var row = samples.Slice((int)rowStart);
+                if (components == 4)
+                    AddRow4(row, offsets, taps, weights, rowWeight);
+                else
+                    AddRow3(row, offsets, taps, weights, rowWeight);
+                return;
+            }
+
+            // Truncated data: check every tap.
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var byteOffset = rowStart + ((long)taps[tap] * components);
+                    if (byteOffset < 0 || byteOffset + components > samples.Length)
+                        continue;
+                    var weight = weights[tap] * rowWeight;
+                    for (var c = 0; c < components; c++)
+                        _sums[(tx * components) + c] += samples[(int)byteOffset + c] * weight;
+                    _present[tx] += weight;
+                }
+            }
+        }
+
+        private void AddRow4(ReadOnlySpan<byte> row, int[] offsets, int[] taps, int[] weights, int rowWeight)
+        {
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                int s0 = 0, s1 = 0, s2 = 0, s3 = 0, all = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var o = taps[tap] * 4;
+                    var weight = weights[tap];
+                    s0 += row[o] * weight;
+                    s1 += row[o + 1] * weight;
+                    s2 += row[o + 2] * weight;
+                    s3 += row[o + 3] * weight;
+                    all += weight;
+                }
+
+                var i = tx * 4;
+                _sums[i] += s0 * rowWeight;
+                _sums[i + 1] += s1 * rowWeight;
+                _sums[i + 2] += s2 * rowWeight;
+                _sums[i + 3] += s3 * rowWeight;
+                _present[tx] += all * rowWeight;
+            }
+        }
+
+        private void AddRow3(ReadOnlySpan<byte> row, int[] offsets, int[] taps, int[] weights, int rowWeight)
+        {
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                int s0 = 0, s1 = 0, s2 = 0, all = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var o = taps[tap] * 3;
+                    var weight = weights[tap];
+                    s0 += row[o] * weight;
+                    s1 += row[o + 1] * weight;
+                    s2 += row[o + 2] * weight;
+                    all += weight;
+                }
+
+                var i = tx * 3;
+                _sums[i] += s0 * rowWeight;
+                _sums[i + 1] += s1 * rowWeight;
+                _sums[i + 2] += s2 * rowWeight;
+                _present[tx] += all * rowWeight;
+            }
+        }
+
+        /// <summary>
+        /// Converts each target pixel's average through <paramref name="reader"/>
+        /// (its colour cache included) and scales it by the share of the footprint
+        /// that had data; the rest is opaque black, so alpha is always 255.
+        /// </summary>
+        public void WriteRow(SourcePixelReader reader, Span<byte> output)
+        {
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                var present = _present[tx];
+                byte red = 0, green = 0, blue = 0;
+                if (present > 0)
+                {
+                    var half = present / 2;
+                    for (var c = 0; c < components; c++)
+                        _average[c] = (byte)((_sums[(tx * components) + c] + half) / present);
+                    reader.Read(_average, 0, 0, out red, out green, out blue);
+                    if (present < FullWeight)
+                    {
+                        red = (byte)(((long)red * present + (FullWeight / 2)) / FullWeight);
+                        green = (byte)(((long)green * present + (FullWeight / 2)) / FullWeight);
+                        blue = (byte)(((long)blue * present + (FullWeight / 2)) / FullWeight);
+                    }
+                }
+
+                var i = tx * 4;
+                output[i] = red;
+                output[i + 1] = green;
+                output[i + 2] = blue;
+                output[i + 3] = 255;
+            }
         }
     }
 
