@@ -57,7 +57,7 @@ public class FilterSupportMapTests
     /// <summary>
     /// Same rule, different library — and the one people are most likely to get
     /// wrong, because excise DOES own the JPX codestream metadata parser. The
-    /// pixels come from CSJ2K; excise's own JpxDecoder.Decode throws rather
+    /// pixels come from CoreJ2K; excise's own JpxDecoder.Decode throws rather
     /// than emit silently wrong output.
     /// </summary>
     [Fact]
@@ -65,7 +65,7 @@ public class FilterSupportMapTests
     {
         var jpx = FilterSupportMap.Find("JPXDecode");
         jpx!.Owner.Should().Be(FilterDecoderOwner.ThirdParty);
-        jpx.DelegatedTo.Should().Be("CSJ2K");
+        jpx.DelegatedTo.Should().Be("CoreJ2K");
         FilterSupportMap.IsDelegated("JPXDecode").Should().BeTrue();
     }
 

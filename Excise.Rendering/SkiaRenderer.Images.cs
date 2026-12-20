@@ -2120,7 +2120,7 @@ internal partial class RenderContext
     private static byte[] GetTerminalDctData(Excise.Core.Primitives.PdfStream stream, IReadOnlyList<string> filters)
         => filters.Count == 1 ? stream.EncodedData : stream.DecodedData;
 
-    // The JPX codestream a chained image presents to CSJ2K is the bytes
+    // The JPX codestream a chained image presents to the codec is the bytes
     // AFTER the generalized filters (ASCIIHex/ASCII85/LZW/Flate/RunLength) but
     // BEFORE JPXDecode, which the filter pipeline passes through untouched
     // (JpxFilterDecoder catches the deliberate NotSupportedException and returns

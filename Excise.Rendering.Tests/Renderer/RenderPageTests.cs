@@ -482,7 +482,7 @@ public class RenderPageTests
             bitmap,
             new SKRectI(0, 0, bitmap.Width, bitmap.Height));
         redDominant.Should().BeGreaterThan(blueDominant + 10_000,
-            "the JP2 cdef box maps component 0 to the red channel; blindly applying the CSJ2K BGR fallback turns this fixture blue");
+            "the JP2 cdef box maps component 0 to the red channel; reading the channels in reverse order turns this fixture blue");
     }
 
     [Fact(Timeout = 20000)]

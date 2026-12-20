@@ -94,9 +94,9 @@ internal static class FilterSupportMap
             "difference against another renderer on a valid JPEG is a libjpeg-turbo-vs-theirs " +
             "difference and is NOT an excise bug."),
 
-        new("JPXDecode", FilterDecoderOwner.ThirdParty, "CSJ2K",
+        new("JPXDecode", FilterDecoderOwner.ThirdParty, "CoreJ2K",
             "excise owns the codestream METADATA parser (dimensions, components, bit depth) and " +
-            "delegates pixel decoding to CSJ2K. excise's own JpxDecoder.Decode deliberately " +
+            "delegates pixel decoding to CoreJ2K. excise's own JpxDecoder.Decode deliberately " +
             "throws NotSupportedException rather than emit silently wrong pixels — tier-1 EBCOT, " +
             "tier-2 packet assembly, inverse DWT and the colour transforms are not implemented."),
 

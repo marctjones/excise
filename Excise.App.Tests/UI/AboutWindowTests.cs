@@ -45,11 +45,11 @@ public class AboutWindowTests
     {
         // #1914: a generic package BSD link must not silently approve the
         // additional JJ2000 terms. This verifies attribution, not legal consent.
-        var package = new AboutWindowViewModel().Packages.Single(p => p.Id == "CSJ2K");
+        var package = new AboutWindowViewModel().Packages.Single(p => p.Id == "CoreJ2K");
         package.Spdx.Should().Be("LicenseRef-CSJ2K-JJ2000");
         package.LicenseName.Should().Contain("restricted-use");
         package.LicenseSpdxUrl.Should().Be(
-            "https://github.com/cureos/csj2k/blob/master/COPYRIGHT-JJ2000-5.1");
+            "https://github.com/cinderblocks/CoreJ2K/blob/master/COPYRIGHT-JJ2000-5.1");
 
         package.LicenseText.Should().NotBeNullOrWhiteSpace();
         const string marker = "COPYRIGHT:";
