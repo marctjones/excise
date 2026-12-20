@@ -297,10 +297,16 @@ public class DecodedImageReleaseTests
         // the thread pool, and under pool pressure from other tests in the same
         // xunit process that callback can starve, so the loops never stop and
         // the host hangs. Same fix as 0e942dba for CancellingReadsUnderLoad.
-        // The clock starts once every thread has passed the barrier.
+        // The clock starts once every thread has passed the barrier. The loops run
+        // for the budget AND until the race has happened enough times to prove
+        // something, so a busy machine runs longer instead of failing on the count;
+        // the cap stops a machine too slow to get there.
         var budget = TimeSpan.FromSeconds(2);
+        var cap = TimeSpan.FromSeconds(30);
         var deadline = new System.Diagnostics.Stopwatch();
         using var gate = new Barrier(readers + 1, _ => deadline.Start());
+        bool KeepRacing() => deadline.Elapsed < cap
+            && (deadline.Elapsed < budget || Interlocked.Read(ref releases) <= 100 || Volatile.Read(ref decodes) <= 100);
 
         var threads = Enumerable.Range(0, readers).Select(index => new Thread(() =>
         {
@@ -309,7 +315,7 @@ public class DecodedImageReleaseTests
                 errors.Enqueue("fixture: a thread never reached the start barrier");
                 return;
             }
-            while (deadline.Elapsed < budget)
+            while (KeepRacing())
             {
                 try
                 {
@@ -346,7 +352,7 @@ public class DecodedImageReleaseTests
                 errors.Enqueue("fixture: the releaser never reached the start barrier");
                 return;
             }
-            while (deadline.Elapsed < budget && errors.IsEmpty)
+            while (KeepRacing() && errors.IsEmpty)
             {
                 if (stream.TryReleaseDecoded())
                     Interlocked.Increment(ref releases);
