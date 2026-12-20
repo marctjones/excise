@@ -159,6 +159,59 @@ public sealed class RawSampleImageDecoderTests
     /// line and draw 255; the true average is 191.
     /// </summary>
     /// <summary>
+    /// #2350: the reduction sums each source column down the footprint's rows and
+    /// applies the column taps once per target row, instead of once per source row.
+    /// Integer sums in another order: every byte must equal the per-tap reduction,
+    /// for the CMYK source-space average (SIMD over the raw bytes), an 8 bpc table
+    /// (a direct byte read) and a packed one, at ratios that straddle pixels and
+    /// up to the 16:1 dense limit, with a row past the end of the data.
+    /// </summary>
+    [Theory]
+    [InlineData(4, 8, 300, 37, 100, 13)]
+    [InlineData(4, 8, 301, 40, 19, 3)]
+    [InlineData(4, 8, 64, 64, 63, 61)]
+    [InlineData(1, 8, 333, 41, 101, 7)]
+    [InlineData(1, 8, 256, 32, 16, 2)]
+    [InlineData(1, 4, 330, 30, 97, 11)]
+    public void Reduction_SeparableColumnSums_EqualThePerTapReduction(
+        int components, int bitsPerComponent, int width, int height, int targetWidth, int targetHeight)
+    {
+        var random = new Random(2350 + width + targetWidth);
+        var rowBytes = (width * components * bitsPerComponent + 7) / 8;
+        // One row short: the last source row reads past the end of the data.
+        var samples = new byte[rowBytes * (height - 1)];
+        random.NextBytes(samples);
+        var request = new RawSampleImageDecodeRequest(
+            Samples: samples,
+            Width: width,
+            Height: height,
+            BitsPerComponent: bitsPerComponent,
+            ColorSpace: components == 4 ? PdfColorSpace.DeviceCMYK : PdfColorSpace.DeviceGray,
+            ComponentsPerPixel: components,
+            DecodeArray: null,
+            ColorKeyMask: null,
+            TargetWidth: targetWidth,
+            TargetHeight: targetHeight);
+
+        using var separable = RawSampleImageDecoder.Decode(request);
+        byte[] perTapBytes;
+        RawSampleImageDecoder.PerTapReductionForTests.Value = true;
+        try
+        {
+            using var perTap = RawSampleImageDecoder.Decode(request);
+            perTapBytes = perTap!.Bytes;
+        }
+        finally
+        {
+            RawSampleImageDecoder.PerTapReductionForTests.Value = false;
+        }
+
+        separable.Should().NotBeNull();
+        (separable!.Width, separable.Height).Should().Be((targetWidth, targetHeight));
+        separable.Bytes.Should().Equal(perTapBytes);
+    }
+
+    /// <summary>
     /// A reduction converts every source pixel it averages (#2228), so the reader keeps
     /// the full-size CMYK path's colour cache (#2070): a 256x256 checker of two CMYK
     /// colours, where no pixel equals its left neighbour, converts each colour once,
