@@ -196,6 +196,82 @@ public sealed class RawSampleImageDecoderTests
         ((double)pixel.Blue).Should().BeApproximately(((cb + yb) / 2) * 255, 3);
     }
 
+    /// <summary>
+    /// #2310: converting an opaque decoded JPEG bitmap in place gives exactly the
+    /// bytes of copying its samples out and decoding them, for RGBA and BGRA and
+    /// for one and three components.
+    /// </summary>
+    [Theory]
+    [InlineData(SKColorType.Rgba8888, 3)]
+    [InlineData(SKColorType.Bgra8888, 3)]
+    [InlineData(SKColorType.Bgra8888, 1)]
+    public void InterpretInPlace_MatchesTheCopyingDecode(SKColorType colorType, int components)
+    {
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var whitePoint = new Excise.Core.Primitives.PdfArray();
+        foreach (var v in new[] { 0.9642, 1.0, 0.8249 })
+            whitePoint.Add(v);
+        var parameters = new Excise.Core.Primitives.PdfDictionary { ["WhitePoint"] = whitePoint };
+        if (components == 3)
+        {
+            var gamma = new Excise.Core.Primitives.PdfArray();
+            foreach (var v in new[] { 1.8, 2.2, 1.0 })
+                gamma.Add(v);
+            parameters["Gamma"] = gamma;
+        }
+        else
+        {
+            parameters["Gamma"] = new Excise.Core.Primitives.PdfReal(2.2);
+        }
+
+        var array = new Excise.Core.Primitives.PdfArray();
+        array.Add((Excise.Core.Primitives.PdfObject)new Excise.Core.Primitives.PdfName(components == 3 ? "CalRGB" : "CalGray"));
+        array.Add((Excise.Core.Primitives.PdfObject)parameters);
+        var space = PdfColorSpace.Parse(array, document);
+
+        const int width = 61, height = 37;
+        var random = new Random(2310);
+        var samples = new byte[width * height * components];
+        random.NextBytes(samples);
+        using var bitmap = new SKBitmap(width, height, colorType, SKAlphaType.Premul);
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var i = ((y * width) + x) * components;
+                bitmap.SetPixel(x, y, components == 3
+                    ? new SKColor(samples[i], samples[i + 1], samples[i + 2], 255)
+                    : new SKColor(samples[i], samples[i], samples[i], 255));
+            }
+        }
+
+        using var expected = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+            samples, width, height, 8, space, components, DecodeArray: null, ColorKeyMask: null));
+
+        RawSampleImageDecoder.TryInterpretOpaqueInPlace(bitmap, space, components, CancellationToken.None)
+            .Should().BeTrue();
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+                bitmap.GetPixel(x, y).Should().Be(expected!.GetPixel(x, y), $"pixel ({x}, {y})");
+        }
+    }
+
+    [Fact]
+    public void InterpretInPlace_RefusesATranslucentBitmapAndLeavesItAlone()
+    {
+        using var bitmap = new SKBitmap(4, 4, SKColorType.Rgba8888, SKAlphaType.Premul);
+        bitmap.Erase(new SKColor(10, 20, 30, 255));
+        bitmap.SetPixel(3, 3, new SKColor(10, 20, 30, 128));
+
+        RawSampleImageDecoder.TryInterpretOpaqueInPlace(bitmap, PdfColorSpace.DeviceCMYK, 3, CancellationToken.None)
+            .Should().BeFalse("CMYK is not a grey or RGB space");
+        var lab = PdfColorSpace.FromName("Lab");
+        RawSampleImageDecoder.TryInterpretOpaqueInPlace(bitmap, lab, 3, CancellationToken.None)
+            .Should().BeFalse("one pixel is not opaque");
+        bitmap.GetPixel(0, 0).Should().Be(new SKColor(10, 20, 30, 255));
+    }
+
     [Fact]
     public void Reduction_PastTheTapBound_StillAverages()
     {

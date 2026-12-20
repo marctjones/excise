@@ -1147,6 +1147,139 @@ internal static class RawSampleImageDecoder
         return bitmap;
     }
 
+    /// <summary>
+    /// #2310: interprets an opaque decoded JPEG bitmap's grey (1) or RGB (3)
+    /// samples through <paramref name="colorSpace"/> IN PLACE, with no /Decode and
+    /// no colour key. Each pixel goes through exactly the calls
+    /// <see cref="Decode"/> makes for the same samples (DecodeImageSample, then the
+    /// cached converter, with the same colour cache), so the colours are
+    /// byte-identical to copying the samples out and decoding them; this skips
+    /// that copy and the second full-size bitmap. False, with the bitmap
+    /// untouched, when it does not apply: a pixel not fully opaque, a colour
+    /// type other than RGBA/BGRA 8888, or a space without a cached converter.
+    /// </summary>
+    internal static unsafe bool TryInterpretOpaqueInPlace(
+        SKBitmap bitmap, PdfColorSpace colorSpace, int components, CancellationToken cancellationToken)
+    {
+        if (components is not (1 or 3) ||
+            colorSpace.Type == PdfColorSpaceType.Indexed ||
+            bitmap.ColorType is not (SKColorType.Rgba8888 or SKColorType.Bgra8888) ||
+            ImageColorConverter.For(colorSpace) is not { } converter)
+        {
+            return false;
+        }
+
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
+        if (pixels.IsEmpty)
+            return false;
+
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+        var rowBytes = bitmap.RowBytes;
+        if (bitmap.AlphaType != SKAlphaType.Opaque)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var row = pixels.Slice(y * rowBytes, width * 4);
+                for (var x = 3; x < row.Length; x += 4)
+                {
+                    if (row[x] != 255)
+                        return false;
+                }
+            }
+        }
+
+        var redOffset = bitmap.ColorType == SKColorType.Rgba8888 ? 0 : 2;
+        var decoded = new double[components][];
+        for (var component = 0; component < components; component++)
+        {
+            decoded[component] = new double[256];
+            for (var sample = 0; sample < 256; sample++)
+                decoded[component][sample] = DecodeImageSample(null, colorSpace, component, sample, 255);
+        }
+
+        var pixelAddress = bitmap.GetPixels();
+        var pixelLength = pixels.Length;
+        if (components == 1)
+        {
+            var table = new uint[256];
+            var value = new double[1];
+            for (var sample = 0; sample < 256; sample++)
+            {
+                value[0] = decoded[0][sample];
+                ConvertPixel(colorSpace, converter, value, out var red, out var green, out var blue);
+                table[sample] = ((uint)red << 16) | ((uint)green << 8) | blue;
+            }
+
+            ForEachRowBand(height, width, allowParallel: true, cancellationToken, (startRow, endRow) =>
+            {
+                var output = new Span<byte>((void*)pixelAddress, pixelLength);
+                for (var y = startRow; y < endRow; y++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var row = output.Slice(y * rowBytes, width * 4);
+                    for (var x = 0; x < row.Length; x += 4)
+                    {
+                        var entry = table[row[x + redOffset]];
+                        row[x + redOffset] = (byte)(entry >> 16);
+                        row[x + 1] = (byte)(entry >> 8);
+                        row[x + 2 - redOffset] = (byte)entry;
+                    }
+                }
+            });
+            return true;
+        }
+
+        ForEachRowBand(height, width, allowParallel: true, cancellationToken, (startRow, endRow) =>
+        {
+            var output = new Span<byte>((void*)pixelAddress, pixelLength);
+            var values = new double[3];
+            var cache = new ulong[CmykCacheSize];
+            var havePrevious = false;
+            uint previousKey = 0;
+            byte r = 0, g = 0, b = 0;
+            for (var y = startRow; y < endRow; y++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var row = output.Slice(y * rowBytes, width * 4);
+                for (var x = 0; x < row.Length; x += 4)
+                {
+                    var s0 = row[x + redOffset];
+                    var s1 = row[x + 1];
+                    var s2 = row[x + 2 - redOffset];
+                    var key = s0 | ((uint)s1 << 8) | ((uint)s2 << 16);
+                    if (!havePrevious || key != previousKey)
+                    {
+                        var slot = (int)((key * 2654435761u) >> (32 - CmykCacheBits));
+                        var entry = cache[slot];
+                        if ((entry & CmykCacheValid) != 0 && (uint)(entry >> 32) == key)
+                        {
+                            r = (byte)entry;
+                            g = (byte)(entry >> 8);
+                            b = (byte)(entry >> 16);
+                        }
+                        else
+                        {
+                            values[0] = decoded[0][s0];
+                            values[1] = decoded[1][s1];
+                            values[2] = decoded[2][s2];
+                            ConvertPixel(colorSpace, converter, values, out r, out g, out b);
+                            cache[slot] = ((ulong)key << 32) | CmykCacheValid | ((ulong)b << 16) | ((ulong)g << 8) | r;
+                        }
+
+                        previousKey = key;
+                        havePrevious = true;
+                    }
+
+                    row[x + redOffset] = r;
+                    row[x + 1] = g;
+                    row[x + 2 - redOffset] = b;
+                }
+            }
+        });
+        return true;
+    }
+
     private static unsafe SKBitmap? CreateCmykBitmap(
         byte[] data,
         int width,
