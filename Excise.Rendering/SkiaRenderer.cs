@@ -144,7 +144,7 @@ public class SkiaRenderer
         // contexts borrow it and therefore cannot dispose resources still in
         // use by a sibling form, pattern, mask, or transparency group.
         using var resourceScope = new RenderResourceScope(
-            options.ReleaseDecodedImageSamples, options.ImageSampleStreamSink);
+            options.ReleaseDecodedImageSamples, options.ImageSampleStreamSink, page.Dictionary);
         using var context = new RenderContext(
             canvas,
             page,
@@ -168,7 +168,7 @@ public class SkiaRenderer
             // drawn; without this every page rendered kept it until close.
             // Same opt-in as the image samples, so the viewer (which keeps its
             // pages warm) is untouched. A later read re-decodes, verified.
-            if (options.ReleaseDecodedImageSamples)
+            if (options.ReleaseDecodedImageSamples && !resourceScope.AnotherRenderKeepsPage())
                 page.ReleaseDecodedContentStreams();
         }
 

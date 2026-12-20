@@ -268,6 +268,68 @@ public class DecodedImageSampleReleaseTests
     }
 
     /// <summary>
+    /// #2349: the thumbnail render reaches each image before the viewer's band
+    /// render of the same page, and used to decode it (streamed, or released
+    /// early) out from under it, so the band render inflated every image again.
+    /// While a render that keeps the page's samples is in flight, a releasing
+    /// render of that page decodes them once, for both, and hands them over.
+    /// Drawn smaller than the source, so the streamed decode would apply.
+    /// </summary>
+    [Fact]
+    public void AReleasingRender_HandsItsSamplesToAKeepingRenderOfThePageInFlight_AndDrawsTheSamePixels()
+    {
+        var bytes = MaskedImagesDocument();
+        using var alone = PdfDocument.Open(bytes);
+        using var aloneBitmap = RenderSmall(alone, release: true);
+        Streams(alone).Should().OnlyContain(s => !s.IsDecoded, "precondition: alone, it keeps nothing");
+
+        using var doc = PdfDocument.Open(bytes);
+        var streams = Streams(doc);
+        var sink = new List<PdfStream>();
+        var band = new RenderResourceScope(imageSampleStreamSink: sink, pageKey: doc.GetPage(1).Dictionary);
+        using (var thumbnail = RenderSmall(doc, release: true))
+            thumbnail.Bytes.Should().Equal(aloneBitmap.Bytes, "handing the samples over changes no pixel");
+
+        streams[0].IsDecoded.Should().BeTrue("decoded once, for the band render too");
+        streams[2].IsDecoded.Should().BeTrue();
+
+        // The band reaches Im0 only (#2343 skips an image outside the band).
+        band.NoteImageSampleRead(streams[0]);
+        band.Dispose();
+        sink.Should().Contain(streams[0],
+            "the band render's sink pins what it read with the page, so the viewer releases it with the page");
+        sink.Should().NotContain(streams[2]);
+        streams[2].IsDecoded.Should().BeFalse(
+            "an image the band never read is released at its end, as the thumbnail would have released it");
+        streams[0].IsDecoded.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AReleasingRender_ReleasesAsBefore_OnceTheKeepingRenderOfThePageHasHandedItsSink()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var sink = new List<PdfStream>();
+        new RenderResourceScope(imageSampleStreamSink: sink, pageKey: doc.GetPage(1).Dictionary).Dispose();
+
+        using (RenderSmall(doc, release: true)) { }
+
+        Streams(doc).Should().OnlyContain(s => !s.IsDecoded);
+        sink.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AReleasingRender_IgnoresAKeepingRenderOfAnotherPage()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var other = new PdfDictionary();
+        using var band = new RenderResourceScope(imageSampleStreamSink: new List<PdfStream>(), pageKey: other);
+
+        using (RenderSmall(doc, release: true)) { }
+
+        Streams(doc).Should().OnlyContain(s => !s.IsDecoded);
+    }
+
+    /// <summary>
     /// #2343: a band render (ClipRect) does not decode an image wholly outside
     /// the band, and still draws one inside it. The viewer draws a zoomed page
     /// as several bands, and each used to decode every image on the page.
@@ -305,6 +367,15 @@ public class DecodedImageSampleReleaseTests
             BackgroundColor = SKColors.White,
             ReleaseDecodedImageSamples = release,
             ImageSampleStreamSink = sink,
+        });
+
+    private static SKBitmap RenderSmall(PdfDocument doc, bool release)
+        => new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions
+        {
+            Dpi = 9,
+            AntiAlias = false,
+            BackgroundColor = SKColors.White,
+            ReleaseDecodedImageSamples = release,
         });
 
     private static PdfStream XObjectOf(PdfDocument doc, PdfDictionary owner, string name)

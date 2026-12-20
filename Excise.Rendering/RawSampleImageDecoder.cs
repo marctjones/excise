@@ -1,4 +1,6 @@
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Runtime.ExceptionServices;
 using Excise.Core.ColorSpaces;
 using SkiaSharp;
@@ -298,7 +300,7 @@ internal static class RawSampleImageDecoder
         var rowTaps = plan.RowTaps;
         if (AveragesInSourceSpace(plan))
         {
-            var sourceAccumulator = new SourceSpaceAccumulator(targetWidth, plan.Request.ComponentsPerPixel);
+            var sourceAccumulator = new SourceSpaceAccumulator(targetWidth, plan.Request.ComponentsPerPixel, plan.ColumnTaps);
             for (var ty = startRow; ty < endRow; ty++)
             {
                 plan.Request.CancellationToken.ThrowIfCancellationRequested();
@@ -315,7 +317,7 @@ internal static class RawSampleImageDecoder
             return;
         }
 
-        var accumulator = new AreaAccumulator(targetWidth);
+        var accumulator = new AreaAccumulator(targetWidth, plan.ColumnTaps);
         for (var ty = startRow; ty < endRow; ty++)
         {
             plan.Request.CancellationToken.ThrowIfCancellationRequested();
@@ -361,17 +363,29 @@ internal static class RawSampleImageDecoder
     /// <c>_present</c>; the row writes it as opaque black, as the RGB path does.
     /// Weights sum to 256 per axis, so a sum is at most 255 * 65536.
     /// </summary>
-    private sealed class SourceSpaceAccumulator(int targetWidth, int components)
+    private sealed class SourceSpaceAccumulator(int targetWidth, int components, AreaTaps plannedColumns)
     {
         private const int FullWeight = AxisWeightOne * AxisWeightOne;
         private readonly int[] _sums = new int[targetWidth * components];
         private readonly int[] _present = new int[targetWidth];
         private readonly byte[] _average = new byte[components];
 
+        // #2350: a whole row's samples over the columns' dense source range, each
+        // weighed by its row weight and summed down the footprint's rows; the
+        // column taps are applied once per target row, in FoldColumns. Integer
+        // sums in another order, so every byte is the same.
+        private readonly int[]? _columnSums = plannedColumns.IsDense && !PerTapReductionForTests.Value
+            ? new int[plannedColumns.DenseCount * components]
+            : null;
+        private int _columnRowWeight;
+
         public void Clear()
         {
             Array.Clear(_sums);
             Array.Clear(_present);
+            if (_columnSums != null && _columnRowWeight != 0)
+                Array.Clear(_columnSums);
+            _columnRowWeight = 0;
         }
 
         public void AddRow(ReadOnlySpan<byte> samples, long rowStart, AreaTaps columnTaps, int rowWeight)
@@ -383,6 +397,14 @@ internal static class RawSampleImageDecoder
             if (rowStart >= 0 && rowStart + rowBytes <= samples.Length)
             {
                 var row = samples.Slice((int)rowStart);
+                if (_columnSums != null && ReferenceEquals(columnTaps, plannedColumns))
+                {
+                    AddWeightedBytes(
+                        row.Slice(columnTaps.DenseFirst * components, _columnSums.Length), _columnSums, rowWeight);
+                    _columnRowWeight += rowWeight;
+                    return;
+                }
+
                 if (components == 4)
                     AddRow4(row, offsets, taps, weights, rowWeight);
                 else
@@ -461,6 +483,9 @@ internal static class RawSampleImageDecoder
         /// </summary>
         public void WriteRow(SourcePixelReader reader, Span<byte> output)
         {
+            if (_columnRowWeight != 0)
+                FoldColumns();
+
             for (var tx = 0; tx < targetWidth; tx++)
             {
                 var present = _present[tx];
@@ -486,7 +511,100 @@ internal static class RawSampleImageDecoder
                 output[i + 3] = 255;
             }
         }
+
+        private void FoldColumns()
+        {
+            var offsets = plannedColumns.Offsets;
+            var taps = plannedColumns.Taps;
+            var weights = plannedColumns.Weights;
+            var first = plannedColumns.DenseFirst;
+            var columns = _columnSums!;
+            if (components == 4)
+            {
+                for (var tx = 0; tx < targetWidth; tx++)
+                {
+                    int s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+                    for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                    {
+                        var o = (taps[tap] - first) * 4;
+                        var weight = weights[tap];
+                        s0 += columns[o] * weight;
+                        s1 += columns[o + 1] * weight;
+                        s2 += columns[o + 2] * weight;
+                        s3 += columns[o + 3] * weight;
+                    }
+
+                    var i = tx * 4;
+                    _sums[i] += s0;
+                    _sums[i + 1] += s1;
+                    _sums[i + 2] += s2;
+                    _sums[i + 3] += s3;
+                    _present[tx] += AxisWeightOne * _columnRowWeight;
+                }
+
+                return;
+            }
+
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                var i = tx * components;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var o = (taps[tap] - first) * components;
+                    var weight = weights[tap];
+                    for (var c = 0; c < components; c++)
+                        _sums[i + c] += columns[o + c] * weight;
+                }
+
+                // Every column tap row of a target pixel weighs AxisWeightOne.
+                _present[tx] += AxisWeightOne * _columnRowWeight;
+            }
+        }
     }
+
+    /// <summary>
+    /// <paramref name="sums"/>[i] += <paramref name="bytes"/>[i] * <paramref name="weight"/> (#2350).
+    /// </summary>
+    private static void AddWeightedBytes(ReadOnlySpan<byte> bytes, int[] sums, int weight)
+    {
+        var length = sums.Length;
+        var i = 0;
+        if (Vector128.IsHardwareAccelerated && length >= 16)
+        {
+            ref var source = ref MemoryMarshal.GetReference(bytes);
+            ref var target = ref MemoryMarshal.GetArrayDataReference(sums);
+            var factor = Vector128.Create(weight);
+            for (; i <= length - 16; i += 16)
+            {
+                var packed = Vector128.LoadUnsafe(ref source, (nuint)i);
+                var (low, high) = Vector128.Widen(packed);
+                var (a, b) = Vector128.Widen(low);
+                var (c, d) = Vector128.Widen(high);
+                Accumulate(ref target, i, a.AsInt32(), factor);
+                Accumulate(ref target, i + 4, b.AsInt32(), factor);
+                Accumulate(ref target, i + 8, c.AsInt32(), factor);
+                Accumulate(ref target, i + 12, d.AsInt32(), factor);
+            }
+        }
+
+        for (; i < length; i++)
+            sums[i] += bytes[i] * weight;
+
+        static void Accumulate(
+            ref int target, int index,
+            Vector128<int> values, Vector128<int> factor)
+        {
+            var at = (nuint)index;
+            (Vector128.LoadUnsafe(ref target, at) + (values * factor))
+                .StoreUnsafe(ref target, at);
+        }
+    }
+
+    /// <summary>
+    /// Test hook (#2350): reduce with the per-tap gather instead of the separable
+    /// column sums, so a test can show the two give the same bytes.
+    /// </summary>
+    internal static readonly AsyncLocal<bool> PerTapReductionForTests = new();
 
     /// <summary>Source pixels per axis a reduced target pixel reads at most (#2228).</summary>
     internal const int MaxAreaTapsPerAxis = 16;
@@ -515,6 +633,30 @@ internal static class RawSampleImageDecoder
         public required int[] Offsets { get; init; }
         public required int[] Taps { get; init; }
         public required int[] Weights { get; init; }
+
+        /// <summary>
+        /// True when the taps never decrease and read every source index from
+        /// <see cref="DenseFirst"/> on, <see cref="DenseCount"/> of them, with no
+        /// gap: a box filter at up to <see cref="MaxAreaTapsPerAxis"/>:1, not the
+        /// jittered strata beyond it. The separable reduction (#2350) needs it.
+        /// </summary>
+        public bool IsDense { get; private init; }
+        public int DenseFirst { get; private init; }
+        public int DenseCount { get; private init; }
+
+        private static (bool Dense, int First, int Count) Density(int[] taps)
+        {
+            if (taps.Length == 0)
+                return (false, 0, 0);
+            for (var i = 1; i < taps.Length; i++)
+            {
+                var step = taps[i] - taps[i - 1];
+                if (step is not (0 or 1))
+                    return (false, 0, 0);
+            }
+
+            return (true, taps[0], taps[^1] - taps[0] + 1);
+        }
 
         public static AreaTaps Build(int target, int source)
         {
@@ -561,7 +703,17 @@ internal static class RawSampleImageDecoder
             }
 
             offsets[target] = taps.Count;
-            return new AreaTaps { Offsets = offsets, Taps = taps.ToArray(), Weights = weights.ToArray() };
+            var tapArray = taps.ToArray();
+            var (dense, first, count) = Density(tapArray);
+            return new AreaTaps
+            {
+                Offsets = offsets,
+                Taps = tapArray,
+                Weights = weights.ToArray(),
+                IsDense = dense,
+                DenseFirst = first,
+                DenseCount = count,
+            };
         }
 
         /// <summary>A fixed value in [0, 1) for target <paramref name="t"/>, stratum <paramref name="k"/>.</summary>
@@ -582,12 +734,27 @@ internal static class RawSampleImageDecoder
     /// <see cref="AxisWeightOne"/>, so a full row of sums is at most
     /// 255 * 256 * 256, well inside an int.
     /// </summary>
-    private sealed class AreaAccumulator(int targetWidth)
+    private sealed class AreaAccumulator(int targetWidth, AreaTaps? plannedColumns = null)
     {
         private const int FullWeight = AxisWeightOne * AxisWeightOne;
         private readonly int[] _sums = new int[targetWidth * 4];
 
-        public void Clear() => Array.Clear(_sums);
+        // #2350: for a reader with a sample table, each column's table entries
+        // summed down the footprint's rows (premultiplied RGBA, each weighed by
+        // its row weight); the column taps are applied once per target row.
+        // Integer sums in another order, so every byte is the same.
+        private readonly int[]? _columnSums = plannedColumns is { IsDense: true } && !PerTapReductionForTests.Value
+            ? new int[plannedColumns.DenseCount * 4]
+            : null;
+        private bool _haveColumns;
+
+        public void Clear()
+        {
+            Array.Clear(_sums);
+            if (_haveColumns)
+                Array.Clear(_columnSums!);
+            _haveColumns = false;
+        }
 
         public void AddRow(
             SourcePixelReader reader, ReadOnlySpan<byte> samples, long rowStart, AreaTaps columnTaps, int rowWeight)
@@ -603,7 +770,10 @@ internal static class RawSampleImageDecoder
 
             if (reader.HasLut)
             {
-                AddLutRow(reader, samples, rowStart, offsets, taps, weights, rowWeight);
+                if (_columnSums != null && ReferenceEquals(columnTaps, plannedColumns))
+                    AddLutColumns(reader, samples, rowStart, plannedColumns.DenseFirst, rowWeight);
+                else
+                    AddLutRow(reader, samples, rowStart, offsets, taps, weights, rowWeight);
                 return;
             }
 
@@ -697,8 +867,82 @@ internal static class RawSampleImageDecoder
             }
         }
 
+        private void AddLutColumns(
+            SourcePixelReader reader, ReadOnlySpan<byte> samples, long rowStart, int first, int rowWeight)
+        {
+            var columns = _columnSums!;
+            var alpha = 255 * rowWeight;
+            var lut = reader.Lut8;
+            var start = rowStart + first;
+            if (lut != null && start >= 0 && start + (columns.Length / 4) <= samples.Length)
+            {
+                // 8 bpc, the whole range inside the data: the table entry of each byte.
+                var row = samples.Slice((int)start, columns.Length / 4);
+                for (int j = 0, i = 0; j < row.Length; j++, i += 4)
+                {
+                    var sample = row[j];
+                    var entry = lut[sample];
+                    if ((entry & SourcePixelReader.LutFilled) == 0)
+                        entry = reader.FillLut(sample);
+                    if ((entry & SourcePixelReader.LutKeyed) != 0)
+                        continue;
+                    columns[i] += (int)((entry >> 16) & 0xFF) * rowWeight;
+                    columns[i + 1] += (int)((entry >> 8) & 0xFF) * rowWeight;
+                    columns[i + 2] += (int)(entry & 0xFF) * rowWeight;
+                    columns[i + 3] += alpha;
+                }
+
+                _haveColumns = true;
+                return;
+            }
+
+            for (int j = 0, i = 0; i < columns.Length; j++, i += 4)
+            {
+                var entry = reader.LutEntry(samples, rowStart, first + j);
+                if ((entry & SourcePixelReader.LutKeyed) != 0)
+                    continue;
+                columns[i] += (int)((entry >> 16) & 0xFF) * rowWeight;
+                columns[i + 1] += (int)((entry >> 8) & 0xFF) * rowWeight;
+                columns[i + 2] += (int)(entry & 0xFF) * rowWeight;
+                columns[i + 3] += alpha;
+            }
+
+            _haveColumns = true;
+        }
+
+        private void FoldColumns()
+        {
+            var offsets = plannedColumns!.Offsets;
+            var taps = plannedColumns.Taps;
+            var weights = plannedColumns.Weights;
+            var first = plannedColumns.DenseFirst;
+            var columns = _columnSums!;
+            for (var tx = 0; tx < targetWidth; tx++)
+            {
+                int red = 0, green = 0, blue = 0, alpha = 0;
+                for (var tap = offsets[tx]; tap < offsets[tx + 1]; tap++)
+                {
+                    var o = (taps[tap] - first) * 4;
+                    var weight = weights[tap];
+                    red += columns[o] * weight;
+                    green += columns[o + 1] * weight;
+                    blue += columns[o + 2] * weight;
+                    alpha += columns[o + 3] * weight;
+                }
+
+                var i = tx * 4;
+                _sums[i] += red;
+                _sums[i + 1] += green;
+                _sums[i + 2] += blue;
+                _sums[i + 3] += alpha;
+            }
+        }
+
         public void WriteRow(Span<byte> output)
         {
+            if (_haveColumns)
+                FoldColumns();
+
             const int half = FullWeight / 2;
             for (var i = 0; i < _sums.Length; i++)
                 output[i] = (byte)((_sums[i] + half) / FullWeight);
@@ -766,7 +1010,7 @@ internal static class RawSampleImageDecoder
         // every source pixel (#2228), so this is what keeps it near the cost of
         // reading the samples. 1 bpc reads one sample whatever the component
         // count, so it qualifies whatever the count.
-        private const uint LutFilled = 1u << 31;
+        internal const uint LutFilled = 1u << 31;
         internal const uint LutKeyed = 1u << 30;
         private readonly uint[]? _lut =
             (request.BitsPerComponent == 1 || (request.ComponentsPerPixel == 1 && request.BitsPerComponent is 2 or 4 or 8))
@@ -889,6 +1133,16 @@ internal static class RawSampleImageDecoder
         }
 
         public bool HasLut => _lut != null;
+
+        /// <summary>The sample table of an 8 bpc reader, entries filled on first use; null otherwise (#2350).</summary>
+        public uint[]? Lut8 => _bitsPerComponent == 8 ? _lut : null;
+
+        /// <summary>Fills and returns the table entry for <paramref name="sample"/> (#2350).</summary>
+        public uint FillLut(int sample)
+        {
+            Lookup(sample, out _, out _, out _);
+            return _lut![sample];
+        }
 
         public bool IsBilevel => _bitsPerComponent == 1;
 
