@@ -90,9 +90,18 @@ public sealed class PdfRasterRedactionConverter
 
     private static byte[] ToRgb(SKBitmap bitmap)
     {
-        var rgb = new byte[bitmap.Width * bitmap.Height * 3]; int i = 0;
-        for (var y = 0; y < bitmap.Height; y++) for (var x = 0; x < bitmap.Width; x++)
-        { var c = bitmap.GetPixel(x, y); rgb[i++] = c.Red; rgb[i++] = c.Green; rgb[i++] = c.Blue; }
+        var rgb = new byte[bitmap.Width * bitmap.Height * 3];
+        var i = 0;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                rgb[i++] = c.Red;
+                rgb[i++] = c.Green;
+                rgb[i++] = c.Blue;
+            }
+        }
         return rgb;
     }
 }

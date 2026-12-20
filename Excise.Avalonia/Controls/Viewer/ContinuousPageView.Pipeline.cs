@@ -824,8 +824,9 @@ internal sealed partial class ContinuousPageView
         // offset/extent ratio legitimately changes which page dominates, so the
         // anchor stopped being stable). The page a "current page" COMMAND acts
         // on is a different question and is answered by MostVisiblePage.
-        double offsetY = ContinuousScrollViewer.Offset.Y + 1;
-        int top = FindTopVisibleContinuousPage(_continuousSlots, offsetY);
+        // #2331: at the end of the document the anchor is the last page.
+        var maxOffsetY = ContinuousScrollViewer.Extent.Height - ContinuousScrollViewer.Viewport.Height;
+        int top = FindAnchorContinuousPage(_continuousSlots, ContinuousScrollViewer.Offset.Y, maxOffsetY);
 
         if (top != CurrentPage)
         {

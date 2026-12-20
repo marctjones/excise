@@ -132,8 +132,14 @@ public partial class PdfViewerControl
         {
             // #2320: with no tool active, a left press on text selects it, as in
             // every other reader; anywhere else the press pans (OnPanPointerPressed).
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !IsPointerOverText(e))
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
                 return;
+            if (!IsPointerOverText(e))
+            {
+                // #2387: a click (not a pan) off text clears the selection; decided on release.
+                _noToolClickStart = e.GetPosition(this);
+                return;
+            }
             _ambientTextSelection = true;
         }
 
@@ -326,6 +332,14 @@ public partial class PdfViewerControl
             ResolveStickyNoteDragOrClick(candidate, e);
             e.Handled = true;
             return;
+        }
+
+        if (_noToolClickStart is { } clickStart)
+        {
+            _noToolClickStart = null;
+            var moved = e.GetPosition(this) - clickStart;
+            if (Math.Abs(moved.X) + Math.Abs(moved.Y) < LeftPanStartDistance)
+                ClearTextSelectionAfterClick();
         }
 
         if (!_isDragging)
@@ -775,6 +789,20 @@ public partial class PdfViewerControl
 
     /// <summary>A no-tool press landed on text and is selecting it (#2320).</summary>
     private bool _ambientTextSelection;
+
+    /// <summary>Where a no-tool press off text went down; a release near it is a click (#2387).</summary>
+    private Point? _noToolClickStart;
+
+    /// <summary>
+    /// A click off text with no tool active clears the selection, as in other readers (#2387):
+    /// both views' highlights, and an empty <see cref="TextSelected"/> so the host drops its copy.
+    /// </summary>
+    private void ClearTextSelectionAfterClick()
+    {
+        ClearSelectionHighlight();
+        ClearContinuousSelectionHighlight();
+        TextSelected?.Invoke(this, new TextSelectedEventArgs(string.Empty, null, System.Array.Empty<PdfRectangle>()));
+    }
 
     /// <summary>
     /// Whether the pointer is on a line of text: inside a glyph, or between glyphs of one line

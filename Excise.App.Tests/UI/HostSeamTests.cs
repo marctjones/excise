@@ -161,6 +161,19 @@ public class HostSeamTests
             .And.NotContainAny("⌘", "⇧", "⌃", "⌥");
     }
 
+    /// <summary>#2319: every reading shortcut the window binds is listed.</summary>
+    [Fact]
+    public void ShortcutsText_ListsTheReadingShortcuts()
+    {
+        var text = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcutsText(false);
+
+        text.Should().Contain("  Ctrl+1 - Fit Width\n").And.Contain("  Ctrl+2 - Fit Page\n")
+            .And.Contain("  Ctrl+Shift+C - Continuous Scroll\n").And.Contain("  Ctrl+Shift+O - Show Outline\n")
+            .And.Contain("  Ctrl+Shift+T - Show Thumbnails\n").And.Contain("  Home / End - First / Last Page\n")
+            .And.Contain("PgDn / Space / Down - Next Page").And.Contain("PgUp / Shift+Space / Up - Previous Page")
+            .And.Contain("  Ctrl+G - Go to Page\n").And.Contain("  Alt+Left - Go Back\n");
+    }
+
     [Theory]
     [InlineData("Primary+O", true, "⌘O")]
     [InlineData("Primary+O", false, "Ctrl+O")]

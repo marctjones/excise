@@ -610,27 +610,25 @@ public class KeyboardShortcutEffectTests
     }
 
     [FixedAvaloniaFact(Timeout = 20000)]
-    public async Task Space_IsNoOp_PanNotImplemented()
+    public async Task Space_PagesDown_AndShiftSpace_PagesUp()
     {
-        // Space-pan is a pointer/scroll gap #827 itself lists (batch A/C) —
-        // deliberately NOT implemented here.
-        // Assert Space changes nothing and doesn't crash.
-        var path = Temp("space_noop.pdf");
+        // #2326: every reader compared pages with Space / Shift+Space, like PgDn / PgUp.
+        var path = Temp("space_pages.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
 
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var page = vm.CurrentPageIndex;
+        vm.CurrentPageIndex.Should().Be(0);
 
         await window.PressKeyAsync(Key.Space);
         await KeyboardTestHelpers.FlushDispatcherAsync();
+        vm.CurrentPageIndex.Should().Be(1, "Space pages down");
 
-        // Space is unhandled: no navigation, no pan. (ZoomLevel is deliberately
-        // not asserted — the fit-on-load ratio settles asynchronously after
-        // layout and is unrelated to the key.)
-        vm.CurrentPageIndex.Should().Be(page, "Space must not navigate (pan is unimplemented)");
+        await window.PressKeyAsync(Key.Space, RawInputModifiers.Shift);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        vm.CurrentPageIndex.Should().Be(0, "Shift+Space pages up");
 
         window.Close();
     }

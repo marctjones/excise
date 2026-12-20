@@ -2185,9 +2185,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             "View:\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomIn)} - Zoom In\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomOut)} - Zoom Out\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)} - Actual Size\n\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)} - Actual Size\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)} - Fit Width\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)} - Fit Page\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)} - Continuous Scroll\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)} - Show Outline\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails)} - Show Thumbnails\n\n" +
             "Navigation:\n" +
-            "  PgUp/PgDn - Previous/Next Page\n" +
+            "  PgDn / Space / Down - Next Page\n" +
+            $"  PgUp / {K("Shift+Space")} / Up - Previous Page\n" +
+            "  Home / End - First / Last Page\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoToPage)} - Go to Page\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoBack)} - Go Back\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoForward)} - Go Forward\n\n" +

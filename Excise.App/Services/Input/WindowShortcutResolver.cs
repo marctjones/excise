@@ -94,6 +94,10 @@ internal static class WindowShortcutResolver
         new(Key.PageDown, 0, 0, WindowShortcut.NextPage, Guard.NotTextInput),
         new(Key.Down, 0, Control, WindowShortcut.NextPage, Guard.NotTextInput),
         new(Key.PageUp, 0, 0, WindowShortcut.PreviousPage, Guard.NotTextInput),
+        // #2326: Space and Shift+Space page as in every other reader. A focused button or
+        // text box handles Space first, so this never steals it from a control.
+        new(Key.Space, Shift, Control | KeyModifiers.Alt | KeyModifiers.Meta, WindowShortcut.PreviousPage, Guard.NotTextInput),
+        new(Key.Space, 0, Unmodified, WindowShortcut.NextPage, Guard.NotTextInput),
         new(Key.Up, 0, Control, WindowShortcut.PreviousPage, Guard.NotTextInput),
         new(Key.Home, 0, 0, WindowShortcut.FirstPage, Guard.NotTextInput),
         new(Key.End, 0, 0, WindowShortcut.LastPage, Guard.NotTextInput),

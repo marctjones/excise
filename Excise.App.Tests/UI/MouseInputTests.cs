@@ -505,6 +505,17 @@ public class MouseInputTests : IDisposable
         Excise.App.Services.Input.WindowShortcutResolver.Resolve(Key.C, KeyModifiers.Control,
                 new(vm.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
             .Should().Be(Excise.App.Services.Input.WindowShortcut.CopyText);
+
+        // #2387: a click on blank page clears the selection.
+        var blank = ToWindowPoint(new PdfRectangle(300, 300, 300, 300), page, overlay, window);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            window.MouseDown(blank, MouseButton.Left);
+            window.MouseUp(blank, MouseButton.Left);
+        });
+        await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
+        vm.HasTextSelection.Should().BeFalse("a click off text clears the selection");
+        vm.CanCopyText.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]

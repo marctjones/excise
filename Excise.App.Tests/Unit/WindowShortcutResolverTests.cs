@@ -32,6 +32,10 @@ public class WindowShortcutResolverTests
                     if (key == Key.G && ((KeyModifiers)modifiers & KeyModifiers.Control) != 0 &&
                         ((KeyModifiers)modifiers & KeyModifiers.Shift) == 0)
                         expected = WindowShortcut.FocusPageBox;
+                    // #2326: Space and Shift+Space page, new since the frozen oracle.
+                    if (key == Key.Space && ((KeyModifiers)modifiers & ~KeyModifiers.Shift) == 0)
+                        expected = context.TextBoxFocused || context.ComboBoxFocused ? WindowShortcut.None
+                            : ((KeyModifiers)modifiers & KeyModifiers.Shift) != 0 ? WindowShortcut.PreviousPage : WindowShortcut.NextPage;
                     // #2314: Go Back and Go Forward, new since the frozen oracle.
                     var mods = (KeyModifiers)modifiers;
                     var inEditor = context.TextBoxFocused || context.ComboBoxFocused;

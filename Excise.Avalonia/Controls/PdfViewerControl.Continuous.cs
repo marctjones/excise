@@ -394,6 +394,19 @@ public partial class PdfViewerControl
         return best + 1;
     }
 
+    /// <summary>
+    /// The scroll-anchor page for an offset: the top-visible page, except at the end of a
+    /// scrollable document, where it is the last page (#2331). A short last page never reaches
+    /// the top of the viewport, so without this the status bar named the page before it while
+    /// the last page sat fully in view; Preview and Acrobat name the last page there.
+    /// </summary>
+    internal static int FindAnchorContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY, double maxOffsetY)
+    {
+        if (slots.Count > 0 && maxOffsetY > 0 && offsetY >= maxOffsetY - 1)
+            return slots.Count;
+        return FindTopVisibleContinuousPage(slots, offsetY + 1);
+    }
+
     internal static int FindTopVisibleContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY)
     {
         if (slots.Count == 0)

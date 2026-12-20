@@ -1063,6 +1063,17 @@ public class PdfViewerControlTests
         PdfViewerControl.FindTopVisibleContinuousPage(slots, slots[1].TopDip + 1)
             .Should().Be(2);
 
+        // #2331: a page shorter than the viewport can never reach the top, so
+        // at the end of the scroll range the current page is the last page.
+        var lastSlot = slots[^1];
+        var maxOffset = lastSlot.TopDip + lastSlot.DisplayHeight - (lastSlot.DisplayHeight * 1.5);
+        PdfViewerControl.FindAnchorContinuousPage(slots, maxOffset, maxOffset)
+            .Should().Be(slots.Length);
+        PdfViewerControl.FindAnchorContinuousPage(slots, slots[1].TopDip, maxOffset + 1000)
+            .Should().Be(2);
+        PdfViewerControl.FindAnchorContinuousPage(slots, 0, 0)
+            .Should().Be(1, "a document that fits without scrolling anchors on its top page");
+
         // #1650: the page a "current page" command acts on is the page with the
         // MOST VISIBLE AREA, which is a different question. Scroll so that only
         // the last 2 dip of page 1 are on screen and the rest of the viewport
