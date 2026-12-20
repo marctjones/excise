@@ -1150,8 +1150,22 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// custom peer that carries the current page's text (issue #631). The
     /// rendered page is otherwise an opaque bitmap to screen readers.
     /// </summary>
-    protected override AutomationPeer OnCreateAutomationPeer() =>
-        new Excise.Avalonia.Automation.PdfViewerAutomationPeer(this);
+    protected override AutomationPeer OnCreateAutomationPeer()
+    {
+        var peer = new Excise.Avalonia.Automation.PdfViewerAutomationPeer(this);
+        // A client attached after the page was shown: the help text was built
+        // without its page-text preview (#2303), so build it now. Avalonia
+        // stores the peer only after this factory returns, so FromElement is
+        // still null here; the flag carries the answer instead.
+        _automationPeerCreated = true;
+        AutomationProperties.SetHelpText(this, BuildViewerAutomationHelpText());
+        return peer;
+    }
+
+    // Set once an automation client has materialized this control's peer.
+    // Equivalent to ControlAutomationPeer.FromElement(this) != null, but true
+    // already inside OnCreateAutomationPeer.
+    private bool _automationPeerCreated;
 
     // Content identity last announced to the automation tree; used to raise a
     // Name change on the synthetic page-text peer only when the page's text
@@ -1220,10 +1234,37 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
             return keys;
 
-        string preview = ExtractCurrentPageTextPreview(maxLength: 500);
+        // The preview extracts the whole page's text on the UI thread (100-900 ms
+        // for a new page, #2303). Build it only when an automation client is
+        // attached; OnCreateAutomationPeer fills it in when one attaches later.
+        if (!_automationPeerCreated)
+            return $"{ViewModeDescription(ViewMode)}. {keys}";
+
+        string preview = CurrentPageTextPreview();
         return string.IsNullOrWhiteSpace(preview)
             ? $"{ViewModeDescription(ViewMode)}. {keys}"
             : $"{ViewModeDescription(ViewMode)}. Current page text preview: {preview}. {keys}";
+    }
+
+    // The preview for one (document, page, content version): zoom and view-mode
+    // changes refresh the help text too and must not rebuild it (#2303).
+    private object? _helpPreviewDocument;
+    private int _helpPreviewPage = -1;
+    private long _helpPreviewRenderVersion = -1;
+    private string _helpPreview = string.Empty;
+
+    private string CurrentPageTextPreview()
+    {
+        if (!ReferenceEquals(_helpPreviewDocument, Document)
+            || _helpPreviewPage != CurrentPage
+            || _helpPreviewRenderVersion != RenderVersion)
+        {
+            _helpPreview = ExtractCurrentPageTextPreview(maxLength: 500);
+            _helpPreviewDocument = Document;
+            _helpPreviewPage = CurrentPage;
+            _helpPreviewRenderVersion = RenderVersion;
+        }
+        return _helpPreview;
     }
 
     private string ExtractCurrentPageTextPreview(int maxLength)

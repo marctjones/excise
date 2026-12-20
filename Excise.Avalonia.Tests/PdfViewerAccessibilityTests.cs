@@ -492,4 +492,106 @@ public class PdfViewerAccessibilityTests
             return true;
         });
     }
+
+    // ── help-text page preview (#2303) ───────────────────────────────────
+    // The HelpText "current page text preview" extracts the whole page's text
+    // on the UI thread. It is built only while an automation client holds the
+    // viewer's peer, so a page turn with no client pays nothing for it.
+
+    private const string PreviewMarker = "Current page text preview";
+
+    /// <summary>Turn to <paramref name="page"/> and wait (bounded) for the turn to finish.</summary>
+    private static async Task TurnToPageAsync(PdfViewerControl viewer, int page)
+    {
+        bool changed = false;
+        EventHandler<PageChangedEventArgs> handler = (_, e) => changed |= e.PageNumber == page;
+        viewer.PageChanged += handler;
+        try
+        {
+            viewer.CurrentPage = page;
+            for (int i = 0; i < 500 && !changed; i++)
+            {
+                await Task.Delay(10);
+                global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            viewer.PageChanged -= handler;
+        }
+        changed.Should().BeTrue($"the viewer must finish turning to page {page}");
+    }
+
+    [Fact]
+    public async Task HelpTextPreview_WithoutAutomationPeer_PageTurnExtractsNoText()
+    {
+        await OnUiThread(async () =>
+        {
+            var doc = TwoPageTextDoc();
+            var viewer = new PdfViewerControl { Document = doc };
+
+            await TurnToPageAsync(viewer, 2);
+
+            doc.GetPage(2).TextWalkCount.Should().Be(0,
+                "no automation client is attached, so nothing may extract the new page's text (#2303)");
+            var help = AutomationProperties.GetHelpText(viewer);
+            help.Should().Contain("Use Page Up and Page Down").And.NotContain(PreviewMarker);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task HelpTextPreview_WithAutomationPeer_FollowsPageTurn()
+    {
+        await OnUiThread(async () =>
+        {
+            var (viewer, _) = CreateViewerWithPeer(TwoPageTextDoc());
+
+            await TurnToPageAsync(viewer, 2);
+
+            Normalized(AutomationProperties.GetHelpText(viewer))
+                .Should().Contain($"{PreviewMarker}: Beta page two").And.NotContain("Alpha");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task HelpTextPreview_PeerAttachedAfterPageShown_BuildsPreviewAtOnce()
+    {
+        await OnUiThread(async () =>
+        {
+            var viewer = new PdfViewerControl { Document = TwoPageTextDoc() };
+            await TurnToPageAsync(viewer, 2);
+            AutomationProperties.GetHelpText(viewer).Should().NotContain(PreviewMarker);
+
+            ControlAutomationPeer.CreatePeerForElement(viewer);
+
+            Normalized(AutomationProperties.GetHelpText(viewer))
+                .Should().Contain($"{PreviewMarker}: Beta page two",
+                    "a screen reader that attaches later must still get the preview, without waiting for a page turn");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task HelpTextPreview_ZoomChange_DoesNotRebuildPreview()
+    {
+        await OnUiThread(() =>
+        {
+            var doc = TwoPageTextDoc();
+            var (viewer, _) = CreateViewerWithPeer(doc);
+            var page = doc.GetPage(1);
+            AutomationProperties.GetHelpText(viewer).Should().Contain("Alpha page one");
+            int walks = page.TextWalkCount;
+            page.InvalidateTextExtractionCache();
+
+            viewer.ZoomIn();
+            viewer.ZoomOut();
+
+            page.TextWalkCount.Should().Be(walks, "zoom changes no page text, so it must not extract it again");
+            AutomationProperties.GetHelpText(viewer).Should().Contain("Alpha page one");
+            return true;
+        });
+    }
 }
