@@ -116,6 +116,8 @@ document.split	WritesCopy	-
 view.previousPage	NotMutating	-
 view.nextPage	NotMutating	-
 view.goToPage	NotMutating	-
+view.goBack	NotMutating	-
+view.goForward	NotMutating	-
 view.zoomIn	NotMutating	-
 view.zoomOut	NotMutating	-
 view.zoomActualSize	NotMutating	-

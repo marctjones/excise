@@ -49,6 +49,7 @@ public sealed class MenuDocumentGateTests
         "document.extractSelectedPages", "document.moveSelectedPagesEarlier", "document.moveSelectedPagesLater",
         "document.removeSelectedPages", "document.clearPageSelection",
         "redaction.apply", "document.print", "document.removeRestrictions",
+        "view.goBack", "view.goForward", // #2314: need a jump to return from
     ];
 
     [FixedAvaloniaFact]

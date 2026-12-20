@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
+using Excise.Core.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
@@ -109,5 +110,156 @@ public class PageNavigationViewModelTests
 
         nav.ZoomLevel.Should().Be(1.0);
         store.SaveZoomCount.Should().Be(saves);
+    }
+
+    [Fact]
+    public void ZoomTo_SetsAManualZoom_ClampedToTheSupportedRange()
+    {
+        var (nav, _, _) = Create();
+
+        nav.ZoomToCommand.Execute(1.5).Subscribe();
+        nav.ZoomLevel.Should().Be(1.5);
+        nav.FitMode.Should().Be(ZoomFitMode.Manual);
+
+        nav.ZoomToCommand.Execute(40.0).Subscribe();
+        nav.ZoomLevel.Should().Be(DocumentViewportSession.MaximumZoom);
+    }
+
+    /// <summary>Six pages: i, ii, iii, then 1, 2, 3 (#2315).</summary>
+    private static PdfCoreDocument BookWithFrontMatter()
+    {
+        var doc = PdfCoreDocument.CreateNew();
+        for (var i = 0; i < 6; i++)
+            doc.Pages.AddBlank();
+        var roman = new PdfDictionary();
+        roman.SetName("S", "r");
+        var body = new PdfDictionary();
+        body.SetName("S", "D");
+        var labels = new PdfDictionary();
+        labels.Set("Nums", new PdfArray(new PdfInteger(0), roman, new PdfInteger(3), body));
+        doc.Catalog.Set("PageLabels", labels);
+        return doc;
+    }
+
+    [Fact]
+    public void PageBox_ShowsTheLabel_AndThePhysicalPositionWhenTheyDiffer()
+    {
+        using var doc = BookWithFrontMatter();
+        var (nav, host, _) = Create(pages: 6);
+        host.PdfCoreDocument = doc;
+
+        nav.RefreshPageBox();
+        nav.PageBoxText.Should().Be("i");
+        nav.PageCountText.Should().Be("(1 of 6)");
+
+        nav.GoToPage(4);
+        nav.PageBoxText.Should().Be("2");
+        nav.PageCountText.Should().Be("(5 of 6)");
+    }
+
+    [Fact]
+    public void PageBox_WithoutLabels_ShowsTheNumberAndTheTotal()
+    {
+        var (nav, _, _) = Create(pages: 12);
+
+        nav.GoToPage(4);
+
+        nav.PageBoxText.Should().Be("5");
+        nav.PageCountText.Should().Be("of 12");
+    }
+
+    [Theory]
+    [InlineData("iii", 2)]
+    [InlineData("III", 2)]   // labels compare without case
+    [InlineData("1", 3)]     // a label wins over the physical page number
+    [InlineData(" 3 ", 5)]
+    [InlineData("6", 5)]     // no label "6": physical page 6
+    public void PageBox_Enter_GoesToTheTypedLabelOrNumber(string typed, int expectedIndex)
+    {
+        using var doc = BookWithFrontMatter();
+        var (nav, host, _) = Create(pages: 6);
+        host.PdfCoreDocument = doc;
+
+        nav.PageBoxText = typed;
+        nav.CommitPageBoxCommand.Execute().Subscribe();
+
+        nav.CurrentPageIndex.Should().Be(expectedIndex);
+        nav.PageBoxText.Should().Be(nav.CurrentPageLabel);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("7")]
+    [InlineData("xyz")]
+    public void PageBox_Enter_WithNoSuchPage_StaysAndShowsTheCurrentPage(string typed)
+    {
+        var (nav, _, _) = Create(pages: 6);
+        nav.GoToPage(2);
+
+        nav.PageBoxText = typed;
+        nav.CommitPageBoxCommand.Execute().Subscribe();
+
+        nav.CurrentPageIndex.Should().Be(2);
+        nav.PageBoxText.Should().Be("3");
+    }
+
+    [Fact]
+    public void GoBack_ReturnsToThePageBeforeALink_AndGoForwardReturnsToTheLinkTarget()
+    {
+        var (nav, _, _) = Create(pages: 10);
+        nav.NextPage();              // page 2: paging is not a jump
+        nav.FollowInternalLink(8);   // a link to page 8
+
+        nav.CanGoBack.Should().BeTrue();
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(1);
+        nav.CanGoBack.Should().BeFalse("paging to page 2 was not recorded");
+        nav.CanGoForward.Should().BeTrue();
+
+        nav.GoForwardCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(7);
+        nav.CanGoForward.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ANewJump_ClearsForward_AsInABrowser()
+    {
+        var (nav, _, _) = Create(pages: 10);
+        nav.FollowInternalLink(5);
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.FollowInternalLink(9);
+
+        nav.CanGoForward.Should().BeFalse();
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public void ThePageBox_IsAJump()
+    {
+        var (nav, _, _) = Create(pages: 10);
+        nav.PageBoxText = "7";
+        nav.CommitPageBoxCommand.Execute().Subscribe();
+
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public void GoBack_SkipsPagesThatNoLongerExist_AndClearHistoryForgetsEverything()
+    {
+        var (nav, host, _) = Create(pages: 10);
+        nav.FollowInternalLink(9);   // from page 1
+        nav.FollowInternalLink(3);   // from page 9
+        host.TotalPages = 5;         // pages removed: page 9 is gone
+
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPageIndex.Should().Be(0, "page 9 no longer exists, so Back goes to the entry before it");
+
+        nav.FollowInternalLink(4);
+        nav.ClearHistory();
+        nav.CanGoBack.Should().BeFalse();
+        nav.CanGoForward.Should().BeFalse();
     }
 }

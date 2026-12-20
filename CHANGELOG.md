@@ -8,6 +8,9 @@ semantic versioning.
 
 ### Added
 
+- **Zoom presets in the toolbar** (#2322). The zoom percentage is now a menu: Fit Width, Fit Page, Actual Size, and 50% to 400%.
+- **A page box you can type in, with page labels** (#2315). The status bar shows the current page in a box with the page count. Type a page number or a page label, such as `iv` in a book's front matter, and press Enter; Escape puts the current page back. Documents with page labels (ISO 32000-2 §12.4.2) show the label and the position, for example `iv (4 of 220)`. View > Go to Page (Ctrl+G; Cmd+Option+G on macOS, where Cmd+G is Find Next) puts the caret in the box.
+- **Go Back and Go Forward** (#2314). After following a link, an outline entry or a typed page, View > Go Back (Alt+Left; Cmd+[ on macOS) returns to the page you left, and Go Forward (Alt+Right; Cmd+]) undoes it. Paging and scrolling are not recorded. The history is cleared when the document or its page count changes.
 - **Coverage-guided fuzzing of the parser, xref and object streams, content streams and text extraction** (#2115, #2116, #2117, #2121, #2122). `Excise.Fuzz` runs `Excise.Core` under libFuzzer through SharpFuzz on macOS. `scripts/fuzz.sh` builds it, seeds and minimises a corpus from `test-pdfs/`, fuzzes one target for a set time, and replays or minimises a finding. Each target has its own time and memory limits. A hang or an exhausted memory cap is saved as a finding, not a failed run. Nothing runs it automatically. See `Excise.Fuzz/README.md`.
 
 ### Changed

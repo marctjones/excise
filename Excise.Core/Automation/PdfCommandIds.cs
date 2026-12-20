@@ -144,6 +144,8 @@ internal static class PdfCommandIds
     public const string PreviousPage = "view.previousPage";
     public const string NextPage = "view.nextPage";
     public const string GoToPage = "view.goToPage";
+    public const string GoBack = "view.goBack";
+    public const string GoForward = "view.goForward";
     public const string ZoomIn = "view.zoomIn";
     public const string ZoomOut = "view.zoomOut";
     public const string ZoomActualSize = "view.zoomActualSize";

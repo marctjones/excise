@@ -13,6 +13,10 @@ internal static class CommandShortcutPolicy
             PdfCommandIds.Redo => "Cmd+Shift+Z",
             PdfCommandIds.SearchNext => "Cmd+G",
             PdfCommandIds.SearchPrevious => "Cmd+Shift+G",
+            // #2315, #2314: Cmd+G is Find Next; these are Preview's chords.
+            PdfCommandIds.GoToPage => "Cmd+Alt+G",
+            PdfCommandIds.GoBack => "Cmd+[",
+            PdfCommandIds.GoForward => "Cmd+]",
             _ => command.Shortcut?.Replace("Ctrl", "Cmd", System.StringComparison.Ordinal)
         };
     }

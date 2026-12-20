@@ -133,7 +133,9 @@ public static class PdfCommandRegistry
 
         View(PdfCommandIds.PreviousPage, "Previous Page", "Navigate to the previous page.", "Page Up"),
         View(PdfCommandIds.NextPage, "Next Page", "Navigate to the next page.", "Page Down"),
-        View(PdfCommandIds.GoToPage, "Go To Page", "Navigate to a specific page.", parameters: [Param("page", "1-based page number.", "integer", true)]),
+        View(PdfCommandIds.GoToPage, "Go To Page", "Navigate to a specific page.", "Ctrl+G", parameters: [Param("page", "1-based page number.", "integer", true)]),
+        View(PdfCommandIds.GoBack, "Go Back", "Return to the page before the last link, outline entry or typed page.", "Alt+Left"),
+        View(PdfCommandIds.GoForward, "Go Forward", "Return to the page Go Back left.", "Alt+Right"),
         View(PdfCommandIds.ZoomIn, "Zoom In", "Increase the zoom level.", "Ctrl++"),
         View(PdfCommandIds.ZoomOut, "Zoom Out", "Decrease the zoom level.", "Ctrl+-"),
         View(PdfCommandIds.ZoomActualSize, "Actual Size", "Reset zoom to actual size.", "Ctrl+0"),

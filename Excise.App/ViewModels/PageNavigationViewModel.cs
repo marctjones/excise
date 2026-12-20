@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reactive;
 using System.Threading.Tasks;
 using Excise.App.Services.Host;
@@ -43,6 +44,14 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         NextPageCommand = ReactiveCommand.Create(NextPage);
         PreviousPageCommand = ReactiveCommand.Create(PreviousPage);
         GoToPageCommand = ReactiveCommand.Create<int>(GoToPage);
+        ZoomToCommand = ReactiveCommand.Create<double>(SetManualZoom);
+        // Always executable (an empty history does nothing); menus bind IsEnabled to
+        // CanGoBack/CanGoForward. A canExecute observable would need WhenAnyValue, which is not
+        // trim-safe, or a subject this type would have to dispose.
+        GoBackCommand = ReactiveCommand.Create(GoBack);
+        GoForwardCommand = ReactiveCommand.Create(GoForward);
+        CommitPageBoxCommand = ReactiveCommand.Create(CommitPageBox);
+        RevertPageBoxCommand = ReactiveCommand.Create(RefreshPageBox);
     }
 
     public ReactiveCommand<Unit, Unit> ZoomInCommand { get; }
@@ -50,6 +59,9 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand { get; }
     public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand { get; }
     public ReactiveCommand<Unit, Unit> ZoomFitPageCommand { get; }
+
+    /// <summary>Zoom to a level (1.0 is 100 %), clamped to the supported range: the toolbar's zoom presets (#2322).</summary>
+    public ReactiveCommand<double, Unit> ZoomToCommand { get; }
     public ReactiveCommand<Unit, Unit> NextPageCommand { get; }
     public ReactiveCommand<Unit, Unit> PreviousPageCommand { get; }
 
@@ -74,6 +86,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(CurrentPageIndex));
             this.RaisePropertyChanged(nameof(CurrentPage));
             this.RaisePropertyChanged(nameof(DisplayPageNumber));
+            RefreshPageBox();
             _host.OnCurrentPageIndexChanged();
         }
     }
@@ -114,11 +127,218 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
     /// outside the document is ignored.
     /// </summary>
-    internal void FollowInternalLink(int pageNumber)
+    internal void FollowInternalLink(int pageNumber) => JumpTo(pageNumber - 1);
+
+    // ── Back and forward (#2314) ──────────────────────────────────────────
+
+    private const int MaxHistory = 100;
+    private readonly LinkedList<int> _back = new();
+    private readonly Stack<int> _forward = new();
+    private bool _canGoBack;
+    private bool _canGoForward;
+
+    /// <summary>Return to the page before the last jump (Alt+Left; Cmd+[ on macOS).</summary>
+    public ReactiveCommand<Unit, Unit> GoBackCommand { get; }
+
+    /// <summary>Undo a Go Back (Alt+Right; Cmd+] on macOS).</summary>
+    public ReactiveCommand<Unit, Unit> GoForwardCommand { get; }
+
+    public bool CanGoBack
     {
-        var idx = pageNumber - 1;
-        if (idx < 0 || idx >= TotalPages) return;
-        CurrentPageIndex = idx;
+        get => _canGoBack;
+        private set => this.RaiseAndSetIfChanged(ref _canGoBack, value);
+    }
+
+    public bool CanGoForward
+    {
+        get => _canGoForward;
+        private set => this.RaiseAndSetIfChanged(ref _canGoForward, value);
+    }
+
+    /// <summary>
+    /// A jump the reader may want to return from: a link, an outline entry, the page box. The
+    /// page it leaves goes on the back list and the forward list is cleared, as in a browser.
+    /// Paging and scrolling are not jumps. An index outside the document is ignored.
+    /// </summary>
+    internal void JumpTo(int pageIndex)
+    {
+        if (pageIndex < 0 || pageIndex >= TotalPages || pageIndex == CurrentPageIndex)
+            return;
+
+        _back.AddLast(CurrentPageIndex);
+        if (_back.Count > MaxHistory)
+            _back.RemoveFirst();
+        _forward.Clear();
+        CurrentPageIndex = pageIndex;
+        RefreshHistoryState();
+    }
+
+    private void GoBack()
+    {
+        if (TakeValidPage(() => _back.Count > 0, TakeLastBack) is not { } target)
+            return;
+        _forward.Push(CurrentPageIndex);
+        CurrentPageIndex = target;
+        RefreshHistoryState();
+    }
+
+    private void GoForward()
+    {
+        if (TakeValidPage(() => _forward.Count > 0, _forward.Pop) is not { } target)
+            return;
+        _back.AddLast(CurrentPageIndex);
+        CurrentPageIndex = target;
+        RefreshHistoryState();
+    }
+
+    private int TakeLastBack()
+    {
+        var page = _back.Last!.Value;
+        _back.RemoveLast();
+        return page;
+    }
+
+    /// <summary>The next entry that is still a page of the document; entries past its end are dropped.</summary>
+    private int? TakeValidPage(Func<bool> any, Func<int> take)
+    {
+        while (any())
+        {
+            var page = take();
+            if (page >= 0 && page < TotalPages && page != CurrentPageIndex)
+                return page;
+        }
+        RefreshHistoryState();
+        return null;
+    }
+
+    /// <summary>Forget the history: another document, or its pages were reordered.</summary>
+    internal void ClearHistory()
+    {
+        _back.Clear();
+        _forward.Clear();
+        RefreshHistoryState();
+    }
+
+    private void RefreshHistoryState()
+    {
+        CanGoBack = _back.Count > 0;
+        CanGoForward = _forward.Count > 0;
+    }
+
+    // ── Page box (#2315) ──────────────────────────────────────────────────
+
+    private string _pageBoxText = string.Empty;
+    private string _pageCountText = string.Empty;
+
+    /// <summary>Go to the page typed in the page box (Enter).</summary>
+    public ReactiveCommand<Unit, Unit> CommitPageBoxCommand { get; }
+
+    /// <summary>Put the current page back in the page box (Escape, or the box lost focus).</summary>
+    public ReactiveCommand<Unit, Unit> RevertPageBoxCommand { get; }
+
+    /// <summary>
+    /// The status bar's page box: the current page's label (ISO 32000-2 §12.4.2, e.g. "iv" in a
+    /// book's front matter) or its number when the document has no labels. Typing a label or a
+    /// number and pressing Enter goes there.
+    /// </summary>
+    public string PageBoxText
+    {
+        get => _pageBoxText;
+        set => this.RaiseAndSetIfChanged(ref _pageBoxText, value ?? string.Empty);
+    }
+
+    /// <summary>"of 12", or "(5 of 12)" when the page box shows a label that is not the page number.</summary>
+    public string PageCountText
+    {
+        get => _pageCountText;
+        private set => this.RaiseAndSetIfChanged(ref _pageCountText, value);
+    }
+
+    /// <summary>The current page's label, or its 1-based number when it has none.</summary>
+    internal string CurrentPageLabel => LabelOf(CurrentPage);
+
+    private string LabelOf(int pageNumber)
+    {
+        string? label = null;
+        try
+        {
+            label = _host.PdfCoreDocument?.GetPageLabel(pageNumber);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            // A malformed /PageLabels tree must not break navigation; show the number.
+            _logger.LogDebug(ex, "Could not read the label of page {Page}", pageNumber);
+        }
+        return string.IsNullOrEmpty(label)
+            ? pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : label;
+    }
+
+    /// <summary>Show the current page in the page box. Called on every page change and when the document changes.</summary>
+    internal void RefreshPageBox()
+    {
+        if (TotalPages < 1)
+        {
+            PageBoxText = string.Empty;
+            PageCountText = string.Empty;
+            return;
+        }
+
+        var label = CurrentPageLabel;
+        PageBoxText = label;
+        var number = CurrentPage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        PageCountText = label == number
+            ? $"of {TotalPages}"
+            : $"({number} of {TotalPages})";
+    }
+
+    private void CommitPageBox()
+    {
+        if (ResolvePageBoxText(PageBoxText) is { } pageIndex)
+            JumpTo(pageIndex);
+        // Also when the page did not change or the text named no page: show what is current.
+        RefreshPageBox();
+    }
+
+    /// <summary>
+    /// The 0-based page the text names, or null. A page label wins over a page number, as in
+    /// other readers: in a book whose body starts at physical page 15, "1" is the body's first
+    /// page. Labels compare without case ("IV" finds "iv"). A number no label matches is a
+    /// physical page number.
+    /// </summary>
+    internal int? ResolvePageBoxText(string? text)
+    {
+        var typed = text?.Trim();
+        if (string.IsNullOrEmpty(typed) || TotalPages < 1)
+            return null;
+
+        if (_host.PdfCoreDocument != null)
+        {
+            for (var pageNumber = 1; pageNumber <= TotalPages; pageNumber++)
+            {
+                string? label;
+                try
+                {
+                    label = _host.PdfCoreDocument.GetPageLabel(pageNumber);
+                }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                {
+                    _logger.LogDebug(ex, "Could not read the page labels");
+                    break;
+                }
+
+                if (label == null)
+                    continue;
+                if (string.Equals(label, typed, StringComparison.OrdinalIgnoreCase))
+                    return pageNumber - 1;
+            }
+        }
+
+        return int.TryParse(typed, System.Globalization.NumberStyles.Integer,
+                   System.Globalization.CultureInfo.InvariantCulture, out var number) &&
+               number >= 1 && number <= TotalPages
+            ? number - 1
+            : null;
     }
 
     // ── Zoom ──────────────────────────────────────────────────────────────

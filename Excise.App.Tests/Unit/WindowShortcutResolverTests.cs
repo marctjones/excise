@@ -28,12 +28,35 @@ public class WindowShortcutResolverTests
                 expected = WindowShortcut.None;
             if (expected == WindowShortcut.ApplyRedaction && ((KeyModifiers)modifiers & KeyModifiers.Meta) != 0)
                 expected = WindowShortcut.None;
+            // #2315: Ctrl+G (without Shift) is Go to Page, new since the frozen oracle.
+            if (key == Key.G && ((KeyModifiers)modifiers & KeyModifiers.Control) != 0 &&
+                ((KeyModifiers)modifiers & KeyModifiers.Shift) == 0)
+                expected = WindowShortcut.FocusPageBox;
+            // #2314: Go Back and Go Forward, new since the frozen oracle.
+            var mods = (KeyModifiers)modifiers;
+            var inEditor = context.TextBoxFocused || context.ComboBoxFocused;
+            if (key is Key.Left or Key.Right && (mods & KeyModifiers.Alt) != 0 &&
+                (mods & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) == 0)
+                expected = inEditor ? WindowShortcut.None : key == Key.Left ? WindowShortcut.GoBack : WindowShortcut.GoForward;
+            if (key is Key.OemOpenBrackets or Key.OemCloseBrackets && (mods & KeyModifiers.Control) != 0 &&
+                (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                expected = inEditor ? WindowShortcut.None : key == Key.OemOpenBrackets ? WindowShortcut.GoBack : WindowShortcut.GoForward;
             var actual = WindowShortcutResolver.Resolve(key, (KeyModifiers)modifiers, context);
             Assert.True(actual == expected,
                 $"{key}, modifiers={modifiers}, context={flags}: expected {expected}, got {actual}");
             checkedCases++;
         }
         Assert.True(checkedCases > 10000);
+    }
+
+    [Fact]
+    public void GoToPage_IsCtrlG_AndCmdOptionG_OnMac_WhereCmdGStaysFindNext()
+    {
+        var context = new WindowShortcutContext(false, false, false, false, false);
+        Assert.Equal(WindowShortcut.FocusPageBox, WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Control, context));
+        Assert.Equal(WindowShortcut.FocusPageBox,
+            WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta | KeyModifiers.Alt, context, mac: true));
+        Assert.Equal(WindowShortcut.FindNext, WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta, context, mac: true));
     }
 
     [Theory]

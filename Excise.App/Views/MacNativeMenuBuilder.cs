@@ -255,6 +255,10 @@ internal static class MacNativeMenuBuilder
                     TrackDocumentItem(CommandItem("Fit Width", _viewModel.ZoomFitWidthCommand, PdfCommandIds.ZoomFitWidth)),
                     TrackDocumentItem(CommandItem("Fit Page", _viewModel.ZoomFitPageCommand, PdfCommandIds.ZoomFitPage)),
                     Separator(),
+                    TrackDocumentItem(CommandItem("Go to Page...", _viewModel.FocusPageBoxCommand, PdfCommandIds.GoToPage)),
+                    CommandItem("Go Back", _viewModel.GoBackCommand, PdfCommandIds.GoBack),
+                    CommandItem("Go Forward", _viewModel.GoForwardCommand, PdfCommandIds.GoForward),
+                    Separator(),
                     TrackDocumentItem(_continuousScrollItem),
                     Separator(),
                     _outlineItem,
@@ -639,6 +643,11 @@ internal static class MacNativeMenuBuilder
             // A bare digit parses as its numeric Key value ("0" is Key.None): name the key, D0.
             if (shortcut is [.., '+', >= '0' and <= '9'])
                 shortcut = shortcut.Insert(shortcut.Length - 1, "D");
+            // Brackets parse only by their key names.
+            if (shortcut is [.., '+', '['])
+                shortcut = shortcut[..^1] + nameof(Key.OemOpenBrackets);
+            else if (shortcut is [.., '+', ']'])
+                shortcut = shortcut[..^1] + nameof(Key.OemCloseBrackets);
             return shortcut is null ? null : KeyGesture.Parse(shortcut);
         }
 

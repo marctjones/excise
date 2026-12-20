@@ -20,6 +20,9 @@ internal enum WindowShortcut
     ShowPreferences,
     ShowShortcuts,
     ToggleSearch,
+    FocusPageBox,
+    GoBack,
+    GoForward,
     FindNext,
     FindPrevious,
     CloseSearch,
@@ -67,6 +70,13 @@ internal static class WindowShortcutResolver
         new(Key.OemComma, Control, 0, WindowShortcut.ShowPreferences),
         new(Key.F1, 0, 0, WindowShortcut.ShowShortcuts),
         new(Key.F, Control, 0, WindowShortcut.ToggleSearch),
+        // #2315: Go to Page. On macOS Cmd+G is Find Next, so there it is Cmd+Option+G, as in Preview.
+        new(Key.G, Control, Shift, WindowShortcut.FocusPageBox),
+        // #2314: Alt+Left/Right as in browsers and readers; Cmd+[ and Cmd+] on macOS.
+        new(Key.Left, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoBack, Guard.NotTextInput),
+        new(Key.Right, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoForward, Guard.NotTextInput),
+        new(Key.OemOpenBrackets, Control, Shift | KeyModifiers.Alt, WindowShortcut.GoBack, Guard.NotTextInput),
+        new(Key.OemCloseBrackets, Control, Shift | KeyModifiers.Alt, WindowShortcut.GoForward, Guard.NotTextInput),
         new(Key.F3, 0, Shift, WindowShortcut.FindNext),
         new(Key.F3, Shift, 0, WindowShortcut.FindPrevious),
         new(Key.Escape, 0, 0, WindowShortcut.CloseSearch, Guard.SearchVisible),
@@ -103,6 +113,8 @@ internal static class WindowShortcutResolver
                 // Cmd is primary. Ctrl remains a document-focus compatibility alias;
                 // inside editors its native cursor/editing commands must pass through (#1977).
                 modifiers = (modifiers & ~KeyModifiers.Meta) | Control;
+                if (key == Key.G && (modifiers & KeyModifiers.Alt) != 0)
+                    return WindowShortcut.FocusPageBox;
                 if (key == Key.G)
                     return (modifiers & Shift) != 0 ? WindowShortcut.FindPrevious : WindowShortcut.FindNext;
                 if (key == Key.Z && (modifiers & Shift) != 0)

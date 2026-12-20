@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
@@ -63,6 +64,10 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Actual Size|D0+Meta",
         "View/Fit Width|D1+Meta",
         "View/Fit Page|D2+Meta",
+        "View/Go to Page...|G+Alt, Meta",
+        // Key.OemOpenBrackets shares its value with Key.Oem4, so name it as the enum prints it.
+        $"View/Go Back|{Key.OemOpenBrackets}+Meta",
+        $"View/Go Forward|{Key.OemCloseBrackets}+Meta",
         "View/Continuous Scroll|C+Shift, Meta",
         "View/Show Outline|O+Shift, Meta",
         "View/Show Thumbnails|T+Shift, Meta",

@@ -168,7 +168,7 @@ public class ShortcutContractTests
     private static bool SameChord(string registry, string gesture)
     {
         static string Norm(string s) => s.Replace("Esc", "Escape").Replace("OemComma", ",")
-            .Replace("OemPlus", "+").Replace("OemMinus", "-").Replace("Return", "Enter").ToLowerInvariant();
+            .Replace("OemPlus", "+").Replace("OemMinus", "-").Replace("Return", "Enter").Replace(" Arrow", "").ToLowerInvariant();
         return Norm(registry) == Norm(gesture);
     }
 }

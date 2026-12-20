@@ -473,6 +473,15 @@ internal partial class MainWindowViewModel
             case WindowShortcut.ToggleSearch:
                 ToggleSearchCommand?.Execute().Subscribe();
                 break;
+            case WindowShortcut.FocusPageBox:
+                FocusPageBox();
+                break;
+            case WindowShortcut.GoBack:
+                GoBackCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.GoForward:
+                GoForwardCommand.Execute().Subscribe();
+                break;
             case WindowShortcut.FindNext:
                 FindNextCommand?.Execute().Subscribe();
                 break;

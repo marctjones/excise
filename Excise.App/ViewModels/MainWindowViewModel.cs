@@ -191,6 +191,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _recentFilesStore = recentFilesStore ?? throw new ArgumentNullException(nameof(recentFilesStore));
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
+        PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
         _documentService.DocumentReleased += OnDocumentReleased;
         RedactionWorkflow.PageIdentityProvider = pageNumber =>
             _documentService.GetCurrentDocument() is { } open && pageNumber >= 1 && pageNumber <= open.PageCount
@@ -802,7 +804,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
         _logger.LogInformation("JumpToOutline: '{Title}' → page {Page}",
             UnicodeTextSafety.EscapeForDisplay(node.Title), node.PageNumber);
-        CurrentPageIndex = idx;
+        Navigation.JumpTo(idx); // #2314: an outline entry is a jump Go Back returns from
     }
 
     public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
@@ -2640,7 +2642,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomOut)} - Zoom Out\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)} - Actual Size\n\n" +
             "Navigation:\n" +
-            "  PgUp/PgDn - Previous/Next Page\n\n" +
+            "  PgUp/PgDn - Previous/Next Page\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.GoToPage)} - Go to Page\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.GoBack)} - Go Back\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.GoForward)} - Go Forward\n\n" +
             "Tabs:\n" +
             $"  {K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")} - Next/Previous Document Tab\n" +
             $"  {K("Ctrl+PgDn")} / {K("Ctrl+PgUp")} - Next/Previous Document Tab";

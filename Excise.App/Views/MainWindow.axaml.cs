@@ -681,6 +681,11 @@ internal partial class MainWindow : Window
         viewModel.SelectAllTextRequested += selectAllRequested;
         _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
 
+        // #2315: Go to Page focuses the status bar's page box.
+        EventHandler focusPageBoxRequested = (_, _) => FocusPageBox();
+        viewModel.FocusPageBoxRequested += focusPageBoxRequested;
+        _viewModelUnsubscribers.Add(() => viewModel.FocusPageBoxRequested -= focusPageBoxRequested);
+
         // #1888: Cut is a request to whatever text box has focus; the ViewModel owns
         // no reference to it, only whether CanCutFocusedText makes the menu item live.
         EventHandler cutFocusedTextRequested = (_, _) => CutFocusedText(FocusManager?.GetFocusedElement());
@@ -1174,8 +1179,23 @@ internal partial class MainWindow : Window
         viewModel.ExecuteWindowShortcut(action);
         if (action == Excise.App.Services.Input.WindowShortcut.ToggleSearch)
             FocusSearchAfterShortcut(viewModel);
+
         e.Handled = true;
     }
+
+    /// <summary>#2315: Go to Page puts the caret in the status bar's page box, its text selected.</summary>
+    private void FocusPageBox()
+    {
+        var box = this.FindControl<TextBox>("PageNumberBox");
+        if (box is not { IsEffectivelyVisible: true })
+            return;
+        box.Focus();
+        box.SelectAll();
+    }
+
+    /// <summary>#2315: leaving the page box without Enter shows the current page again.</summary>
+    private void OnPageNumberBoxLostFocus(object? sender, RoutedEventArgs e) =>
+        (DataContext as MainWindowViewModel)?.Navigation.RefreshPageBox();
 
     private void FocusSearchAfterShortcut(MainWindowViewModel viewModel)
     {

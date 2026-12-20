@@ -531,6 +531,13 @@
                 <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D2"
                           access:CommandAccessibility.CommandId="view.zoomFitPage"/>
                 <Separator/>
+                <MenuItem Header="_Go to Page..." Command="{Binding FocusPageBoxCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+G"
+                          access:CommandAccessibility.CommandId="view.goToPage"/>
+                <MenuItem Header="Go _Back" Command="{Binding GoBackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" InputGesture="Alt+Left"
+                          access:CommandAccessibility.CommandId="view.goBack"/>
+                <MenuItem Header="Go _Forward" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
+                          access:CommandAccessibility.CommandId="view.goForward"/>
+                <Separator/>
                 <MenuItem x:Name="ViewContinuousMenuItem"
                           Header="_Continuous Scroll"
                           ToggleType="CheckBox"
@@ -967,12 +974,34 @@
                             ToolTip.Tip="Zoom Out (Ctrl+-)"
                             AutomationProperties.Name="Zoom Out"
                             AutomationProperties.HelpText="Decrease zoom level"/>
-                    <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               MinWidth="45" TextAlignment="Center"
-                               FontSize="12" FontWeight="Medium"
-                               AutomationProperties.Name="Zoom Level"/>
+                    <!-- #2322: the zoom level is a menu of presets, as in every other reader. -->
+                    <Button x:Name="ZoomPresetsButton"
+                            Classes="modern-button" Padding="8,6" MinWidth="64"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            ToolTip.Tip="Zoom presets"
+                            AutomationProperties.Name="Zoom Level"
+                            AutomationProperties.HelpText="Choose Fit Width, Fit Page, Actual Size or a zoom level">
+                        <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0} ▾'}"
+                                   VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="12" FontWeight="Medium"/>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" InputGesture="Ctrl+D1"/>
+                                <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" InputGesture="Ctrl+D2"/>
+                                <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" InputGesture="Ctrl+D0"/>
+                                <Separator/>
+                                <MenuItem Header="50%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.5</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="75%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.75</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="100%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>1</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="125%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>1.25</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="150%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>1.5</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="200%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>2</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="300%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>3</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <MenuItem Header="400%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>4</x:Double></MenuItem.CommandParameter></MenuItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button Content="+" Command="{Binding ZoomInCommand}"
                             Classes="modern-button" Padding="10,6" FontWeight="Bold"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -2674,14 +2703,31 @@
                             access:CommandAccessibility.ShowToolTip="False"
                             AutomationProperties.Name="Previous Page"
                             AutomationProperties.HelpText="Navigate to the previous page. Shortcut: Page Up."/>
-                    <TextBlock Text="{Binding DisplayPageNumber, StringFormat='Page {0}'}"
+                    <!-- #2315: type a page number or label (e.g. "iv") and press Enter. -->
+                    <TextBlock Text="Page" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               IsVisible="{Binding IsDocumentLoaded}"/>
+                    <TextBox x:Name="PageNumberBox"
+                             Text="{Binding Navigation.PageBoxText}"
+                             LostFocus="OnPageNumberBoxLostFocus"
+                             IsVisible="{Binding IsDocumentLoaded}"
+                             MinWidth="44" MaxWidth="90" Padding="4,2" MinHeight="0"
+                             FontSize="12" HorizontalContentAlignment="Center"
+                             VerticalAlignment="Center"
+                             ToolTip.Tip="Type a page number or label and press Enter"
+                             AutomationProperties.Name="Current Page Number"
+                             AutomationProperties.HelpText="Type a page number or page label and press Enter to go there.">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding Navigation.CommitPageBoxCommand}"/>
+                            <KeyBinding Gesture="Escape" Command="{Binding Navigation.RevertPageBoxCommand}"/>
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Text="{Binding Navigation.PageCountText}"
                                VerticalAlignment="Center"
                                FontSize="12"
                                FontWeight="Medium"
                                Foreground="{DynamicResource TextPrimaryBrush}"
-                               MinWidth="80"
-                               TextAlignment="Center"
-                               AutomationProperties.Name="Current Page Number"/>
+                               AutomationProperties.Name="Page Count"/>
                     <Button Content="▶" Command="{Binding NextPageCommand}"
                             Classes="modern-button compact" Padding="8,4"
                             access:CommandAccessibility.CommandId="view.nextPage"
