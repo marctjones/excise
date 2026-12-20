@@ -162,6 +162,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
         };
         _dialogService = dialogService;
+        UnsavedChanges = new UnsavedChangesGuard(_logger, _dialogService, FileState, this);
         _signatureWorkflowService = signatureWorkflowService;
         _imageExportWorkflow = imageExportWorkflow;
         _annotationWorkflow = annotationWorkflow;
