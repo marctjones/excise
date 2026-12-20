@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
@@ -169,6 +170,9 @@ public class PdfViewerControlTests
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             AutomationProperties.GetName(control).Should().Be("PDF viewer, page 1 of 1");
+            // The preview is built only for an attached automation client (#2303).
+            AutomationProperties.GetHelpText(control).Should().NotContain("Accessible Preview Text");
+            ControlAutomationPeer.CreatePeerForElement(control);
             AutomationProperties.GetHelpText(control).Should().Contain("Accessible Preview Text");
         });
 
