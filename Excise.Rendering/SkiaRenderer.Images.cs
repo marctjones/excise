@@ -1698,7 +1698,8 @@ internal partial class RenderContext
                 colorSpaceObject != null
                     ? colorSpace.Components
                     : (imageStream.GetOptional("Mask") as Excise.Core.Primitives.PdfArray)?.Count / 2 ?? 0),
-            SMaskInData: imageStream.GetInt("SMaskInData", 0)));
+            SMaskInData: imageStream.GetInt("SMaskInData", 0),
+            CacheOwner: _options.ReleaseDecodedImageSamples ? null : imageStream));
     }
 
     // #2279: one header reading per image stream, so an ICC profile from a JPX

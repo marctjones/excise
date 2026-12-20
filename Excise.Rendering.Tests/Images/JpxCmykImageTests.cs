@@ -41,6 +41,68 @@ public sealed class JpxCmykImageTests
         image.Blue.Should().BeCloseTo(fill.Blue, Tolerance, $"image {image}, fill {fill}");
     }
 
+    // #2348: a render that keeps samples (the viewer) keeps the JPX codec output
+    // with the stream, so a band or zoom re-render does not run the codec again,
+    // and draws exactly what a fresh decode draws.
+    [Fact]
+    public void AKeepingRender_KeepsTheCodecOutput_AndARerenderDrawsWhatAFreshDecodeDraws()
+    {
+        var pdf = Pdf(Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16));
+
+        using var document = PdfDocument.Open(pdf);
+        var page = document.GetPage(1);
+        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+        var keep = new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false };
+        using (new SkiaRenderer().RenderPage(page, keep)) { }
+        // Bare codestream (no sYCC, no palette), 4 components, no reduction at 16 x 16.
+        JpxCodecOutputCache.TryGet(image, image.EncodedData, new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 0, DesiredComponents: 4))
+            .Should().NotBeNull("the viewer's next render must find the codec output under the stream's own bytes");
+
+        using var rerender = new SkiaRenderer().RenderPage(page, keep with { Dpi = 144 });
+        using var freshDocument = PdfDocument.Open(pdf);
+        using var fresh = new SkiaRenderer().RenderPage(
+            freshDocument.GetPage(1),
+            new RenderOptions { Dpi = 144, BackgroundColor = SKColors.White });
+        rerender.Bytes.Should().Equal(fresh.Bytes);
+    }
+
+    [Fact]
+    public void AReleasingRender_DoesNotKeepTheCodecOutput()
+    {
+        using var document = PdfDocument.Open(Pdf(Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16)));
+        var page = document.GetPage(1);
+        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+        using (new SkiaRenderer().RenderPage(page, new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White })) { }
+        JpxCodecOutputCache.Contains(image).Should().BeFalse("the CLI, thumbnails and print keep nothing");
+    }
+
+    [Fact]
+    public void TheKeptCodecOutput_IsServedOnlyForTheSameBytesAndRequest_AndAsACopy()
+    {
+        var owner = new Excise.Core.Primitives.PdfStream(new Excise.Core.Primitives.PdfDictionary(), [1, 2, 3]);
+        var bytes = new byte[] { 9, 9, 9 };
+        var key = new JpxCodecOutputCache.Key(Bare: true, Gray: false, ReduceFactor: 1, DesiredComponents: 4);
+        var definitions = new[] { new Excise.Core.Filters.Jpx.JpxComponentDefinition(0, 0, 1) };
+        JpxCodecOutputCache.Store(owner, bytes, key, new Excise.Core.Filters.Jpx.JpxImage
+        {
+            Width = 1, Height = 1, Components = 1, BitsPerComponent = 8,
+            ComponentData = [[7]], ComponentDefinitions = definitions,
+        });
+
+        var hit = JpxCodecOutputCache.TryGet(owner, bytes, key);
+        hit.Should().NotBeNull();
+        hit!.ComponentDefinitions = [];
+        JpxCodecOutputCache.TryGet(owner, bytes, key)!.ComponentDefinitions.Should().Equal(definitions,
+            "the decoder reassigns the definitions on the image it is handed");
+
+        JpxCodecOutputCache.TryGet(owner, [9, 9, 9], key).Should().BeNull("replaced bytes (a redaction) are a different array");
+        JpxCodecOutputCache.TryGet(owner, bytes, key with { ReduceFactor = 0 }).Should().BeNull();
+        JpxCodecOutputCache.TryGet(null, bytes, key).Should().BeNull();
+
+        JpxCodecOutputCache.Forget(owner);
+        JpxCodecOutputCache.TryGet(owner, bytes, key).Should().BeNull();
+    }
+
     /// <summary>JP2 signature, ftyp, jp2h (ihdr: 4 components, 8 bpc; colr: method 1, EnumCS 12), jp2c.</summary>
     private static byte[] Jp2WithCmykColrBox(byte[] codestream, int width, int height)
     {
