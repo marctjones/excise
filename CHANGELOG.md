@@ -11,6 +11,7 @@ semantic versioning.
 - **Zoom presets in the toolbar** (#2322). The zoom percentage is now a menu: Fit Width, Fit Page, Actual Size, and 50% to 400%.
 - **A page box you can type in, with page labels** (#2315). The status bar shows the current page in a box with the page count. Type a page number or a page label, such as `iv` in a book's front matter, and press Enter; Escape puts the current page back. Documents with page labels (ISO 32000-2 §12.4.2) show the label and the position, for example `iv (4 of 220)`. View > Go to Page (Ctrl+G; Cmd+Option+G on macOS, where Cmd+G is Find Next) puts the caret in the box.
 - **Go Back and Go Forward** (#2314). After following a link, an outline entry or a typed page, View > Go Back (Alt+Left; Cmd+[ on macOS) returns to the page you left, and Go Forward (Alt+Right; Cmd+]) undoes it. Paging and scrolling are not recorded. The history is cleared when the document or its page count changes.
+- **An Attachments button in the toolbar, and File > Export** (#2321). A paperclip button beside Outline and Thumbnails shows or hides the Attachments pane. Export Current Page as Image (Ctrl+E) and Export All Pages as Images moved from the Document menu to File > Export.
 - **Two-page view** (#2313). View > Two Pages shows pages side by side, 1|2, 3|4, in the continuous view, and turns continuous scrolling on if it was off. View > Show Cover Page Alone puts page 1 by itself on the right, as a book's cover, so the spreads pair 2|3, 4|5. Fit Width and Fit Page fit both pages. Both choices are remembered. Editing tools still switch to the single-page view.
 - **Space and Shift+Space page down and up** (#2326), like PgDn and PgUp and as in every other reader. Space still types into a focused text box or form field.
 - **Help > Keyboard Shortcuts lists the reading keys** (#2319): page box, Go Back and Go Forward, Space, zoom presets and dragging to select text.
@@ -26,6 +27,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Go Back and Go Forward survive moving a page** (#2388). Moving a page (or undoing a move) reloaded the document and cleared the history; each entry now follows its page to its new place. Other page edits still clear it. Each tab already kept its own history.
 - **A click on blank page area clears the text selection** (#2387). With no tool active, a selection made by dragging over text stayed highlighted, and copyable, after clicking elsewhere on the page.
 - **Scrolling to the end of a continuous document shows the last page as current** (#2331). When the last page is shorter than the window it can never reach the top, so the page box stayed on the page before it.
 - **Avalonia 12.2.2; the viewer draws pages again after the upgrade** (Fixes #2346). On 12.2 the viewer, which is hidden until a document loads, could be arranged while hidden and then shown with its measure already invalid. Avalonia kept the hidden arrange as valid, so the viewer stayed 0 by 0 and no page was drawn. The viewer now invalidates its arrange when it becomes visible. `Avalonia.Controls.DataGrid` stays at 12.1.2, its latest release.

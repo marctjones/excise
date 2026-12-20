@@ -221,6 +221,10 @@ internal static class MacNativeMenuBuilder
                     TrackDocumentItem(_saveItem),
                     TrackDocumentItem(CommandItem("Save As...", _viewModel.SaveAsCommand, PdfCommandIds.SaveAs)),
                     TrackDocumentItem(CommandItem("Save Flattened Form Copy...", _viewModel.SaveFlattenedFormCopyCommand)),
+                    // #2321: File > Export, as in Preview.
+                    TrackDocumentItem(Submenu("Export",
+                        TrackDocumentItem(CommandItem("Current Page as Image...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
+                        TrackDocumentItem(CommandItem("All Pages as Images...", _viewModel.ExportPagesCommand)))),
                     Separator(),
                     TrackDocumentItem(CommandItem("Close Document", _viewModel.CloseDocumentCommand, PdfCommandIds.CloseDocument))));
 
@@ -298,8 +302,6 @@ internal static class MacNativeMenuBuilder
                     TrackDocumentItem(CommandItem("Rotate Right 90 degrees", _viewModel.RotatePageRightCommand, PdfCommandIds.RotateRight)),
                     TrackDocumentItem(CommandItem("Rotate 180 degrees", _viewModel.RotatePage180Command)),
                     Separator(),
-                    TrackDocumentItem(CommandItem("Export Current Page...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
-                    TrackDocumentItem(CommandItem("Export All Pages as Images...", _viewModel.ExportPagesCommand)),
                     _printItem,
                     Separator(),
                     // #1448. Listed here deliberately, same reasoning as #1414

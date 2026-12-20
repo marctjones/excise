@@ -150,6 +150,13 @@
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
                 <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
+                <!-- #2321: File > Export, where Preview and the other readers keep it, not among the page edits. -->
+                <MenuItem Header="_Export" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="Current Page as _Image..." Command="{Binding ExportCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+E"
+                              access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
+                    <MenuItem Header="_All Pages as Images..." Command="{Binding ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.exportAllPages"/>
+                </MenuItem>
                 <Separator/>
                 <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}">
                     <!-- Placeholder shown when menu has no items (ensures submenu arrow appears) -->
@@ -401,10 +408,6 @@
                 <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
                 <Separator/>
-                <MenuItem Header="_Export Current Page..." Command="{Binding ExportCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+E"
-                          access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
-                <MenuItem Header="Export _All Pages as Images..." Command="{Binding ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.exportAllPages"/>
                 <MenuItem Header="_Print..." Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
                           IsEnabled="{Binding CanPrint}"
                           ToolTip.Tip="{Binding PrintDisabledReason}"
@@ -725,6 +728,18 @@
                             AutomationProperties.Name="Toggle Thumbnails Sidebar"
                             AutomationProperties.HelpText="Show or hide the page thumbnails / previews panel">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
+                    </Button>
+                    <!-- #2321: the Attachments pane was reachable only from two menus. -->
+                    <Button x:Name="ToolbarAttachmentsButton"
+                            toolbar:PriorityToolbarPanel.Priority="58"
+                            Command="{Binding ToggleAttachmentsCommand}"
+                            Classes="modern-button toggle toolbar-button"
+                            Classes.active="{Binding IsAttachmentsSidebarVisible}"
+                            access:CommandAccessibility.CommandId="view.toggleAttachments"
+                            ToolTip.Tip="Show/hide Attachments: files embedded in this document"
+                            AutomationProperties.Name="Toggle Attachments Pane"
+                            AutomationProperties.HelpText="Show or hide the pane listing the files embedded in this document">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
                     </Button>
                     <Button x:Name="ToolbarContinuousButton"
                             toolbar:PriorityToolbarPanel.Priority="55"

@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
@@ -92,6 +93,60 @@ public sealed class ReadingNavigationChromeTests
             vm.ToggleTwoPageViewCommand.Execute().Subscribe();
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.Single);
             vm.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
+        }
+        finally
+        {
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task GoBack_AfterAPageMove_ReturnsToTheMovedPage_AndUndoMovesItBack()
+    {
+        // #2388: a page move renumbers the history instead of clearing it, so Back still
+        // returns to the page the reader left, wherever it went.
+        var (vm, window, pdf) = await OpenAsync();
+        try
+        {
+            vm.Navigation.JumpTo(5);
+            vm.CurrentPageIndex.Should().Be(5);
+
+            await vm.MovePageAsync(0, 7);   // the page Back returns to moves to the end
+            vm.CurrentPageIndex.Should().Be(4, "the reader's page moved up one");
+            vm.Navigation.CanGoBack.Should().BeTrue("a move keeps the history");
+
+            vm.GoBackCommand.Execute().Subscribe();
+            vm.CurrentPageIndex.Should().Be(7, "Back follows the page it left to its new place");
+
+            vm.UndoCommand.Execute().Subscribe();
+            await UiWait.UntilAsync(() => vm.CurrentPageIndex == 0, window);
+            vm.CurrentPageIndex.Should().Be(0, "undoing the move takes the page, and the reader, back");
+            vm.Navigation.CanGoForward.Should().BeTrue("the undo kept the history too");
+        }
+        finally
+        {
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task AttachmentsHasAToolbarButton_AndExportIsUnderFile()
+    {
+        // #2321: the Attachments pane and page export were hard to find.
+        var (vm, window, pdf) = await OpenAsync();
+        try
+        {
+            var button = window.FindControl<Button>("ToolbarAttachmentsButton")!;
+            var shown = vm.IsAttachmentsSidebarVisible;
+            button.Command!.Execute(null);
+            vm.IsAttachmentsSidebarVisible.Should().Be(!shown);
+
+            var menu = window.GetVisualDescendants().OfType<Menu>().First();
+            var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
+            var export = file.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_Export");
+            export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(vm.ExportCurrentPageCommand, vm.ExportPagesCommand);
         }
         finally
         {
