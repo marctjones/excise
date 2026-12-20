@@ -462,6 +462,7 @@ internal sealed partial class SinglePageView
         {
             // Expected when paging quickly — drop the stale render silently.
         }
+        #pragma warning disable CA1031 // UI boundary: the render failure is shown on the page, not thrown into the dispatcher
         catch (Exception ex)
         {
             // An obsolete generation must not replace the current page with a
@@ -472,6 +473,7 @@ internal sealed partial class SinglePageView
                 ErrorMessage = $"Failed to render page: {ex.Message}";
             }
         }
+        #pragma warning restore CA1031
         finally
         {
             // Only the most-recent render should clear IsLoading; older

@@ -82,7 +82,7 @@ internal sealed class FormFieldActions : ViewModelBase
             {
                 return OverlayFields(_host.PdfCoreDocument.GetPage(_host.CurrentPageIndex + 1));
             }
-            catch
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 return Array.Empty<PdfField>();
             }
@@ -119,7 +119,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             return OverlayFields(_host.PdfCoreDocument.GetPage(pageNumber));
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return Array.Empty<PdfField>();
         }
@@ -271,7 +271,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             XfaRowSections = XfaRowService.Describe(_host.PdfCoreDocument);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // The panel must never stop a document opening or a fill.
             _logger.LogWarning(ex, "Listing the XFA form's repeating sections failed");
@@ -383,10 +383,12 @@ internal sealed class FormFieldActions : ViewModelBase
             _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
                 FormAuthoringFieldType, name, pageNumber);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to add form field at page {Page}", pageNumber);
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>

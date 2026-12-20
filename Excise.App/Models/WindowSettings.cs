@@ -244,7 +244,7 @@ internal class WindowSettings
                 }
             }
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Ignore errors, use defaults
         }
@@ -311,7 +311,7 @@ internal class WindowSettings
             var json = JsonSerializer.Serialize(this, ExciseJsonContext.Default.WindowSettings);
             File.WriteAllText(SettingsPath, json);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Ignore save errors
         }

@@ -42,7 +42,7 @@ internal static class FileManagerReveal
                 info.ArgumentList.Add(argument);
             using var _ = Process.Start(info);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogWarning(ex, "Could not reveal {Path} in the file manager", path);
         }

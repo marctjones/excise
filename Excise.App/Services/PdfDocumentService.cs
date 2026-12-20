@@ -147,7 +147,7 @@ internal class PdfDocumentService
             if (document.DetectXfaForm() != PdfXfaFormKind.Dynamic)
                 return null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "XFA detection failed");
             return null;

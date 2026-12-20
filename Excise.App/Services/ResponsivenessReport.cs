@@ -87,7 +87,7 @@ internal static class ResponsivenessReportWriter
             File.WriteAllText(fullPath, json);
             logger.LogInformation("Wrote EXCISE responsiveness report: {ReportPath}", fullPath);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Failed to write EXCISE responsiveness report");
         }
@@ -110,7 +110,7 @@ internal static class ResponsivenessReportWriter
             logger.LogInformation("Consumed one-shot responsiveness report request: {Path}", fullPath);
             return fullPath;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Failed to consume one-shot responsiveness report request");
             return null;

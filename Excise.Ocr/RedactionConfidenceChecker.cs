@@ -124,7 +124,7 @@ public sealed class RedactionConfidenceChecker
         for (int i = 0; i < pageCount; i++)
         {
             try { exciseTexts[i] = document.GetPage(i + 1).Text ?? ""; }
-            catch { exciseTexts[i] = ""; }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { exciseTexts[i] = ""; }
         }
 
         string?[] oracleTexts;
@@ -168,7 +168,7 @@ public sealed class RedactionConfidenceChecker
         {
             if (tempPdfPath != null)
             {
-                try { File.Delete(tempPdfPath); } catch { /* scratch copy in the private temp root */ }
+                try { File.Delete(tempPdfPath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* scratch copy in the private temp root */ }
             }
         }
 
@@ -183,7 +183,7 @@ public sealed class RedactionConfidenceChecker
     private string? TryOcr(PdfPage page)
     {
         try { return _ocr.RecognizePage(page).Text; }
-        catch { return null; } // a single page's OCR failure shouldn't take down the whole check
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; } // a single page's OCR failure shouldn't take down the whole check
     }
 
     /// <summary>

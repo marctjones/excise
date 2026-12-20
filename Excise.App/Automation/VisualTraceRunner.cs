@@ -102,7 +102,9 @@ internal static class VisualTraceRunner
             string savePath = Path.Combine(outDir, "saved.pdf");
             bool saveOk = true;
             try { await vm.SaveDocumentCommand(savePath); }
+            #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
             catch (Exception ex) { saveOk = false; File.WriteAllText(Path.Combine(outDir, "SAVE_ERROR.txt"), ex.ToString()); }
+            #pragma warning restore CA1031
             for (int i = 0; i < 6; i++)
             {
                 await Task.Delay(FrameIntervalMs);
@@ -114,10 +116,12 @@ internal static class VisualTraceRunner
             File.WriteAllText(Path.Combine(outDir, "meta.txt"),
                 $"action={action}\nframes_after={FramesAfterAction}\ninterval_ms={FrameIntervalMs}\nsaveOk={saveOk}\nsavedPath={savePath}\n");
         }
+        #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
         catch (Exception ex)
         {
             File.WriteAllText(Path.Combine(outDir, "ERROR.txt"), ex.ToString());
         }
+        #pragma warning restore CA1031
         finally
         {
             Shutdown();
@@ -173,7 +177,9 @@ internal static class VisualTraceRunner
             using var data = img.Encode(SKEncodedImageFormat.Png, 90);
             data.SaveTo(fs);
         }
+        #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
         catch { /* best effort on frame PNG */ }
+        #pragma warning restore CA1031
         finally { bmp.Dispose(); }
 
         csv.Append(phase).Append(',').Append(frame).Append(',').Append(ms).Append(',')

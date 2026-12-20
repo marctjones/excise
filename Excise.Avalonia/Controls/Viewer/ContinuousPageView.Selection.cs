@@ -74,7 +74,7 @@ internal sealed partial class ContinuousPageView
             var gap = TextSelectionEngine.EstimateColumnGap(reading);
             result = new ContinuousPageLetters(raw, reading, gap);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             result = ContinuousPageLetters.Empty;
         }
@@ -273,7 +273,7 @@ internal sealed partial class ContinuousPageView
         var slot = _continuousSlots[pageNumber - 1];
         PdfPage page;
         try { page = Document!.GetPage(pageNumber); }
-        catch { return; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         for (int i = 0; i < letters.Count; i++)
         {

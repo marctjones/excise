@@ -116,7 +116,7 @@ internal sealed class CupsProcessRunner : ICupsProcessRunner
             // ENOENT and friends: the CUPS client tools are not installed.
             return CupsProcessResult.NotRun($"{fileName} could not be started: {ex.Message}");
         }
-        catch (SystemException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or PlatformNotSupportedException or System.IO.IOException)
         {
             return CupsProcessResult.NotRun($"{fileName} could not be started: {ex.Message}");
         }
@@ -135,7 +135,7 @@ internal sealed class CupsProcessRunner : ICupsProcessRunner
 
             if (!process.WaitForExit((int)Math.Clamp(timeout.TotalMilliseconds, 1, int.MaxValue)))
             {
-                try { process.Kill(entireProcessTree: true); } catch (SystemException) { /* already exited; the timeout is reported below */ }
+                try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException) { /* already exited; the timeout is reported below */ }
                 return CupsProcessResult.NotRun(
                     $"{fileName} did not finish within {timeout.TotalSeconds:0.#} seconds.");
             }

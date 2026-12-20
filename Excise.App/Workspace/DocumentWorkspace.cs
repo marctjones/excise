@@ -566,6 +566,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         {
             await session.ViewModel.LoadDocumentAsync(path);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // LoadDocumentAsync reports its own failures; what reaches here is
@@ -573,6 +574,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             _logger.LogError(ex, "Failed to open {Path}", path);
             session.ViewModel.ToastService.ShowError($"Could not open {Path.GetFileName(path)}", ex.Message);
         }
+        #pragma warning restore CA1031
         finally
         {
             _loading.Remove(session);
@@ -686,7 +688,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         {
             return Path.GetFullPath(path);
         }
-        catch (Exception)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

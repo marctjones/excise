@@ -61,7 +61,7 @@ internal static class LettersCommand
                 Console.Error.WriteLine($"Invalid page number. Document has {ex.PageCount} pages.");
                 return 1;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 Console.Error.WriteLine($"Error: {ex.Message}");
                 return 1;

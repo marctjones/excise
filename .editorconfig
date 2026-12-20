@@ -53,9 +53,14 @@ dotnet_diagnostic.CA5351.severity = warning
 dotnet_diagnostic.CA5358.severity = warning
 dotnet_diagnostic.CA5392.severity = warning
 dotnet_diagnostic.CA5401.severity = warning
+# #2365: a broad catch filters through Excise.Core.ExceptionPolicy.IsRecoverable (out of
+# memory, cancellation and the stack guard always propagate), or is a boundary that must
+# catch everything (a UI event or command, a native callback, a C ABI export) and says so
+# in a #pragma with its reason.
+dotnet_diagnostic.CA1031.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
-[{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Demo,Excise.Avalonia.Sample}/**.cs]
+[{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Demo,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
 dotnet_diagnostic.CA1001.severity = none
 dotnet_diagnostic.CA1304.severity = none
 dotnet_diagnostic.CA1305.severity = none
@@ -79,3 +84,4 @@ dotnet_diagnostic.CA5351.severity = none
 dotnet_diagnostic.CA5358.severity = none
 dotnet_diagnostic.CA5392.severity = none
 dotnet_diagnostic.CA5401.severity = none
+dotnet_diagnostic.CA1031.severity = none

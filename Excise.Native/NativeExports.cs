@@ -1,3 +1,7 @@
+// CA1031 (#2365): this is the C ABI boundary. An exception that escapes an
+// [UnmanagedCallersOnly] export ends the host process, so every export catches
+// everything and returns it as a status code with excise_last_error set.
+#pragma warning disable CA1031
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;

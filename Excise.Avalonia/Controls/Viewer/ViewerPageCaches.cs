@@ -36,7 +36,7 @@ internal sealed class ViewerPageCaches
         {
             links = _document()?.GetPage(pageNumber).GetLinks() ?? (IReadOnlyList<PdfLink>)Array.Empty<PdfLink>();
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             links = Array.Empty<PdfLink>();
         }
@@ -56,7 +56,7 @@ internal sealed class ViewerPageCaches
             annots = _document()?.GetPage(pageNumber).GetAnnotations()
                      ?? (IReadOnlyList<PdfAnnotation>)Array.Empty<PdfAnnotation>();
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             annots = Array.Empty<PdfAnnotation>();
         }

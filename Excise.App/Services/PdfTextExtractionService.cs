@@ -50,7 +50,7 @@ internal class PdfTextExtractionService
 
             return text;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error extracting text from page {PageIndex}", pageIndex);
             return string.Empty;
@@ -98,7 +98,7 @@ internal class PdfTextExtractionService
 
             return result;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error extracting all text from {FileName}", pdfPath);
             return string.Empty;

@@ -48,7 +48,7 @@ internal static class DecryptCommand
                 Console.WriteLine("Warning: the output file is NOT password-protected.");
                 return 0;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 Console.Error.WriteLine($"Error: {ex.Message}");
                 return 1;

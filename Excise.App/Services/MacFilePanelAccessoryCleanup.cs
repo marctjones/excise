@@ -104,7 +104,7 @@ internal static unsafe class MacFilePanelAccessoryCleanup
         {
             Dispatcher.UIThread.Post(() => RunAttempt(logger, attempt: 1), DispatcherPriority.Background);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             LogFailureOnce(logger, ex);
         }
@@ -134,7 +134,7 @@ internal static unsafe class MacFilePanelAccessoryCleanup
         {
             DispatcherTimer.RunOnce(() => RunAttempt(logger, attempt + 1), RetryDelay, DispatcherPriority.Background);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             LogFailureOnce(logger, ex);
         }
@@ -184,7 +184,7 @@ internal static unsafe class MacFilePanelAccessoryCleanup
                 s_poolPop(pool);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             LogFailureOnce(logger, ex);
             return Result.Skipped("failed");

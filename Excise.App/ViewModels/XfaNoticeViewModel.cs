@@ -163,7 +163,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             {
                 kind = document.DetectXfaForm();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // A notice must never stop a document opening.
                 _logger.LogWarning(ex, "XFA detection failed");

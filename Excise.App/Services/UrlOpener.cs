@@ -77,7 +77,7 @@ internal static class UrlOpener
             Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
 #pragma warning restore RS0030
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Fall back to a platform opener if shell execute refuses (some
             // hardened distros have no default handler). The target is ONE argument and
@@ -94,7 +94,7 @@ internal static class UrlOpener
                 psi.ArgumentList.Add(target);
                 Process.Start(psi);
             }
-            catch { /* best-effort; nothing to do if the OS won't open links */ }
+            catch (Exception inner) when (Excise.Core.ExceptionPolicy.IsRecoverable(inner)) { /* best-effort; nothing to do if the OS won't open links */ }
         }
     }
 }

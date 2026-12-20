@@ -136,10 +136,12 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         {
             // Expected when the user changes page or toggles reveal options.
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Hidden-text scan failed for page {Page}", pageIndex + 1);
         }
+        #pragma warning restore CA1031
         finally
         {
             if (ReferenceEquals(Volatile.Read(ref _hiddenTextRefreshCts), cts))

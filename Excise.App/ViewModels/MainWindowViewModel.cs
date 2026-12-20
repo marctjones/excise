@@ -826,7 +826,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 var text = _textExtractionService.ExtractTextFromPage(_currentFilePath, CurrentPageIndex);
                 return text ?? string.Empty;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Failed to extract text from page {PageIndex}", CurrentPageIndex);
                 return string.Empty;
@@ -1111,10 +1111,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             await _dialogService.ShowMessageAsync(title, message);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception dialogEx)
         {
             _logger.LogError(dialogEx, "Failed to show error dialog");
         }
+        #pragma warning restore CA1031
     }
 
     // #638's "Encryption Will Be Removed" confirmation gate used to live
@@ -1216,6 +1218,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             _toastService.ShowSuccess("Document saved");
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving document");
@@ -1223,6 +1226,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (keptFlattenedTypewriter)
                 await RefreshAfterDocumentMutationAsync();
         }
+        #pragma warning restore CA1031
 
         await Task.CompletedTask;
     }
@@ -1267,11 +1271,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             RefreshRedactAnnotationCount();
             _logger.LogInformation("Page removed successfully. Remaining pages: {PageCount}", TotalPages);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing page");
             _toastService.ShowError("Failed to remove page", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task AddPagesAsync()
@@ -1357,11 +1363,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             await RefreshAfterDocumentMutationAsync();
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error inserting pages");
             _toastService.ShowError("Failed to insert pages", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task CombineDocumentsAsync()
@@ -1388,11 +1396,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             }
             _toastService.ShowSuccess($"Combined {sourcePaths.Count} document(s) into {Path.GetFileName(outputPath)}");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error combining documents");
             _toastService.ShowError("Failed to combine documents", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task SplitDocumentAsync()
@@ -1437,11 +1447,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 folderPath, parsed.Specification!, IgnoreDocumentPermissions);
             _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error splitting document");
             _toastService.ShowError("Failed to split document", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task ExtractCurrentPageAsync()
@@ -1468,11 +1480,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             await _pageOrganizationWorkflow.ExtractPagesToFileAsync(outputPath, pageIndices, IgnoreDocumentPermissions);
             _toastService.ShowSuccess("Page extracted");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error extracting pages");
             _toastService.ShowError("Failed to extract pages", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task ExtractSelectedPagesAsync()
@@ -1519,11 +1533,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 () => RemovePagesInternalAsync(removedIndices));
             _toastService.ShowSuccess($"{selected.Count} page(s) removed");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing selected pages");
             _toastService.ShowError("Failed to remove selected pages", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task MoveCurrentPageEarlierAsync()
@@ -1576,11 +1592,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 () => MovePageInternalAsync(toIndex, fromIndex),
                 () => MovePageInternalAsync(fromIndex, toIndex));
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving page");
             _toastService.ShowError("Failed to move page", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private static int RemapCurrentPageAfterSingleMove(int currentPageIndex, int fromIndex, int toIndex)
@@ -1623,11 +1641,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 () => MoveSelectedPagesInternalAsync(movedTo, -delta),
                 () => MoveSelectedPagesInternalAsync(movedFrom, delta));
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving selected pages");
             _toastService.ShowError("Failed to move selected pages", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private async Task<string?> PickPdfForPageInsertionAsync(string title)
@@ -1830,11 +1850,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             SelectedText = textToCopy;
             await PublishToClipboardAndHistoryAsync(textToCopy);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error copying text");
             _toastService.ShowError("Failed to copy text", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -1872,10 +1894,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 _logger.LogWarning("OS clipboard unavailable; text recorded in history only");
             }
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to set OS clipboard");
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -1978,11 +2002,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             RequestPreserveReadingPosition();
             await RefreshAfterDocumentMutationAsync();
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error rotating page");
             _toastService.ShowError("Failed to rotate page", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private void UpdateThumbnailSelection()
@@ -2126,6 +2152,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             _logger.LogInformation("Document saved successfully to: {FilePath}", filePath);
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving document to: {FilePath}", filePath);
@@ -2134,6 +2161,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (keptFlattenedTypewriter)
                 await RefreshAfterDocumentMutationAsync();
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -2198,7 +2226,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             _logger.LogInformation("Document closed successfully - all state cleared");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error closing document");
         }
@@ -2387,10 +2415,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             await _imageExportWorkflow.ExportPageAsync(
                 new PageImageExportRequest(document, pageIndex, outputPath, dpi));
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting current page");
         }
+        #pragma warning restore CA1031
     }
 
     private async Task ExportPagesAsync()
@@ -2449,10 +2479,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 result.WrittenPaths.Count,
                 result.RequestedPageCount);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting pages");
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -2643,10 +2675,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 ? readmePath
                 : "https://github.com/marctjones/excise");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to open documentation");
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -2766,7 +2800,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 _logger.LogInformation("Loaded {Count} recent files", RecentFiles.Count);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error loading recent files");
         }
@@ -2799,7 +2833,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             // Save to file
             SaveRecentFiles();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error adding to recent files");
         }
@@ -2811,7 +2845,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             _recentFilesStore.Save(RecentFiles);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error saving recent files");
         }
@@ -2832,7 +2866,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 _logger.LogInformation("Removed deleted file from recent files: {FilePath}", filePath);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error removing from recent files");
         }
@@ -2907,11 +2941,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 }
             }
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to restore document state for {FilePath}", filePath);
             // Don't fail document load if state restoration fails
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -2932,7 +2968,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             _logger.LogDebug("Document state saved for {FilePath}: Zoom={Zoom}, Page={Page}",
                 _currentFilePath, ZoomLevel, CurrentPageIndex);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Failed to save document state");
         }

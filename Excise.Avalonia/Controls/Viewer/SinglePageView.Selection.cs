@@ -71,7 +71,7 @@ internal sealed partial class SinglePageView
             _columnGapThreshold = TextSelectionEngine.EstimateColumnGap(_readingOrderedLetters);
             _lettersPageNumber = CurrentPage;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _currentPageLetters = new List<Letter>();
             _readingOrderedLetters = new List<Letter>();

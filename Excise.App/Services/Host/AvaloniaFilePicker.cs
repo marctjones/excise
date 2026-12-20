@@ -164,7 +164,7 @@ internal sealed class AvaloniaFilePicker : IFilePicker
             if (Directory.Exists(directory))
                 options.SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(directory);
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             // Ignore errors, will use default location
         }

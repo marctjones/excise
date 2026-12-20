@@ -264,11 +264,13 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
             _logger.LogInformation("Linux print cancelled");
             return DocumentPrintResult.Cancelled;
         }
+        #pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
         catch (Exception ex)
         {
             _logger.LogError(ex, "Linux print failed");
             return DocumentPrintResult.Fail($"Printing failed: {ex.Message}");
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>

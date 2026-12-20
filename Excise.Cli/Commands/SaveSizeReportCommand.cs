@@ -59,7 +59,7 @@ internal static class SaveSizeReportCommand
                 Console.WriteLine(json);
                 return report.OverallStatus == "PASS" ? 0 : 1;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 Console.Error.WriteLine($"save-size-report failed: {ex.Message}");
                 return 1;

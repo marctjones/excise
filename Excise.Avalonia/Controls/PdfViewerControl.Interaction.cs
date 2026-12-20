@@ -256,12 +256,14 @@ public partial class PdfViewerControl
                 UpdateHoverCursor(hoveredLink, hoveredAnnotation,
                     overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true));
             }
+            #pragma warning disable CA1031 // UI boundary: a pointer handler must not throw into the input system; hover state resets
             catch
             {
                 UpdateLinkHoverState(null);
                 UpdateAnnotationHoverState(null);
                 UpdateHoverCursor(null, null);
             }
+            #pragma warning restore CA1031
         }
 
         // The rubber band from the last planted vertex to the pointer. This is

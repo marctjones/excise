@@ -382,10 +382,12 @@ internal partial class App : Application
             logger.LogInformation("Opening {Count} PDF(s) from a startup/open event", paths.Count);
             await host.OpenDocumentsAsync(paths, replaceConfirmed: false);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to open {Count} PDF(s) from a startup/open event", paths.Count);
         }
+        #pragma warning restore CA1031
     }
 
     // internal (not private): #979 — this is the "resolved path actually gets
@@ -424,10 +426,12 @@ internal partial class App : Application
             await vm.LoadDocumentAsync(path);
             logger.LogInformation("Loaded PDF from startup/open event: {Path}", path);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to open {Path}", path);
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>

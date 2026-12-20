@@ -107,7 +107,7 @@ internal sealed class DocumentTextIndex
             _logger.LogInformation("Text index built ({Pages} pages)", _doc.PageCount);
         }
         catch (OperationCanceledException) { /* expected on doc switch */ }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Text index build failed at page {Page}", _pagesIndexed);
         }

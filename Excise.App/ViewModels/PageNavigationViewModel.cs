@@ -330,7 +330,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error loading zoom preference");
         }
@@ -342,7 +342,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         {
             _settingsStore.SaveZoom(ZoomLevel);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error saving zoom preference");
         }

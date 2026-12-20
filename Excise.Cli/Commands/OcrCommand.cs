@@ -73,7 +73,7 @@ internal static class OcrCommand
                 Console.Error.WriteLine($"Page out of range (document has {ex.PageCount} pages).");
                 return 1;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 Console.Error.WriteLine($"Error: {ex.Message}");
                 return 1;

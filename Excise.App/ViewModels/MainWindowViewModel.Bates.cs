@@ -168,7 +168,7 @@ internal partial class MainWindowViewModel
                 "Applied Bates numbers to {Count} page(s) starting at {Start}",
                 document.Pages.Count, options.StartNumber);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Failed to apply Bates numbers");
             _toastService.ShowError("Could not apply Bates numbers", ex.Message);

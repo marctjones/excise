@@ -102,7 +102,7 @@ internal static class UnredactCommandHandler
         {
             return UnredactCommandOutcome.Failure(1, "Operation cancelled.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return UnredactCommandOutcome.Failure(1, $"Error: {ex.Message}");
         }
@@ -136,7 +136,7 @@ internal static class UnredactCommandHandler
         // this handler used to hold the only correct call.
         byte[]? pdfBytes = null;
         try { pdfBytes = File.ReadAllBytes(input.FilePath); }
-        catch { /* ScanInto declares the channel skipped when bytes are absent */ }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* ScanInto declares the channel skipped when bytes are absent */ }
         // #1690: the TEXT focus. `--include-deferred` is what brings the image
         // channels back; without it ScanInto declares them skipped WITH their
         // reason, never silently absent.
@@ -305,7 +305,7 @@ internal static class UnredactCommandHandler
             return new UnredactRestoreResult(
                 destination, result.ItemsDrawn, result.DocumentLevelItems, result.SummaryPageAdded, result.UndrawableCharacters);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             error = UnredactCommandOutcome.Failure(1, $"--restore failed: {ex.Message}");
             return null;
@@ -324,7 +324,7 @@ internal static class UnredactCommandHandler
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
         }
-        catch { return null; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     private static List<UnredactResidueFinding> CollectResidue(

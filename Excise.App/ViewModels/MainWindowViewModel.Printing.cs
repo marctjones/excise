@@ -165,12 +165,14 @@ internal partial class MainWindowViewModel
                 _windowHost.MainWindow),
                 cancellation.Token);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Printing failed while preparing the print copy");
             await _dialogService.ShowMessageAsync(PrintDialogTitle, $"Printing failed: {ex.Message}");
             return;
         }
+        #pragma warning restore CA1031
         finally
         {
             _printCancellation = null;

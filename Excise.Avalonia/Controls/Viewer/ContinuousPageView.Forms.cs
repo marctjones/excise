@@ -59,7 +59,7 @@ internal sealed partial class ContinuousPageView
             fields = provider(slot.PageNumber);
             page = doc.GetPage(slot.PageNumber);
         }
-        catch (Exception)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             ClearContinuousFormFields(slot);
             return;
@@ -127,7 +127,7 @@ internal sealed partial class ContinuousPageView
                     slot.FormFieldsBuiltForZoom = double.NaN;
                 }
             }
-            catch (Exception) { slot.FormFieldsBuiltForZoom = double.NaN; }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { slot.FormFieldsBuiltForZoom = double.NaN; }
             SyncContinuousSlotFormFields(slot);
         }
     }

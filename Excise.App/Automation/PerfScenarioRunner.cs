@@ -170,11 +170,13 @@ internal static class PerfScenarioRunner
                 ok = false;
                 note = $"timeout after {options.StepTimeout.TotalSeconds:F0}s";
             }
+            #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
             catch (Exception ex)
             {
                 ok = false;
                 note = $"{ex.GetType().Name}: {ex.Message}";
             }
+            #pragma warning restore CA1031
 
             stepClock.Stop();
             if (!ok) failures++;

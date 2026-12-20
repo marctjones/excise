@@ -188,7 +188,7 @@ partial class Program
                     null,
                     new AutomationStepError(ex.Code, ex.Category, ex.Message));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 stopwatch.Stop();
                 var error = CategorizeAutomationException(ex);

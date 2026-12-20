@@ -402,6 +402,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         {
             _logger.LogDebug("Search cancelled");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error performing search: {Message}", ex.Message);
@@ -411,6 +412,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                     ClearSearchStatus();
             });
         }
+        #pragma warning restore CA1031
     }
 
     private void PostSearchStarted(DocumentSearchRequest request)

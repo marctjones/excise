@@ -149,7 +149,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                         if (used > lastUsed) lastUsed = used;
                     }
                 }
-                catch { continue; }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
                 entries.Add((dir, bytes, lastUsed));
             }
 
@@ -169,13 +169,13 @@ internal sealed class ThumbnailCacheService : IDisposable
                     logger?.LogInformation("Thumbnail cache trim: removed {Dir} ({Bytes} bytes)",
                         Path.GetFileName(entry.Dir), entry.Bytes);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
                 {
                     logger?.LogDebug(ex, "Thumbnail cache trim: could not remove {Dir}", entry.Dir);
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogDebug(ex, "Thumbnail cache trim failed (best-effort)");
         }
@@ -220,7 +220,9 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             // The LRU trim keys off the access time, exactly as the decode path
             // does when it serves a hit.
+            #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
             try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { /* LRU hint only: a stale access time evicts this entry sooner */ }
+            #pragma warning restore CA1031
             return;
         }
 
@@ -266,10 +268,12 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             // The service was disposed while this warm waited on the gate.
         }
+        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
         catch (Exception ex)
         {
             _logger.LogError(ex, "Thumbnail warm failed for page {Page}", pageIndex);
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -329,11 +333,13 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             return null;
         }
+        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Thumbnail task failed for page {Page}", pageIndex);
             return null;
         }
+        #pragma warning restore CA1031
         finally
         {
             ReleaseAwaiter(entry);
@@ -406,15 +412,21 @@ internal sealed class ThumbnailCacheService : IDisposable
                     {
                         // Touch the file's mtime so a future LRU eviction
                         // sees it as recently used.
+                        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
                         try { File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow); } catch { /* LRU hint only: a stale access time evicts this entry sooner */ }
+                        #pragma warning restore CA1031
                         return loaded;
                     }
                 }
+                #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
                 catch (Exception ex)
                 {
                     _logger.LogDebug(ex, "Cache decode failed for page {Page}; will re-render", pageIndex);
+                    #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
                     try { File.Delete(cachePath); } catch { /* best-effort cleanup */ }
+                    #pragma warning restore CA1031
                 }
+                #pragma warning restore CA1031
             }
 
             // 2) Render (serialised — see _renderGate comment).
@@ -445,11 +457,13 @@ internal sealed class ThumbnailCacheService : IDisposable
             finally { _renderGate.Release(); }
         }
         catch (OperationCanceledException) { return null; }
+        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
         catch (Exception ex)
         {
             _logger.LogError(ex, "Thumbnail render failed for page {Page}", pageIndex);
             return null;
         }
+        #pragma warning restore CA1031
         // No _inFlight removal here (#1467): this ran BEFORE the task completed
         // and removed the entry by page number, a second retirement point next
         // to RetireInFlight. The master-release rule needs exactly one.
@@ -494,7 +508,7 @@ internal sealed class ThumbnailCacheService : IDisposable
             File.Move(tempPath, path, overwrite: true);
             tempPath = null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogDebug(ex, "Failed to write thumbnail cache {Path}", path);
         }
@@ -502,7 +516,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             if (tempPath != null)
             {
-                try { File.Delete(tempPath); } catch { /* best-effort cleanup */ }
+                try { File.Delete(tempPath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
             }
         }
     }

@@ -81,7 +81,7 @@ public sealed class PdfOcrService
             p.WaitForExit(5000);
             return p.ExitCode == 0;
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }
@@ -135,7 +135,7 @@ public sealed class PdfOcrService
         }
         finally
         {
-            try { if (File.Exists(pngPath)) File.Delete(pngPath); } catch { /* scratch PNG in the private temp root; cleanup is best effort */ }
+            try { if (File.Exists(pngPath)) File.Delete(pngPath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* scratch PNG in the private temp root; cleanup is best effort */ }
         }
     }
 
@@ -149,7 +149,7 @@ public sealed class PdfOcrService
     /// <summary>Best-effort termination; a process that already exited throws.</summary>
     private static void TryKill(Process proc)
     {
-        try { proc.Kill(entireProcessTree: true); } catch { /* already gone */ }
+        try { proc.Kill(entireProcessTree: true); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* already gone */ }
     }
 
     /// <summary>

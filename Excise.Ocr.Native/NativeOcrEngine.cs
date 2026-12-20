@@ -124,10 +124,12 @@ public sealed class NativeOcrEngine : IDisposable
                 using var probe = Create(language);
                 ok = true;
             }
+            #pragma warning disable CA1031 // availability probe: any failure to load or start the native engine means unavailable
             catch
             {
                 ok = false;
             }
+            #pragma warning restore CA1031
             _availability[language] = ok;
             return ok;
         }
@@ -213,7 +215,9 @@ public sealed class NativeOcrEngine : IDisposable
                 // Release the image + result state so memory stays flat across
                 // a long run of small regions (the workload this exists for),
                 // then unpin.
+                #pragma warning disable CA1031 // native cleanup in a finally; the handle may already be dead
                 try { TesseractCApi.TessBaseAPIClear(_api); } catch { /* handle already dead */ }
+                #pragma warning restore CA1031
                 pin.Free();
             }
         }

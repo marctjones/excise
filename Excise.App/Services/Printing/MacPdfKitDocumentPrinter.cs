@@ -80,11 +80,13 @@ internal sealed class MacPdfKitDocumentPrinter : IDocumentPrinter
 
             return MacPdfKitInterop.RunPrintSheet(request, nsWindow, _logger);
         }
+        #pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
         catch (Exception ex)
         {
             _logger.LogError(ex, "PDFKit print failed before the sheet opened");
             return Task.FromResult(DocumentPrintResult.Fail($"Printing failed: {ex.Message}"));
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -383,10 +385,12 @@ internal static unsafe class MacPdfKitInterop
             handle.Free();
             job?.Finish(success != 0);
         }
+        #pragma warning disable CA1031 // native callback: an exception must never unwind into the OS
         catch
         {
             // Stated above: an exception must never unwind into AppKit.
         }
+        #pragma warning restore CA1031
     }
 
     private static nint EnsureDelegate()

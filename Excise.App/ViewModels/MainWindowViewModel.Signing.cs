@@ -116,6 +116,7 @@ internal partial class MainWindowViewModel
             _toastService.ShowSuccess("Document signed",
                 $"Signed copy written to {Path.GetFileName(outputPath)}");
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // The common failures are a wrong certificate password and a file
@@ -124,6 +125,7 @@ internal partial class MainWindowViewModel
             _logger.LogWarning(ex, "Signing failed for {Input}", inputPath);
             _toastService.ShowError("Signing failed", ex.Message);
         }
+        #pragma warning restore CA1031
     }
 
     private ILogger<SignatureApplicationService>? _signingLogger;

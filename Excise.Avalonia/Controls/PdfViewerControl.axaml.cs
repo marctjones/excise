@@ -1292,7 +1292,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
             return text[..maxLength] + "...";
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return string.Empty;
         }
@@ -1494,7 +1494,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             var page = Document.GetPage(CurrentPage);
             Annotations = page.GetAnnotations();
         }
-        catch
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             Annotations = null;
         }

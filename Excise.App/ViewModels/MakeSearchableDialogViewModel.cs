@@ -242,11 +242,13 @@ internal sealed class MakeSearchableDialogViewModel : ReactiveObject, IDisposabl
             finished = true;
             ErrorMessage = "Make Searchable was cancelled.";
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             finished = true;
             ErrorMessage = $"Make Searchable failed: {ex.Message}";
         }
+        #pragma warning restore CA1031
         finally
         {
             IsRunning = false;

@@ -203,7 +203,7 @@ internal static unsafe class MacWindowTabbing
                 s_poolPop(pool);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             if (Interlocked.Exchange(ref s_failureLogged, 1) == 0)
                 logger?.LogWarning(ex, "macOS window tabbing failed (#1552); later failures are not logged");

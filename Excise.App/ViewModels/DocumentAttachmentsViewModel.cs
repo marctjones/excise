@@ -168,7 +168,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
                 foreach (var file in document.GetEmbeddedFiles())
                     Attachments.Add(ToEntry(file));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 // A malformed name tree must not stop the document opening.
                 _logger.LogError(ex, "Failed to read embedded files");
@@ -255,12 +255,14 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             _toastService.ShowSuccess($"Saved {Path.GetFileName(outputPath)}");
             return true;
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save attachment {Name} to {Path}", entry.Name, outputPath);
             _toastService.ShowError("Could not save attachment", ex.Message);
             return false;
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>
@@ -332,11 +334,13 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
                 saved++;
                 _logger.LogInformation("Saved attachment {Name} to {Path}", file.Name, target);
             }
+            #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save attachment {Name} into {Folder}", file.Name, folder);
                 failed.Add(displayName);
             }
+            #pragma warning restore CA1031
         }
 
         if (failed.Count == 0)

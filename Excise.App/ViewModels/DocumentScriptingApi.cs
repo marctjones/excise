@@ -490,7 +490,7 @@ internal sealed class DocumentScriptingApi
                     {
                         if (System.IO.File.Exists(intermediatePath))
                         {
-                            try { System.IO.File.Delete(intermediatePath); } catch { /* best-effort cleanup */ }
+                            try { System.IO.File.Delete(intermediatePath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
                         }
                     }
                 }

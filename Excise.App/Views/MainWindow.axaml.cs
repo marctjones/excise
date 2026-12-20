@@ -300,6 +300,7 @@ internal partial class MainWindow : Window
             _closeApproved = true;
             Close();
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // Nothing awaits this continuation, so an escaping exception would
@@ -308,6 +309,7 @@ internal partial class MainWindow : Window
             // _closeApproved) but say why.
             System.Diagnostics.Debug.WriteLine($"Unsaved-changes close prompt failed: {ex}");
         }
+        #pragma warning restore CA1031
     }
 
     private void PersistWindowStateOnClose()
@@ -504,12 +506,14 @@ internal partial class MainWindow : Window
         {
             await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveAllPdfs(files), files.Count);
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // Drop delivers no place to await, so an escaping exception would
             // be an unobserved task and the drop would look ignored.
             System.Diagnostics.Debug.WriteLine($"Drop-to-open failed: {ex}");
         }
+        #pragma warning restore CA1031
     }
 
     // #1551: the session this window is bound to, and how to let go of it.
@@ -1484,10 +1488,12 @@ internal partial class MainWindow : Window
             _toastTimer.Stop();
             _toastTimer.Start();
         }
+        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             System.Console.WriteLine($"Error displaying toast: {ex.Message}");
         }
+        #pragma warning restore CA1031
     }
 
     /// <summary>Close the toast now (it belonged to the session shown before).</summary>

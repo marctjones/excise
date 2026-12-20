@@ -80,11 +80,13 @@ internal static class PerfScenarioHost
                 result.AcknowledgedBoundaries,
                 result.AcknowledgedBoundaries + result.UnacknowledgedBoundaries);
         }
+        #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
         catch (Exception ex)
         {
             logger.LogError(ex, "Performance scenario failed");
             TryWriteError(options, ex);
         }
+        #pragma warning restore CA1031
         finally
         {
             Shutdown();

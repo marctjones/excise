@@ -185,11 +185,13 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
                 e.PageSettings.Landscape =
                     sheets.ChooseLandscape(next, paper.Width, paper.Height) ?? userLandscape;
             }
+            #pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
             catch (Exception ex)
             {
                 failure = ex;
                 e.Cancel = true;
             }
+            #pragma warning restore CA1031
         };
 
         document.PrintPage += (_, e) =>
@@ -213,6 +215,7 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
                 cancelled = true;
                 e.Cancel = true;
             }
+            #pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
             catch (Exception ex)
             {
                 // Cancelling the event makes PrintDocument abort the job
@@ -220,6 +223,7 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
                 failure = ex;
                 e.Cancel = true;
             }
+            #pragma warning restore CA1031
         };
 
         try
