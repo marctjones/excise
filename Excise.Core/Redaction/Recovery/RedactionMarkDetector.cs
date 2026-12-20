@@ -218,6 +218,7 @@ internal static class RedactionMarkDetector
     {
         IReadOnlyList<PdfAnnotation> annots;
         try { annots = page.GetAnnotations(); }
+        // Marks anchor findings; a page without them still has its findings reported by the other channels.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         foreach (var annot in annots)

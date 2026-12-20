@@ -504,6 +504,7 @@ internal static class JpxDecoder
             var (width, height, components, bpc) = ReadInfo(jpxData);
             return (width, height, components, bpc);
         }
+        // Header unreadable: the codec reads the same header next and refuses it.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return (0, 0, 0, 8);
@@ -574,6 +575,7 @@ internal static class JpxDecoder
             patched[codestreamComponentCountOffset - shift + 1] = 1;
             return true;
         }
+        // Not patchable: the caller keeps the decode failure it already has.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             patched = Array.Empty<byte>();

@@ -1070,6 +1070,7 @@ internal static class RedactionFeatureStripper
                     : bytes.AsSpan().IndexOf("Do"u8) < 0 ? new List<string>()
                     : DoOperandNames(bytes);
             }
+            // Null names keep every entry: the conservative reading.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { names = null; }
             var entries = xobjects == null ? xobjectDicts.SelectMany(d => d) : xobjects;
             return (entries.Where(e => names == null || names.Contains(e.Key.Value))
@@ -1740,6 +1741,7 @@ internal static class RedactionFeatureStripper
         {
             PdfPage page;
             try { page = document.GetPage(i); }
+            // Reported once per page as a refusal at the end of Apply.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             yield return page;
         }
@@ -1812,6 +1814,7 @@ internal static class RedactionFeatureStripper
         {
             PdfObject obj;
             try { obj = document.GetObject(objectNumber); }
+            // See the remarks: the writer cannot write an object the store cannot read either.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             Walk(obj);
         }

@@ -218,6 +218,7 @@ internal static class AppearanceStreamRedactor
             letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(content, resources);
         }
+        // Fails closed (see the class summary): null makes the caller drop /AP.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (parsed.Operators.Count == 0 || letters.Count == 0) return null;
 
@@ -253,6 +254,7 @@ internal static class AppearanceStreamRedactor
             if (PdfDocumentRedactionExtensions.FindTextMatches(after, term, caseSensitive, wholeWord, separators).Count > 0)
                 return null;
         }
+        // Fails closed (see the class summary): null makes the caller drop /AP.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         return newBytes;

@@ -280,6 +280,7 @@ public static class PdfDocumentOptimizer
             {
                 operators = page.GetContentStream().Operators;
             }
+            // Unreadable content: every image it may draw is marked unmeasurable and kept.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
                 MarkAllImages(xobjects, unmeasurable);
@@ -651,6 +652,7 @@ public static class PdfDocumentOptimizer
         {
             return document.GetObject(objectNumber);
         }
+        // An object the store cannot read is not written either; the optimizer leaves it alone.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
@@ -663,6 +665,7 @@ public static class PdfDocumentOptimizer
         {
             return document.Resolve(value);
         }
+        // An object the store cannot read is not written either; the optimizer leaves it alone.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;

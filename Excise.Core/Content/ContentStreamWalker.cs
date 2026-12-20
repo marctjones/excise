@@ -2006,6 +2006,7 @@ internal sealed class ContentStreamWalker
                 if (ffObj is PdfStream ff)
                     ttf = Fonts.TrueTypeFontFile.Parse(ff.DecodedData);
             }
+            // An unparseable program means no embedded advance, as the summary says.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { ttf = null; }
             _embeddedTtfCache[fontDescriptor] = ttf;
         }
@@ -2047,6 +2048,7 @@ internal sealed class ContentStreamWalker
                 if (ffObj is PdfStream ff)
                     cff = Fonts.CffParser.Parse(ff.DecodedData);
             }
+            // An unparseable program means no embedded advance, as the summary says.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { cff = null; }
             // A CID-keyed CFF has no glyph names to map a simple code through,
             // and its advances are unreachable on this path anyway (the 2-byte

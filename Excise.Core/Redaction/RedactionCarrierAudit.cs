@@ -269,6 +269,7 @@ internal sealed record RedactionCarrierAudit(
                                && document.Resolve(label.GetOptional("P") ?? PdfNull.Instance) is PdfString prefix
                                && !string.IsNullOrWhiteSpace(prefix.Value) && Matches(prefix.Value, terms, separators));
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
@@ -293,6 +294,7 @@ internal sealed record RedactionCarrierAudit(
                 keys.AddRange(legacy.Keys.Select(key => key.Value));
             return keys.Count(key => Matches(key, terms, separators));
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
@@ -317,6 +319,7 @@ internal sealed record RedactionCarrierAudit(
                        bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, separators)
                                 || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, separators));
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
@@ -336,6 +339,7 @@ internal sealed record RedactionCarrierAudit(
                 : PdfDocumentSanitizer.OptionalContentStrings(document);
             return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, separators));
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
@@ -362,6 +366,7 @@ internal sealed record RedactionCarrierAudit(
             // has no term stage to report it.
             return count + unreadable;
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;
@@ -377,6 +382,7 @@ internal sealed record RedactionCarrierAudit(
         {
             return XfaXmlCarrier.CountUnexaminedPackets(document, terms, caseSensitive: false, separators.IgnoringSeparators);
         }
+        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return 1;

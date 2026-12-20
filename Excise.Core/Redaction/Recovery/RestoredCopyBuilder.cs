@@ -282,6 +282,7 @@ public static class RestoredCopyBuilder
     private static string? FirstFontResource(PdfPage page)
     {
         try { return page.GetFonts().Select(f => f.Name).FirstOrDefault(); }
+        // Null makes the caller explain the recovery without drawing it (see the summary).
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 

@@ -495,6 +495,7 @@ public static partial class CarrierTextRecovery
         var boxes = new Dictionary<int, PdfRectangle>();
         IReadOnlyList<Graphics.Letter> letters;
         try { letters = page.Letters; }
+        // Boxes only place a finding on the page; with none it is reported unplaced, not dropped.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return boxes; }
 
         foreach (var letter in letters)

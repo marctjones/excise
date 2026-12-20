@@ -68,6 +68,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 return DecodeGroup3_2D(data, columns, rows, K, blackIs1, maxDecodedBytes);
             }
         }
+        // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
@@ -128,6 +129,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
+        // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
@@ -483,6 +485,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
+        // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];
@@ -569,6 +572,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
             return output.ToArray();
         }
+        // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex) && !StreamDecodeLimits.IsResourceGuard(__ex))
         {
             return new byte[0];

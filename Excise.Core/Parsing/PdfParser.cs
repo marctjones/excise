@@ -689,6 +689,7 @@ internal class PdfParser : IDisposable
             _lexer.Seek(savedPos);
             return ParseIndirectObject();
         }
+        // Not an object header here: the caller falls back to the next recovery strategy.
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex))
         {
             _lexer.Seek(savedPos);

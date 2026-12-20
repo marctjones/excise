@@ -70,6 +70,7 @@ internal sealed class SimpleTrueTypeAttribution
                 set.Add(gid);
             }
         }
+        // Null is a refusal: FontGlyphScrubber reports the font as not scrubbed (#2365).
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
