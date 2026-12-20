@@ -556,6 +556,38 @@ internal sealed class ContentStreamWalker
     }
 
     /// <summary>
+    /// Execute operators a <see cref="ContentStreamParser"/> already tokenized (#2386 step 1),
+    /// with the same sink callbacks and state machine as <see cref="Walk"/>. The renderer
+    /// caches one parsed list per form, tiling cell and Type 3 glyph and replays it per
+    /// execution, so it cannot hand the walker bytes. Operands that no operator took and
+    /// skipped bytes are not replayed: they were reported to the parser's own sink.
+    /// </summary>
+    public void Execute<TSink>(
+        IReadOnlyList<ContentOperator> operators, ref TSink sink, CancellationToken cancellationToken = default)
+        where TSink : struct, IContentStreamSink
+    {
+        ArgumentNullException.ThrowIfNull(operators);
+        _cancellationToken = cancellationToken;
+        var operands = new List<PdfObject>();
+        foreach (var op in operators)
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (op.InlineImageData is { } imageData && op.Name == "BI"
+                && op.Operands.Count == 1 && op.Operands[0] is PdfDictionary imageParams)
+            {
+                sink.OnInlineImage(imageParams, imageData);
+                continue;
+            }
+
+            operands.Clear();
+            operands.AddRange(op.Operands);
+            sink.OnOperator(op.Name, operands);
+            if (TrackState)
+                ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
+        }
+    }
+
+    /// <summary>
     /// Walk a NESTED content stream — a form XObject invoked by <c>Do</c>, or an
     /// annotation's <c>/AP</c> appearance — under §8.10.1 semantics: the form's
     /// <c>/Matrix</c> is concatenated onto the CTM, its <c>/Resources</c> come
