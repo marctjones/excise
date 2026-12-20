@@ -11,54 +11,64 @@ public sealed class DocumentTextIndexSessionTests : IDisposable
     private readonly List<string> _files = [];
 
     [Fact]
-    public async Task Start_WithNoDelay_BuildsAndExposesCurrentIndex()
+    public async Task Start_IndexesNothing_UntilABuildIsRequested()
     {
+        // #2311: most opens never search, so opening must not extract text.
         using var document = OpenDocument(pageCount: 3);
-        using var session = new DocumentTextIndexSession(
-            NullLogger<DocumentTextIndexSession>.Instance, TimeSpan.Zero);
+        using var session = NewSession();
 
         session.Start(document);
         await session.BuildCompletion.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Current!.PagesIndexed.Should().Be(0);
 
-        session.Current.Should().NotBeNull();
-        session.Current!.PageCount.Should().Be(3);
+        session.RequestBuild();
+        await session.BuildCompletion.WaitAsync(TimeSpan.FromSeconds(5));
+
+        session.Current.PageCount.Should().Be(3);
         session.Current.IsReady.Should().BeTrue();
     }
 
     [Fact]
-    public async Task Start_ReplacesCurrentAndCancelsPreviousDelayedBuild()
+    public async Task Start_AfterARequest_BuildsTheReplacementAtOnce()
     {
+        // An edit or save replaces the index; a document someone searched keeps
+        // its index without waiting for the bar to open again.
         using var firstDocument = OpenDocument(pageCount: 2);
         using var secondDocument = OpenDocument(pageCount: 4);
-        using var session = new DocumentTextIndexSession(
-            NullLogger<DocumentTextIndexSession>.Instance, TimeSpan.FromHours(1));
-
+        using var session = NewSession();
         session.Start(firstDocument);
-        var firstBuild = session.BuildCompletion;
+        session.RequestBuild();
         var firstIndex = session.Current;
 
         session.Start(secondDocument);
-        await firstBuild.WaitAsync(TimeSpan.FromSeconds(2));
+        await session.BuildCompletion.WaitAsync(TimeSpan.FromSeconds(5));
 
         session.Current.Should().NotBeSameAs(firstIndex);
         session.Current!.PageCount.Should().Be(4);
-        session.Current.IsReady.Should().BeFalse("the replacement still has the deliberate build delay");
+        session.Current.IsReady.Should().BeTrue();
     }
 
     [Fact]
-    public async Task Cancel_ClearsCurrentAndCompletesDelayedBuild()
+    public async Task Cancel_ClearsCurrent_AndTheRequest()
     {
         using var document = OpenDocument(pageCount: 2);
-        using var session = new DocumentTextIndexSession(
-            NullLogger<DocumentTextIndexSession>.Instance, TimeSpan.FromHours(1));
+        using var session = NewSession();
         session.Start(document);
+        session.RequestBuild();
         var build = session.BuildCompletion;
 
         session.Cancel();
-        await build.WaitAsync(TimeSpan.FromSeconds(2));
-
+        await build.WaitAsync(TimeSpan.FromSeconds(5));
         session.Current.Should().BeNull();
+        session.BuildRequested.Should().BeFalse();
+
+        session.Start(document);
+        await session.BuildCompletion.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Current!.PagesIndexed.Should().Be(0, "the next document starts unrequested");
     }
+
+    private static DocumentTextIndexSession NewSession() =>
+        new(NullLogger<DocumentTextIndexSession>.Instance);
 
     private PdfDocument OpenDocument(int pageCount)
     {

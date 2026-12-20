@@ -60,9 +60,10 @@ public class AppMetricsTests
         using var capture = new AppMeterCapture();
         using var document = PdfCoreDocument.Open(MultiPagePdfBytes(3));
         using var session = new DocumentTextIndexSession(
-            NullLogger<DocumentTextIndexSession>.Instance, buildDelay: TimeSpan.Zero);
+            NullLogger<DocumentTextIndexSession>.Instance);
 
         var index = session.Start(document);
+        session.RequestBuild();
         await session.BuildCompletion;
         index.IsReady.Should().BeTrue("fixture: the build must finish");
 

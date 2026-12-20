@@ -8,26 +8,30 @@ namespace Excise.App.Services;
 /// document. Replacing or closing a document cancels the previous build before
 /// its document can be released.
 /// </summary>
+/// <remarks>
+/// #2311: <see cref="Start"/> builds nothing. Most opens never search, and
+/// indexing every page at open cost seconds of CPU and tens of megabytes on a
+/// long document. The build starts when <see cref="RequestBuild"/> is called,
+/// which the search bar does when it opens, so the index fills while the user
+/// types; a search that runs first indexes the pages it reads. Once requested,
+/// the request holds for that document: an edit or save that replaces the
+/// index (<see cref="Start"/> again) builds the replacement at once.
+/// <see cref="Cancel"/>, which runs before every open and close, clears it.
+/// </remarks>
 internal sealed class DocumentTextIndexSession : IDisposable
 {
-    private static readonly TimeSpan DefaultBuildDelay = TimeSpan.FromMilliseconds(750);
-
     private readonly ILogger<DocumentTextIndexSession> _logger;
-    private readonly TimeSpan _buildDelay;
     private readonly object _gate = new();
     private CancellationTokenSource? _buildCancellation;
     private DocumentTextIndex? _current;
+    private IProgress<(int Done, int Total)>? _progress;
+    private bool _buildRequested;
     private Task _buildCompletion = Task.CompletedTask;
     private bool _disposed;
 
-    public DocumentTextIndexSession(
-        ILogger<DocumentTextIndexSession> logger,
-        TimeSpan? buildDelay = null)
+    public DocumentTextIndexSession(ILogger<DocumentTextIndexSession> logger)
     {
         _logger = logger;
-        _buildDelay = buildDelay ?? DefaultBuildDelay;
-        if (_buildDelay < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(buildDelay));
     }
 
     public DocumentTextIndex? Current
@@ -35,6 +39,15 @@ internal sealed class DocumentTextIndexSession : IDisposable
         get
         {
             lock (_gate) return _current;
+        }
+    }
+
+    /// <summary>True once a build was requested for the current document.</summary>
+    public bool BuildRequested
+    {
+        get
+        {
+            lock (_gate) return _buildRequested;
         }
     }
 
@@ -52,21 +65,19 @@ internal sealed class DocumentTextIndexSession : IDisposable
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        CancellationTokenSource nextCancellation;
         DocumentTextIndex nextIndex;
         CancellationTokenSource? previousCancellation;
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            #pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next build or Stop disposes it
-            nextCancellation = new CancellationTokenSource();
-            #pragma warning restore CA2000
             nextIndex = new DocumentTextIndex(document, _logger);
             previousCancellation = _buildCancellation;
-            _buildCancellation = nextCancellation;
+            _buildCancellation = null;
+            _buildCompletion = Task.CompletedTask;
             _current = nextIndex;
-            _buildCompletion = BuildInBackgroundAsync(
-                nextIndex, progress, nextCancellation.Token);
+            _progress = progress;
+            if (_buildRequested)
+                StartBuildLocked();
         }
 
         CancelAndDispose(previousCancellation);
@@ -74,18 +85,41 @@ internal sealed class DocumentTextIndexSession : IDisposable
         return nextIndex;
     }
 
+    /// <summary>
+    /// Builds the current document's index in the background, if it is not
+    /// built or building already. Idempotent.
+    /// </summary>
+    public void RequestBuild()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _current is null) return;
+            _buildRequested = true;
+            if (_buildCancellation is null && !_current.IsReady)
+                StartBuildLocked();
+        }
+    }
+
     public void Cancel() => Stop(markDisposed: false);
 
     public void Dispose() => Stop(markDisposed: true);
 
-    private async Task BuildInBackgroundAsync(
+    private void StartBuildLocked()
+    {
+        #pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next Start or Stop disposes it
+        var cancellation = new CancellationTokenSource();
+        #pragma warning restore CA2000
+        _buildCancellation = cancellation;
+        _buildCompletion = BuildInBackgroundAsync(_current!, _progress, cancellation.Token);
+    }
+
+    private static async Task BuildInBackgroundAsync(
         DocumentTextIndex index,
         IProgress<(int Done, int Total)>? progress,
         CancellationToken cancellationToken)
     {
         try
         {
-            await Task.Delay(_buildDelay, cancellationToken).ConfigureAwait(false);
             await index.BuildAsync(progress, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -104,6 +138,8 @@ internal sealed class DocumentTextIndexSession : IDisposable
             cancellation = _buildCancellation;
             _buildCancellation = null;
             _current = null;
+            _progress = null;
+            _buildRequested = false;
         }
         CancelAndDispose(cancellation);
     }

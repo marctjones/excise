@@ -286,6 +286,10 @@ internal partial class MainWindowViewModel
             }
         });
         indexGeneration = _textIndexSession.Start(PdfCoreDocument!, indexProgress);
+        // #2311: the index builds when the search bar opens. A bar left open
+        // from the previous document counts as opening it now.
+        if (IsSearchVisible)
+            _textIndexSession.RequestBuild();
     }
 
     private async Task CompleteDocumentOpenAsync(

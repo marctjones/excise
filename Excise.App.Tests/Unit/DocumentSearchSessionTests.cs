@@ -84,6 +84,40 @@ public sealed class DocumentSearchSessionTests
     }
 
     [Fact]
+    public void Execute_OnAnUnbuiltIndex_SearchesEveryPage_AndKeepsWhatItRead()
+    {
+        // #2311: nothing is indexed at open, so the first search must read
+        // the pages itself rather than skip them, and leave them indexed.
+        using var document = CreateTextDocument("needle in an unbuilt index");
+        var index = new DocumentTextIndex(document, NullLogger<DocumentTextIndex>.Instance);
+        index.PagesIndexed.Should().Be(0, "fixture: nothing is indexed before a search");
+        using var session = CreateSession();
+
+        var result = session.Execute(session.Begin(Query), index, document, null);
+
+        result.Matches.Should().ContainSingle();
+        index.IsReady.Should().BeTrue("the search indexed the page it read");
+    }
+
+    [Fact]
+    public async Task Execute_OnTheIndex_FindsCommentText_AsLiveSearchDoes()
+    {
+        // Comment and form-value text is not page text; the indexed path used
+        // to miss it while the live path found it (#2311).
+        using var document = CreateTextDocument("page text");
+        document.AddTextAnnotation(1, new Excise.Core.Primitives.PdfRectangle(72, 500, 92, 520), "a needle in a comment");
+        var index = new DocumentTextIndex(document, NullLogger<DocumentTextIndex>.Instance);
+        await index.BuildAsync();
+        using var session = CreateSession();
+
+        var indexed = session.Execute(session.Begin(Query), index, document, null);
+        var live = session.Execute(session.Begin(Query), null, document, null);
+
+        live.Matches.Should().ContainSingle("fixture: live search reads comments");
+        indexed.Matches.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Dispose_CancelsCurrentAndRejectsNewRequests()
     {
         var session = CreateSession();

@@ -274,6 +274,10 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             // The host relays this change and raises the right-sidebar panel selectors,
             // which depend on redaction mode as well.
             this.RaiseAndSetIfChanged(ref _isSearchVisible, value);
+            // #2311: the index is built only for a document someone searches.
+            // Opening the bar is the signal; the build runs while they type.
+            if (value)
+                _host.RequestTextIndexBuild();
         }
     }
 

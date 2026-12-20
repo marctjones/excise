@@ -85,9 +85,10 @@ internal class PdfSearchService
     /// keystroke supersedes it.
     /// </summary>
     /// <summary>
-    /// Search using a pre-built <see cref="DocumentTextIndex"/>. Skips
-    /// per-page text extraction (the dominant cost) so subsequent
-    /// queries on the same document are nearly instant.
+    /// Search using the document's <see cref="DocumentTextIndex"/>. The first
+    /// search extracts the pages the index does not hold yet and keeps them, so
+    /// later queries skip per-page extraction (the dominant cost) and are
+    /// nearly instant.
     /// </summary>
     public List<SearchMatch> Search(
         DocumentTextIndex index,
@@ -111,12 +112,9 @@ internal class PdfSearchService
             for (int i = 0; i < totalPages; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!index.IsPageIndexed(i))
-                {
-                    // Index built incrementally — skip pages not yet cached.
-                    // The next search after the build completes covers them.
-                    continue;
-                }
+                // #2311: the index is filled lazily. A page no search or build
+                // has reached yet is indexed here, once, and kept.
+                index.EnsurePageIndexed(i, cancellationToken);
                 var pageText = index.GetPageText(i);
                 var pageWords = index.GetPageWords(i);
                 if (useRegex)
@@ -124,6 +122,11 @@ internal class PdfSearchService
                 else
                     matches.AddRange(SearchSubstring(pageText, pageWords, searchTerm, i, caseSensitive, wholeWordsOnly,
                         separators ?? SeparatorMatching.Default));
+                // Comments and form values are not page text, so the index does
+                // not hold them; read them as live search does (#2311). Before,
+                // a search that landed on the built index missed them.
+                matches.AddRange(SearchAnnotations(index.GetPageAnnotations(i), searchTerm, i,
+                    caseSensitive, wholeWordsOnly, useRegex, separators ?? SeparatorMatching.Default));
 
                 if (progress != null && ((i & 3) == 0 || i == totalPages - 1))
                     progress.Report(new SearchProgress(i + 1, totalPages, matches.Count));
@@ -277,16 +280,51 @@ internal class PdfSearchService
         SeparatorMatching separators)
     {
         if (page.Dictionary.GetOptional("Annots") == null)
-            yield break;
+            return [];
 
         IReadOnlyList<PdfAnnotation> annots;
         try { annots = page.GetAnnotations(); }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogDebug(ex, "GetAnnotations failed on page {PageIndex}", pageIndex);
-            yield break;
+            return [];
         }
 
+        return SearchAnnotations(annots, searchTerm, pageIndex, caseSensitive, wholeWordsOnly, useRegex, separators);
+    }
+
+    /// <summary>
+    /// The annotations on <paramref name="page"/> whose <c>/Contents</c> or
+    /// string <c>/V</c> search reads; empty when the page has none or they
+    /// cannot be parsed. The text index keeps these per page (#2311), so a
+    /// search on the index does not re-parse every page's <c>/Annots</c>.
+    /// </summary>
+    internal static IReadOnlyList<PdfAnnotation> SearchableAnnotations(PdfPage page)
+    {
+        if (page.Dictionary.GetOptional("Annots") == null)
+            return [];
+        try
+        {
+            return page.GetAnnotations()
+                .Where(a => !string.IsNullOrEmpty(a.Contents)
+                    || a.RawDictionary.GetOptional("V") is Excise.Core.Primitives.PdfString { Value.Length: > 0 })
+                .ToArray();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return [];
+        }
+    }
+
+    private static IEnumerable<SearchMatch> SearchAnnotations(
+        IReadOnlyList<PdfAnnotation> annots,
+        string searchTerm,
+        int pageIndex,
+        bool caseSensitive,
+        bool wholeWordsOnly,
+        bool useRegex,
+        SeparatorMatching separators)
+    {
         foreach (var annot in annots)
         {
             // /Contents — body text for sticky notes, FreeText callouts,

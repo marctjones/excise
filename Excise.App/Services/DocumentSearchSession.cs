@@ -63,7 +63,7 @@ internal sealed class DocumentSearchSession : IDisposable
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         List<SearchMatch> matches;
-        if (textIndex is { IsReady: true })
+        if (textIndex is not null)
         {
             matches = _searchService.Search(
                 textIndex,

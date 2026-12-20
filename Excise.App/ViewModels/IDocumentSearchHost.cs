@@ -15,6 +15,9 @@ internal interface IDocumentSearchHost
     string OperationStatus { get; set; }
     int CurrentPageIndex { get; set; }
     DocumentTextIndex? TextIndex { get; }
+
+    /// <summary>Starts building <see cref="TextIndex"/> in the background (#2311).</summary>
+    void RequestTextIndexBuild();
     PdfCoreDocument? PdfCoreDocument { get; }
     string CurrentFilePath { get; }
     bool HasDocumentService { get; }

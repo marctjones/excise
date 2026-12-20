@@ -13,12 +13,14 @@ using System.Threading.Tasks;
 namespace Excise.App.Services;
 
 /// <summary>
-/// In-memory full-text index for one open document. Extracts every
-/// page's text and word list once at index-build time so subsequent
-/// searches don't pay the per-page extraction cost on every keystroke.
+/// In-memory full-text index for one open document. Extracts each page's
+/// text and word list once, so later searches don't pay the per-page
+/// extraction cost on every keystroke.
 ///
-/// Build is incremental and cancellable, so we can start it eagerly on
-/// document open and report progress to the UI without blocking it.
+/// Nothing is extracted until someone searches (#2311): a page is indexed the
+/// first time a search or the background build reaches it, whichever comes
+/// first, and never twice. Opening a document costs no extraction and holds no
+/// words.
 /// </summary>
 /// <remarks>
 /// <para>The index keeps <see cref="IndexedWord"/>s — each word's text and
@@ -42,10 +44,12 @@ internal sealed class DocumentTextIndex
     private readonly ILogger _logger;
     private readonly string?[] _pageTexts;
     private readonly IReadOnlyList<IndexedWord>?[] _pageWords;
+    private readonly IReadOnlyList<PdfAnnotation>?[] _pageAnnotations;
+    private readonly object[] _pageLocks;
     private readonly object _buildLock = new();
     private Task? _buildTask;
     private int _pagesIndexed;
-    private bool _ready;
+    private volatile bool _ready;
 
     public DocumentTextIndex(PdfDocument doc, ILogger logger)
     {
@@ -53,9 +57,15 @@ internal sealed class DocumentTextIndex
         _logger = logger;
         _pageTexts = new string?[doc.PageCount];
         _pageWords = new IReadOnlyList<IndexedWord>?[doc.PageCount];
+        _pageAnnotations = new IReadOnlyList<PdfAnnotation>?[doc.PageCount];
+        _pageLocks = new object[doc.PageCount];
+        for (int i = 0; i < _pageLocks.Length; i++)
+            _pageLocks[i] = new object();
+        _ready = doc.PageCount == 0;
     }
 
     public int PageCount => _doc.PageCount;
+
     public int PagesIndexed => _pagesIndexed;
     public bool IsReady => _ready;
 
@@ -88,22 +98,13 @@ internal sealed class DocumentTextIndex
             for (int i = 0; i < _doc.PageCount; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_pageTexts[i] != null) continue;
-                var page = _doc.GetPage(i + 1);
-                // #1485: NOT page.Text + page.GetWords(). Those cache the
-                // page's letters, and holding every page's letters is the
-                // retention this index exists without. The store's arrays are
-                // shared with live search, so this holds no second copy.
-                var (text, words) = PageWordStore.Get(page, cancellationToken);
-                // Words before text: IsPageIndexed keys off the text, and a
-                // concurrent search must never see a page as indexed while its
-                // words are still missing.
-                _pageWords[i] = words;
-                _pageTexts[i] = text;
-                Interlocked.Increment(ref _pagesIndexed);
+                if (IsPageIndexed(i)) continue;
+                EnsurePageIndexed(i, cancellationToken);
                 progress?.Report((_pagesIndexed, _doc.PageCount));
             }
-            _ready = true;
+            // A search may have indexed the tail, so the loop above need not
+            // have reported the last page. The final report clears the status.
+            progress?.Report((_doc.PageCount, _doc.PageCount));
             _logger.LogInformation("Text index built ({Pages} pages)", _doc.PageCount);
         }
         catch (OperationCanceledException) { /* expected on doc switch */ }
@@ -114,16 +115,70 @@ internal sealed class DocumentTextIndex
     }
 
     /// <summary>
+    /// Indexes page <paramref name="pageIndex"/> if nothing has yet. The search
+    /// and the background build both come through here, and a per-page lock
+    /// means a page they reach together is walked once (#2311).
+    /// </summary>
+    /// <remarks>
+    /// A page whose text cannot be extracted is indexed as empty and logged,
+    /// the same as live search, which skips such a page with a warning.
+    /// </remarks>
+    public void EnsurePageIndexed(int pageIndex, CancellationToken cancellationToken = default)
+    {
+        if (IsPageIndexed(pageIndex)) return;
+        lock (_pageLocks[pageIndex])
+        {
+            if (IsPageIndexed(pageIndex)) return;
+            string text;
+            IReadOnlyList<IndexedWord> words;
+            IReadOnlyList<PdfAnnotation> annotations = [];
+            try
+            {
+                var page = _doc.GetPage(pageIndex + 1);
+                // #1485: NOT page.Text + page.GetWords(). Those cache the
+                // page's letters, and holding every page's letters is the
+                // retention this index exists without. The store's arrays are
+                // shared with live search, so this holds no second copy.
+                (text, words) = PageWordStore.Get(page, cancellationToken);
+                // Comment and form-value text is not page text; kept so a
+                // search does not parse every page's /Annots again (#2311).
+                annotations = PdfSearchService.SearchableAnnotations(page);
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
+                (text, words) = (string.Empty, Array.Empty<IndexedWord>());
+            }
+            // Words and annotations before text: IsPageIndexed keys off the
+            // text, and a concurrent search must never see a page as indexed
+            // while the rest is still missing.
+            Volatile.Write(ref _pageAnnotations[pageIndex], annotations);
+            Volatile.Write(ref _pageWords[pageIndex], words);
+            Volatile.Write(ref _pageTexts[pageIndex], text);
+            if (Interlocked.Increment(ref _pagesIndexed) == _pageTexts.Length)
+                _ready = true;
+        }
+    }
+
+    /// <summary>
     /// True once page <paramref name="pageIndex"/> is in the cache. Search
     /// for a partially-built index can fall back to live extraction for
     /// the un-indexed tail.
     /// </summary>
     public bool IsPageIndexed(int pageIndex) =>
-        pageIndex >= 0 && pageIndex < _pageTexts.Length && _pageTexts[pageIndex] != null;
+        pageIndex >= 0 && pageIndex < _pageTexts.Length && Volatile.Read(ref _pageTexts[pageIndex]) != null;
 
     /// <summary>Cached page text. Throws if the page hasn't been indexed yet.</summary>
     public string GetPageText(int pageIndex) =>
         _pageTexts[pageIndex] ?? throw new InvalidOperationException(
+            $"Page {pageIndex} not yet indexed");
+
+    /// <summary>
+    /// The page's annotations that carry searchable comment or form-value
+    /// text. Throws if the page hasn't been indexed yet.
+    /// </summary>
+    public IReadOnlyList<PdfAnnotation> GetPageAnnotations(int pageIndex) =>
+        _pageAnnotations[pageIndex] ?? throw new InvalidOperationException(
             $"Page {pageIndex} not yet indexed");
 
     /// <summary>Cached page words. Throws if the page hasn't been indexed yet.</summary>

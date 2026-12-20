@@ -523,11 +523,10 @@ public class ReleasedMemoryReclaimTests
         }
     }
 
-    // A long build delay keeps the background text-index build parked in its
-    // cancellable delay, so a cancelled build is not still walking the old
-    // document on a pool thread when the collection runs.
+    // Nothing here opens the search bar, so no text-index build runs (#2311)
+    // and none is still walking the old document when the collection runs.
     private static DocumentTextIndexSession IdleIndexSession() =>
-        new(NullLogger<DocumentTextIndexSession>.Instance, buildDelay: TimeSpan.FromMinutes(10));
+        new(NullLogger<DocumentTextIndexSession>.Instance);
 
     private static string TempMultiPagePdf(int pageCount)
     {
