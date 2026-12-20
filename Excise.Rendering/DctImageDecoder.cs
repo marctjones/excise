@@ -411,6 +411,7 @@ internal static class DctImageDecoder
                 reducedForCeiling = denominator > 1;
             }
             else if (colorSpace.Type != PdfColorSpaceType.Indexed &&
+                     request.ColorKeyMask == null &&
                      decompressor.Image_width == request.SourceWidth &&
                      decompressor.Image_height == request.SourceHeight &&
                      decompressor.Num_components == components)
@@ -421,7 +422,9 @@ internal static class DctImageDecoder
                 // of buffering every full-size sample and reducing after. The
                 // tints are averaged before the tint transform, as the reduction
                 // below averages raw samples (#2306). Indexed stays full-size:
-                // an index cannot be averaged.
+                // an index cannot be averaged. So does a colour-keyed image: the
+                // /Mask ranges test each source sample, and an average of keyed
+                // and unkeyed tints could land on either side.
                 denominator = ChooseScaleDenominator(
                     request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
             }

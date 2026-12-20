@@ -329,8 +329,9 @@ public class CeilingReducedJpegDecodeTests
     /// #2307: a one-component Separation JPEG drawn at a quarter of its size,
     /// within the ceiling, decodes at 1/4 (natively, through libjpeg-turbo's
     /// scaled IDCT) and averages the TINTS before the tint transform: columns
-    /// alternating tint 40 and 200 read as tint 120, so (120, 60, 0) through
-    /// <c>{dup 0.5 mul 0}</c>. Nothing is reported as ceiling-reduced.
+    /// alternating tint 40 and 200 read as tint 120, so (56, 56, 0) through the
+    /// non-linear <c>{dup mul dup 0}</c>; averaging after the transform would give
+    /// 82. Nothing is reported as ceiling-reduced.
     /// </summary>
     [Fact]
     public void SeparationJpegDrawnSmall_AveragesTintsAtAReducedScale()
@@ -342,7 +343,7 @@ public class CeilingReducedJpegDecodeTests
             ["FunctionType"] = new PdfInteger(4),
             ["Domain"] = Arr(new PdfInteger(0), new PdfInteger(1)),
             ["Range"] = UnitCube(),
-        }, System.Text.Encoding.ASCII.GetBytes("{ dup 0.5 mul 0 }"));
+        }, System.Text.Encoding.ASCII.GetBytes("{ dup mul dup 0 }"));
         var separation = PdfColorSpace.Parse(
             Arr(new PdfName("Separation"), new PdfName("Spot"), new PdfName("DeviceRGB"), document.AddIndirectObject(function)),
             document);
@@ -359,10 +360,42 @@ public class CeilingReducedJpegDecodeTests
         foreach (var (x, y) in new[] { (3, 3), (Size / 8, Size / 8), ((Size / 4) - 4, 10) })
         {
             var pixel = bitmap.GetPixel(x, y);
-            ((int)pixel.Red).Should().BeCloseTo(120, 4, "the mean tint, not either column's");
-            ((int)pixel.Green).Should().BeCloseTo(60, 4);
+            ((int)pixel.Red).Should().BeCloseTo(56, 4, "the mean tint squared; the mean of the squares would be 82");
+            ((int)pixel.Green).Should().BeCloseTo(56, 4);
             ((int)pixel.Blue).Should().Be(0);
         }
+    }
+
+    /// <summary>
+    /// #2307: a colour-keyed Separation JPEG drawn small is NOT averaged before
+    /// the key is tested. Columns alternate tint 40 and 200 with /Mask [30 50]:
+    /// every other column is keyed out, so each reduced pixel is half covered.
+    /// Averaging tints first would read 120, outside the range, and draw it
+    /// fully opaque.
+    /// </summary>
+    [Fact]
+    public void ColourKeyedSeparationJpegDrawnSmall_KeysEachSampleBeforeAveraging()
+    {
+        var jpeg = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var function = new PdfStream(new PdfDictionary
+        {
+            ["FunctionType"] = new PdfInteger(4),
+            ["Domain"] = Arr(new PdfInteger(0), new PdfInteger(1)),
+            ["Range"] = UnitCube(),
+        }, System.Text.Encoding.ASCII.GetBytes("{ dup 0.5 mul 0 }"));
+        var separation = PdfColorSpace.Parse(
+            Arr(new PdfName("Separation"), new PdfName("Spot"), new PdfName("DeviceRGB"), document.AddIndirectObject(function)),
+            document);
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, Size / 4, Size / 4, separation, null, null, [30, 50],
+                CancellationToken.None),
+            out _, out _);
+
+        bitmap.Should().NotBeNull();
+        foreach (var (x, y) in new[] { (3, 3), (Size / 8, Size / 8) })
+            ((int)bitmap!.GetPixel(x, y).Alpha).Should().BeCloseTo(128, 16, "half of each footprint is keyed out");
     }
 
     /// <summary>
