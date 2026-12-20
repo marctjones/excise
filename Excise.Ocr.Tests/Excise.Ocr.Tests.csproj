@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Excise.Ocr.Native\Excise.Ocr.Native.csproj" />
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
+    <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

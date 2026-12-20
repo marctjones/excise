@@ -2,7 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 
 namespace Excise.RenderTools;

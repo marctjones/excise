@@ -9,7 +9,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 using CoreCffParser = Excise.Core.Fonts.CffParser;

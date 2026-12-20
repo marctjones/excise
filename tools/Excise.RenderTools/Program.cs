@@ -9,7 +9,7 @@ using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.ImageInspection;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Excise.Cli.Tests")]
@@ -91,7 +91,7 @@ partial class Program
             // The switch that unlocks the P/Invoke path in the renderer.
             Environment.SetEnvironmentVariable("EXCISE_PDFIUM_INPROC", "1");
 
-            var result = Excise.Rendering.Differential.PdfiumNativeReferenceRenderer
+            var result = Excise.ReferenceTools.PdfiumNativeReferenceRenderer
                 .TryRenderPage(pdf.FullName, page, dpi, password, annots);
             if (result.Bitmap == null)
             {

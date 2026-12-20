@@ -7,7 +7,8 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Ocr;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 

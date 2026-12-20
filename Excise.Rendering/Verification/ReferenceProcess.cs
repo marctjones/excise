@@ -1,7 +1,6 @@
 using System.Diagnostics;
-using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// What one external reference-tool process did (#1757). <c>ExitCode</c> is -1 when it never
@@ -110,41 +109,6 @@ internal static class ReferenceProcess
         finally
         {
             try { File.Delete(outPath); } catch { /* best-effort cleanup */ }
-        }
-    }
-
-    /// <summary>
-    /// Runs a tool that renders one page to a PNG and maps every way that can end to its status.
-    /// <paramref name="label"/> is what the messages call the tool; <paramref name="locateOutput"/>
-    /// returns the PNG the tool wrote, or null when it wrote none.
-    /// </summary>
-    internal static ReferenceRenderResult RenderPng(Stopwatch sw, string label, string command,
-        IEnumerable<string> args, int timeoutMs, Func<string?> locateOutput)
-    {
-        try
-        {
-            var run = Run(command, args, timeoutMs);
-            if (!run.Started)
-                return new ReferenceRenderResult(null, "START_FAILED", "Process.Start returned null", sw.ElapsedMilliseconds);
-            if (run.TimedOut)
-                return new ReferenceRenderResult(null, "TIMEOUT", $"{label} exceeded {timeoutMs}ms", sw.ElapsedMilliseconds);
-            if (run.ExitCode != 0)
-                return new ReferenceRenderResult(null, "EXIT_CODE",
-                    $"{label} exited {run.ExitCode}: {Trunc(run.Stderr.Trim(), 200)}", sw.ElapsedMilliseconds);
-
-            var outPath = locateOutput();
-            if (outPath == null)
-                return new ReferenceRenderResult(null, "MISSING_OUTPUT", $"{label} did not write an output PNG", sw.ElapsedMilliseconds);
-
-            var bitmap = SKBitmap.Decode(outPath);
-            return bitmap == null
-                ? new ReferenceRenderResult(null, "DECODE_ERROR", $"{label} output PNG could not be decoded", sw.ElapsedMilliseconds)
-                : new ReferenceRenderResult(bitmap, "OK", null, sw.ElapsedMilliseconds,
-                    run.Resources.PeakWorkingSetBytes, run.Resources.CpuMs);
-        }
-        catch (Exception ex)
-        {
-            return new ReferenceRenderResult(null, "ERROR", ex.Message, sw.ElapsedMilliseconds);
         }
     }
 

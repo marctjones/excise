@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Xunit;
 
 // Keep this accounting contract in the deterministic suite: release coverage

@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 
 namespace Excise.Rendering.Tests.Differential;
 

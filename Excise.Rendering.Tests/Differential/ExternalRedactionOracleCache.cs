@@ -3,7 +3,8 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
 using System.Threading;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Differential;

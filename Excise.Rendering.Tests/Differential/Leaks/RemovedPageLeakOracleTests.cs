@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Encryption;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;

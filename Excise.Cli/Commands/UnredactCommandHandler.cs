@@ -3,7 +3,7 @@ using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Redaction;
 using Excise.Ocr;
-using Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
 
 namespace Excise.Cli.Commands;
 

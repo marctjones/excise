@@ -7,7 +7,8 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Xunit;
 namespace Excise.Rendering.Tests.Performance;
 

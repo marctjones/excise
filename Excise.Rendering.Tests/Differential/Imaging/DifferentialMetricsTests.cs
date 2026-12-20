@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Differential.Imaging;

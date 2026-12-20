@@ -2,7 +2,7 @@ using Excise.TestSupport;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;

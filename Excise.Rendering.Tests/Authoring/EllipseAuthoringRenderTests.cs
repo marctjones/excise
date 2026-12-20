@@ -3,7 +3,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 

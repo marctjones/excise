@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Computes per-pixel diff statistics between two equally-sized bitmaps.

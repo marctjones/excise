@@ -10,7 +10,7 @@ using Excise.Core.Operations;
 using Excise.Core.Parsing;
 using Excise.Core.Encryption;
 using Excise.Core.Text;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

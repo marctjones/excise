@@ -5,7 +5,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.Rendering.Tests.Visual;
 using SkiaSharp;
 using Xunit;

@@ -2,7 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 

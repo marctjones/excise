@@ -9,7 +9,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 using Excise.TestSupport;

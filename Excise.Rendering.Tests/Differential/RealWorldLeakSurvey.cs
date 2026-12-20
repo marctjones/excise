@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Redaction.Recovery;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;

@@ -6,7 +6,9 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// PDFium reference oracle, driven through the shared library directly.

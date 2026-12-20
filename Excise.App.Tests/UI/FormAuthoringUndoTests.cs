@@ -10,7 +10,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

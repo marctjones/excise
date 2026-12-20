@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 

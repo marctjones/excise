@@ -5,7 +5,9 @@ using System.IO;
 using System.Linq;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Shells out to Apache PDFBox's command-line renderer. This is an optional

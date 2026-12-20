@@ -9,7 +9,7 @@ using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.ImageInspection;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 
 namespace Excise.RenderTools;
@@ -497,13 +497,13 @@ partial class Program
         bool needDispose = false;
         if (exciseBmp.Width != reference.Width || exciseBmp.Height != reference.Height)
         {
-            probe = Excise.Rendering.Differential.DifferentialMetrics
+            probe = Excise.ReferenceTools.DifferentialMetrics
                 .ResizeMatch(exciseBmp, reference.Width, reference.Height);
             needDispose = true;
         }
         try
         {
-            var report = Excise.Rendering.Differential.DifferentialMetrics.Compare(probe, reference);
+            var report = Excise.ReferenceTools.DifferentialMetrics.Compare(probe, reference);
             return (report.DifferingPixelFraction, report.MeanAbsoluteError);
         }
         finally
@@ -696,7 +696,7 @@ partial class Program
         var disposables = new List<SkiaSharp.SKBitmap>();
         if (actual.Width != reference.Width || actual.Height != reference.Height)
         {
-            probe = Excise.Rendering.Differential.DifferentialMetrics
+            probe = Excise.ReferenceTools.DifferentialMetrics
                 .ResizeMatch(actual, reference.Width, reference.Height);
             disposables.Add(probe);
         }
@@ -707,9 +707,9 @@ partial class Program
             var scale = Math.Sqrt(VisualVectorMaxPixelCount / (double)pixels);
             var targetWidth = Math.Max(1, (int)Math.Round(referenceProbe.Width * scale));
             var targetHeight = Math.Max(1, (int)Math.Round(referenceProbe.Height * scale));
-            var scaledProbe = Excise.Rendering.Differential.DifferentialMetrics
+            var scaledProbe = Excise.ReferenceTools.DifferentialMetrics
                 .ResizeMatch(probe, targetWidth, targetHeight);
-            var scaledReference = Excise.Rendering.Differential.DifferentialMetrics
+            var scaledReference = Excise.ReferenceTools.DifferentialMetrics
                 .ResizeMatch(referenceProbe, targetWidth, targetHeight);
             disposables.Add(scaledProbe);
             disposables.Add(scaledReference);

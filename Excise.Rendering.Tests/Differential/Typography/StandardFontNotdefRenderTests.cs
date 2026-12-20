@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Tests.Content;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;

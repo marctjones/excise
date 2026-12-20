@@ -2,7 +2,9 @@ using System;
 using System.Globalization;
 using System.IO;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Shells out to Poppler's <c>pdftotext</c> — a SECOND independent text oracle,

@@ -7,7 +7,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Obj = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
 using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;

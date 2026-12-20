@@ -6,7 +6,7 @@ using AwesomeAssertions;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 using Excise.TestSupport;
 

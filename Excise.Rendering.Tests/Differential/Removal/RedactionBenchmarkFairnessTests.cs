@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
-using BR = Excise.Rendering.Differential.XRayBadRedactionDetector.BadRedaction;
+using BR = Excise.ReferenceTools.XRayBadRedactionDetector.BadRedaction;
 
 namespace Excise.Rendering.Tests.Differential.Removal;
 

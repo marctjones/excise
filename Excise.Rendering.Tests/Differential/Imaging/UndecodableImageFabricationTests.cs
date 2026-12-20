@@ -2,7 +2,7 @@ using Excise.TestSupport;
 using System;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 

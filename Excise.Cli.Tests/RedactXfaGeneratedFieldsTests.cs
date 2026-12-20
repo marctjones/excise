@@ -4,7 +4,8 @@ using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Core.Document;
 using Excise.Core.Xfa;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 

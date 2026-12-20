@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 using RenderProgram = Excise.RenderTools.Program;

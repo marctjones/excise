@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Shells out to <c>pdftocairo</c> (Poppler) to render a page,
@@ -111,7 +113,7 @@ internal static class PdftocairoReferenceRenderer
             args.Add(pdfPath);
             args.Add(outPrefix);
 
-            return ReferenceProcess.RenderPng(sw, "pdftocairo", "pdftocairo", args, timeoutMs,
+            return ReferenceRender.RenderPng(sw, "pdftocairo", "pdftocairo", args, timeoutMs,
                 () => File.Exists(outPath) ? outPath : null);
         }
         finally

@@ -6,7 +6,8 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Xunit;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Typography;

@@ -3,7 +3,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Editing;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Xunit;
 

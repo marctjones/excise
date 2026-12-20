@@ -3,7 +3,8 @@ using Excise.App.Services;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Excise.App.Tests.Unit;

@@ -3,7 +3,8 @@ using System.Diagnostics;
 using Excise.Core.Document;
 using Excise.Core.Text;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 
 namespace Excise.RenderTools;

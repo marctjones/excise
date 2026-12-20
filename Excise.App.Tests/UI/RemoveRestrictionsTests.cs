@@ -13,7 +13,7 @@ using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Encryption;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

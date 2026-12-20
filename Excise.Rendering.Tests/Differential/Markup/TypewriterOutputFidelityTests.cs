@@ -4,7 +4,8 @@ using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 using Xunit;
 

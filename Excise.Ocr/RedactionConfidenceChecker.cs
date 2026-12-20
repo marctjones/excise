@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Excise.Core.Document;
-using Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
 
 namespace Excise.Ocr;
 
@@ -107,7 +107,7 @@ public sealed class RedactionConfidenceChecker
     {
         if (document == null) throw new ArgumentNullException(nameof(document));
 
-        var useMutool = MutoolReferenceRenderer.IsAvailable;
+        var useMutool = Mutool.IsAvailable;
         var useOcr = !useMutool && _ocr.IsAvailable();
 
         if (!useMutool && !useOcr)

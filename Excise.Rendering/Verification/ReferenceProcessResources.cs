@@ -1,18 +1,6 @@
 using System.Diagnostics;
-using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
-
-/// <summary>
-/// Result from an external reference renderer subprocess.
-/// </summary>
-internal sealed record ReferenceRenderResult(
-    SKBitmap? Bitmap,
-    string Status,
-    string? ErrorMessage,
-    long ElapsedMs,
-    long? PeakWorkingSetBytes = null,
-    long? CpuMs = null);
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// OS-reported resources consumed by one external reference-renderer process.

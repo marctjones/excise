@@ -73,6 +73,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
+    <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

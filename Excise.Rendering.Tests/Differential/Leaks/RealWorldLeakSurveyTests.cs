@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Redaction.Recovery;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Xunit;
 

@@ -90,19 +90,25 @@ the LSP errors or reports results "in files that git ignores", use grep.
 ## File Locations Quick Reference
 
 The redaction engine is in `Excise.Core`, not the GUI project. Independent reference oracles
-live in `Excise.Rendering/Differential/`; use them and do not build new ones:
+live in `Excise.ReferenceTools/`, a development-only project that no shipped project references
+(#2367); use them and do not build new ones:
 
 ```
-Excise.Rendering/Differential/
+Excise.ReferenceTools/
     MutoolReferenceRenderer.cs
     GhostscriptReferenceRenderer.cs
     PdftocairoReferenceRenderer.cs
     PdfiumNativeReferenceRenderer.cs  # library, run out of process
     PdfBoxReferenceRenderer.cs
-    MutoolTextExtractor.cs            # independent text oracle (MuPDF)
     PdftotextTextExtractor.cs         # second text oracle (Poppler)
     QpdfReferenceTool.cs              # structure: --check, --show-npages
+Excise.Rendering/Verification/        # what the shipped app runs itself
+    Mutool.cs                         # optional runtime dependency, out of process
+    MutoolTextExtractor.cs            # independent text oracle (MuPDF); redaction confidence check
+    ReferenceProcess.cs               # the one launch/timeout path for every external tool
 ```
+
+AGPL tools (mutool) are fine as external, out-of-process references; never link or bundle them.
 
 PDFium is never loaded in-process (native crashes cannot be caught); it runs out of process
 via `Excise.RenderTools pdfium-render`. Skia-origin rasterisation differences are ACCEPTED and

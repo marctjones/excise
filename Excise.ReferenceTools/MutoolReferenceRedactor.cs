@@ -3,7 +3,9 @@ using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Outcome of a reference redaction. <paramref name="HitsFound"/> is how many

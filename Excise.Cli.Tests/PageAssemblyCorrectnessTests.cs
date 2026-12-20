@@ -6,7 +6,8 @@ using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Core.Operations;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -30,8 +31,7 @@ namespace Excise.Cli.Tests;
 ///     excise reading back its own output, which per CLAUDE.md proves only that
 ///     its bugs are self-consistent.
 ///
-/// Excise.Cli.Tests reaches Excise.Rendering.Differential transitively (via
-/// Excise.RenderTools), so this is the natural home for both.
+/// Excise.Cli.Tests references Excise.ReferenceTools, so this is the natural home for both.
 ///
 /// Page COUNT comes from qpdf --show-npages and page CONTENT from mutool's text
 /// extractor. Note that page count deliberately does NOT come from "render

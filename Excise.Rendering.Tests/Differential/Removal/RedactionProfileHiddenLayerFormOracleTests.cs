@@ -6,7 +6,8 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Tests.Redaction.Recovery;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Removal;

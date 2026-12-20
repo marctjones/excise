@@ -12,6 +12,7 @@ semantic versioning.
 
 ### Changed
 
+- **The reference renderers and extractors are no longer part of the shipped libraries** (#2367). The wrappers around mutool, Ghostscript, pdftocairo, PDFium, PDFBox, qpdf, pdftotext and veraPDF that tests and `tools/` compare excise against moved from `Excise.Rendering/Differential` to `Excise.ReferenceTools`, a development-only project that the app, CLI and OCR projects do not reference. What the shipped app runs itself, the optional `mutool` text check behind the redaction confidence report and `unredact`'s width corroboration, is in `Excise.Rendering/Verification`. mutool stays an optional, out-of-process runtime dependency; behaviour is unchanged.
 - **Redaction allocates less on form pages** (Refs #2075). Finding which letters a text operator drew rebuilt the whole page's text and its letter index once per operator; it is now built once per page. On the 6-page DS-11 form a redaction allocates 15% less (2.20 to 1.88 GB). Output is unchanged: 193 reference redactions (federal forms, the adversarial carrier fixtures, synthetic fixtures; default, fixed-marker and maximum) save byte-identical files and identical reports before and after.
 
 ### Fixed

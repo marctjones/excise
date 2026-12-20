@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Editing;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

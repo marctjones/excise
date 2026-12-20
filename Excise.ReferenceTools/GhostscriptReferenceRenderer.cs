@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Shells out to Ghostscript to render a page, providing a third
@@ -165,7 +167,7 @@ internal static class GhostscriptReferenceRenderer
             args.Add($"-sOutputFile={outPath}");
             args.Add(pdfPath);
 
-            return ReferenceProcess.RenderPng(sw, command, command, args, timeoutMs,
+            return ReferenceRender.RenderPng(sw, command, command, args, timeoutMs,
                 () => File.Exists(outPath) ? outPath : null);
         }
         finally

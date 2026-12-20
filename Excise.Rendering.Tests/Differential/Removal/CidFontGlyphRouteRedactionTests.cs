@@ -9,7 +9,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;

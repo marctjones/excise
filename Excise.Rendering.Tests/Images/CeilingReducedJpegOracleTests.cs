@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;

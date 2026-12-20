@@ -5,7 +5,8 @@ using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 

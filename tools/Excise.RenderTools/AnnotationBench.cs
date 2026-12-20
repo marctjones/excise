@@ -5,7 +5,7 @@ using Excise.Core.Document;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 
 namespace Excise.RenderTools;

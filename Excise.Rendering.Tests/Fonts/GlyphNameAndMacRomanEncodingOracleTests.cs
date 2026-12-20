@@ -7,7 +7,8 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Text;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 using Xunit;
 

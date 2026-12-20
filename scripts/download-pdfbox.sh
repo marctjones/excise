@@ -3,7 +3,7 @@
 # Fetch the Apache PDFBox command-line jar so PdfBoxReferenceRenderer can act as
 # a real oracle (#857).
 #
-# Background: Excise.Rendering/Differential ships six reference renderers, but the
+# Background: Excise.ReferenceTools (formerly Excise.Rendering/Differential) ships six reference renderers, but the
 # test suite only ever exercised four. PdfBoxReferenceRenderer was referenced by
 # ZERO test files and pdfium only by two [Fact]s asserting on argument-string
 # construction — so "six oracles" overstated the corroboration we actually had.

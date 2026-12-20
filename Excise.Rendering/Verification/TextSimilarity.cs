@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// Text-comparison primitives shared by every place in the repo that

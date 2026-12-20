@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Xfa;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;

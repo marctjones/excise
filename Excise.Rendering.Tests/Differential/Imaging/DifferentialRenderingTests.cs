@@ -7,7 +7,7 @@ using Excise.Core.Document;
 using Excise.Rendering;
 using SkiaSharp;
 using Xunit;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Imaging;

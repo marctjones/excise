@@ -3,17 +3,17 @@ using System.Globalization;
 using System.IO;
 using System.Xml;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// Shells out to <c>mutool draw -F txt</c> to extract PDF page text — an
 /// independent oracle for excise's own extraction. Only ever invoked as a
 /// subprocess (never linked), matching the AGPL posture documented for
-/// <see cref="MutoolReferenceRenderer"/> and in the repo's LICENSES.md.
+/// <see cref="Mutool"/> and in the repo's LICENSES.md.
 ///
 /// Never throws: returns null when mutool isn't available or refuses
 /// (timeout / non-zero exit / missing output), matching
-/// <see cref="MutoolReferenceRenderer"/>'s convention so callers can treat
+/// <see cref="Mutool"/>'s convention so callers can treat
 /// "no answer" as data, not an exception to catch.
 /// </summary>
 internal static class MutoolTextExtractor
@@ -75,7 +75,7 @@ internal static class MutoolTextExtractor
     /// </summary>
     public static string? ExtractStext(string pdfPath, int pageNumber, string? password, int timeoutMs = 30_000)
     {
-        if (!MutoolReferenceRenderer.IsAvailable) return null;
+        if (!Mutool.IsAvailable) return null;
 
         var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-mutool-stext-{Guid.NewGuid():N}.xml");
@@ -152,7 +152,7 @@ internal static class MutoolTextExtractor
 
     private static string? ExtractRange(string pdfPath, string pageSpec, int timeoutMs, string? password)
     {
-        if (!MutoolReferenceRenderer.IsAvailable) return null;
+        if (!Mutool.IsAvailable) return null;
 
         var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
             $"excise-mutool-text-{Guid.NewGuid():N}.txt");

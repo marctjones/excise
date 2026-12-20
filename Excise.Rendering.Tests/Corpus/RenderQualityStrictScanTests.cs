@@ -1,6 +1,6 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using RenderProgram = Excise.RenderTools.Program;
 

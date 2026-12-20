@@ -48,8 +48,11 @@
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
     <!-- #1492: the viewer passes RenderOptions.ImageSampleStreamSink. -->
     <InternalsVisibleTo Include="Excise.Avalonia" />
-    <!-- #1836: Differential (the reference-oracle wrappers) is internal; these are its in-repo callers. -->
+    <!-- #1836, #2367: Verification (the optional mutool check the app runs) is internal;
+         Excise.Ocr and excise (the CLI) ship it, Excise.ReferenceTools builds the
+         development-only reference tools on its process launcher. -->
     <InternalsVisibleTo Include="Excise.Ocr" />
+    <InternalsVisibleTo Include="Excise.ReferenceTools" />
     <InternalsVisibleTo Include="Excise.Ocr.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />

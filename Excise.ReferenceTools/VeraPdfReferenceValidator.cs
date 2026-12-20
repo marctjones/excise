@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Excise.Rendering.Differential;
+using Excise.Rendering.Verification;
+
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Outcome of an external validation. <paramref name="Flavour"/> is the profile

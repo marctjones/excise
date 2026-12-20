@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Primitives;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.Rendering.Fonts;
 using Excise.TestSupport;
 using SkiaSharp;

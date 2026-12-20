@@ -9,7 +9,8 @@ using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.ImageInspection;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 
 namespace Excise.RenderTools;
@@ -200,7 +201,7 @@ partial class Program
                 Console.Error.WriteLine($"Bad chunk: --chunk {chunk} --total {total}");
                 Environment.ExitCode = 1; return;
             }
-            if (!Excise.Rendering.Differential.MutoolReferenceRenderer.IsAvailable)
+            if (!Excise.ReferenceTools.MutoolReferenceRenderer.IsAvailable)
             {
                 Console.Error.WriteLine("mutool not on PATH — install mupdf-tools");
                 Environment.ExitCode = 2; return;

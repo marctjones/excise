@@ -6,7 +6,8 @@ using Excise.Core.Editing;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

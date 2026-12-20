@@ -1,6 +1,6 @@
 using System.IO;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Xunit;
 

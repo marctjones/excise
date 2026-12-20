@@ -9,7 +9,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// #1133 — estimates candidates for text a redaction REMOVED, from the width of

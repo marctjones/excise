@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Tests.Redaction.Recovery;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using static Excise.Rendering.Tests.Differential.UnredactionConfusionMatrix;
 

@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.Rendering.Verification;
 
 /// <summary>
 /// Per-glyph positions from <c>mutool draw -F stext</c> — an independent,
@@ -46,7 +46,7 @@ internal static class MutoolGlyphPositions
                                                     string? password = null,
                                                     int timeoutMs = 60_000)
     {
-        if (!MutoolReferenceRenderer.IsAvailable) return null;
+        if (!Mutool.IsAvailable) return null;
 
         var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-stext-{Guid.NewGuid():N}.xml");
         var args = new List<string> { "draw" };

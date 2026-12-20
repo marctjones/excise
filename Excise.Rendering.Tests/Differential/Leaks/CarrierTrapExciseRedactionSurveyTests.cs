@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Leaks;

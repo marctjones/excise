@@ -2,7 +2,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Xfa;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Xunit;
 

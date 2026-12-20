@@ -67,7 +67,8 @@ Avalonia.Headless(.XUnit) 12.1.2, SkiaSharp, SixLabors.ImageSharp, Serilog,
 PublicApiGenerator. The PDF stack under test is excise's own
 (`Excise.App` → `Excise.Core` / `Excise.Rendering` / `Excise.Ocr`).
 
-Reference oracles live in `Excise.Rendering/Differential/` and are used from
+Reference oracles live in `Excise.ReferenceTools/` (development only) and
+`Excise.Rendering/Verification/` (the mutool text check the app also runs), and are used from
 here directly — `MutoolTextExtractor`, `MutoolReferenceRenderer`,
 `QpdfReferenceTool`. Their `IsAvailable` gates a declared
 `Assert.SkipUnless` (#1172), never a silent `if`.

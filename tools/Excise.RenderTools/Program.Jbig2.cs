@@ -10,7 +10,7 @@ using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.ImageInspection;
 using Excise.Rendering;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
 using SkiaSharp;
 
 namespace Excise.RenderTools;

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Xunit;
 
 // The launch/drain/timeout path every reference-oracle wrapper shares (#1757). Kept with

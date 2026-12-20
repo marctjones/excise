@@ -14,7 +14,8 @@ using Excise.Core.Editing;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

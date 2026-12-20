@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Rendering.Differential;
+using Excise.ReferenceTools;
+using Excise.Rendering.Verification;
 using Xunit;
-using RRE = Excise.Rendering.Differential.ResidueRecoveryEngine;
+using RRE = Excise.Rendering.Verification.ResidueRecoveryEngine;
 
 namespace Excise.Rendering.Tests.Differential.Recovery;
 

@@ -1,9 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using Excise.Rendering.Verification;
 using SkiaSharp;
 
-namespace Excise.Rendering.Differential;
+namespace Excise.ReferenceTools;
 
 /// <summary>
 /// Shells out to <c>mutool draw</c> (MuPDF) to render a page, providing a
@@ -21,12 +22,8 @@ namespace Excise.Rendering.Differential;
 /// </summary>
 internal static class MutoolReferenceRenderer
 {
-    // mutool exits non-zero when invoked without a real command (even --version returns 1), so the
-    // probe is "does it launch", not "does it succeed".
-    private static readonly Lazy<bool> _available = new(() => ReferenceProcess.IsLaunchable("mutool", 2000, "draw"));
-
-    /// <summary>True when <c>mutool</c> is on PATH and responds to --version.</summary>
-    public static bool IsAvailable => _available.Value;
+    /// <summary>True when <c>mutool</c> is on PATH and launches (the product-side probe).</summary>
+    public static bool IsAvailable => Mutool.IsAvailable;
 
     /// <summary>
     /// The static flags TryRenderPage invokes with (#1385) -- everything
@@ -79,7 +76,7 @@ internal static class MutoolReferenceRenderer
             args.Add(pdfPath);
             args.Add(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-            return ReferenceProcess.RenderPng(sw, "mutool", "mutool", args, timeoutMs,
+            return ReferenceRender.RenderPng(sw, "mutool", "mutool", args, timeoutMs,
                 () => File.Exists(outPath) ? outPath : null);
         }
         finally
