@@ -418,171 +418,171 @@ internal static class FontGlyphScrubber
         switch (subtype)
         {
             case "Type0":
-            {
-                info.IsCid = true;
-                var descendants = document.Resolve(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) as PdfArray;
-                var cidFont = descendants is { Count: > 0 } ? document.Resolve(descendants[0]) as PdfDictionary : null;
-                if (cidFont == null) { info.Refusal = "its descendant CIDFont could not be read"; return info; }
-                info.CidFont = cidFont;
-                var descriptor = document.Resolve(cidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
-                var cidSubtype = cidFont.GetNameOrNull("Subtype");
-                if (descriptor == null) { info.Refusal = "it has no font descriptor"; return info; }
-                if (cidSubtype == "CIDFontType2")
                 {
-                    if (document.Resolve(cidFont.GetOptional("CIDToGIDMap") ?? PdfNull.Instance) is PdfStream)
+                    info.IsCid = true;
+                    var descendants = document.Resolve(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) as PdfArray;
+                    var cidFont = descendants is { Count: > 0 } ? document.Resolve(descendants[0]) as PdfDictionary : null;
+                    if (cidFont == null) { info.Refusal = "its descendant CIDFont could not be read"; return info; }
+                    info.CidFont = cidFont;
+                    var descriptor = document.Resolve(cidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+                    var cidSubtype = cidFont.GetNameOrNull("Subtype");
+                    if (descriptor == null) { info.Refusal = "it has no font descriptor"; return info; }
+                    if (cidSubtype == "CIDFontType2")
                     {
-                        info.Refusal = "its /CIDToGIDMap is a stream";
-                        return info;
-                    }
-                    if (cidFont.GetNameOrNull("CIDToGIDMap") is { } map && map != "Identity")
-                    {
-                        info.Refusal = $"its /CIDToGIDMap is /{map}";
-                        return info;
-                    }
-                    info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
-                    if (info.Program == null && HasOtherProgram(document, descriptor))
-                    {
-                        info.Refusal = "its CIDFontType2 program is not a /FontFile2";
-                        return info;
-                    }
-                    if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
-                    {
-                        // #2261: with /ToUnicode /Identity-H|V and identity code→CID
-                        // and CID→GID, excise's renderer draws each CID through the
-                        // program's Unicode cmap (SkiaRenderer cidUseUnicodeCmap),
-                        // falling back to GID = CID, while the spec and other
-                        // viewers (mutool) draw GID = CID. A CID's glyphs are both.
-                        if (!Decoded(info.Program, out var program))
+                        if (document.Resolve(cidFont.GetOptional("CIDToGIDMap") ?? PdfNull.Instance) is PdfStream)
                         {
-                            info.Refusal = "its TrueType program could not be read";
+                            info.Refusal = "its /CIDToGIDMap is a stream";
                             return info;
                         }
-
-                        var unicodeCmap = (IReadOnlyDictionary<int, int>)new Dictionary<int, int>();
-                        if (HasSfntTable(program, "cmap"))
+                        if (cidFont.GetNameOrNull("CIDToGIDMap") is { } map && map != "Identity")
                         {
-                            TrueTypeFontFile parsed;
-                            try
-                            {
-                                parsed = TrueTypeFontFile.Parse(program);
-                            }
-                            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+                            info.Refusal = $"its /CIDToGIDMap is /{map}";
+                            return info;
+                        }
+                        info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
+                        if (info.Program == null && HasOtherProgram(document, descriptor))
+                        {
+                            info.Refusal = "its CIDFontType2 program is not a /FontFile2";
+                            return info;
+                        }
+                        if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
+                        {
+                            // #2261: with /ToUnicode /Identity-H|V and identity code→CID
+                            // and CID→GID, excise's renderer draws each CID through the
+                            // program's Unicode cmap (SkiaRenderer cidUseUnicodeCmap),
+                            // falling back to GID = CID, while the spec and other
+                            // viewers (mutool) draw GID = CID. A CID's glyphs are both.
+                            if (!Decoded(info.Program, out var program))
                             {
                                 info.Refusal = "its TrueType program could not be read";
                                 return info;
                             }
-                            if (parsed.HasSymbolCmap)
-                            {
-                                info.Refusal = "its glyphs are chosen through a symbol cmap under /ToUnicode /Identity";
-                                return info;
-                            }
-                            unicodeCmap = parsed.Cmap;
-                        }
 
-                        info.GidsOf = (_, cid) =>
-                            unicodeCmap.TryGetValue(cid, out var gid) && gid != 0 && gid != cid ? new[] { gid, cid } : new[] { cid };
+                            var unicodeCmap = (IReadOnlyDictionary<int, int>)new Dictionary<int, int>();
+                            if (HasSfntTable(program, "cmap"))
+                            {
+                                TrueTypeFontFile parsed;
+                                try
+                                {
+                                    parsed = TrueTypeFontFile.Parse(program);
+                                }
+                                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+                                {
+                                    info.Refusal = "its TrueType program could not be read";
+                                    return info;
+                                }
+                                if (parsed.HasSymbolCmap)
+                                {
+                                    info.Refusal = "its glyphs are chosen through a symbol cmap under /ToUnicode /Identity";
+                                    return info;
+                                }
+                                unicodeCmap = parsed.Cmap;
+                            }
+
+                            info.GidsOf = (_, cid) =>
+                                unicodeCmap.TryGetValue(cid, out var gid) && gid != 0 && gid != cid ? new[] { gid, cid } : new[] { cid };
+                        }
+                        else
+                        {
+                            info.GidsOf = (_, cid) => new[] { cid };
+                        }
+                    }
+                    else if (cidSubtype == "CIDFontType0")
+                    {
+                        info.Program = document.Resolve(descriptor.GetOptional("FontFile3") ?? PdfNull.Instance) as PdfStream;
+                        if (info.Program == null)
+                        {
+                            if (HasOtherProgram(document, descriptor)) info.Refusal = "its CIDFontType0 program is not a /FontFile3";
+                            return info;
+                        }
+                        var programSubtype = info.Program.GetNameOrNull("Subtype");
+                        if (programSubtype is not ("CIDFontType0C" or "OpenType"))
+                        {
+                            info.Refusal = $"its /FontFile3 is /{programSubtype}";
+                            return info;
+                        }
+                        info.ProgramIsBareCff = programSubtype == "CIDFontType0C";
+                        if (!Decoded(info.Program, out var data) || SfntGlyphEditor.CffOf(data) is not { } cff ||
+                            CffGlyphEditor.CidToGid(cff) is not { } cidToGid)
+                        {
+                            info.Refusal = "its CFF program is not CID-keyed or could not be read";
+                            return info;
+                        }
+                        info.GidsOf = (_, cid) => cidToGid.TryGetValue(cid, out var g) ? new[] { g } : Array.Empty<int>();
                     }
                     else
                     {
-                        info.GidsOf = (_, cid) => new[] { cid };
+                        info.Refusal = $"its descendant font is /{cidSubtype}";
                     }
+                    return info;
                 }
-                else if (cidSubtype == "CIDFontType0")
+            case "TrueType":
                 {
-                    info.Program = document.Resolve(descriptor.GetOptional("FontFile3") ?? PdfNull.Instance) as PdfStream;
+                    var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+                    if (descriptor == null) return info;
+                    info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
                     if (info.Program == null)
                     {
-                        if (HasOtherProgram(document, descriptor)) info.Refusal = "its CIDFontType0 program is not a /FontFile3";
+                        if (HasOtherProgram(document, descriptor)) info.Refusal = "its TrueType program is not a /FontFile2";
                         return info;
                     }
-                    var programSubtype = info.Program.GetNameOrNull("Subtype");
-                    if (programSubtype is not ("CIDFontType0C" or "OpenType"))
+                    if (!Decoded(info.Program, out var program))
                     {
-                        info.Refusal = $"its /FontFile3 is /{programSubtype}";
+                        info.Refusal = "its font program could not be decoded";
                         return info;
                     }
-                    info.ProgramIsBareCff = programSubtype == "CIDFontType0C";
-                    if (!Decoded(info.Program, out var data) || SfntGlyphEditor.CffOf(data) is not { } cff ||
-                        CffGlyphEditor.CidToGid(cff) is not { } cidToGid)
+                    var attribution = SimpleTrueTypeAttribution.Build(document, font, program, info.Unicode);
+                    if (attribution == null)
                     {
-                        info.Refusal = "its CFF program is not CID-keyed or could not be read";
+                        info.Refusal = "its font program's cmap could not be read";
                         return info;
                     }
-                    info.GidsOf = (_, cid) => cidToGid.TryGetValue(cid, out var g) ? new[] { g } : Array.Empty<int>();
-                }
-                else
-                {
-                    info.Refusal = $"its descendant font is /{cidSubtype}";
-                }
-                return info;
-            }
-            case "TrueType":
-            {
-                var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
-                if (descriptor == null) return info;
-                info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
-                if (info.Program == null)
-                {
-                    if (HasOtherProgram(document, descriptor)) info.Refusal = "its TrueType program is not a /FontFile2";
+                    info.GidsOf = (code, _) => attribution.GidsOf(code);
                     return info;
                 }
-                if (!Decoded(info.Program, out var program))
-                {
-                    info.Refusal = "its font program could not be decoded";
-                    return info;
-                }
-                var attribution = SimpleTrueTypeAttribution.Build(document, font, program, info.Unicode);
-                if (attribution == null)
-                {
-                    info.Refusal = "its font program's cmap could not be read";
-                    return info;
-                }
-                info.GidsOf = (code, _) => attribution.GidsOf(code);
-                return info;
-            }
             case "Type1":
             case "MMType1":
-            {
-                var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
-                if (descriptor == null) return info;
-                var fontFile = document.Resolve(descriptor.GetOptional("FontFile") ?? PdfNull.Instance) as PdfStream;
-                if (fontFile == null)
                 {
-                    if (HasOtherProgram(document, descriptor))
-                        info.Refusal = $"its embedded {subtype} program is a /FontFile3 (CFF) program, which the redaction does not edit";
+                    var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+                    if (descriptor == null) return info;
+                    var fontFile = document.Resolve(descriptor.GetOptional("FontFile") ?? PdfNull.Instance) as PdfStream;
+                    if (fontFile == null)
+                    {
+                        if (HasOtherProgram(document, descriptor))
+                            info.Refusal = $"its embedded {subtype} program is a /FontFile3 (CFF) program, which the redaction does not edit";
+                        return info;
+                    }
+                    if (subtype == "MMType1")
+                    {
+                        info.Refusal = "its embedded MMType1 program is not edited by the redaction";
+                        return info;
+                    }
+                    info.Program = fontFile;
+                    info.Length1 = IntOf(document, fontFile, "Length1");
+                    info.Length2 = IntOf(document, fontFile, "Length2");
+                    if (!Decoded(fontFile, out var program))
+                    {
+                        info.Refusal = "its font program could not be decoded";
+                        return info;
+                    }
+                    var glyphs = Type1GlyphEditor.ReadGlyphs(program, info.Length1, info.Length2, out var why);
+                    var encoding = SimpleFontEncoding.Build(document.Resolve, font);
+                    if (glyphs == null || encoding == null)
+                    {
+                        info.Refusal = why ?? "its encoding could not be read";
+                        return info;
+                    }
+                    info.Type1 = glyphs;
+                    var index = new Dictionary<string, int>(StringComparer.Ordinal);
+                    for (var i = 0; i < glyphs.Names.Count; i++) index.TryAdd(glyphs.Names[i], i);
+                    // A code's glyph is the one its effective encoding names; the
+                    // program's own encoding is the other reading a viewer may use.
+                    var builtIn = Type1BuiltInEncoding.Parse(program);
+                    info.GidsOf = (code, _) =>
+                        new[] { encoding.GlyphName(code), code is >= 0 and < 256 ? builtIn?[code] : null }
+                            .Where(n => n != null && index.ContainsKey(n)).Select(n => index[n!]).Distinct().ToArray();
                     return info;
                 }
-                if (subtype == "MMType1")
-                {
-                    info.Refusal = "its embedded MMType1 program is not edited by the redaction";
-                    return info;
-                }
-                info.Program = fontFile;
-                info.Length1 = IntOf(document, fontFile, "Length1");
-                info.Length2 = IntOf(document, fontFile, "Length2");
-                if (!Decoded(fontFile, out var program))
-                {
-                    info.Refusal = "its font program could not be decoded";
-                    return info;
-                }
-                var glyphs = Type1GlyphEditor.ReadGlyphs(program, info.Length1, info.Length2, out var why);
-                var encoding = SimpleFontEncoding.Build(document.Resolve, font);
-                if (glyphs == null || encoding == null)
-                {
-                    info.Refusal = why ?? "its encoding could not be read";
-                    return info;
-                }
-                info.Type1 = glyphs;
-                var index = new Dictionary<string, int>(StringComparer.Ordinal);
-                for (var i = 0; i < glyphs.Names.Count; i++) index.TryAdd(glyphs.Names[i], i);
-                // A code's glyph is the one its effective encoding names; the
-                // program's own encoding is the other reading a viewer may use.
-                var builtIn = Type1BuiltInEncoding.Parse(program);
-                info.GidsOf = (code, _) =>
-                    new[] { encoding.GlyphName(code), code is >= 0 and < 256 ? builtIn?[code] : null }
-                        .Where(n => n != null && index.ContainsKey(n)).Select(n => index[n!]).Distinct().ToArray();
-                return info;
-            }
             case "Type3":
                 info.Refusal = "a Type3 font's glyph procedures are not edited by the redaction";
                 return info;

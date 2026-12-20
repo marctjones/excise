@@ -137,8 +137,10 @@ public class OperationReconstructorTests
             StartIndex = 0,
             EndIndex = 2,
             Keep = true,
-            StartX = 50, StartY = 700,
-            Width = 20, Height = 12,
+            StartX = 50,
+            StartY = 700,
+            Width = 20,
+            Height = 12,
             OriginalText = "文件", // CJK chars
             IsCidFont = true,
             LetterMatches =

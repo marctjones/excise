@@ -448,12 +448,12 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             ErrorMessage = $"Failed to apply password protection: {ex.Message}";
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             IsBusy = false;
@@ -492,12 +492,12 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             ErrorMessage = $"Failed to remove password protection: {ex.Message}";
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             IsBusy = false;
@@ -521,12 +521,12 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             ErrorMessage = $"Failed to remove restrictions: {ex.Message}";
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             IsBusy = false;

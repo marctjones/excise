@@ -263,50 +263,50 @@ internal static class XfaNumberPicture
                 case TokenKind.Group:
                     break;
                 case TokenKind.Radix:
-                {
-                    radixDone = true;
-                    if (token.Text == "v")
+                    {
+                        radixDone = true;
+                        if (token.Text == "v")
+                            break;
+                        // '9' and 'Z' always show the radix (p1179); 'z' shows it when the value has one; '8' and
+                        // 'z' show it whenever a fraction digit follows.
+                        bool forced = token.Text == "V" || fractionDigits.Any(d => d.Text is "9" or "Z");
+                        bool written = fractionDigits.Count > 0 && value.Fraction.Length > 0;
+                        bool kept = value.HasRadix && fractionDigits.Any(d => d.Text == "z");
+                        if (forced || written || kept)
+                            sb.Append(locale.Decimal);
                         break;
-                    // '9' and 'Z' always show the radix (p1179); 'z' shows it when the value has one; '8' and
-                    // 'z' show it whenever a fraction digit follows.
-                    bool forced = token.Text == "V" || fractionDigits.Any(d => d.Text is "9" or "Z");
-                    bool written = fractionDigits.Count > 0 && value.Fraction.Length > 0;
-                    bool kept = value.HasRadix && fractionDigits.Any(d => d.Text == "z");
-                    if (forced || written || kept)
-                        sb.Append(locale.Decimal);
-                    break;
-                }
+                    }
                 case TokenKind.Digit when !radixDone:
-                {
-                    int position = integerIndex++;
-                    if (position >= offset)
                     {
-                        sb.Append(value.Integer[position - offset]);
-                        started = true;
+                        int position = integerIndex++;
+                        if (position >= offset)
+                        {
+                            sb.Append(value.Integer[position - offset]);
+                            started = true;
+                        }
+                        else if (token.Text == "9")
+                        {
+                            sb.Append('0');
+                            started = true;
+                        }
+                        else if (token.Text == "Z")
+                        {
+                            sb.Append(' ');
+                            spaces = true;
+                        }
+                        break;
                     }
-                    else if (token.Text == "9")
-                    {
-                        sb.Append('0');
-                        started = true;
-                    }
-                    else if (token.Text == "Z")
-                    {
-                        sb.Append(' ');
-                        spaces = true;
-                    }
-                    break;
-                }
                 case TokenKind.Digit:
-                {
-                    int position = fractionIndex++;
-                    if (position < value.Fraction.Length)
-                        sb.Append(value.Fraction[position]);
-                    else if (token.Text == "9")
-                        sb.Append('0');
-                    if (keepAll && position == fractionDigits.Count - 1 && value.Fraction.Length > fractionDigits.Count)
-                        sb.Append(value.Fraction[fractionDigits.Count..]);
-                    break;
-                }
+                    {
+                        int position = fractionIndex++;
+                        if (position < value.Fraction.Length)
+                            sb.Append(value.Fraction[position]);
+                        else if (token.Text == "9")
+                            sb.Append('0');
+                        if (keepAll && position == fractionDigits.Count - 1 && value.Fraction.Length > fractionDigits.Count)
+                            sb.Append(value.Fraction[fractionDigits.Count..]);
+                        break;
+                    }
             }
         }
         text = sb.ToString();

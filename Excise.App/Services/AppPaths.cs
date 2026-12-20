@@ -120,8 +120,8 @@ internal static class AppPaths
     /// assembly-wide test isolation (which other tests need).
     /// </summary>
     internal static string ResolveConfigDirFresh() => GetConfigDirectory();
-    internal static string ResolveDataDirFresh()   => GetDataDirectory();
-    internal static string ResolveCacheDirFresh()  => GetCacheDirectory();
+    internal static string ResolveDataDirFresh() => GetDataDirectory();
+    internal static string ResolveCacheDirFresh() => GetCacheDirectory();
 
     private static string GetConfigDirectory()
     {
@@ -289,8 +289,8 @@ internal static class AppPaths
         ArgumentException.ThrowIfNullOrEmpty(root);
         _overrideRoot = root;
         _configDir = EnsureExists(Path.Combine(root, "Config", AppName));
-        _dataDir   = EnsureExists(Path.Combine(root, "Data",   AppName));
-        _cacheDir  = EnsureExists(Path.Combine(root, "Cache",  AppName));
+        _dataDir = EnsureExists(Path.Combine(root, "Data", AppName));
+        _cacheDir = EnsureExists(Path.Combine(root, "Cache", AppName));
     }
 
     private static string EnsureExists(string dir)

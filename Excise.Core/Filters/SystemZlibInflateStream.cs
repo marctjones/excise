@@ -70,9 +70,9 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
                 _z = null;
                 // #2363 (CA2201): native zlib out of memory surfaces as the managed OutOfMemoryException,
                 // which no broad catch may swallow (#1679).
-                #pragma warning disable CA2201
+#pragma warning disable CA2201
                 throw rc == -4 ? new OutOfMemoryException("zlib inflateInit2 failed") : new InvalidDataException($"zlib inflateInit2 returned {rc}");
-                #pragma warning restore CA2201
+#pragma warning restore CA2201
             }
         }
     }
@@ -126,9 +126,9 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
                     case -4:
                         // #2363 (CA2201): native zlib out of memory surfaces as the managed OutOfMemoryException,
                         // which no broad catch may swallow (#1679).
-                        #pragma warning disable CA2201
+#pragma warning disable CA2201
                         throw new OutOfMemoryException("zlib inflate ran out of memory");
-                        #pragma warning restore CA2201
+#pragma warning restore CA2201
                     default:
                         throw new InvalidDataException($"Flate data is invalid (zlib {rc})");
                 }

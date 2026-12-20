@@ -323,17 +323,17 @@ public class RedactAreaCarrierScopeTests
             var combined = CombinedEncodings(SaveToBytes(doc));
             return new Dictionary<string, bool>
             {
-                ["page 1 content (inside box)"]        = combined.Contains("SECRETNAME appears here"),
-                ["page 1 content (outside box)"]       = combined.Contains("SECRETNAME lower down"),
-                ["/Info /Title"]                       = combined.Contains("SECRETNAME in Info title"),
-                ["/Info /Subject"]                     = combined.Contains("SECRETNAME subject"),
-                ["/Info /Keywords"]                    = combined.Contains("SECRETNAME keyword"),
-                ["/Info /Author"]                      = combined.Contains("SECRETNAME author"),
-                ["XMP dc:title"]                       = combined.Contains("SECRETNAME in XMP title"),
-                ["outline /Title"]                     = combined.Contains("SECRETNAME in bookmark"),
-                ["annot /Contents (p1, inside box)"]   = combined.Contains("SECRETNAME annot inside"),
-                ["annot /Contents (p1, outside box)"]  = combined.Contains("SECRETNAME annot outside"),
-                ["annot /Contents (p2, other page)"]   = combined.Contains("SECRETNAME annot page two"),
+                ["page 1 content (inside box)"] = combined.Contains("SECRETNAME appears here"),
+                ["page 1 content (outside box)"] = combined.Contains("SECRETNAME lower down"),
+                ["/Info /Title"] = combined.Contains("SECRETNAME in Info title"),
+                ["/Info /Subject"] = combined.Contains("SECRETNAME subject"),
+                ["/Info /Keywords"] = combined.Contains("SECRETNAME keyword"),
+                ["/Info /Author"] = combined.Contains("SECRETNAME author"),
+                ["XMP dc:title"] = combined.Contains("SECRETNAME in XMP title"),
+                ["outline /Title"] = combined.Contains("SECRETNAME in bookmark"),
+                ["annot /Contents (p1, inside box)"] = combined.Contains("SECRETNAME annot inside"),
+                ["annot /Contents (p1, outside box)"] = combined.Contains("SECRETNAME annot outside"),
+                ["annot /Contents (p2, other page)"] = combined.Contains("SECRETNAME annot page two"),
             };
         }
         finally { File.Delete(path); }

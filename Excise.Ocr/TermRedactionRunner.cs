@@ -49,9 +49,9 @@ public sealed record TermRedactionResult(
     IReadOnlyList<string> Diagnostics,
     bool WholeWord = false,   // #1052 — the match rule is part of the result
     IReadOnlyList<AttachmentRedactionResult>? AttachmentResults = null,   // #1572
-    // #1586 — what the profile removed WHOLE, and whether the output is still
-    // accessible. A removal made without a term match is destruction the user
-    // is entitled to know about.
+                                                                          // #1586 — what the profile removed WHOLE, and whether the output is still
+                                                                          // accessible. A removal made without a term match is destruction the user
+                                                                          // is entitled to know about.
     IReadOnlyList<RedactedFeatureRemoval>? ProfileRemovals = null,
     bool AccessibilityRemoved = false,
     // #1750: a hyphen- or line-wrapped occurrence excise located but could not

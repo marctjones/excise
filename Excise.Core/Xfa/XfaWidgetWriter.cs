@@ -300,24 +300,24 @@ internal static class XfaWidgetWriter
         switch (field.UiKind)
         {
             case "exclGroup":
-            {
-                var selected = field.Value ?? string.Empty;
-                return new PdfName(selected.Length == 0 ? "Off" : StateName(selected));
-            }
+                {
+                    var selected = field.Value ?? string.Empty;
+                    return new PdfName(selected.Length == 0 ? "Off" : StateName(selected));
+                }
             case "checkButton":
-            {
-                var on = field.OnValue ?? "1";
-                return new PdfName(field.Value != null && field.Value == on ? StateName(on) : "Off");
-            }
+                {
+                    var on = field.OnValue ?? "1";
+                    return new PdfName(field.Value != null && field.Value == on ? StateName(on) : "Off");
+                }
             case "signature" or "button" or "imageEdit" or "passwordEdit":
                 return null;
             case "choiceList" when field.MultiSelect && field.Value is { } values:
-            {
-                var array = new PdfArray();
-                foreach (var v in values.Split('\n'))
-                    array.Add((PdfObject)new PdfString(v));
-                return array;
-            }
+                {
+                    var array = new PdfArray();
+                    foreach (var v in values.Split('\n'))
+                        array.Add((PdfObject)new PdfString(v));
+                    return array;
+                }
             default:
                 return field.Value is { } value ? new PdfString(value) : null;
         }
@@ -431,41 +431,41 @@ internal static class XfaWidgetWriter
                     break;
 
                 case "checkButton":
-                {
-                    dict.SetName("FT", "Btn");
-                    var on = field.OnValue ?? "1";
-                    bool isOn = field.Value != null && field.Value == on;
-                    dict["V"] = ValueEntry(field)!;
-                    MergeWidget(dict, field, reference);
-                    AddStates(dict, field, on, isOn);
-                    break;
-                }
+                    {
+                        dict.SetName("FT", "Btn");
+                        var on = field.OnValue ?? "1";
+                        bool isOn = field.Value != null && field.Value == on;
+                        dict["V"] = ValueEntry(field)!;
+                        MergeWidget(dict, field, reference);
+                        AddStates(dict, field, on, isOn);
+                        break;
+                    }
 
                 case "choiceList":
-                {
-                    dict.SetName("FT", "Ch");
-                    dict.SetString("DA", DefaultAppearance);
-                    var open = field.Node.Element.Child("ui")?.Child("choiceList").AttrOr("open", "userControl");
-                    if (open is not ("always" or "multiSelect"))
-                        flags |= Combo;
-                    if (field.MultiSelect)
-                        flags |= MultiSelect;
-                    if (field.Node.Element.Child("ui")?.Child("choiceList").AttrOr("textEntry", "0") == "1")
-                        flags |= Edit;
-                    var opt = new PdfArray();
-                    foreach (var item in field.Items)
                     {
-                        var pair = new PdfArray();
-                        pair.Add((PdfObject)new PdfString(item.Save));
-                        pair.Add((PdfObject)new PdfString(item.Display));
-                        opt.Add(pair);
+                        dict.SetName("FT", "Ch");
+                        dict.SetString("DA", DefaultAppearance);
+                        var open = field.Node.Element.Child("ui")?.Child("choiceList").AttrOr("open", "userControl");
+                        if (open is not ("always" or "multiSelect"))
+                            flags |= Combo;
+                        if (field.MultiSelect)
+                            flags |= MultiSelect;
+                        if (field.Node.Element.Child("ui")?.Child("choiceList").AttrOr("textEntry", "0") == "1")
+                            flags |= Edit;
+                        var opt = new PdfArray();
+                        foreach (var item in field.Items)
+                        {
+                            var pair = new PdfArray();
+                            pair.Add((PdfObject)new PdfString(item.Save));
+                            pair.Add((PdfObject)new PdfString(item.Display));
+                            opt.Add(pair);
+                        }
+                        dict["Opt"] = opt;
+                        if (ValueEntry(field) is { } choiceValue)
+                            dict["V"] = choiceValue;
+                        MergeWidget(dict, field, reference);
+                        break;
                     }
-                    dict["Opt"] = opt;
-                    if (ValueEntry(field) is { } choiceValue)
-                        dict["V"] = choiceValue;
-                    MergeWidget(dict, field, reference);
-                    break;
-                }
 
                 case "signature":
                     dict.SetName("FT", "Sig");
@@ -481,28 +481,28 @@ internal static class XfaWidgetWriter
                     break;
 
                 default:
-                {
-                    // textEdit, numericEdit, dateTimeEdit, passwordEdit, barcode and any other kind.
-                    dict.SetName("FT", "Tx");
-                    dict.SetString("DA", DefaultAppearance);
-                    if (field.Multiline)
-                        flags |= Multiline;
-                    if (field.UiKind == "passwordEdit")
-                        flags |= Password;
-                    if (ValueEntry(field) is { } textValue)
-                        dict["V"] = textValue;
-                    if (field.CombCells > 0 && !field.Multiline && field.UiKind != "passwordEdit")
                     {
-                        flags |= Comb;
-                        dict.SetInt("MaxLen", field.CombCells);
+                        // textEdit, numericEdit, dateTimeEdit, passwordEdit, barcode and any other kind.
+                        dict.SetName("FT", "Tx");
+                        dict.SetString("DA", DefaultAppearance);
+                        if (field.Multiline)
+                            flags |= Multiline;
+                        if (field.UiKind == "passwordEdit")
+                            flags |= Password;
+                        if (ValueEntry(field) is { } textValue)
+                            dict["V"] = textValue;
+                        if (field.CombCells > 0 && !field.Multiline && field.UiKind != "passwordEdit")
+                        {
+                            flags |= Comb;
+                            dict.SetInt("MaxLen", field.CombCells);
+                        }
+                        else if (field.MaxChars is > 0 and var max)
+                        {
+                            dict.SetInt("MaxLen", max);
+                        }
+                        MergeWidget(dict, field, reference);
+                        break;
                     }
-                    else if (field.MaxChars is > 0 and var max)
-                    {
-                        dict.SetInt("MaxLen", max);
-                    }
-                    MergeWidget(dict, field, reference);
-                    break;
-                }
             }
             dict.SetInt("Ff", flags);
         }

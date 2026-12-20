@@ -177,12 +177,12 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
                 return;
             self._onPressure(MapPressureData(s_getData(source)));
         }
-        #pragma warning disable CA1031 // native callback: an exception must never unwind into the OS
+#pragma warning disable CA1031 // native callback: an exception must never unwind into the OS
         catch
         {
             // A native callback must never throw into libdispatch; a missed pressure notice only delays eviction.
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -192,12 +192,12 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
         {
             GCHandle.FromIntPtr(context).Free();
         }
-        #pragma warning disable CA1031 // native callback: an exception must never unwind into the OS
+#pragma warning disable CA1031 // native callback: an exception must never unwind into the OS
         catch
         {
             // A native callback must never throw into libdispatch; the handle is released at most once.
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     public void Dispose()

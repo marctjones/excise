@@ -50,13 +50,13 @@ internal static class InfoCommand
                     WriteHuman(result);
                 return 0;
             }
-            #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
+#pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"Error: {ex.Message}");
                 return 1;
             }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
         });
 
         return command;

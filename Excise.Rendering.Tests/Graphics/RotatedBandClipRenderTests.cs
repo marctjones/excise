@@ -52,11 +52,11 @@ public class RotatedBandClipRenderTests
         if (bmp.Width == 0 || bmp.Height == 0) return 0;
         int ink = 0;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Red + c.Green + c.Blue < 384) ink++;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red + c.Green + c.Blue < 384) ink++;
+            }
         return (double)ink / (bmp.Width * bmp.Height);
     }
 

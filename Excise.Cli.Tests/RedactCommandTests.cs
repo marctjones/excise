@@ -127,7 +127,8 @@ public class RedactCommandTests : IDisposable
         using (var doc = PdfDocument.Open(input))
         {
             doc.RedactText("Confidential", Excise.Core.Redaction.RedactionOptions.Default
-                with { StripDocumentMetadata = false });
+                with
+            { StripDocumentMetadata = false });
             doc.Save(keptOutput);
         }
         using (var kept = PdfDocument.Open(keptOutput))

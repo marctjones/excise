@@ -349,12 +349,12 @@ public class CidCMapUndefinedCodeOracleTests
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            total++;
-            var isInk = IsInk(bmp.GetPixel(x, y));
-            if (other == null ? isInk : isInk != IsInk(other.GetPixel(x, y))) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                total++;
+                var isInk = IsInk(bmp.GetPixel(x, y));
+                if (other == null ? isInk : isInk != IsInk(other.GetPixel(x, y))) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 

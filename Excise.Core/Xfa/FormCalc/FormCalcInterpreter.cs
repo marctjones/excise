@@ -179,10 +179,10 @@ internal sealed class FormCalcInterpreter
                 }
                 return Flow.Normal;
             case FcDo d:
-            {
-                var flow = ExecBlock(d.Body, f);
-                return flow is Flow.Break or Flow.Continue ? Flow.Normal : flow;
-            }
+                {
+                    var flow = ExecBlock(d.Body, f);
+                    return flow is Flow.Break or Flow.Continue ? Flow.Normal : flow;
+                }
             case FcFor fo:
                 return ExecFor(fo, f);
             case FcForEach fe:
@@ -296,11 +296,11 @@ internal sealed class FormCalcInterpreter
             case "-": return FormCalcValue.ToNumber(l) - FormCalcValue.ToNumber(r);
             case "*": return FormCalcValue.ToNumber(l) * FormCalcValue.ToNumber(r);
             case "/":
-            {
-                var d = FormCalcValue.ToNumber(r);
-                if (d == 0) throw new FormCalcRuntimeException("Division by zero.");
-                return FormCalcValue.ToNumber(l) / d;
-            }
+                {
+                    var d = FormCalcValue.ToNumber(r);
+                    if (d == 0) throw new FormCalcRuntimeException("Division by zero.");
+                    return FormCalcValue.ToNumber(l) / d;
+                }
             case "==": return FormCalcValue.Bool(FormCalcValue.Compare(l, r) == 0);
             case "<>": return FormCalcValue.Bool(FormCalcValue.Compare(l, r) != 0);
             case "<": return FormCalcValue.Bool(FormCalcValue.Compare(l, r) < 0);
@@ -426,27 +426,27 @@ internal sealed class FormCalcInterpreter
                 f.Locals[n.Name] = value;
                 return value;
             case FcMember m:
-            {
-                var target = Eval(m.Target, f);
-                var objects = Objects(target).ToList();
-                if (objects.Count == 1)
                 {
-                    var children = m.Kind == FcMemberKind.Child ? ChildrenNamed(objects[0], m.Name) : new FcNodeList();
-                    if (children.Count > 0)
-                        return SetRawValue(children[0], value);
-                    if (objects[0].TrySetProperty(m.Name, value))
-                        return value;
+                    var target = Eval(m.Target, f);
+                    var objects = Objects(target).ToList();
+                    if (objects.Count == 1)
+                    {
+                        var children = m.Kind == FcMemberKind.Child ? ChildrenNamed(objects[0], m.Name) : new FcNodeList();
+                        if (children.Count > 0)
+                            return SetRawValue(children[0], value);
+                        if (objects[0].TrySetProperty(m.Name, value))
+                            return value;
+                    }
+                    throw new FormCalcRuntimeException($"Cannot assign to '{m.Name}'.");
                 }
-                throw new FormCalcRuntimeException($"Cannot assign to '{m.Name}'.");
-            }
             default:
-            {
-                var t = Eval(a.Target, f);
-                var objects = Objects(t).ToList();
-                if (objects.Count >= 1)
-                    return SetRawValue(objects[0], value);
-                throw new FormCalcRuntimeException("The left side of '=' does not name an object.");
-            }
+                {
+                    var t = Eval(a.Target, f);
+                    var objects = Objects(t).ToList();
+                    if (objects.Count >= 1)
+                        return SetRawValue(objects[0], value);
+                    throw new FormCalcRuntimeException("The left side of '=' does not name an object.");
+                }
         }
     }
 

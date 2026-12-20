@@ -234,8 +234,12 @@ public static class RedactionFitAnalyzer
 
         return new FitReport
         {
-            WidthPt = Math.Round(widthPt, 2), Font = baseFont, FontSizePt = fontSizePt,
-            MinCharacters = minChars, MaxCharacters = maxChars, PatternClasses = patterns,
+            WidthPt = Math.Round(widthPt, 2),
+            Font = baseFont,
+            FontSizePt = fontSizePt,
+            MinCharacters = minChars,
+            MaxCharacters = maxChars,
+            PatternClasses = patterns,
             Candidates = candidates.Take(maxCandidates).ToList(),
             CandidatesConsidered = considered,
             BitsLeaked = Math.Round(bits, 2),
@@ -323,9 +327,17 @@ public static class RedactionFitAnalyzer
 
     private static FitReport Empty(double widthPt, string font, double size, string note) => new()
     {
-        WidthPt = Math.Round(widthPt, 2), Font = font, FontSizePt = size, MinCharacters = 0, MaxCharacters = 0,
-        PatternClasses = Array.Empty<string>(), Candidates = Array.Empty<Candidate>(), CandidatesConsidered = 0,
-        BitsLeaked = 0, Confidence = "not analysable", MetricNote = note,
+        WidthPt = Math.Round(widthPt, 2),
+        Font = font,
+        FontSizePt = size,
+        MinCharacters = 0,
+        MaxCharacters = 0,
+        PatternClasses = Array.Empty<string>(),
+        Candidates = Array.Empty<Candidate>(),
+        CandidatesConsidered = 0,
+        BitsLeaked = 0,
+        Confidence = "not analysable",
+        MetricNote = note,
     };
 
     /// <summary>One-line human summary, the shape #1589 asks the CLI to print.</summary>

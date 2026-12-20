@@ -45,10 +45,10 @@ public class AcroFormReadOnlyTests
         letters.Should().NotBeEmpty();
         var formLetters = letters.Where(l => l.FontName.StartsWith("AcroForm:")).ToList();
         formLetters.Should().HaveCountGreaterThan(0);
-        formLetters.All(l => l.GlyphRectangle.Left   >= 100 - 0.1
-                          && l.GlyphRectangle.Right  <= 400 + 0.1
+        formLetters.All(l => l.GlyphRectangle.Left >= 100 - 0.1
+                          && l.GlyphRectangle.Right <= 400 + 0.1
                           && l.GlyphRectangle.Bottom >= 700 - 0.1
-                          && l.GlyphRectangle.Top    <= 720 + 0.1).Should().BeTrue(
+                          && l.GlyphRectangle.Top <= 720 + 0.1).Should().BeTrue(
             "AcroForm value letters must land within the widget rectangle");
     }
 
@@ -250,10 +250,10 @@ public class AcroFormReadOnlyTests
             .ToList();
 
         letters.Should().NotBeEmpty();
-        letters.All(l => l.GlyphRectangle.Left   >= 100 - 0.5
-                      && l.GlyphRectangle.Right  <= 400 + 0.5
+        letters.All(l => l.GlyphRectangle.Left >= 100 - 0.5
+                      && l.GlyphRectangle.Right <= 400 + 0.5
                       && l.GlyphRectangle.Bottom >= 500 - 0.5
-                      && l.GlyphRectangle.Top    <= 700 + 0.5).Should().BeTrue(
+                      && l.GlyphRectangle.Top <= 700 + 0.5).Should().BeTrue(
             "list-box option letters must land within the widget rectangle");
     }
 

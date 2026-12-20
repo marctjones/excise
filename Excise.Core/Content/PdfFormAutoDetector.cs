@@ -124,9 +124,13 @@ public static class PdfFormAutoDetector
                     ResetPath();
                     break;
 
-                case "f": case "F": case "f*":
-                case "B": case "B*":
-                case "b": case "b*":
+                case "f":
+                case "F":
+                case "f*":
+                case "B":
+                case "B*":
+                case "b":
+                case "b*":
                 case "n":
                     // Filled or no-op paths aren't form-field placeholders;
                     // they'd be opaque and cover content.
@@ -161,7 +165,7 @@ public static class PdfFormAutoDetector
             {
                 _ = s.FieldType switch
                 {
-                    PdfFieldType.Text   => document.AddTextField(s.PageNumber, s.Rect, s.SuggestedName),
+                    PdfFieldType.Text => document.AddTextField(s.PageNumber, s.Rect, s.SuggestedName),
                     PdfFieldType.Button => document.AddCheckBox(s.PageNumber, s.Rect, s.SuggestedName),
                     _ => throw new NotSupportedException($"Auto-detect doesn't materialise {s.FieldType}."),
                 };
@@ -215,10 +219,10 @@ public static class PdfFormAutoDetector
             {
                 // Place the editable rect just above the line.
                 var rect = new PdfRectangle(
-                    Left:   minX,
+                    Left: minX,
                     Bottom: maxY + 1,
-                    Right:  maxX,
-                    Top:    maxY + 1 + TextFieldHeightAboveLine);
+                    Right: maxX,
+                    Top: maxY + 1 + TextFieldHeightAboveLine);
                 suggestions.Add(new SuggestedField(
                     PdfFieldType.Text,
                     rect,

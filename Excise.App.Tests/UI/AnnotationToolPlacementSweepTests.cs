@@ -133,126 +133,126 @@ public class AnnotationToolPlacementSweepTests
             {
                 case "PaletteHighlightButton" or "PaletteUnderlineButton"
                     or "PaletteStrikeOutButton" or "PaletteSquigglyButton":
-                {
-                    var y = word.Center.Y;
-                    await Drag(window, W(new Point(word.Left + 1, y)), W(new Point(word.Right - 1, y)));
-                    var wordPt = map.ToPdf(word);
-                    // Highlight ends are rounded past the glyph ink by up to
-                    // about half the line height; the overlay does the same.
-                    expectedScreen = word.Inflate(new Thickness(word.Height * 0.6, 8));
-                    assertGeometry = a =>
                     {
-                        var r = a.Rect.Normalize();
-                        var ctx = $"{state}: selected '{Word}' whose ink is at {Fmt(wordPt)} pt, annotation /Rect {Fmt(r)}";
-                        ((r.Left + r.Right) / 2).Should().BeApproximately((wordPt.Left + wordPt.Right) / 2, TolPt, ctx);
-                        ((r.Bottom + r.Top) / 2).Should().BeApproximately((wordPt.Bottom + wordPt.Top) / 2, 6, ctx);
-                        r.Width.Should().BeApproximately(wordPt.Width, 6, ctx);
-                        r.Height.Should().BeLessThan(WordFontPt * 1.6, ctx);
-                    };
-                    break;
-                }
+                        var y = word.Center.Y;
+                        await Drag(window, W(new Point(word.Left + 1, y)), W(new Point(word.Right - 1, y)));
+                        var wordPt = map.ToPdf(word);
+                        // Highlight ends are rounded past the glyph ink by up to
+                        // about half the line height; the overlay does the same.
+                        expectedScreen = word.Inflate(new Thickness(word.Height * 0.6, 8));
+                        assertGeometry = a =>
+                        {
+                            var r = a.Rect.Normalize();
+                            var ctx = $"{state}: selected '{Word}' whose ink is at {Fmt(wordPt)} pt, annotation /Rect {Fmt(r)}";
+                            ((r.Left + r.Right) / 2).Should().BeApproximately((wordPt.Left + wordPt.Right) / 2, TolPt, ctx);
+                            ((r.Bottom + r.Top) / 2).Should().BeApproximately((wordPt.Bottom + wordPt.Top) / 2, 6, ctx);
+                            r.Width.Should().BeApproximately(wordPt.Width, 6, ctx);
+                            r.Height.Should().BeLessThan(WordFontPt * 1.6, ctx);
+                        };
+                        break;
+                    }
                 case "PaletteSquareButton" or "PaletteCircleButton" or "PaletteFreeTextButton"
                     or "PaletteStampButton" or "PaletteImageStampButton":
-                {
-                    await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
-                    var exp = map.ToPdf(dragRect);
-                    expectedScreen = dragRect;
-                    var edges = buttonName != "PaletteStampButton";
-                    assertGeometry = a =>
                     {
-                        var r = a.Rect.Normalize();
-                        var ctx = $"{state}: dragged {Fmt(exp)} pt, annotation /Rect {Fmt(r)}";
-                        ((r.Left + r.Right) / 2).Should().BeApproximately((exp.Left + exp.Right) / 2, TolPt, ctx);
-                        ((r.Bottom + r.Top) / 2).Should().BeApproximately((exp.Bottom + exp.Top) / 2, TolPt, ctx);
-                        if (edges)
+                        await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
+                        var exp = map.ToPdf(dragRect);
+                        expectedScreen = dragRect;
+                        var edges = buttonName != "PaletteStampButton";
+                        assertGeometry = a =>
                         {
-                            r.Width.Should().BeApproximately(exp.Width, 2 * TolPt, ctx);
-                            r.Height.Should().BeApproximately(exp.Height, 2 * TolPt, ctx);
-                        }
-                    };
-                    break;
-                }
-                case "PaletteInkButton":
-                {
-                    var a0 = dragRect.TopLeft;
-                    var a1 = new Point(dragRect.Right, dragRect.Center.Y);
-                    var a2 = dragRect.BottomLeft;
-                    window.MouseMove(W(a0));
-                    window.MouseDown(W(a0), MouseButton.Left);
-                    foreach (var p in Lerp(a0, a1, 8).Concat(Lerp(a1, a2, 8))) window.MouseMove(W(p));
-                    window.MouseUp(W(a2), MouseButton.Left);
-                    ParkPointer(window);
-                    expectedScreen = dragRect;
-                    assertGeometry = a =>
-                    {
-                        var pts = a.InkStrokes!.SelectMany(s => s).ToList();
-                        var ctx = $"{state}: stroke from {Fmt(map.ToPdf(a0))} via {Fmt(map.ToPdf(a1))} to {Fmt(map.ToPdf(a2))}, " +
-                                  $"saved first {Fmt(pts[0])} last {Fmt(pts[^1])}";
-                        Near(pts[0], map.ToPdf(a0)).Should().BeTrue(ctx);
-                        Near(pts[^1], map.ToPdf(a2)).Should().BeTrue(ctx);
-                        pts.Should().Contain(p => Near(p, map.ToPdf(a1)), ctx);
-                    };
-                    break;
-                }
-                case "PaletteLineButton" or "PaletteArrowButton":
-                {
-                    await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
-                    // An arrow's /Rect is padded by the 6 pt head on every side
-                    // (AddLineOrArrowAnnotation), and the viewer frames the /Rect.
-                    expectedScreen = buttonName == "PaletteArrowButton" ? dragRect.Inflate(6 / k) : dragRect;
-                    assertGeometry = a =>
-                    {
-                        var l = a.LineEndpoints!.Value;
-                        var ctx = $"{state}: dragged {Fmt(map.ToPdf(dragRect.TopLeft))} -> {Fmt(map.ToPdf(dragRect.BottomRight))}, " +
-                                  $"saved /L {Fmt((l.X1, l.Y1))} -> {Fmt((l.X2, l.Y2))}";
-                        Near((l.X1, l.Y1), map.ToPdf(dragRect.TopLeft)).Should().BeTrue(ctx);
-                        Near((l.X2, l.Y2), map.ToPdf(dragRect.BottomRight)).Should().BeTrue(ctx);
-                    };
-                    break;
-                }
-                case "PalettePolygonButton" or "PalettePolyLineButton":
-                {
-                    var v = new[] { dragRect.TopLeft, dragRect.TopRight, dragRect.BottomRight };
-                    foreach (var p in v)
-                    {
-                        window.MouseMove(W(p));
-                        window.MouseDown(W(p), MouseButton.Left);
-                        window.MouseUp(W(p), MouseButton.Left);
-                        await Task.Delay(20);
+                            var r = a.Rect.Normalize();
+                            var ctx = $"{state}: dragged {Fmt(exp)} pt, annotation /Rect {Fmt(r)}";
+                            ((r.Left + r.Right) / 2).Should().BeApproximately((exp.Left + exp.Right) / 2, TolPt, ctx);
+                            ((r.Bottom + r.Top) / 2).Should().BeApproximately((exp.Bottom + exp.Top) / 2, TolPt, ctx);
+                            if (edges)
+                            {
+                                r.Width.Should().BeApproximately(exp.Width, 2 * TolPt, ctx);
+                                r.Height.Should().BeApproximately(exp.Height, 2 * TolPt, ctx);
+                            }
+                        };
+                        break;
                     }
-                    // A double-click finishes the path.
-                    window.MouseDown(W(v[^1]), MouseButton.Left);
-                    window.MouseUp(W(v[^1]), MouseButton.Left);
-                    ParkPointer(window);
-                    expectedScreen = dragRect;
-                    assertGeometry = a =>
+                case "PaletteInkButton":
                     {
-                        var saved = a.Vertices!;
-                        var ctx = $"{state}: clicked {string.Join(", ", v.Select(p => Fmt(map.ToPdf(p))))}, " +
-                                  $"saved /Vertices {string.Join(", ", saved.Select(Fmt))}";
+                        var a0 = dragRect.TopLeft;
+                        var a1 = new Point(dragRect.Right, dragRect.Center.Y);
+                        var a2 = dragRect.BottomLeft;
+                        window.MouseMove(W(a0));
+                        window.MouseDown(W(a0), MouseButton.Left);
+                        foreach (var p in Lerp(a0, a1, 8).Concat(Lerp(a1, a2, 8))) window.MouseMove(W(p));
+                        window.MouseUp(W(a2), MouseButton.Left);
+                        ParkPointer(window);
+                        expectedScreen = dragRect;
+                        assertGeometry = a =>
+                        {
+                            var pts = a.InkStrokes!.SelectMany(s => s).ToList();
+                            var ctx = $"{state}: stroke from {Fmt(map.ToPdf(a0))} via {Fmt(map.ToPdf(a1))} to {Fmt(map.ToPdf(a2))}, " +
+                                      $"saved first {Fmt(pts[0])} last {Fmt(pts[^1])}";
+                            Near(pts[0], map.ToPdf(a0)).Should().BeTrue(ctx);
+                            Near(pts[^1], map.ToPdf(a2)).Should().BeTrue(ctx);
+                            pts.Should().Contain(p => Near(p, map.ToPdf(a1)), ctx);
+                        };
+                        break;
+                    }
+                case "PaletteLineButton" or "PaletteArrowButton":
+                    {
+                        await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
+                        // An arrow's /Rect is padded by the 6 pt head on every side
+                        // (AddLineOrArrowAnnotation), and the viewer frames the /Rect.
+                        expectedScreen = buttonName == "PaletteArrowButton" ? dragRect.Inflate(6 / k) : dragRect;
+                        assertGeometry = a =>
+                        {
+                            var l = a.LineEndpoints!.Value;
+                            var ctx = $"{state}: dragged {Fmt(map.ToPdf(dragRect.TopLeft))} -> {Fmt(map.ToPdf(dragRect.BottomRight))}, " +
+                                      $"saved /L {Fmt((l.X1, l.Y1))} -> {Fmt((l.X2, l.Y2))}";
+                            Near((l.X1, l.Y1), map.ToPdf(dragRect.TopLeft)).Should().BeTrue(ctx);
+                            Near((l.X2, l.Y2), map.ToPdf(dragRect.BottomRight)).Should().BeTrue(ctx);
+                        };
+                        break;
+                    }
+                case "PalettePolygonButton" or "PalettePolyLineButton":
+                    {
+                        var v = new[] { dragRect.TopLeft, dragRect.TopRight, dragRect.BottomRight };
                         foreach (var p in v)
-                            saved.Should().Contain(s => Near(s, map.ToPdf(p)), ctx);
-                    };
-                    break;
-                }
+                        {
+                            window.MouseMove(W(p));
+                            window.MouseDown(W(p), MouseButton.Left);
+                            window.MouseUp(W(p), MouseButton.Left);
+                            await Task.Delay(20);
+                        }
+                        // A double-click finishes the path.
+                        window.MouseDown(W(v[^1]), MouseButton.Left);
+                        window.MouseUp(W(v[^1]), MouseButton.Left);
+                        ParkPointer(window);
+                        expectedScreen = dragRect;
+                        assertGeometry = a =>
+                        {
+                            var saved = a.Vertices!;
+                            var ctx = $"{state}: clicked {string.Join(", ", v.Select(p => Fmt(map.ToPdf(p))))}, " +
+                                      $"saved /Vertices {string.Join(", ", saved.Select(Fmt))}";
+                            foreach (var p in v)
+                                saved.Should().Contain(s => Near(s, map.ToPdf(p)), ctx);
+                        };
+                        break;
+                    }
                 case "PaletteStickyNoteButton":
-                {
-                    var click = box.Center;
-                    window.MouseMove(W(click));
-                    window.MouseDown(W(click), MouseButton.Left);
-                    window.MouseUp(W(click), MouseButton.Left);
-                    ParkPointer(window);
-                    expectedScreen = new Rect(click, new Size(1, 1));
-                    assertGeometry = a =>
                     {
-                        var r = a.Rect.Normalize();
-                        var c = map.ToPdf(click);
-                        var ctx = $"{state}: clicked the page at {Fmt(c)} pt, note /Rect {Fmt(r)}";
-                        (Math.Abs(r.Left - c.X) <= TolPt * 2 || (r.Left <= c.X && c.X <= r.Right)).Should().BeTrue(ctx);
-                        (Math.Abs(r.Top - c.Y) <= TolPt * 2 || (r.Bottom <= c.Y && c.Y <= r.Top)).Should().BeTrue(ctx);
-                    };
-                    break;
-                }
+                        var click = box.Center;
+                        window.MouseMove(W(click));
+                        window.MouseDown(W(click), MouseButton.Left);
+                        window.MouseUp(W(click), MouseButton.Left);
+                        ParkPointer(window);
+                        expectedScreen = new Rect(click, new Size(1, 1));
+                        assertGeometry = a =>
+                        {
+                            var r = a.Rect.Normalize();
+                            var c = map.ToPdf(click);
+                            var ctx = $"{state}: clicked the page at {Fmt(c)} pt, note /Rect {Fmt(r)}";
+                            (Math.Abs(r.Left - c.X) <= TolPt * 2 || (r.Left <= c.X && c.X <= r.Right)).Should().BeTrue(ctx);
+                            (Math.Abs(r.Top - c.Y) <= TolPt * 2 || (r.Bottom <= c.Y && c.Y <= r.Top)).Should().BeTrue(ctx);
+                        };
+                        break;
+                    }
                 default:
                     throw new ArgumentOutOfRangeException(nameof(buttonName), buttonName, null);
             }

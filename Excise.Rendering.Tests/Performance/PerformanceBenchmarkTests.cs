@@ -32,11 +32,11 @@ public class PerformanceBenchmarkTests
     }
 
     [Theory(Skip = NotRequested, SkipUnless = nameof(Requested))]
-    [InlineData("irs-w9.pdf",                          1, 800)]   // small form
-    [InlineData("irs-1040.pdf",                        1, 800)]   // small form
-    [InlineData("scotus-trump-v-us.pdf",               1, 800)]   // judgment
-    [InlineData("state-ds82-passport-renewal.pdf",     1, 1500)]  // CFF-heavy
-    [InlineData("cdc-vis-covid-19.pdf",                1, 800)]
+    [InlineData("irs-w9.pdf", 1, 800)]   // small form
+    [InlineData("irs-1040.pdf", 1, 800)]   // small form
+    [InlineData("scotus-trump-v-us.pdf", 1, 800)]   // judgment
+    [InlineData("state-ds82-passport-renewal.pdf", 1, 1500)]  // CFF-heavy
+    [InlineData("cdc-vis-covid-19.pdf", 1, 800)]
     public void RenderSinglePage_StaysUnder_Threshold(string fileName, int page, int maxMs)
     {
         var path = Path.Combine(CorpusDir, fileName);

@@ -160,12 +160,12 @@ internal partial class MainWindowViewModel
 
             await RefreshAfterDocumentMutationAsync();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error refreshing document after Make Searchable");
             _toastService.ShowError("Make Searchable", $"Document was updated, but the view could not be refreshed: {ex.Message}");
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 }

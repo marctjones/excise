@@ -169,10 +169,10 @@ public class SignatureVerificationService
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Error verifying signatures: {ex}");
-            results.Add(new SignatureVerificationResult 
-            { 
-                StatusMessage = $"Error: {ex.Message}", 
-                IsValid = false 
+            results.Add(new SignatureVerificationResult
+            {
+                StatusMessage = $"Error: {ex.Message}",
+                IsValid = false
             });
         }
 

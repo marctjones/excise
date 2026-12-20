@@ -156,7 +156,7 @@ public class SignatureCarrierLeakTests
         using (var leaking = PdfDocument.Open(Signed()))
         {
             leaking.RedactText(Signer, KeepsCertification with
-                { Carriers = RedactionCarriers.All & ~RedactionCarriers.Signatures });
+            { Carriers = RedactionCarriers.All & ~RedactionCarriers.Signatures });
             SavedPdfLeakScanner.FindTerm(leaking.SaveToBytes(), Signer).Should().NotBeEmpty("the planted failure");
 
             RedactionCarrierAudit.Inspect(leaking, new[] { Signer }).SignatureCount.Should().Be(4,

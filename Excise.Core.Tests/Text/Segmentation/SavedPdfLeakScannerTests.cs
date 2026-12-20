@@ -648,7 +648,7 @@ public class SavedPdfLeakScannerTests
         // SECRET is escaped past the first megabyte, so only the decoded string
         // holds it; the stream after the string must still be read by the walk.
         var saved = Encoding.Latin1.GetBytes(
-            "%PDF-1.7\n1 0 obj\n<< /Title (" + new string('a', (1 << 20) + 500) + @"\123ECRET) >>" + "\nendobj\n") 
+            "%PDF-1.7\n1 0 obj\n<< /Title (" + new string('a', (1 << 20) + 500) + @"\123ECRET) >>" + "\nendobj\n")
             .Concat(StreamAfter("", compressed: true)).ToArray();
 
         var hits = SavedPdfLeakScanner.FindTerm(saved, "SECRET");

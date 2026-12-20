@@ -327,8 +327,10 @@ public sealed class RedactionBenchmarkRunner
             if (cp == null || driver == null) return null;
             psi = new System.Diagnostics.ProcessStartInfo(java)
             {
-                RedirectStandardOutput = true, RedirectStandardError = true,
-                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
             };
             foreach (var a in new[] { "--class-path", cp, driver, src, dst, term }) psi.ArgumentList.Add(a);
             return RunAndParse(psi);
@@ -343,8 +345,10 @@ public sealed class RedactionBenchmarkRunner
         {
             psi = new System.Diagnostics.ProcessStartInfo(python)
             {
-                RedirectStandardOutput = true, RedirectStandardError = true,
-                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
             };
             foreach (var a in new[] { script, src, dst, term }) psi.ArgumentList.Add(a);
             return RunAndParse(psi);
@@ -386,7 +390,9 @@ public sealed class RedactionBenchmarkRunner
         {
             var psi = new System.Diagnostics.ProcessStartInfo("git", "rev-parse HEAD")
             {
-                WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true,
+                WorkingDirectory = root,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
             };
             using var proc = System.Diagnostics.Process.Start(psi);
             if (proc == null) return "";
@@ -691,8 +697,10 @@ public sealed class RedactionBenchmarkRunner
         {
             var psi = new System.Diagnostics.ProcessStartInfo(exe)
             {
-                RedirectStandardOutput = true, RedirectStandardError = true,
-                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
             };
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var proc = System.Diagnostics.Process.Start(psi);
@@ -860,8 +868,14 @@ public sealed class RedactionBenchmarkRunner
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return new Row { Tool = tool, Document = name, Corpus = corpus, Term = term,
-                             Error = $"open: {ex.GetType().Name}" };
+            return new Row
+            {
+                Tool = tool,
+                Document = name,
+                Corpus = corpus,
+                Term = term,
+                Error = $"open: {ex.GetType().Name}"
+            };
         }
         return MeasureCase(path, corpus, name, term, before, pageCount, tool, difficulty, sourcePath, password);
     }
@@ -1011,8 +1025,12 @@ public sealed class RedactionBenchmarkRunner
                     if (n == null)
                         return new Row
                         {
-                            Tool = tool, Document = name, Corpus = corpus, Term = term,
-                            Pages = pageCount, Error = $"{tool}: adapter failed",
+                            Tool = tool,
+                            Document = name,
+                            Corpus = corpus,
+                            Term = term,
+                            Pages = pageCount,
+                            Error = $"{tool}: adapter failed",
                         };
                     reported = n.Value;
                     // Competitors report a count, not a verification. Recorded
@@ -1037,9 +1055,13 @@ public sealed class RedactionBenchmarkRunner
                 // is how a benchmark flatters the tool it measures.
                 return new Row
                 {
-                    Tool = tool, Verdict = nameof(Verdict.Unmeasured),
-                    Document = name, Corpus = corpus, Term = term,
-                    Pages = pageCount, Error = $"{ex.GetType().Name}: {ex.Message}",
+                    Tool = tool,
+                    Verdict = nameof(Verdict.Unmeasured),
+                    Document = name,
+                    Corpus = corpus,
+                    Term = term,
+                    Pages = pageCount,
+                    Error = $"{ex.GetType().Name}: {ex.Message}",
                 };
             }
 
@@ -1239,7 +1261,11 @@ public sealed class RedactionBenchmarkRunner
             {
                 Verdict = verdict.ToString(),
                 GapPreserved = gapPreserved,
-                Tool = tool, Document = name, Corpus = corpus, Term = term, Pages = pageCount,
+                Tool = tool,
+                Document = name,
+                Corpus = corpus,
+                Term = term,
+                Pages = pageCount,
                 Reported = reported,
                 CleanSuccess = cleanSuccess,
                 OracleBefore = CountOccurrences(before, term),
@@ -1551,17 +1577,17 @@ public sealed class RedactionBenchmarkRunner
             long spill = 0;
             int minX = w, minY = h, maxX = -1, maxY = -1;
             for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                if (!Dark(before.GetPixel(x, y)) && Dark(after.GetPixel(x, y)))
+                for (int x = 0; x < w; x++)
                 {
-                    spill++;
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
+                    if (!Dark(before.GetPixel(x, y)) && Dark(after.GetPixel(x, y)))
+                    {
+                        spill++;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
                 }
-            }
             // Below a floor, there is no mark on page 1 (term elsewhere, or the
             // tool drew none — glyph-only removal); anti-alias shimmer alone
             // stays under it. Not a fit measurement.
@@ -1570,8 +1596,8 @@ public sealed class RedactionBenchmarkRunner
             // Pass 2 — the term's real ink within the mark footprint.
             long termInk = 0;
             for (int y = minY; y <= maxY; y++)
-            for (int x = minX; x <= maxX; x++)
-                if (Dark(before.GetPixel(x, y))) termInk++;
+                for (int x = minX; x <= maxX; x++)
+                    if (Dark(before.GetPixel(x, y))) termInk++;
 
             return termInk == 0 ? -1 : (double)spill / termInk;
         }
@@ -1626,15 +1652,15 @@ public sealed class RedactionBenchmarkRunner
 
             long diff = 0, total = 0;
             for (int y = 0; y < before.Height; y++)
-            for (int x = 0; x < before.Width; x++)
-            {
-                if (Masked(x, y)) continue;   // masked redaction region(s)
-                total++;
-                var a = before.GetPixel(x, y);
-                var b = after.GetPixel(x, y);
-                if (Math.Abs(a.Red - b.Red) > 24 || Math.Abs(a.Green - b.Green) > 24 || Math.Abs(a.Blue - b.Blue) > 24)
-                    diff++;
-            }
+                for (int x = 0; x < before.Width; x++)
+                {
+                    if (Masked(x, y)) continue;   // masked redaction region(s)
+                    total++;
+                    var a = before.GetPixel(x, y);
+                    var b = after.GetPixel(x, y);
+                    if (Math.Abs(a.Red - b.Red) > 24 || Math.Abs(a.Green - b.Green) > 24 || Math.Abs(a.Blue - b.Blue) > 24)
+                        diff++;
+                }
             return total == 0 ? 0 : (double)diff / total;
         }
         catch { return -1; }
@@ -1907,12 +1933,12 @@ public sealed class RedactionBenchmarkRunner
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 

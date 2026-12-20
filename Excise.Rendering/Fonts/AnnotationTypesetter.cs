@@ -96,34 +96,34 @@ internal static class AnnotationTypesetter
         // Monitor is reentrant, so a caller already holding it is fine.
         lock (FontManagerLock.Instance)
         {
-        var session = new Session(primary, fontSize, resolveFallback);
-        try
-        {
-            var lines = new List<TypesetLine>();
-            foreach (var paragraph in SplitParagraphs(contents))
+            var session = new Session(primary, fontSize, resolveFallback);
+            try
             {
-                if (!session.TypesetParagraph(paragraph, maxLineWidth, lines, out failure))
-                    return null;
-            }
+                var lines = new List<TypesetLine>();
+                foreach (var paragraph in SplitParagraphs(contents))
+                {
+                    if (!session.TypesetParagraph(paragraph, maxLineWidth, lines, out failure))
+                        return null;
+                }
 
-            return lines;
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            // DllNotFoundException / TypeInitializationException when the native
-            // HarfBuzz library is not deployed, or anything the shaper throws.
-            // Shaping is unavailable, and unshaped text must not be drawn.
-            failure = $"shaping unavailable: {ex.GetType().Name}: {ex.Message}";
-            return null;
-        }
-        finally
-        {
-            session.Dispose();
-        }
+                return lines;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                // DllNotFoundException / TypeInitializationException when the native
+                // HarfBuzz library is not deployed, or anything the shaper throws.
+                // Shaping is unavailable, and unshaped text must not be drawn.
+                failure = $"shaping unavailable: {ex.GetType().Name}: {ex.Message}";
+                return null;
+            }
+            finally
+            {
+                session.Dispose();
+            }
         }
     }
 

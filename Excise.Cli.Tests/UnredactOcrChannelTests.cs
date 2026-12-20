@@ -72,8 +72,10 @@ public class UnredactOcrChannelTests
     {
         var psi = new ProcessStartInfo("dotnet")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, WorkingDirectory = RepoRoot(),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = RepoRoot(),
         };
         psi.ArgumentList.Add("run");
         psi.ArgumentList.Add("--project"); psi.ArgumentList.Add("Excise.Cli");
@@ -108,11 +110,11 @@ public class UnredactOcrChannelTests
             rgb = new byte[w * h * 3];
             int i = 0;
             for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                var c = scan.GetPixel(x, y);
-                rgb[i++] = c.Red; rgb[i++] = c.Green; rgb[i++] = c.Blue;
-            }
+                for (int x = 0; x < w; x++)
+                {
+                    var c = scan.GetPixel(x, y);
+                    rgb[i++] = c.Red; rgb[i++] = c.Green; rgb[i++] = c.Blue;
+                }
         }
 
         using var ms = new MemoryStream();

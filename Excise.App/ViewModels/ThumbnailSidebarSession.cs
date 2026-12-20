@@ -423,12 +423,12 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         {
             // The viewport moved or the document session changed.
         }
-        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
+#pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Thumbnail prefetch chain stopped");
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private void QueuePrewarm(ThumbnailCacheService cache)
@@ -476,12 +476,12 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             {
                 // The document session changed or closed.
             }
-            #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
+#pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
             catch (Exception ex)
             {
                 _logger.LogDebug(ex, "Thumbnail pre-warm stopped");
             }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
         }, CancellationToken.None);
     }
 
@@ -554,12 +554,12 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         {
             // Expected when the item scrolls away or the document changes.
         }
-        #pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
+#pragma warning disable CA1031 // fire-and-forget thumbnail work: a cancel or failure leaves the placeholder
         catch (Exception ex)
         {
             _logger.LogError(ex, "Thumbnail load failed for page {Page}", pageIndex);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private void RemoveCompletedLoad(int pageIndex, Task completedTask)

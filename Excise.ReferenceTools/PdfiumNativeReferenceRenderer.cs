@@ -151,63 +151,63 @@ internal static class PdfiumNativeReferenceRenderer
         // The whole native span, not just init: load, page load, render and
         // teardown all touch pdfium's global caches (#1369).
         lock (NativeLock)
-        try
-        {
-            EnsureInitialised();
-
-            doc = FPDF_LoadDocument(pdfPath, userPassword);
-            if (doc == IntPtr.Zero)
+            try
             {
-                // FPDF_GetLastError distinguishes "needs a password" from
-                // "malformed", which matters when classifying encrypted
-                // fixtures — see tests/corpus-passwords.tsv.
-                var err = FPDF_GetLastError();
-                return new ReferenceRenderResult(null, err == 4 ? "PASSWORD" : "LOAD_FAILED",
-                    $"FPDF_LoadDocument failed (FPDF_GetLastError={err})", sw.ElapsedMilliseconds);
-            }
+                EnsureInitialised();
 
-            var pageCount = FPDF_GetPageCount(doc);
-            if (pageNumber < 1 || pageNumber > pageCount)
+                doc = FPDF_LoadDocument(pdfPath, userPassword);
+                if (doc == IntPtr.Zero)
+                {
+                    // FPDF_GetLastError distinguishes "needs a password" from
+                    // "malformed", which matters when classifying encrypted
+                    // fixtures — see tests/corpus-passwords.tsv.
+                    var err = FPDF_GetLastError();
+                    return new ReferenceRenderResult(null, err == 4 ? "PASSWORD" : "LOAD_FAILED",
+                        $"FPDF_LoadDocument failed (FPDF_GetLastError={err})", sw.ElapsedMilliseconds);
+                }
+
+                var pageCount = FPDF_GetPageCount(doc);
+                if (pageNumber < 1 || pageNumber > pageCount)
+                {
+                    return new ReferenceRenderResult(null, "PAGE_OUT_OF_RANGE",
+                        $"requested page {pageNumber} of {pageCount}", sw.ElapsedMilliseconds);
+                }
+
+                // Explicit range check, because pdfium clamps silently otherwise —
+                // the same trap that made PdfBoxReferenceRenderer hand back the
+                // wrong page for a year (#868).
+                page = FPDF_LoadPage(doc, pageNumber - 1);
+                if (page == IntPtr.Zero)
+                    return new ReferenceRenderResult(null, "PAGE_LOAD_FAILED", null, sw.ElapsedMilliseconds);
+
+                var scale = dpi / 72.0;
+                int width = Math.Max(1, (int)Math.Round(FPDF_GetPageWidthF(page) * scale));
+                int height = Math.Max(1, (int)Math.Round(FPDF_GetPageHeightF(page) * scale));
+
+                bitmap = FPDFBitmap_Create(width, height, 0);
+                if (bitmap == IntPtr.Zero)
+                    return new ReferenceRenderResult(null, "BITMAP_ALLOC_FAILED", null, sw.ElapsedMilliseconds);
+
+                // White background: the other oracles rasterise onto white, and an
+                // unfilled pdfium bitmap is transparent black, which would show up
+                // as a total mismatch rather than a rendering difference.
+                FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xFFFFFFFF);
+                FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, 0,
+                                      renderAnnotations ? FPDF_ANNOT : 0);
+
+                var managed = CopyToSkBitmap(bitmap, width, height);
+                return new ReferenceRenderResult(managed, "OK", null, sw.ElapsedMilliseconds);
+            }
+            catch (Exception ex)
             {
-                return new ReferenceRenderResult(null, "PAGE_OUT_OF_RANGE",
-                    $"requested page {pageNumber} of {pageCount}", sw.ElapsedMilliseconds);
+                return new ReferenceRenderResult(null, "ERROR", ex.Message, sw.ElapsedMilliseconds);
             }
-
-            // Explicit range check, because pdfium clamps silently otherwise —
-            // the same trap that made PdfBoxReferenceRenderer hand back the
-            // wrong page for a year (#868).
-            page = FPDF_LoadPage(doc, pageNumber - 1);
-            if (page == IntPtr.Zero)
-                return new ReferenceRenderResult(null, "PAGE_LOAD_FAILED", null, sw.ElapsedMilliseconds);
-
-            var scale = dpi / 72.0;
-            int width = Math.Max(1, (int)Math.Round(FPDF_GetPageWidthF(page) * scale));
-            int height = Math.Max(1, (int)Math.Round(FPDF_GetPageHeightF(page) * scale));
-
-            bitmap = FPDFBitmap_Create(width, height, 0);
-            if (bitmap == IntPtr.Zero)
-                return new ReferenceRenderResult(null, "BITMAP_ALLOC_FAILED", null, sw.ElapsedMilliseconds);
-
-            // White background: the other oracles rasterise onto white, and an
-            // unfilled pdfium bitmap is transparent black, which would show up
-            // as a total mismatch rather than a rendering difference.
-            FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xFFFFFFFF);
-            FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, 0,
-                                  renderAnnotations ? FPDF_ANNOT : 0);
-
-            var managed = CopyToSkBitmap(bitmap, width, height);
-            return new ReferenceRenderResult(managed, "OK", null, sw.ElapsedMilliseconds);
-        }
-        catch (Exception ex)
-        {
-            return new ReferenceRenderResult(null, "ERROR", ex.Message, sw.ElapsedMilliseconds);
-        }
-        finally
-        {
-            if (bitmap != IntPtr.Zero) FPDFBitmap_Destroy(bitmap);
-            if (page != IntPtr.Zero) FPDF_ClosePage(page);
-            if (doc != IntPtr.Zero) FPDF_CloseDocument(doc);
-        }
+            finally
+            {
+                if (bitmap != IntPtr.Zero) FPDFBitmap_Destroy(bitmap);
+                if (page != IntPtr.Zero) FPDF_ClosePage(page);
+                if (doc != IntPtr.Zero) FPDF_CloseDocument(doc);
+            }
     }
 
     private static SKBitmap CopyToSkBitmap(IntPtr bitmap, int width, int height)
@@ -385,9 +385,11 @@ internal static class PdfiumNativeReferenceRenderer
     [DllImport(LibAlias)] private static extern void FPDF_CloseDocument(IntPtr document);
     [DllImport(LibAlias)] private static extern uint FPDF_GetLastError();
     [DllImport(LibAlias)] private static extern IntPtr FPDFBitmap_Create(int width, int height, int alpha);
-    [DllImport(LibAlias)] private static extern void FPDFBitmap_FillRect(
+    [DllImport(LibAlias)]
+    private static extern void FPDFBitmap_FillRect(
         IntPtr bitmap, int left, int top, int width, int height, uint color);
-    [DllImport(LibAlias)] private static extern void FPDF_RenderPageBitmap(
+    [DllImport(LibAlias)]
+    private static extern void FPDF_RenderPageBitmap(
         IntPtr bitmap, IntPtr page, int startX, int startY, int sizeX, int sizeY, int rotate, int flags);
     [DllImport(LibAlias)] private static extern IntPtr FPDFBitmap_GetBuffer(IntPtr bitmap);
     [DllImport(LibAlias)] private static extern int FPDFBitmap_GetStride(IntPtr bitmap);

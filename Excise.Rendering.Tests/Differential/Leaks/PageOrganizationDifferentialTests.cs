@@ -307,11 +307,11 @@ public class PageOrganizationDifferentialTests
     {
         long dark = 0;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 8 && (c.Red + c.Green + c.Blue) / 3 < 128) dark++;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 8 && (c.Red + c.Green + c.Blue) / 3 < 128) dark++;
+            }
         return (double)dark / (bmp.Width * bmp.Height);
     }
 

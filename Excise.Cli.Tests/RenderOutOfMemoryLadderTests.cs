@@ -138,8 +138,10 @@ public class RenderOutOfMemoryLadderTests
             "no local checkout above " + AppContext.BaseDirectory);
         var psi = new ProcessStartInfo("dotnet")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, WorkingDirectory = root,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = root,
         };
         psi.ArgumentList.Add("run");
         psi.ArgumentList.Add("--project"); psi.ArgumentList.Add("Excise.Cli");

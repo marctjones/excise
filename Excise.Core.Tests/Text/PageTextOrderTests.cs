@@ -137,7 +137,8 @@ public class PageTextOrderTests
         var letters = CreateTwoColumnRows(proseRows: 8, tableRows: 0, rowMajor: true);
         var first = letters[0];
         letters[0] = new Letter(first.Value, first.GlyphRectangle, first.FontSize, first.FontName,
-            first.StartX, first.StartY, first.Width, first.CharacterCode) { IsVerticalWriting = true };
+            first.StartX, first.StartY, first.Width, first.CharacterCode)
+        { IsVerticalWriting = true };
 
         TextSelectionEngine.DeterminePageTextOrder(letters, out _)
             .Should().Be(TextSelectionEngine.PageTextOrderStrategy.RawStream);

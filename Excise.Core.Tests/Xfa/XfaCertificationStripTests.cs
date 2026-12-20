@@ -205,7 +205,10 @@ public class XfaCertificationStripTests
         {
             plain = source.SaveToBytes(new PdfEncryptionOptions
             {
-                UserPassword = "", OwnerPassword = "owner", Permissions = -20, Algorithm = PdfEncryptionAlgorithm.Aes128,
+                UserPassword = "",
+                OwnerPassword = "owner",
+                Permissions = -20,
+                Algorithm = PdfEncryptionAlgorithm.Aes128,
             });
         }
 

@@ -200,12 +200,12 @@ public class XfaLayoutRedactionTests : IDisposable
     {
         var count = 0;
         for (var y = Math.Max(0, top); y < Math.Min(bitmap.Height, bottom); y++)
-        for (var x = Math.Max(0, left); x < Math.Min(bitmap.Width, right); x++)
-        {
-            var c = bitmap.GetPixel(x, y);
-            if (c.Red + c.Green + c.Blue < 3 * 128)
-                count++;
-        }
+            for (var x = Math.Max(0, left); x < Math.Min(bitmap.Width, right); x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red + c.Green + c.Blue < 3 * 128)
+                    count++;
+            }
         return count;
     }
 }

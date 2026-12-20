@@ -106,10 +106,10 @@ public class AuthoredShapeAnnotationRenderingTests
     {
         int count = 0;
         for (int y = box.Top; y <= box.Bottom; y++)
-        for (int x = box.Left; x <= box.Right; x++)
-        {
-            if (predicate(bmp.GetPixel(x, y))) count++;
-        }
+            for (int x = box.Left; x <= box.Right; x++)
+            {
+                if (predicate(bmp.GetPixel(x, y))) count++;
+            }
         return count;
     }
 

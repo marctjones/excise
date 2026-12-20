@@ -62,22 +62,22 @@ public sealed class DeviceCmykInverseTests
         var worstAt = "";
         const int steps = 8;
         for (var c = 0; c <= steps; c++)
-        for (var m = 0; m <= steps; m++)
-        for (var y = 0; y <= steps; y++)
-        for (var k = 0; k <= steps; k++)
-        {
-            var rgb = Bytes(Forward(c / (double)steps, m / (double)steps, y / (double)steps, k / (double)steps));
-            if (Chroma(rgb) < DeviceCmykInverse.NeutralBlendLevels)
-                continue;
+            for (var m = 0; m <= steps; m++)
+                for (var y = 0; y <= steps; y++)
+                    for (var k = 0; k <= steps; k++)
+                    {
+                        var rgb = Bytes(Forward(c / (double)steps, m / (double)steps, y / (double)steps, k / (double)steps));
+                        if (Chroma(rgb) < DeviceCmykInverse.NeutralBlendLevels)
+                            continue;
 
-            var back = RoundTrip(inverse, rgb);
-            var distance = DeltaE(rgb, back);
-            if (distance > worst)
-            {
-                worst = distance;
-                worstAt = $"ΔE {distance:F2} at cmyk=({c},{m},{y},{k})/{steps} rgb={rgb} back={back}";
-            }
-        }
+                        var back = RoundTrip(inverse, rgb);
+                        var distance = DeltaE(rgb, back);
+                        if (distance > worst)
+                        {
+                            worst = distance;
+                            worstAt = $"ΔE {distance:F2} at cmyk=({c},{m},{y},{k})/{steps} rgb={rgb} back={back}";
+                        }
+                    }
 
         worst.Should().BeLessThanOrEqualTo(1.5, $"forward(inverse(rgb)) must return rgb for every drawable colour; worst {worstAt}");
         TestContext.Current.TestOutputHelper?.WriteLine($"worst {worstAt}");
@@ -96,20 +96,20 @@ public sealed class DeviceCmykInverseTests
         var worseCount = 0;
         var examples = new List<string>();
         for (var r = 0; r <= 255; r += 15)
-        for (var g = 0; g <= 255; g += 15)
-        for (var b = 0; b <= 255; b += 15)
-        {
-            var target = (r, g, b);
-            var solved = DeltaE(target, RoundTrip(inverse, target), lightnessWeight: 2);
-            var naive = Naive(r / 255.0, g / 255.0, b / 255.0);
-            var naiveDistance = DeltaE(target, Bytes(Forward(naive.C, naive.M, naive.Y, naive.K)), lightnessWeight: 2);
-            if (solved > naiveDistance + 1)
-            {
-                worseCount++;
-                if (examples.Count < 5)
-                    examples.Add($"{target}: ΔE solved {solved:F1}, naive {naiveDistance:F1}");
-            }
-        }
+            for (var g = 0; g <= 255; g += 15)
+                for (var b = 0; b <= 255; b += 15)
+                {
+                    var target = (r, g, b);
+                    var solved = DeltaE(target, RoundTrip(inverse, target), lightnessWeight: 2);
+                    var naive = Naive(r / 255.0, g / 255.0, b / 255.0);
+                    var naiveDistance = DeltaE(target, Bytes(Forward(naive.C, naive.M, naive.Y, naive.K)), lightnessWeight: 2);
+                    if (solved > naiveDistance + 1)
+                    {
+                        worseCount++;
+                        if (examples.Count < 5)
+                            examples.Add($"{target}: ΔE solved {solved:F1}, naive {naiveDistance:F1}");
+                    }
+                }
 
         worseCount.Should().Be(0, string.Join("; ", examples));
     }

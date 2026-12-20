@@ -95,12 +95,12 @@ internal partial class MainWindowViewModel
             await ActivateDocumentAsync(filePath, stopwatch, timings);
             await CompleteDocumentOpenAsync(filePath, stopwatch, timings);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             await HandleDocumentOpenFailureAsync(filePath, ex);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private static void ValidateDocumentPath(string filePath)

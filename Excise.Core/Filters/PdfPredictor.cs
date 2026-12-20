@@ -178,40 +178,40 @@ internal static class PdfPredictor
                 break;
 
             case 16:
-            {
-                int samples = row.Length / 2;
-                for (int s = colors; s < samples; s++)
                 {
-                    int idx = s * 2;
-                    int prevIdx = (s - colors) * 2;
-                    int value = (((row[idx] << 8) | row[idx + 1]) + ((row[prevIdx] << 8) | row[prevIdx + 1])) & 0xFFFF;
-                    row[idx] = (byte)(value >> 8);
-                    row[idx + 1] = (byte)value;
-                }
+                    int samples = row.Length / 2;
+                    for (int s = colors; s < samples; s++)
+                    {
+                        int idx = s * 2;
+                        int prevIdx = (s - colors) * 2;
+                        int value = (((row[idx] << 8) | row[idx + 1]) + ((row[prevIdx] << 8) | row[prevIdx + 1])) & 0xFFFF;
+                        row[idx] = (byte)(value >> 8);
+                        row[idx + 1] = (byte)value;
+                    }
 
-                if ((row.Length & 1) != 0 && samples >= colors)
-                {
-                    int idx = samples * 2;
-                    int prevIdx = (samples - colors) * 2;
-                    int value = (row[idx] << 8) + ((row[prevIdx] << 8) | row[prevIdx + 1]);
-                    row[idx] = (byte)(value >> 8);
-                }
+                    if ((row.Length & 1) != 0 && samples >= colors)
+                    {
+                        int idx = samples * 2;
+                        int prevIdx = (samples - colors) * 2;
+                        int value = (row[idx] << 8) + ((row[prevIdx] << 8) | row[prevIdx + 1]);
+                        row[idx] = (byte)(value >> 8);
+                    }
 
-                break;
-            }
+                    break;
+                }
 
             default: // 1, 2, 4: ReadGeometry admits no other depth
-            {
-                int mask = (1 << bitsPerComponent) - 1;
-                long samples = Math.Min(samplesPerRow, row.Length * 8L / bitsPerComponent);
-                for (long s = colors; s < samples; s++)
                 {
-                    int value = (GetSample(row, s, bitsPerComponent) + GetSample(row, s - colors, bitsPerComponent)) & mask;
-                    PutSample(row, s, bitsPerComponent, value);
-                }
+                    int mask = (1 << bitsPerComponent) - 1;
+                    long samples = Math.Min(samplesPerRow, row.Length * 8L / bitsPerComponent);
+                    for (long s = colors; s < samples; s++)
+                    {
+                        int value = (GetSample(row, s, bitsPerComponent) + GetSample(row, s - colors, bitsPerComponent)) & mask;
+                        PutSample(row, s, bitsPerComponent, value);
+                    }
 
-                break;
-            }
+                    break;
+                }
         }
     }
 

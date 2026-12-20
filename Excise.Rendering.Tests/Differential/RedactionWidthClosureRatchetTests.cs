@@ -40,7 +40,10 @@ public sealed class RedactionWidthClosureRatchetTests : IDisposable
     /// that merely closes ends short by the removed width (#1752), a ragged one re-justified states it.</summary>
     private static readonly Dictionary<string, int> Rank = new()
     {
-        ["silent"] = 0, ["reported"] = 1, ["closed"] = 2, ["rejustified"] = 2,
+        ["silent"] = 0,
+        ["reported"] = 1,
+        ["closed"] = 2,
+        ["rejustified"] = 2,
     };
 
     private readonly ITestOutputHelper _out;

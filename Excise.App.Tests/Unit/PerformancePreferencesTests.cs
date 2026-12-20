@@ -87,14 +87,20 @@ public class PerformancePreferencesTests
         var low = new WindowSettings
         {
             PerformancePreset = "Custom",
-            TileCacheBudgetMb = 5, SinglePageCachedPages = 0, ThumbnailKeepMargin = 0,
-            CacheTrimIdleSeconds = 1, RenderThreads = 0,
+            TileCacheBudgetMb = 5,
+            SinglePageCachedPages = 0,
+            ThumbnailKeepMargin = 0,
+            CacheTrimIdleSeconds = 1,
+            RenderThreads = 0,
         };
         var high = new WindowSettings
         {
             PerformancePreset = "Custom",
-            TileCacheBudgetMb = 99_999, SinglePageCachedPages = 100, ThumbnailKeepMargin = 99_999,
-            CacheTrimIdleSeconds = 99_999, RenderThreads = 99_999,
+            TileCacheBudgetMb = 99_999,
+            SinglePageCachedPages = 100,
+            ThumbnailKeepMargin = 99_999,
+            CacheTrimIdleSeconds = 99_999,
+            RenderThreads = 99_999,
         };
 
         var l = PerformanceSettings.FromWindowSettings(low);

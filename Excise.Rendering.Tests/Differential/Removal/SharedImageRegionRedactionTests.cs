@@ -126,13 +126,13 @@ public class SharedImageRegionRedactionTests : IDisposable
 
         int black = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 40 && p.Green < 40 && p.Blue < 40)
-                black++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 40 && p.Green < 40 && p.Blue < 40)
+                    black++;
+            }
         return (double)black / total;
     }
 

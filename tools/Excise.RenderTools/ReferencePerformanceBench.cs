@@ -191,7 +191,9 @@ partial class Program
             methodology = "Each result launches a fresh excise CLI or external renderer process. No timed render result is cached; PNGs exist only transiently for same-run fidelity comparison. CPU/RSS are OS-reported process figures and may be null on platforms that do not expose them after exit.",
             configuration = new ReferencePerformanceConfiguration
             {
-                fixtureManifest = Path.GetFullPath(fixtureManifestPath), runs = runs, timeoutMs = timeoutMs,
+                fixtureManifest = Path.GetFullPath(fixtureManifestPath),
+                runs = runs,
+                timeoutMs = timeoutMs,
                 includeHeavy = includeHeavy,
                 // #1389 — WHICH .NET produced these numbers. runtimeMode (jit/aot) is not
                 // enough: two SDKs can report the same runtime version and still generate
@@ -202,9 +204,12 @@ partial class Program
                 // .NET 10.0.11 is the same .NET 10.0.11.
                 runtimeDescription = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                 dotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT") ?? "(unset; resolved from PATH)",
-                fixtureFilter = fixtureFilter, cohortFilter = cohortFilter,
+                fixtureFilter = fixtureFilter,
+                cohortFilter = cohortFilter,
                 selectedOracles = oracles.Select(o => o.Name).ToArray(),
-                baseline = baselinePath, maxExciseTimeRatio = maxTimeRatio, maxExciseRssRatio = maxRssRatio,
+                baseline = baselinePath,
+                maxExciseTimeRatio = maxTimeRatio,
+                maxExciseRssRatio = maxRssRatio,
             },
             runs = results,
             regressionGate = gate,
@@ -222,11 +227,16 @@ partial class Program
             var references = oracles.Select(o => BenchmarkReference(o, path, fixture.page, fixture.dpi, timeoutMs, exciseBitmap)).ToArray();
             return new ReferencePerformanceRun
             {
-                fixture = fixture.id, path = path, pageNumber = fixture.page, dpi = fixture.dpi, run = run,
+                fixture = fixture.id,
+                path = path,
+                pageNumber = fixture.page,
+                dpi = fixture.dpi,
+                run = run,
                 cohort = fixture.cohort,
                 maxExcisePeakRssBytes = fixture.maxExcisePeakRssBytes,
                 status = cli.status == "OK" ? "OK" : "EXCISE_" + cli.status,
-                exciseCli = cli, references = references,
+                exciseCli = cli,
+                references = references,
             };
         }
         catch (Exception ex)
@@ -256,7 +266,9 @@ partial class Program
             checks.Add(new ReferencePerformanceGateCheck
             {
                 name = fixture.Key + ".excise-cli.rss-ceiling",
-                actual = rss ?? -1, threshold = ceiling, unit = "bytes",
+                actual = rss ?? -1,
+                threshold = ceiling,
+                unit = "bytes",
                 passed = measurements.All(m => m is >= MinPlausiblePeakRssBytes) && rss <= ceiling,
             });
         }
@@ -353,7 +365,10 @@ partial class Program
                 {
                     name = $"{fixture}.excise-cli.render-vs-oracles [DPI/PAGE MISMATCH now={nowDpi}dpi/p{nowPage} "
                          + $"baseline={beforeDpi}dpi/p{beforePage}]",
-                    actual = 0, threshold = maxTimeRatio, unit = "ratio", gated = true,
+                    actual = 0,
+                    threshold = maxTimeRatio,
+                    unit = "ratio",
+                    gated = true,
                     passed = false,
                 });
                 continue;

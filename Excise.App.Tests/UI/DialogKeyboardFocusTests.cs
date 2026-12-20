@@ -69,10 +69,10 @@ public class DialogKeyboardFocusTests
         window.RequestedThemeVariant = ThemeVariant.Light;
         window.Styles.Add(new FluentAvaloniaTheme());
         var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
         Application.Current!.Resources.MergedDictionaries.Add(resources);
         window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
         try
         {
             window.Show();

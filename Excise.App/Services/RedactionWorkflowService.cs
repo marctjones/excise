@@ -94,7 +94,8 @@ internal sealed class RedactionWorkflowService
                 request.Redactions.Where(r => r.PageNumber >= 1 && r.PageNumber <= request.Document.PageCount)
                     .Select(ToSafetyArea).ToArray(),
                 request.Redaction,
-                skippedCount) with { SourceLoadWarnings = request.SourceLoadWarnings });
+                skippedCount) with
+            { SourceLoadWarnings = request.SourceLoadWarnings });
 
         foreach (var failedStage in safetyReport.FailedStages)
         {

@@ -58,17 +58,17 @@ internal static class PdfAnnotationParser
 
         var subtype = ParseSubtype(annot.GetNameOrNull("Subtype"));
 
-        var contents     = annot.GetStringOrNull("Contents");
-        var author       = annot.GetStringOrNull("T");
-        var name         = annot.GetStringOrNull("NM");
-        var iconName     = annot.GetNameOrNull("Name");
-        var flags        = (PdfAnnotationFlags)annot.GetInt("F", 0);
-        var isOpen       = annot.GetBool("Open", false);
-        var modDate      = PdfDate.Parse(annot.GetStringOrNull("M"));
+        var contents = annot.GetStringOrNull("Contents");
+        var author = annot.GetStringOrNull("T");
+        var name = annot.GetStringOrNull("NM");
+        var iconName = annot.GetNameOrNull("Name");
+        var flags = (PdfAnnotationFlags)annot.GetInt("F", 0);
+        var isOpen = annot.GetBool("Open", false);
+        var modDate = PdfDate.Parse(annot.GetStringOrNull("M"));
         var creationDate = PdfDate.Parse(annot.GetStringOrNull("CreationDate"));
-        var color        = ParseColor(doc, annot);
-        var interior     = ParseColorKey(doc, annot, "IC");
-        var quadPoints   = ParseQuadPoints(doc, annot);
+        var color = ParseColor(doc, annot);
+        var interior = ParseColorKey(doc, annot, "IC");
+        var quadPoints = ParseQuadPoints(doc, annot);
 
         // Link-specific: destination page + URI
         int? destPage = null;
@@ -79,9 +79,9 @@ internal static class PdfAnnotationParser
         // Subtype-specific geometry
         var lineEndpoints = subtype == PdfAnnotationSubtype.Line ? ParseLineEndpoints(doc, annot) : null;
         var lineEndings = subtype == PdfAnnotationSubtype.Line ? ParseLineEndings(doc, annot) : null;
-        var vertices      = (subtype is PdfAnnotationSubtype.Polygon or PdfAnnotationSubtype.PolyLine)
+        var vertices = (subtype is PdfAnnotationSubtype.Polygon or PdfAnnotationSubtype.PolyLine)
                             ? ParseVertices(doc, annot) : null;
-        var inkStrokes    = subtype == PdfAnnotationSubtype.Ink ? ParseInkList(doc, annot) : null;
+        var inkStrokes = subtype == PdfAnnotationSubtype.Ink ? ParseInkList(doc, annot) : null;
 
         // FileAttachment specifics
         string? attachmentFileName = null;
@@ -139,8 +139,8 @@ internal static class PdfAnnotationParser
         switch (obj)
         {
             case PdfInteger i: v = i.Value; return true;
-            case PdfReal r:    v = r.Value; return true;
-            default:           v = 0;       return false;
+            case PdfReal r: v = r.Value; return true;
+            default: v = 0; return false;
         }
     }
 
@@ -239,30 +239,30 @@ internal static class PdfAnnotationParser
 
     private static PdfAnnotationSubtype ParseSubtype(string? name) => name switch
     {
-        "Text"           => PdfAnnotationSubtype.Text,
-        "Link"           => PdfAnnotationSubtype.Link,
-        "FreeText"       => PdfAnnotationSubtype.FreeText,
-        "Line"           => PdfAnnotationSubtype.Line,
-        "Square"         => PdfAnnotationSubtype.Square,
-        "Circle"         => PdfAnnotationSubtype.Circle,
-        "Polygon"        => PdfAnnotationSubtype.Polygon,
-        "PolyLine"       => PdfAnnotationSubtype.PolyLine,
-        "Highlight"      => PdfAnnotationSubtype.Highlight,
-        "Underline"      => PdfAnnotationSubtype.Underline,
-        "Squiggly"       => PdfAnnotationSubtype.Squiggly,
-        "StrikeOut"      => PdfAnnotationSubtype.StrikeOut,
-        "Stamp"          => PdfAnnotationSubtype.Stamp,
-        "Caret"          => PdfAnnotationSubtype.Caret,
-        "Ink"            => PdfAnnotationSubtype.Ink,
-        "Popup"          => PdfAnnotationSubtype.Popup,
+        "Text" => PdfAnnotationSubtype.Text,
+        "Link" => PdfAnnotationSubtype.Link,
+        "FreeText" => PdfAnnotationSubtype.FreeText,
+        "Line" => PdfAnnotationSubtype.Line,
+        "Square" => PdfAnnotationSubtype.Square,
+        "Circle" => PdfAnnotationSubtype.Circle,
+        "Polygon" => PdfAnnotationSubtype.Polygon,
+        "PolyLine" => PdfAnnotationSubtype.PolyLine,
+        "Highlight" => PdfAnnotationSubtype.Highlight,
+        "Underline" => PdfAnnotationSubtype.Underline,
+        "Squiggly" => PdfAnnotationSubtype.Squiggly,
+        "StrikeOut" => PdfAnnotationSubtype.StrikeOut,
+        "Stamp" => PdfAnnotationSubtype.Stamp,
+        "Caret" => PdfAnnotationSubtype.Caret,
+        "Ink" => PdfAnnotationSubtype.Ink,
+        "Popup" => PdfAnnotationSubtype.Popup,
         "FileAttachment" => PdfAnnotationSubtype.FileAttachment,
-        "Sound"          => PdfAnnotationSubtype.Sound,
-        "Movie"          => PdfAnnotationSubtype.Movie,
-        "Widget"         => PdfAnnotationSubtype.Widget,
-        "Screen"         => PdfAnnotationSubtype.Screen,
-        "Watermark"      => PdfAnnotationSubtype.Watermark,
-        "Redact"         => PdfAnnotationSubtype.Redact,
-        _                => PdfAnnotationSubtype.Unknown
+        "Sound" => PdfAnnotationSubtype.Sound,
+        "Movie" => PdfAnnotationSubtype.Movie,
+        "Widget" => PdfAnnotationSubtype.Widget,
+        "Screen" => PdfAnnotationSubtype.Screen,
+        "Watermark" => PdfAnnotationSubtype.Watermark,
+        "Redact" => PdfAnnotationSubtype.Redact,
+        _ => PdfAnnotationSubtype.Unknown
     };
 
     private static (double R, double G, double B)? ParseColor(PdfDocument doc, PdfDictionary annot)

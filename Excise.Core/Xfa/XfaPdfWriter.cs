@@ -402,13 +402,13 @@ internal sealed class XfaPdfWriter
                 }, color);
                 break;
             default:
-            {
-                var glyph = mark switch { "cross" => "8", "star" => "H", _ => "4" };
-                var font = new XfaFontSpec("ZapfDingbats", size * 0.8, false, false, false, color);
-                double w = XfaText.Measure(glyph, font);
-                content.Text(glyph, font, box.X + (size - w) / 2, box.Y + size * 0.78, _report);
-                break;
-            }
+                {
+                    var glyph = mark switch { "cross" => "8", "star" => "H", _ => "4" };
+                    var font = new XfaFontSpec("ZapfDingbats", size * 0.8, false, false, false, color);
+                    double w = XfaText.Measure(glyph, font);
+                    content.Text(glyph, font, box.X + (size - w) / 2, box.Y + size * 0.78, _report);
+                    break;
+                }
         }
         return box;
     }
@@ -424,42 +424,42 @@ internal sealed class XfaPdfWriter
         switch (shape.Name.LocalName)
         {
             case "line":
-            {
-                if (!visible || thickness <= 0)
-                    return;
-                if (area.W < 0.01 || area.H < 0.01)
-                    content.Line(area.X, area.Y, area.Right, area.Bottom, thickness, color, dash);
-                else if (shape.AttrOr("slope", "\\") == "/")
-                    content.Line(area.X, area.Bottom, area.Right, area.Y, thickness, color, dash);
-                else
-                    content.Line(area.X, area.Y, area.Right, area.Bottom, thickness, color, dash);
-                break;
-            }
+                {
+                    if (!visible || thickness <= 0)
+                        return;
+                    if (area.W < 0.01 || area.H < 0.01)
+                        content.Line(area.X, area.Y, area.Right, area.Bottom, thickness, color, dash);
+                    else if (shape.AttrOr("slope", "\\") == "/")
+                        content.Line(area.X, area.Bottom, area.Right, area.Y, thickness, color, dash);
+                    else
+                        content.Line(area.X, area.Y, area.Right, area.Bottom, thickness, color, dash);
+                    break;
+                }
 
             case "arc":
-            {
-                var fillElement = shape.Child("fill");
-                PdfColor? fill = fillElement != null && fillElement.Presence() == "visible"
-                    ? XfaColor.Of(fillElement, PdfColor.White)
-                    : null;
-                if (fill != null && XfaBorderSpec.IsApproximatedFill(fillElement))
-                    _report.Note("gradient and pattern fills drawn as their base colour");
-                var bounds = area;
-                if (shape.AttrOr("circular", "0") == "1")
                 {
-                    double d = Math.Min(area.W, area.H);
-                    bounds = new XfaRect(area.X + (area.W - d) / 2, area.Y + (area.H - d) / 2, d, d);
+                    var fillElement = shape.Child("fill");
+                    PdfColor? fill = fillElement != null && fillElement.Presence() == "visible"
+                        ? XfaColor.Of(fillElement, PdfColor.White)
+                        : null;
+                    if (fill != null && XfaBorderSpec.IsApproximatedFill(fillElement))
+                        _report.Note("gradient and pattern fills drawn as their base colour");
+                    var bounds = area;
+                    if (shape.AttrOr("circular", "0") == "1")
+                    {
+                        double d = Math.Min(area.W, area.H);
+                        bounds = new XfaRect(area.X + (area.W - d) / 2, area.Y + (area.H - d) / 2, d, d);
+                    }
+                    double start = double.TryParse(shape.Attr("startAngle"), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 0;
+                    double sweep = double.TryParse(shape.Attr("sweepAngle"), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var sw) ? sw : 360;
+                    if (Math.Abs(sweep) >= 360)
+                        content.Ellipse(bounds, visible ? thickness : 0, color, fill);
+                    else
+                        content.Arc(bounds, start, sweep, visible ? thickness : 0, color);
+                    break;
                 }
-                double start = double.TryParse(shape.Attr("startAngle"), System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 0;
-                double sweep = double.TryParse(shape.Attr("sweepAngle"), System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out var sw) ? sw : 360;
-                if (Math.Abs(sweep) >= 360)
-                    content.Ellipse(bounds, visible ? thickness : 0, color, fill);
-                else
-                    content.Arc(bounds, start, sweep, visible ? thickness : 0, color);
-                break;
-            }
 
             default:
                 DrawBorder(content, area, XfaBorderSpec.From(shape));

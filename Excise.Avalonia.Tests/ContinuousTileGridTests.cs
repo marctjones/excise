@@ -45,9 +45,9 @@ public class ContinuousTileGridTests
             pw, ph, top, new Vector(ox, oy), new Size(vw, vh), Q, O);
 
         // Visible slice of this page, page-local dips (same convention as the grid).
-        double visLeft   = Math.Max(0, ox);
-        double visTop    = Math.Max(0, oy - top);
-        double visRight  = Math.Min(pw, ox + vw);
+        double visLeft = Math.Max(0, ox);
+        double visTop = Math.Max(0, oy - top);
+        double visRight = Math.Min(pw, ox + vw);
         double visBottom = Math.Min(ph, oy - top + vh);
 
         cells.Should().NotBeEmpty("the viewport intersects the page in every case here");
@@ -67,9 +67,9 @@ public class ContinuousTileGridTests
         //    is a contiguous block colStart..colEnd × rowStart..rowEnd, so it
         //    covers the visible slice iff its bounding rect does. Under-cover by a
         //    single pixel is exactly the #848 blank strip.
-        double coverLeft   = cells.Min(c => c.XDip);
-        double coverTop    = cells.Min(c => c.YDip);
-        double coverRight  = cells.Max(c => c.XDip + c.WidthDip);
+        double coverLeft = cells.Min(c => c.XDip);
+        double coverTop = cells.Min(c => c.YDip);
+        double coverRight = cells.Max(c => c.XDip + c.WidthDip);
         double coverBottom = cells.Max(c => c.YDip + c.HeightDip);
 
         coverLeft.Should().BeLessThanOrEqualTo(visLeft, "no blank strip on the left");
@@ -228,10 +228,10 @@ public class ContinuousTileGridTests
     /// #846 bug, and the origin-anchored regions below are hand-derived.
     /// </summary>
     [Theory]
-    [InlineData(0,   612, 396, 0,   396, 612, 792)]
-    [InlineData(90,  792, 306, 0,   0,   306, 792)]
-    [InlineData(180, 612, 396, 0,   0,   612, 396)]
-    [InlineData(270, 792, 306, 306, 0,   612, 792)]
+    [InlineData(0, 612, 396, 0, 396, 612, 792)]
+    [InlineData(90, 792, 306, 0, 0, 306, 792)]
+    [InlineData(180, 612, 396, 0, 0, 612, 396)]
+    [InlineData(270, 792, 306, 306, 0, 612, 792)]
     public void CellToRequest_TopBand_ClipsTheContentRegionTheRotationPutsAtTheTop(
         int rotation, double bandWidthPt, double bandHeightPt,
         double left, double bottom, double right, double top)

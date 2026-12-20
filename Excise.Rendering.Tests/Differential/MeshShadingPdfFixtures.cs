@@ -206,11 +206,11 @@ internal static class MeshShadingPdfFixtures
 
         byte[] coords = { 0, 85, 170, 255 };
         foreach (var y in coords)
-        foreach (var x in coords)
-        {
-            bytes.Add(x);
-            bytes.Add(y);
-        }
+            foreach (var x in coords)
+            {
+                bytes.Add(x);
+                bytes.Add(y);
+            }
 
         // 4 corner colors: red, green, blue, yellow.
         byte[][] colors =

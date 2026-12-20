@@ -83,12 +83,12 @@ public sealed class BlendModeArrayOracleTests
         var differing = 0;
         var softLight = new SKColor(255, 214, 193);
         for (var y = 0; y < gs.Height; y++)
-        for (var x = 0; x < gs.Width; x++)
-        {
-            if (Delta(gs.GetPixel(x, y), softLight) > 6 || Delta(pdftocairo.GetPixel(x, y), softLight) > 6) continue;
-            overlap++;
-            if (Delta(excise.GetPixel(x, y), softLight) > Tolerance) differing++;
-        }
+            for (var x = 0; x < gs.Width; x++)
+            {
+                if (Delta(gs.GetPixel(x, y), softLight) > 6 || Delta(pdftocairo.GetPixel(x, y), softLight) > 6) continue;
+                overlap++;
+                if (Delta(excise.GetPixel(x, y), softLight) > Tolerance) differing++;
+            }
 
         overlap.Should().BeGreaterThan(2000, "fixture sanity: both references draw the soft-light overlap");
         ((double)differing / overlap).Should().BeLessThan(0.02, $"{differing} of {overlap} overlap pixels are not soft-light in excise");

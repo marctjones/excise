@@ -209,7 +209,8 @@ public class PageLetterCacheBoundTests
                 if (text != expected[p])
                     errors.Enqueue($"page {p}: '{text}'");
             }
-        }) { IsBackground = true }).ToArray();
+        })
+        { IsBackground = true }).ToArray();
         foreach (var worker in workers) worker.Start();
         foreach (var worker in workers)
             worker.Join(TimeSpan.FromSeconds(60)).Should().BeTrue("a reader must finish within its time budget");

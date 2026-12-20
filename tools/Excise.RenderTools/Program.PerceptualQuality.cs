@@ -80,12 +80,12 @@ partial class Program
             var inkPairs = new List<double>();
             var colourPairs = new List<double>();
             for (var i = 0; i < references.Length; i++)
-            for (var j = i + 1; j < references.Length; j++)
-            {
-                var m = ComparePerceptual(references[i].Pixels, references[j].Pixels, w, h);
-                inkPairs.Add(m.InkDifference);
-                colourPairs.Add(m.ColourDifference);
-            }
+                for (var j = i + 1; j < references.Length; j++)
+                {
+                    var m = ComparePerceptual(references[i].Pixels, references[j].Pixels, w, h);
+                    inkPairs.Add(m.InkDifference);
+                    colourPairs.Add(m.ColourDifference);
+                }
             entry.inkDifferenceReferenceSpread = Median(inkPairs);
             entry.colourDifferenceReferenceSpread = Median(colourPairs);
         }

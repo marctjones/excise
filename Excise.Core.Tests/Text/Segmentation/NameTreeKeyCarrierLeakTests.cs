@@ -150,7 +150,10 @@ public class NameTreeKeyCarrierLeakTests
         var dests = reopened.GetNamedDestinations();
         dests.ToDictionary(d => d.Key, d => d.Value.Y).Should().BeEquivalentTo(new Dictionary<string, double?>
         {
-            ["Alpha"] = 100, ["chapter"] = 200, ["Mango"] = 300, ["Zulu"] = 400,
+            ["Alpha"] = 100,
+            ["chapter"] = 200,
+            ["Mango"] = 300,
+            ["Zulu"] = 400,
         });
         NamedReferences(reopened).Should().Equal("chapter");
     }

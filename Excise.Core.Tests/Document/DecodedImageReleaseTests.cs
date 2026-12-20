@@ -498,7 +498,8 @@ public class DecodedImageReleaseTests
             {
                 while (Volatile.Read(ref stop) == 0)
                     shared.TryReleaseDecoded();
-            }) { IsBackground = true };
+            })
+            { IsBackground = true };
             releaser.Start();
 
             bool redactedOk;

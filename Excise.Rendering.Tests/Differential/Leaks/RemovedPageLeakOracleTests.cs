@@ -208,10 +208,10 @@ public sealed class RemovedPageLeakOracleTests : IDisposable
                     Algorithm = PdfEncryptionAlgorithm.Aes256,
                 });
             case SavePath.ReopenResave:
-            {
-                using var reopened = PdfDocument.Open(doc.SaveToBytes());
-                return reopened.SaveToBytes();
-            }
+                {
+                    using var reopened = PdfDocument.Open(doc.SaveToBytes());
+                    return reopened.SaveToBytes();
+                }
             default:
                 return doc.SaveToBytes();
         }

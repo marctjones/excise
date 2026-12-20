@@ -234,11 +234,11 @@ public class MetadataScrubTests
         // Info dict (5)
         Mark(5);
         sb.Append("5 0 obj <<");
-        if (title    != null) sb.Append($"/Title({title})");
-        if (author   != null) sb.Append($"/Author({author})");
-        if (subject  != null) sb.Append($"/Subject({subject})");
+        if (title != null) sb.Append($"/Title({title})");
+        if (author != null) sb.Append($"/Author({author})");
+        if (subject != null) sb.Append($"/Subject({subject})");
         if (keywords != null) sb.Append($"/Keywords({keywords})");
-        if (creator  != null) sb.Append($"/Creator({creator})");
+        if (creator != null) sb.Append($"/Creator({creator})");
         if (producer != null) sb.Append($"/Producer({producer})");
         if (customInfoKey != null) sb.Append($"/{customInfoKey}({customInfoValue})");
         sb.Append(">> endobj\n");

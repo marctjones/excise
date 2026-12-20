@@ -139,25 +139,25 @@ internal sealed class LicenseManifest
 
 internal sealed class ThirdPartyPackage
 {
-    [JsonPropertyName("nugetId")]       public string? Id { get; set; }
-    [JsonPropertyName("nugetVersion")]  public string? Version { get; set; }
-    [JsonPropertyName("authors")]       public string? Authors { get; set; }
-    [JsonPropertyName("copyright")]     public string? Copyright { get; set; }
-    [JsonPropertyName("description")]   public string? Description { get; set; }
-    [JsonPropertyName("projectUrl")]    public string? ProjectUrl { get; set; }
+    [JsonPropertyName("nugetId")] public string? Id { get; set; }
+    [JsonPropertyName("nugetVersion")] public string? Version { get; set; }
+    [JsonPropertyName("authors")] public string? Authors { get; set; }
+    [JsonPropertyName("copyright")] public string? Copyright { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("projectUrl")] public string? ProjectUrl { get; set; }
     [JsonPropertyName("repositoryUrl")] public string? RepositoryUrl { get; set; }
 
-    [JsonPropertyName("licenseKind")]   public string? LicenseKind { get; set; }
-    [JsonPropertyName("licenseValue")]  public string? LicenseValue { get; set; }
-    [JsonPropertyName("licenseName")]   public string? LicenseName { get; set; }
-    [JsonPropertyName("licenseUrl")]    public string? LicenseUrl { get; set; }
-    [JsonPropertyName("licenseSpdxUrl")]public string? LicenseSpdxUrl { get; set; }
-    [JsonPropertyName("licenseFileName")]public string? LicenseFileName { get; set; }
-    [JsonPropertyName("licenseText")]   public string? LicenseText { get; set; }
-    [JsonPropertyName("spdx")]          public string? Spdx { get; set; }
+    [JsonPropertyName("licenseKind")] public string? LicenseKind { get; set; }
+    [JsonPropertyName("licenseValue")] public string? LicenseValue { get; set; }
+    [JsonPropertyName("licenseName")] public string? LicenseName { get; set; }
+    [JsonPropertyName("licenseUrl")] public string? LicenseUrl { get; set; }
+    [JsonPropertyName("licenseSpdxUrl")] public string? LicenseSpdxUrl { get; set; }
+    [JsonPropertyName("licenseFileName")] public string? LicenseFileName { get; set; }
+    [JsonPropertyName("licenseText")] public string? LicenseText { get; set; }
+    [JsonPropertyName("spdx")] public string? Spdx { get; set; }
 
     [JsonPropertyName("scancodeDetectedSpdx")] public List<string>? ScancodeDetectedSpdx { get; set; }
-    [JsonPropertyName("scancodeMismatch")]     public bool ScancodeMismatch { get; set; }
+    [JsonPropertyName("scancodeMismatch")] public bool ScancodeMismatch { get; set; }
 
     /// <summary>"Avalonia 11.2.5 — MIT License" for the master list.</summary>
     public string DisplayName => $"{Id} {Version} — {LicenseName ?? Spdx ?? "(unknown)"}";

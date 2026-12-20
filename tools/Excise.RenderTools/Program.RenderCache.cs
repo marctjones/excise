@@ -475,11 +475,11 @@ partial class Program
                 pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 dpi.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 string.IsNullOrEmpty(userPassword) ? "<none>" : HashText(userPassword), // #2174: null and "" both mean no password
-                // #1385: the flags the oracle is actually invoked with. Without
-                // this, changing a renderer's ArgumentList (#1380 added
-                // -cropbox to pdftocairo) left every pre-change cached render
-                // valid as far as the cache was concerned -- a rescan reported
-                // "changed nothing" because it never re-rendered anything.
+                                                                                        // #1385: the flags the oracle is actually invoked with. Without
+                                                                                        // this, changing a renderer's ArgumentList (#1380 added
+                                                                                        // -cropbox to pdftocairo) left every pre-change cached render
+                                                                                        // valid as far as the cache was concerned -- a rescan reported
+                                                                                        // "changed nothing" because it never re-rendered anything.
                 invocationSignature);
             var key = HashText(material);
             return Path.Combine(CacheDirectory, key[..2], key + ".png");

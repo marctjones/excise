@@ -268,25 +268,25 @@ internal sealed class XfaPaginator
             case "pageArea":
             case "pageEven":
             case "pageOdd":
-            {
-                var target = FindPageArea(request.Target);
-                bool samePage = target == null || target == _pageAreaIndex;
-                bool? wantEven = request.TargetType switch
                 {
-                    "pageEven" => true,
-                    "pageOdd" => false,
-                    _ => null,
-                };
-                bool rightParity = wantEven == null || (_pages.Count % 2 == 0) == wantEven;
-                if (!PageHasContent() && samePage && !request.StartNew && rightParity)
-                    return;
-                NewPage(target ?? NextPageAreaIndex());
-                // An even/odd break skips a page to land on the right side,
-                // leaving a blank page as a printed form does.
-                if (wantEven != null && (_pages.Count % 2 == 0) != wantEven)
+                    var target = FindPageArea(request.Target);
+                    bool samePage = target == null || target == _pageAreaIndex;
+                    bool? wantEven = request.TargetType switch
+                    {
+                        "pageEven" => true,
+                        "pageOdd" => false,
+                        _ => null,
+                    };
+                    bool rightParity = wantEven == null || (_pages.Count % 2 == 0) == wantEven;
+                    if (!PageHasContent() && samePage && !request.StartNew && rightParity)
+                        return;
                     NewPage(target ?? NextPageAreaIndex());
-                break;
-            }
+                    // An even/odd break skips a page to land on the right side,
+                    // leaving a blank page as a printed form does.
+                    if (wantEven != null && (_pages.Count % 2 == 0) != wantEven)
+                        NewPage(target ?? NextPageAreaIndex());
+                    break;
+                }
             case "contentArea":
                 if (!_areaHasContent && !request.StartNew)
                     return;

@@ -1299,8 +1299,8 @@ public partial class TextExtractor
         switch (obj)
         {
             case PdfInteger i: v = i.Value; return true;
-            case PdfReal r:    v = r.Value; return true;
-            default:           v = 0; return false;
+            case PdfReal r: v = r.Value; return true;
+            default: v = 0; return false;
         }
     }
 

@@ -123,31 +123,31 @@ public class XfaRedactionEngineFlattenTests
         switch (shape)
         {
             case "plain":
-            {
-                var document = PdfDocument.CreateNew();
-                var page = document.Pages.AddBlank(612, 792);
-                using (var graphics = page.GetGraphics())
-                    graphics.DrawString("Plain page", PdfFont.Helvetica(12), PdfBrush.Black, 72, 700);
-                return PdfDocument.Open(document.SaveToBytes());
-            }
+                {
+                    var document = PdfDocument.CreateNew();
+                    var page = document.Pages.AddBlank(612, 792);
+                    using (var graphics = page.GetGraphics())
+                        graphics.DrawString("Plain page", PdfFont.Helvetica(12), PdfBrush.Black, 72, 700);
+                    return PdfDocument.Open(document.SaveToBytes());
+                }
             case "acroform":
-            {
-                var document = PdfDocument.CreateNew();
-                document.Pages.AddBlank(612, 792);
-                document.AddTextField(1, new PdfRectangle(100, 600, 300, 620), "Name");
-                return PdfDocument.Open(document.SaveToBytes());
-            }
+                {
+                    var document = PdfDocument.CreateNew();
+                    document.Pages.AddBlank(612, 792);
+                    document.AddTextField(1, new PdfRectangle(100, 600, 300, 620), "Name");
+                    return PdfDocument.Open(document.SaveToBytes());
+                }
             case "static-xfa":
-            {
-                // Round-tripped once, as the other shapes are, so the comparison saves start from excise's own output.
-                using var built = PdfDocument.Open(XfaTestForms.BuildStaticPdf("Jane Static", "Springfield", "only in datasets"));
-                return PdfDocument.Open(built.SaveToBytes());
-            }
+                {
+                    // Round-tripped once, as the other shapes are, so the comparison saves start from excise's own output.
+                    using var built = PdfDocument.Open(XfaTestForms.BuildStaticPdf("Jane Static", "Springfield", "only in datasets"));
+                    return PdfDocument.Open(built.SaveToBytes());
+                }
             default:
-            {
-                using var laidOut = LaidOutHiddenCopyForm(emitWidgets: false);
-                return PdfDocument.Open(laidOut.SaveToBytes());
-            }
+                {
+                    using var laidOut = LaidOutHiddenCopyForm(emitWidgets: false);
+                    return PdfDocument.Open(laidOut.SaveToBytes());
+                }
         }
     }
 

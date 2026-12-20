@@ -98,17 +98,17 @@ internal sealed class FormCalcParser
             case ForEach: return ParseForEach();
             case Func: return ParseFunc();
             case Do:
-            {
-                Advance();
-                var body = ParseBlock();
-                Expect(End, "'end'");
-                return new FcDo(body);
-            }
+                {
+                    Advance();
+                    var body = ParseBlock();
+                    Expect(End, "'end'");
+                    return new FcDo(body);
+                }
             case Return:
-            {
-                Advance();
-                return new FcReturn(StartsExpression(_current.Kind) ? ParseExpression() : null);
-            }
+                {
+                    Advance();
+                    return new FcReturn(StartsExpression(_current.Kind) ? ParseExpression() : null);
+                }
             case Break: Advance(); return new FcBreak();
             case Continue: Advance(); return new FcContinue();
             case Exit: Advance(); return new FcExit();
@@ -358,30 +358,30 @@ internal sealed class FormCalcParser
             switch (_current.Kind)
             {
                 case LeftParen:
-                {
-                    Advance();
-                    var args = new List<FcExpr>();
-                    _nesting++;
-                    if (_current.Kind != RightParen)
                     {
-                        do args.Add(ParseExpression()); while (Accept(Comma));
+                        Advance();
+                        var args = new List<FcExpr>();
+                        _nesting++;
+                        if (_current.Kind != RightParen)
+                        {
+                            do args.Add(ParseExpression()); while (Accept(Comma));
+                        }
+                        _nesting--;
+                        Expect(RightParen, "')'");
+                        expr = new FcCall(expr, args);
+                        break;
                     }
-                    _nesting--;
-                    Expect(RightParen, "')'");
-                    expr = new FcCall(expr, args);
-                    break;
-                }
                 case LeftBracket:
-                {
-                    Advance();
-                    _nesting++;
-                    FcExpr? index = _current.Kind == Times ? null : ParseExpression();
-                    _nesting--;
-                    if (index == null) Advance();
-                    Expect(RightBracket, "']'");
-                    expr = new FcIndex(expr, index);
-                    break;
-                }
+                    {
+                        Advance();
+                        _nesting++;
+                        FcExpr? index = _current.Kind == Times ? null : ParseExpression();
+                        _nesting--;
+                        if (index == null) Advance();
+                        Expect(RightBracket, "']'");
+                        expr = new FcIndex(expr, index);
+                        break;
+                    }
                 case Dot: Advance(); expr = ParseMember(expr, FcMemberKind.Child); break;
                 case DotDot: Advance(); expr = ParseMember(expr, FcMemberKind.Descendant); break;
                 case DotHash: Advance(); expr = ParseMember(expr, FcMemberKind.HashChild); break;
@@ -423,14 +423,14 @@ internal sealed class FormCalcParser
                 case This: Advance(); return new FcThis();
                 case Identifier: return new FcName(Advance().Text);
                 case LeftParen:
-                {
-                    Advance();
-                    _nesting++;
-                    var e = ParseExpression();
-                    _nesting--;
-                    Expect(RightParen, "')'");
-                    return e;
-                }
+                    {
+                        Advance();
+                        _nesting++;
+                        var e = ParseExpression();
+                        _nesting--;
+                        Expect(RightParen, "')'");
+                        return e;
+                    }
                 default:
                     throw Error(_current.Kind == Eof ? "The script ends inside an expression" : $"Unexpected '{_current.Text}'");
             }

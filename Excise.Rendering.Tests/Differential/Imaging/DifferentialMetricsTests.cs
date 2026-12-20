@@ -81,11 +81,11 @@ public class DifferentialMetricsTests
         var span = bitmap.GetPixelSpan();
         var mismatches = 0;
         for (int y = 0; y < 256; y++)
-        for (int x = 0; x < 256; x++)
-        {
-            if (DifferentialMetrics.ReadPacked32Pixel(span, bitmap.RowBytes, x, y, layout) != bitmap.GetPixel(x, y))
-                mismatches++;
-        }
+            for (int x = 0; x < 256; x++)
+            {
+                if (DifferentialMetrics.ReadPacked32Pixel(span, bitmap.RowBytes, x, y, layout) != bitmap.GetPixel(x, y))
+                    mismatches++;
+            }
 
         mismatches.Should().Be(0);
     }

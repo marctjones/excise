@@ -264,11 +264,11 @@ public sealed class XfaFieldClickFocusTests
         int y1 = Math.Min(bitmap.Height, (int)((origin.Y + box.Bounds.Height - 2) * scale));
         var ink = 0;
         for (var y = Math.Max(0, y0); y < y1; y++)
-        for (var x = Math.Max(0, x0); x < x1; x++)
-        {
-            var c = bitmap.GetPixel(x, y);
-            if ((0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255.0 < 0.5) ink++;
-        }
+            for (var x = Math.Max(0, x0); x < x1; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if ((0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255.0 < 0.5) ink++;
+            }
         return ink;
     }
 }

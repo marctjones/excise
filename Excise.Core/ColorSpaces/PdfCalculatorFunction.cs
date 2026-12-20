@@ -43,17 +43,46 @@ internal sealed class PdfCalculatorFunction
 
     private static readonly Dictionary<string, Op> Operators = new(StringComparer.Ordinal)
     {
-        ["abs"] = Op.Abs, ["add"] = Op.Add, ["atan"] = Op.Atan, ["ceiling"] = Op.Ceiling,
-        ["cos"] = Op.Cos, ["cvi"] = Op.Cvi, ["cvr"] = Op.Cvr, ["div"] = Op.Div,
-        ["exp"] = Op.Exp, ["floor"] = Op.Floor, ["idiv"] = Op.Idiv, ["ln"] = Op.Ln,
-        ["log"] = Op.Log, ["mod"] = Op.Mod, ["mul"] = Op.Mul, ["neg"] = Op.Neg,
-        ["round"] = Op.Round, ["sin"] = Op.Sin, ["sqrt"] = Op.Sqrt, ["sub"] = Op.Sub,
+        ["abs"] = Op.Abs,
+        ["add"] = Op.Add,
+        ["atan"] = Op.Atan,
+        ["ceiling"] = Op.Ceiling,
+        ["cos"] = Op.Cos,
+        ["cvi"] = Op.Cvi,
+        ["cvr"] = Op.Cvr,
+        ["div"] = Op.Div,
+        ["exp"] = Op.Exp,
+        ["floor"] = Op.Floor,
+        ["idiv"] = Op.Idiv,
+        ["ln"] = Op.Ln,
+        ["log"] = Op.Log,
+        ["mod"] = Op.Mod,
+        ["mul"] = Op.Mul,
+        ["neg"] = Op.Neg,
+        ["round"] = Op.Round,
+        ["sin"] = Op.Sin,
+        ["sqrt"] = Op.Sqrt,
+        ["sub"] = Op.Sub,
         ["truncate"] = Op.Truncate,
-        ["and"] = Op.And, ["bitshift"] = Op.Bitshift, ["eq"] = Op.Eq, ["false"] = Op.False,
-        ["ge"] = Op.Ge, ["gt"] = Op.Gt, ["le"] = Op.Le, ["lt"] = Op.Lt, ["ne"] = Op.Ne,
-        ["not"] = Op.Not, ["or"] = Op.Or, ["true"] = Op.True, ["xor"] = Op.Xor,
-        ["copy"] = Op.Copy, ["dup"] = Op.Dup, ["exch"] = Op.Exch, ["index"] = Op.Index,
-        ["pop"] = Op.Pop, ["roll"] = Op.Roll,
+        ["and"] = Op.And,
+        ["bitshift"] = Op.Bitshift,
+        ["eq"] = Op.Eq,
+        ["false"] = Op.False,
+        ["ge"] = Op.Ge,
+        ["gt"] = Op.Gt,
+        ["le"] = Op.Le,
+        ["lt"] = Op.Lt,
+        ["ne"] = Op.Ne,
+        ["not"] = Op.Not,
+        ["or"] = Op.Or,
+        ["true"] = Op.True,
+        ["xor"] = Op.Xor,
+        ["copy"] = Op.Copy,
+        ["dup"] = Op.Dup,
+        ["exch"] = Op.Exch,
+        ["index"] = Op.Index,
+        ["pop"] = Op.Pop,
+        ["roll"] = Op.Roll,
     };
 
     private enum Kind : byte { Int, Real, Bool }
@@ -265,27 +294,27 @@ internal sealed class PdfCalculatorFunction
                 case Op.Sub: Arith(s, (a, b) => a - b); break;
                 case Op.Mul: Arith(s, (a, b) => a * b); break;
                 case Op.Div:
-                {
-                    var b = Pop(s).Number;
-                    var a = Pop(s).Number;
-                    s.Add(Value.Real(b != 0 ? a / b
-                        : (a < 0) != (b < 0 || double.IsNegative(b)) ? -double.MaxValue : double.MaxValue));
-                    break;
-                }
+                    {
+                        var b = Pop(s).Number;
+                        var a = Pop(s).Number;
+                        s.Add(Value.Real(b != 0 ? a / b
+                            : (a < 0) != (b < 0 || double.IsNegative(b)) ? -double.MaxValue : double.MaxValue));
+                        break;
+                    }
                 case Op.Idiv:
-                {
-                    var b = Pop(s).AsLong;
-                    var a = Pop(s).AsLong;
-                    s.Add(Value.Int(b == 0 ? 0 : a / b));
-                    break;
-                }
+                    {
+                        var b = Pop(s).AsLong;
+                        var a = Pop(s).AsLong;
+                        s.Add(Value.Int(b == 0 ? 0 : a / b));
+                        break;
+                    }
                 case Op.Mod:
-                {
-                    var b = Pop(s).AsLong;
-                    var a = Pop(s).AsLong;
-                    s.Add(Value.Int(b == 0 ? 0 : a % b));   // sign of the dividend, as PostScript
-                    break;
-                }
+                    {
+                        var b = Pop(s).AsLong;
+                        var a = Pop(s).AsLong;
+                        s.Add(Value.Int(b == 0 ? 0 : a % b));   // sign of the dividend, as PostScript
+                        break;
+                    }
                 case Op.Abs: KeepType(s, Math.Abs); break;
                 case Op.Neg: KeepType(s, x => -x); break;
                 case Op.Ceiling: KeepType(s, Math.Ceiling); break;
@@ -296,22 +325,22 @@ internal sealed class PdfCalculatorFunction
                 case Op.Sin: s.Add(Value.Real(Math.Sin(Pop(s).Number * Math.PI / 180.0))); break;
                 case Op.Cos: s.Add(Value.Real(Math.Cos(Pop(s).Number * Math.PI / 180.0))); break;
                 case Op.Atan:
-                {
-                    var den = Pop(s).Number;
-                    var num = Pop(s).Number;
-                    var degrees = num == 0 && den == 0 ? 0 : Math.Atan2(num, den) * 180.0 / Math.PI;
-                    if (degrees < 0)
-                        degrees += 360.0;
-                    s.Add(Value.Real(degrees));
-                    break;
-                }
+                    {
+                        var den = Pop(s).Number;
+                        var num = Pop(s).Number;
+                        var degrees = num == 0 && den == 0 ? 0 : Math.Atan2(num, den) * 180.0 / Math.PI;
+                        if (degrees < 0)
+                            degrees += 360.0;
+                        s.Add(Value.Real(degrees));
+                        break;
+                    }
                 case Op.Exp:
-                {
-                    var exponent = Pop(s).Number;
-                    var @base = Pop(s).Number;
-                    s.Add(Value.Real(Math.Pow(@base, exponent)));
-                    break;
-                }
+                    {
+                        var exponent = Pop(s).Number;
+                        var @base = Pop(s).Number;
+                        s.Add(Value.Real(Math.Pow(@base, exponent)));
+                        break;
+                    }
                 case Op.Ln: s.Add(Value.Real(Math.Log(Pop(s).Number))); break;
                 case Op.Log: s.Add(Value.Real(Math.Log10(Pop(s).Number))); break;
                 case Op.Cvi: s.Add(Value.Int(Pop(s).AsLong)); break;
@@ -328,74 +357,74 @@ internal sealed class PdfCalculatorFunction
                 case Op.Or: Logical(s, (a, b) => a | b); break;
                 case Op.Xor: Logical(s, (a, b) => a ^ b); break;
                 case Op.Not:
-                {
-                    var v = Pop(s);
-                    s.Add(v.Kind == Kind.Bool ? Value.Bool(!v.IsTrue) : Value.Int(~(int)v.AsLong));
-                    break;
-                }
+                    {
+                        var v = Pop(s);
+                        s.Add(v.Kind == Kind.Bool ? Value.Bool(!v.IsTrue) : Value.Int(~(int)v.AsLong));
+                        break;
+                    }
                 case Op.Bitshift:
-                {
-                    var shift = Pop(s).AsLong;
-                    var v = (int)Pop(s).AsLong;
-                    long shifted = shift >= 32 || shift <= -32 ? 0
-                        : shift >= 0 ? v << (int)shift
-                        : (int)((uint)v >> (int)-shift);
-                    s.Add(Value.Int((int)shifted));
-                    break;
-                }
+                    {
+                        var shift = Pop(s).AsLong;
+                        var v = (int)Pop(s).AsLong;
+                        long shifted = shift >= 32 || shift <= -32 ? 0
+                            : shift >= 0 ? v << (int)shift
+                            : (int)((uint)v >> (int)-shift);
+                        s.Add(Value.Int((int)shifted));
+                        break;
+                    }
 
                 // Stack.
                 case Op.Pop: Pop(s); break;
                 case Op.Dup:
-                {
-                    var v = Pop(s);
-                    s.Add(v);
-                    s.Add(v);
-                    break;
-                }
-                case Op.Exch:
-                {
-                    var b = Pop(s);
-                    var a = Pop(s);
-                    s.Add(b);
-                    s.Add(a);
-                    break;
-                }
-                case Op.Index:
-                {
-                    var n = Pop(s).AsLong;
-                    s.Add(n >= 0 && n < s.Count ? s[s.Count - 1 - (int)n] : Value.Int(0));
-                    break;
-                }
-                case Op.Copy:
-                {
-                    var n = Pop(s).AsLong;
-                    if (n < 0 || n > MaxStackDepth)
-                        break;
-                    for (var i = 0; i < n; i++)
                     {
-                        var from = s.Count - (int)n;
-                        s.Add(from >= 0 ? s[from] : Value.Int(0));
+                        var v = Pop(s);
+                        s.Add(v);
+                        s.Add(v);
+                        break;
                     }
-                    break;
-                }
+                case Op.Exch:
+                    {
+                        var b = Pop(s);
+                        var a = Pop(s);
+                        s.Add(b);
+                        s.Add(a);
+                        break;
+                    }
+                case Op.Index:
+                    {
+                        var n = Pop(s).AsLong;
+                        s.Add(n >= 0 && n < s.Count ? s[s.Count - 1 - (int)n] : Value.Int(0));
+                        break;
+                    }
+                case Op.Copy:
+                    {
+                        var n = Pop(s).AsLong;
+                        if (n < 0 || n > MaxStackDepth)
+                            break;
+                        for (var i = 0; i < n; i++)
+                        {
+                            var from = s.Count - (int)n;
+                            s.Add(from >= 0 ? s[from] : Value.Int(0));
+                        }
+                        break;
+                    }
                 case Op.Roll:
-                {
-                    var j = Pop(s).AsLong;
-                    var n = Pop(s).AsLong;
-                    if (n <= 0 || n > s.Count)
+                    {
+                        var j = Pop(s).AsLong;
+                        var n = Pop(s).AsLong;
+                        if (n <= 0 || n > s.Count)
+                            break;
+                        // PLRM: n j roll moves the top n operands up j positions,
+                        // circularly; a negative j moves them down.
+                        var shift = (int)(((j % n) + n) % n);
+                        if (shift == 0)
+                            break;
+                        var start = s.Count - (int)n;
+                        var window = s.GetRange(start, (int)n);
+                        for (var i = 0; i < n; i++)
+                            s[start + (int)((i + shift) % n)] = window[i];
                         break;
-                    // PLRM: n j roll moves the top n operands up j positions,
-                    // circularly; a negative j moves them down.
-                    var shift = (int)(((j % n) + n) % n);
-                    if (shift == 0)
-                        break;
-                    var start = s.Count - (int)n;
-                    var window = s.GetRange(start, (int)n);
-                    for (var i = 0; i < n; i++)
-                        s[start + (int)((i + shift) % n)] = window[i];
-                    break;
-                }
+                    }
             }
         }
 

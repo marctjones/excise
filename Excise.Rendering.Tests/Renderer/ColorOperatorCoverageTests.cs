@@ -371,11 +371,11 @@ public class ColorOperatorCoverageTests
         bool SawInkInRect(int x0, int x1, int yTopPdf0, int yTopPdf1)
         {
             for (var x = x0; x < x1; x++)
-            for (var y = bitmap.Height - yTopPdf1; y < bitmap.Height - yTopPdf0; y++)
-            {
-                var pixel = bitmap.GetPixel(x, y);
-                if (pixel.Red < 200 || pixel.Green < 200 || pixel.Blue < 200) return true;
-            }
+                for (var y = bitmap.Height - yTopPdf1; y < bitmap.Height - yTopPdf0; y++)
+                {
+                    var pixel = bitmap.GetPixel(x, y);
+                    if (pixel.Red < 200 || pixel.Green < 200 || pixel.Blue < 200) return true;
+                }
             return false;
         }
 

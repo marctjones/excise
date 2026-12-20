@@ -127,14 +127,14 @@ public class DeviceCmykFoldOracleTests
     {
         int r = 0, g = 0, b = 0, n = 0;
         for (var y = cy - 2; y <= cy + 2; y++)
-        for (var x = cx - 2; x <= cx + 2; x++)
-        {
-            var c = bitmap.GetPixel(x, y);
-            r += c.Red;
-            g += c.Green;
-            b += c.Blue;
-            n++;
-        }
+            for (var x = cx - 2; x <= cx + 2; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                r += c.Red;
+                g += c.Green;
+                b += c.Blue;
+                n++;
+            }
 
         return (r / n, g / n, b / n);
     }

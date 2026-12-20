@@ -94,75 +94,75 @@ internal static class AttachmentCarrierScrubber
             switch (Classify(file, bytes))
             {
                 case FileKind.Text:
-                {
-                    var (encoding, preamble, text) = DecodeText(bytes);
-                    if (TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators) is not { } redacted)
                     {
-                        results.Add((file, Result(AttachmentDisposition.KeptTermNotFound, null)));
-                        break;
-                    }
+                        var (encoding, preamble, text) = DecodeText(bytes);
+                        if (TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators) is not { } redacted)
+                        {
+                            results.Add((file, Result(AttachmentDisposition.KeptTermNotFound, null)));
+                            break;
+                        }
 
-                    var body = encoding.GetBytes(redacted);
-                    var newBytes = new byte[preamble.Length + body.Length];
-                    preamble.CopyTo(newBytes, 0);
-                    body.CopyTo(newBytes, preamble.Length);
+                        var body = encoding.GetBytes(redacted);
+                        var newBytes = new byte[preamble.Length + body.Length];
+                        preamble.CopyTo(newBytes, 0);
+                        body.CopyTo(newBytes, preamble.Length);
 
-                    var stillThere = ContainsTerm(newBytes, terms, caseSensitive, wholeWord, separators);
-                    var payload = file.Payload!;
-                    writes.Add(() => ReplacePayload(document, payload, newBytes));
-                    size = newBytes.Length;
-                    results.Add((file, stillThere
-                        ? Result(AttachmentDisposition.KeptNotClean,
-                            "the term was cut out but can still be read in another encoding of the file")
-                        : Result(AttachmentDisposition.KeptTermRemoved, "the term was cut out of the text")));
-                    break;
-                }
-
-                case FileKind.Pdf:
-                {
-                    if (depth >= MaxNestedPdfDepth)
-                        throw new AttachmentRedactionRefusedException(file.Name,
-                            $"it is a PDF nested more than {MaxNestedPdfDepth} levels deep");
-
-                    PdfDocument nested;
-                    try
-                    {
-                        // An encrypted member opens only if its user password is
-                        // empty; anything else throws and is refused below.
-                        #pragma warning disable CA2000 // #2363: disposed by the using block below
-                        nested = PdfDocument.Open(bytes);
-                        #pragma warning restore CA2000
-                    }
-                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-                    {
-                        throw new AttachmentRedactionRefusedException(file.Name,
-                            $"it is a PDF excise could not open, or one protected by a password ({ex.Message})");
-                    }
-
-                    using (nested)
-                    {
-                        var reports = terms.Select(term => redactNested(nested, term)).ToList();
-                        using var output = new MemoryStream();
-                        // #643: an encrypted member stays encrypted.
-                        nested.Save(output, nested.GetReEncryptionOptions(userPassword: null));
-                        var newBytes = output.ToArray();
+                        var stillThere = ContainsTerm(newBytes, terms, caseSensitive, wholeWord, separators);
                         var payload = file.Payload!;
                         writes.Add(() => ReplacePayload(document, payload, newBytes));
                         size = newBytes.Length;
-
-                        var unclean = reports.FirstOrDefault(r => !r.IsCleanSuccess);
-                        var removed = reports.Sum(r => r.VerifiedRemovals);
-                        results.Add((file, unclean != null
+                        results.Add((file, stillThere
                             ? Result(AttachmentDisposition.KeptNotClean,
-                                $"nested PDF redacted, but not cleanly: {unclean}")
-                            : removed > 0
-                                ? Result(AttachmentDisposition.KeptTermRemoved,
-                                    $"nested PDF redacted with the same options ({removed} removed)")
-                                : Result(AttachmentDisposition.KeptTermNotFound,
-                                    "nested PDF redacted with the same options; no occurrence on its pages")));
+                                "the term was cut out but can still be read in another encoding of the file")
+                            : Result(AttachmentDisposition.KeptTermRemoved, "the term was cut out of the text")));
+                        break;
                     }
-                    break;
-                }
+
+                case FileKind.Pdf:
+                    {
+                        if (depth >= MaxNestedPdfDepth)
+                            throw new AttachmentRedactionRefusedException(file.Name,
+                                $"it is a PDF nested more than {MaxNestedPdfDepth} levels deep");
+
+                        PdfDocument nested;
+                        try
+                        {
+                            // An encrypted member opens only if its user password is
+                            // empty; anything else throws and is refused below.
+#pragma warning disable CA2000 // #2363: disposed by the using block below
+                            nested = PdfDocument.Open(bytes);
+#pragma warning restore CA2000
+                        }
+                        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+                        {
+                            throw new AttachmentRedactionRefusedException(file.Name,
+                                $"it is a PDF excise could not open, or one protected by a password ({ex.Message})");
+                        }
+
+                        using (nested)
+                        {
+                            var reports = terms.Select(term => redactNested(nested, term)).ToList();
+                            using var output = new MemoryStream();
+                            // #643: an encrypted member stays encrypted.
+                            nested.Save(output, nested.GetReEncryptionOptions(userPassword: null));
+                            var newBytes = output.ToArray();
+                            var payload = file.Payload!;
+                            writes.Add(() => ReplacePayload(document, payload, newBytes));
+                            size = newBytes.Length;
+
+                            var unclean = reports.FirstOrDefault(r => !r.IsCleanSuccess);
+                            var removed = reports.Sum(r => r.VerifiedRemovals);
+                            results.Add((file, unclean != null
+                                ? Result(AttachmentDisposition.KeptNotClean,
+                                    $"nested PDF redacted, but not cleanly: {unclean}")
+                                : removed > 0
+                                    ? Result(AttachmentDisposition.KeptTermRemoved,
+                                        $"nested PDF redacted with the same options ({removed} removed)")
+                                    : Result(AttachmentDisposition.KeptTermNotFound,
+                                        "nested PDF redacted with the same options; no occurrence on its pages")));
+                        }
+                        break;
+                    }
 
                 default:
                     results.Add((file, Result(AttachmentDisposition.KeptNotChecked,

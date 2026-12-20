@@ -49,7 +49,9 @@ public sealed class ToolResistanceComparisonTests
 
     private static IReadOnlyList<string> DictFor(string kind) => kind switch
     {
-        "date" => Dates, "digits" => Digits, _ => Names,
+        "date" => Dates,
+        "digits" => Digits,
+        _ => Names,
     };
 
     // #1706 — the shared locator: a hand-rolled walk to .git stops at a
@@ -77,8 +79,13 @@ public sealed class ToolResistanceComparisonTests
         if (py == null || script == null) return false;
         try
         {
-            var psi = new ProcessStartInfo(py) { RedirectStandardOutput = true, RedirectStandardError = true,
-                UseShellExecute = false, CreateNoWindow = true };
+            var psi = new ProcessStartInfo(py)
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
             foreach (var a in new[] { script, src, dst, term }) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
             var outT = p.StandardOutput.ReadToEndAsync();  // #1083: drain before wait

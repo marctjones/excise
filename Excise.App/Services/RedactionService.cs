@@ -84,11 +84,11 @@ internal class RedactionService
         // which the redacted-copy report lists too.
         var batch = AreaRedactionBatch.Apply(document, coreMarks, options);
         foreach (var report in batch.Marks)
-        foreach (var carrier in report.Carriers)
-        {
-            if (carrier.Carrier.StartsWith(Excise.Core.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
-                _logger.LogInformation("XFA: {Row}", carrier.Carrier);
-        }
+            foreach (var carrier in report.Carriers)
+            {
+                if (carrier.Carrier.StartsWith(Excise.Core.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
+                    _logger.LogInformation("XFA: {Row}", carrier.Carrier);
+            }
 
         foreach (var mark in coreMarks)
             _logger.LogInformation("Redacted {Kind} {Area} on page {Page}",

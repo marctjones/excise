@@ -80,15 +80,15 @@ internal sealed class DeviceCmykInverse
         var nodes = new float[NodeCount * 3];
         var index = 0;
         for (var c = 0; c <= NodeSteps; c++)
-        for (var m = 0; m <= NodeSteps; m++)
-        for (var y = 0; y <= NodeSteps; y++)
-        for (var k = 0; k <= NodeSteps; k++)
-        {
-            var (r, g, b) = Measure(c / (double)NodeSteps, m / (double)NodeSteps, y / (double)NodeSteps, k / (double)NodeSteps);
-            nodes[index++] = (float)r;
-            nodes[index++] = (float)g;
-            nodes[index++] = (float)b;
-        }
+            for (var m = 0; m <= NodeSteps; m++)
+                for (var y = 0; y <= NodeSteps; y++)
+                    for (var k = 0; k <= NodeSteps; k++)
+                    {
+                        var (r, g, b) = Measure(c / (double)NodeSteps, m / (double)NodeSteps, y / (double)NodeSteps, k / (double)NodeSteps);
+                        nodes[index++] = (float)r;
+                        nodes[index++] = (float)g;
+                        nodes[index++] = (float)b;
+                    }
 
         return nodes;
     }

@@ -200,11 +200,11 @@ public class AnnotationSubtypeVerificationDifferentialTests : IDisposable
         int x0 = Math.Max(0, box.Left), x1 = Math.Min(bmp.Width - 1, box.Right);
         int y0 = Math.Max(0, box.Top), y1 = Math.Min(bmp.Height - 1, box.Bottom);
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            total++;
-            if (predicate(bmp.GetPixel(x, y))) hit++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                total++;
+                if (predicate(bmp.GetPixel(x, y))) hit++;
+            }
         return total == 0 ? 0 : (double)hit / total;
     }
 

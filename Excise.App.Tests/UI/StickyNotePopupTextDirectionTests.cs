@@ -160,15 +160,15 @@ public class StickyNotePopupTextDirectionTests
     {
         int minX = int.MaxValue, maxX = int.MinValue;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Red < 150 && c.Green < 150 && c.Blue < 150)
+            for (int x = 0; x < bmp.Width; x++)
             {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
+                var c = bmp.GetPixel(x, y);
+                if (c.Red < 150 && c.Green < 150 && c.Blue < 150)
+                {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                }
             }
-        }
         return maxX >= minX ? (minX, maxX) : null;
     }
 }

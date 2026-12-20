@@ -89,22 +89,22 @@ internal static class CoveredContentRecovery
             switch (op.Name)
             {
                 case "Do":
-                {
-                    if (op.Operands.Count == 0) break;
-                    var name = op.GetName(0);
-                    if (page.GetXObject(name) is not PdfStream stream) break;
-                    if (stream.GetNameOrNull("Subtype") != "Image") break;
-                    if (UnitSquare(op) is not { } imageBox) break;
-                    content.Add((i, "image", $"image XObject /{name}", imageBox));
-                    break;
-                }
+                    {
+                        if (op.Operands.Count == 0) break;
+                        var name = op.GetName(0);
+                        if (page.GetXObject(name) is not PdfStream stream) break;
+                        if (stream.GetNameOrNull("Subtype") != "Image") break;
+                        if (UnitSquare(op) is not { } imageBox) break;
+                        content.Add((i, "image", $"image XObject /{name}", imageBox));
+                        break;
+                    }
 
                 case "BI":
-                {
-                    if (UnitSquare(op) is not { } inlineBox) break;
-                    content.Add((i, "image", "inline image", inlineBox));
-                    break;
-                }
+                    {
+                        if (UnitSquare(op) is not { } inlineBox) break;
+                        content.Add((i, "image", "inline image", inlineBox));
+                        break;
+                    }
 
                 // Painting operators. A fill dark enough to hide is an
                 // obstruction; everything else painted is content that could be
@@ -120,20 +120,20 @@ internal static class CoveredContentRecovery
                 case "B*":
                 case "b":
                 case "b*":
-                {
-                    if (op.BoundingBox is not { } raw) break;
-                    var box = raw.Normalize();
-                    if (box.Width < MinSidePt || box.Height < MinSidePt) break;
-
-                    var isFill = op.Name is not ("S" or "s");
-                    if (isFill && fillState.Current.IsDark(DarkLuminance) &&
-                        box.Width * box.Height <= 0.9 * pageArea)
                     {
-                        obstructions.Add((i, box));
+                        if (op.BoundingBox is not { } raw) break;
+                        var box = raw.Normalize();
+                        if (box.Width < MinSidePt || box.Height < MinSidePt) break;
+
+                        var isFill = op.Name is not ("S" or "s");
+                        if (isFill && fillState.Current.IsDark(DarkLuminance) &&
+                            box.Width * box.Height <= 0.9 * pageArea)
+                        {
+                            obstructions.Add((i, box));
+                        }
+                        content.Add((i, "vector", $"vector path ({op.Name})", box));
+                        break;
                     }
-                    content.Add((i, "vector", $"vector path ({op.Name})", box));
-                    break;
-                }
             }
         }
 

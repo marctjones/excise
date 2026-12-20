@@ -14,13 +14,13 @@ public class TabSwitchGestureTests
     {
         var checkedCases = 0;
         foreach (var key in Enum.GetValues<Key>().Distinct())
-        for (var modifiers = 0; modifiers < 16; modifiers++)
-        foreach (var isMacOS in new[] { false, true })
-        {
-            Assert.Equal(Legacy(key, (KeyModifiers)modifiers, isMacOS),
-                TabSwitchGesture.Step(key, (KeyModifiers)modifiers, isMacOS));
-            checkedCases++;
-        }
+            for (var modifiers = 0; modifiers < 16; modifiers++)
+                foreach (var isMacOS in new[] { false, true })
+                {
+                    Assert.Equal(Legacy(key, (KeyModifiers)modifiers, isMacOS),
+                        TabSwitchGesture.Step(key, (KeyModifiers)modifiers, isMacOS));
+                    checkedCases++;
+                }
 
         Assert.True(checkedCases > 5000);
         Assert.Equal(+1, TabSwitchGesture.Step(Key.Tab, KeyModifiers.Control, isMacOS: false));

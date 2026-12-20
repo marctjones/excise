@@ -115,11 +115,11 @@ public class SaveReloadKeepsPagesOnScreenTests
     {
         int w = Math.Min(a.Width, b.Width), h = Math.Min(a.Height, b.Height), n = 0;
         for (var y = 0; y < h; y++)
-        for (var x = 0; x < w; x++)
-        {
-            SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
-            if (Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue) >= 60) n++;
-        }
+            for (var x = 0; x < w; x++)
+            {
+                SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+                if (Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue) >= 60) n++;
+            }
         return (double)n / Math.Max(1, w * h);
     }
 
@@ -160,7 +160,11 @@ public class SaveReloadKeepsPagesOnScreenTests
             window.Show();
             var s = new Session
             {
-                Dir = dir, Source = source, Output = Path.Combine(dir, "out.pdf"), Vm = vm, Window = window,
+                Dir = dir,
+                Source = source,
+                Output = Path.Combine(dir, "out.pdf"),
+                Vm = vm,
+                Window = window,
                 Viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!,
             };
             await vm.LoadDocumentAsync(source);

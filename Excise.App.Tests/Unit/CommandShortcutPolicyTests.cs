@@ -50,10 +50,10 @@ public class CommandShortcutPolicyTests
     public void ModeCommands_HaveNoAcceleratorsOnEitherPlatform()
     {
         foreach (var id in new[] { PdfCommandIds.ToggleRedactionMode, PdfCommandIds.SelectTextMode })
-        foreach (var mac in new[] { false, true })
-        {
-            Assert.Null(CommandShortcutPolicy.GetChord(PdfCommandRegistry.Get(id), mac));
-            Assert.Null(CommandShortcutPolicy.GetDisplayText(PdfCommandRegistry.Get(id), mac));
-        }
+            foreach (var mac in new[] { false, true })
+            {
+                Assert.Null(CommandShortcutPolicy.GetChord(PdfCommandRegistry.Get(id), mac));
+                Assert.Null(CommandShortcutPolicy.GetDisplayText(PdfCommandRegistry.Get(id), mac));
+            }
     }
 }

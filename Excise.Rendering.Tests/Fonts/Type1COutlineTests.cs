@@ -43,8 +43,12 @@ public class Type1COutlineTests(ITestOutputHelper output)
         var wrapped = CffToOpenType.Wrap(cff, info.NumGlyphs, new CffToOpenType.PdfFontInfo
         {
             PsName = descriptor.GetNameOrNull("FontName")!,
-            XMin = info.XMin, YMin = info.YMin, XMax = info.XMax, YMax = info.YMax,
-            Ascent = 753, Descent = 105,
+            XMin = info.XMin,
+            YMin = info.YMin,
+            XMax = info.XMax,
+            YMax = info.YMax,
+            Ascent = 753,
+            Descent = 105,
             UnicodeToGlyph = mapping,
         });
         wrapped.Should().NotBeNull();

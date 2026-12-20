@@ -571,7 +571,7 @@ internal partial class RenderContext
         if (!_resourceScope.TryGetParsedContent(contentBytes, out var content))
         {
             content = new Excise.Core.Content.ContentStreamParser(contentBytes, _page)
-                { ComputeOperatorMetadata = false }
+            { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
             _resourceScope.CacheParsedContent(contentBytes, content);
         }
@@ -710,9 +710,9 @@ internal partial class RenderContext
             groupMatrix.TransY -= top;
             groupCanvas.SetMatrix(groupMatrix);
 
-            #pragma warning disable CA2000 // #2363: released by child.DisposeOwnedResources() in the finally below
+#pragma warning disable CA2000 // #2363: released by child.DisposeOwnedResources() in the finally below
             var child = new RenderContext(
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
                 groupCanvas,
                 _page,
                 _options,

@@ -48,9 +48,9 @@ public sealed class SpotBackdropProcessOverprintOracleTests
     {
         var data = new TheoryData<string, string, bool>();
         foreach (var source in new[] { "gray", "cmykK", "sepBlack" })
-        foreach (var opm in new[] { "omitted", "0", "1" })
-        foreach (var stroke in new[] { false, true })
-            data.Add(source, opm, stroke);
+            foreach (var opm in new[] { "omitted", "0", "1" })
+                foreach (var stroke in new[] { false, true })
+                    data.Add(source, opm, stroke);
         return data;
     }
 

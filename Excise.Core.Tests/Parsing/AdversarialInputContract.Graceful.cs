@@ -18,13 +18,13 @@ internal static partial class AdversarialInputContract
         || ex is PdfEncryptionNotSupportedException
         || ex is NotSupportedException          // e.g. unknown stream filter
         || ex is System.IO.EndOfStreamException  // truncated stream
-        // PdfPage's strict content-stream read refuses an image-only filter
-        // (/JBIG2Decode) on a page content stream by design, and that refusal
-        // is itself pinned by PdfPageTests (`strictRead.Should()
-        // .Throw<InvalidDataException>()`). It is a documented decision about
-        // a well-understood document, not a missing guard — the one addition
-        // to #352's set, made because the fuzzer reached an EXISTING contract
-        // rather than because the fuzzer was inconvenient.
+                                                 // PdfPage's strict content-stream read refuses an image-only filter
+                                                 // (/JBIG2Decode) on a page content stream by design, and that refusal
+                                                 // is itself pinned by PdfPageTests (`strictRead.Should()
+                                                 // .Throw<InvalidDataException>()`). It is a documented decision about
+                                                 // a well-understood document, not a missing guard — the one addition
+                                                 // to #352's set, made because the fuzzer reached an EXISTING contract
+                                                 // rather than because the fuzzer was inconvenient.
         || ex is System.IO.InvalidDataException
         // Likewise pinned, by PdfPageTests
         // (`strictRead.Should().Throw<InvalidOperationException>()

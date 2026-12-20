@@ -120,7 +120,7 @@ public class StructureAwareFuzzTests
     private static TimeSpan RedactRowBudget(int documents)
     {
         var scaled = TimeSpan.FromMilliseconds(50.0 * documents);
-        var floor = TimeSpan.FromMinutes(2);        return scaled > floor ? scaled : floor;
+        var floor = TimeSpan.FromMinutes(2); return scaled > floor ? scaled : floor;
     }
 
     /// <summary>
@@ -161,7 +161,10 @@ public class StructureAwareFuzzTests
     };
 
     [Theory]
-    [InlineData(9601)] [InlineData(9602)] [InlineData(9603)] [InlineData(9604)]
+    [InlineData(9601)]
+    [InlineData(9602)]
+    [InlineData(9603)]
+    [InlineData(9604)]
     public async Task PdfDocument_Open_TokenMutatedRealFixture_FailsGracefullyOrParses(int seed)
     {
         var fixtures = LoadFixtures();
@@ -207,7 +210,8 @@ public class StructureAwareFuzzTests
     /// with no endobj.
     /// </summary>
     [Theory]
-    [InlineData(9611)] [InlineData(9612)]
+    [InlineData(9611)]
+    [InlineData(9612)]
     public async Task PdfDocument_Open_TruncatedRealFixture_FailsGracefullyOrParses(int seed)
     {
         var fixtures = LoadFixtures();

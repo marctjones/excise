@@ -196,12 +196,12 @@ internal sealed class XfaMerge
                     break;
 
                 case "area":
-                {
-                    var area = new XfaFormNode(XfaNodeKind.Area, child) { DataScope = scope };
-                    BuildChildren(area, child, scope, depth + 1);
-                    parent.Children.Add(area);
-                    break;
-                }
+                    {
+                        var area = new XfaFormNode(XfaNodeKind.Area, child) { DataScope = scope };
+                        BuildChildren(area, child, scope, depth + 1);
+                        parent.Children.Add(area);
+                        break;
+                    }
 
                 case "exclGroup":
                     parent.Children.Add(BuildExclGroup(child, scope, depth));
@@ -477,25 +477,25 @@ internal sealed class XfaMerge
                 return XfaSom.Evaluate(bind.Attr("ref"), scope, _dataRoot, _budget).FirstOrDefault();
 
             case "global":
-            {
-                // XFA 3.3 p176, p246, p348: a global field is first matched by the normal rules, in its
-                // record (a match found there is consumed like any other); only "if the normal matching
-                // rules fail" is a global value sought, through the data as if it were flattened. A
-                // global value binds many fields, so it is not consumed. #2035 item 3: excise used to
-                // go straight to the first same-named node anywhere, so a record-local node could lose
-                // to an earlier one. p246 says marking a field global has no effect outside record mode,
-                // which excise does not implement; the fallback is kept because the shared-value forms
-                // (the W-9's c1_1 boxes) rely on it, as pdf.js does (bind.js _findDataByNameToConsume).
-                if (string.IsNullOrEmpty(name))
-                    return null;
-                var local = Unconsumed(scope, name).FirstOrDefault();
-                if (local != null)
                 {
-                    _consumed.Add(local);
-                    return local;
+                    // XFA 3.3 p176, p246, p348: a global field is first matched by the normal rules, in its
+                    // record (a match found there is consumed like any other); only "if the normal matching
+                    // rules fail" is a global value sought, through the data as if it were flattened. A
+                    // global value binds many fields, so it is not consumed. #2035 item 3: excise used to
+                    // go straight to the first same-named node anywhere, so a record-local node could lose
+                    // to an earlier one. p246 says marking a field global has no effect outside record mode,
+                    // which excise does not implement; the fallback is kept because the shared-value forms
+                    // (the W-9's c1_1 boxes) rely on it, as pdf.js does (bind.js _findDataByNameToConsume).
+                    if (string.IsNullOrEmpty(name))
+                        return null;
+                    var local = Unconsumed(scope, name).FirstOrDefault();
+                    if (local != null)
+                    {
+                        _consumed.Add(local);
+                        return local;
+                    }
+                    return FindGlobal(_dataRoot, name, _budget);
                 }
-                return FindGlobal(_dataRoot, name, _budget);
-            }
 
             default:
                 if (string.IsNullOrEmpty(name) || scope == null)

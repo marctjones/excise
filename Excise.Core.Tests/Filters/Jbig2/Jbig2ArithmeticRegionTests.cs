@@ -420,8 +420,8 @@ public class Jbig2ArithmeticRegionTests
         // line is filled from reference data instead of decoding each pixel via arithmetic.
         var referenceBitmap = new Jbig2Bitmap(3, 3);
         for (var y = 0; y < 3; y++)
-        for (var x = 0; x < 3; x++)
-            referenceBitmap.SetPixel(x, y, true);
+            for (var x = 0; x < 3; x++)
+                referenceBitmap.SetPixel(x, y, true);
 
         var bitmap = Jbig2GenericRefinementRegionDecoder.Decode(
             decoder,

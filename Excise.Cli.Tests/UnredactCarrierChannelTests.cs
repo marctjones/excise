@@ -40,8 +40,10 @@ public class UnredactCarrierChannelTests
     {
         var psi = new ProcessStartInfo("dotnet")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, WorkingDirectory = RepoRoot(),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = RepoRoot(),
         };
         psi.ArgumentList.Add("run");
         psi.ArgumentList.Add("--project"); psi.ArgumentList.Add("Excise.Cli");

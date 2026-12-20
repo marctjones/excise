@@ -74,23 +74,23 @@ public partial class PdfViewerControl
         // TryCreateContinuousTileRequest convention: page-local x == items x
         // (the page fills the width when zoomed in; when narrower than the
         // viewport, offset.X is 0 and [0, pageWidth] is fully visible).
-        double visibleLeft   = Math.Clamp(viewportOffset.X, 0, pageWidthDip);
-        double visibleTop    = Math.Clamp(viewportOffset.Y - pageTopDip, 0, pageHeightDip);
-        double visibleRight  = Math.Clamp(viewportOffset.X + viewport.Width, 0, pageWidthDip);
+        double visibleLeft = Math.Clamp(viewportOffset.X, 0, pageWidthDip);
+        double visibleTop = Math.Clamp(viewportOffset.Y - pageTopDip, 0, pageHeightDip);
+        double visibleRight = Math.Clamp(viewportOffset.X + viewport.Width, 0, pageWidthDip);
         double visibleBottom = Math.Clamp(viewportOffset.Y + viewport.Height - pageTopDip, 0, pageHeightDip);
 
         if (visibleRight <= visibleLeft || visibleBottom <= visibleTop)
             return cells; // page not visible
 
-        double exLeft   = Math.Max(0, visibleLeft - overscanDip);
-        double exTop    = Math.Max(0, visibleTop - overscanDip);
-        double exRight  = Math.Min(pageWidthDip, visibleRight + overscanDip);
+        double exLeft = Math.Max(0, visibleLeft - overscanDip);
+        double exTop = Math.Max(0, visibleTop - overscanDip);
+        double exRight = Math.Min(pageWidthDip, visibleRight + overscanDip);
         double exBottom = Math.Min(pageHeightDip, visibleBottom + overscanDip);
 
         int colStart = (int)Math.Floor(exLeft / quantumDip);
-        int colEnd   = (int)Math.Ceiling(exRight / quantumDip);   // exclusive
+        int colEnd = (int)Math.Ceiling(exRight / quantumDip);   // exclusive
         int rowStart = (int)Math.Floor(exTop / quantumDip);
-        int rowEnd   = (int)Math.Ceiling(exBottom / quantumDip);  // exclusive
+        int rowEnd = (int)Math.Ceiling(exBottom / quantumDip);  // exclusive
 
         for (int row = rowStart; row < rowEnd; row++)
         {

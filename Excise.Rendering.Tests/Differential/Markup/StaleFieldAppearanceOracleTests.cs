@@ -187,10 +187,10 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
                     Algorithm = PdfEncryptionAlgorithm.Aes256,
                 });
             case SavePath.ReopenResave:
-            {
-                using var reopened = PdfDocument.Open(doc.SaveToBytes());
-                return reopened.SaveToBytes();
-            }
+                {
+                    using var reopened = PdfDocument.Open(doc.SaveToBytes());
+                    return reopened.SaveToBytes();
+                }
             default:
                 return doc.SaveToBytes();
         }
@@ -288,12 +288,12 @@ public sealed class StaleFieldAppearanceOracleTests : IDisposable
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 }

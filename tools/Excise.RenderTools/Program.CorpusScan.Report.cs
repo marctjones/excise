@@ -757,13 +757,13 @@ partial class Program
         var impactRank = (entry.referenceInkedTiles is > 0 && entry.missingInkTiles is not null)
             ? MissingFractionRank((double)entry.missingInkTiles.Value / entry.referenceInkedTiles.Value)
             : entry.visualHumanImpact switch
-              {
-                  "high" => 0,
-                  "medium" => 1,
-                  "low" => 2,
-                  "none" => 3,
-                  _ => StatusFallbackPriorityRank(entry.status),
-              };
+            {
+                "high" => 0,
+                "medium" => 1,
+                "low" => 2,
+                "none" => 3,
+                _ => StatusFallbackPriorityRank(entry.status),
+            };
 
         var statusRank = entry.status switch
         {

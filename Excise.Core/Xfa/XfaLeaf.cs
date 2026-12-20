@@ -134,29 +134,29 @@ internal sealed class XfaLeaf
                 break;
 
             case "passwordEdit":
-            {
-                var mask = widget.AttrOr("passwordChar", "*");
-                var length = node.Value?.Length ?? 0;
-                if (length > 0 && mask.Length > 0)
-                    paragraphs = XfaText.PlainParagraphs(string.Concat(Enumerable.Repeat(mask[..1], Math.Min(length, 256))), font);
-                break;
-            }
+                {
+                    var mask = widget.AttrOr("passwordChar", "*");
+                    var length = node.Value?.Length ?? 0;
+                    if (length > 0 && mask.Length > 0)
+                        paragraphs = XfaText.PlainParagraphs(string.Concat(Enumerable.Repeat(mask[..1], Math.Min(length, 256))), font);
+                    break;
+                }
 
             case "choiceList":
-            {
-                var (_, selected) = ChoiceDisplay(node, node.Value);
-                var open = widget.AttrOr("open", "userControl");
-                if (open is "always" or "multiSelect")
                 {
-                    var values = SelectedValues(node.Value);
-                    listItems = XfaValues.ChoiceItems(node).Select(i => (i.Display, values.Contains(i.Save))).ToList();
+                    var (_, selected) = ChoiceDisplay(node, node.Value);
+                    var open = widget.AttrOr("open", "userControl");
+                    if (open is "always" or "multiSelect")
+                    {
+                        var values = SelectedValues(node.Value);
+                        listItems = XfaValues.ChoiceItems(node).Select(i => (i.Display, values.Contains(i.Save))).ToList();
+                    }
+                    else if (selected != null)
+                    {
+                        paragraphs = XfaText.PlainParagraphs(selected, font);
+                    }
+                    break;
                 }
-                else if (selected != null)
-                {
-                    paragraphs = XfaText.PlainParagraphs(selected, font);
-                }
-                break;
-            }
 
             default:
                 if (node.RichValue != null)
@@ -409,29 +409,29 @@ internal sealed class XfaLeaf
         switch (Caption.Placement)
         {
             case "right":
-            {
-                reserve = Math.Min(reserve, content.W);
-                var cap = new XfaRect(content.Right - reserve, content.Y, reserve, content.H);
-                return new XfaLeafRegions(content, cap, content with { W = content.W - reserve });
-            }
+                {
+                    reserve = Math.Min(reserve, content.W);
+                    var cap = new XfaRect(content.Right - reserve, content.Y, reserve, content.H);
+                    return new XfaLeafRegions(content, cap, content with { W = content.W - reserve });
+                }
             case "top":
-            {
-                reserve = Math.Min(reserve, content.H);
-                var cap = content with { H = reserve };
-                return new XfaLeafRegions(content, cap, new XfaRect(content.X, content.Y + reserve, content.W, content.H - reserve));
-            }
+                {
+                    reserve = Math.Min(reserve, content.H);
+                    var cap = content with { H = reserve };
+                    return new XfaLeafRegions(content, cap, new XfaRect(content.X, content.Y + reserve, content.W, content.H - reserve));
+                }
             case "bottom":
-            {
-                reserve = Math.Min(reserve, content.H);
-                var cap = new XfaRect(content.X, content.Bottom - reserve, content.W, reserve);
-                return new XfaLeafRegions(content, cap, content with { H = content.H - reserve });
-            }
+                {
+                    reserve = Math.Min(reserve, content.H);
+                    var cap = new XfaRect(content.X, content.Bottom - reserve, content.W, reserve);
+                    return new XfaLeafRegions(content, cap, content with { H = content.H - reserve });
+                }
             default:
-            {
-                reserve = Math.Min(reserve, content.W);
-                var cap = content with { W = reserve };
-                return new XfaLeafRegions(content, cap, new XfaRect(content.X + reserve, content.Y, content.W - reserve, content.H));
-            }
+                {
+                    reserve = Math.Min(reserve, content.W);
+                    var cap = content with { W = reserve };
+                    return new XfaLeafRegions(content, cap, new XfaRect(content.X + reserve, content.Y, content.W - reserve, content.H));
+                }
         }
     }
 }

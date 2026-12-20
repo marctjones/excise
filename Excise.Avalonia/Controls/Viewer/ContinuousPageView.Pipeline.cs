@@ -880,12 +880,12 @@ internal sealed partial class ContinuousPageView
                     RecomposeSlot(slot);
             }
         }
-        #pragma warning disable CA1031 // UI boundary: a layout callback must not throw into the layout manager
+#pragma warning disable CA1031 // UI boundary: a layout callback must not throw into the layout manager
         catch
         {
             // Layout callback: never throw into the layout manager.
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>Test hook: run what the end of a layout pass runs after a scroll.</summary>
@@ -930,9 +930,9 @@ internal sealed partial class ContinuousPageView
         // Runs from a Dispatcher.Post callback — an exception here (e.g. the
         // document being torn down mid-pass) is unhandled and destabilises the
         // dispatcher, so the whole pass is guarded.
-        #pragma warning disable CA1031 // UI boundary: an exception here destabilises the dispatcher
+#pragma warning disable CA1031 // UI boundary: an exception here destabilises the dispatcher
         try { RenderVisibleContinuousTilesNowCore(); } catch { /* guarded as above; a lost pass leaves tiles blank until the next one */ }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private void RenderVisibleContinuousTilesNowCore()
@@ -1169,14 +1169,14 @@ internal sealed partial class ContinuousPageView
                 bandXDip, bandYDip, bandRight - bandXDip, bandBottom - bandYDip);
             clip = CellToRequest(bandCell, zoom, page).ClipRect;
         }
-        #pragma warning disable CA1031 // UI boundary: the claimed cells must be released whatever the failure
+#pragma warning disable CA1031 // UI boundary: the claimed cells must be released whatever the failure
         catch
         {
             foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
             OnContinuousBandRenderFinished(lookAhead, current: false, claimed);
             return;
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
 
         var documentToken = _continuousDocCts.Token;
         var token = lookAhead?.Token ?? documentToken;
@@ -1315,12 +1315,12 @@ internal sealed partial class ContinuousPageView
             // Scrolled away / document changed before the render finished.
             if (lookAhead != null) ContinuousLookAheadCancellationCount++;
         }
-        #pragma warning disable CA1031 // UI boundary: a fire-and-forget band render must not end the process
+#pragma warning disable CA1031 // UI boundary: a fire-and-forget band render must not end the process
         catch
         {
             // A single bad band must not break the reading scroll.
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             // #1492, in this order. Record what the render read (a cancelled
@@ -1338,17 +1338,17 @@ internal sealed partial class ContinuousPageView
                 foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
             if (current)
             {
-                #pragma warning disable CA1031 // UI boundary: memory trim only, inside the render's finally
+#pragma warning disable CA1031 // UI boundary: memory trim only, inside the render's finally
                 try { ReleaseImageSamplesOfUnrealizedPages(); } catch { /* memory trim only; the next pass retries */ }
-                #pragma warning restore CA1031
+#pragma warning restore CA1031
             }
             // #1564: continue render-ahead (or start it, once the last visible
             // band has landed). A cancelled look-ahead still reports in, so a
             // visible pass that coalesced onto it gets its cells back.
             bool live = !documentToken.IsCancellationRequested && !_continuousDetached;
-            #pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
+#pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
             try { OnContinuousBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
         }
     }
 
@@ -1400,9 +1400,9 @@ internal sealed partial class ContinuousPageView
             if (y + h > band.Height) h = band.Height - y;
             if (w <= 0 || h <= 0) continue;
 
-            #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
+#pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
             using var sub = new SKBitmap();
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
             if (!band.ExtractSubset(sub, new SKRectI(x, y, x + w, y + h))) continue;
             var bitmap = Imaging.SkiaInterop.ToAvaloniaBitmap(sub);
             if (bitmap == null) continue;
@@ -1472,9 +1472,9 @@ internal sealed partial class ContinuousPageView
     {
         // Called from fire-and-forget cell renders too; must never throw (a
         // disposed document during teardown would otherwise surface unobserved).
-        #pragma warning disable CA1031 // UI boundary: called from fire-and-forget renders, must never throw
+#pragma warning disable CA1031 // UI boundary: called from fire-and-forget renders, must never throw
         try { RecomposeSlotCore(slot); } catch { /* reason above: must never throw */ }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private void RecomposeSlotCore(PdfPageSlot slot)

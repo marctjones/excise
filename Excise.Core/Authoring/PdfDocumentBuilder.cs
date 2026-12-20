@@ -124,7 +124,10 @@ public sealed class PdfDocumentBuilder
 
     private static string HeadingTag(int level) => level switch
     {
-        <= 1 => "H1", 2 => "H2", 3 => "H3", _ => "H4"
+        <= 1 => "H1",
+        2 => "H2",
+        3 => "H3",
+        _ => "H4"
     };
 
     private void BeginTag(string structType, Tagging.StructureTreeBuilder.StructElem? parent = null)

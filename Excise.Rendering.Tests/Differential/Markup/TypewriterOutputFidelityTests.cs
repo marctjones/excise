@@ -262,11 +262,11 @@ public class TypewriterOutputFidelityTests : IDisposable
 
         int hit = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            total++;
-            if (predicate(bmp.GetPixel(x, y))) hit++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                total++;
+                if (predicate(bmp.GetPixel(x, y))) hit++;
+            }
         return total == 0 ? 0 : (double)hit / total;
     }
 
@@ -281,22 +281,22 @@ public class TypewriterOutputFidelityTests : IDisposable
         int y1 = Math.Min(bmp.Height - 1, (int)((pageHeight - box.Bottom) * scale));
         int rows = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) { rows++; break; }
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) { rows++; break; }
+            }
         return rows;
     }
 
     private static bool HasNonWhitePixels(SKBitmap bmp)
     {
         for (int y = 0; y < bmp.Height; y += 4)
-        for (int x = 0; x < bmp.Width; x += 4)
-        {
-            var p = bmp.GetPixel(x, y);
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) return true;
-        }
+            for (int x = 0; x < bmp.Width; x += 4)
+            {
+                var p = bmp.GetPixel(x, y);
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) return true;
+            }
         return false;
     }
 

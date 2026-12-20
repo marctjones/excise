@@ -87,13 +87,13 @@ public class DifferentialOcrAuditorTests
         var buf = new byte[bmp.Width * bmp.Height * 3];
         int idx = 0;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            buf[idx++] = c.Red;
-            buf[idx++] = c.Green;
-            buf[idx++] = c.Blue;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                buf[idx++] = c.Red;
+                buf[idx++] = c.Green;
+                buf[idx++] = c.Blue;
+            }
         return buf;
     }
 

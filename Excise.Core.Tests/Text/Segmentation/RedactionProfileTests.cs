@@ -409,23 +409,23 @@ public class RedactionProfileTests
         switch (entry)
         {
             case EntryPoint.RedactText:
-            {
-                var report = doc.RedactText("NOMATCHXYZ", options);
-                return (doc.SaveToBytes(), report.Removals,
-                    report.Carriers.Where(c => c.RefusedReason != null).Select(c => $"{c.Carrier}: {c.RefusedReason}").ToList());
-            }
+                {
+                    var report = doc.RedactText("NOMATCHXYZ", options);
+                    return (doc.SaveToBytes(), report.Removals,
+                        report.Carriers.Where(c => c.RefusedReason != null).Select(c => $"{c.Carrier}: {c.RefusedReason}").ToList());
+                }
             case EntryPoint.RedactArea:
-            {
-                var report = doc.GetPage(1).RedactAreaWithReport(new PdfRectangle(400, 100, 500, 120), options);
-                return (doc.SaveToBytes(), report.Removals,
-                    report.Carriers.Where(c => c.RefusedReason != null).Select(c => $"{c.Carrier}: {c.RefusedReason}").ToList());
-            }
+                {
+                    var report = doc.GetPage(1).RedactAreaWithReport(new PdfRectangle(400, 100, 500, 120), options);
+                    return (doc.SaveToBytes(), report.Removals,
+                        report.Carriers.Where(c => c.RefusedReason != null).Select(c => $"{c.Carrier}: {c.RefusedReason}").ToList());
+                }
             default:
-            {
-                var report = RedactedCopySafetyPolicy.Evaluate(doc,
-                    RedactedCopySafetyRequest.ForAreas(Array.Empty<RedactedCopySafetyArea>(), options));
-                return (doc.SaveToBytes(), report.Removals, report.Warnings);
-            }
+                {
+                    var report = RedactedCopySafetyPolicy.Evaluate(doc,
+                        RedactedCopySafetyRequest.ForAreas(Array.Empty<RedactedCopySafetyArea>(), options));
+                    return (doc.SaveToBytes(), report.Removals, report.Warnings);
+                }
         }
     }
 

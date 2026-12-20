@@ -410,10 +410,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         switch (resolved)
         {
             case PdfName name:
-            {
-                var cs = ColorSpaces.PdfColorSpace.FromName(name.Value);
-                return cs.Type is ColorSpaces.PdfColorSpaceType.Unknown or ColorSpaces.PdfColorSpaceType.Pattern ? 0 : cs.Components;
-            }
+                {
+                    var cs = ColorSpaces.PdfColorSpace.FromName(name.Value);
+                    return cs.Type is ColorSpaces.PdfColorSpaceType.Unknown or ColorSpaces.PdfColorSpaceType.Pattern ? 0 : cs.Components;
+                }
             case PdfArray array when array.Count >= 1 && array[0] is PdfName family:
                 switch (family.Value)
                 {

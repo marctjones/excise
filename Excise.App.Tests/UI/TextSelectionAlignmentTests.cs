@@ -265,17 +265,17 @@ public class TextSelectionAlignmentTests
     {
         int minX = bmp.Width, minY = bmp.Height, maxX = -1, maxY = -1;
         for (int y = 0; y < bmp.Height - ChromeMarginPx; y++)
-        for (int x = 0; x < bmp.Width - ChromeMarginPx; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+            for (int x = 0; x < bmp.Width - ChromeMarginPx; x++)
             {
-                if (x < minX) minX = x;
-                if (y < minY) minY = y;
-                if (x > maxX) maxX = x;
-                if (y > maxY) maxY = y;
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+                {
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
             }
-        }
         return maxX < 0 ? default : new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
@@ -401,11 +401,11 @@ public class TextSelectionAlignmentTests
     {
         int count = 0;
         for (int y = r.Top; y < r.Bottom; y++)
-        for (int x = r.Left; x < r.Right; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384) count++;
-        }
+            for (int x = r.Left; x < r.Right; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384) count++;
+            }
         return count;
     }
 

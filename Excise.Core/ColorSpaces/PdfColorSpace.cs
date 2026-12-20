@@ -637,9 +637,9 @@ public sealed class PdfColorSpace
 
     private static (double R, double G, double B) XyzToRgb(double x, double y, double z)
     {
-        double r =  3.2406 * x - 1.5372 * y - 0.4986 * z;
+        double r = 3.2406 * x - 1.5372 * y - 0.4986 * z;
         double g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
-        double b =  0.0557 * x - 0.2040 * y + 1.0570 * z;
+        double b = 0.0557 * x - 0.2040 * y + 1.0570 * z;
         return (EncodeSrgb(r), EncodeSrgb(g), EncodeSrgb(b));
     }
 

@@ -210,13 +210,13 @@ public class CombinedRedactionRenderTests
     {
         int count = 0;
         for (int y = Math.Max(0, region.Top); y < Math.Min(bmp.Height, region.Bottom); y++)
-        for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            // "Red-ish" — high R, low G/B. Loose enough to survive
-            // anti-aliasing at the image edges.
-            if (c.Red > 180 && c.Green < 80 && c.Blue < 80) count++;
-        }
+            for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                // "Red-ish" — high R, low G/B. Loose enough to survive
+                // anti-aliasing at the image edges.
+                if (c.Red > 180 && c.Green < 80 && c.Blue < 80) count++;
+            }
         return count;
     }
 
@@ -224,11 +224,11 @@ public class CombinedRedactionRenderTests
     {
         int count = 0;
         for (int y = Math.Max(0, region.Top); y < Math.Min(bmp.Height, region.Bottom); y++)
-        for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Red < 80 && c.Green < 80 && c.Blue < 80) count++;
-        }
+            for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red < 80 && c.Green < 80 && c.Blue < 80) count++;
+            }
         return count;
     }
 
@@ -236,12 +236,12 @@ public class CombinedRedactionRenderTests
     {
         int total = 0, black = 0;
         for (int y = Math.Max(0, region.Top); y < Math.Min(bmp.Height, region.Bottom); y++)
-        for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
-        {
-            total++;
-            var c = bmp.GetPixel(x, y);
-            if (c.Red < 20 && c.Green < 20 && c.Blue < 20) black++;
-        }
+            for (int x = Math.Max(0, region.Left); x < Math.Min(bmp.Width, region.Right); x++)
+            {
+                total++;
+                var c = bmp.GetPixel(x, y);
+                if (c.Red < 20 && c.Green < 20 && c.Blue < 20) black++;
+            }
         return total == 0 ? 0 : (double)black / total;
     }
 

@@ -38,18 +38,41 @@ internal sealed class FormCalcLexer
 {
     private static readonly Dictionary<string, FormCalcTokenKind> Keywords = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["and"] = FormCalcTokenKind.And, ["break"] = FormCalcTokenKind.Break, ["continue"] = FormCalcTokenKind.Continue,
-        ["do"] = FormCalcTokenKind.Do, ["downto"] = FormCalcTokenKind.Downto, ["else"] = FormCalcTokenKind.Else,
-        ["elseif"] = FormCalcTokenKind.ElseIf, ["end"] = FormCalcTokenKind.End, ["endfor"] = FormCalcTokenKind.EndFor,
-        ["endfunc"] = FormCalcTokenKind.EndFunc, ["endif"] = FormCalcTokenKind.EndIf, ["endwhile"] = FormCalcTokenKind.EndWhile,
-        ["eq"] = FormCalcTokenKind.Eq, ["exit"] = FormCalcTokenKind.Exit, ["for"] = FormCalcTokenKind.For,
-        ["foreach"] = FormCalcTokenKind.ForEach, ["func"] = FormCalcTokenKind.Func, ["ge"] = FormCalcTokenKind.Ge,
-        ["gt"] = FormCalcTokenKind.Gt, ["if"] = FormCalcTokenKind.If, ["in"] = FormCalcTokenKind.In,
-        ["le"] = FormCalcTokenKind.Le, ["lt"] = FormCalcTokenKind.Lt, ["ne"] = FormCalcTokenKind.Ne,
-        ["not"] = FormCalcTokenKind.Not, ["null"] = FormCalcTokenKind.Null, ["or"] = FormCalcTokenKind.Or,
-        ["return"] = FormCalcTokenKind.Return, ["step"] = FormCalcTokenKind.Step, ["then"] = FormCalcTokenKind.Then,
-        ["this"] = FormCalcTokenKind.This, ["throw"] = FormCalcTokenKind.Throw, ["upto"] = FormCalcTokenKind.Upto,
-        ["var"] = FormCalcTokenKind.Var, ["while"] = FormCalcTokenKind.While,
+        ["and"] = FormCalcTokenKind.And,
+        ["break"] = FormCalcTokenKind.Break,
+        ["continue"] = FormCalcTokenKind.Continue,
+        ["do"] = FormCalcTokenKind.Do,
+        ["downto"] = FormCalcTokenKind.Downto,
+        ["else"] = FormCalcTokenKind.Else,
+        ["elseif"] = FormCalcTokenKind.ElseIf,
+        ["end"] = FormCalcTokenKind.End,
+        ["endfor"] = FormCalcTokenKind.EndFor,
+        ["endfunc"] = FormCalcTokenKind.EndFunc,
+        ["endif"] = FormCalcTokenKind.EndIf,
+        ["endwhile"] = FormCalcTokenKind.EndWhile,
+        ["eq"] = FormCalcTokenKind.Eq,
+        ["exit"] = FormCalcTokenKind.Exit,
+        ["for"] = FormCalcTokenKind.For,
+        ["foreach"] = FormCalcTokenKind.ForEach,
+        ["func"] = FormCalcTokenKind.Func,
+        ["ge"] = FormCalcTokenKind.Ge,
+        ["gt"] = FormCalcTokenKind.Gt,
+        ["if"] = FormCalcTokenKind.If,
+        ["in"] = FormCalcTokenKind.In,
+        ["le"] = FormCalcTokenKind.Le,
+        ["lt"] = FormCalcTokenKind.Lt,
+        ["ne"] = FormCalcTokenKind.Ne,
+        ["not"] = FormCalcTokenKind.Not,
+        ["null"] = FormCalcTokenKind.Null,
+        ["or"] = FormCalcTokenKind.Or,
+        ["return"] = FormCalcTokenKind.Return,
+        ["step"] = FormCalcTokenKind.Step,
+        ["then"] = FormCalcTokenKind.Then,
+        ["this"] = FormCalcTokenKind.This,
+        ["throw"] = FormCalcTokenKind.Throw,
+        ["upto"] = FormCalcTokenKind.Upto,
+        ["var"] = FormCalcTokenKind.Var,
+        ["while"] = FormCalcTokenKind.While,
     };
 
     /// <summary>Longest script accepted, in characters.</summary>
@@ -73,7 +96,12 @@ internal sealed class FormCalcLexer
             var c = _text[_pos++];
             switch (c)
             {
-                case ' ': case '\t': case '\n': case '\v': case '\f': case '\r':
+                case ' ':
+                case '\t':
+                case '\n':
+                case '\v':
+                case '\f':
+                case '\r':
                     continue;
                 case ';':
                     SkipLine();

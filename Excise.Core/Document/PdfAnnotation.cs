@@ -39,15 +39,15 @@ public enum PdfAnnotationSubtype
 [Flags]
 public enum PdfAnnotationFlags
 {
-    None        = 0,
-    Invisible   = 1,
-    Hidden      = 2,
-    Print       = 4,
-    NoZoom      = 8,
-    NoRotate    = 16,
-    NoView      = 32,
-    ReadOnly    = 64,
-    Locked      = 128,
+    None = 0,
+    Invisible = 1,
+    Hidden = 2,
+    Print = 4,
+    NoZoom = 8,
+    NoRotate = 16,
+    NoView = 32,
+    ReadOnly = 64,
+    Locked = 128,
     ToggleNoView = 256,
     LockedContents = 512
 }
@@ -255,40 +255,40 @@ public sealed class PdfAnnotation
         PdfDictionary rawDictionary,
         PdfRectangle? popupRect = null)
     {
-        Subtype             = subtype;
-        Rect                = rect;
-        PopupRect           = popupRect;
-        Contents            = contents;
-        Author              = author;
-        ModDate             = modDate;
-        CreationDate        = creationDate;
-        Color               = color;
-        Flags               = flags;
-        Name                = name;
-        QuadPoints          = quadPoints;
-        DestinationPage     = destinationPage;
-        Uri                 = uri;
-        IsOpen              = isOpen;
-        IconName            = iconName;
-        LineEndpoints       = lineEndpoints;
-        LineEndings         = lineEndings;
-        Vertices            = vertices;
-        InkStrokes          = inkStrokes;
-        AttachmentFileName  = attachmentFileName;
-        AttachmentBytes     = attachmentBytes;
-        AttachmentMimeType  = attachmentMimeType;
-        BorderWidth         = borderWidth;
-        InteriorColor       = interiorColor;
-        BorderStyle         = borderStyle;
-        BorderDashPattern   = borderDashPattern;
-        HasAppearance       = hasAppearance;
-        RawDictionary       = rawDictionary;
+        Subtype = subtype;
+        Rect = rect;
+        PopupRect = popupRect;
+        Contents = contents;
+        Author = author;
+        ModDate = modDate;
+        CreationDate = creationDate;
+        Color = color;
+        Flags = flags;
+        Name = name;
+        QuadPoints = quadPoints;
+        DestinationPage = destinationPage;
+        Uri = uri;
+        IsOpen = isOpen;
+        IconName = iconName;
+        LineEndpoints = lineEndpoints;
+        LineEndings = lineEndings;
+        Vertices = vertices;
+        InkStrokes = inkStrokes;
+        AttachmentFileName = attachmentFileName;
+        AttachmentBytes = attachmentBytes;
+        AttachmentMimeType = attachmentMimeType;
+        BorderWidth = borderWidth;
+        InteriorColor = interiorColor;
+        BorderStyle = borderStyle;
+        BorderDashPattern = borderDashPattern;
+        HasAppearance = hasAppearance;
+        RawDictionary = rawDictionary;
     }
 
     /// <summary>Whether this is a text-markup annotation (Highlight/Underline/Squiggly/StrikeOut).</summary>
     public bool IsTextMarkup =>
         Subtype is PdfAnnotationSubtype.Highlight or PdfAnnotationSubtype.Underline
-                 or PdfAnnotationSubtype.Squiggly  or PdfAnnotationSubtype.StrikeOut;
+                 or PdfAnnotationSubtype.Squiggly or PdfAnnotationSubtype.StrikeOut;
 
     /// <inheritdoc />
     public override string ToString() =>

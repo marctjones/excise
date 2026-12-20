@@ -348,12 +348,12 @@ public class SignatureApplicationServiceTests : IDisposable
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
 
         return total == 0 ? 0 : (double)ink / total;
     }

@@ -144,9 +144,9 @@ internal sealed partial class ContinuousPageView
         Dispatcher.UIThread.Post(() =>
         {
             _continuousLookAheadScheduled = false;
-            #pragma warning disable CA1031 // UI boundary: a Dispatcher.Post callback must not throw, cancellation included
+#pragma warning disable CA1031 // UI boundary: a Dispatcher.Post callback must not throw, cancellation included
             try { RunContinuousLookAheadStep(); } catch { /* look-ahead is an optimisation; a Dispatcher.Post callback must not throw */ }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
         }, DispatcherPriority.Background);
     }
 

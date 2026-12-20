@@ -543,189 +543,189 @@ public class CanaryInjectionLeakTests
         switch (carrier)
         {
             case Carrier.FormXObject:
-            {
-                int xo = Reserve();
-                pageExtras.Append($" /Resources << /Font << /F1 5 0 R >> /XObject << /Fm0 {xo} 0 R >> >>");
-                var xoContent = $"BT /F1 12 Tf 5 20 Td ({Canary}) Tj ET\n";
-                extraObjects.Add($"{xo} 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 300 60] " +
-                    $"/Resources << /Font << /F1 5 0 R >> >> /Length {xoContent.Length} >>\nstream\n{xoContent}endstream\nendobj\n");
-                break;
-            }
+                {
+                    int xo = Reserve();
+                    pageExtras.Append($" /Resources << /Font << /F1 5 0 R >> /XObject << /Fm0 {xo} 0 R >> >>");
+                    var xoContent = $"BT /F1 12 Tf 5 20 Td ({Canary}) Tj ET\n";
+                    extraObjects.Add($"{xo} 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 300 60] " +
+                        $"/Resources << /Font << /F1 5 0 R >> >> /Length {xoContent.Length} >>\nstream\n{xoContent}endstream\nendobj\n");
+                    break;
+                }
             case Carrier.AnnotationContents:
-            {
-                int an = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Text /Rect [72 700 92 720] " +
-                    $"/Contents ({Canary}) >>\nendobj\n");
-                break;
-            }
+                {
+                    int an = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Text /Rect [72 700 92 720] " +
+                        $"/Contents ({Canary}) >>\nendobj\n");
+                    break;
+                }
             case Carrier.AnnotationSubj:
-            {
-                // /Contents deliberately unrelated so this row isolates /Subj —
-                // a survival here can't be explained by the (already-scrubbed)
-                // /Contents carrier accidentally covering for it.
-                int an = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Highlight /Rect [72 700 92 720] " +
-                    $"/Contents (unrelated) /Subj ({Canary}) /QuadPoints [72 720 92 720 72 700 92 700] >>\nendobj\n");
-                break;
-            }
+                {
+                    // /Contents deliberately unrelated so this row isolates /Subj —
+                    // a survival here can't be explained by the (already-scrubbed)
+                    // /Contents carrier accidentally covering for it.
+                    int an = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Highlight /Rect [72 700 92 720] " +
+                        $"/Contents (unrelated) /Subj ({Canary}) /QuadPoints [72 720 92 720 72 700 92 700] >>\nendobj\n");
+                    break;
+                }
             case Carrier.RedactOverlayText:
-            {
-                int an = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Redact /Rect [72 700 92 720] " +
-                    $"/QuadPoints [72 720 92 720 72 700 92 700] /OverlayText ({Canary}) >>\nendobj\n");
-                break;
-            }
+                {
+                    int an = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Redact /Rect [72 700 92 720] " +
+                        $"/QuadPoints [72 720 92 720 72 700 92 700] /OverlayText ({Canary}) >>\nendobj\n");
+                    break;
+                }
             case Carrier.AnnotationAppearanceStream:
-            {
-                // The measured real-world shape (#1428): a Stamp annotation
-                // with no /Contents at all, whose /AP /N draws the canary as
-                // real glyphs -- exactly how a stamp's face text, a watermark,
-                // or a Screen/Line caption is actually authored.
-                int an = Reserve();
-                int ap = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                var apContent = $"BT /F1 12 Tf 2 2 Td ({Canary}) Tj ET\n";
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Stamp /Rect [72 700 172 720] " +
-                    $"/AP << /N {ap} 0 R >> >>\nendobj\n");
-                extraObjects.Add($"{ap} 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 100 20] " +
-                    $"/Resources << /Font << /F1 5 0 R >> >> /Length {apContent.Length} >>\nstream\n{apContent}endstream\nendobj\n");
-                break;
-            }
+                {
+                    // The measured real-world shape (#1428): a Stamp annotation
+                    // with no /Contents at all, whose /AP /N draws the canary as
+                    // real glyphs -- exactly how a stamp's face text, a watermark,
+                    // or a Screen/Line caption is actually authored.
+                    int an = Reserve();
+                    int ap = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    var apContent = $"BT /F1 12 Tf 2 2 Td ({Canary}) Tj ET\n";
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Stamp /Rect [72 700 172 720] " +
+                        $"/AP << /N {ap} 0 R >> >>\nendobj\n");
+                    extraObjects.Add($"{ap} 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 100 20] " +
+                        $"/Resources << /Font << /F1 5 0 R >> >> /Length {apContent.Length} >>\nstream\n{apContent}endstream\nendobj\n");
+                    break;
+                }
             case Carrier.AcroFormValue:
             case Carrier.AcroFormFieldName:
             case Carrier.AcroFormTooltip:
-            {
-                int fld = Reserve();
-                catalogExtras.Append($" /AcroForm << /Fields [{fld} 0 R] >>");
-                var t  = carrier == Carrier.AcroFormFieldName ? Canary : "field1";
-                var tu = carrier == Carrier.AcroFormTooltip   ? Canary : "Enter a value";
-                var v  = carrier == Carrier.AcroFormValue     ? Canary : "unrelated";
-                extraObjects.Add($"{fld} 0 obj\n<< /FT /Tx /T ({t}) /TU ({tu}) /V ({v}) >>\nendobj\n");
-                break;
-            }
+                {
+                    int fld = Reserve();
+                    catalogExtras.Append($" /AcroForm << /Fields [{fld} 0 R] >>");
+                    var t = carrier == Carrier.AcroFormFieldName ? Canary : "field1";
+                    var tu = carrier == Carrier.AcroFormTooltip ? Canary : "Enter a value";
+                    var v = carrier == Carrier.AcroFormValue ? Canary : "unrelated";
+                    extraObjects.Add($"{fld} 0 obj\n<< /FT /Tx /T ({t}) /TU ({tu}) /V ({v}) >>\nendobj\n");
+                    break;
+                }
             case Carrier.StructActualText:
-            {
-                int st = Reserve(); int el = Reserve();
-                catalogExtras.Append($" /StructTreeRoot {st} 0 R");
-                extraObjects.Add($"{st} 0 obj\n<< /Type /StructTreeRoot /K {el} 0 R >>\nendobj\n");
-                extraObjects.Add($"{el} 0 obj\n<< /Type /StructElem /S /P /ActualText ({Canary}) >>\nendobj\n");
-                break;
-            }
+                {
+                    int st = Reserve(); int el = Reserve();
+                    catalogExtras.Append($" /StructTreeRoot {st} 0 R");
+                    extraObjects.Add($"{st} 0 obj\n<< /Type /StructTreeRoot /K {el} 0 R >>\nendobj\n");
+                    extraObjects.Add($"{el} 0 obj\n<< /Type /StructElem /S /P /ActualText ({Canary}) >>\nendobj\n");
+                    break;
+                }
             case Carrier.InfoTitle:
                 // /Info is wired through the trailer below.
                 break;
             case Carrier.XmpCatalog:
-            {
-                int md = Reserve();
-                catalogExtras.Append($" /Metadata {md} 0 R");
-                extraObjects.Add(XmpObject(md));
-                break;
-            }
+                {
+                    int md = Reserve();
+                    catalogExtras.Append($" /Metadata {md} 0 R");
+                    extraObjects.Add(XmpObject(md));
+                    break;
+                }
             case Carrier.XmpPage:
-            {
-                int md = Reserve();
-                pageExtras.Append($" /Metadata {md} 0 R");
-                extraObjects.Add(XmpObject(md));
-                break;
-            }
+                {
+                    int md = Reserve();
+                    pageExtras.Append($" /Metadata {md} 0 R");
+                    extraObjects.Add(XmpObject(md));
+                    break;
+                }
             case Carrier.OutlineTitle:
-            {
-                int ol = Reserve(); int item = Reserve();
-                catalogExtras.Append($" /Outlines {ol} 0 R");
-                extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
-                extraObjects.Add($"{item} 0 obj\n<< /Title ({Canary}) /Parent {ol} 0 R >>\nendobj\n");
-                break;
-            }
+                {
+                    int ol = Reserve(); int item = Reserve();
+                    catalogExtras.Append($" /Outlines {ol} 0 R");
+                    extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
+                    extraObjects.Add($"{item} 0 obj\n<< /Title ({Canary}) /Parent {ol} 0 R >>\nendobj\n");
+                    break;
+                }
             case Carrier.OutlineTitleIndirect:
-            {
-                // #1155: the corpus (foss-primer) stores every bookmark title as
-                // an INDIRECT string object — /Title N 0 R, not /Title (literal).
-                // GetStringOrNull returns null on that shape, so ScrubOutlines
-                // walked past the carrier while the direct-literal OutlineTitle
-                // fixture above stayed green. This is the fixture that reproduces
-                // the leak the suite missed.
-                int ol = Reserve(); int item = Reserve(); int titleStr = Reserve();
-                catalogExtras.Append($" /Outlines {ol} 0 R");
-                extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
-                extraObjects.Add($"{item} 0 obj\n<< /Title {titleStr} 0 R /Parent {ol} 0 R >>\nendobj\n");
-                extraObjects.Add($"{titleStr} 0 obj\n({Canary})\nendobj\n");
-                break;
-            }
+                {
+                    // #1155: the corpus (foss-primer) stores every bookmark title as
+                    // an INDIRECT string object — /Title N 0 R, not /Title (literal).
+                    // GetStringOrNull returns null on that shape, so ScrubOutlines
+                    // walked past the carrier while the direct-literal OutlineTitle
+                    // fixture above stayed green. This is the fixture that reproduces
+                    // the leak the suite missed.
+                    int ol = Reserve(); int item = Reserve(); int titleStr = Reserve();
+                    catalogExtras.Append($" /Outlines {ol} 0 R");
+                    extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
+                    extraObjects.Add($"{item} 0 obj\n<< /Title {titleStr} 0 R /Parent {ol} 0 R >>\nendobj\n");
+                    extraObjects.Add($"{titleStr} 0 obj\n({Canary})\nendobj\n");
+                    break;
+                }
             case Carrier.LinkUri:
-            {
-                // #1155: irs-1040-instructions restated the redacted term in a
-                // link annotation's URI action (/A /S /URI /URI (…term…)). The
-                // annotation /Contents loop scrubbed /Contents and left /A /URI —
-                // an intra-annotation asymmetry.
-                int an = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] " +
-                    $"/A << /S /URI /URI (https://example.com/{Canary}/page) >> >>\nendobj\n");
-                break;
-            }
+                {
+                    // #1155: irs-1040-instructions restated the redacted term in a
+                    // link annotation's URI action (/A /S /URI /URI (…term…)). The
+                    // annotation /Contents loop scrubbed /Contents and left /A /URI —
+                    // an intra-annotation asymmetry.
+                    int an = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] " +
+                        $"/A << /S /URI /URI (https://example.com/{Canary}/page) >> >>\nendobj\n");
+                    break;
+                }
             case Carrier.OpenActionUri:
-            {
-                // #1168: the document-open action (§12.6) can be a URI action.
-                catalogExtras.Append($" /OpenAction << /S /URI /URI (https://example.com/{Canary}/open) >>");
-                break;
-            }
+                {
+                    // #1168: the document-open action (§12.6) can be a URI action.
+                    catalogExtras.Append($" /OpenAction << /S /URI /URI (https://example.com/{Canary}/open) >>");
+                    break;
+                }
             case Carrier.CatalogAaUri:
-            {
-                // #1168: catalog /AA (§12.6.3) — /WC (will-close) URI action.
-                catalogExtras.Append($" /AA << /WC << /S /URI /URI (https://example.com/{Canary}/wc) >> >>");
-                break;
-            }
+                {
+                    // #1168: catalog /AA (§12.6.3) — /WC (will-close) URI action.
+                    catalogExtras.Append($" /AA << /WC << /S /URI /URI (https://example.com/{Canary}/wc) >> >>");
+                    break;
+                }
             case Carrier.AnnotAaUri:
-            {
-                // #1168: a widget/link annotation's additional actions — /Bl on
-                // blur — carry a URI action reached by neither /Contents nor /A.
-                int an = Reserve();
-                pageExtras.Append($" /Annots [{an} 0 R]");
-                extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] " +
-                    $"/AA << /Bl << /S /URI /URI (https://example.com/{Canary}/bl) >> >> >>\nendobj\n");
-                break;
-            }
+                {
+                    // #1168: a widget/link annotation's additional actions — /Bl on
+                    // blur — carry a URI action reached by neither /Contents nor /A.
+                    int an = Reserve();
+                    pageExtras.Append($" /Annots [{an} 0 R]");
+                    extraObjects.Add($"{an} 0 obj\n<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] " +
+                        $"/AA << /Bl << /S /URI /URI (https://example.com/{Canary}/bl) >> >> >>\nendobj\n");
+                    break;
+                }
             case Carrier.FieldActionUri:
-            {
-                // #1168: an AcroForm field's /A URI action.
-                int fld = Reserve();
-                catalogExtras.Append($" /AcroForm << /Fields [{fld} 0 R] >>");
-                extraObjects.Add($"{fld} 0 obj\n<< /FT /Btn /T (btn1) " +
-                    $"/A << /S /URI /URI (https://example.com/{Canary}/field) >> >>\nendobj\n");
-                break;
-            }
+                {
+                    // #1168: an AcroForm field's /A URI action.
+                    int fld = Reserve();
+                    catalogExtras.Append($" /AcroForm << /Fields [{fld} 0 R] >>");
+                    extraObjects.Add($"{fld} 0 obj\n<< /FT /Btn /T (btn1) " +
+                        $"/A << /S /URI /URI (https://example.com/{Canary}/field) >> >>\nendobj\n");
+                    break;
+                }
             case Carrier.OutlineActionUri:
-            {
-                // #1168: a bookmark whose action is a URI (/A /S /URI), distinct
-                // from the /Title carrier ScrubOutlines already handles.
-                int ol = Reserve(); int item = Reserve();
-                catalogExtras.Append($" /Outlines {ol} 0 R");
-                extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
-                extraObjects.Add($"{item} 0 obj\n<< /Title (Bookmark) /Parent {ol} 0 R " +
-                    $"/A << /S /URI /URI (https://example.com/{Canary}/outline) >> >>\nendobj\n");
-                break;
-            }
+                {
+                    // #1168: a bookmark whose action is a URI (/A /S /URI), distinct
+                    // from the /Title carrier ScrubOutlines already handles.
+                    int ol = Reserve(); int item = Reserve();
+                    catalogExtras.Append($" /Outlines {ol} 0 R");
+                    extraObjects.Add($"{ol} 0 obj\n<< /Type /Outlines /First {item} 0 R /Last {item} 0 R /Count 1 >>\nendobj\n");
+                    extraObjects.Add($"{item} 0 obj\n<< /Title (Bookmark) /Parent {ol} 0 R " +
+                        $"/A << /S /URI /URI (https://example.com/{Canary}/outline) >> >>\nendobj\n");
+                    break;
+                }
             case Carrier.EmbeddedFile:
-            {
-                int names = Reserve(); int ef = Reserve(); int fs = Reserve();
-                catalogExtras.Append($" /Names << /EmbeddedFiles {names} 0 R >>");
-                extraObjects.Add($"{names} 0 obj\n<< /Names [(attachment.txt) {fs} 0 R] >>\nendobj\n");
-                extraObjects.Add($"{fs} 0 obj\n<< /Type /Filespec /F (attachment.txt) /EF << /F {ef} 0 R >> >>\nendobj\n");
-                var efData = $"secret note: {Canary}\n";
-                extraObjects.Add($"{ef} 0 obj\n<< /Type /EmbeddedFile /Length {efData.Length} >>\nstream\n{efData}endstream\nendobj\n");
-                break;
-            }
+                {
+                    int names = Reserve(); int ef = Reserve(); int fs = Reserve();
+                    catalogExtras.Append($" /Names << /EmbeddedFiles {names} 0 R >>");
+                    extraObjects.Add($"{names} 0 obj\n<< /Names [(attachment.txt) {fs} 0 R] >>\nendobj\n");
+                    extraObjects.Add($"{fs} 0 obj\n<< /Type /Filespec /F (attachment.txt) /EF << /F {ef} 0 R >> >>\nendobj\n");
+                    var efData = $"secret note: {Canary}\n";
+                    extraObjects.Add($"{ef} 0 obj\n<< /Type /EmbeddedFile /Length {efData.Length} >>\nstream\n{efData}endstream\nendobj\n");
+                    break;
+                }
             case Carrier.JavaScript:
-            {
-                int names = Reserve(); int act = Reserve();
-                catalogExtras.Append($" /Names << /JavaScript {names} 0 R >>");
-                extraObjects.Add($"{names} 0 obj\n<< /Names [(canaryScript) {act} 0 R] >>\nendobj\n");
-                extraObjects.Add($"{act} 0 obj\n<< /S /JavaScript /JS (var note = \"{Canary}\";) >>\nendobj\n");
-                break;
-            }
+                {
+                    int names = Reserve(); int act = Reserve();
+                    catalogExtras.Append($" /Names << /JavaScript {names} 0 R >>");
+                    extraObjects.Add($"{names} 0 obj\n<< /Names [(canaryScript) {act} 0 R] >>\nendobj\n");
+                    extraObjects.Add($"{act} 0 obj\n<< /S /JavaScript /JS (var note = \"{Canary}\";) >>\nendobj\n");
+                    break;
+                }
         }
 
         var infoValue = carrier == Carrier.InfoTitle ? Canary : "Untitled";

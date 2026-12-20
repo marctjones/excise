@@ -168,7 +168,10 @@ public class XfaCertificationStripOracleTests : IDisposable
         {
             encrypted = source.SaveToBytes(new PdfEncryptionOptions
             {
-                UserPassword = string.Empty, OwnerPassword = "owner", Permissions = -20, Algorithm = PdfEncryptionAlgorithm.Aes128,
+                UserPassword = string.Empty,
+                OwnerPassword = "owner",
+                Permissions = -20,
+                Algorithm = PdfEncryptionAlgorithm.Aes128,
             });
         }
 

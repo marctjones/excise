@@ -341,12 +341,12 @@ public class PdfSearchableConverterTests
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 
@@ -355,13 +355,13 @@ public class PdfSearchableConverterTests
         var buf = new byte[bmp.Width * bmp.Height * 3];
         int idx = 0;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            buf[idx++] = c.Red;
-            buf[idx++] = c.Green;
-            buf[idx++] = c.Blue;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                buf[idx++] = c.Red;
+                buf[idx++] = c.Green;
+                buf[idx++] = c.Blue;
+            }
         return buf;
     }
 

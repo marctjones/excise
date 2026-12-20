@@ -48,8 +48,8 @@ public class ModeSwitchDisplayTests
         // forces single-page, so it does not belong in this single-page battery.
         // Its continuous behavior is covered in PdfViewerSelectionTests.
         foreach (var mode in new[] { "redact", "typewriter", "form-authoring" })
-        foreach (var dpr in new[] { 1.0, 2.0 })
-            data.Add(mode, dpr);
+            foreach (var dpr in new[] { 1.0, 2.0 })
+                data.Add(mode, dpr);
         return data;
     }
 

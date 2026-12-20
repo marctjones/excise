@@ -1062,12 +1062,12 @@ internal partial class RenderContext
 
             foreach (var run in line.Runs)
             {
-                #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
+#pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
                 using var font = CreateTextFont(run.Typeface, fontSize);
-                #pragma warning restore CA2000
-                #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
+#pragma warning restore CA2000
+#pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
                 using var path = new SKPath();
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
                 for (int g = 0; g < run.Glyphs.Length; g++)
                 {
                     using var glyphPath = font.GetGlyphPath(run.Glyphs[g]);
@@ -1366,13 +1366,13 @@ internal partial class RenderContext
         // y, not increasing it — #1916 had this backwards and the shadow
         // fell up-right of the card instead.
         using (var shadow = new SKPaint
-               {
-                   IsAntialias = _options.AntiAlias,
-                   Style = SKPaintStyle.Fill,
-                   Color = new SKColor(0, 0, 0, 0x38),
-                   ImageFilter = SKImageFilter.CreateBlur(
+        {
+            IsAntialias = _options.AntiAlias,
+            Style = SKPaintStyle.Fill,
+            Color = new SKColor(0, 0, 0, 0x38),
+            ImageFilter = SKImageFilter.CreateBlur(
                        Math.Max(0.5f, rect.Width * 0.03f), Math.Max(0.5f, rect.Height * 0.03f)),
-               })
+        })
         {
             var offset = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.03f);
             var shadowRect = new SKRect(
@@ -1385,12 +1385,12 @@ internal partial class RenderContext
         using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
             _canvas.DrawRoundRect(round, body);
         using (var outline = new SKPaint
-               {
-                   IsAntialias = _options.AntiAlias,
-                   Style = SKPaintStyle.Stroke,
-                   StrokeWidth = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.012f),
-                   Color = border,
-               })
+        {
+            IsAntialias = _options.AntiAlias,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.012f),
+            Color = border,
+        })
             _canvas.DrawRoundRect(round, outline);
 
         var contents = annot.Contents;
@@ -2016,7 +2016,7 @@ internal partial class RenderContext
 
                 int q = annot.RawDictionary.GetInt("Q", 0);
                 float textX;
-                if (q == 1)      textX = rect.Left + (rect.Width - textWidth) * 0.5f;
+                if (q == 1) textX = rect.Left + (rect.Width - textWidth) * 0.5f;
                 // Keep a negative-size, right-aligned run one padding unit
                 // inside its clip.  Its glyphs advance leftward, and rounding
                 // the substituted platform font's measured advance to the
@@ -2025,7 +2025,7 @@ internal partial class RenderContext
                 // antialiased pixel.  This is placement/clip geometry, not a
                 // platform-font rendering decision (#970, #991).
                 else if (q == 2) textX = rect.Right - textWidth - padX - (fontSize < 0 ? padX : 0f);
-                else             textX = rect.Left + padX;
+                else textX = rect.Left + padX;
 
                 // Vertical baseline: centre the font's OWN line box inside the
                 // rect, read from the resolved typeface — the same metrics

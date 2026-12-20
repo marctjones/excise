@@ -87,7 +87,10 @@ public sealed class DialogWindowReleaseTests : IDisposable
 
         var dead = new Dictionary<string, List<WeakReference>>
         {
-            ["About"] = new(), ["Preferences"] = new(), ["Bates"] = new(), ["UnsavedChanges"] = new(),
+            ["About"] = new(),
+            ["Preferences"] = new(),
+            ["Bates"] = new(),
+            ["UnsavedChanges"] = new(),
         };
 
         for (var i = 0; i < Cycles; i++)

@@ -106,9 +106,9 @@ internal sealed class DocumentTextIndexSession : IDisposable
 
     private void StartBuildLocked()
     {
-        #pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next Start or Stop disposes it
+#pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next Start or Stop disposes it
         var cancellation = new CancellationTokenSource();
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
         _buildCancellation = cancellation;
         _buildCompletion = BuildInBackgroundAsync(_current!, _progress, cancellation.Token);
     }

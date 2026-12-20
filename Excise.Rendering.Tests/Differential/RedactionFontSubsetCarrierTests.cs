@@ -50,9 +50,9 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     {
         var data = new TheoryData<string, string, bool>();
         foreach (var fixture in new[] { "excise-type0-cyrillic", "excise-type0-latin", "weasyprint-cidcff-hangul", "quartz-truetype-cyrillic" })
-        foreach (var profile in new[] { "standard", "maximum" })
-        foreach (var area in new[] { false, true })
-            data.Add(fixture, profile, area);
+            foreach (var profile in new[] { "standard", "maximum" })
+                foreach (var area in new[] { false, true })
+                    data.Add(fixture, profile, area);
         return data;
     }
 
@@ -157,8 +157,8 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     {
         var data = Cases();
         foreach (var profile in new[] { "standard", "maximum" })
-        foreach (var area in new[] { false, true })
-            data.Add("excise-shared-latin", profile, area);
+            foreach (var area in new[] { false, true })
+                data.Add("excise-shared-latin", profile, area);
         return data;
     }
 
@@ -230,12 +230,12 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
             case "excise-type0-latin": return (ExciseWriterFixture("QJXZ"), "QJXZ", "approved");
             case "excise-shared-latin": return (ExciseWriterFixture("Vance"), "Vance", "approved");
             case "weasyprint-cidcff-hangul":
-            {
-                var path = TestRepoLayout.FindFile("test-pdfs", "sample-pdfs", "multilingual-noto-cjk.pdf");
-                Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason(
-                    "WeasyPrint CJK sample", "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf"));
-                return (File.ReadAllBytes(path!), "안녕하세요", "こんにちは");
-            }
+                {
+                    var path = TestRepoLayout.FindFile("test-pdfs", "sample-pdfs", "multilingual-noto-cjk.pdf");
+                    Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason(
+                        "WeasyPrint CJK sample", "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf"));
+                    return (File.ReadAllBytes(path!), "안녕하세요", "こんにちは");
+                }
             case "quartz-truetype-cyrillic": return (QuartzFixture("Жуков"), "Жуков", "approved");
             default: throw new ArgumentOutOfRangeException(nameof(name), name, null);
         }
@@ -288,7 +288,8 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
     {
         using var doc = PdfDocument.Open(bytes);
         var options = RedactionOptions.ForProfile(profile == "maximum" ? RedactionProfile.Maximum : RedactionProfile.Standard)
-            with { DrawBox = false, ScrubFontGlyphs = scrubFonts };
+            with
+        { DrawBox = false, ScrubFontGlyphs = scrubFonts };
         RedactionReport report;
         if (area)
         {
@@ -490,30 +491,30 @@ internal static class FontCarrierProbe
         var map = new Dictionary<int, string>();
         static string U(string hex) => Encoding.BigEndianUnicode.GetString(Convert.FromHexString(hex));
         foreach (Match block in Regex.Matches(text, @"beginbfchar(.*?)endbfchar", RegexOptions.Singleline))
-        foreach (Match e in Regex.Matches(block.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>"))
-            map[Convert.ToInt32(e.Groups[1].Value, 16)] = U(e.Groups[2].Value);
+            foreach (Match e in Regex.Matches(block.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>"))
+                map[Convert.ToInt32(e.Groups[1].Value, 16)] = U(e.Groups[2].Value);
         foreach (Match block in Regex.Matches(text, @"beginbfrange(.*?)endbfrange", RegexOptions.Singleline))
-        foreach (Match e in Regex.Matches(block.Groups[1].Value,
-                     @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(\[[^\]]*\]|<[0-9A-Fa-f]+>)"))
-        {
-            int lo = Convert.ToInt32(e.Groups[1].Value, 16), hi = Convert.ToInt32(e.Groups[2].Value, 16);
-            var dst = e.Groups[3].Value;
-            if (dst.StartsWith('['))
+            foreach (Match e in Regex.Matches(block.Groups[1].Value,
+                         @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(\[[^\]]*\]|<[0-9A-Fa-f]+>)"))
             {
-                int i = 0;
-                foreach (Match h in Regex.Matches(dst, "<([0-9A-Fa-f]+)>")) map[lo + i++] = U(h.Groups[1].Value);
-            }
-            else
-            {
-                var b = Convert.FromHexString(dst[1..^1]);
-                for (int i = 0; i <= hi - lo; i++)
+                int lo = Convert.ToInt32(e.Groups[1].Value, 16), hi = Convert.ToInt32(e.Groups[2].Value, 16);
+                var dst = e.Groups[3].Value;
+                if (dst.StartsWith('['))
                 {
-                    var bb = (byte[])b.Clone();
-                    bb[^1] = (byte)(bb[^1] + i);
-                    map[lo + i] = Encoding.BigEndianUnicode.GetString(bb);
+                    int i = 0;
+                    foreach (Match h in Regex.Matches(dst, "<([0-9A-Fa-f]+)>")) map[lo + i++] = U(h.Groups[1].Value);
+                }
+                else
+                {
+                    var b = Convert.FromHexString(dst[1..^1]);
+                    for (int i = 0; i <= hi - lo; i++)
+                    {
+                        var bb = (byte[])b.Clone();
+                        bb[^1] = (byte)(bb[^1] + i);
+                        map[lo + i] = Encoding.BigEndianUnicode.GetString(bb);
+                    }
                 }
             }
-        }
         return map;
     }
 
@@ -624,23 +625,23 @@ internal static class FontCarrierProbe
                     }
                     break;
                 case 4:
-                {
-                    int segs = U16(f, s + 6) / 2;
-                    int ends = s + 14, starts = ends + 2 * segs + 2, deltas = starts + 2 * segs, ranges = deltas + 2 * segs;
-                    for (int k = 0; k < segs; k++)
-                    for (int c = U16(f, starts + 2 * k); c <= U16(f, ends + 2 * k) && c != 0xFFFF; c++)
                     {
-                        int ro = U16(f, ranges + 2 * k), g;
-                        if (ro == 0) g = (c + S16(f, deltas + 2 * k)) & 0xFFFF;
-                        else
-                        {
-                            g = U16(f, ranges + 2 * k + ro + 2 * (c - U16(f, starts + 2 * k)));
-                            if (g != 0) g = (g + S16(f, deltas + 2 * k)) & 0xFFFF;
-                        }
-                        if (g != 0) all.Add((c, g));
+                        int segs = U16(f, s + 6) / 2;
+                        int ends = s + 14, starts = ends + 2 * segs + 2, deltas = starts + 2 * segs, ranges = deltas + 2 * segs;
+                        for (int k = 0; k < segs; k++)
+                            for (int c = U16(f, starts + 2 * k); c <= U16(f, ends + 2 * k) && c != 0xFFFF; c++)
+                            {
+                                int ro = U16(f, ranges + 2 * k), g;
+                                if (ro == 0) g = (c + S16(f, deltas + 2 * k)) & 0xFFFF;
+                                else
+                                {
+                                    g = U16(f, ranges + 2 * k + ro + 2 * (c - U16(f, starts + 2 * k)));
+                                    if (g != 0) g = (g + S16(f, deltas + 2 * k)) & 0xFFFF;
+                                }
+                                if (g != 0) all.Add((c, g));
+                            }
+                        break;
                     }
-                    break;
-                }
             }
         }
         return all;

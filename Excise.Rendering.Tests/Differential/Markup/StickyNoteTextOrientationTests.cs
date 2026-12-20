@@ -50,11 +50,11 @@ public class StickyNoteTextOrientationTests : IDisposable
         int mid = (minY + maxY) / 2;
         int topInk = 0, bottomInk = 0;
         for (int y = minY; y <= maxY; y++)
-        for (int x = minX; x <= maxX; x++)
-        {
-            if (!IsInk(bmp.GetPixel(x, y))) continue;
-            if (y <= mid) topInk++; else bottomInk++;
-        }
+            for (int x = minX; x <= maxX; x++)
+            {
+                if (!IsInk(bmp.GetPixel(x, y))) continue;
+                if (y <= mid) topInk++; else bottomInk++;
+            }
 
         topInk.Should().BeGreaterThan(bottomInk,
             "a \"T\" drawn upright inks its crossbar (top) more than its bare stem " +
@@ -207,14 +207,14 @@ public class StickyNoteTextOrientationTests : IDisposable
     {
         int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            if (!IsInk(bmp.GetPixel(x, y))) continue;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                if (!IsInk(bmp.GetPixel(x, y))) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
         return maxX >= minX ? (minX, minY, maxX, maxY) : null;
     }
 
@@ -222,14 +222,14 @@ public class StickyNoteTextOrientationTests : IDisposable
     {
         int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
         for (int y = 0; y < bmp.Height; y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            if (!IsCardFill(bmp.GetPixel(x, y))) continue;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                if (!IsCardFill(bmp.GetPixel(x, y))) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
         return maxX >= minX ? (minX, minY, maxX, maxY) : null;
     }
 
@@ -237,13 +237,13 @@ public class StickyNoteTextOrientationTests : IDisposable
     {
         int count = 0;
         for (int y = Math.Max(0, yStart); y <= Math.Min(bmp.Height - 1, yEnd); y++)
-        for (int x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            // The shadow is translucent black over white: neither pure white
-            // nor the card's own yellow/ink.
-            if (c.Red < 250 && c.Red == c.Green && c.Green == c.Blue) count++;
-        }
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                // The shadow is translucent black over white: neither pure white
+                // nor the card's own yellow/ink.
+                if (c.Red < 250 && c.Red == c.Green && c.Green == c.Blue) count++;
+            }
         return count;
     }
 
@@ -251,8 +251,8 @@ public class StickyNoteTextOrientationTests : IDisposable
     {
         int count = 0;
         for (int y = band.start; y <= band.end; y++)
-        for (int x = 0; x < bmp.Width; x++)
-            if (IsInk(bmp.GetPixel(x, y))) count++;
+            for (int x = 0; x < bmp.Width; x++)
+                if (IsInk(bmp.GetPixel(x, y))) count++;
         return count;
     }
 

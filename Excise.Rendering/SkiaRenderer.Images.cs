@@ -312,9 +312,9 @@ internal partial class RenderContext
 
     private void DrawImageMaskStencil(SKBitmap stencil, SKRect dest, SKPaint maskPaint)
     {
-        #pragma warning disable CA2000 // #2363: disposed by the using block below
+#pragma warning disable CA2000 // #2363: disposed by the using block below
         if (TryCreateDeviceSpaceAreaResampledStencil(stencil, dest, out var coverage, out var deviceDest) &&
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
             coverage != null)
         {
             using (coverage)
@@ -667,9 +667,9 @@ internal partial class RenderContext
                 // transform.
                 if (TryResolveColorantSampleColorSpace(imageStream) is { } colorantColorSpace)
                 {
-                    #pragma warning disable CA2000 // #2363: returned to the caller, which owns it
+#pragma warning disable CA2000 // #2363: returned to the caller, which owns it
                     var colorants = DctImageDecoder.DecodeColorantSamples(new DctColorantDecodeRequest(
-                    #pragma warning restore CA2000
+#pragma warning restore CA2000
                         dctData,
                         width,
                         height,
@@ -781,9 +781,9 @@ internal partial class RenderContext
             // time, beside it, instead of once for both.
             if (_options.ReleaseDecodedImageSamples && !imageStream.IsDecoded
                 && !_resourceScope.AnotherRenderKeepsPage()
-                #pragma warning disable CA2000 // #2363: returned to the caller, which owns it
+#pragma warning disable CA2000 // #2363: returned to the caller, which owns it
                 && TryDecodeStreamedSubsampled(imageStream, width, height, bitsPerComponent, colorSpace) is { } streamed)
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
                 return streamed;
 
             imageStream.TryEnsureDecoded();
@@ -1582,9 +1582,9 @@ internal partial class RenderContext
                 : ResolveSoftMaskBackdropColor(maskStream, maskDictionary));
             canvas.SetMatrix(matrix);
 
-            #pragma warning disable CA2000 // #2363: released by child.DisposeOwnedResources() in the finally below
+#pragma warning disable CA2000 // #2363: released by child.DisposeOwnedResources() in the finally below
             var child = new RenderContext(canvas, _page, _options, _resourceScope, _cancellationToken);
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
             child._resourcesStack.Push(_page.Resources);
             child._state = callerState.Clone();
             child._state.ClearSoftMask();

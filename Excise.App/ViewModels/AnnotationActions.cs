@@ -354,13 +354,13 @@ internal sealed class AnnotationActions : ViewModelBase
                 result.Annotation!,
                 () => _annotationWorkflow.ReplayPath(result.Request));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding {Kind} annotation", kind);
             _toastService.ShowError($"Failed to add {kind.ToString().ToLowerInvariant()}", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private static AnnotationPathKind ToWorkflowPathKind(PathAnnotationKind kind) => kind switch
@@ -456,13 +456,13 @@ internal sealed class AnnotationActions : ViewModelBase
             _host.RecordAnnotationAdd("Add image stamp", pageNumber, annotation,
                 () => _annotationWorkflow.AddImageStamp(pageNumber, placed, rgb, w, h, alphaPixels: alpha));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding image stamp annotation");
             _toastService.ShowError("Failed to add image stamp", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task<string?> ResolveImageStampPathAsync()
@@ -528,13 +528,13 @@ internal sealed class AnnotationActions : ViewModelBase
                     trimmedContents),
                 "sticky note");
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding sticky-note annotation");
             _toastService.ShowError("Failed to add sticky note", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>
@@ -691,13 +691,13 @@ internal sealed class AnnotationActions : ViewModelBase
                 result.Annotation,
                 () => _annotationWorkflow.ReplayRect(result.Request));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding {Kind} annotation", request.Kind);
             _toastService.ShowError($"Failed to add {failureDescription}", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private Task MarkAnnotationChangedAsync(string toastMessage)
@@ -743,13 +743,13 @@ internal sealed class AnnotationActions : ViewModelBase
             await _host.RefreshAfterDocumentMutationAsync();
             _host.RefreshRedactAnnotationCount();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting annotation");
             _toastService.ShowError("Failed to delete annotation", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>Undo of a delete: put the page's /Annots, and a widget's place in the field tree, back exactly as they were.</summary>

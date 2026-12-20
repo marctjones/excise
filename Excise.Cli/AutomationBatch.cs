@@ -188,7 +188,7 @@ partial class Program
                     null,
                     new AutomationStepError(ex.Code, ex.Category, ex.Message));
             }
-            #pragma warning disable CA1031 // process boundary: a failed step, out of memory included, is reported FAIL with a non-zero exit (#1679)
+#pragma warning disable CA1031 // process boundary: a failed step, out of memory included, is reported FAIL with a non-zero exit (#1679)
             catch (Exception ex)
             {
                 stopwatch.Stop();
@@ -202,7 +202,7 @@ partial class Program
                     null,
                     error);
             }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
 
             reports.Add(stepReport);
 
@@ -607,8 +607,8 @@ partial class Program
         bool? IgnorePermissions,
         bool? ForAccessibility,
         bool? KeepAttachments = null,   // #1572 — redaction.apply opt-out of attachment removal
-        // #1586 — "standard" (the default) or "maximum". A batch run is
-        // unattended, so the profile it ran under has to be in the report.
+                                        // #1586 — "standard" (the default) or "maximum". A batch run is
+                                        // unattended, so the profile it ran under has to be in the report.
         string? Profile = null);
 
     internal sealed record AutomationBatchReport(

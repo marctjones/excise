@@ -44,9 +44,15 @@ public class CMapTokenizerQuirksTests
         // a 2-byte code, <0G2> and <5> are 1-byte codes.
         cmap.Mapping.Should().BeEquivalentTo(new Dictionary<(int, int), int>
         {
-            [(0x01, 1)] = 0x41, [(0x02, 1)] = 0x42, [(0x0004, 2)] = 0x44, [(0x05, 1)] = 0x43,
-            [(0x10, 1)] = 0x45, [(0x11, 1)] = 0x46,
-            [(0x20, 1)] = 0x61, [(0x21, 1)] = 0x62, [(0x22, 1)] = 0x63,
+            [(0x01, 1)] = 0x41,
+            [(0x02, 1)] = 0x42,
+            [(0x0004, 2)] = 0x44,
+            [(0x05, 1)] = 0x43,
+            [(0x10, 1)] = 0x45,
+            [(0x11, 1)] = 0x46,
+            [(0x20, 1)] = 0x61,
+            [(0x21, 1)] = 0x62,
+            [(0x22, 1)] = 0x63,
         });
         // 0x12 (past the bfrange array) and 0x30 (its "2beginbfchar" lexes as a
         // number, so the block is never opened) have no mapping: CID 0 (§9.7.6.3).
@@ -64,9 +70,15 @@ public class CMapTokenizerQuirksTests
         parser.MaxCodeBytes.Should().Be(2);
         parser.Mapping.Should().BeEquivalentTo(new Dictionary<int, string>
         {
-            [0x01] = "A", [0x02] = "B", [0x04] = "D", [0x05] = "C",
-            [0x10] = "E", [0x11] = "F",
-            [0x20] = "a", [0x21] = "b", [0x22] = "c",
+            [0x01] = "A",
+            [0x02] = "B",
+            [0x04] = "D",
+            [0x05] = "C",
+            [0x10] = "E",
+            [0x11] = "F",
+            [0x20] = "a",
+            [0x21] = "b",
+            [0x22] = "c",
         });
         ToUnicodeCMapParser.Parse(Quirky).Should().BeEquivalentTo(parser.Mapping);
     }

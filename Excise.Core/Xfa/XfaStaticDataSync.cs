@@ -1172,14 +1172,14 @@ internal sealed class XfaStaticDataSync
                     break;
 
                 case Carrier.MissingPacket:
-                {
-                    var array = (PdfArray)_xfa;
-                    _stream = PdfStream.CreateCompressed(bytes);
-                    var reference = document.AddIndirectObject(_stream);
-                    InsertPacket(document, array, "datasets", reference);
-                    _carrier = Carrier.PacketStream;
-                    break;
-                }
+                    {
+                        var array = (PdfArray)_xfa;
+                        _stream = PdfStream.CreateCompressed(bytes);
+                        var reference = document.AddIndirectObject(_stream);
+                        InsertPacket(document, array, "datasets", reference);
+                        _carrier = Carrier.PacketStream;
+                        break;
+                    }
 
                 case Carrier.Collapsed:
                     _stream = PdfStream.CreateCompressed(bytes);

@@ -641,7 +641,13 @@ internal static class SavedPdfLeakScanner
         {
             switch (op)
             {
-                case "BT": case "ET": case "T*": case "cm": case "q": case "Q": case "Do":
+                case "BT":
+                case "ET":
+                case "T*":
+                case "cm":
+                case "q":
+                case "Q":
+                case "Do":
                     End();
                     break;
                 case "Tj":
@@ -655,11 +661,13 @@ internal static class SavedPdfLeakScanner
                             else if (element is double adjustment && adjustment <= WordGapAdjustment) End();
                         }
                     break;
-                case "'": case "\"":
+                case "'":
+                case "\"":
                     End();
                     if (operands.Count > 0 && operands[^1] is byte[] line) current.Add(line);
                     break;
-                case "Td": case "TD":
+                case "Td":
+                case "TD":
                     if (operands.Count < 2 || operands[^1] is not double ty || ty != 0) End();
                     break;
                 case "Tm":
@@ -684,22 +692,22 @@ internal static class SavedPdfLeakScanner
                     while (i < to && data[i] != '\r' && data[i] != '\n') i++;
                     break;
                 case (byte)'(':
-                {
-                    var (value, next, _) = LiteralString(data, i + 1, to);
-                    i = next;
-                    Push(value);
-                    break;
-                }
+                    {
+                        var (value, next, _) = LiteralString(data, i + 1, to);
+                        i = next;
+                        Push(value);
+                        break;
+                    }
                 case (byte)'<' when i + 1 < to && data[i + 1] == '<':
                 case (byte)'>' when i + 1 < to && data[i + 1] == '>':
                     i += 2;
                     break;
                 case (byte)'<':
-                {
-                    var (value, next) = HexString(data, i + 1, to);
-                    if (value != null) { Push(value); i = next; } else i++;
-                    break;
-                }
+                    {
+                        var (value, next) = HexString(data, i + 1, to);
+                        if (value != null) { Push(value); i = next; } else i++;
+                        break;
+                    }
                 case (byte)'[':
                     arrays.Push(new List<object>());
                     i++;
@@ -718,23 +726,23 @@ internal static class SavedPdfLeakScanner
                     Push("/");
                     break;
                 default:
-                {
-                    if (!IsRegularCharacter(c)) { i++; break; }
-                    var start = i;
-                    while (i < to && IsRegularCharacter(data[i])) i++;
-                    var word = Encoding.Latin1.GetString(data, start, i - start);
-                    if (double.TryParse(word, System.Globalization.NumberStyles.Float,
-                            System.Globalization.CultureInfo.InvariantCulture, out var number))
                     {
-                        Push(number);
+                        if (!IsRegularCharacter(c)) { i++; break; }
+                        var start = i;
+                        while (i < to && IsRegularCharacter(data[i])) i++;
+                        var word = Encoding.Latin1.GetString(data, start, i - start);
+                        if (double.TryParse(word, System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture, out var number))
+                        {
+                            Push(number);
+                            break;
+                        }
+                        arrays.Clear();
+                        if (word == "ID") i = SkipInlineImage(data, i, to);
+                        else Operator(word);
+                        operands.Clear();
                         break;
                     }
-                    arrays.Clear();
-                    if (word == "ID") i = SkipInlineImage(data, i, to);
-                    else Operator(word);
-                    operands.Clear();
-                    break;
-                }
             }
         }
         End();

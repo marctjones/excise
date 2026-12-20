@@ -11,41 +11,41 @@ public class WindowShortcutResolverTests
         Assert.Equal(15, Enum.GetValues<KeyModifiers>().Aggregate(0, (bits, flag) => bits | (int)flag));
         var checkedCases = 0;
         foreach (var key in Enum.GetValues<Key>().Distinct())
-        for (var modifiers = 0; modifiers < 16; modifiers++)
-        for (var flags = 0; flags < 32; flags++)
-        {
-            var context = new WindowShortcutContext((flags & 1) != 0, (flags & 2) != 0,
-                (flags & 4) != 0, (flags & 8) != 0, (flags & 16) != 0);
-            var expected = Legacy(key, (KeyModifiers)modifiers, context);
-            // Approved behavior change #1976; keep the frozen legacy oracle intact.
-            if (expected is WindowShortcut.ToggleRedactionMode or WindowShortcut.ToggleTextSelectionMode)
-                expected = WindowShortcut.None;
-            // #1977: editors own navigation and native edit keys, including combo-box input.
-            if ((context.TextBoxFocused || context.ComboBoxFocused) && expected is
-                (WindowShortcut.NextPage or WindowShortcut.PreviousPage or WindowShortcut.FirstPage or
-                 WindowShortcut.LastPage or WindowShortcut.Undo or WindowShortcut.Redo or
-                 WindowShortcut.SelectAllText or WindowShortcut.ToggleContinuousView or WindowShortcut.CopyText))
-                expected = WindowShortcut.None;
-            if (expected == WindowShortcut.ApplyRedaction && ((KeyModifiers)modifiers & KeyModifiers.Meta) != 0)
-                expected = WindowShortcut.None;
-            // #2315: Ctrl+G (without Shift) is Go to Page, new since the frozen oracle.
-            if (key == Key.G && ((KeyModifiers)modifiers & KeyModifiers.Control) != 0 &&
-                ((KeyModifiers)modifiers & KeyModifiers.Shift) == 0)
-                expected = WindowShortcut.FocusPageBox;
-            // #2314: Go Back and Go Forward, new since the frozen oracle.
-            var mods = (KeyModifiers)modifiers;
-            var inEditor = context.TextBoxFocused || context.ComboBoxFocused;
-            if (key is Key.Left or Key.Right && (mods & KeyModifiers.Alt) != 0 &&
-                (mods & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) == 0)
-                expected = inEditor ? WindowShortcut.None : key == Key.Left ? WindowShortcut.GoBack : WindowShortcut.GoForward;
-            if (key is Key.OemOpenBrackets or Key.OemCloseBrackets && (mods & KeyModifiers.Control) != 0 &&
-                (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
-                expected = inEditor ? WindowShortcut.None : key == Key.OemOpenBrackets ? WindowShortcut.GoBack : WindowShortcut.GoForward;
-            var actual = WindowShortcutResolver.Resolve(key, (KeyModifiers)modifiers, context);
-            Assert.True(actual == expected,
-                $"{key}, modifiers={modifiers}, context={flags}: expected {expected}, got {actual}");
-            checkedCases++;
-        }
+            for (var modifiers = 0; modifiers < 16; modifiers++)
+                for (var flags = 0; flags < 32; flags++)
+                {
+                    var context = new WindowShortcutContext((flags & 1) != 0, (flags & 2) != 0,
+                        (flags & 4) != 0, (flags & 8) != 0, (flags & 16) != 0);
+                    var expected = Legacy(key, (KeyModifiers)modifiers, context);
+                    // Approved behavior change #1976; keep the frozen legacy oracle intact.
+                    if (expected is WindowShortcut.ToggleRedactionMode or WindowShortcut.ToggleTextSelectionMode)
+                        expected = WindowShortcut.None;
+                    // #1977: editors own navigation and native edit keys, including combo-box input.
+                    if ((context.TextBoxFocused || context.ComboBoxFocused) && expected is
+                        (WindowShortcut.NextPage or WindowShortcut.PreviousPage or WindowShortcut.FirstPage or
+                         WindowShortcut.LastPage or WindowShortcut.Undo or WindowShortcut.Redo or
+                         WindowShortcut.SelectAllText or WindowShortcut.ToggleContinuousView or WindowShortcut.CopyText))
+                        expected = WindowShortcut.None;
+                    if (expected == WindowShortcut.ApplyRedaction && ((KeyModifiers)modifiers & KeyModifiers.Meta) != 0)
+                        expected = WindowShortcut.None;
+                    // #2315: Ctrl+G (without Shift) is Go to Page, new since the frozen oracle.
+                    if (key == Key.G && ((KeyModifiers)modifiers & KeyModifiers.Control) != 0 &&
+                        ((KeyModifiers)modifiers & KeyModifiers.Shift) == 0)
+                        expected = WindowShortcut.FocusPageBox;
+                    // #2314: Go Back and Go Forward, new since the frozen oracle.
+                    var mods = (KeyModifiers)modifiers;
+                    var inEditor = context.TextBoxFocused || context.ComboBoxFocused;
+                    if (key is Key.Left or Key.Right && (mods & KeyModifiers.Alt) != 0 &&
+                        (mods & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) == 0)
+                        expected = inEditor ? WindowShortcut.None : key == Key.Left ? WindowShortcut.GoBack : WindowShortcut.GoForward;
+                    if (key is Key.OemOpenBrackets or Key.OemCloseBrackets && (mods & KeyModifiers.Control) != 0 &&
+                        (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                        expected = inEditor ? WindowShortcut.None : key == Key.OemOpenBrackets ? WindowShortcut.GoBack : WindowShortcut.GoForward;
+                    var actual = WindowShortcutResolver.Resolve(key, (KeyModifiers)modifiers, context);
+                    Assert.True(actual == expected,
+                        $"{key}, modifiers={modifiers}, context={flags}: expected {expected}, got {actual}");
+                    checkedCases++;
+                }
         Assert.True(checkedCases > 10000);
     }
 
@@ -78,8 +78,8 @@ public class WindowShortcutResolverTests
     {
         var context = new WindowShortcutContext(false, false, true, !combo, combo);
         foreach (var mac in new[] { false, true })
-        foreach (var key in new[] { Key.Up, Key.Down, Key.Home, Key.End, Key.PageUp, Key.PageDown })
-            Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(key, 0, context, mac));
+            foreach (var key in new[] { Key.Up, Key.Down, Key.Home, Key.End, Key.PageUp, Key.PageDown })
+                Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(key, 0, context, mac));
         foreach (var key in new[] { Key.A, Key.C, Key.Z, Key.Y })
             Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(key, KeyModifiers.Control, context));
         foreach (var key in new[] { Key.F, Key.A, Key.E, Key.P, Key.N })

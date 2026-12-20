@@ -29,7 +29,7 @@ internal static class FormFieldInputFactory
         var rect = xfa?.InputRect ?? field.Rect;
         Control? input = field.FieldType switch
         {
-            PdfFieldType.Text   => CreateTextFieldInput(field, rect, dipW, dipH, sink),
+            PdfFieldType.Text => CreateTextFieldInput(field, rect, dipW, dipH, sink),
             PdfFieldType.Choice => CreateChoiceFieldInput(field, sink),
             PdfFieldType.Button => CreateButtonFieldInput(field, sink),
             _ => null,

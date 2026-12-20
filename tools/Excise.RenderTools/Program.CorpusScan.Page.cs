@@ -250,7 +250,7 @@ partial class Program
                 entry.maePdfium = b;
                 metrics.Add(("pdfium", a, b));
             }
-            
+
 
             bool passMutool = IsPassing(mutoolMetrics, maxDiffFraction, maxMae);
             bool passCairo = IsPassing(cairoMetrics, maxDiffFraction, maxMae);
@@ -465,10 +465,10 @@ partial class Program
                     maxMae);
             }
 
-            if (majorityAgrees)                 entry.status = "PASS";
+            if (majorityAgrees) entry.status = "PASS";
             else if (agreeingCount > 0 ||
                      entry.referenceCenterAgreement == true) entry.status = "PASS_ONE";  // single-source agreement
-            else                                entry.status = "DIFF";
+            else entry.status = "DIFF";
 
             // Ink LOCALITY, which the page-wide averages above cannot see
             // (#883), scored by MAJORITY of the oracles that rendered (#932).

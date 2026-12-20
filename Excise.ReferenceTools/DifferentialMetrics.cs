@@ -66,9 +66,9 @@ internal static class DifferentialMetrics
             {
                 var pa = a.GetPixel(x, y);
                 var pb = b.GetPixel(x, y);
-                int dR = Math.Abs(pa.Red   - pb.Red);
+                int dR = Math.Abs(pa.Red - pb.Red);
                 int dG = Math.Abs(pa.Green - pb.Green);
-                int dB = Math.Abs(pa.Blue  - pb.Blue);
+                int dB = Math.Abs(pa.Blue - pb.Blue);
                 int l1 = dR + dG + dB;          // 0..765
                 int worst = Math.Max(dR, Math.Max(dG, dB)); // 0..255
 
@@ -262,15 +262,15 @@ internal static class DifferentialMetrics
         using var combined = new SKBitmap(w * 3 + gap * 2, h);
         using var canvas = new SKCanvas(combined);
         canvas.Clear(SKColors.White);
-        canvas.DrawBitmap(excise,   0, 0);
+        canvas.DrawBitmap(excise, 0, 0);
         canvas.DrawBitmap(mutool, w + gap, 0);
-        canvas.DrawBitmap(diff,   2 * (w + gap), 0);
+        canvas.DrawBitmap(diff, 2 * (w + gap), 0);
         canvas.Flush();
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var img  = SKImage.FromBitmap(combined);
+        using var img = SKImage.FromBitmap(combined);
         using var data = img.Encode(SKEncodedImageFormat.Png, 90);
-        using var fs   = File.OpenWrite(path);
+        using var fs = File.OpenWrite(path);
         data.SaveTo(fs);
     }
 

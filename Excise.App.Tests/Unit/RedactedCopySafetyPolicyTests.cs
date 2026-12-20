@@ -292,7 +292,7 @@ public class RedactedCopySafetyPolicyTests : IDisposable
     public void DialogFormatter_PartialMetadataFailure_IsNotReportedAsNotRequested()
     {
         var report = new RedactedCopySafetyReport
-{
+        {
             RedactionAreaCount = 1,
             SkippedRedactionAreaCount = 0,
             RequestedTermCount = 1,
@@ -311,7 +311,7 @@ public class RedactedCopySafetyPolicyTests : IDisposable
             RemainingRasterOverlapCount = 0,
             FailedStages = new[] { RedactedCopySafetyFailureStage.MetadataScrub },
             Warnings = new[] { "Metadata scrub could not be completed." },
-};
+        };
 
         var dialog = _formatter.Format("out.pdf", report);
 

@@ -212,13 +212,13 @@ public class MakeSearchableWiringTests : IDisposable
             rgb = new byte[imgW * imgH * 3];
             int idx = 0;
             for (int y = 0; y < imgH; y++)
-            for (int x = 0; x < imgW; x++)
-            {
-                var c = bmp.GetPixel(x, y);
-                rgb[idx++] = c.Red;
-                rgb[idx++] = c.Green;
-                rgb[idx++] = c.Blue;
-            }
+                for (int x = 0; x < imgW; x++)
+                {
+                    var c = bmp.GetPixel(x, y);
+                    rgb[idx++] = c.Red;
+                    rgb[idx++] = c.Green;
+                    rgb[idx++] = c.Blue;
+                }
         }
 
         using var ms = new MemoryStream();

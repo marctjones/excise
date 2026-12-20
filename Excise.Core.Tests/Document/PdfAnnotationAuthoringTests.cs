@@ -650,7 +650,7 @@ public class PdfAnnotationAuthoringTests
         {
             "Underline" => doc.AddUnderlineAnnotation(1, rect, "note", "EXCISE", 1, 0, 0),
             "StrikeOut" => doc.AddStrikeOutAnnotation(1, rect, "note", "EXCISE", 1, 0, 0),
-            _           => doc.AddSquigglyAnnotation(1, rect, "note", "EXCISE", 1, 0, 0)
+            _ => doc.AddSquigglyAnnotation(1, rect, "note", "EXCISE", 1, 0, 0)
         };
 
         annotation.Subtype.Should().Be(expectedSubtype);

@@ -189,8 +189,8 @@ public class StructElementMcidTextMapTests
 
         yield return root;
         foreach (var child in root.Children)
-        foreach (var descendant in Descendants(child, depth + 1))
-            yield return descendant;
+            foreach (var descendant in Descendants(child, depth + 1))
+                yield return descendant;
     }
 
     /// <summary>

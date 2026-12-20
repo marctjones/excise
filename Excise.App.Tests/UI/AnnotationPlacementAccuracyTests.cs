@@ -193,13 +193,13 @@ public class AnnotationPlacementAccuracyTests
         using var sk = Decode(bitmap);
         int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
         for (var y = 0; y < sk.Height; y++)
-        for (var x = 0; x < sk.Width; x++)
-        {
-            var c = sk.GetPixel(x, y);
-            if (c.Red >= 128 || c.Green >= 128 || c.Blue >= 128) continue;
-            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-            minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
-        }
+            for (var x = 0; x < sk.Width; x++)
+            {
+                var c = sk.GetPixel(x, y);
+                if (c.Red >= 128 || c.Green >= 128 || c.Blue >= 128) continue;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+            }
         return maxX < 0 ? default : new PixelRect(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
@@ -209,13 +209,13 @@ public class AnnotationPlacementAccuracyTests
         int w = Math.Min(a.Width, b.Width), h = Math.Min(a.Height, b.Height);
         int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
         for (var y = 0; y < h; y++)
-        for (var x = 0; x < w; x++)
-        {
-            SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
-            if (Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue) < 60) continue;
-            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-            minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
-        }
+            for (var x = 0; x < w; x++)
+            {
+                SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+                if (Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue) < 60) continue;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+            }
         return maxX < 0 ? default : new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 

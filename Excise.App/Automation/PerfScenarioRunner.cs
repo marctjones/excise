@@ -170,13 +170,13 @@ internal static class PerfScenarioRunner
                 ok = false;
                 note = $"timeout after {options.StepTimeout.TotalSeconds:F0}s";
             }
-            #pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
+#pragma warning disable CA1031 // automation harness: a failed scenario is recorded in its own report
             catch (Exception ex)
             {
                 ok = false;
                 note = $"{ex.GetType().Name}: {ex.Message}";
             }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
 
             stepClock.Stop();
             if (!ok) failures++;
@@ -256,21 +256,21 @@ internal static class PerfScenarioRunner
                 return null;
 
             case PerfStepOp.SaveAs:
-            {
-                // A scratch file beside the run's other output, deleted whatever happens: the step's wall
-                // time, and the next sample's memory and UI stall, are the measurement, not the file.
-                var scratch = Path.Combine(options.OutputDirectory, $"saveas-{Guid.NewGuid():N}.pdf");
-                try
                 {
-                    await target.SaveAsAsync(scratch, cancellationToken).ConfigureAwait(true);
-                }
-                finally
-                {
-                    try { File.Delete(scratch); } catch (IOException) { /* best-effort cleanup */ } catch (UnauthorizedAccessException) { /* best-effort cleanup */ }
-                }
+                    // A scratch file beside the run's other output, deleted whatever happens: the step's wall
+                    // time, and the next sample's memory and UI stall, are the measurement, not the file.
+                    var scratch = Path.Combine(options.OutputDirectory, $"saveas-{Guid.NewGuid():N}.pdf");
+                    try
+                    {
+                        await target.SaveAsAsync(scratch, cancellationToken).ConfigureAwait(true);
+                    }
+                    finally
+                    {
+                        try { File.Delete(scratch); } catch (IOException) { /* best-effort cleanup */ } catch (UnauthorizedAccessException) { /* best-effort cleanup */ }
+                    }
 
-                return null;
-            }
+                    return null;
+                }
 
             case PerfStepOp.Trim:
                 return await target.TrimAsync(step.Level!, cancellationToken).ConfigureAwait(true)
@@ -291,12 +291,12 @@ internal static class PerfScenarioRunner
                 return target.DescribeDocumentMismatch(step.Documents, step.Windows);
 
             case PerfStepOp.QuitReview:
-            {
-                var answered = await target.ReviewUnsavedChangesForQuitAsync(cancellationToken).ConfigureAwait(true);
-                return answered == step.Count
-                    ? null
-                    : $"answered {answered} unsaved-changes prompt(s), expected {step.Count}";
-            }
+                {
+                    var answered = await target.ReviewUnsavedChangesForQuitAsync(cancellationToken).ConfigureAwait(true);
+                    return answered == step.Count
+                        ? null
+                        : $"answered {answered} unsaved-changes prompt(s), expected {step.Count}";
+                }
 
             default:
                 return $"unhandled op {step.Op}";

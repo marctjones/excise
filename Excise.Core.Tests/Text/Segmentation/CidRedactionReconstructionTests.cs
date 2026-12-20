@@ -19,7 +19,7 @@ public class CidRedactionReconstructionTests
 {
     // Two CJK glyphs, each a 2-byte Identity-H code.
     private const int Code_Zhong = 0x4E2D; // 中
-    private const int Code_Wen   = 0x6587; // 文
+    private const int Code_Wen = 0x6587; // 文
 
     private static Letter CidLetter(string value, int code, double left)
     {

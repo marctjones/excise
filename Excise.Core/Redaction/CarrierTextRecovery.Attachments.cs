@@ -124,9 +124,9 @@ public static partial class CarrierTextRecovery
         PdfDocument nested;
         try
         {
-            #pragma warning disable CA2000 // #2363: disposed by the using block below
+#pragma warning disable CA2000 // #2363: disposed by the using block below
             nested = PdfDocument.Open(bytes);
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {

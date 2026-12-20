@@ -226,14 +226,14 @@ internal sealed partial class SinglePageView
     {
         return a.Subtype switch
         {
-            Excise.Core.Document.PdfAnnotationSubtype.Highlight  => (Color.FromArgb(0x50, 0xFF, 0xFF, 0x00), Color.FromArgb(0xFF, 0xCC, 0xAA, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Underline  => (Color.FromArgb(0x40, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x60, 0xFF)),
-            Excise.Core.Document.PdfAnnotationSubtype.StrikeOut  => (Color.FromArgb(0x40, 0xFF, 0x00, 0x00), Color.FromArgb(0xFF, 0xCC, 0x00, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Squiggly   => (Color.FromArgb(0x40, 0xFF, 0x80, 0x00), Color.FromArgb(0xFF, 0xFF, 0x60, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Link       => (Color.FromArgb(0x20, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x80, 0xFF)),
-            Excise.Core.Document.PdfAnnotationSubtype.Text       => (Color.FromArgb(0x40, 0xFF, 0xDD, 0x00), Color.FromArgb(0xFF, 0xAA, 0x88, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Widget     => (Color.FromArgb(0x20, 0x00, 0xAA, 0x44), Color.FromArgb(0xFF, 0x00, 0x88, 0x33)),
-            _                                                  => (Color.FromArgb(0x30, 0x80, 0x80, 0x80), Color.FromArgb(0xFF, 0x60, 0x60, 0x60)),
+            Excise.Core.Document.PdfAnnotationSubtype.Highlight => (Color.FromArgb(0x50, 0xFF, 0xFF, 0x00), Color.FromArgb(0xFF, 0xCC, 0xAA, 0x00)),
+            Excise.Core.Document.PdfAnnotationSubtype.Underline => (Color.FromArgb(0x40, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x60, 0xFF)),
+            Excise.Core.Document.PdfAnnotationSubtype.StrikeOut => (Color.FromArgb(0x40, 0xFF, 0x00, 0x00), Color.FromArgb(0xFF, 0xCC, 0x00, 0x00)),
+            Excise.Core.Document.PdfAnnotationSubtype.Squiggly => (Color.FromArgb(0x40, 0xFF, 0x80, 0x00), Color.FromArgb(0xFF, 0xFF, 0x60, 0x00)),
+            Excise.Core.Document.PdfAnnotationSubtype.Link => (Color.FromArgb(0x20, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x80, 0xFF)),
+            Excise.Core.Document.PdfAnnotationSubtype.Text => (Color.FromArgb(0x40, 0xFF, 0xDD, 0x00), Color.FromArgb(0xFF, 0xAA, 0x88, 0x00)),
+            Excise.Core.Document.PdfAnnotationSubtype.Widget => (Color.FromArgb(0x20, 0x00, 0xAA, 0x44), Color.FromArgb(0xFF, 0x00, 0x88, 0x33)),
+            _ => (Color.FromArgb(0x30, 0x80, 0x80, 0x80), Color.FromArgb(0xFF, 0x60, 0x60, 0x60)),
         };
     }
 
@@ -423,9 +423,9 @@ internal sealed partial class SinglePageView
                 // px × 96 / bitmapDpi missed pt × logicalDpi / 72 — the space
                 // the overlay and every input rect map into — by up to ~0.4%.
                 // Stretch="Fill" absorbs the sub-pixel raster difference.
-                #pragma warning disable CA2000 // #2363: owned by the page cache once AddToCache takes it
+#pragma warning disable CA2000 // #2363: owned by the page cache once AddToCache takes it
                 var bitmap = SkiaInterop.ToAvaloniaBitmap(skBitmap);
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
                 if (bitmap != null)
                 {
                     var dip = spec.LayoutSize;
@@ -462,7 +462,7 @@ internal sealed partial class SinglePageView
         {
             // Expected when paging quickly — drop the stale render silently.
         }
-        #pragma warning disable CA1031 // UI boundary: the render failure is shown on the page, not thrown into the dispatcher
+#pragma warning disable CA1031 // UI boundary: the render failure is shown on the page, not thrown into the dispatcher
         catch (Exception ex)
         {
             // An obsolete generation must not replace the current page with a
@@ -473,7 +473,7 @@ internal sealed partial class SinglePageView
                 ErrorMessage = $"Failed to render page: {ex.Message}";
             }
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             // Only the most-recent render should clear IsLoading; older

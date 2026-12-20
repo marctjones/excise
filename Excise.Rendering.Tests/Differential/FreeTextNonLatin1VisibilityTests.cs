@@ -131,11 +131,11 @@ public class FreeTextNonLatin1VisibilityTests
     {
         var inked = 0;
         for (var y = 0; y < bitmap.Height; y++)
-        for (var x = 0; x < bitmap.Width; x++)
-        {
-            var p = bitmap.GetPixel(x, y);
-            if (p.Red + p.Green + p.Blue < 720) inked++;
-        }
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (p.Red + p.Green + p.Blue < 720) inked++;
+            }
         return (double)inked / (bitmap.Width * bitmap.Height);
     }
 

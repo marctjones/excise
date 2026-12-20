@@ -235,7 +235,8 @@ public class ConcurrentDocumentAccessTests
                             }
                             catch (OperationCanceledException) { /* the point of the test */ }
                             catch (Exception ex) { errors.Enqueue(ex); }
-                        }) { IsBackground = true };
+                        })
+                        { IsBackground = true };
                         work.Start();
 
                         Thread.Sleep(TimeSpan.FromMilliseconds(2));
@@ -246,7 +247,8 @@ public class ConcurrentDocumentAccessTests
                 }
             }
             catch (Exception ex) { errors.Enqueue(ex); }
-        }) { IsBackground = true }).ToArray();
+        })
+        { IsBackground = true }).ToArray();
 
         foreach (var worker in workers) worker.Start();
         foreach (var worker in workers)

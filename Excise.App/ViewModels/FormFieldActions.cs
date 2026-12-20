@@ -383,12 +383,12 @@ internal sealed class FormFieldActions : ViewModelBase
             _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
                 FormAuthoringFieldType, name, pageNumber);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to add form field at page {Page}", pageNumber);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>
@@ -659,11 +659,11 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         var prefix = type switch
         {
-            PdfFieldType.Text      => "Text",
-            PdfFieldType.Button    => "Checkbox",
-            PdfFieldType.Choice    => "Choice",
+            PdfFieldType.Text => "Text",
+            PdfFieldType.Button => "Checkbox",
+            PdfFieldType.Choice => "Choice",
             PdfFieldType.Signature => "Signature",
-            _                      => "Field",
+            _ => "Field",
         };
         var existing = doc.GetAcroForm()?.Fields.Select(f => f.FullName).ToHashSet()
             ?? new HashSet<string>();

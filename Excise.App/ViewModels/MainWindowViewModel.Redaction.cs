@@ -201,7 +201,7 @@ internal partial class MainWindowViewModel
             }
             await PublishRedactedCopySuccessAsync(result);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error applying all redactions");
@@ -214,7 +214,7 @@ internal partial class MainWindowViewModel
                 $"Nothing was removed and no file was written. Your {count} marked {(count == 1 ? "area is" : "areas are")} " +
                 "still pending; fix the problem and choose Apply Redactions again.");
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)

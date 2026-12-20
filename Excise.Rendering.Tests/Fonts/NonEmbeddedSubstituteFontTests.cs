@@ -91,8 +91,8 @@ public sealed class NonEmbeddedSubstituteFontTests : IDisposable
     {
         long n = 0;
         for (var y = 0; y < bmp.Height; y++)
-        for (var x = 0; x < bmp.Width; x++)
-            if (IsDark(bmp.GetPixel(x, y))) n++;
+            for (var x = 0; x < bmp.Width; x++)
+                if (IsDark(bmp.GetPixel(x, y))) n++;
         return n;
     }
 

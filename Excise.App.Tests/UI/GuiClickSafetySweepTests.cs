@@ -339,11 +339,11 @@ public class GuiClickSafetySweepTests
         int right = bmp.Width - ChromeMarginPx;
         int bottom = bmp.Height - ChromeMarginPx;
         for (int y = 0; y < bottom; y++)
-        for (int x = 0; x < right; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384) count++;
-        }
+            for (int x = 0; x < right; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384) count++;
+            }
         return (double)count / (bmp.Width * bmp.Height);
     }
 

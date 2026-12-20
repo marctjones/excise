@@ -147,24 +147,24 @@ internal static class RedactionMarkDetector
             switch (op.Name)
             {
                 case "Do":
-                {
-                    // #1606: a covering box drawn INSIDE a Form XObject. The
-                    // page content stream holds only the Do, so without
-                    // recursing the box is not a mark and the text under it
-                    // reads as a redaction that held. Text inside a form is
-                    // already in page.Letters (TextExtractor recurses), so
-                    // finding the MARK is all that is missing.
-                    if (op.Operands.Count == 0) break;
-                    var xname = op.GetName(0);
-                    // §8.10.1: resolve against the CURRENT form's /Resources
-                    // first, then the page's. `form` is null at page level
-                    // (#1666).
-                    if (page.GetXObject(xname, form) is not PdfStream nested) break;
-                    if (nested.GetNameOrNull("Subtype") != "Form") break;
-                    if (op.GraphicsTransform is not { } ctm) break;
-                    CollectFormFills(page, nested, ctm, pageArea, found, depth);
-                    break;
-                }
+                    {
+                        // #1606: a covering box drawn INSIDE a Form XObject. The
+                        // page content stream holds only the Do, so without
+                        // recursing the box is not a mark and the text under it
+                        // reads as a redaction that held. Text inside a form is
+                        // already in page.Letters (TextExtractor recurses), so
+                        // finding the MARK is all that is missing.
+                        if (op.Operands.Count == 0) break;
+                        var xname = op.GetName(0);
+                        // §8.10.1: resolve against the CURRENT form's /Resources
+                        // first, then the page's. `form` is null at page level
+                        // (#1666).
+                        if (page.GetXObject(xname, form) is not PdfStream nested) break;
+                        if (nested.GetNameOrNull("Subtype") != "Form") break;
+                        if (op.GraphicsTransform is not { } ctm) break;
+                        CollectFormFills(page, nested, ctm, pageArea, found, depth);
+                        break;
+                    }
 
                 case "f":
                 case "F":
@@ -173,20 +173,20 @@ internal static class RedactionMarkDetector
                 case "B*":
                 case "b":
                 case "b*":
-                {
-                    if (op.BoundingBox is not { } box) break;
-                    var fill = fillState.Current;
-                    if (!fill.IsDark(DarkLuminance)) break;
-                    var r = outer.TransformBounds(box);
-                    if (r.Width < MinSidePt || r.Height < MinSidePt) break;
-                    if (r.Width * r.Height > MaxPageAreaFraction * pageArea) break;
-                    found.Add((r,
-                        depth == 0 ? RedactionMarkKind.FilledBox : RedactionMarkKind.FormXObjectBox,
-                        depth == 0
-                            ? $"{fill.Describe()} filled rectangle"
-                            : $"{fill.Describe()} filled rectangle inside a Form XObject"));
-                    break;
-                }
+                    {
+                        if (op.BoundingBox is not { } box) break;
+                        var fill = fillState.Current;
+                        if (!fill.IsDark(DarkLuminance)) break;
+                        var r = outer.TransformBounds(box);
+                        if (r.Width < MinSidePt || r.Height < MinSidePt) break;
+                        if (r.Width * r.Height > MaxPageAreaFraction * pageArea) break;
+                        found.Add((r,
+                            depth == 0 ? RedactionMarkKind.FilledBox : RedactionMarkKind.FormXObjectBox,
+                            depth == 0
+                                ? $"{fill.Describe()} filled rectangle"
+                                : $"{fill.Describe()} filled rectangle inside a Form XObject"));
+                        break;
+                    }
             }
         }
     }

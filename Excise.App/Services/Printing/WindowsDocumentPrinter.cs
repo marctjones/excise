@@ -189,13 +189,13 @@ internal sealed class WindowsDocumentPrinter : IDocumentPrinter
             _logger.LogInformation("Windows print cancelled");
             return DocumentPrintResult.Cancelled;
         }
-        #pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
+#pragma warning disable CA1031 // print boundary: the failure is returned as the print result the user sees
         catch (Exception ex)
         {
             _logger.LogError(ex, "Windows print failed");
             return DocumentPrintResult.Fail($"Printing failed: {ex.Message}");
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         finally
         {
             document?.Dispose();

@@ -79,55 +79,55 @@ public sealed class CarrierTrapIndependentCorroborationTests : IDisposable
         switch (trap.Oracle)
         {
             case Oracle.QpdfDump:
-            {
-                var dump = QpdfDump(path);
-                dump.Should().Contain(trap.Token, $"{id}: qpdf must independently see the token in the file");
+                {
+                    var dump = QpdfDump(path);
+                    dump.Should().Contain(trap.Token, $"{id}: qpdf must independently see the token in the file");
 
-                var hit = findings.First(f => f.Kind == Kind.Text && f.Text.Contains(trap.Token, StringComparison.Ordinal)
-                                              && f.Carrier.Contains(trap.ExpectedCarrier, StringComparison.Ordinal));
-                if (hit.ObjectNumber > 0)
-                    MutoolShowWithReferences(path, hit.ObjectNumber).Should().Contain(trap.Token,
-                        $"{id}: excise says object {hit.ObjectNumber} holds the token; mutool must agree");
-                break;
-            }
+                    var hit = findings.First(f => f.Kind == Kind.Text && f.Text.Contains(trap.Token, StringComparison.Ordinal)
+                                                  && f.Carrier.Contains(trap.ExpectedCarrier, StringComparison.Ordinal));
+                    if (hit.ObjectNumber > 0)
+                        MutoolShowWithReferences(path, hit.ObjectNumber).Should().Contain(trap.Token,
+                            $"{id}: excise says object {hit.ObjectNumber} holds the token; mutool must agree");
+                    break;
+                }
             case Oracle.NestedPdfText:
-            {
-                var inner = RunTool("qpdf", $"--show-attachment={trap.AttachmentName}", path);
-                inner.Should().NotBeNull($"{id}: qpdf must extract the attachment");
-                var innerPath = Write(id + "-inner.pdf", inner!);
-                (MutoolTextExtractor.ExtractPage(innerPath, 1) ?? "").Should().Contain(trap.Token,
-                    $"{id}: mutool must read the token in the attached PDF");
-                findings.Should().Contain(f => f.Text.Contains(trap.Token, StringComparison.Ordinal));
-                break;
-            }
+                {
+                    var inner = RunTool("qpdf", $"--show-attachment={trap.AttachmentName}", path);
+                    inner.Should().NotBeNull($"{id}: qpdf must extract the attachment");
+                    var innerPath = Write(id + "-inner.pdf", inner!);
+                    (MutoolTextExtractor.ExtractPage(innerPath, 1) ?? "").Should().Contain(trap.Token,
+                        $"{id}: mutool must read the token in the attached PDF");
+                    findings.Should().Contain(f => f.Text.Contains(trap.Token, StringComparison.Ordinal));
+                    break;
+                }
             case Oracle.PriorRevisionText:
-            {
-                var text = Encoding.Latin1.GetString(bytes);
-                var firstEof = text.IndexOf("%%EOF", StringComparison.Ordinal) + "%%EOF\n".Length;
-                var prefixPath = Write(id + "-rev1.pdf", bytes[..firstEof]);
-                (MutoolTextExtractor.ExtractPage(prefixPath, 1) ?? "").Should().Contain(trap.Token,
-                    $"{id}: mutool must read the token in revision 1");
-                (MutoolTextExtractor.ExtractPage(path, 1) ?? "").Should().NotContain(trap.Token,
-                    $"{id}: the current revision must not show it — otherwise this is not a leak");
-                QpdfDump(path).Should().NotContain(trap.Token,
-                    $"{id}: qpdf reads the current revision only; the old object is invisible to an object dump");
-                findings.Should().Contain(f => f.Carrier.StartsWith("prior revision", StringComparison.Ordinal)
-                                               && f.Text.Contains(trap.Token, StringComparison.Ordinal));
-                break;
-            }
+                {
+                    var text = Encoding.Latin1.GetString(bytes);
+                    var firstEof = text.IndexOf("%%EOF", StringComparison.Ordinal) + "%%EOF\n".Length;
+                    var prefixPath = Write(id + "-rev1.pdf", bytes[..firstEof]);
+                    (MutoolTextExtractor.ExtractPage(prefixPath, 1) ?? "").Should().Contain(trap.Token,
+                        $"{id}: mutool must read the token in revision 1");
+                    (MutoolTextExtractor.ExtractPage(path, 1) ?? "").Should().NotContain(trap.Token,
+                        $"{id}: the current revision must not show it — otherwise this is not a leak");
+                    QpdfDump(path).Should().NotContain(trap.Token,
+                        $"{id}: qpdf reads the current revision only; the old object is invisible to an object dump");
+                    findings.Should().Contain(f => f.Carrier.StartsWith("prior revision", StringComparison.Ordinal)
+                                                   && f.Text.Contains(trap.Token, StringComparison.Ordinal));
+                    break;
+                }
             case Oracle.PresenceOnly:
-            {
-                var hit = findings.First(f => f.Kind == Kind.Presence
-                                              && f.Carrier.Contains(trap.ExpectedCarrier, StringComparison.Ordinal));
-                if (hit.Carrier.StartsWith("attachment", StringComparison.Ordinal))
-                    Encoding.UTF8.GetString(RunTool("qpdf", "--list-attachments", path) ?? Array.Empty<byte>())
-                        .Should().Contain("blob.bin", $"{id}: qpdf must list the attachment excise reports as present");
-                else if (hit.Carrier.StartsWith("signature", StringComparison.Ordinal))
-                    QpdfDump(path).Should().Contain("/DSS", $"{id}: qpdf must see the certificate store excise reports");
-                else
-                    QpdfDump(path).Should().Contain("/Thumb", $"{id}: qpdf must see the thumbnail excise reports");
-                break;
-            }
+                {
+                    var hit = findings.First(f => f.Kind == Kind.Presence
+                                                  && f.Carrier.Contains(trap.ExpectedCarrier, StringComparison.Ordinal));
+                    if (hit.Carrier.StartsWith("attachment", StringComparison.Ordinal))
+                        Encoding.UTF8.GetString(RunTool("qpdf", "--list-attachments", path) ?? Array.Empty<byte>())
+                            .Should().Contain("blob.bin", $"{id}: qpdf must list the attachment excise reports as present");
+                    else if (hit.Carrier.StartsWith("signature", StringComparison.Ordinal))
+                        QpdfDump(path).Should().Contain("/DSS", $"{id}: qpdf must see the certificate store excise reports");
+                    else
+                        QpdfDump(path).Should().Contain("/Thumb", $"{id}: qpdf must see the thumbnail excise reports");
+                    break;
+                }
         }
     }
 

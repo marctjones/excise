@@ -24,9 +24,9 @@ internal sealed partial class ContinuousPageView : IPagePreviewSource
         if (!TryPlanCompositeCopy(pageNumber, widthPt, heightPt, out var plan))
             return null;
 
-        #pragma warning disable CA2000 // #2363: returned to the caller, which owns it; every failure path disposes it
+#pragma warning disable CA2000 // #2363: returned to the caller, which owns it; every failure path disposes it
         var copy = new WriteableBitmap(plan.Size, new Vector(96, 96),
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
             PixelFormat.Bgra8888, AlphaFormat.Premul);
         try
         {

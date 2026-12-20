@@ -65,69 +65,69 @@ internal static class ToUnicodeCMapEditor
                     }
                     break;
                 case "beginbfchar":
-                {
-                    var block = new List<Entry>();
-                    i++;
-                    while (i + 1 < tokens.Count && tokens[i].Type == TokenType.HexString &&
-                           tokens[i + 1].Type is TokenType.HexString or TokenType.Name)
                     {
-                        var entry = new CharEntry(tokens[i].Text, tokens[i + 1]);
-                        if (removed.Contains(HexToInt(entry.Src))) touched = true;
-                        else block.Add(entry);
-                        i += 2;
-                    }
-                    if (i >= tokens.Count || tokens[i].Text != "endbfchar")
-                    {
-                        refusal = "its /ToUnicode bfchar block is malformed";
-                        return null;
-                    }
-                    blocks.Add(block);
-                    break;
-                }
-                case "beginbfrange":
-                {
-                    var block = new List<Entry>();
-                    i++;
-                    while (i + 2 < tokens.Count && tokens[i].Type == TokenType.HexString && tokens[i + 1].Type == TokenType.HexString)
-                    {
-                        string lo = tokens[i].Text, hi = tokens[i + 1].Text;
-                        RangeEntry entry;
-                        if (tokens[i + 2].Type == TokenType.HexString)
+                        var block = new List<Entry>();
+                        i++;
+                        while (i + 1 < tokens.Count && tokens[i].Type == TokenType.HexString &&
+                               tokens[i + 1].Type is TokenType.HexString or TokenType.Name)
                         {
-                            entry = new RangeEntry(lo, hi, tokens[i + 2].Text, null);
-                            i += 3;
+                            var entry = new CharEntry(tokens[i].Text, tokens[i + 1]);
+                            if (removed.Contains(HexToInt(entry.Src))) touched = true;
+                            else block.Add(entry);
+                            i += 2;
                         }
-                        else if (tokens[i + 2].Type == TokenType.ArrayStart)
+                        if (i >= tokens.Count || tokens[i].Text != "endbfchar")
                         {
-                            var j = i + 3;
-                            var items = new List<Token>();
-                            while (j < tokens.Count && tokens[j].Type != TokenType.ArrayEnd)
-                                items.Add(tokens[j++]);
-                            if (j >= tokens.Count)
+                            refusal = "its /ToUnicode bfchar block is malformed";
+                            return null;
+                        }
+                        blocks.Add(block);
+                        break;
+                    }
+                case "beginbfrange":
+                    {
+                        var block = new List<Entry>();
+                        i++;
+                        while (i + 2 < tokens.Count && tokens[i].Type == TokenType.HexString && tokens[i + 1].Type == TokenType.HexString)
+                        {
+                            string lo = tokens[i].Text, hi = tokens[i + 1].Text;
+                            RangeEntry entry;
+                            if (tokens[i + 2].Type == TokenType.HexString)
                             {
-                                refusal = "its /ToUnicode bfrange array is unterminated";
+                                entry = new RangeEntry(lo, hi, tokens[i + 2].Text, null);
+                                i += 3;
+                            }
+                            else if (tokens[i + 2].Type == TokenType.ArrayStart)
+                            {
+                                var j = i + 3;
+                                var items = new List<Token>();
+                                while (j < tokens.Count && tokens[j].Type != TokenType.ArrayEnd)
+                                    items.Add(tokens[j++]);
+                                if (j >= tokens.Count)
+                                {
+                                    refusal = "its /ToUnicode bfrange array is unterminated";
+                                    return null;
+                                }
+                                entry = new RangeEntry(lo, hi, null, items);
+                                i = j + 1;
+                            }
+                            else
+                            {
+                                refusal = "its /ToUnicode bfrange block is malformed";
                                 return null;
                             }
-                            entry = new RangeEntry(lo, hi, null, items);
-                            i = j + 1;
+
+                            if (!SplitRange(entry, removed, block, ref touched, out refusal))
+                                return null;
                         }
-                        else
+                        if (i >= tokens.Count || tokens[i].Text != "endbfrange")
                         {
                             refusal = "its /ToUnicode bfrange block is malformed";
                             return null;
                         }
-
-                        if (!SplitRange(entry, removed, block, ref touched, out refusal))
-                            return null;
+                        blocks.Add(block);
+                        break;
                     }
-                    if (i >= tokens.Count || tokens[i].Text != "endbfrange")
-                    {
-                        refusal = "its /ToUnicode bfrange block is malformed";
-                        return null;
-                    }
-                    blocks.Add(block);
-                    break;
-                }
             }
         }
 

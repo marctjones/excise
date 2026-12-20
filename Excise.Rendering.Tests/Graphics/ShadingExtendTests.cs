@@ -192,13 +192,13 @@ public class ShadingExtendOracleTests
 
             var differing = 0;
             for (var y = 0; y < reference.Height; y++)
-            for (var x = 0; x < reference.Width; x++)
-            {
-                var a = reference.GetPixel(x, y);
-                var b = excise.GetPixel(x, y);
-                if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 80)
-                    differing++;
-            }
+                for (var x = 0; x < reference.Width; x++)
+                {
+                    var a = reference.GetPixel(x, y);
+                    var b = excise.GetPixel(x, y);
+                    if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 80)
+                        differing++;
+                }
 
             // Edge anti-aliasing differs by about 0.5% of the page; a wrong
             // region (the defects) differs by 20% or more.

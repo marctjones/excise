@@ -26,12 +26,12 @@ public sealed record HiddenTextRecord(
     string Text,
     PdfRectangle BoundingBox,   // page-space (bottom-left origin)
     string HiddenBy,            // e.g. "black filled rectangle", "image /Im0"
-    // #1587: the OBSTRUCTION's own rectangle -- the redaction mark this text
-    // was hiding under. The recovery model links findings to marks, and this
-    // detector already knows exactly which fill covered which run; re-deriving
-    // that link geometrically downstream would be a guess where an exact
-    // answer was available. Null for the #796 symbol-cmap class, which has no
-    // obstruction: nothing is drawn over that text, its ENCODING hides it.
+                                // #1587: the OBSTRUCTION's own rectangle -- the redaction mark this text
+                                // was hiding under. The recovery model links findings to marks, and this
+                                // detector already knows exactly which fill covered which run; re-deriving
+                                // that link geometrically downstream would be a guess where an exact
+                                // answer was available. Null for the #796 symbol-cmap class, which has no
+                                // obstruction: nothing is drawn over that text, its ENCODING hides it.
     PdfRectangle? ObstructionBox = null);
 
 /// <summary>
@@ -198,30 +198,30 @@ public static class HiddenTextDetector
                 case "TJ":
                 case "'":
                 case "\"":
-                {
-                    var text = op.TextContent ?? op.RawTextOperand;
-                    if (string.IsNullOrEmpty(text)) break;
-                    var matches = finder.FindOperationLetters(text, letters);
-                    if (matches.Count == 0) break;
-                    textEntries.Add(new TextEntry(i, text, BoundingBoxOf(matches), fillState.Current, matches));
-
-                    // #796: does the active (3,0) symbol cmap spell text that
-                    // extraction (honouring /Encoding) does NOT recover? Compare
-                    // the (3,0)/post decode against what extraction ACTUALLY
-                    // yielded for this op — the matched page.Letters values, i.e.
-                    // TextExtractor's output, not this parser's decode. If they
-                    // diverge, the visible text is beyond redaction's reach.
-                    if (symbolMap != null
-                        && TrySymbolCmapDivergence(
-                            op.RawTextOperand ?? "", symbolMap,
-                            string.Concat(matches.Select(m => m.Letter.Value)),
-                            out var visible))
                     {
-                        records.Add(new HiddenTextRecord(
-                            pageNumber, visible, BoundingBoxOf(matches), SymbolCmapUnrecoverable));
+                        var text = op.TextContent ?? op.RawTextOperand;
+                        if (string.IsNullOrEmpty(text)) break;
+                        var matches = finder.FindOperationLetters(text, letters);
+                        if (matches.Count == 0) break;
+                        textEntries.Add(new TextEntry(i, text, BoundingBoxOf(matches), fillState.Current, matches));
+
+                        // #796: does the active (3,0) symbol cmap spell text that
+                        // extraction (honouring /Encoding) does NOT recover? Compare
+                        // the (3,0)/post decode against what extraction ACTUALLY
+                        // yielded for this op — the matched page.Letters values, i.e.
+                        // TextExtractor's output, not this parser's decode. If they
+                        // diverge, the visible text is beyond redaction's reach.
+                        if (symbolMap != null
+                            && TrySymbolCmapDivergence(
+                                op.RawTextOperand ?? "", symbolMap,
+                                string.Concat(matches.Select(m => m.Letter.Value)),
+                                out var visible))
+                        {
+                            records.Add(new HiddenTextRecord(
+                                pageNumber, visible, BoundingBoxOf(matches), SymbolCmapUnrecoverable));
+                        }
+                        break;
                     }
-                    break;
-                }
 
                 case "Do":
                     if (op.Operands.Count > 0)

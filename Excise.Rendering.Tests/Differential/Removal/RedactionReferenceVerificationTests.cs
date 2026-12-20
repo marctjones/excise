@@ -175,12 +175,12 @@ public class RedactionReferenceVerificationTests : IDisposable
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
 
         return total == 0 ? 0 : (double)ink / total;
     }
@@ -225,11 +225,11 @@ public class RedactionReferenceVerificationTests : IDisposable
     private static bool HasNonWhitePixels(SKBitmap bmp)
     {
         for (int y = 0; y < bmp.Height; y += 4)
-        for (int x = 0; x < bmp.Width; x += 4)
-        {
-            var p = bmp.GetPixel(x, y);
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) return true;
-        }
+            for (int x = 0; x < bmp.Width; x += 4)
+            {
+                var p = bmp.GetPixel(x, y);
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) return true;
+            }
         return false;
     }
 

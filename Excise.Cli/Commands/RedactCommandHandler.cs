@@ -119,17 +119,17 @@ internal readonly record struct RedactCommandRequest(
     Excise.Core.Redaction.CarrierScrubPolicy? CarrierPolicy = null,   // #1188/#1169
     bool WholeWord = false,   // #1052
     bool OvershootBox = false,   // #1189
-    // #1755: opt IN to WidthPolicy.FixedMarker (Maximum's policy) under any
-    // profile: closes the width, reflows the line, draws a fixed-size box.
+                                 // #1755: opt IN to WidthPolicy.FixedMarker (Maximum's policy) under any
+                                 // profile: closes the width, reflows the line, draws a fixed-size box.
     bool FixedMarker = false,
     bool KeepAttachments = false,   // #1572 — opt out of removing every attachment
-    // #1586 — the output profile. Standard is the default on every path; the
-    // CLI must not be the one front end that quietly ships less.
+                                    // #1586 — the output profile. Standard is the default on every path; the
+                                    // CLI must not be the one front end that quietly ships less.
     Excise.Core.Redaction.RedactionProfile Profile
         = Excise.Core.Redaction.RedactionProfile.Standard,
     bool QuantizeGap = false,   // #1754: opt IN to WidthPolicy.QuantizeGap
     bool PreserveLayout = false,   // #1715: opt back IN to WidthPolicy.CollapsePreserveLayout
-    // A hyphen and a space in the term match each other unless this is set.
+                                   // A hyphen and a space in the term match each other unless this is set.
     bool ExactSeparators = false,
     // A separator in the term also matches none ('open source' finds 'opensource').
     bool MatchClosedCompounds = false,

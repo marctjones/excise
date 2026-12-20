@@ -53,12 +53,12 @@ internal sealed class SignatureVerificationWorkflowService
             _logger.LogInformation("Found {SignatureCount} signatures", results.Count);
             await _dialogService.ShowMessageAsync("Verify Signatures", _summaryFormatter.Format(results));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error verifying signatures");
             await _dialogService.ShowMessageAsync("Verify Signatures", $"Signature verification failed: {ex.Message}");
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 }

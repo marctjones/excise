@@ -119,15 +119,27 @@ public sealed record PdfOptimizationOptions
             PdfOptimizationPreset.Lossless => new PdfOptimizationOptions { Preset = preset, JpegCodec = jpegCodec },
             PdfOptimizationPreset.High => new PdfOptimizationOptions
             {
-                Preset = preset, TargetImageDpi = 300, ImageDpiThreshold = 375, JpegQuality = 85, JpegCodec = jpegCodec,
+                Preset = preset,
+                TargetImageDpi = 300,
+                ImageDpiThreshold = 375,
+                JpegQuality = 85,
+                JpegCodec = jpegCodec,
             },
             PdfOptimizationPreset.Standard => new PdfOptimizationOptions
             {
-                Preset = preset, TargetImageDpi = 150, ImageDpiThreshold = 188, JpegQuality = 75, JpegCodec = jpegCodec,
+                Preset = preset,
+                TargetImageDpi = 150,
+                ImageDpiThreshold = 188,
+                JpegQuality = 75,
+                JpegCodec = jpegCodec,
             },
             PdfOptimizationPreset.Screen => new PdfOptimizationOptions
             {
-                Preset = preset, TargetImageDpi = 96, ImageDpiThreshold = 120, JpegQuality = 60, JpegCodec = jpegCodec,
+                Preset = preset,
+                TargetImageDpi = 96,
+                ImageDpiThreshold = 120,
+                JpegQuality = 60,
+                JpegCodec = jpegCodec,
             },
             _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, "Unknown optimization preset."),
         };

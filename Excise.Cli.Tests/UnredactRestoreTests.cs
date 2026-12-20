@@ -169,7 +169,9 @@ public class UnredactRestoreTests
     {
         var start = new ProcessStartInfo(tool)
         {
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
         };
         foreach (var a in args) start.ArgumentList.Add(a);
         using var process = Process.Start(start)!;

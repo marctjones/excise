@@ -41,15 +41,23 @@ internal sealed class XfaLocale
         Eras = new[] { "BC", "AD" },
         DatePatterns = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["full"] = "EEEE, MMMM D, YYYY", ["long"] = "MMMM D, YYYY", ["med"] = "MMM D, YYYY", ["short"] = "M/D/YY",
+            ["full"] = "EEEE, MMMM D, YYYY",
+            ["long"] = "MMMM D, YYYY",
+            ["med"] = "MMM D, YYYY",
+            ["short"] = "M/D/YY",
         },
         TimePatterns = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["full"] = "h:MM:SS A Z", ["long"] = "h:MM:SS A Z", ["med"] = "h:MM:SS A", ["short"] = "h:MM A",
+            ["full"] = "h:MM:SS A Z",
+            ["long"] = "h:MM:SS A Z",
+            ["med"] = "h:MM:SS A",
+            ["short"] = "h:MM A",
         },
         NumberPatterns = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["numeric"] = "z,zz9.zzz", ["currency"] = "$z,zz9.99|($z,zz9.99)", ["percent"] = "z,zz9%",
+            ["numeric"] = "z,zz9.zzz",
+            ["currency"] = "$z,zz9.99|($z,zz9.99)",
+            ["percent"] = "z,zz9%",
         },
         Decimal = ".",
         Grouping = ",",

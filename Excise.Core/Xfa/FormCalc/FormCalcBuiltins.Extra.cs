@@ -176,14 +176,14 @@ internal static partial class FormCalcBuiltins
                     case 'D' when run <= 2: day = ReadInt(text, ref pos, run == 2 ? 2 : 2, run == 2); break;
                     case 'M' when run <= 2: month = ReadInt(text, ref pos, 2, run == 2); break;
                     case 'M':
-                    {
-                        var names = run == 3 ? MonthAbbr : MonthNames;
-                        var found = Array.FindIndex(names, n => string.CompareOrdinal(text, pos, n, 0, n.Length) == 0);
-                        if (found < 0) return null;
-                        month = found + 1;
-                        pos += names[found].Length;
-                        break;
-                    }
+                        {
+                            var names = run == 3 ? MonthAbbr : MonthNames;
+                            var found = Array.FindIndex(names, n => string.CompareOrdinal(text, pos, n, 0, n.Length) == 0);
+                            if (found < 0) return null;
+                            month = found + 1;
+                            pos += names[found].Length;
+                            break;
+                        }
                     case 'Y':
                         year = ReadInt(text, ref pos, run <= 2 ? 2 : 4, true);
                         if (run <= 2) year += year < 30 ? 2000 : 1900;

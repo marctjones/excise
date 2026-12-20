@@ -41,10 +41,10 @@ public class ShapeAnnotationSynthesisTests : IDisposable
     /// make this brittle without making it stronger.
     /// </summary>
     [Theory]
-    [InlineData("Line",     "/L [30 30 170 170]")]
-    [InlineData("Polygon",  "/Vertices [30 30 170 30 100 170]")]
+    [InlineData("Line", "/L [30 30 170 170]")]
+    [InlineData("Polygon", "/Vertices [30 30 170 30 100 170]")]
     [InlineData("PolyLine", "/Vertices [30 30 170 30 100 170]")]
-    [InlineData("Ink",      "/InkList [[30 30 90 90 170 30]]")]
+    [InlineData("Ink", "/InkList [[30 30 90 90 170 30]]")]
     public void ShapeWithColor_IsDrawn(string subtype, string geometry)
     {
         var path = WriteTemp(ShapePdf(subtype, geometry, withColor: true));
@@ -56,10 +56,10 @@ public class ShapeAnnotationSynthesisTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Line",     "/L [30 30 170 170]")]
-    [InlineData("Polygon",  "/Vertices [30 30 170 30 100 170]")]
+    [InlineData("Line", "/L [30 30 170 170]")]
+    [InlineData("Polygon", "/Vertices [30 30 170 30 100 170]")]
     [InlineData("PolyLine", "/Vertices [30 30 170 30 100 170]")]
-    [InlineData("Ink",      "/InkList [[30 30 90 90 170 30]]")]
+    [InlineData("Ink", "/InkList [[30 30 90 90 170 30]]")]
     public void ShapeWithColor_MatchesIndependentRenderer(string subtype, string geometry)
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
@@ -81,10 +81,10 @@ public class ShapeAnnotationSynthesisTests : IDisposable
     /// pdftocairo alone invents a colour.
     /// </summary>
     [Theory]
-    [InlineData("Line",     "/L [30 30 170 170]")]
-    [InlineData("Polygon",  "/Vertices [30 30 170 30 100 170]")]
+    [InlineData("Line", "/L [30 30 170 170]")]
+    [InlineData("Polygon", "/Vertices [30 30 170 30 100 170]")]
     [InlineData("PolyLine", "/Vertices [30 30 170 30 100 170]")]
-    [InlineData("Ink",      "/InkList [[30 30 90 90 170 30]]")]
+    [InlineData("Ink", "/InkList [[30 30 90 90 170 30]]")]
     public void ShapeWithoutColor_DrawsNothing(string subtype, string geometry)
     {
         var path = WriteTemp(ShapePdf(subtype, geometry, withColor: false));

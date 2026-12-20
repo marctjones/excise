@@ -158,15 +158,15 @@ partial class Program
         var placement = new List<double>();
         var text = new List<double>();
         for (var i = 0; i < references.Count; i++)
-        for (var j = i + 1; j < references.Count; j++)
-        {
-            var m = ComparePerceptual(references[i], references[j], w, h, mask);
-            var g = CompareGlyphs(references[i], references[j], w, h, glyphs);
-            ink.Add(m.InkDifference);
-            colour.Add(m.ColourDifference);
-            placement.Add(g.Placement);
-            text.Add(g.TextColour);
-        }
+            for (var j = i + 1; j < references.Count; j++)
+            {
+                var m = ComparePerceptual(references[i], references[j], w, h, mask);
+                var g = CompareGlyphs(references[i], references[j], w, h, glyphs);
+                ink.Add(m.InkDifference);
+                colour.Add(m.ColourDifference);
+                placement.Add(g.Placement);
+                text.Add(g.TextColour);
+            }
 
         measures = new FontAwareMeasures(
             inkBest, Median(ink), colourBest, Median(colour),
@@ -232,22 +232,22 @@ partial class Program
         double mass = 0, sx = 0, sy = 0, r = 0, gr = 0, b = 0;
         var inked = 0;
         for (var y = Math.Max(0, g.Top); y < Math.Min(h, g.Bottom); y++)
-        for (var x = Math.Max(0, g.Left); x < Math.Min(w, g.Right); x++)
-        {
-            var i = (y * w + x) * 4;
-            int min = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
-            if (min >= MarkedChannelCeilingForGlyphs)
-                continue;
-            double dark = 255 - min;
-            mass += dark;
-            sx += dark * x;
-            sy += dark * y;
-            if (min < 200)
+            for (var x = Math.Max(0, g.Left); x < Math.Min(w, g.Right); x++)
             {
-                inked++;
-                r += px[i]; gr += px[i + 1]; b += px[i + 2];
+                var i = (y * w + x) * 4;
+                int min = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
+                if (min >= MarkedChannelCeilingForGlyphs)
+                    continue;
+                double dark = 255 - min;
+                mass += dark;
+                sx += dark * x;
+                sy += dark * y;
+                if (min < 200)
+                {
+                    inked++;
+                    r += px[i]; gr += px[i + 1]; b += px[i + 2];
+                }
             }
-        }
 
         return mass == 0
             ? new CellInkSummary(0, 0, 0, 0, 0, 0, 0)

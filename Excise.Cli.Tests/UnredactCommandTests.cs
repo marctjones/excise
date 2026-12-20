@@ -37,8 +37,10 @@ public class UnredactCommandTests
     {
         var psi = new ProcessStartInfo("dotnet")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, WorkingDirectory = RepoRoot(),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = RepoRoot(),
         };
         psi.ArgumentList.Add("run");
         psi.ArgumentList.Add("--project"); psi.ArgumentList.Add("Excise.Cli");
@@ -487,8 +489,10 @@ public class UnredactCommandTests
     {
         var psi = new ProcessStartInfo("dotnet")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, WorkingDirectory = RepoRoot(),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = RepoRoot(),
         };
         foreach (var a in new[] { "run", "--project", "Excise.Cli", "--no-build", "--", "redact", src, dst, term })
             psi.ArgumentList.Add(a);

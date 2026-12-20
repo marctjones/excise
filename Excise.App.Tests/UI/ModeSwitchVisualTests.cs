@@ -44,8 +44,8 @@ public class ModeSwitchVisualTests
     {
         var data = new TheoryData<string, double>();
         foreach (var mode in new[] { "redact", "select-text", "typewriter", "form-authoring" })
-        foreach (var dpr in new[] { 1.0, 2.0 })
-            data.Add(mode, dpr);
+            foreach (var dpr in new[] { 1.0, 2.0 })
+                data.Add(mode, dpr);
         return data;
     }
 
@@ -280,12 +280,12 @@ public class ModeSwitchVisualTests
         int right = Math.Min(bmp.Width - ChromeMarginPx, region.Right);
         int bottom = Math.Min(bmp.Height - ChromeMarginPx, region.Bottom);
         for (int y = Math.Max(0, region.Top); y < bottom; y++)
-        for (int x = Math.Max(0, region.Left); x < right; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
-                count++;
-        }
+            for (int x = Math.Max(0, region.Left); x < right; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+                    count++;
+            }
         return count;
     }
 
@@ -293,17 +293,17 @@ public class ModeSwitchVisualTests
     {
         int minX = bmp.Width, minY = bmp.Height, maxX = -1, maxY = -1;
         for (int y = 0; y < bmp.Height - ChromeMarginPx; y++)
-        for (int x = 0; x < bmp.Width - ChromeMarginPx; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+            for (int x = 0; x < bmp.Width - ChromeMarginPx; x++)
             {
-                if (x < minX) minX = x;
-                if (y < minY) minY = y;
-                if (x > maxX) maxX = x;
-                if (y > maxY) maxY = y;
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+                {
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
             }
-        }
         return maxX < 0 ? SKRectI.Empty : new SKRectI(minX, minY, maxX + 1, maxY + 1);
     }
 
@@ -311,13 +311,13 @@ public class ModeSwitchVisualTests
 
     private static ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ModeCommand(
         MainWindowViewModel vm, string mode) => mode switch
-    {
-        "redact" => vm.ToggleRedactionModeCommand,
-        "select-text" => vm.ToggleTextSelectionModeCommand,
-        "typewriter" => vm.ToggleTypewriterModeCommand,
-        "form-authoring" => vm.ToggleFormAuthoringModeCommand,
-        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
-    };
+        {
+            "redact" => vm.ToggleRedactionModeCommand,
+            "select-text" => vm.ToggleTextSelectionModeCommand,
+            "typewriter" => vm.ToggleTypewriterModeCommand,
+            "form-authoring" => vm.ToggleFormAuthoringModeCommand,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+        };
 
     /// <summary>
     /// The view a mode click must land in has laid out its page. Select-text keeps

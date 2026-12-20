@@ -32,9 +32,9 @@ internal partial class MainWindowViewModel : IFormFieldHost
         FormAuthoringFieldType = (label ?? "Text") switch
         {
             "Checkbox" => PdfFieldType.Button,
-            "Choice"   => PdfFieldType.Choice,
-            "Signature"=> PdfFieldType.Signature,
-            _          => PdfFieldType.Text,
+            "Choice" => PdfFieldType.Choice,
+            "Signature" => PdfFieldType.Signature,
+            _ => PdfFieldType.Text,
         };
 
     /// <inheritdoc cref="FormFieldActions.CurrentPageFormFields"/>

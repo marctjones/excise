@@ -48,11 +48,11 @@ public class ModernButtonStateStyleTests
         // resolve against the window's ThemeVariant through the application's resource chain).
         var app = new ResourceDictionary();
         app.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") });
+        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") });
         Application.Current!.Resources.MergedDictionaries.Add(app);
         _appResources = app;
         window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
 
         var button = new Button { Content = "Probe", Width = 120, Height = 40, Classes = { } };
         foreach (var c in classes.Split(' ')) button.Classes.Add(c);

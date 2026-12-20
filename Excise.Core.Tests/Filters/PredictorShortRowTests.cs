@@ -38,8 +38,8 @@ public class PredictorShortRowTests
     public static IEnumerable<object[]> PngCases()
     {
         foreach (var filter in new[] { 0, 1, 2, 3, 4 })
-        foreach (var (colors, columns) in new[] { (1, 10), (3, 7), (1, 100_000) })
-            yield return new object[] { filter, colors, columns };
+            foreach (var (colors, columns) in new[] { (1, 10), (3, 7), (1, 100_000) })
+                yield return new object[] { filter, colors, columns };
     }
 
     [Theory]
@@ -59,8 +59,8 @@ public class PredictorShortRowTests
     public static IEnumerable<object[]> TiffCases()
     {
         foreach (var bpc in new[] { 1, 2, 4, 8, 16 })
-        foreach (var (colors, columns) in new[] { (1, 10), (3, 7), (1, 100_000) })
-            yield return new object[] { bpc, colors, columns };
+            foreach (var (colors, columns) in new[] { (1, 10), (3, 7), (1, 100_000) })
+                yield return new object[] { bpc, colors, columns };
     }
 
     [Theory]

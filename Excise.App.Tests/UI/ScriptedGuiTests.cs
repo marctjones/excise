@@ -511,8 +511,13 @@ public class ScriptedGuiTests
 
             static object Report(TermRedactionResult r) => new
             {
-                r.Text, r.Count, r.Flattened, r.WholeWord, r.HasUnremovedWrappedOccurrence,
-                r.AccessibilityRemoved, Notes = string.Join("\n", r.CarrierNotes),
+                r.Text,
+                r.Count,
+                r.Flattened,
+                r.WholeWord,
+                r.HasUnremovedWrappedOccurrence,
+                r.AccessibilityRemoved,
+                Notes = string.Join("\n", r.CarrierNotes),
                 Diagnostics = string.Join("\n", r.Diagnostics),
                 Removals = string.Join("\n", r.Removals.Select(x => x.ToString())),
             };

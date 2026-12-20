@@ -67,22 +67,22 @@ public class OverprintDifferentialTests
             using var actual = new SkiaRenderer().RenderPage(doc.GetPage(1),
                 new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
             for (var y = 300 - pdfY - 1; y <= 300 - pdfY + 1; y++)
-            for (var x = pdfX - 1; x <= pdfX + 1; x++)
-            {
-                var expected = reference!.GetPixel(x, y);
-                var unpainted = backdrop!.GetPixel(x, y);
-                var knockedOut = knockout!.GetPixel(x, y);
-                ChannelDistance(expected, unpainted).Should().BeGreaterThan(100,
-                    "the independent oracle must paint the probed stroke interior");
-                ChannelDistance(expected, knockedOut).Should().BeGreaterThan(100,
-                    "the independent oracle must preserve the cyan colorant");
-                var painted = actual.GetPixel(x, y);
-                var toOverprint = ChannelDistance(painted, expected);
-                toOverprint.Should().BeLessThan(ChannelDistance(painted, unpainted) / 2,
-                    $"stroke coverage at ({x}, {y}) must not be clipped to the centerline (#1932)");
-                toOverprint.Should().BeLessThan(ChannelDistance(painted, knockedOut) / 2,
-                    "the stroke must retain overprint semantics across its full width");
-            }
+                for (var x = pdfX - 1; x <= pdfX + 1; x++)
+                {
+                    var expected = reference!.GetPixel(x, y);
+                    var unpainted = backdrop!.GetPixel(x, y);
+                    var knockedOut = knockout!.GetPixel(x, y);
+                    ChannelDistance(expected, unpainted).Should().BeGreaterThan(100,
+                        "the independent oracle must paint the probed stroke interior");
+                    ChannelDistance(expected, knockedOut).Should().BeGreaterThan(100,
+                        "the independent oracle must preserve the cyan colorant");
+                    var painted = actual.GetPixel(x, y);
+                    var toOverprint = ChannelDistance(painted, expected);
+                    toOverprint.Should().BeLessThan(ChannelDistance(painted, unpainted) / 2,
+                        $"stroke coverage at ({x}, {y}) must not be clipped to the centerline (#1932)");
+                    toOverprint.Should().BeLessThan(ChannelDistance(painted, knockedOut) / 2,
+                        "the stroke must retain overprint semantics across its full width");
+                }
         }
         finally
         {

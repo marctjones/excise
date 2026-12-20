@@ -73,11 +73,11 @@ internal sealed class FillColourState
                 return true;
 
             case "g" when op.Operands.Count >= 1:
-            {
-                var v = op.GetNumber(0);
-                Current = new FillColour(v, v, v);
-                return true;
-            }
+                {
+                    var v = op.GetNumber(0);
+                    Current = new FillColour(v, v, v);
+                    return true;
+                }
 
             case "rg" when op.Operands.Count >= 3:
                 Current = new FillColour(op.GetNumber(0), op.GetNumber(1), op.GetNumber(2));

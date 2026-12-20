@@ -38,7 +38,11 @@ public class ParserFuzzTests
     }
 
     [Theory]
-    [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
     public void PdfDocument_Open_RandomBytes_FailsGracefullyOrParses(int seed)
     {
         var rng = new Random(seed);
@@ -56,7 +60,9 @@ public class ParserFuzzTests
     }
 
     [Theory]
-    [InlineData(11)] [InlineData(22)] [InlineData(33)]
+    [InlineData(11)]
+    [InlineData(22)]
+    [InlineData(33)]
     public void PdfDocument_Open_MutatedValidPdf_FailsGracefullyOrParses(int seed)
     {
         var valid = MinimalValidPdf();
@@ -79,7 +85,9 @@ public class ParserFuzzTests
     }
 
     [Theory]
-    [InlineData(101)] [InlineData(202)] [InlineData(303)]
+    [InlineData(101)]
+    [InlineData(202)]
+    [InlineData(303)]
     public void ContentStreamParser_RandomBytes_FailsGracefullyOrParses(int seed)
     {
         var rng = new Random(seed);

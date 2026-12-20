@@ -540,39 +540,39 @@ internal static class XfaDynamicFill
         switch (info.UiKind)
         {
             case "checkButton":
-            {
-                var on = info.OnValue ?? "1";
-                if (string.IsNullOrEmpty(text) || text == "Off" || text == info.OffValue)
-                    return null;
-                if (text == on || text == XfaWidgetWriter.StateName(on))
-                    return on;
-                throw new ArgumentException(
-                    $"Field '{name}' is a check box: use its on value \"{on}\", or \"Off\" (or its off value \"{info.OffValue}\") to clear it.");
-            }
+                {
+                    var on = info.OnValue ?? "1";
+                    if (string.IsNullOrEmpty(text) || text == "Off" || text == info.OffValue)
+                        return null;
+                    if (text == on || text == XfaWidgetWriter.StateName(on))
+                        return on;
+                    throw new ArgumentException(
+                        $"Field '{name}' is a check box: use its on value \"{on}\", or \"Off\" (or its off value \"{info.OffValue}\") to clear it.");
+                }
 
             case "exclGroup":
-            {
-                if (string.IsNullOrEmpty(text) || text == "Off")
-                    return null;
-                var members = session.Fields
-                    .Where(m => m.GroupSomPath == info.SomPath && m.UiKind == "checkButton" && m.OnValue != null)
-                    .ToList();
-                var chosen = members.FirstOrDefault(m => m.OnValue == text || XfaWidgetWriter.StateName(m.OnValue!) == text);
-                if (chosen != null)
-                    return chosen.OnValue;
-                throw new ArgumentException(
-                    $"Field '{name}' is a group of radio buttons: use one of " +
-                    string.Join(", ", members.Select(m => $"\"{m.OnValue}\"").Distinct()) + ", or \"Off\" to clear it.");
-            }
+                {
+                    if (string.IsNullOrEmpty(text) || text == "Off")
+                        return null;
+                    var members = session.Fields
+                        .Where(m => m.GroupSomPath == info.SomPath && m.UiKind == "checkButton" && m.OnValue != null)
+                        .ToList();
+                    var chosen = members.FirstOrDefault(m => m.OnValue == text || XfaWidgetWriter.StateName(m.OnValue!) == text);
+                    if (chosen != null)
+                        return chosen.OnValue;
+                    throw new ArgumentException(
+                        $"Field '{name}' is a group of radio buttons: use one of " +
+                        string.Join(", ", members.Select(m => $"\"{m.OnValue}\"").Distinct()) + ", or \"Off\" to clear it.");
+                }
 
             case "choiceList":
-            {
-                if (string.IsNullOrEmpty(text))
-                    return string.Empty;
-                var values = info.MultiSelect ? text.Split('\n') : new[] { text };
-                var saved = values.Select(v => ChoiceSaveValue(info, v, name)).ToList();
-                return string.Join("\n", saved);
-            }
+                {
+                    if (string.IsNullOrEmpty(text))
+                        return string.Empty;
+                    var values = info.MultiSelect ? text.Split('\n') : new[] { text };
+                    var saved = values.Select(v => ChoiceSaveValue(info, v, name)).ToList();
+                    return string.Join("\n", saved);
+                }
 
             default:
                 return TextValue(info, text, name);

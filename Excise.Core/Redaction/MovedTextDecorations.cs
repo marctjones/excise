@@ -74,29 +74,29 @@ internal static class MovedTextDecorations
                     when !clips && path.Count > 0 && op.BoundingBox is { } box
                          && op.GraphicsTransform is { } ctm
                          && ledger.DecorationShift(box) is var (alongY, shiftAt):
-                {
-                    output ??= operations.Take(path[0]).ToList();
-                    var b = box.Normalize();
-                    var (lo, hi) = alongY ? (b.Bottom, b.Top) : (b.Left, b.Right);
-                    var left = lo + shiftAt(lo);
-                    var right = hi + shiftAt(hi);
-                    if (right - left >= MinWidth && Stretch(ctm, alongY, lo, hi, left, right) is { } cm)
                     {
-                        output.Add(new ContentOperator("q"));
-                        output.Add(cm);
-                        output.AddRange(path.Select(k => operations[k]));
-                        output.Add(op);
-                        output.Add(new ContentOperator("Q"));
+                        output ??= operations.Take(path[0]).ToList();
+                        var b = box.Normalize();
+                        var (lo, hi) = alongY ? (b.Bottom, b.Top) : (b.Left, b.Right);
+                        var left = lo + shiftAt(lo);
+                        var right = hi + shiftAt(hi);
+                        if (right - left >= MinWidth && Stretch(ctm, alongY, lo, hi, left, right) is { } cm)
+                        {
+                            output.Add(new ContentOperator("q"));
+                            output.Add(cm);
+                            output.AddRange(path.Select(k => operations[k]));
+                            output.Add(op);
+                            output.Add(new ContentOperator("Q"));
+                        }
+                        else if (right - left >= MinWidth)
+                        {
+                            output.AddRange(path.Select(k => operations[k]));   // not invertible: drawn where it was
+                            output.Add(op);
+                        }
+                        path.Clear();
+                        clips = false;
+                        continue;
                     }
-                    else if (right - left >= MinWidth)
-                    {
-                        output.AddRange(path.Select(k => operations[k]));   // not invertible: drawn where it was
-                        output.Add(op);
-                    }
-                    path.Clear();
-                    clips = false;
-                    continue;
-                }
             }
             if (output != null)
             {

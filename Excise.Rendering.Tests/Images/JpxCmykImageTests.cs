@@ -82,9 +82,11 @@ public sealed class JpxCmykImageTests
             // 2 dpi draws the 16 x 16 image about 1 x 3 pixels: the codec's own
             // reduction (to 4 x 4) would have been asked for.
             using (new SkiaRenderer().RenderPage(page, new RenderOptions
-                   {
-                       Dpi = 2, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false,
-                   })) { }
+            {
+                Dpi = 2,
+                BackgroundColor = SKColors.White,
+                ReleaseDecodedImageSamples = false,
+            })) { }
             JpxCodecOutputCache.TryGet(image, image.EncodedData, fullResolution)
                 .Should().NotBeNull("a small image's codec call must not depend on the zoom");
         }
@@ -95,10 +97,12 @@ public sealed class JpxCmykImageTests
             var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
             // A band in the page's corner, away from the image, which #2343 skips.
             using (new SkiaRenderer().RenderPage(page, new RenderOptions
-                   {
-                       Dpi = 72, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false,
-                       ClipRect = new SKRect(0, 0, 4, 4),
-                   })) { }
+            {
+                Dpi = 72,
+                BackgroundColor = SKColors.White,
+                ReleaseDecodedImageSamples = false,
+                ClipRect = new SKRect(0, 0, 4, 4),
+            })) { }
             SpinWait.SpinUntil(() => JpxCodecOutputCache.TryGet(image, image.EncodedData, fullResolution) != null,
                 TimeSpan.FromSeconds(30)).Should().BeTrue("the render started the codec for every JPX image of the page");
         }
@@ -123,8 +127,12 @@ public sealed class JpxCmykImageTests
         var definitions = new[] { new Excise.Core.Filters.Jpx.JpxComponentDefinition(0, 0, 1) };
         JpxCodecOutputCache.Store(owner, bytes, key, new Excise.Core.Filters.Jpx.JpxImage
         {
-            Width = 1, Height = 1, Components = 1, BitsPerComponent = 8,
-            ComponentData = [[7]], ComponentDefinitions = definitions,
+            Width = 1,
+            Height = 1,
+            Components = 1,
+            BitsPerComponent = 8,
+            ComponentData = [[7]],
+            ComponentDefinitions = definitions,
         });
 
         var hit = JpxCodecOutputCache.TryGet(owner, bytes, key);

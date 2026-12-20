@@ -213,7 +213,7 @@ public class VisualPolishAuditTests
     private static ResourceInclude AddAppResources()
     {
         var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
         Application.Current!.Resources.MergedDictionaries.Add(resources);
         return resources;
     }
@@ -229,7 +229,7 @@ public class VisualPolishAuditTests
             CustomAccentColor = global::Avalonia.Media.Color.Parse("#4A7C4A"),
         });
         window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
         return window;
     }
 
@@ -262,12 +262,12 @@ public class VisualPolishAuditTests
             return -1;
         var dark = 0;
         for (var y = 0; y < bmp.Height; y++)
-        for (var x = 0; x < bmp.Width; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
-                dark++;
-        }
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha > 128 && c.Red + c.Green + c.Blue < 384)
+                    dark++;
+            }
         return dark;
     }
 

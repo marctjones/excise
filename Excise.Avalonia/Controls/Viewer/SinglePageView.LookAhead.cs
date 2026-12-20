@@ -127,9 +127,9 @@ internal sealed partial class SinglePageView
         Dispatcher.UIThread.Post(() =>
         {
             _singlePageLookAheadScheduled = false;
-            #pragma warning disable CA1031 // UI boundary: a Dispatcher.Post callback must not throw, cancellation included
+#pragma warning disable CA1031 // UI boundary: a Dispatcher.Post callback must not throw, cancellation included
             try { RunSinglePageLookAheadStep(); } catch { /* look-ahead is an optimisation; a Dispatcher.Post callback must not throw */ }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
         }, DispatcherPriority.Background);
     }
 
@@ -242,12 +242,12 @@ internal sealed partial class SinglePageView
             {
                 SinglePageLookAheadCancellationCount++;
             }
-            #pragma warning disable CA1031 // UI boundary: a fire-and-forget look-ahead must not end the process
+#pragma warning disable CA1031 // UI boundary: a fire-and-forget look-ahead must not end the process
             catch
             {
                 // A page that fails to render here fails visibly when navigated to.
             }
-            #pragma warning restore CA1031
+#pragma warning restore CA1031
             finally
             {
                 if (ReferenceEquals(_singlePageLookAhead, lookAhead))
@@ -279,9 +279,9 @@ internal sealed partial class SinglePageView
 
         SinglePageLookAheadJoinCount++;
         IsLoading = true;
-        #pragma warning disable CA1031 // the look-ahead's own failure or cancel is not the caller's
+#pragma warning disable CA1031 // the look-ahead's own failure or cancel is not the caller's
         try { await lookAhead.Task; } catch { /* the look-ahead's own failure or cancel is not the caller's; it renders for itself next */ }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
         return requestSequence == _singlePageRequestSequence && ReferenceEquals(Document, doc);
     }
 

@@ -178,12 +178,12 @@ public class RotatedCroppedPageOcrTests
         int y0 = (int)((vy0 + qy) * s), y1 = (int)((vy1 - qy) * s);
         int ink = 0, total = 0;
         for (int y = Math.Max(0, y0); y <= Math.Min(bmp.Height - 1, y1); y++)
-        for (int x = Math.Max(0, x0); x <= Math.Min(bmp.Width - 1, x1); x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 128 && p.Green < 128 && p.Blue < 128) ink++;
-        }
+            for (int x = Math.Max(0, x0); x <= Math.Min(bmp.Width - 1, x1); x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 128 && p.Green < 128 && p.Blue < 128) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 
@@ -204,29 +204,29 @@ public class RotatedCroppedPageOcrTests
 
         int bx0 = int.MaxValue, by0 = int.MaxValue, bx1 = -1, by1 = -1;
         for (int y = ry0; y <= ry1; y++)
-        for (int x = rx0; x <= rx1; x++)
-        {
-            if (Gray(bmp.GetPixel(x, y)) >= 10) continue;
-            bx0 = Math.Min(bx0, x); bx1 = Math.Max(bx1, x);
-            by0 = Math.Min(by0, y); by1 = Math.Max(by1, y);
-        }
+            for (int x = rx0; x <= rx1; x++)
+            {
+                if (Gray(bmp.GetPixel(x, y)) >= 10) continue;
+                bx0 = Math.Min(bx0, x); bx1 = Math.Max(bx1, x);
+                by0 = Math.Min(by0, y); by1 = Math.Max(by1, y);
+            }
 
         if (bx1 < 0)
             return (0, int.MaxValue);
 
         int dark = 0;
         for (int y = by0; y <= by1; y++)
-        for (int x = bx0; x <= bx1; x++)
-            if (Gray(bmp.GetPixel(x, y)) < 10) dark++;
+            for (int x = bx0; x <= bx1; x++)
+                if (Gray(bmp.GetPixel(x, y)) < 10) dark++;
         var fill = (double)dark / ((bx1 - bx0 + 1) * (by1 - by0 + 1));
 
         int residue = 0;
         for (int y = ry0; y <= ry1; y++)
-        for (int x = rx0; x <= rx1; x++)
-        {
-            if (x >= bx0 - 2 && x <= bx1 + 2 && y >= by0 - 2 && y <= by1 + 2) continue;
-            if (Gray(bmp.GetPixel(x, y)) < 230) residue++;
-        }
+            for (int x = rx0; x <= rx1; x++)
+            {
+                if (x >= bx0 - 2 && x <= bx1 + 2 && y >= by0 - 2 && y <= by1 + 2) continue;
+                if (Gray(bmp.GetPixel(x, y)) < 230) residue++;
+            }
 
         return (fill, residue);
     }

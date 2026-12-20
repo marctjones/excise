@@ -1941,9 +1941,9 @@ public static class PdfDocumentRedactionExtensions
         private double SizeAt(int v) => Math.Max(View[v].FontSize, _rectAt[v].Height);
 
         /// <summary>Do the two glyphs sit on one line: one direction, centres within half a font size.</summary>
-        #pragma warning disable CA1822 // #2363: called through an instance of this private type
+#pragma warning disable CA1822 // #2363: called through an instance of this private type
         public bool SameLine(Letter a, Letter b) =>
-        #pragma warning restore CA1822
+#pragma warning restore CA1822
             !TextSelectionEngine.WritingModeChanges(a, b)
             && OneLine(FrameOf(a), FrameOf(b), Math.Max(a.FontSize, b.FontSize));
 

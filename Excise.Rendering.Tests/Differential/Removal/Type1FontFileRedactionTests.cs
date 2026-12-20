@@ -88,21 +88,21 @@ public sealed class Type1FontFileRedactionTests : IDisposable
 
         int changedOutside = 0, inkInsideBefore = 0, inkInsideAfter = 0, keptInk = 0;
         for (var y = 0; y < before.Height; y++)
-        for (var x = 0; x < before.Width; x++)
-        {
-            var a = before.GetPixel(x, y);
-            var b = redacted.GetPixel(x, y);
-            if (Masked(x, y))
+            for (var x = 0; x < before.Width; x++)
             {
-                if (IsInk(a)) inkInsideBefore++;
-                if (IsInk(b)) inkInsideAfter++;
+                var a = before.GetPixel(x, y);
+                var b = redacted.GetPixel(x, y);
+                if (Masked(x, y))
+                {
+                    if (IsInk(a)) inkInsideBefore++;
+                    if (IsInk(b)) inkInsideAfter++;
+                }
+                else
+                {
+                    if (a != b) changedOutside++;
+                    if (IsInk(a)) keptInk++;
+                }
             }
-            else
-            {
-                if (a != b) changedOutside++;
-                if (IsInk(a)) keptInk++;
-            }
-        }
         keptInk.Should().BeGreaterThan(1000, "anti-vacuity: the page has kept text outside the word");
         inkInsideBefore.Should().BeGreaterThan(0, "anti-vacuity: Poppler draws the word before the redaction");
         inkInsideAfter.Should().Be(0, "Poppler draws nothing where the word was");
@@ -414,12 +414,12 @@ public sealed class Type1FontFileRedactionTests : IDisposable
         int y0 = Math.Max(0, (int)((792 - box.Top) * scale)), y1 = Math.Min(bmp.Height - 1, (int)((792 - box.Bottom) * scale));
         int ink = 0, total = 0;
         for (var y = y0; y <= y1; y++)
-        for (var x = x0; x <= x1; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            total++;
-            if (c.Red < 200 || c.Green < 200 || c.Blue < 200) ink++;
-        }
+            for (var x = x0; x <= x1; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                total++;
+                if (c.Red < 200 || c.Green < 200 || c.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 

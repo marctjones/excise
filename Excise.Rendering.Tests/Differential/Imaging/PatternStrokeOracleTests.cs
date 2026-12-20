@@ -139,15 +139,15 @@ public sealed class PatternStrokeOracleTests
         {
             int ink = 0, green = 0;
             for (var y = 0; y < bitmap.Height; y++)
-            for (var x = 0; x < bitmap.Width; x++)
-            {
-                var p = bitmap.GetPixel(x, y);
-                if (Delta(p, SKColors.White) < 64) continue;
-                ink++;
-                // Grey (all channels within 24) is the plain-colour stroke the defect drew;
-                // any green-dominant pixel, edges included, is the pattern.
-                if (p.Green > p.Red + 8 && p.Green > p.Blue + 8) green++;
-            }
+                for (var x = 0; x < bitmap.Width; x++)
+                {
+                    var p = bitmap.GetPixel(x, y);
+                    if (Delta(p, SKColors.White) < 64) continue;
+                    ink++;
+                    // Grey (all channels within 24) is the plain-colour stroke the defect drew;
+                    // any green-dominant pixel, edges included, is the pattern.
+                    if (p.Green > p.Red + 8 && p.Green > p.Blue + 8) green++;
+                }
             return (ink, green);
         }
     }
@@ -169,14 +169,14 @@ public sealed class PatternStrokeOracleTests
         var differing = 0;
         var inked = 0;
         for (var y = 140; y <= 282; y++)
-        for (var x = 117; x <= 259; x++)
-        {
-            var m = mutool.GetPixel(x, y);
-            if (Delta(m, SKColors.White) < 16) continue;
-            inked++;
-            if (Delta(excise.GetPixel(x, y), m) > Tolerance || Delta(excise.GetPixel(x, y), pdftocairo.GetPixel(x, y)) > Tolerance)
-                differing++;
-        }
+            for (var x = 117; x <= 259; x++)
+            {
+                var m = mutool.GetPixel(x, y);
+                if (Delta(m, SKColors.White) < 16) continue;
+                inked++;
+                if (Delta(excise.GetPixel(x, y), m) > Tolerance || Delta(excise.GetPixel(x, y), pdftocairo.GetPixel(x, y)) > Tolerance)
+                    differing++;
+            }
 
         inked.Should().BeGreaterThan(1000, "fixture sanity: mutool inks the pattern stroke here");
         ((double)differing / inked).Should().BeLessThan(0.05,

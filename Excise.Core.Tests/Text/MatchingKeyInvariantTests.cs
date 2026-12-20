@@ -112,12 +112,12 @@ public class MatchingKeyInvariantTests
     public void ALoneSurrogate_NeverThrows_AndKeysAsItself()
     {
         foreach (var lone in new[] { "\uD800", "\uDC00", "a\uD800", "\uD800a", "\uDBFF\uDBFF", "\uDC00\uD800" })
-        foreach (var (fold, accents) in new[] { (true, true), (true, false), (false, true) })
-        {
-            var act = () => MatchingKey.Map(lone, fold, accents);
-            act.Should().NotThrow($"'{Escape(lone)}' is malformed text a PDF can produce");
-            MatchingKey.Map(lone, fold, accents).Key.Should().Be(lone, "an unpaired surrogate is kept, not dropped or replaced");
-        }
+            foreach (var (fold, accents) in new[] { (true, true), (true, false), (false, true) })
+            {
+                var act = () => MatchingKey.Map(lone, fold, accents);
+                act.Should().NotThrow($"'{Escape(lone)}' is malformed text a PDF can produce");
+                MatchingKey.Map(lone, fold, accents).Key.Should().Be(lone, "an unpaired surrogate is kept, not dropped or replaced");
+            }
         TermMatch.IndexOf("x \uD800 y", "y", false, true, 0, Default).Should().Be(4);
         TermMatch.IndexOf("x \uD800 y", "\uD800", false, false, 0, Default).Should().Be(2);
     }

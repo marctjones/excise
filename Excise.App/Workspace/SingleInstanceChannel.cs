@@ -207,9 +207,9 @@ internal static class SingleInstanceChannel
                 NamedPipeServerStream server;
                 try
                 {
-                    #pragma warning disable CA2000 // #2363: disposed by the await using below
+#pragma warning disable CA2000 // #2363: disposed by the await using below
                     server = new NamedPipeServerStream(
-                    #pragma warning restore CA2000
+#pragma warning restore CA2000
                         _pipeName,
                         PipeDirection.InOut,
                         1,
@@ -240,7 +240,7 @@ internal static class SingleInstanceChannel
 
                         var accepted = StartupDocumentResolver.ResolveAll(paths, null);
                         await using (var writer = new StreamWriter(server, new UTF8Encoding(false), 256, leaveOpen: true)
-                                     { NewLine = "\n" })
+                        { NewLine = "\n" })
                         {
                             await writer.WriteLineAsync(Acknowledgement).ConfigureAwait(false);
                             await writer.FlushAsync(token).ConfigureAwait(false);

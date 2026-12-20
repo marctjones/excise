@@ -110,11 +110,11 @@ public class AreaRedactionBoxTests : IDisposable
         int y1 = Math.Min(bmp.Height - 1, (int)((pageHeight - box.Bottom) * scale));
         int hit = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            total++;
-            if (counts(bmp.GetPixel(x, y))) hit++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                total++;
+                if (counts(bmp.GetPixel(x, y))) hit++;
+            }
         return total == 0 ? 0 : (double)hit / total;
     }
 

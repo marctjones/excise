@@ -197,8 +197,8 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
             b.Height.Should().Be(a.Height, what);
             var changed = 0;
             for (var y = 0; y < a.Height; y++)
-            for (var x = 0; x < a.Width; x++)
-                if (a.GetPixel(x, y) != b.GetPixel(x, y)) changed++;
+                for (var x = 0; x < a.Width; x++)
+                    if (a.GetPixel(x, y) != b.GetPixel(x, y)) changed++;
             changed.Should().Be(0, $"{what}: the edited program draws every kept glyph as the original does");
         }
     }
@@ -404,12 +404,12 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         int y0 = Math.Max(0, (int)((792 - box.Top) * scale)), y1 = Math.Min(bmp.Height - 1, (int)((792 - box.Bottom) * scale));
         int ink = 0, total = 0;
         for (var y = y0; y <= y1; y++)
-        for (var x = x0; x <= x1; x++)
-        {
-            var c = bmp.GetPixel(x, y);
-            total++;
-            if (c.Red < 200 || c.Green < 200 || c.Blue < 200) ink++;
-        }
+            for (var x = x0; x <= x1; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                total++;
+                if (c.Red < 200 || c.Green < 200 || c.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 

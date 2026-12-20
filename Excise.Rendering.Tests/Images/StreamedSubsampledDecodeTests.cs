@@ -23,10 +23,10 @@ public class StreamedSubsampledDecodeTests
     public static IEnumerable<object[]> Matrix()
     {
         foreach (var bpc in new[] { 1, 2, 4, 8, 16 })
-        foreach (var comps in new[] { 1, 3, 4 })
-        foreach (var srcW in new[] { 7, 13, 64 })
-        foreach (var (tw, th) in new[] { (3, 2), (5, 5), (srcW, 1), (1, 9) })
-            yield return new object[] { bpc, comps, srcW, 9, Math.Min(tw, srcW), Math.Min(th, 9) };
+            foreach (var comps in new[] { 1, 3, 4 })
+                foreach (var srcW in new[] { 7, 13, 64 })
+                    foreach (var (tw, th) in new[] { (3, 2), (5, 5), (srcW, 1), (1, 9) })
+                        yield return new object[] { bpc, comps, srcW, 9, Math.Min(tw, srcW), Math.Min(th, 9) };
     }
 
     [Theory]
@@ -85,11 +85,11 @@ public class StreamedSubsampledDecodeTests
     public static IEnumerable<object[]> PredictorMatrix()
     {
         foreach (var predictor in new[] { 2, 10, 12, 14, 15 })
-        foreach (var bpc in new[] { 1, 4, 8, 16 })
-        foreach (var comps in new[] { 1, 3 })
-        foreach (var srcW in new[] { 7, 64 })
-        foreach (var (tw, th) in new[] { (3, 2), (srcW, 1), (1, 9) })
-            yield return new object[] { predictor, bpc, comps, srcW, 9, Math.Min(tw, srcW), Math.Min(th, 9) };
+            foreach (var bpc in new[] { 1, 4, 8, 16 })
+                foreach (var comps in new[] { 1, 3 })
+                    foreach (var srcW in new[] { 7, 64 })
+                        foreach (var (tw, th) in new[] { (3, 2), (srcW, 1), (1, 9) })
+                            yield return new object[] { predictor, bpc, comps, srcW, 9, Math.Min(tw, srcW), Math.Min(th, 9) };
     }
 
     /// <summary>

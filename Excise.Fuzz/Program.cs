@@ -113,7 +113,8 @@ internal static class Program
             {
                 try { target.Run(data); }
                 catch (Exception ex) { error = ex; }
-            }, maxStackSize: 8 * 1024 * 1024) { IsBackground = true };
+            }, maxStackSize: 8 * 1024 * 1024)
+            { IsBackground = true };
             var clock = Stopwatch.StartNew();
             worker.Start();
             if (!worker.Join(TimeSpan.FromSeconds(target.TimeoutSeconds)))

@@ -153,9 +153,9 @@ internal partial class App : Application
             // #1553: documents a second launch hands over (Windows, Linux).
             if (Workspace.SingleInstanceChannel.IsEnabled)
             {
-                #pragma warning disable CA2000 // #2363: disposed on desktop.Exit below
+#pragma warning disable CA2000 // #2363: disposed on desktop.Exit below
                 var channel = Workspace.SingleInstanceChannel.Server.TryStart(
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
                     Workspace.SingleInstanceChannel.DefaultPipeName(),
                     paths => Dispatcher.UIThread.Post(() => OpenPathsOnUiThread(vm, paths, logger)),
                     logger);
@@ -220,12 +220,12 @@ internal partial class App : Application
                     logger.LogInformation("Visual trace requested; running after document load");
                     desktop.Startup += (_, _) =>
                     {
-                        #pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
+#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
                         DispatcherTimer.RunOnce(
                             () => _ = Automation.VisualTraceRunner.RunAsync(desktop.MainWindow!, vm),
                             TimeSpan.FromMilliseconds(1200),
                             DispatcherPriority.Background);
-                        #pragma warning restore CA2025
+#pragma warning restore CA2025
                     };
                 }
             }
@@ -243,7 +243,7 @@ internal partial class App : Application
                 var trimForScenario = scenarioCacheTrim;
                 desktop.Startup += (_, _) =>
                 {
-                    #pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
+#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
                     DispatcherTimer.RunOnce(
                         () => _ = Automation.PerfScenarioHost.RunAsync(
                             desktop.MainWindow!, vm, trimForScenario, trimPolicy, logger,
@@ -251,7 +251,7 @@ internal partial class App : Application
                             scenarioWindow => cacheTrims.TryGetValue(scenarioWindow, out var scenarioTrim) ? scenarioTrim : null),
                         TimeSpan.FromMilliseconds(1200),
                         DispatcherPriority.Background);
-                    #pragma warning restore CA2025
+#pragma warning restore CA2025
                 };
             }
 
@@ -382,12 +382,12 @@ internal partial class App : Application
             logger.LogInformation("Opening {Count} PDF(s) from a startup/open event", paths.Count);
             await host.OpenDocumentsAsync(paths, replaceConfirmed: false);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to open {Count} PDF(s) from a startup/open event", paths.Count);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     // internal (not private): #979 — this is the "resolved path actually gets
@@ -426,12 +426,12 @@ internal partial class App : Application
             await vm.LoadDocumentAsync(path);
             logger.LogInformation("Loaded PDF from startup/open event: {Path}", path);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to open {Path}", path);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>

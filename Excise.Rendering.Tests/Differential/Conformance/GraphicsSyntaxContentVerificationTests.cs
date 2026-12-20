@@ -374,12 +374,12 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
         centre = bmp.GetPixel((x0 + x1) / 2, (y0 + y1) / 2);
         var max = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            max = Math.Max(max, Math.Max(Math.Abs(p.Red - centre.Red),
-                Math.Max(Math.Abs(p.Green - centre.Green), Math.Abs(p.Blue - centre.Blue))));
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                max = Math.Max(max, Math.Max(Math.Abs(p.Red - centre.Red),
+                    Math.Max(Math.Abs(p.Green - centre.Green), Math.Abs(p.Blue - centre.Blue))));
+            }
         return max;
     }
 
@@ -395,12 +395,12 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
 
         int ink = 0, total = 0;
         for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        {
-            var p = bmp.GetPixel(x, y);
-            total++;
-            if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
-        }
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = bmp.GetPixel(x, y);
+                total++;
+                if (p.Red < 200 || p.Green < 200 || p.Blue < 200) ink++;
+            }
         return total == 0 ? 0 : (double)ink / total;
     }
 

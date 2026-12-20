@@ -66,8 +66,8 @@ public static class AcroFormAuthoring
             widget.SetInt("MaxLen", maxLength.Value);
 
         int flags = 0;
-        if (readOnly)  flags |= 0x1;        // ReadOnly
-        if (required)  flags |= 0x2;        // Required
+        if (readOnly) flags |= 0x1;        // ReadOnly
+        if (required) flags |= 0x2;        // Required
         if (multiline) flags |= 0x1000;     // Multiline (bit 13)
         // Comb (bit 25) lays text into /MaxLen equal cells. Spec §12.7.4.3:
         // valid only with /MaxLen and not combined with Multiline/Password/

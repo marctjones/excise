@@ -18,10 +18,10 @@ public class PredictorDecodeStreamTests
     public static IEnumerable<object[]> Matrix()
     {
         foreach (var predictor in new[] { 2, 10, 11, 12, 13, 14, 15 })
-        foreach (var colors in new[] { 1, 3, 4 })
-        foreach (var bpc in new[] { 1, 2, 4, 8, 16 })
-        foreach (var columns in new[] { 1, 7, 13 })
-            yield return new object[] { predictor, colors, bpc, columns };
+            foreach (var colors in new[] { 1, 3, 4 })
+                foreach (var bpc in new[] { 1, 2, 4, 8, 16 })
+                    foreach (var columns in new[] { 1, 7, 13 })
+                        yield return new object[] { predictor, colors, bpc, columns };
     }
 
     [Theory]

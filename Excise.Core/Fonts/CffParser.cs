@@ -233,7 +233,10 @@ internal static class CffParser
             return new CffFontInfo
             {
                 NumGlyphs = numGlyphs,
-                XMin = xMin, YMin = yMin, XMax = xMax, YMax = yMax,
+                XMin = xMin,
+                YMin = yMin,
+                XMax = xMax,
+                YMax = yMax,
                 GlyphNameToIndex = nameToIndex,
                 GlyphNames = glyphNames,
                 IsCidKeyed = isCidKeyed,
@@ -526,8 +529,12 @@ internal static class CffParser
                 // Operator.
                 switch (b)
                 {
-                    case 1: case 3: case 18: case 23: // hstem vstem hstemhm vstemhm
-                    case 19: case 20:                 // hintmask cntrmask (implicit vstem)
+                    case 1:
+                    case 3:
+                    case 18:
+                    case 23: // hstem vstem hstemhm vstemhm
+                    case 19:
+                    case 20:                 // hintmask cntrmask (implicit vstem)
                         if ((stack.Count & 1) == 1) width = nominalWidthX + (int)stack[0];
                         decided = true;
                         return;
@@ -535,7 +542,8 @@ internal static class CffParser
                         if (stack.Count > 2) width = nominalWidthX + (int)stack[0];
                         decided = true;
                         return;
-                    case 22: case 4: // hmoveto vmoveto (1 arg)
+                    case 22:
+                    case 4: // hmoveto vmoveto (1 arg)
                         if (stack.Count > 1) width = nominalWidthX + (int)stack[0];
                         decided = true;
                         return;

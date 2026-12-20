@@ -55,16 +55,16 @@ public sealed class EmbeddedSimpleFontWidthsOracleTests
 
         long inked = 0, differing = 0;
         for (var y = 0; y < mutool.Height; y++)
-        for (var x = 0; x < mutool.Width; x++)
-        {
-            var a = aligned.GetPixel(x, y);
-            var b = mutool.GetPixel(x, y);
-            if (Math.Min(a.Red, Math.Min(a.Green, a.Blue)) >= 200 && Math.Min(b.Red, Math.Min(b.Green, b.Blue)) >= 200)
-                continue;
-            inked++;
-            var worst = Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));
-            if (worst > 64) differing++;
-        }
+            for (var x = 0; x < mutool.Width; x++)
+            {
+                var a = aligned.GetPixel(x, y);
+                var b = mutool.GetPixel(x, y);
+                if (Math.Min(a.Red, Math.Min(a.Green, a.Blue)) >= 200 && Math.Min(b.Red, Math.Min(b.Green, b.Blue)) >= 200)
+                    continue;
+                inked++;
+                var worst = Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));
+                if (worst > 64) differing++;
+            }
 
         var fraction = inked == 0 ? 1.0 : differing / (double)inked;
         _out.WriteLine($"{relative} p{page}: {differing}/{inked} inked pixels differ ({fraction:P1})");

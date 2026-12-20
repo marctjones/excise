@@ -518,9 +518,9 @@ public static partial class CarrierTextRecovery
             PdfDocument old;
             try
             {
-                #pragma warning disable CA2000 // #2363: disposed by the using block below
+#pragma warning disable CA2000 // #2363: disposed by the using block below
                 old = PdfDocument.Open(bytes[..end]);
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -582,7 +582,7 @@ public static partial class CarrierTextRecovery
     {
         var count = 0;
         var span = bytes.AsSpan();
-        for (var i = span.IndexOf("%%EOF"u8); i >= 0; )
+        for (var i = span.IndexOf("%%EOF"u8); i >= 0;)
         {
             count++;
             var next = span[(i + 5)..].IndexOf("%%EOF"u8);

@@ -70,7 +70,8 @@ public class PdfDocumentOpenPipelineTests
     {
         using var stream = new MemoryStream();
         using var writer = new StreamWriter(
-            stream, Encoding.ASCII, leaveOpen: true) { NewLine = "\n" };
+            stream, Encoding.ASCII, leaveOpen: true)
+        { NewLine = "\n" };
 
         writer.WriteLine("%PDF-1.7");
         writer.Flush();

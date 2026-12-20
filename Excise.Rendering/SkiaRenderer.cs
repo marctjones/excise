@@ -70,10 +70,10 @@ public class SkiaRenderer
         // where px = scaleX*cx + skewX*cy + transX, py = skewY*cx + scaleY*cy + transY.
         SKMatrix m = rot switch
         {
-            90  => new SKMatrix(0, s, -s * B,   s, 0, -s * L,     0, 0, 1),
-            180 => new SKMatrix(-s, 0, s * R,   0, s, -s * B,    0, 0, 1),
-            270 => new SKMatrix(0, -s, s * T,   -s, 0, s * R,  0, 0, 1),
-            _   => new SKMatrix(s, 0, -s * L,   0, -s, s * T,   0, 0, 1),
+            90 => new SKMatrix(0, s, -s * B, s, 0, -s * L, 0, 0, 1),
+            180 => new SKMatrix(-s, 0, s * R, 0, s, -s * B, 0, 0, 1),
+            270 => new SKMatrix(0, -s, s * T, -s, 0, s * R, 0, 0, 1),
+            _ => new SKMatrix(s, 0, -s * L, 0, -s, s * T, 0, 0, 1),
         };
 
         var deviceBounds = options.ClipRect.HasValue
@@ -711,7 +711,7 @@ internal partial class RenderContext : IDisposable
             // parser's own state-tracking pass (font resolution, ToUnicode
             // CMaps, glyph-width advances, bounds accumulation).
             content = new ContentStreamParser(contentBytes, _page)
-                { ComputeOperatorMetadata = false }
+            { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
             _resourceScope.CacheParsedContent(contentBytes, content);
         }
@@ -1817,9 +1817,9 @@ internal partial class RenderContext : IDisposable
             $"half4 main(half4 src, half4 dst) {{ return half4((src.rgb - src.a * {K}) / {H} + src.a * dst.rgb, src.a); }}");
 
         private static SKBlender? Compile(string sksl)
-            #pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
+#pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
             => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
     }
 
     /// <summary>
@@ -1848,18 +1848,18 @@ internal partial class RenderContext : IDisposable
             if (Difference == null || ScaleByMask == null || RestoreEffect == null)
                 return false;
 
-            #pragma warning disable CA2000 // #2363: disposing the builder disposes RestoreEffect, the shared static effect (checked against SkiaSharp 3.119)
+#pragma warning disable CA2000 // #2363: disposing the builder disposes RestoreEffect, the shared static effect (checked against SkiaSharp 3.119)
             var builder = new SKRuntimeBlenderBuilder(RestoreEffect);
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
             builder.Uniforms["ca"] = Math.Clamp(ca, 0f, 1f);
             blender = builder.Build();
             return blender != null;
         }
 
         private static SKBlender? Compile(string sksl)
-            #pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
+#pragma warning disable CA2000 // #2363: a process-lifetime static; disposing the effect would release it from the blender
             => SKRuntimeEffect.CreateBlender(sksl, out _)?.ToBlender();
-            #pragma warning restore CA2000
+#pragma warning restore CA2000
     }
 
     /// <summary>
@@ -1939,22 +1939,22 @@ internal partial class RenderContext : IDisposable
 
     private static SKBlendMode MapBlendMode(string pdfName) => pdfName switch
     {
-        "Multiply"   => SKBlendMode.Multiply,
-        "Screen"     => SKBlendMode.Screen,
-        "Overlay"    => SKBlendMode.Overlay,
-        "Darken"     => SKBlendMode.Darken,
-        "Lighten"    => SKBlendMode.Lighten,
+        "Multiply" => SKBlendMode.Multiply,
+        "Screen" => SKBlendMode.Screen,
+        "Overlay" => SKBlendMode.Overlay,
+        "Darken" => SKBlendMode.Darken,
+        "Lighten" => SKBlendMode.Lighten,
         "ColorDodge" => SKBlendMode.ColorDodge,
-        "ColorBurn"  => SKBlendMode.ColorBurn,
-        "HardLight"  => SKBlendMode.HardLight,
-        "SoftLight"  => SKBlendMode.SoftLight,
+        "ColorBurn" => SKBlendMode.ColorBurn,
+        "HardLight" => SKBlendMode.HardLight,
+        "SoftLight" => SKBlendMode.SoftLight,
         "Difference" => SKBlendMode.Difference,
-        "Exclusion"  => SKBlendMode.Exclusion,
-        "Hue"        => SKBlendMode.Hue,
+        "Exclusion" => SKBlendMode.Exclusion,
+        "Hue" => SKBlendMode.Hue,
         "Saturation" => SKBlendMode.Saturation,
-        "Color"      => SKBlendMode.Color,
+        "Color" => SKBlendMode.Color,
         "Luminosity" => SKBlendMode.Luminosity,
-        _            => SKBlendMode.SrcOver,
+        _ => SKBlendMode.SrcOver,
     };
 
     #endregion
@@ -2074,39 +2074,39 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     private static string NormalizeInlineKey(string abbr) => abbr switch
     {
-        "W"   => "Width",
-        "H"   => "Height",
-        "CS"  => "ColorSpace",
+        "W" => "Width",
+        "H" => "Height",
+        "CS" => "ColorSpace",
         "BPC" => "BitsPerComponent",
-        "F"   => "Filter",
-        "DP"  => "DecodeParms",
-        "D"   => "Decode",
-        "IM"  => "ImageMask",
-        "I"   => "Interpolate",
-        "L"   => "Length",
-        _     => abbr,
+        "F" => "Filter",
+        "DP" => "DecodeParms",
+        "D" => "Decode",
+        "IM" => "ImageMask",
+        "I" => "Interpolate",
+        "L" => "Length",
+        _ => abbr,
     };
 
     private static string ExpandInlineFilter(string abbr) => abbr switch
     {
-        "A"   => "ASCIIHexDecode",
+        "A" => "ASCIIHexDecode",
         "AHx" => "ASCIIHexDecode",
         "A85" => "ASCII85Decode",
         "LZW" => "LZWDecode",
-        "Fl"  => "FlateDecode",
-        "RL"  => "RunLengthDecode",
+        "Fl" => "FlateDecode",
+        "RL" => "RunLengthDecode",
         "CCF" => "CCITTFaxDecode",
         "DCT" => "DCTDecode",
-        _     => abbr,
+        _ => abbr,
     };
 
     private static string ExpandInlineColorSpace(string abbr) => abbr switch
     {
-        "G"    => "DeviceGray",
-        "RGB"  => "DeviceRGB",
+        "G" => "DeviceGray",
+        "RGB" => "DeviceRGB",
         "CMYK" => "DeviceCMYK",
-        "I"    => "Indexed",
-        _      => abbr,
+        "I" => "Indexed",
+        _ => abbr,
     };
 
     #endregion

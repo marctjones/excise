@@ -708,26 +708,77 @@ internal sealed class ContentStreamWalker
     /// </summary>
     private static readonly Dictionary<string, int> OperatorArity = new()
     {
-        ["q"] = 0, ["Q"] = 0, ["BT"] = 0, ["ET"] = 0, ["T*"] = 0,
-        ["n"] = 0, ["h"] = 0, ["W"] = 0, ["W*"] = 0,
-        ["S"] = 0, ["s"] = 0, ["f"] = 0, ["F"] = 0, ["f*"] = 0,
-        ["B"] = 0, ["B*"] = 0, ["b"] = 0, ["b*"] = 0,
-        ["EMC"] = 0, ["BX"] = 0, ["EX"] = 0,
+        ["q"] = 0,
+        ["Q"] = 0,
+        ["BT"] = 0,
+        ["ET"] = 0,
+        ["T*"] = 0,
+        ["n"] = 0,
+        ["h"] = 0,
+        ["W"] = 0,
+        ["W*"] = 0,
+        ["S"] = 0,
+        ["s"] = 0,
+        ["f"] = 0,
+        ["F"] = 0,
+        ["f*"] = 0,
+        ["B"] = 0,
+        ["B*"] = 0,
+        ["b"] = 0,
+        ["b*"] = 0,
+        ["EMC"] = 0,
+        ["BX"] = 0,
+        ["EX"] = 0,
 
-        ["Tj"] = 1, ["TJ"] = 1, ["'"] = 1,
-        ["Tc"] = 1, ["Tw"] = 1, ["Tz"] = 1, ["TL"] = 1, ["Ts"] = 1, ["Tr"] = 1,
-        ["w"] = 1, ["J"] = 1, ["j"] = 1, ["M"] = 1, ["i"] = 1, ["ri"] = 1,
-        ["gs"] = 1, ["Do"] = 1, ["sh"] = 1, ["CS"] = 1, ["cs"] = 1,
-        ["G"] = 1, ["g"] = 1, ["BMC"] = 1, ["MP"] = 1,
+        ["Tj"] = 1,
+        ["TJ"] = 1,
+        ["'"] = 1,
+        ["Tc"] = 1,
+        ["Tw"] = 1,
+        ["Tz"] = 1,
+        ["TL"] = 1,
+        ["Ts"] = 1,
+        ["Tr"] = 1,
+        ["w"] = 1,
+        ["J"] = 1,
+        ["j"] = 1,
+        ["M"] = 1,
+        ["i"] = 1,
+        ["ri"] = 1,
+        ["gs"] = 1,
+        ["Do"] = 1,
+        ["sh"] = 1,
+        ["CS"] = 1,
+        ["cs"] = 1,
+        ["G"] = 1,
+        ["g"] = 1,
+        ["BMC"] = 1,
+        ["MP"] = 1,
 
-        ["Td"] = 2, ["TD"] = 2, ["m"] = 2, ["l"] = 2, ["Tf"] = 2,
-        ["d"] = 2, ["d0"] = 2, ["BDC"] = 2, ["DP"] = 2,
+        ["Td"] = 2,
+        ["TD"] = 2,
+        ["m"] = 2,
+        ["l"] = 2,
+        ["Tf"] = 2,
+        ["d"] = 2,
+        ["d0"] = 2,
+        ["BDC"] = 2,
+        ["DP"] = 2,
 
-        ["\""] = 3, ["rg"] = 3, ["RG"] = 3,
+        ["\""] = 3,
+        ["rg"] = 3,
+        ["RG"] = 3,
 
-        ["re"] = 4, ["v"] = 4, ["y"] = 4, ["k"] = 4, ["K"] = 4,
+        ["re"] = 4,
+        ["v"] = 4,
+        ["y"] = 4,
+        ["k"] = 4,
+        ["K"] = 4,
 
-        ["c"] = 6, ["cm"] = 6, ["Tm"] = 6, ["d1"] = 6,
+        ["c"] = 6,
+        ["cm"] = 6,
+        ["Tm"] = 6,
+        ["d1"] = 6,
     };
 
     /// <summary>
@@ -1494,15 +1545,15 @@ internal sealed class ContentStreamWalker
     private static readonly Dictionary<string, string> InlineImageFullToAbbrev = new()
     {
         ["BitsPerComponent"] = "BPC",
-        ["ColorSpace"]       = "CS",
-        ["Decode"]           = "D",
-        ["DecodeParms"]      = "DP",
-        ["Filter"]           = "F",
-        ["Height"]           = "H",
-        ["ImageMask"]        = "IM",
-        ["Interpolate"]      = "I",
-        ["Length"]           = "L",
-        ["Width"]            = "W",
+        ["ColorSpace"] = "CS",
+        ["Decode"] = "D",
+        ["DecodeParms"] = "DP",
+        ["Filter"] = "F",
+        ["Height"] = "H",
+        ["ImageMask"] = "IM",
+        ["Interpolate"] = "I",
+        ["Length"] = "L",
+        ["Width"] = "W",
     };
 
     /// <summary>
@@ -1588,7 +1639,7 @@ internal sealed class ContentStreamWalker
             PdfObject? valObj = valToken switch
             {
                 PdfObject obj => obj,
-                "true"  => PdfBoolean.True,
+                "true" => PdfBoolean.True,
                 "false" => PdfBoolean.False,
                 _ => null,
             };
@@ -1730,11 +1781,11 @@ internal sealed class ContentStreamWalker
         if (ResolveResource("ExtGState", gsName) is not PdfDictionary gsDict) return;
 
         if (gsDict.ContainsKey("LW")) _state.LineWidth = gsDict.GetNumber("LW", _state.LineWidth);
-        if (gsDict.ContainsKey("LC")) _state.LineCap   = gsDict.GetInt("LC", _state.LineCap);
-        if (gsDict.ContainsKey("LJ")) _state.LineJoin  = gsDict.GetInt("LJ", _state.LineJoin);
+        if (gsDict.ContainsKey("LC")) _state.LineCap = gsDict.GetInt("LC", _state.LineCap);
+        if (gsDict.ContainsKey("LJ")) _state.LineJoin = gsDict.GetInt("LJ", _state.LineJoin);
         if (gsDict.ContainsKey("ML")) _state.MiterLimit = gsDict.GetNumber("ML", _state.MiterLimit);
         // Transparency parameters (§11.6.4)
-        if (gsDict.ContainsKey("ca")) _state.FillAlpha   = gsDict.GetNumber("ca", _state.FillAlpha);
+        if (gsDict.ContainsKey("ca")) _state.FillAlpha = gsDict.GetNumber("ca", _state.FillAlpha);
         if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.GetNumber("CA", _state.StrokeAlpha);
         // §11.3.5: a name or an array of names, first recognised one wins (#2230).
         if (gsDict.ContainsKey("BM"))
@@ -1746,7 +1797,7 @@ internal sealed class ContentStreamWalker
             _state.HasSoftMask = !(smaskObj is PdfName smaskName && smaskName.Value == "None");
         }
         if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.GetBool("AIS", _state.AlphaIsShape);
-        if (gsDict.ContainsKey("SA"))  _state.StrokeAdjustment = gsDict.GetBool("SA", _state.StrokeAdjustment);
+        if (gsDict.ContainsKey("SA")) _state.StrokeAdjustment = gsDict.GetBool("SA", _state.StrokeAdjustment);
         // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
         if (gsDict.GetOptional("RI") is PdfName ri)
             _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri.Value);
@@ -2754,17 +2805,17 @@ internal sealed class ContentStreamWalker
 
         // Line state (§8.4.3 table 57)
         public double LineWidth = 1;
-        public int    LineCap;
-        public int    LineJoin;
+        public int LineCap;
+        public int LineJoin;
         public double MiterLimit = 10;
 
         // Transparency (§11.3 table 128)
         public double FillAlpha = 1.0;
         public double StrokeAlpha = 1.0;
         public string BlendMode = "Normal";
-        public bool   HasSoftMask;
-        public bool   AlphaIsShape;
-        public bool   StrokeAdjustment;
+        public bool HasSoftMask;
+        public bool AlphaIsShape;
+        public bool StrokeAdjustment;
 
         // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
         public ColorSpaces.PdfRenderingIntent RenderingIntent;
@@ -2795,13 +2846,22 @@ internal sealed class ContentStreamWalker
 
         public GraphicsState Clone() => new()
         {
-            Ctm_a = Ctm_a, Ctm_b = Ctm_b, Ctm_c = Ctm_c,
-            Ctm_d = Ctm_d, Ctm_e = Ctm_e, Ctm_f = Ctm_f,
-            LineWidth = LineWidth, LineCap = LineCap,
-            LineJoin  = LineJoin,  MiterLimit = MiterLimit,
-            FillAlpha = FillAlpha, StrokeAlpha = StrokeAlpha,
-            BlendMode = BlendMode, HasSoftMask = HasSoftMask,
-            AlphaIsShape = AlphaIsShape, StrokeAdjustment = StrokeAdjustment,
+            Ctm_a = Ctm_a,
+            Ctm_b = Ctm_b,
+            Ctm_c = Ctm_c,
+            Ctm_d = Ctm_d,
+            Ctm_e = Ctm_e,
+            Ctm_f = Ctm_f,
+            LineWidth = LineWidth,
+            LineCap = LineCap,
+            LineJoin = LineJoin,
+            MiterLimit = MiterLimit,
+            FillAlpha = FillAlpha,
+            StrokeAlpha = StrokeAlpha,
+            BlendMode = BlendMode,
+            HasSoftMask = HasSoftMask,
+            AlphaIsShape = AlphaIsShape,
+            StrokeAdjustment = StrokeAdjustment,
             RenderingIntent = RenderingIntent,
             FillColorSpace = FillColorSpace,
             StrokeColorSpace = StrokeColorSpace,

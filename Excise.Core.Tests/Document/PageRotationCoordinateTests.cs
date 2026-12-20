@@ -161,14 +161,14 @@ public class PageRotationCoordinateTests
     /// non-zero MediaBox origin.
     /// </summary>
     [Theory]
-    [InlineData(0,   0,  0, 612, 396, 0,   396, 612, 792)]
-    [InlineData(90,  0,  0, 792, 306, 0,   0,   306, 792)]
-    [InlineData(180, 0,  0, 612, 396, 0,   0,   612, 396)]
-    [InlineData(270, 0,  0, 792, 306, 306, 0,   612, 792)]
-    [InlineData(0,   10, 20, 612, 396, 0,   396, 612, 792)]
-    [InlineData(90,  10, 20, 792, 306, 0,   0,   306, 792)]
-    [InlineData(180, 10, 20, 612, 396, 0,   0,   612, 396)]
-    [InlineData(270, 10, 20, 792, 306, 306, 0,   612, 792)]
+    [InlineData(0, 0, 0, 612, 396, 0, 396, 612, 792)]
+    [InlineData(90, 0, 0, 792, 306, 0, 0, 306, 792)]
+    [InlineData(180, 0, 0, 612, 396, 0, 0, 612, 396)]
+    [InlineData(270, 0, 0, 792, 306, 306, 0, 612, 792)]
+    [InlineData(0, 10, 20, 612, 396, 0, 396, 612, 792)]
+    [InlineData(90, 10, 20, 792, 306, 0, 0, 306, 792)]
+    [InlineData(180, 10, 20, 612, 396, 0, 0, 612, 396)]
+    [InlineData(270, 10, 20, 792, 306, 306, 0, 612, 792)]
     public void VisualTopBand_MapsToContentRegion_ForEveryRotation(
         int rotate, double ox, double oy, double vw, double vh,
         double left, double bottom, double right, double top)

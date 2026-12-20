@@ -125,13 +125,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _host.RefreshRedactAnnotationCount();
             _logger.LogInformation("Page removed successfully. Remaining pages: {PageCount}", _host.TotalPages);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing page");
             _toastService.ShowError("Failed to remove page", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task AddPagesAsync()
@@ -217,13 +217,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
             await _host.RefreshAfterDocumentMutationAsync();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error inserting pages");
             _toastService.ShowError("Failed to insert pages", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task CombineDocumentsAsync()
@@ -250,13 +250,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             }
             _toastService.ShowSuccess($"Combined {sourcePaths.Count} document(s) into {Path.GetFileName(outputPath)}");
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error combining documents");
             _toastService.ShowError("Failed to combine documents", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task SplitDocumentAsync()
@@ -301,13 +301,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 folderPath, parsed.Specification!, _host.IgnoreDocumentPermissions);
             _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)");
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error splitting document");
             _toastService.ShowError("Failed to split document", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task ExtractCurrentPageAsync()
@@ -334,13 +334,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             await _pageOrganizationWorkflow.ExtractPagesToFileAsync(outputPath, pageIndices, _host.IgnoreDocumentPermissions);
             _toastService.ShowSuccess("Page extracted");
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error extracting pages");
             _toastService.ShowError("Failed to extract pages", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task ExtractSelectedPagesAsync()
@@ -387,13 +387,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 () => RemovePagesInternalAsync(removedIndices));
             _toastService.ShowSuccess($"{selected.Count} page(s) removed");
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing selected pages");
             _toastService.ShowError("Failed to remove selected pages", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task MoveCurrentPageEarlierAsync()
@@ -446,13 +446,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 () => MovePageInternalAsync(toIndex, fromIndex),
                 () => MovePageInternalAsync(fromIndex, toIndex));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving page");
             _toastService.ShowError("Failed to move page", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private static int RemapCurrentPageAfterSingleMove(int currentPageIndex, int fromIndex, int toIndex)
@@ -495,13 +495,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 () => MoveSelectedPagesInternalAsync(movedTo, -delta),
                 () => MoveSelectedPagesInternalAsync(movedFrom, delta));
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving selected pages");
             _toastService.ShowError("Failed to move selected pages", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     private async Task<string?> PickPdfForPageInsertionAsync(string title)
@@ -536,13 +536,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _host.RequestPreserveReadingPosition();
             await _host.RefreshAfterDocumentMutationAsync();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error rotating page");
             _toastService.ShowError("Failed to rotate page", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
 

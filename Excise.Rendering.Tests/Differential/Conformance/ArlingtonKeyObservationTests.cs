@@ -103,8 +103,15 @@ public class ArlingtonKeyObservationTests
             .ThenBy(o => o.Key, StringComparer.Ordinal)
             .Select(o => new
             {
-                o.Object, o.Key, o.Type, o.SinceVersion, o.NewInPdf20,
-                o.AlwaysInScope, o.Occurrences, o.Documents, o.TypeMismatches,
+                o.Object,
+                o.Key,
+                o.Type,
+                o.SinceVersion,
+                o.NewInPdf20,
+                o.AlwaysInScope,
+                o.Occurrences,
+                o.Documents,
+                o.TypeMismatches,
             })
             .ToList();
 

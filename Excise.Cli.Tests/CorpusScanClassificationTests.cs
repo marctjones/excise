@@ -1737,8 +1737,11 @@ public class CorpusScanClassificationTests
         // shortfall is geometry, not a rendering failure of any kind.
         var entry = new RenderProgram.CorpusScanEntry
         {
-            mutoolStatus = "OK", cairoStatus = "OK", ghostscriptStatus = "OK",
-            pdfboxStatus = "OK", pdfiumStatus = "OK",
+            mutoolStatus = "OK",
+            cairoStatus = "OK",
+            ghostscriptStatus = "OK",
+            pdfboxStatus = "OK",
+            pdfiumStatus = "OK",
         };
 
         RenderProgram.DetermineLocalityShortReason(entry, comparableOracleCount: 2)
@@ -1754,8 +1757,11 @@ public class CorpusScanClassificationTests
         // the scan just didn't wait for it.
         var entry = new RenderProgram.CorpusScanEntry
         {
-            mutoolStatus = "TIMEOUT", cairoStatus = "TIMEOUT", ghostscriptStatus = "TIMEOUT",
-            pdfboxStatus = "OK", pdfiumStatus = "OK",
+            mutoolStatus = "TIMEOUT",
+            cairoStatus = "TIMEOUT",
+            ghostscriptStatus = "TIMEOUT",
+            pdfboxStatus = "OK",
+            pdfiumStatus = "OK",
         };
 
         RenderProgram.DetermineLocalityShortReason(entry, comparableOracleCount: 2)
@@ -1767,8 +1773,11 @@ public class CorpusScanClassificationTests
     {
         var entry = new RenderProgram.CorpusScanEntry
         {
-            mutoolStatus = "OK", cairoStatus = null, ghostscriptStatus = null,
-            pdfboxStatus = null, pdfiumStatus = null,
+            mutoolStatus = "OK",
+            cairoStatus = null,
+            ghostscriptStatus = null,
+            pdfboxStatus = null,
+            pdfiumStatus = null,
         };
 
         RenderProgram.DetermineLocalityShortReason(entry, comparableOracleCount: 1)
@@ -1785,8 +1794,11 @@ public class CorpusScanClassificationTests
         // succeeded, so the shortfall is oracle-side refusal, not geometry.
         var entry = new RenderProgram.CorpusScanEntry
         {
-            mutoolStatus = "OK", cairoStatus = "EXIT_CODE", ghostscriptStatus = "OK",
-            pdfboxStatus = "MISSING_OUTPUT", pdfiumStatus = "PAGE_OUT_OF_RANGE",
+            mutoolStatus = "OK",
+            cairoStatus = "EXIT_CODE",
+            ghostscriptStatus = "OK",
+            pdfboxStatus = "MISSING_OUTPUT",
+            pdfiumStatus = "PAGE_OUT_OF_RANGE",
         };
 
         RenderProgram.DetermineLocalityShortReason(entry, comparableOracleCount: 2)
@@ -1802,7 +1814,9 @@ public class CorpusScanClassificationTests
         var entry = new RenderProgram.CorpusScanEntry
         {
             status = "PASS",
-            mutoolStatus = "OK", cairoStatus = "OK", ghostscriptStatus = "OK",
+            mutoolStatus = "OK",
+            cairoStatus = "OK",
+            ghostscriptStatus = "OK",
         };
 
         RenderProgram.ApplyInkLocalityVerdict(entry, (0, 0, 0), oracleCount: 3, comparableOracleCount: 3);
@@ -1817,8 +1831,11 @@ public class CorpusScanClassificationTests
         var entry = new RenderProgram.CorpusScanEntry
         {
             status = "PASS",
-            mutoolStatus = "OK", cairoStatus = "OK", ghostscriptStatus = "OK",
-            pdfboxStatus = "OK", pdfiumStatus = "OK",
+            mutoolStatus = "OK",
+            cairoStatus = "OK",
+            ghostscriptStatus = "OK",
+            pdfboxStatus = "OK",
+            pdfiumStatus = "OK",
         };
 
         RenderProgram.ApplyInkLocalityVerdict(entry, (0, 0, 0), oracleCount: 5, comparableOracleCount: 2);

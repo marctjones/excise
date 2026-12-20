@@ -173,8 +173,11 @@ public class PreferencesRoundTripTests
         {
             p.RedactionPreferences = new RedactionPreferences
             {
-                Profile = RedactionProfile.Maximum, WholeWord = true, KeepAttachments = true,
-                Width = WidthPolicy.CloseGap, LinkUriPolicy = CarrierScrubMode.RemoveWhole,
+                Profile = RedactionProfile.Maximum,
+                WholeWord = true,
+                KeepAttachments = true,
+                Width = WidthPolicy.CloseGap,
+                LinkUriPolicy = CarrierScrubMode.RemoveWhole,
                 MetadataPolicy = CarrierScrubMode.ReportOnly,
             };
             p.SelectedReadingOrderStrategy = ReadingOrderStrategy.Simple;

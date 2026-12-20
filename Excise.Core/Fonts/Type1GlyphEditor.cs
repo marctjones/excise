@@ -397,8 +397,17 @@ internal static class Type1GlyphEditor
 
         return new Program
         {
-            Data = data, Framing = framing, ClearStart = clearStart, ClearEnd = clearEnd, EncEnd = encEnd, Plain = plain,
-            CharStringsStart = charStringsAt, CharStrings = entries, Subrs = subrs, SubrLengthTokens = subrLengths, LenIV = lenIV,
+            Data = data,
+            Framing = framing,
+            ClearStart = clearStart,
+            ClearEnd = clearEnd,
+            EncEnd = encEnd,
+            Plain = plain,
+            CharStringsStart = charStringsAt,
+            CharStrings = entries,
+            Subrs = subrs,
+            SubrLengthTokens = subrLengths,
+            LenIV = lenIV,
             Encoding = ReadEncoding(data, clearEnd),
         };
     }
@@ -486,15 +495,15 @@ internal static class Type1GlyphEditor
                         st.Stack.Clear();
                         break;
                     case 16: // callothersubr: args... n othersubr
-                    {
-                        st.Pop();
-                        var n = st.Pop();
-                        if (n < 0 || n > st.Stack.Count) return RunEnd.Failed;
-                        var args = st.Stack.GetRange(st.Stack.Count - n, n);
-                        st.Stack.RemoveRange(st.Stack.Count - n, n);
-                        for (var k = args.Count - 1; k >= 0; k--) st.Ps.Push(args[k]);
-                        break;
-                    }
+                        {
+                            st.Pop();
+                            var n = st.Pop();
+                            if (n < 0 || n > st.Stack.Count) return RunEnd.Failed;
+                            var args = st.Stack.GetRange(st.Stack.Count - n, n);
+                            st.Stack.RemoveRange(st.Stack.Count - n, n);
+                            for (var k = args.Count - 1; k >= 0; k--) st.Ps.Push(args[k]);
+                            break;
+                        }
                     case 17: st.Stack.Add(st.Ps.Count > 0 ? st.Ps.Pop() : 0); break; // pop
                     case 12: { var d = st.Pop(); var a = st.Pop(); st.Stack.Add(d == 0 ? 0 : a / d); break; } // div
                     case 0: case 1: case 2: case 7: case 33: st.Stack.Clear(); break; // dotsection vstem3 hstem3 sbw setcurrentpoint
@@ -505,28 +514,37 @@ internal static class Type1GlyphEditor
             switch (b)
             {
                 case 10: // callsubr
-                {
-                    var index = st.Pop();
-                    if (depth >= 10 || !program.Subrs.TryGetValue(index, out var range)) return RunEnd.Failed;
-                    st.Called.Add(index);
-                    var inner = new RunState();
-                    inner.Stack.AddRange(st.Stack);
-                    foreach (var v in st.Ps.Reverse()) inner.Ps.Push(v);
-                    var end = Run(program, Decode(program, program.Plain.AsSpan(range.Start, range.End - range.Start)), inner, depth + 1);
-                    if (end == RunEnd.Failed) return end;
-                    st.Stack.Clear();
-                    st.Stack.AddRange(inner.Stack);
-                    st.Ps.Clear();
-                    foreach (var v in inner.Ps.Reverse()) st.Ps.Push(v);
-                    st.HasPath |= inner.HasPath;
-                    st.Called.UnionWith(inner.Called);
-                    st.Seac ??= inner.Seac;
-                    if (end == RunEnd.EndChar) return end;
-                    break;
-                }
+                    {
+                        var index = st.Pop();
+                        if (depth >= 10 || !program.Subrs.TryGetValue(index, out var range)) return RunEnd.Failed;
+                        st.Called.Add(index);
+                        var inner = new RunState();
+                        inner.Stack.AddRange(st.Stack);
+                        foreach (var v in st.Ps.Reverse()) inner.Ps.Push(v);
+                        var end = Run(program, Decode(program, program.Plain.AsSpan(range.Start, range.End - range.Start)), inner, depth + 1);
+                        if (end == RunEnd.Failed) return end;
+                        st.Stack.Clear();
+                        st.Stack.AddRange(inner.Stack);
+                        st.Ps.Clear();
+                        foreach (var v in inner.Ps.Reverse()) st.Ps.Push(v);
+                        st.HasPath |= inner.HasPath;
+                        st.Called.UnionWith(inner.Called);
+                        st.Seac ??= inner.Seac;
+                        if (end == RunEnd.EndChar) return end;
+                        break;
+                    }
                 case 11: return RunEnd.Return;                       // return
                 case 14: return RunEnd.EndChar;                      // endchar
-                case 4: case 5: case 6: case 7: case 8: case 9: case 21: case 22: case 30: case 31:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 21:
+                case 22:
+                case 30:
+                case 31:
                     st.HasPath = true; st.Stack.Clear(); break;      // path construction
                 case 1: case 3: case 13: st.Stack.Clear(); break;    // hstem vstem hsbw
                 // 15: undocumented, used by some old fonts as an absolute moveto

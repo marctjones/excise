@@ -1082,7 +1082,10 @@ internal partial class RenderContext
             PsName = descriptor.GetNameOrNull("FontName")
                      ?? fontDict.GetNameOrNull("BaseFont")
                      ?? "Unknown",
-            XMin = xMin, YMin = yMin, XMax = xMax, YMax = yMax,
+            XMin = xMin,
+            YMin = yMin,
+            XMax = xMax,
+            YMax = yMax,
             Ascent = (short)descriptor.GetNumber("Ascent", 800),
             Descent = (short)descriptor.GetNumber("Descent", -200),
             WeightClass = (ushort)Math.Clamp((int)descriptor.GetNumber("FontWeight", 400), 1, 1000),
@@ -1911,14 +1914,14 @@ internal partial class RenderContext
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
-        #pragma warning disable CA2000 // #2363: disposed at the end of the run
+#pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
-        #pragma warning disable CA2000 // #2363: disposed at the end of the run
+#pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
 
         // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
         // both arguments rather than a paint that wraps a font.
@@ -2005,9 +2008,9 @@ internal partial class RenderContext
                 float tc = _textState.CharSpacing;
                 float tw = _textState.WordSpacing;
                 var spacingYScale = ComputeTextMatrixYScale();
-                #pragma warning disable CA2000 // #2363: disposed at the end of the run
+#pragma warning disable CA2000 // #2363: disposed at the end of the run
                 SKPath? localClipPath = clipText ? new SKPath() : null;
-                #pragma warning restore CA2000
+#pragma warning restore CA2000
                 for (int i = 0; i < sourceBytes!.Length; i++)
                 {
                     var glyphText = text[i].ToString();
@@ -2869,7 +2872,7 @@ internal partial class RenderContext
             // Metadata-free parse (#598): only the first operator's
             // name/operands are read here.
             var content = new ContentStreamParser(charProc.DecodedData, _page)
-                { ComputeOperatorMetadata = false }
+            { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
             var first = content.Operators.Count > 0 ? content.Operators[0] : null;
             if (first is { Name: "d0" or "d1" } && first.ExecutedOperands is { Count: >= 1 } glyphMetrics)
@@ -3106,14 +3109,14 @@ internal partial class RenderContext
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
         var fillWithPattern = fillText && _state.FillPatternName != null;
-        #pragma warning disable CA2000 // #2363: disposed at the end of the run
+#pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
-        #pragma warning disable CA2000 // #2363: disposed at the end of the run
+#pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
-        #pragma warning restore CA2000
+#pragma warning restore CA2000
 
         // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
         // SKTextBlob (built below) embeds glyph IDs natively, so DrawText

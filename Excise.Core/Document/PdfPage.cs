@@ -374,10 +374,10 @@ public partial class PdfPage
             double l = visibleBox.Left, b = visibleBox.Bottom, w = visibleBox.Width, h = visibleBox.Height;
             return Rotation switch
             {
-                90  => new ContentTransform(0, 1, 1, 0, l, b),
+                90 => new ContentTransform(0, 1, 1, 0, l, b),
                 180 => new ContentTransform(-1, 0, 0, 1, l + w, b),
                 270 => new ContentTransform(0, -1, -1, 0, l + w, b + h),
-                _   => new ContentTransform(1, 0, 0, -1, l, b + h),   // 0°
+                _ => new ContentTransform(1, 0, 0, -1, l, b + h),   // 0°
             };
         }
     }

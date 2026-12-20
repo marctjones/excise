@@ -409,7 +409,8 @@ public class RedactionServiceTests : IDisposable
         var outputPath = Path.Combine(_tempDir, "flatten-output.pdf");
 
         var result = TermRedactionRunner.Execute(new TermRedactionRequest(
-            inputPath, outputPath, "GUIFLATTENSECRET", RedactionOptions.Default) { FlattenOcr = true });
+            inputPath, outputPath, "GUIFLATTENSECRET", RedactionOptions.Default)
+        { FlattenOcr = true });
 
         result.Flattened.Should().BeTrue();
         result.Count.Should().BeGreaterThan(0);

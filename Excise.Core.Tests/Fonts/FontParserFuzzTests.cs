@@ -33,7 +33,11 @@ public class FontParserFuzzTests
     }
 
     [Theory]
-    [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
     public void CffParser_Parse_RandomBytes_NeverThrows(int seed)
     {
         var rng = new Random(seed);
@@ -60,7 +64,9 @@ public class FontParserFuzzTests
     }
 
     [Theory]
-    [InlineData(11)] [InlineData(22)] [InlineData(33)]
+    [InlineData(11)]
+    [InlineData(22)]
+    [InlineData(33)]
     public void CffParser_Parse_MutatedValidCff_NeverThrows(int seed)
     {
         var valid = LoadInconsolataCff();
@@ -86,7 +92,9 @@ public class FontParserFuzzTests
     }
 
     [Theory]
-    [InlineData(101)] [InlineData(202)] [InlineData(303)]
+    [InlineData(101)]
+    [InlineData(202)]
+    [InlineData(303)]
     public void TrueTypeFontFile_Parse_RandomBytes_FailsGracefullyOrParses(int seed)
     {
         var rng = new Random(seed);
@@ -104,7 +112,9 @@ public class FontParserFuzzTests
     }
 
     [Theory]
-    [InlineData(111)] [InlineData(222)] [InlineData(333)]
+    [InlineData(111)]
+    [InlineData(222)]
+    [InlineData(333)]
     public void TrueTypeFontFile_Parse_MutatedValidTrueType_FailsGracefullyOrParses(int seed)
     {
         var valid = TestFontFixtures.LoadDejaVuSansBytes();
@@ -126,7 +136,9 @@ public class FontParserFuzzTests
     }
 
     [Theory]
-    [InlineData(444)] [InlineData(555)] [InlineData(666)]
+    [InlineData(444)]
+    [InlineData(555)]
+    [InlineData(666)]
     public void TrueTypeFontFile_Parse_MutatedValidCffOpenType_FailsGracefullyOrParses(int seed)
     {
         var valid = TestFontFixtures.LoadLibertinusSerifCffBytes();

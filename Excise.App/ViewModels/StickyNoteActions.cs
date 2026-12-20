@@ -147,13 +147,13 @@ internal sealed class StickyNoteActions : ViewModelBase
                 pageNumber, result.Annotation.Rect, result.Annotation.PopupRect ?? cardRect,
                 result.Annotation.Contents ?? DefaultStickyNoteText);
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error placing sticky-note annotation");
             _toastService.ShowError("Failed to add sticky note", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
 
         // One-shot placement: a reasonable default matching how the shape/path
         // tools do NOT auto-disarm, but a note is placed once per click and
@@ -228,13 +228,13 @@ internal sealed class StickyNoteActions : ViewModelBase
             }
             await _host.RefreshAfterDocumentMutationAsync();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating sticky-note annotation");
             _toastService.ShowError("Failed to update sticky note", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>
@@ -276,13 +276,13 @@ internal sealed class StickyNoteActions : ViewModelBase
             }
             await _host.RefreshAfterDocumentMutationAsync();
         }
-        #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving sticky-note annotation");
             _toastService.ShowError("Failed to move sticky note", ex.Message);
         }
-        #pragma warning restore CA1031
+#pragma warning restore CA1031
     }
 
     /// <summary>

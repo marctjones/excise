@@ -115,7 +115,9 @@ public class ComplexShapingGateTests
             using var bmp = new SkiaRenderer().RenderPage(doc.GetPage(1),
                 new RenderOptions
                 {
-                    Dpi = 72, BackgroundColor = SKColors.White, Diagnostics = diagnostics,
+                    Dpi = 72,
+                    BackgroundColor = SKColors.White,
+                    Diagnostics = diagnostics,
                     DisableSystemFontFallback = disableSystemFontFallback,
                 });
             return diagnostics;

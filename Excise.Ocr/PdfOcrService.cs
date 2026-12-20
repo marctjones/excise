@@ -333,9 +333,9 @@ public sealed class PdfOcrService
             var text = parts[11];
             if (string.IsNullOrWhiteSpace(text)) continue;
 
-            int left   = Parse(parts[6]);
-            int top    = Parse(parts[7]);
-            int width  = Parse(parts[8]);
+            int left = Parse(parts[6]);
+            int top = Parse(parts[7]);
+            int width = Parse(parts[8]);
             int height = Parse(parts[9]);
             double conf = Parse(parts[10]) / 100.0;
 

@@ -155,8 +155,14 @@ public sealed record RecoveredFinding
         string channel, string carrier, string text, RecoveryLocation? location, double? score = null)
         => new()
         {
-            Channel = channel, Carrier = carrier, Confidence = RecoveryConfidence.Certain, Text = text,
-            Candidates = System.Array.Empty<string>(), ResidualBits = 0, Location = location, Score = score,
+            Channel = channel,
+            Carrier = carrier,
+            Confidence = RecoveryConfidence.Certain,
+            Text = text,
+            Candidates = System.Array.Empty<string>(),
+            ResidualBits = 0,
+            Location = location,
+            Score = score,
         };
 
     /// <summary>A constrained guess: these fit, with this much uncertainty left.</summary>
@@ -165,8 +171,12 @@ public sealed record RecoveredFinding
         double residualBits, RecoveryLocation? location)
         => new()
         {
-            Channel = channel, Carrier = carrier, Confidence = RecoveryConfidence.Candidate,
-            Candidates = candidates, ResidualBits = residualBits, Location = location,
+            Channel = channel,
+            Carrier = carrier,
+            Confidence = RecoveryConfidence.Candidate,
+            Candidates = candidates,
+            ResidualBits = residualBits,
+            Location = location,
         };
 
     /// <summary>Material survives here; this channel does not turn it into text.</summary>
@@ -174,8 +184,12 @@ public sealed record RecoveredFinding
         string channel, string carrier, RecoveryLocation? location)
         => new()
         {
-            Channel = channel, Carrier = carrier, Confidence = RecoveryConfidence.PresentOnly,
-            Candidates = System.Array.Empty<string>(), ResidualBits = 0, Location = location,
+            Channel = channel,
+            Carrier = carrier,
+            Confidence = RecoveryConfidence.PresentOnly,
+            Candidates = System.Array.Empty<string>(),
+            ResidualBits = 0,
+            Location = location,
         };
 
     /// <summary>Same finding, attributed to a mark.</summary>

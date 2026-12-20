@@ -124,17 +124,17 @@ public sealed class ZapfDingbatsSubstituteGlyphWidthTests
 
         var cells = new List<(int Row, int Col, int Width)>();
         for (var r = 0; r < rowBands.Count; r++)
-        for (var c = 0; c < colBands.Count; c++)
-        {
-            var (y0, y1) = rowBands[r];
-            var (x0, x1) = colBands[c];
-            int minX = int.MaxValue, maxX = -1;
-            for (var y = y0; y <= y1; y++)
-            for (var x = x0; x <= x1; x++)
-                if (IsInk(x, y)) { minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); }
-            if (maxX >= minX)
-                cells.Add((r, c, maxX - minX + 1));
-        }
+            for (var c = 0; c < colBands.Count; c++)
+            {
+                var (y0, y1) = rowBands[r];
+                var (x0, x1) = colBands[c];
+                int minX = int.MaxValue, maxX = -1;
+                for (var y = y0; y <= y1; y++)
+                    for (var x = x0; x <= x1; x++)
+                        if (IsInk(x, y)) { minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); }
+                if (maxX >= minX)
+                    cells.Add((r, c, maxX - minX + 1));
+            }
         return cells;
     }
 

@@ -539,11 +539,11 @@ public static class PdfAnnotationAuthoring
         double minX = double.MaxValue, minY = double.MaxValue;
         double maxX = double.MinValue, maxY = double.MinValue;
         foreach (var stroke in strokes)
-        foreach (var (x, y) in stroke)
-        {
-            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-            minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
-        }
+            foreach (var (x, y) in stroke)
+            {
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+            }
         double pad = borderWidth / 2;
         var rect = new PdfRectangle(minX - pad, minY - pad, maxX + pad, maxY + pad);
 

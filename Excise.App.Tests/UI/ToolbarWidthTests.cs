@@ -268,7 +268,7 @@ public class ToolbarWidthTests
                     if (offered != hidden.Count(c => c is Button))
                         problems.Add($"{label}: More offers {offered} item(s) for {hidden.Count(c => c is Button)} hidden button(s)");
 
-                                        // 5. One row, inside the panel, nothing overlapping, nothing scrolling.
+                    // 5. One row, inside the panel, nothing overlapping, nothing scrolling.
                     var previousRight = 0.0;
                     foreach (var child in participants.Where(c => c.IsVisible))
                     {

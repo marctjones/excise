@@ -235,26 +235,26 @@ internal static class XfaStaticFillFixtures
                 xfa = $"{Add(RawStream("", open + Template() + Datasets(sexData, codeData) + form + close))} 0 R";
                 break;
             default:
-            {
-                var parts = new List<(string Name, string Xml)> { ("preamble", open), ("template", Template()) };
-                if (shape == Shape.PacketArray)
-                    parts.Add(("datasets", Datasets(sexData, codeData)));
-                else if (shape == Shape.SplitDatasets)
                 {
-                    var datasets = Datasets(sexData, codeData);
-                    var cut = datasets.IndexOf("<Address>", StringComparison.Ordinal);
-                    parts.Add(("datasets", datasets[..cut]));
-                    parts.Add(("datasets2", datasets[cut..]));
+                    var parts = new List<(string Name, string Xml)> { ("preamble", open), ("template", Template()) };
+                    if (shape == Shape.PacketArray)
+                        parts.Add(("datasets", Datasets(sexData, codeData)));
+                    else if (shape == Shape.SplitDatasets)
+                    {
+                        var datasets = Datasets(sexData, codeData);
+                        var cut = datasets.IndexOf("<Address>", StringComparison.Ordinal);
+                        parts.Add(("datasets", datasets[..cut]));
+                        parts.Add(("datasets2", datasets[cut..]));
+                    }
+                    if (formPacket != null)
+                        parts.Add(("form", formPacket));
+                    parts.Add(("postamble", close));
+                    var sb = new StringBuilder("[");
+                    foreach (var (name, xml) in parts)
+                        sb.Append('(').Append(name).Append(") ").Append(Add(RawStream("", xml))).Append(" 0 R ");
+                    xfa = sb.Append(']').ToString();
+                    break;
                 }
-                if (formPacket != null)
-                    parts.Add(("form", formPacket));
-                parts.Add(("postamble", close));
-                var sb = new StringBuilder("[");
-                foreach (var (name, xml) in parts)
-                    sb.Append('(').Append(name).Append(") ").Append(Add(RawStream("", xml))).Append(" 0 R ");
-                xfa = sb.Append(']').ToString();
-                break;
-            }
         }
 
         var acroForm = Add($"<< /Fields [{string.Join(" ", fields.Select(f => $"{f} 0 R"))}] " +

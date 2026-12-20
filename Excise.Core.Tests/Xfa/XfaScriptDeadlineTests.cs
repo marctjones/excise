@@ -18,7 +18,9 @@ public class XfaScriptDeadlineTests
         var rich = new XElement("body", "original rich text");
         var field = new XfaFormNode(XfaNodeKind.Field, new XElement("field", new XAttribute("name", "target")))
         {
-            Value = "original", RichValue = rich, PresenceOverride = "visible"
+            Value = "original",
+            RichValue = rich,
+            PresenceOverride = "visible"
         };
         root.Children.Add(field);
         var report = new XfaReport();
