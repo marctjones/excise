@@ -143,7 +143,7 @@ internal static class MainWindowViewModelTestFactory
             windowHost,
             clipboard,
             settingsStore,
-            recentFilesStore,
+            new RecentFilesList(recentFilesStore, NullLogger<RecentFilesList>.Instance),
             dialogPresenter);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;

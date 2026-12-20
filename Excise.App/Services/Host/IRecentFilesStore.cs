@@ -10,7 +10,7 @@ namespace Excise.App.Services.Host;
 /// <remarks>
 /// Mechanism only. The MRU rules — at most ten entries, newest first,
 /// de-duplicated, and "drop entries whose file no longer exists" (#25) — stay
-/// with the view model that owns the list.
+/// with <see cref="Excise.App.Services.RecentFilesList"/>, the list every window shares.
 /// </remarks>
 internal interface IRecentFilesStore
 {

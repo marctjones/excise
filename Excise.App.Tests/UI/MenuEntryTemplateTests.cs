@@ -53,7 +53,9 @@ public sealed class MenuEntryTemplateTests
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var first = Path.Combine(Path.GetTempPath(), "recent-one.pdf");
         var second = Path.Combine(Path.GetTempPath(), "recent-two.pdf");
-        vm.RecentFiles = new ObservableCollection<string> { first, second };
+        vm.RecentFiles.Clear();
+        vm.RecentFiles.Add(first);
+        vm.RecentFiles.Add(second);
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
         window.Show();
         try
@@ -76,7 +78,7 @@ public sealed class MenuEntryTemplateTests
     public async Task RecentFiles_WhenEmpty_ShowOneDisabledPlaceholder()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        vm.RecentFiles = new ObservableCollection<string>();
+        vm.RecentFiles.Clear();
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
         window.Show();
         try

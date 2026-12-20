@@ -51,7 +51,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ITextClipboard _clipboard;
     private readonly ISettingsStore _settingsStore;
-    private readonly IRecentFilesStore _recentFilesStore;
+    private readonly RecentFilesList _recentFilesList;
 
     // State managers
     public DocumentStateManager FileState { get; } = new();
@@ -89,7 +89,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _canCutFocusedText;
     private PdfPageRect? _currentTextSelectionPageArea;
     private string _selectedText = string.Empty;
-    private ObservableCollection<string> _recentFiles = new();
     private ObservableCollection<PdfPageRect> _currentPageSearchHighlights = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
@@ -133,7 +132,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         IWindowHost windowHost,
         ITextClipboard clipboard,
         ISettingsStore settingsStore,
-        IRecentFilesStore recentFilesStore,
+        RecentFilesList recentFilesList,
         IDialogPresenter dialogPresenter)
     {
         _logger = logger;
@@ -200,7 +199,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
-        _recentFilesStore = recentFilesStore ?? throw new ArgumentNullException(nameof(recentFilesStore));
+        _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
@@ -226,8 +225,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void InitializeSessionState()
     {
-        ObserveRecentFiles(_recentFiles);
-        LoadRecentFiles();
+        ObserveRecentFiles(_recentFilesList.Files);
         Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
     }
 
@@ -1022,18 +1020,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         set => this.RaiseAndSetIfChanged(ref _operationStatus, value);
     }
 
-    public ObservableCollection<string> RecentFiles
-    {
-        get => _recentFiles;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _recentFiles, value);
-            // #1551: one list per application, observed by every session.
-            ObserveRecentFiles(value);
-            this.RaisePropertyChanged(nameof(HasRecentFiles));
-            this.RaisePropertyChanged(nameof(RecentFileMenuItems));
-        }
-    }
+    /// <summary>The app's one recent-files list (#1551), shared by every window.</summary>
+    public ObservableCollection<string> RecentFiles => _recentFilesList.Files;
 
     public bool HasRecentFiles => RecentFiles.Count > 0;
 
@@ -2338,100 +2326,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     // Recent Files Management
 
-    private void LoadRecentFiles()
-    {
-        _logger.LogDebug("Loading recent files");
+    private void AddToRecentFiles(string filePath) => _recentFilesList.Add(filePath);
 
-        try
-        {
-            var lines = _recentFilesStore.Load();
-
-            if (lines.Count > 0)
-            {
-                foreach (var line in lines.Take(10)) // Keep max 10 recent files
-                {
-                    if (System.IO.File.Exists(line))
-                    {
-                        RecentFiles.Add(line);
-                    }
-                }
-
-                this.RaisePropertyChanged(nameof(HasRecentFiles));
-                this.RaisePropertyChanged(nameof(RecentFileMenuItems));
-                _logger.LogInformation("Loaded {Count} recent files", RecentFiles.Count);
-            }
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Error loading recent files");
-        }
-    }
-
-    private void AddToRecentFiles(string filePath)
-    {
-        _logger.LogDebug("Adding to recent files: {FilePath}", filePath);
-
-        try
-        {
-            // Remove if already exists
-            if (RecentFiles.Contains(filePath))
-            {
-                RecentFiles.Remove(filePath);
-            }
-
-            // Add to beginning
-            RecentFiles.Insert(0, filePath);
-
-            // Keep max 10 files
-            while (RecentFiles.Count > 10)
-            {
-                RecentFiles.RemoveAt(RecentFiles.Count - 1);
-            }
-
-            this.RaisePropertyChanged(nameof(HasRecentFiles));
-            this.RaisePropertyChanged(nameof(RecentFileMenuItems));
-
-            // Save to file
-            SaveRecentFiles();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Error adding to recent files");
-        }
-    }
-
-    private void SaveRecentFiles()
-    {
-        try
-        {
-            _recentFilesStore.Save(RecentFiles);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Error saving recent files");
-        }
-    }
-
-    /// <summary>
-    /// Removes a file from the recent files list (Issue #25: handles deleted files).
-    /// </summary>
-    private void RemoveFromRecentFiles(string filePath)
-    {
-        try
-        {
-            if (RecentFiles.Contains(filePath))
-            {
-                RecentFiles.Remove(filePath);
-                this.RaisePropertyChanged(nameof(HasRecentFiles));
-                SaveRecentFiles();
-                _logger.LogInformation("Removed deleted file from recent files: {FilePath}", filePath);
-            }
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Error removing from recent files");
-        }
-    }
+    /// <summary>Removes a file from the recent files list (Issue #25: handles deleted files).</summary>
+    private void RemoveFromRecentFiles(string filePath) => _recentFilesList.Remove(filePath);
 
     // OCR removed in the pure-Excise.Core migration. Reintroduce later
     // as a excise CLI subcommand if needed.

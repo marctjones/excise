@@ -91,6 +91,7 @@ internal static class ApplicationComposition
         services.AddSingleton<ITextClipboard>(_ => new AvaloniaTextClipboard());
         services.AddSingleton<ISettingsStore>(_ => new FileSettingsStore());
         services.AddSingleton<IRecentFilesStore>(_ => new FileRecentFilesStore());
+        services.AddSingleton<RecentFilesList>();
 
         // One view model per document session. Use an explicit factory so
         // constructor selection cannot fall back to MainWindowViewModel's
@@ -132,6 +133,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<IWindowHost>(),
             services.GetRequiredService<ITextClipboard>(),
             services.GetRequiredService<ISettingsStore>(),
-            services.GetRequiredService<IRecentFilesStore>(),
+            services.GetRequiredService<RecentFilesList>(),
             services.GetRequiredService<IDialogPresenter>());
 }

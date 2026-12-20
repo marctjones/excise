@@ -38,7 +38,6 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     private readonly List<DocumentSession> _sessions = new();
     private readonly List<MainWindow> _windows = new();
     private readonly Dictionary<DocumentSession, string> _loading = new();
-    private ObservableCollection<string>? _sharedRecentFiles;
     private DocumentSession? _activeSession;
     private bool _quitInProgress;
 
@@ -85,11 +84,6 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal DocumentSession CreateSession()
     {
         var session = _factory.Create(this);
-        if (_sharedRecentFiles == null)
-            _sharedRecentFiles = session.ViewModel.RecentFiles;
-        else
-            session.ViewModel.RecentFiles = _sharedRecentFiles;
-
         session.ViewModel.SessionHost = session;
         session.ViewModel.PropertyChanged += OnSessionPropertyChanged;
         _sessions.Add(session);
