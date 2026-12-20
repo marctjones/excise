@@ -79,6 +79,56 @@ internal sealed class RenderResourceScope : IDisposable
     // is released at its end instead, as the releasing render would have.
     private HashSet<PdfStream>? _adoptedSampleStreams;
 
+    // #2355: codec runs for the page's JPX images, started together at the
+    // render's start; a draw waits for its own image's run. The slots bound the
+    // opj_decompress processes all renders run at once.
+    private static readonly SemaphoreSlim s_jpxPrefetchSlots =
+        new(Math.Clamp(Environment.ProcessorCount / 2, 2, 6));
+    private Dictionary<PdfStream, Task>? _jpxPrefetches;
+
+    /// <summary>Starts the codec for <paramref name="stream"/> in the background (#2355).</summary>
+    public void StartJpxPrefetch(PdfStream stream, JpxImageDecodeRequest request)
+    {
+        lock (_sinkLock)
+        {
+            _jpxPrefetches ??= new Dictionary<PdfStream, Task>(ReferenceEqualityComparer.Instance);
+            if (_jpxPrefetches.ContainsKey(stream))
+                return;
+            _jpxPrefetches[stream] = Task.Run(async () =>
+            {
+                await s_jpxPrefetchSlots.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    JpxImageDecoder.Prefetch(request);
+                }
+                finally
+                {
+                    s_jpxPrefetchSlots.Release();
+                }
+            });
+        }
+    }
+
+    /// <summary>Waits for <paramref name="stream"/>'s background codec run, if one was started (#2355).</summary>
+    public void WaitForJpxPrefetch(PdfStream stream, CancellationToken cancellationToken)
+    {
+        Task? prefetch;
+        lock (_sinkLock)
+        {
+            if (_jpxPrefetches == null || !_jpxPrefetches.TryGetValue(stream, out prefetch))
+                return;
+        }
+
+        try
+        {
+            prefetch.Wait(cancellationToken);
+        }
+        catch (AggregateException)
+        {
+            // The draw decodes the image itself.
+        }
+    }
+
     public RenderResourceScope(
         bool releaseDecodedImageSamples = false,
         ICollection<PdfStream>? imageSampleStreamSink = null,
