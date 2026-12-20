@@ -68,7 +68,7 @@ internal static class FilterSupportMap
     private static readonly FilterSupportProfile[] Profiles =
     {
         new("FlateDecode", FilterDecoderOwner.ThirdParty, "System.IO.Compression",
-            "Deflate via the BCL. Predictors (/Predictor, PNG and TIFF) ARE excise's — see PdfPredictor."),
+            "Deflate via the BCL; on macOS arm64 inflate goes through the OS zlib (SystemZlibInflateStream, #2345). Predictors (/Predictor, PNG and TIFF) ARE excise's — see PdfPredictor."),
 
         new("LZWDecode", FilterDecoderOwner.Excise, null,
             "Full excise implementation including /EarlyChange (§7.4.4.3), which was unread until #887."),
