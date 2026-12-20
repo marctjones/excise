@@ -47,7 +47,7 @@ public class PdfOcrServiceNativeFastPathTests
     [Fact]
     public void NativeFastPath_ProducesSameWords_AsSubprocess()
     {
-        Assert.SkipUnless(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
+        Excise.TestSupport.OracleTools.Require(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
 
         var page = RenderTextPage();
 
@@ -68,7 +68,7 @@ public class PdfOcrServiceNativeFastPathTests
     [Fact]
     public void NativeFastPath_WordBoxes_AreInPageSpaceLikeSubprocess()
     {
-        Assert.SkipUnless(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
+        Excise.TestSupport.OracleTools.Require(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
 
         var page = RenderTextPage();
         var native = new PdfOcrService(dpi: 300, tessdataPrefix: TessdataPrefix, useNativeFastPath: true);
@@ -106,7 +106,7 @@ public class PdfOcrServiceNativeFastPathTests
     [Fact]
     public void NativeFastPath_HonoursExplicitTessdataPrefix()
     {
-        Assert.SkipUnless(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
+        Excise.TestSupport.OracleTools.Require(BothBackendsAvailable, "need both tesseract CLI and libtesseract");
         var dir = RealTessdataDir();
         Assert.SkipWhen(dir == null, "no tessdata dir with eng.traineddata found to point at explicitly");
 
@@ -123,7 +123,7 @@ public class PdfOcrServiceNativeFastPathTests
     [Fact]
     public void NativeFastPathActive_False_WhenTessdataPrefixHasNoModel()
     {
-        Assert.SkipUnless(NativeOcrEngine.IsAvailable(), "libtesseract not present");
+        Excise.TestSupport.OracleTools.Require(NativeOcrEngine.IsAvailable(), "libtesseract not present");
 
         // A prefix that exists but holds no traineddata must fail to init, so
         // the instance falls back to the subprocess path rather than pretending
