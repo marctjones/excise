@@ -132,6 +132,17 @@ internal class DocumentStateManager : ReactiveObject
         + FlattenedTypewriterEditsCount;
 
     /// <summary>
+    /// Where Save writes the open document. An original with unsaved changes is never
+    /// overwritten: pending redactions go through the redacted-copy workflow, any other edit
+    /// through Save As. Only a document that is already a copy, or has nothing unsaved, saves
+    /// in place.
+    /// </summary>
+    internal SaveRoute SaveRoute =>
+        !(IsOriginalFile && HasUnsavedChanges) ? SaveRoute.InPlace
+        : PendingRedactionsCount > 0 ? SaveRoute.RedactedCopy
+        : SaveRoute.SaveAsCopy;
+
+    /// <summary>
     /// True if current file is the same as original (not saved as different file)
     /// </summary>
     public bool IsOriginalFile
@@ -281,4 +292,17 @@ internal class DocumentStateManager : ReactiveObject
 
         return "Save";
     }
+}
+
+/// <summary>Where Save writes the open document; see <see cref="DocumentStateManager.SaveRoute"/>.</summary>
+internal enum SaveRoute
+{
+    /// <summary>Write over the open file: it is already a copy, or nothing is unsaved.</summary>
+    InPlace,
+
+    /// <summary>An original with pending redactions: the redacted-copy workflow.</summary>
+    RedactedCopy,
+
+    /// <summary>An original with other edits: Save As, to a copy.</summary>
+    SaveAsCopy,
 }

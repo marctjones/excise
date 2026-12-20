@@ -41,6 +41,24 @@ public class DocumentStateManagerTests
     }
 
     [Fact]
+    public void SaveRoute_NeverWritesOverAnOriginalWithUnsavedChanges()
+    {
+        var manager = new DocumentStateManager();
+        manager.SetDocument("/test/original.pdf");
+        manager.SaveRoute.Should().Be(SaveRoute.InPlace, "nothing is unsaved");
+
+        manager.PageEditsCount = 1;
+        manager.SaveRoute.Should().Be(SaveRoute.SaveAsCopy, "an edited original goes to a copy");
+
+        manager.PendingRedactionsCount = 1;
+        manager.SaveRoute.Should().Be(SaveRoute.RedactedCopy,
+            "pending redactions on an original must go through the redacted-copy workflow");
+
+        manager.UpdateCurrentPath("/test/original_redacted.pdf");
+        manager.SaveRoute.Should().Be(SaveRoute.InPlace, "the open file is already a copy");
+    }
+
+    [Fact]
     public void SetDocument_WithEmptyPath_ThrowsException()
     {
         // Arrange

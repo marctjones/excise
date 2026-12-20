@@ -1187,23 +1187,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // left open persists as open" holds even without clicking away first.
         var flushedStickyNote = FlushOpenStickyNotePopupBeforeSave();
 
-        // CRITICAL: If working on the original with pending redactions, force
-        // the redacted-copy workflow. Other edits still preserve the original,
-        // but they use the normal Save As picker instead of the redaction dialog.
-        if (FileState.IsOriginalFile && FileState.HasUnsavedChanges)
+        // CRITICAL: an original is never overwritten. Pending redactions force the
+        // redacted-copy workflow; other edits use the normal Save As picker.
+        switch (FileState.SaveRoute)
         {
-            if (FileState.PendingRedactionsCount > 0)
-            {
+            case SaveRoute.RedactedCopy:
                 _logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
                 await ApplyAllRedactionsAsync();
-            }
-            else
-            {
+                return;
+            case SaveRoute.SaveAsCopy:
                 _logger.LogInformation("Original file with non-redaction edits detected - triggering Save As workflow");
                 await SaveAsAsync();
-            }
-
-            return;
+                return;
         }
 
         // Safe to save directly - either redacted version or no changes
