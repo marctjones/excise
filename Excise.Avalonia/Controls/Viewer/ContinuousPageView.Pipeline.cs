@@ -218,6 +218,9 @@ internal sealed partial class ContinuousPageView
                 {
                     if (_pendingZoomAnchorPage > 0)
                         Dispatcher.UIThread.Post(ApplyPendingZoomAnchor, DispatcherPriority.Loaded);
+                    // #2393: a navigation waiting for the layout at a new zoom.
+                    if (_pendingContinuousPage is not null)
+                        Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
                 }));
         }
     }
@@ -644,6 +647,20 @@ internal sealed partial class ContinuousPageView
         // subscription in InitializeContinuous posts us again when it updates.
     }
 
+    /// <summary>
+    /// The scroller's extent is that of the current slot layout, within layout rounding (each
+    /// item's height rounds, so the sum drifts by up to a pixel a page). A stale extent from
+    /// the previous zoom differs by the zoom ratio (#2393).
+    /// </summary>
+    private bool ExtentRoughlyReflectsSlots()
+    {
+        if (ContinuousScrollViewer == null || _continuousSlots == null || _continuousSlots.Count == 0)
+            return true;
+        var last = _continuousSlots[^1];
+        var expected = last.TopDip + last.RowHeightDip + PageGapDip;
+        return Math.Abs(ContinuousScrollViewer.Extent.Height - expected) <= Math.Max(2.0, _continuousSlots.Count);
+    }
+
     /// <summary>The ScrollViewer's extent matches the freshly-laid-out slots.</summary>
     private bool ExtentReflectsSlots()
     {
@@ -756,6 +773,10 @@ internal sealed partial class ContinuousPageView
     {
         if (pageNumber < 1) return;
         _pendingContinuousFraction = intraPageFraction;
+        // #2393: an explicit navigation supersedes the reading anchor a zoom change left
+        // pending. Restoring a document sets its zoom and then its page in one turn; the
+        // zoom's anchor (page 1) then landed after the page and took the reader back.
+        _pendingZoomAnchorPage = 0;
 
         // The slots may not exist yet: the document has loaded but the items panel
         // has not measured. Dropping the navigation here (the old early return) is
@@ -771,6 +792,18 @@ internal sealed partial class ContinuousPageView
         }
 
         if (pageNumber > _continuousSlots.Count) return;
+
+        // #2393: the slots are laid out at a new zoom but the scroller has not measured
+        // them. An offset set now clamps to the old, shorter extent and leaves the items
+        // panel realizing the last page against a collapsed extent: a white page area and a
+        // scroll position that matched neither. Wait for the extent instead.
+        if (!ExtentRoughlyReflectsSlots())
+        {
+            _pendingContinuousPage = pageNumber;
+            _pendingContinuousAttempts = 0;
+            Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
+            return;
+        }
 
         var slot = _continuousSlots[pageNumber - 1];
         var targetY = slot.TopDip + intraPageFraction * slot.DisplayHeight;
@@ -828,6 +861,14 @@ internal sealed partial class ContinuousPageView
         }
 
         if (page < 1 || page > _continuousSlots.Count) { _pendingContinuousPage = null; return; }
+
+        // #2393: still waiting for the extent at the new zoom. The extent subscription posts
+        // the next try; this one is bounded by the attempt count like the rest.
+        if (!ExtentRoughlyReflectsSlots() && _pendingContinuousAttempts < MaxPendingContinuousScrollAttempts)
+        {
+            Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
+            return;
+        }
 
         var slot = _continuousSlots[page - 1];
         var targetY = slot.TopDip + _pendingContinuousFraction * slot.DisplayHeight;

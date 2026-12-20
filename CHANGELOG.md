@@ -27,6 +27,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Reopening a document at a saved page and zoom no longer shows a white page** (#2393). The restore sets the zoom and then the page in one turn. The scroll to the page ran against the extent of the previous zoom, clamped to its end, and left the page list showing a collapsed extent with nothing drawn until the next scroll or zoom; the zoom's own reading anchor could also land afterwards and move the reader. A navigation now waits for the extent of the new layout and replaces a pending zoom anchor.
 - **Go Back and Go Forward survive moving a page** (#2388). Moving a page (or undoing a move) reloaded the document and cleared the history; each entry now follows its page to its new place. Other page edits still clear it. Each tab already kept its own history.
 - **A click on blank page area clears the text selection** (#2387). With no tool active, a selection made by dragging over text stayed highlighted, and copyable, after clicking elsewhere on the page.
 - **Scrolling to the end of a continuous document shows the last page as current** (#2331). When the last page is shorter than the window it can never reach the top, so the page box stayed on the page before it.
