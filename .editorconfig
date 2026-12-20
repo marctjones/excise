@@ -65,7 +65,7 @@ dotnet_diagnostic.CA5401.severity = warning
 dotnet_diagnostic.CA1031.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
-[{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Demo,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
+[{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
 dotnet_diagnostic.CA1001.severity = none
 dotnet_diagnostic.CA1304.severity = none
 dotnet_diagnostic.CA1305.severity = none
