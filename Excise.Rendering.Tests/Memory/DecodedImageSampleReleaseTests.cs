@@ -198,6 +198,34 @@ public class DecodedImageSampleReleaseTests
             + "caller that opts OUT, and it does so explicitly");
     }
 
+    /// <summary>
+    /// #2343: a band render (ClipRect) does not decode an image wholly outside
+    /// the band, and still draws one inside it. The viewer draws a zoomed page
+    /// as several bands, and each used to decode every image on the page.
+    /// </summary>
+    [Fact]
+    public void ABandRender_DecodesOnlyTheImagesThatReachTheBand()
+    {
+        using var doc = PdfDocument.Open(MaskedImagesDocument());
+        var streams = Streams(doc);
+        var page = doc.GetPage(1);
+
+        // Im0 is drawn at 5..45, Im1 at 55..95 (both axes): a band over one
+        // diagonal quadrant reaches only one of them.
+        using var band = new SkiaRenderer().RenderPage(page, new RenderOptions
+        {
+            Dpi = 72,
+            ClipRect = new SKRect(50, 50, 100, 100),
+            ReleaseDecodedImageSamples = false,
+        });
+
+        var decoded = streams.Select(s => s.IsDecoded).ToArray();
+        (decoded[0] ^ decoded[2]).Should().BeTrue("exactly one of the two images reaches the band");
+        decoded[1].Should().Be(decoded[0], "Im0's /SMask goes with Im0");
+        decoded[3].Should().Be(decoded[2], "Im1's /Mask goes with Im1");
+        band.Bytes.Should().Contain(b => b != 0xFF, "the image inside the band still drew");
+    }
+
     // ---- helpers -------------------------------------------------------
 
     private static SKBitmap Render(PdfDocument doc, bool release, ICollection<PdfStream>? sink = null)
