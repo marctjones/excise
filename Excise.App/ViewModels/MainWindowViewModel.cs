@@ -20,7 +20,7 @@ using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, ITextCopyHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -48,7 +48,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly IWindowHost _windowHost;
     private readonly IDialogPresenter _dialogs;
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
-    private readonly ITextClipboard _clipboard;
     private readonly ISettingsStore _settingsStore;
     private readonly RecentFilesList _recentFilesList;
 
@@ -206,7 +205,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
-        _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
@@ -218,6 +216,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
+        TextCopy = new TextCopyActions(
+            _logger, _documentService, _textExtractionService,
+            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, this);
+        RedactMarks = new RedactAnnotationMarks(_documentService);
+        RedactMarks.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
+        {
+            nameof(RedactAnnotationMarks.Count) => nameof(RedactAnnotationCount),
+            _ => nameof(RedactAnnotationNotice),
+        });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
@@ -504,84 +511,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public int TotalPages => _documentService.PageCount;
 
-    private int _redactAnnotationCount;
+    /// <summary>The open document's unapplied <c>/Redact</c> annotations (#1021).</summary>
+    internal RedactAnnotationMarks RedactMarks { get; }
 
-    /// <summary>
-    /// How many <c>/Redact</c> annotations the open document carries — regions
-    /// somebody has MARKED for redaction but not applied (§12.5.6.23).
-    /// </summary>
-    /// <remarks>
-    /// ⚠️ Reported, never acted on (#1021). A <c>/Redact</c> annotation is an
-    /// instruction to a processor, and applying somebody else's marks is
-    /// destructive and irreversible — excise will not do it silently or
-    /// otherwise. Surfacing the count is the "surface, don't guess" carrier
-    /// policy: the reviewer learns the marks exist and decides.
-    /// </remarks>
-    public int RedactAnnotationCount
-    {
-        get => _redactAnnotationCount;
-        private set => this.RaiseAndSetIfChanged(ref _redactAnnotationCount, value);
-    }
+    /// <inheritdoc cref="RedactAnnotationMarks.Count"/>
+    public int RedactAnnotationCount => RedactMarks.Count;
 
-    /// <summary>
-    /// A sentence for the UI when the document carries redaction marks, or null
-    /// when it does not. Null rather than an empty string so a binding can hide
-    /// the whole notice.
-    /// </summary>
-    public string? RedactAnnotationNotice => RedactAnnotationCount <= 0
-        ? null
-        : $"This document contains {RedactAnnotationCount} redaction mark" +
-          (RedactAnnotationCount == 1 ? "" : "s") +
-          " that have not been applied. excise does not apply them for you.";
+    /// <inheritdoc cref="RedactAnnotationMarks.Notice"/>
+    public string? RedactAnnotationNotice => RedactMarks.Notice;
 
-    /// <summary>
-    /// Recount <c>/Redact</c> annotations. Cheap (a dictionary read per
-    /// annotation, no rendering) but not free on a large document, so it runs
-    /// when the document changes rather than on every property read.
-    /// </summary>
-    private void RefreshRedactAnnotationCount() =>
-        PublishRedactAnnotationCount(CountRedactAnnotations(_documentService.GetCurrentDocument()));
+    private void RefreshRedactAnnotationCount() => RedactMarks.Refresh();
 
-    /// <summary>
-    /// The count, taken off the UI thread (#2077). Walking the annotations of every page of a 455-page book
-    /// held the UI thread for ~350 ms on open; the result is published on the UI context, and only if the
-    /// document it was counted for is still the open one.
-    /// </summary>
-    private async Task RefreshRedactAnnotationCountAsync()
-    {
-        var doc = _documentService.GetCurrentDocument();
-        var count = await Task.Run(() => CountRedactAnnotations(doc));
-        if (ReferenceEquals(doc, _documentService.GetCurrentDocument()))
-            PublishRedactAnnotationCount(count);
-    }
-
-    private static int CountRedactAnnotations(Excise.Core.Document.PdfDocument? doc)
-    {
-        var count = 0;
-        try
-        {
-            if (doc != null)
-            {
-                for (var p = 1; p <= doc.PageCount; p++)
-                    foreach (var a in doc.GetPage(p).GetAnnotations())
-                        if (a.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Redact) count++;
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A document excise cannot fully parse must not break opening it;
-            // the notice is information, not a gate.
-            count = 0;
-        }
-
-        return count;
-    }
-
-    private void PublishRedactAnnotationCount(int count)
-    {
-        RedactAnnotationCount = count;
-        this.RaisePropertyChanged(nameof(RedactAnnotationNotice));
-    }
+    private Task RefreshRedactAnnotationCountAsync() => RedactMarks.RefreshAsync();
 
 
     public int DisplayPageNumber => Navigation.DisplayPageNumber;
@@ -980,27 +921,21 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(CanCopyText));
     }
 
-    /// <summary>
-    /// Called by the View when the user finishes a text-line selection
-    /// drag. The text is already known at the View layer (computed via
-    /// letter hit-testing in PdfViewerControl), so we don't need to
-    /// re-extract from the rect — just publish to SelectedText, copy to
-    /// the clipboard, and add to history.
-    /// </summary>
-    public async Task SetSelectedTextAndCopyAsync(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return;
-        // The in-app selection itself stays available (it powers highlight
-        // annotations and search); what /P bit 5 gates is putting the text
-        // on the OS clipboard (#642).
-        SelectedText = text;
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Copying selected text"))
-        {
-            return;
-        }
+    /// <inheritdoc cref="TextCopyActions.SetSelectedTextAndCopyAsync"/>
+    public Task SetSelectedTextAndCopyAsync(string text) => TextCopy.SetSelectedTextAndCopyAsync(text);
 
-        await PublishToClipboardAsync(text);
+    /// <summary>Copy, and the selection-drag copy, to the OS clipboard.</summary>
+    internal TextCopyActions TextCopy { get; }
+
+    string ITextCopyHost.SelectedText
+    {
+        get => SelectedText;
+        set => SelectedText = value;
     }
+
+    string ITextCopyHost.CurrentFilePath => _currentFilePath;
+
+    int ITextCopyHost.CurrentPageIndex => CurrentPageIndex;
 
     public string OperationStatus
     {
@@ -1338,90 +1273,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private void ToggleContinuousView()
     {
         ApplyContinuousScrollPreference(!IsContinuousView);
-    }
-
-    private async Task CopyTextAsync()
-    {
-        _logger.LogInformation("Copy text command triggered");
-
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_currentFilePath))
-        {
-            _logger.LogWarning("Cannot copy text: No document loaded");
-            return;
-        }
-
-        // #642: user-initiated copy is gated on /P bit 5. Internal
-        // extraction (search, accessibility tree) is deliberately not.
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Copying text"))
-        {
-            return;
-        }
-
-        try
-        {
-            string textToCopy;
-
-            // Letter-walk selection (PdfViewerControl.OnInteractionLayerPointerReleased)
-            // already populated SelectedText with the exact text the user
-            // dragged over. Use it directly. The earlier rect-based path
-            // re-extracted from the selection's bounding box, which silently
-            // grabbed extra glyphs from neighbouring lines/columns when
-            // the bbox extended past the actual selection — the user's
-            // "Ctrl+C copies wrong text" bug.
-            if (!string.IsNullOrEmpty(SelectedText))
-            {
-                textToCopy = SelectedText;
-            }
-            else
-            {
-                // No live selection — fall back to whole-page extraction.
-                _logger.LogInformation("No live selection; extracting all text from page {PageIndex}", CurrentPageIndex + 1);
-                textToCopy = _textExtractionService.ExtractTextFromPage(_currentFilePath, CurrentPageIndex);
-            }
-
-            if (string.IsNullOrEmpty(textToCopy))
-            {
-                _logger.LogWarning("No text to copy");
-                return;
-            }
-
-            SelectedText = textToCopy;
-            await PublishToClipboardAsync(textToCopy);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error copying text");
-            _toastService.ShowError("Failed to copy text", ex.Message);
-        }
-#pragma warning restore CA1031
-    }
-
-    /// <summary>
-    /// Copy the given text to the OS clipboard. Excise keeps no record of what was
-    /// copied: the text lives only on the system clipboard (#2469).
-    /// </summary>
-    private async Task PublishToClipboardAsync(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return;
-
-        try
-        {
-            if (await _clipboard.SetTextAsync(text))
-            {
-                _logger.LogInformation("✓ Copied {Length} characters to clipboard", text.Length);
-            }
-            else
-            {
-                _logger.LogWarning("OS clipboard unavailable; text was not copied");
-            }
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to set OS clipboard");
-        }
-#pragma warning restore CA1031
     }
 
     /// <summary>

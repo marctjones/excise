@@ -402,7 +402,7 @@ internal partial class MainWindowViewModel
         ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
         ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
-        CopyTextCommand = ReactiveCommand.CreateFromTask(CopyTextAsync);
+        CopyTextCommand = ReactiveCommand.CreateFromTask(TextCopy.CopyTextAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.Create(CutFocusedText);
         PasteFocusedTextCommand = ReactiveCommand.Create(PasteFocusedText);
