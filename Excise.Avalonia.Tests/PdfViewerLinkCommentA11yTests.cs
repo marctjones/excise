@@ -94,6 +94,49 @@ public class PdfViewerLinkCommentA11yTests
 
     // ── links (#2406) ────────────────────────────────────────────────────
 
+    /// <summary>
+    /// A two-column table of contents whose links cover only the page numbers,
+    /// as the IRS 1040 instructions' do: "What's New . . . 6" on the left and
+    /// "Index . . . 9" on the right, on one line.
+    /// </summary>
+    private static byte[] ContentsPagePdf()
+    {
+        const string content =
+            "BT /F1 12 Tf 72 700 Td (What's New) Tj ET\n" +
+            "BT /F1 12 Tf 140 700 Td (. . . . . . . . . . . . . . . . . . . . . .) Tj ET\n" +
+            "BT /F1 12 Tf 300 700 Td (6) Tj ET\n" +
+            "BT /F1 12 Tf 350 700 Td (Index) Tj ET\n" +
+            "BT /F1 12 Tf 385 700 Td (. . . . . . . . . . . . . . . . . . . . . . . . .) Tj ET\n" +
+            "BT /F1 12 Tf 560 700 Td (9) Tj ET";
+        var objects = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> " +
+                "/Contents 5 0 R /Annots [6 0 R 7 0 R] >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Annot /Subtype /Link /Rect [298 697 310 712] /Dest [3 0 R /Fit] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [558 697 570 712] /Dest [3 0 R /Fit] >>",
+        };
+        return RawPdf(objects);
+    }
+
+    [Fact]
+    public async Task ContentsLink_OverOnlyItsPageNumber_IsNamedForItsEntry()
+    {
+        await OnUiThread(() =>
+        {
+            var (_, peer) = CreateViewerWithPeer(PdfDocument.Open(ContentsPagePdf()));
+
+            // Helvetica's standard encoding reads the ' byte as a right single quote.
+            ChildrenOfClass(peer, "PdfLink").Select(l => l.GetName()).Should().Equal(
+                new[] { "What\u2019s New, page 6", "Index, page 9" },
+                "#2477: a link over just \"6\" reads as its contents entry, and each column's entry stays its own");
+            return true;
+        });
+    }
+
     [Fact]
     public async Task Links_AreHyperlinkPeers_InReadingOrder_NamedForWhatTheySay()
     {

@@ -373,7 +373,7 @@ public partial class PdfViewerControl
                 string? name = Clean(annot?.Contents);
                 if (name == null && annot != null && structText.TryGetValue(annot.RawDictionary, out var tagged))
                     name = Clean(tagged);
-                name ??= Clean(TextUnder(letters, link.Rect));
+                name ??= NameFromTextUnder(letters, link.Rect);
                 name ??= LinkTargetDescription(link);
                 return new AccessibleLink(name, LinkTargetDescription(link), link);
             })
@@ -453,6 +453,74 @@ public partial class PdfViewerControl
             return cx >= left && cx <= right && cy >= bottom && cy <= top;
         }).ToList();
         return inside.Count == 0 ? null : TextSelectionEngine.JoinText(inside);
+    }
+
+    /// <summary>
+    /// A link's name from the text under it. A table-of-contents link often
+    /// covers only its page number ("6") or leader dots, which says nothing on
+    /// its own; it is then named from the entry it ends, the text to its left
+    /// on its line: "What's New, page 6" (#2477).
+    /// </summary>
+    private static string? NameFromTextUnder(IReadOnlyList<Letter>? letters, PdfRectangle rect)
+    {
+        string? under = Clean(TextUnder(letters, rect));
+        if (under == null || !IsPageNumberOrLeader(under))
+            return under;
+
+        string? entry = EntryTextLeftOf(letters!, rect);
+        if (entry == null)
+            return under;
+        string number = string.Concat(under.Where(char.IsDigit));
+        return number.Length > 0 ? $"{entry}, page {number}" : entry;
+    }
+
+    private static bool IsPageNumberOrLeader(string text) =>
+        text.All(c => char.IsDigit(c) || char.IsWhiteSpace(c) || IsLeaderChar(c));
+
+    private static bool IsLeaderChar(char c) => c is '.' or '\u2026' or '\u00B7' or '\u2024' or '_';
+
+    /// <summary>
+    /// The text that runs up to <paramref name="rect"/> from its left on the
+    /// same line, without its leader: the glyphs whose centres sit within the
+    /// rectangle's height, walked leftwards from the rectangle until a gap
+    /// wider than two glyph heights (the next column, or the line's start).
+    /// </summary>
+    private static string? EntryTextLeftOf(IReadOnlyList<Letter> letters, PdfRectangle rect)
+    {
+        double left = Math.Min(rect.Left, rect.Right);
+        double bottom = Math.Min(rect.Bottom, rect.Top), top = Math.Max(rect.Bottom, rect.Top);
+        var row = letters
+            .Select(l => (Letter: l, Box: l.GlyphRectangle.Normalize()))
+            .Where(x =>
+            {
+                double cx = (x.Box.Left + x.Box.Right) / 2, cy = (x.Box.Bottom + x.Box.Top) / 2;
+                return cx < left && cy >= bottom && cy <= top;
+            })
+            .OrderByDescending(x => x.Box.Right)
+            .ToList();
+
+        var entry = new List<Letter>();
+        double edge = left;
+        // The tallest glyph so far stands for the line's size: a leader dot's
+        // own box can be small.
+        double em = Math.Max(1, top - bottom);
+        foreach (var (letter, box) in row)
+        {
+            em = Math.Max(em, box.Top - box.Bottom);
+            if (edge - box.Right > 2 * em)
+                break;
+            entry.Add(letter);
+            edge = Math.Min(edge, box.Left);
+        }
+        if (entry.Count == 0)
+            return null;
+
+        entry.Reverse();
+        string text = Clean(TextSelectionEngine.JoinText(entry)) ?? string.Empty;
+        int end = text.Length;
+        while (end > 0 && (char.IsWhiteSpace(text[end - 1]) || IsLeaderChar(text[end - 1])))
+            end--;
+        return end == 0 ? null : text[..end];
     }
 
     private static string LinkTargetDescription(PdfLink link) => link.Kind switch
