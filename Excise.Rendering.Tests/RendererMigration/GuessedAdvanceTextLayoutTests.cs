@@ -17,7 +17,9 @@ public class GuessedAdvanceTextLayoutTests
 {
     [Theory]
     [InlineData("", "/F9", "a font name missing from the resources")]
-    [InlineData("/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Monaco >> >>", "/F1", "a non-embedded, non-standard font with no /Widths")]
+    // The name must be installed nowhere: a real face is drawn as itself, and a monospaced
+    // one (Monaco on macOS) really is 600 units wide, the same as the guess.
+    [InlineData("/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /ExciseNoSuchFace-Regular >> >>", "/F1", "a non-embedded, non-standard font with no /Widths")]
     public void GlyphsInsideTheString_FollowTheDrawnFace(string resources, string font, string what)
     {
         var f = new MigrationFixture(300, 200);

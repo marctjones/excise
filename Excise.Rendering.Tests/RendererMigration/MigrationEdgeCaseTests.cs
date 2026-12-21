@@ -161,7 +161,12 @@ public class MigrationEdgeCaseTests
 
         var blue = Ink.Count(fill, Ink.IsBlue);
         blue.Should().BeGreaterThan(1000, "three 50 pt glyphs");
-        Ink.Count(stroke, Ink.IsGreen).Should().BeGreaterThan(200);
+        // A 1 pt stroke is mostly partial coverage, and how much of it reaches full green
+        // depends on the platform's glyph outlines. Count every green-tinted pixel: the
+        // outline is drawn, and it is not filled.
+        var stroked = Ink.Count(stroke, c => c.Green > c.Red + 30 && c.Green > c.Blue + 30);
+        stroked.Should().BeGreaterThan(400, "the three outlines");
+        stroked.Should().BeLessThan(Ink.Count(fill), "outlines, not filled glyphs");
         Ink.Count(invisible).Should().Be(0);
         Ink.Count(clip, Ink.IsRed).Should().BeInRange(blue * 8 / 10, blue * 12 / 10, "the clip is the glyph area");
         Ink.Count(pattern, Ink.IsGreen).Should().BeGreaterThan(blue * 8 / 10);
