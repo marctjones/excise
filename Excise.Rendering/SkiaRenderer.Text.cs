@@ -2866,8 +2866,12 @@ internal partial class RenderContext
         float rawWidth;
         var widths = _currentFont?.Widths;
         var index = code - (_currentFont?.FirstChar ?? 0);
-        if (widths is { Length: > 0 } && index >= 0 && index < widths.Length)
-            rawWidth = widths[index];
+        // §9.2.4: a font WITH /Widths gives a code outside it /MissingWidth (default 0), as
+        // the walker does and as mutool and pdftocairo draw (Ghostscript takes the d0/d1 wx,
+        // #2434). Only a font with no /Widths at all, where the references disagree, falls
+        // back to the glyph's declared wx.
+        if (widths is { Length: > 0 })
+            rawWidth = index >= 0 && index < widths.Length ? widths[index] : _currentFont?.MissingWidth ?? 0f;
         else if (charProc != null && PeekType3CharProcWx(charProc) is { } wx)
             rawWidth = wx;
         else

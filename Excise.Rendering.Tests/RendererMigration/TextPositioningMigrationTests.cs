@@ -198,17 +198,18 @@ public class TextPositioningMigrationTests
     }
 
     [Fact]
-    public void Type3Advance_FallsBackToTheCharProcWx_WhenWidthsDoNotCoverTheCode()
+    public void Type3Advance_IsMissingWidth_WhenWidthsDoNotCoverTheCode()
     {
-        // /Widths covers only 'A'; 'B' takes its advance from d1's wx = 3000 → 30 pt.
-        // Ghostscript agrees; mutool and pdftocairo advance 'B' by zero.
+        // /Widths covers only 'A'; 'B' advances by /MissingWidth (default 0, §9.2.4), not
+        // d1's wx = 3000, so 'A' is drawn over 'B'. mutool and pdftocairo agree, and so does
+        // the walker that places text for extraction and redaction; Ghostscript takes wx (#2434).
         var f = new MigrationFixture();
         var font = f.AddType3Font(new[] { Square, "3000 0 0 0 1000 1000 d1 0 0 1000 1000 re f" }, new[] { 1500.0 },
             extra: "");
         var pdf = f.Build($"/Font << /F1 {font} 0 R >>", "BT /F1 10 Tf 20 100 Td (BA) Tj ET");
         using var bmp = Render(pdf);
-        BoxAt(bmp, 20, 100, 10, "B");
-        BoxAt(bmp, 50, 100, 10, "A after B's d1 wx");
+        BoxAt(bmp, 20, 100, 10, "B, and A on top of it");
+        Ink.Count(bmp).Should().Be(100, "one 10 pt square: nothing drawn 30 pt on");
     }
 
     [Fact]
