@@ -148,7 +148,10 @@ public class AnnotationToolPlacementSweepTests
                         var wordPt = map.ToPdf(word);
                         // Highlight ends are rounded past the glyph ink by up to
                         // about half the line height; the overlay does the same.
-                        expectedScreen = word.Inflate(new Thickness(word.Height * 0.6, 8));
+                        // Vertically the markup covers the font's line box, which
+                        // reaches past the ink by a share of the line height, so
+                        // the slack scales with zoom rather than a fixed 8 DIPs.
+                        expectedScreen = word.Inflate(new Thickness(word.Height * 0.6, Math.Max(8, word.Height * 0.3)));
                         assertGeometry = a =>
                         {
                             var r = a.Rect.Normalize();
