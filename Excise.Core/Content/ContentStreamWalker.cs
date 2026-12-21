@@ -3027,6 +3027,32 @@ internal sealed class ContentStreamWalker
         }
     }
 
+    // Glyph procedure -> its leading wx, for this walk. Not shared across walks: a
+    // redaction can rewrite a procedure's bytes between them.
+    private Dictionary<PdfStream, double?>? _type3LeadingWx;
+
+    /// <summary>
+    /// The glyph-space advance of <paramref name="charCode"/> in a Type 3 font with no
+    /// <c>/Widths</c>: its procedure's <c>d0</c>/<c>d1</c> wx, else <c>/MissingWidth</c>
+    /// (default 0), as the renderer advances it.
+    /// </summary>
+    private double Type3ProcedureAdvance(int charCode)
+    {
+        if (TryGetType3CharProc(charCode, out var charProc))
+        {
+            _type3LeadingWx ??= new Dictionary<PdfStream, double?>(ReferenceEqualityComparer.Instance);
+            if (!_type3LeadingWx.TryGetValue(charProc, out var wx))
+                _type3LeadingWx[charProc] = wx = Fonts.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
+            if (wx is { } advance)
+                return advance;
+        }
+
+        var descriptor = _page != null
+            ? _currentFont!.ResolveDictionary(_page.Document, "FontDescriptor")
+            : _currentFont!.GetDirectDictionaryOrNull("FontDescriptor");
+        return descriptor?.GetNumber("MissingWidth", 0) ?? 0;
+    }
+
     private double GetCharWidth(int charCode)
     {
         // Type 0 / CIDFont: /W with the /DW fallback (§9.7.4.3).
@@ -3074,6 +3100,13 @@ internal sealed class ContentStreamWalker
                     : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
                 return (descriptor?.GetNumber("MissingWidth", 0) ?? 0) * Type3WidthScale(_currentFont);
             }
+
+            // A Type 3 font with no /Widths at all (Table 110 requires them) advances by the
+            // glyph procedure's own d0/d1 wx, as the renderer draws it and Ghostscript does
+            // (mutool and pdftocairo each guess differently). The fallbacks below are for
+            // fonts with a program or a face; a Type 3 font has neither (#2434).
+            if (_currentFont.GetNameOrNull("Subtype") == "Type3")
+                return Type3ProcedureAdvance(charCode) * Type3WidthScale(_currentFont);
 
             // #1050: RESOLVE. /FontDescriptor is almost ALWAYS an indirect
             // reference in real files -- it is a shared object by design -- so

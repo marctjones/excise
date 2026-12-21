@@ -2923,22 +2923,8 @@ internal partial class RenderContext
         if (_type3CharProcWx.TryGetValue(charProc, out var cached))
             return cached;
 
-        float? wx = null;
-        try
-        {
-            // Metadata-free parse (#598): only the first operator's
-            // name/operands are read here.
-            var content = new ContentStreamParser(charProc.DecodedData, _page)
-            { ComputeOperatorMetadata = false }
-                .Parse(_cancellationToken);
-            var first = content.Operators.Count > 0 ? content.Operators[0] : null;
-            if (first is { Name: "d0" or "d1" } && first.ExecutedOperands is { Count: >= 1 } glyphMetrics)
-                wx = (float)Number(glyphMetrics, 0);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            // Malformed CharProc: fall back to /MissingWidth like before.
-        }
+        var leading = Excise.Core.Fonts.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
+        float? wx = leading is { } value ? (float)value : null;
 
         _type3CharProcWx[charProc] = wx;
         return wx;

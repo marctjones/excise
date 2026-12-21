@@ -98,4 +98,36 @@ public class Type3FontMatrixWidthTests
         gap.Should().BeGreaterThan(BuggyAdvancePt * 2,
             "a stacked line is the observable failure this gate exists to catch");
     }
+
+    /// <summary>
+    /// #2434: a Type 3 font with no <c>/Widths</c> advances each glyph by its procedure's
+    /// <c>d0</c>/<c>d1</c> wx, through the matrix. The renderer draws it there, and so does
+    /// Ghostscript (glyphs of wx 700 and 300 under a = 0.01 at 12 pt: 84 and 36 pt), so the
+    /// letters must be there too. A code with no procedure, or a procedure that starts with
+    /// neither operator, advances /MissingWidth (here 0).
+    /// </summary>
+    [Fact]
+    public void Type3FontWithoutWidths_AdvancesByEachProceduresWx()
+    {
+        var pdf = ContentStreamFixture.Build(
+            content: $"BT /F1 {FontSize} Tf {TextX} 700 Td (ABCDA) Tj ET\n",
+            fontObject:
+                "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] "
+              + $"/FontMatrix [{FontMatrixA} 0 0 {FontMatrixA} 0 0] "
+              + "/CharProcs 6 0 R /Encoding 7 0 R /FirstChar 65 /LastChar 68 /Resources << >> >>\nendobj\n",
+            extraObjects:
+                "6 0 obj\n<< /a 8 0 R /b 9 0 R /d 10 0 R >>\nendobj\n"
+              + "7 0 obj\n<< /Type /Encoding /Differences [65 /a /b /c /d] >>\nendobj\n"
+              + "8 0 obj\n<< /Length 25 >>\nstream\n700 0 d0\n0 0 700 700 re f\nendstream\nendobj\n"
+              + "9 0 obj\n<< /Length 37 >>\nstream\n300 0 0 0 300 700 d1\n0 0 300 700 re f\nendstream\nendobj\n"
+              + "10 0 obj\n<< /Length 16 >>\nstream\n0 0 300 700 re f\nendstream\nendobj\n");
+        using var doc = PdfDocument.Open(pdf);
+        var starts = ContentStreamFixture.ExtractLetters(doc.GetPage(1)).Select(l => l.StartX).ToList();
+
+        starts.Should().HaveCount(5);
+        starts[1].Should().BeApproximately(TextX + 84, 0.01, "a's wx 700 · 0.01 · 12");
+        starts[2].Should().BeApproximately(TextX + 120, 0.01, "b's d1 wx 300 · 0.01 · 12");
+        starts[3].Should().BeApproximately(TextX + 120, 0.01, "c has no procedure: /MissingWidth 0");
+        starts[4].Should().BeApproximately(TextX + 120, 0.01, "d's procedure starts with neither d0 nor d1");
+    }
 }
