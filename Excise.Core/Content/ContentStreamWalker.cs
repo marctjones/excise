@@ -93,6 +93,15 @@ internal interface IContentStreamSink
     /// </summary>
     void OnOperator(string name, List<PdfObject> operands);
 
+    /// <summary>
+    /// Whether this sink reads <see cref="OnOperator"/>. A sink that only follows
+    /// state and glyphs returns false, and <see cref="ContentStreamWalker.Execute{TSink}(ContentOperator, ref TSink)"/>
+    /// then neither copies the operands nor calls it: the copy was most of the walk's
+    /// per-operator cost on drawing-heavy pages (#2386). Static, so the JIT folds it
+    /// away for each sink type.
+    /// </summary>
+    static virtual bool ObservesOperators => true;
+
     /// <summary>An inline image (§8.9.7): its normalized parameter dict and raw sample bytes.</summary>
     void OnInlineImage(PdfDictionary imageParams, byte[] imageData);
 
@@ -631,13 +640,38 @@ internal sealed class ContentStreamWalker
             return;
         }
 
-        var operands = _replayOperands ??= new List<PdfObject>();
-        operands.Clear();
-        operands.AddRange(op.Operands);
-        sink.OnOperator(op.Name, operands);
-        if (TrackState)
+        // The walker only reads the operands, so it executes straight from the
+        // parser's list. A sink gets a copy: it may keep or change what it is
+        // handed, and the parsed list can be cached and executed again.
+        List<PdfObject> operands;
+        if (!TSink.ObservesOperators && op.Operands is List<PdfObject> parsed)
+        {
+            operands = parsed;
+        }
+        else
+        {
+            operands = _replayOperands ??= new List<PdfObject>();
+            operands.Clear();
+            operands.AddRange(op.Operands);
+            if (TSink.ObservesOperators)
+                sink.OnOperator(op.Name, operands);
+        }
+
+        if (TrackState && !IsPathConstruction(op.Name))
             ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
     }
+
+    /// <summary>
+    /// §8.5.2 path construction: it builds the current path, which the walker
+    /// does not track, and changes no state the walker owns, so a replayed one skips
+    /// the operator dispatch.
+    /// </summary>
+    private static bool IsPathConstruction(string name) => name.Length switch
+    {
+        1 => name[0] is 'm' or 'l' or 'c' or 'v' or 'y' or 'h',
+        2 => name == "re",
+        _ => false,
+    };
 
     private List<PdfObject>? _replayOperands;
 

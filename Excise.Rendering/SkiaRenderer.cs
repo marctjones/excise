@@ -869,6 +869,7 @@ internal partial class RenderContext : IDisposable
             _current = null;
         }
 
+        public static bool ObservesOperators => false;
         public void OnOperator(string name, List<PdfObject> operands) { }
         public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
         public void OnTextShowBegin() { }
@@ -904,6 +905,7 @@ internal partial class RenderContext : IDisposable
     /// <summary>The renderer draws from its own operator loop; it needs only the walker's state.</summary>
     private readonly struct PositionOnlySink : IContentStreamSink
     {
+        public static bool ObservesOperators => false;
         public void OnOperator(string name, List<PdfObject> operands) { }
         public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
         public void OnTextShowBegin() { }
