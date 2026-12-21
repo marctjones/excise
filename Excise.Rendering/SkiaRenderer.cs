@@ -761,6 +761,8 @@ internal partial class RenderContext : IDisposable
             {
                 ExecuteContentOperator(op);
                 walker.Execute(op, ref sink);
+                if (op.Name == "gs")
+                    CaptureWalkedSoftMask();
             }
 
             if (isText)
@@ -1797,14 +1799,14 @@ internal partial class RenderContext : IDisposable
         float layerAlpha = 1f,
         bool removeBackdropUnderBlend = false)
     {
-        if (_state.SoftMask == null)
+        if (CurrentSoftMask == null)
         {
             drawAction();
             return;
         }
 
         var resolution = ResolveSoftMask(
-            _state.SoftMask,
+            CurrentSoftMask,
             out var maskLookupObject,
             out var resolvedMaskStream,
             out var maskDictionary);

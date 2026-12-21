@@ -56,4 +56,32 @@ public class SoftMaskMigrationTests
             f => $"/Pattern << /P {f.AddStream("<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >> >>", "1 g 0 0 5 5 re f")} 0 R >>"));
         Ink.Count(bmp, Ink.IsRed).Should().Be(100 * 25, "the white quarter of each of 100 cells");
     }
+
+    [Fact]
+    public void TheMaskGroup_IgnoresTextParametersSetAfterTheGs()
+    {
+        // #2432: the group takes the text state at the gs. pdftocairo and Ghostscript draw the
+        // second glyph at 40; mutool applies the 5 Tc set between the gs and the paint (45).
+        using var bmp = Render(Masked("/M gs BT 5 Tc ET 1 0 0 rg 0 0 200 200 re f", TwoGlyphs));
+        Ink.RunStarts(bmp, 105, Ink.IsRed).Should().Equal(20, 40);
+    }
+
+    [Fact]
+    public void TheMaskGroup_IgnoresARenderModeSetAfterTheGs()
+    {
+        // #2432: pdftocairo and Ghostscript draw the glyphs; mutool applies the 3 Tr and draws none.
+        using var bmp = Render(Masked("/M gs BT 3 Tr ET 1 0 0 rg 0 0 200 200 re f", TwoGlyphs));
+        Ink.RunStarts(bmp, 105, Ink.IsRed).Should().Equal(20, 40);
+    }
+
+    [Fact]
+    public void APatternInTheMaskGroup_LivesInTheGsTimeSpace_NotThePaints()
+    {
+        // §11.6.5.1: a cm between the gs and the paint scales the red fill, not the mask, so
+        // the pattern's 5 x 5 white quarters stay 5 x 5 (#2386 step 6f: the walker's frame for
+        // the group now starts from the gs-time CTM too).
+        using var bmp = Render(Masked("/M gs 2 0 0 2 0 0 cm 1 0 0 rg 0 0 100 100 re f", "/Pattern cs /P scn 0 0 100 100 re f",
+            f => $"/Pattern << /P {f.AddStream("<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >> >>", "1 g 0 0 5 5 re f")} 0 R >>"));
+        Ink.Count(bmp, Ink.IsRed).Should().Be(100 * 25);
+    }
 }

@@ -202,7 +202,7 @@ internal partial class RenderContext
             _rootBitmap == null ||
             !CurrentFillOverprint ||
             CurrentBlendMode != SKBlendMode.SrcOver ||
-            _state.SoftMask != null ||
+            CurrentSoftMask != null ||
             imageStream.GetBool("ImageMask") ||
             imageStream.GetOptional("SMask") != null ||
             imageStream.GetOptional("Mask") != null ||

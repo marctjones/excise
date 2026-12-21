@@ -145,7 +145,7 @@ internal partial class RenderContext
                 }
             };
             var unitSquare = new SKRect(0, 0, 1, 1);
-            if (_state.SoftMask == null || ImageOverridesGraphicsStateSoftMask(imageStream))
+            if (CurrentSoftMask == null || ImageOverridesGraphicsStateSoftMask(imageStream))
             {
                 drawImage();
             }
@@ -632,7 +632,7 @@ internal partial class RenderContext
             && !imageStream.Filters.Contains("JPXDecode")
             && DrawsOnPageBitmap
             && _type3ClipCollector == null
-            && _state.SoftMask == null
+            && CurrentSoftMask == null
             && !CanWriteDeviceCmykDirectly
             && !imageStream.GetBool("ImageMask")
             && !ImageOverridesGraphicsStateSoftMask(imageStream);
@@ -1580,12 +1580,11 @@ internal partial class RenderContext
         // after a `cm`, so reading the paint-time space drew its mask group in
         // the image's unit square, almost entirely outside the mask (#2172).
         SKMatrix? maskUserTransform = null;
-        if (ReferenceEquals(_state.SoftMaskOwner, this) &&
-            _state.SoftMaskDeviceMatrix is { } gsTimeMatrix &&
+        if (CurrentSoftMaskSpace() is { } gsTime &&
             _canvas.TotalMatrix.TryInvert(out var localFromDevice))
         {
-            matrix = matrix.PreConcat(localFromDevice).PreConcat(gsTimeMatrix);
-            maskUserTransform = _state.SoftMaskUserTransform;
+            matrix = matrix.PreConcat(localFromDevice).PreConcat(gsTime.DeviceMatrix);
+            maskUserTransform = gsTime.UserTransform;
         }
 
         return RenderFormSoftMaskIntoBitmap(
@@ -1690,7 +1689,7 @@ internal partial class RenderContext
 
             try
             {
-                child.RenderFormXObjectAsGroup(maskStream);
+                child.RenderFormXObjectAsGroup(maskStream, WalkedFormEntry.SoftMaskGroup);
             }
             finally
             {

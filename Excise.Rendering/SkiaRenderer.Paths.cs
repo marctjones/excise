@@ -612,7 +612,7 @@ internal partial class RenderContext
     {
         if (!CanWriteDeviceCmykDirectly ||
             sourceCmyk == null ||
-            _state.SoftMask != null)
+            CurrentSoftMask != null)
         {
             return false;
         }
@@ -971,7 +971,7 @@ internal partial class RenderContext
     {
         if (_rootBitmap == null ||
             sourceCmyk == null ||
-            _state.SoftMask != null ||
+            CurrentSoftMask != null ||
             _deviceCmyk.IsInTransparencyGroup ||
             _deviceCmyk.IsInKnockoutGroup)
         {

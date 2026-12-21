@@ -17,7 +17,7 @@ public class WalkerCompositingTests
 {
     private const string GStates =
         "/ExtGState << /Half << /ca 0.5 /CA 0.25 /BM /Multiply >> /Over << /OP true /OPM 1 >> " +
-        "/FillOnly << /op true >> /Big << /ca 3 /CA -1 >> /Mask << /SMask << /S /Alpha /G 9 0 R >> >> >>";
+        "/FillOnly << /op true >> /Big << /ca 3 /CA -1 >> /Mask << /SMask << /S /Alpha /G 9 0 R >> >> /NoMask << /SMask /None >> >>";
 
     private static (ContentStreamWalker Walker, PdfDocument Doc) Walk(string content, params byte[][] more)
     {
@@ -140,6 +140,58 @@ public class WalkerCompositingTests
             var fill = walker.EnterTilingPatternCell((PdfStream)walker.ResolveResource("Pattern", "Pat")!, stroking: false, 0, 0);
             walker.FillAlpha.Should().Be(0.5);
             walker.StrokeAlpha.Should().Be(0.5, "an uncoloured cell paints both sides with the selection's alpha");
+            walker.ExitNested(fill);
+        }
+    }
+
+    [Fact]
+    public void SoftMask_RemembersTheGsTimeCtmAndTextState_AndNoneClearsIt()
+    {
+        var (walker, doc) = Walk("BT 5 Tc ET q 2 0 0 2 3 4 cm /Mask gs 1 0 0 1 9 9 cm BT 7 Tc ET");
+        using (doc)
+        {
+            var mask = walker.SoftMask!;
+            mask.Ctm.Should().Be(new Excise.Core.Graphics.ContentTransform(2, 0, 0, 2, 3, 4));
+            mask.Text.CharSpacing.Should().Be(5, "the text state at the gs (#2432)");
+
+            var frame = walker.EnterSoftMaskGroup(null, [1, 0, 0, 1, 10, 0]);
+            walker.Ctm.Should().Be(new Excise.Core.Graphics.ContentTransform(2, 0, 0, 2, 23, 4));
+            walker.SoftMask.Should().BeNull("the mask's own group is not masked");
+            walker.FillAlpha.Should().Be(1);
+            walker.ExitNested(frame);
+            walker.SoftMask.Should().BeSameAs(mask);
+        }
+
+        (walker, doc) = Walk("/Mask gs /NoMask gs");
+        using (doc)
+            walker.SoftMask.Should().BeNull("/SMask /None removes the mask");
+    }
+
+    [Fact]
+    public void SoftMaskGroup_WithoutAMask_EntersAsATransparencyGroup()
+    {
+        var (walker, doc) = Walk("/Half gs");
+        using (doc)
+        {
+            var frame = walker.EnterSoftMaskGroup(null, null);
+            walker.FillAlpha.Should().Be(1);
+            walker.BlendMode.Should().Be("Normal");
+            walker.ExitNested(frame);
+        }
+    }
+
+    [Fact]
+    public void StrokeCell_DropsTheSoftMask_FillCellKeepsIt()
+    {
+        var (walker, doc) = Walk("/Mask gs /P1 CS /Col SCN /P1 cs /Col scn");
+        using (doc)
+        {
+            var pattern = (PdfStream)walker.ResolveResource("Pattern", "Col")!;
+            var stroke = walker.EnterTilingPatternCell(pattern, stroking: true, 0, 0);
+            walker.SoftMask.Should().BeNull("a stroke's mask applies once, to the finished stroke");
+            walker.ExitNested(stroke);
+            var fill = walker.EnterTilingPatternCell(pattern, stroking: false, 0, 0);
+            walker.SoftMask.Should().NotBeNull();
             walker.ExitNested(fill);
         }
     }

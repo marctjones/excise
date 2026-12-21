@@ -1656,9 +1656,12 @@ internal partial class RenderContext
             _state.StreamEntry = CaptureStreamEntry();
             var entry = _walkedFormEntry;
             _walkedFormEntry = WalkedFormEntry.Form;
-            ExecuteWalkedNested(formContent, walker => entry == WalkedFormEntry.TransparencyGroup
-                ? walker.EnterTransparencyGroup(formResources, formMatrix)
-                : walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false));
+            ExecuteWalkedNested(formContent, walker => entry switch
+            {
+                WalkedFormEntry.TransparencyGroup => walker.EnterTransparencyGroup(formResources, formMatrix),
+                WalkedFormEntry.SoftMaskGroup => walker.EnterSoftMaskGroup(formResources, formMatrix),
+                _ => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false),
+            });
         }
         finally
         {

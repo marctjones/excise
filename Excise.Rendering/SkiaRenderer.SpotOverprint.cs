@@ -121,7 +121,7 @@ internal partial class RenderContext
     {
         if (_rootBitmap == null ||
             _rootBitmap.ColorType != SKColorType.Rgba8888 ||
-            _state.SoftMask != null ||
+            CurrentSoftMask != null ||
             CurrentBlendMode != SKBlendMode.SrcOver ||
             _deviceCmyk.IsInTransparencyGroup ||
             _deviceCmyk.IsInKnockoutGroup ||

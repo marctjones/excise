@@ -569,6 +569,9 @@ internal sealed class ContentStreamWalker
     /// <summary>The §11.3.5 blend mode name, <c>Normal</c> initially.</summary>
     internal string BlendMode => _state.BlendMode;
 
+    /// <summary>The soft mask the last <c>gs</c> set (§11.6.5), or null.</summary>
+    internal SoftMaskSetting? SoftMask => _state.SoftMask;
+
     internal bool FillOverprint => _state.FillOverprint;
     internal bool StrokeOverprint => _state.StrokeOverprint;
     internal int OverprintMode => _state.OverprintMode;
@@ -809,7 +812,31 @@ internal sealed class ContentStreamWalker
         state.FillAlpha = state.StrokeAlpha = 1;
         state.BlendMode = "Normal";
         state.HasSoftMask = false;
+        state.SoftMask = null;
         return Enter(resources, state, entryText: null);
+    }
+
+    /// <summary>
+    /// Enter the group of the current soft mask (§11.6.5.1), the <c>/G</c> form with
+    /// <paramref name="resources"/> and <paramref name="matrix"/>: it is drawn in the CTM and
+    /// with the text state in force at the <c>gs</c> that set the mask (#2432), at Normal,
+    /// alpha 1 and no soft mask (§11.6.5.2: the caller's compositing is not part of the mask).
+    /// Without a current soft mask it enters as a transparency group.
+    /// </summary>
+    public NestedFrame EnterSoftMaskGroup(PdfDictionary? resources, double[]? matrix)
+    {
+        if (_state.SoftMask is not { } mask)
+            return EnterTransparencyGroup(resources, matrix);
+
+        var state = _state.Clone();
+        state.SetCtm(mask.Ctm);
+        if (matrix is { Length: >= 6 })
+            state.MultiplyCtm(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
+        state.FillAlpha = state.StrokeAlpha = 1;
+        state.BlendMode = "Normal";
+        state.HasSoftMask = false;
+        state.SoftMask = null;
+        return Enter(resources, state, entryText: mask.Text);
     }
 
     /// <summary>
@@ -959,7 +986,8 @@ internal sealed class ContentStreamWalker
         state.FillAlpha = stroking || uncoloured ? paintedAlpha : _state.FillAlpha;
         state.StrokeAlpha = stroking || uncoloured ? paintedAlpha : _state.StrokeAlpha;
         state.BlendMode = _state.BlendMode;
-        state.HasSoftMask = !stroking && _state.HasSoftMask;
+        state.SoftMask = stroking ? null : _state.SoftMask;
+        state.HasSoftMask = state.SoftMask != null;
         state.AlphaIsShape = _state.AlphaIsShape;
         state.StrokeAdjustment = _state.StrokeAdjustment;
         state.RenderingIntent = _state.RenderingIntent;
@@ -2339,12 +2367,6 @@ internal sealed class ContentStreamWalker
         // §11.3.5: a name or an array of names, first recognised one wins (#2230).
         if (gsDict.ContainsKey("BM"))
             _state.BlendMode = ColorSpaces.PdfBlendModes.FromObject(gsDict.GetOptional("BM"), _page?.Document);
-        if (gsDict.ContainsKey("SMask"))
-        {
-            // SMask=/None disables; otherwise a soft mask dictionary is referenced.
-            var smaskObj = gsDict.GetOptional("SMask");
-            _state.HasSoftMask = !(smaskObj is PdfName smaskName && smaskName.Value == "None");
-        }
         if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.GetBool("AIS", _state.AlphaIsShape);
         // Table 58: /OP sets both flags when the same dictionary has no /op; /OPM persists.
         if (gsDict.ContainsKey("OP"))
@@ -2380,6 +2402,18 @@ internal sealed class ContentStreamWalker
             _fontExtGState = gsName;
             _fontSize = GetNumber(_page.Document.Resolve(fontEntry[1]));
             SelectFont(gsFont);
+        }
+
+        // §11.6.5.1: the mask group is drawn in the CTM in force at this gs, and with this
+        // text state (#2432: pdftocairo and Ghostscript; mutool also applies text parameters
+        // set between the gs and the paint). Captured after /Font, which this gs may also set.
+        if (gsDict.ContainsKey("SMask"))
+        {
+            var smaskObj = gsDict.GetOptional("SMask");
+            _state.SoftMask = smaskObj == null || smaskObj is PdfName { Value: "None" }
+                ? null
+                : new SoftMaskSetting(smaskObj, _state.CtmTransform, CaptureTextState());
+            _state.HasSoftMask = _state.SoftMask != null;
         }
     }
 
@@ -3437,6 +3471,7 @@ internal sealed class ContentStreamWalker
         public double StrokeAlpha = 1.0;
         public string BlendMode = "Normal";
         public bool HasSoftMask;
+        public SoftMaskSetting? SoftMask;
         public bool AlphaIsShape;
 
         // Overprint (§8.6.7, Table 58 /OP /op /OPM).
@@ -3508,6 +3543,7 @@ internal sealed class ContentStreamWalker
             StrokeAlpha = StrokeAlpha,
             BlendMode = BlendMode,
             HasSoftMask = HasSoftMask,
+            SoftMask = SoftMask,
             AlphaIsShape = AlphaIsShape,
             StrokeOverprint = StrokeOverprint,
             FillOverprint = FillOverprint,
