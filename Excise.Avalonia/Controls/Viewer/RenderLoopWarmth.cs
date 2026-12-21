@@ -46,12 +46,23 @@ internal sealed class RenderLoopWarmth
 
     internal RenderLoopWarmth(Visual host) => _host = host;
 
+    /// <summary>
+    /// On macOS only. There the stopped loop is a stopped CVDisplayLink, and the
+    /// restart cost the turn ~19 ms (#2069). Under X11 a ticking loop made the
+    /// turn's commit wait for the next timer tick: commit to "batch processed"
+    /// rose from under 1 ms to ~13 ms (Xvfb, #2517), where a stopped loop starts at once.
+    /// Windows is unmeasured, so it keeps Avalonia's default.
+    /// </summary>
+    internal bool Enabled { get; set; } = OperatingSystem.IsMacOS();
+
     /// <summary>Messages sent to the render thread (tests).</summary>
     internal int MessagesSent { get; private set; }
 
     /// <summary>Start or extend the hold. UI thread; cheap when called often.</summary>
     internal void Touch()
     {
+        if (!Enabled)
+            return;
         long now = Stopwatch.GetTimestamp();
         if (_visual != null && now - _lastSent < ResendTicks)
             return;

@@ -27,6 +27,7 @@ public class RenderLoopWarmthTests
             window.Show();
             Settle(window);
             var warmth = viewer.RenderLoopWarmthForTests;
+            warmth.Enabled = true; // macOS-only by default; the headless host is not macOS
             ElementComposition.GetElementChildVisual(viewer).Should().BeNull("fixture: nothing armed before input");
 
             for (int i = 0; i < 5; i++)
@@ -46,6 +47,18 @@ public class RenderLoopWarmthTests
             warmth.MessagesSent.Should().Be(2, "the first key after re-attaching arms a new hold at once");
 
             window.Close();
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task OffMacOS_TheHoldIsOffByDefault()
+    {
+        await OnUiThread(() =>
+        {
+            var viewer = new PdfViewerControl();
+            viewer.RenderLoopWarmthForTests.Enabled.Should().Be(OperatingSystem.IsMacOS(),
+                "#2517: a ticking loop delays the commit under X11; only macOS measured a gain");
             return true;
         });
     }
