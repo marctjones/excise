@@ -160,7 +160,8 @@ internal partial class App : Application
                 var channel = Workspace.SingleInstanceChannel.Server.TryStart(
 #pragma warning restore CA2000
                     Workspace.SingleInstanceChannel.DefaultPipeName(),
-                    paths => Dispatcher.UIThread.Post(() => OpenPathsOnUiThread(vm, paths, logger)),
+                    (paths, activationToken) => Dispatcher.UIThread.Post(
+                        () => OpenForwardedPaths(vm, paths, activationToken, logger)),
                     logger);
                 if (channel != null)
                     desktop.Exit += (_, _) => channel.Dispose();
@@ -368,6 +369,29 @@ internal partial class App : Application
         }
 
         Dispatcher.UIThread.Post(Open);
+    }
+
+    /// <summary>
+    /// Open what a second launch handed over (#1553), then bring the window
+    /// that shows it to the front (#2401). The workspace activates a window it
+    /// creates or one that already shows the file, but not an empty window it
+    /// loads into, so activate once more here; on X11 also pass the
+    /// forwarder's startup ID, without which GNOME keeps the window behind.
+    /// </summary>
+    private void OpenForwardedPaths(
+        MainWindowViewModel fallback, IReadOnlyList<string> paths, string? activationToken, ILogger logger) =>
+        _ = OpenForwardedPathsAsync(ActiveViewModel(fallback), paths, activationToken, logger);
+
+    private async Task OpenForwardedPathsAsync(
+        MainWindowViewModel vm, IReadOnlyList<string> paths, string? activationToken, ILogger logger)
+    {
+        await OpenPathsAsync(vm, paths, logger);
+
+        if (_workspace?.ActiveSession is not { Window: { } window } session)
+            return;
+        _workspace.Activate(session);
+        if (activationToken != null && !Workspace.ForegroundHandoff.TryApplyStartupId(window, activationToken))
+            logger.LogDebug("No X11 window to hand the startup ID to; activated without it");
     }
 
     private static async Task OpenPathsAsync(MainWindowViewModel vm, IReadOnlyList<string> paths, ILogger logger)

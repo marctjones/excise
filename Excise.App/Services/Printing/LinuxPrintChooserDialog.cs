@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 
 namespace Excise.App.Services.Printing;
 
@@ -36,7 +37,7 @@ internal sealed class LinuxPrintChooserDialog : ILinuxPrintDialog
 
         var viewModel = new LinuxPrintDialogViewModel(queues, pageCount);
         var window = new Views.LinuxPrintDialog { DataContext = viewModel };
-        await window.ShowDialog(owner);
+        await window.ShowOwnedDialog(owner);
         return viewModel.Ticket ?? LinuxPrintTicket.Cancelled;
     }
 }

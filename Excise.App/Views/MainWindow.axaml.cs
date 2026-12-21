@@ -166,6 +166,8 @@ internal partial class MainWindow : Window
         // Load and apply window settings (Issue #23)
         _windowSettings = _settingsStore.Load();
         _windowSettings.ApplyTo(this);
+        // #2402: Restore from maximized can leave the window huge at 175 % (Windows).
+        WindowScalingWorkarounds.KeepRestoreSize(this);
         _performanceSettings = PerformanceSettings.FromWindowSettings(_windowSettings);
 
         // Save settings on close, and guard unsaved document changes (#1233)

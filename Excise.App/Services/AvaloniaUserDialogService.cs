@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
+using Excise.App.Views;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 
@@ -50,7 +51,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var dialog = CreateDialog(title, messageText, null, okButton);
         okButton.Click += (_, _) => dialog.Close();
 
-        await dialog.ShowDialog(mainWindow);
+        await dialog.ShowOwnedDialog(mainWindow);
     }
 
     public async Task<string?> PromptTextAsync(string title, string message, string? defaultValue = null)
@@ -87,7 +88,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             textBox.SelectAll();
         };
 
-        return await dialog.ShowDialog<string?>(mainWindow);
+        return await dialog.ShowOwnedDialog<string?>(mainWindow);
     }
 
     public async Task<string?> PromptPasswordAsync(string title, string message)
@@ -111,7 +112,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         cancelButton.Click += (_, _) => dialog.Close(null);
         dialog.Opened += (_, _) => passwordBox.Focus();
 
-        return await dialog.ShowDialog<string?>(mainWindow);
+        return await dialog.ShowOwnedDialog<string?>(mainWindow);
     }
 
     /// <summary>
@@ -144,7 +145,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         continueButton.Click += (_, _) => dialog.Close(true);
         cancelButton.Click += (_, _) => dialog.Close(false);
 
-        return await dialog.ShowDialog<bool>(mainWindow);
+        return await dialog.ShowOwnedDialog<bool>(mainWindow);
     }
 
     /// <summary>
@@ -192,7 +193,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
                 radios[defaultIndex].Focus();
         };
 
-        return await dialog.ShowDialog<int?>(mainWindow);
+        return await dialog.ShowOwnedDialog<int?>(mainWindow);
     }
 
     /// <summary>
@@ -259,7 +260,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
-        return await dialog.ShowDialog<UnsavedChangesDecision>(mainWindow);
+        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
     }
 
     /// <summary>

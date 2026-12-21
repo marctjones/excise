@@ -30,10 +30,17 @@ namespace Excise.App.Workspace;
 /// path is re-resolved by <see cref="StartupDocumentResolver"/> (existing
 /// <c>.pdf</c> files only) before anything opens.
 /// </para>
+/// <para>
+/// Version 2 of the request carries the forwarder's startup-notification ID
+/// on the line after the header, so the receiver can come to the front on
+/// GNOME (#2401, <see cref="ForegroundHandoff"/>). A forwarder without one
+/// sends version 1, which every receiver understands.
+/// </para>
 /// </remarks>
 internal static class SingleInstanceChannel
 {
     internal const string ProtocolHeader = "excise-open/1";
+    internal const string ProtocolHeaderWithToken = "excise-open/2";
     internal const string Acknowledgement = "ok";
     internal const int MaxPaths = 256;
     internal const int MaxLineLength = 4096;
@@ -71,30 +78,51 @@ internal static class SingleInstanceChannel
             return false;
 
         var paths = StartupDocumentResolver.ResolveAll(args, null);
-        return paths.Count > 0 && TryForward(DefaultPipeName(), paths, ConnectTimeout);
+        return paths.Count > 0 && TryForward(
+            DefaultPipeName(), paths, ConnectTimeout,
+            ForegroundHandoff.ActivationTokenFromEnvironment(),
+            ForegroundHandoff.AllowPipeServerToTakeForeground);
     }
+
+    /// <summary>One forwarded request: the paths, and the forwarder's startup ID if it had one.</summary>
+    internal sealed record Request(IReadOnlyList<string> Paths, string? ActivationToken);
 
     /// <summary>
     /// Send <paramref name="paths"/> to the instance listening on
     /// <paramref name="pipeName"/>. False when nobody is listening or the
     /// listener did not acknowledge; the caller then starts normally.
+    /// <paramref name="beforeSend"/> runs once connected and before anything
+    /// is written: the forwarder grants the foreground there (#2401).
     /// </summary>
-    internal static bool TryForward(string pipeName, IReadOnlyList<string> paths, TimeSpan timeout)
+    internal static bool TryForward(string pipeName, IReadOnlyList<string> paths, TimeSpan timeout,
+        string? activationToken = null, Action<NamedPipeClientStream>? beforeSend = null)
     {
         if (paths.Count == 0 || paths.Count > MaxPaths)
             return false;
+        if (!ForegroundHandoff.IsValidToken(activationToken))
+            activationToken = null;
 
         try
         {
             using var client = new NamedPipeClientStream(
                 ".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
             client.Connect((int)Math.Max(1, timeout.TotalMilliseconds));
+            beforeSend?.Invoke(client);
 
             using var writer = new StreamWriter(client, new UTF8Encoding(false), 4096, leaveOpen: true)
             {
                 NewLine = "\n",
             };
-            writer.WriteLine(ProtocolHeader);
+            if (activationToken == null)
+            {
+                writer.WriteLine(ProtocolHeader);
+            }
+            else
+            {
+                writer.WriteLine(ProtocolHeaderWithToken);
+                writer.WriteLine(activationToken);
+            }
+
             foreach (var path in paths)
             {
                 if (path.Length > MaxLineLength || path.Contains('\n') || path.Contains('\r'))
@@ -119,14 +147,24 @@ internal static class SingleInstanceChannel
 
     /// <summary>
     /// Read one request. Null when it breaks the protocol: wrong header, too
-    /// many or too long lines, or no terminating empty line.
+    /// many or too long lines, no terminating empty line, or a malformed
+    /// startup ID.
     /// </summary>
-    internal static async Task<IReadOnlyList<string>?> ReadRequestAsync(Stream stream, CancellationToken token)
+    internal static async Task<Request?> ReadRequestAsync(Stream stream, CancellationToken token)
     {
         using var reader = new StreamReader(stream, Encoding.UTF8, false, 4096, leaveOpen: true);
         var header = await ReadBoundedLineAsync(reader, token).ConfigureAwait(false);
-        if (header != ProtocolHeader)
+        string? activationToken = null;
+        if (header == ProtocolHeaderWithToken)
+        {
+            activationToken = await ReadBoundedLineAsync(reader, token).ConfigureAwait(false);
+            if (!ForegroundHandoff.IsValidToken(activationToken))
+                return null;
+        }
+        else if (header != ProtocolHeader)
+        {
             return null;
+        }
 
         var paths = new List<string>();
         while (true)
@@ -135,7 +173,7 @@ internal static class SingleInstanceChannel
             if (line == null)
                 return null;
             if (line.Length == 0)
-                return paths;
+                return new Request(paths, activationToken);
             if (paths.Count >= MaxPaths)
                 return null;
             paths.Add(line);
@@ -164,8 +202,8 @@ internal static class SingleInstanceChannel
 
     /// <summary>
     /// The listening side, owned by the running application. Requests are
-    /// handled one at a time; the <c>onPaths</c> callback runs on a pool thread
-    /// and must marshal to the UI thread itself.
+    /// handled one at a time; the <c>onPaths</c> callback (paths, startup ID)
+    /// runs on a pool thread and must marshal to the UI thread itself.
     /// </summary>
     internal sealed class Server : IDisposable
     {
@@ -173,11 +211,11 @@ internal static class SingleInstanceChannel
             Justification = "Cancelled, not disposed: a listen loop that outlives the 2 s wait in Dispose still reads its token.")]
         private readonly CancellationTokenSource _cancellation = new();
         private readonly string _pipeName;
-        private readonly Action<IReadOnlyList<string>> _onPaths;
+        private readonly Action<IReadOnlyList<string>, string?> _onPaths;
         private readonly ILogger? _logger;
         private readonly Task _loop;
 
-        private Server(string pipeName, Action<IReadOnlyList<string>> onPaths, ILogger? logger)
+        private Server(string pipeName, Action<IReadOnlyList<string>, string?> onPaths, ILogger? logger)
         {
             _pipeName = pipeName;
             _onPaths = onPaths;
@@ -185,7 +223,7 @@ internal static class SingleInstanceChannel
             _loop = Task.Run(RunAsync);
         }
 
-        internal static Server? TryStart(string pipeName, Action<IReadOnlyList<string>> onPaths, ILogger? logger)
+        internal static Server? TryStart(string pipeName, Action<IReadOnlyList<string>, string?> onPaths, ILogger? logger)
         {
             ArgumentNullException.ThrowIfNull(onPaths);
             try
@@ -231,13 +269,14 @@ internal static class SingleInstanceChannel
                         await server.WaitForConnectionAsync(token).ConfigureAwait(false);
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
                         timeout.CancelAfter(TimeSpan.FromSeconds(5));
-                        var paths = await ReadRequestAsync(server, timeout.Token).ConfigureAwait(false);
-                        if (paths == null)
+                        var request = await ReadRequestAsync(server, timeout.Token).ConfigureAwait(false);
+                        if (request == null)
                         {
                             _logger?.LogWarning("Single-instance channel rejected a malformed request");
                             continue;
                         }
 
+                        var paths = request.Paths;
                         var accepted = StartupDocumentResolver.ResolveAll(paths, null);
                         await using (var writer = new StreamWriter(server, new UTF8Encoding(false), 256, leaveOpen: true)
                         { NewLine = "\n" })
@@ -250,7 +289,7 @@ internal static class SingleInstanceChannel
                             "Single-instance channel received {Count} document(s), {Accepted} openable",
                             paths.Count, accepted.Count);
                         if (accepted.Count > 0)
-                            _onPaths(accepted);
+                            _onPaths(accepted, request.ActivationToken);
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
                     {

@@ -386,7 +386,8 @@ public sealed class MultiDocumentWindowTests : IDisposable
         var pdf = NewPdf("forwarded.pdf", "FORWARDED");
         var name = UniquePipeName();
         var received = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var server = SingleInstanceChannel.Server.TryStart(name, paths => received.TrySetResult(paths), null);
+        using var server = SingleInstanceChannel.Server.TryStart(
+            name, (paths, _) => received.TrySetResult(paths), null);
         server.Should().NotBeNull();
 
         var text = Path.Combine(_tempDir, "not-a-pdf.txt");
@@ -397,6 +398,50 @@ public sealed class MultiDocumentWindowTests : IDisposable
         forwarded.Should().BeTrue("the running instance acknowledged the request");
         var paths = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
         paths.Should().Equal(Path.GetFullPath(pdf));
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TheForwarder_GrantsTheForegroundBeforeSending_AndPassesItsStartupId()
+    {
+        // #2401: Windows only lets the receiver raise its window if the
+        // forwarder allows it while it still may, i.e. before the request goes
+        // out; on X11 the receiver needs the forwarder's startup ID.
+        var pdf = NewPdf("front.pdf", "FRONT");
+        var name = UniquePipeName();
+        var received = new TaskCompletionSource<(IReadOnlyList<string> Paths, string? Token)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var server = SingleInstanceChannel.Server.TryStart(
+            name, (paths, token) => received.TrySetResult((paths, token)), null);
+        server.Should().NotBeNull();
+
+        var grantedBeforeReceipt = false;
+        var forwarded = await Task.Run(() => SingleInstanceChannel.TryForward(
+            name, [pdf], TimeSpan.FromSeconds(5), "gnome-shell-1234_TIME5678",
+            beforeSend: client =>
+            {
+                client.IsConnected.Should().BeTrue();
+                grantedBeforeReceipt = !received.Task.IsCompleted;
+            }));
+
+        forwarded.Should().BeTrue();
+        var (forwardedPaths, forwardedToken) = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        grantedBeforeReceipt.Should().BeTrue("the grant has to happen before the receiver activates");
+        forwardedPaths.Should().Equal(Path.GetFullPath(pdf));
+        forwardedToken.Should().Be("gnome-shell-1234_TIME5678");
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("gnome-shell/nautilus/2-1-host_TIME5678", true)]
+    [InlineData("has space", false)]
+    [InlineData("line\nbreak", false)]
+    [InlineData("caf\u00e9", false)]
+    public void AStartupId_MustBeOneBoundedPrintableAsciiWord(string? token, bool valid)
+    {
+        ForegroundHandoff.IsValidToken(token).Should().Be(valid);
+        ForegroundHandoff.IsValidToken(new string('a', ForegroundHandoff.MaxTokenLength)).Should().BeTrue();
+        ForegroundHandoff.IsValidToken(new string('a', ForegroundHandoff.MaxTokenLength + 1)).Should().BeFalse();
     }
 
     [Fact(Timeout = 30000)]
@@ -411,21 +456,27 @@ public sealed class MultiDocumentWindowTests : IDisposable
     [Theory]
     [InlineData("excise-open/1\n/a.pdf\n\n", true, 1)]
     [InlineData("excise-open/1\n\n", true, 0)]
-    [InlineData("excise-open/2\n/a.pdf\n\n", false, 0)]
+    [InlineData("excise-open/2\nstartup_TIME1\n/a.pdf\n\n", true, 1)]
+    [InlineData("excise-open/2\nbad token\n/a.pdf\n\n", false, 0)]
+    [InlineData("excise-open/2\n\n/a.pdf\n\n", false, 0)]
+    [InlineData("excise-open/3\n/a.pdf\n\n", false, 0)]
     [InlineData("excise-open/1\n/a.pdf\n", false, 0)]
     [InlineData("", false, 0)]
     public async Task TheChannel_RejectsARequestThatBreaksTheProtocol(string request, bool accepted, int count)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(request));
 
-        var paths = await SingleInstanceChannel.ReadRequestAsync(stream, CancellationToken.None);
+        var parsed = await SingleInstanceChannel.ReadRequestAsync(stream, CancellationToken.None);
 
         if (!accepted)
         {
-            paths.Should().BeNull();
+            parsed.Should().BeNull();
             return;
         }
-        paths.Should().NotBeNull().And.HaveCount(count);
+        parsed.Should().NotBeNull();
+        parsed!.Paths.Should().HaveCount(count);
+        parsed.ActivationToken.Should().Be(request.StartsWith("excise-open/2", StringComparison.Ordinal)
+            ? "startup_TIME1" : null);
     }
 
     [Fact]

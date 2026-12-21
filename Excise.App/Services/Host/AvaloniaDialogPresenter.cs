@@ -48,7 +48,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
                 $"No dialog view for {dialogViewModel.GetType().Name}", nameof(dialogViewModel)),
         };
         view.DataContext = dialogViewModel;
-        return view.ShowDialog(owner);
+        return view.ShowOwnedDialog(owner);
     }
 
     /// <inheritdoc />
@@ -59,7 +59,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             return;
 
         // Modal so it acts like a standard "About…" dialog; the command does not wait for it.
-        _ = new AboutWindow().ShowDialog(owner);
+        _ = new AboutWindow().ShowOwnedDialog(owner);
     }
 
     /// <inheritdoc />
