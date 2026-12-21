@@ -158,7 +158,12 @@ public class AnnotationToolPlacementSweepTests
                             var ctx = $"{state}: selected '{Word}' whose ink is at {Fmt(wordPt)} pt, annotation /Rect {Fmt(r)}";
                             ((r.Left + r.Right) / 2).Should().BeApproximately((wordPt.Left + wordPt.Right) / 2, TolPt, ctx);
                             ((r.Bottom + r.Top) / 2).Should().BeApproximately((wordPt.Bottom + wordPt.Top) / 2, 6, ctx);
-                            r.Width.Should().BeApproximately(wordPt.Width, 6, ctx);
+                            // The marked text is /QuadPoints. A Highlight's /Rect is wider on purpose:
+                            // it holds the appearance's rounded ends (§12.5.5, #2503).
+                            var quads = a.QuadPoints is { Count: > 0 } qs ? qs : [r];
+                            (quads.Max(q => q.Right) - quads.Min(q => q.Left)).Should().BeApproximately(wordPt.Width, 6, ctx);
+                            r.Left.Should().BeLessThanOrEqualTo(quads.Min(q => q.Left), ctx);
+                            r.Right.Should().BeGreaterThanOrEqualTo(quads.Max(q => q.Right), ctx);
                             r.Height.Should().BeLessThan(WordFontPt * 1.6, ctx);
                         };
                         break;

@@ -115,11 +115,13 @@ public class ContinuousRenderWakeupTests
             await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousInFlightCount > 0,
                 "the new generation to claim the band");
             int newClaims = viewer.ContinuousPart.ContinuousInFlightCount;
-            int completed = viewer.ContinuousPart.ContinuousRenderCompletedCount;
+            int cancelled = viewer.ContinuousPart.ContinuousRenderCancellationCount;
 
+            // #2384: the old generation's band holds the cancelled document token, so it ends
+            // as a cancellation, not a completed render.
             holdOld.Set();
-            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousRenderCompletedCount > completed,
-                "the old generation's band render to land");
+            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousRenderCancellationCount > cancelled,
+                "the old generation's band render to end");
             Pump(window);
             _out.WriteLine($"new claims: {newClaims}; after the old render landed: " +
                            viewer.ContinuousPart.ContinuousDiagnostics());

@@ -76,7 +76,9 @@ public partial class PdfViewerControl
 
     private void WireLockBadge()
     {
-        LockBadge.Click += (_, _) => OnLockBadgeClicked();
+        // A command, like every button the app shows (the command-binding sweep), so the
+        // badge also works through automation's Invoke.
+        LockBadge.Command = new LockBadgeCommand(this);
         AnnotationLockToggleRequested += (_, e) => ExecuteEventCommand(AnnotationLockToggleRequestedCommand, e);
     }
 
@@ -149,5 +151,14 @@ public partial class PdfViewerControl
         AnnotationLockToggleRequested?.Invoke(this, new AnnotationLockToggleRequestedEventArgs(_lockBadgePage, annotation));
         // The host changes /F in place; show the new state once it has.
         Dispatcher.UIThread.Post(UpdateLockBadgeIcon);
+    }
+
+    private sealed class LockBadgeCommand(PdfViewerControl viewer) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter) => viewer.OnLockBadgeClicked();
     }
 }

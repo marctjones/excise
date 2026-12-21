@@ -68,7 +68,7 @@ public sealed class FormFieldPageColourTests
     /// The box's inside, rendered: its most common colour must be light (the page, a white editing box
     /// or the faint field tint), and the text must leave dark ink on it.
     /// </summary>
-    private static void TextShouldBeDarkOnLight(Window window, Control box, string state)
+    private static void TextShouldBeDarkOnLight(Window window, Control box, string state, double minInk = 0.02)
     {
         window.UpdateLayout();
         using var frame = window.CaptureRenderedFrame()!;
@@ -84,7 +84,7 @@ public sealed class FormFieldPageColourTests
         var ink = pixels.Count(c => Luminance(c) < 0.35) / (double)pixels.Count;
 
         Luminance(background).Should().BeGreaterThan(0.75, $"{state}: the box is drawn light, as on the page (was {background})");
-        ink.Should().BeGreaterThan(0.02, $"{state}: the typed text is drawn dark on it");
+        ink.Should().BeGreaterThan(minInk, $"{state}: the typed text is drawn dark on it");
     }
 
     [FixedAvaloniaTheory]
@@ -193,10 +193,12 @@ public sealed class FormFieldPageColourTests
             StopTransitions(box);
             box.Focus();
             box.IsKeyboardFocusWithin.Should().BeTrue("fixture sanity: the note's editor has the focus");
-            TextShouldBeDarkOnLight(window, box, $"focused ({(dark ? "Dark" : "Light")})");
+            // One short line in the card's whole editor: unselected, dark text covers about
+            // 1 % of the box, and light text (the #2274 defect) none.
+            TextShouldBeDarkOnLight(window, box, $"focused ({(dark ? "Dark" : "Light")})", minInk: 0.005);
 
             other.Focus();
-            TextShouldBeDarkOnLight(window, box, $"unfocused ({(dark ? "Dark" : "Light")})");
+            TextShouldBeDarkOnLight(window, box, $"unfocused ({(dark ? "Dark" : "Light")})", minInk: 0.005);
         }
         finally
         {

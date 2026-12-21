@@ -1582,8 +1582,10 @@ internal sealed partial class ContinuousPageView
         }
         catch (OperationCanceledException)
         {
-            // Scrolled away / document changed before the render finished.
+            // Scrolled away / document changed before the render finished. Since #2384 a
+            // visible band gets the document token, so it is abandoned mid-page here too.
             if (lookAhead != null) ContinuousLookAheadCancellationCount++;
+            else ContinuousRenderCancellationCount += claimed.Count;
         }
 #pragma warning disable CA1031 // UI boundary: a fire-and-forget band render must not end the process
         catch

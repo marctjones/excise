@@ -81,9 +81,11 @@ public class LinkedLabelTests
                 var next = order.Skip(order.IndexOf(label) + 1).FirstOrDefault(c => c is not Label);
                 target.Should().BeSameAs(next,
                     $"'{label.Content}' must name the field that follows it ({next?.Name}), not {target.Name}");
-                target.IsEffectivelyVisible.Should().BeTrue($"{label.Content} targets a field the user can see");
+                // A hidden label, e.g. Current password (only on an encrypted document) or
+                // Faster page turns (macOS only), may name a field hidden with it.
                 if (!label.IsEffectivelyVisible)
-                    continue; // e.g. Current password only shows on an encrypted document
+                    continue;
+                target.IsEffectivelyVisible.Should().BeTrue($"{label.Content} targets a field the user can see");
                 label.BringIntoView();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
                 window.Focus();

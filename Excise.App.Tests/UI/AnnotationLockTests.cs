@@ -149,8 +149,12 @@ public class AnnotationLockTests : IDisposable
 
     private static async Task ClickAsync(Button badge)
     {
+        // What a click runs: the badge's command (a raised Click event alone does not run it).
         await Dispatcher.UIThread.InvokeAsync(() =>
-            badge.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)));
+        {
+            badge.Command.Should().NotBeNull("the badge acts through its command");
+            badge.Command!.Execute(badge.CommandParameter);
+        });
         await Task.Delay(300);
         Dispatcher.UIThread.RunJobs();
     }

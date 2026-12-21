@@ -720,10 +720,12 @@ public class RenderAheadTests
         try
         {
             await WaitUntilAsync(window, () => started.Contains(1), "page 1's band render to start");
-            int completed = viewer.ContinuousPart.ContinuousRenderCompletedCount;
+            int ended = RenderEndedCount(viewer);
             window.Close();
             hold1.Set();
-            await WaitUntilAsync(window, () => viewer.ContinuousPart.ContinuousRenderCompletedCount > completed,
+            // #2384: the band holds the document token, so detach abandons it mid-page
+            // (counted as cancelled) rather than letting it finish.
+            await WaitUntilAsync(window, () => RenderEndedCount(viewer) > ended,
                 "the held band render to return");
             await PumpAsync(window, TimeSpan.FromMilliseconds(200));
 
@@ -739,6 +741,9 @@ public class RenderAheadTests
             Close(window, viewer);
         }
     }
+
+    private static int RenderEndedCount(PdfViewerControl viewer) =>
+        viewer.ContinuousPart.ContinuousRenderCompletedCount + viewer.ContinuousPart.ContinuousRenderCancellationCount;
 
     /// <summary>
     /// #1842 step 6: re-attaching the viewer re-arms the continuous view (the viewer's
