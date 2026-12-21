@@ -152,6 +152,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteMovedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNotePlacementRequestedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TextSelectedCommandProperty;
+        public static readonly Avalonia.StyledProperty<double> TopContentInsetProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextBoundsChangedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextCreatedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextDeletedCommandProperty;
@@ -209,6 +210,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? StickyNoteMovedCommand { get; set; }
         public System.Windows.Input.ICommand? StickyNotePlacementRequestedCommand { get; set; }
         public System.Windows.Input.ICommand? TextSelectedCommand { get; set; }
+        public double TopContentInset { get; set; }
         public System.Windows.Input.ICommand? TypewriterTextBoundsChangedCommand { get; set; }
         public System.Windows.Input.ICommand? TypewriterTextCreatedCommand { get; set; }
         public System.Windows.Input.ICommand? TypewriterTextDeletedCommand { get; set; }

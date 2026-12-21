@@ -1,10 +1,14 @@
+using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
+using Excise.Avalonia.Controls;
 using FluentAvalonia.UI.Controls;
 using Xunit;
 
@@ -124,6 +128,67 @@ public class NoticeBarPlacementTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ALastingNotice_LeavesRoomAboveThePage_AndDoesNotMoveAPageBeingRead()
+    {
+        // #2524 (and #2404): the XFA notice floated over the top of the page, hiding a note icon
+        // and the title line that held search match 1 until it was closed.
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-2524-inset-{System.Guid.NewGuid():N}.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        // The app's theme: FAInfoBar only templates, and so takes room, with it in the
+        // application's styles.
+        var theme = new FluentAvalonia.Styling.FluentAvaloniaTheme();
+        Application.Current!.Styles.Add(theme);
+        var window = new MainWindow { DataContext = vm, Width = 1200, Height = 800 };
+        window.Show();
+        try
+        {
+            await vm.LoadDocumentAsync(path);
+            vm.ZoomLevel = 1.0;
+            await Settle(window);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            var xfa = window.FindControl<FAInfoBar>("XfaFormInfoBar")!;
+
+            Border PageBorder(int page) => viewer.ContinuousPart.ContinuousItems!.GetVisualDescendants()
+                .OfType<Border>().First(b => b.DataContext is PdfPageSlot slot && slot.PageNumber == page);
+            double TopInWindow(Visual v) => v.TranslatePoint(new Point(0, 0), window)!.Value.Y;
+
+            xfa.Title = "This form also contains XFA data";
+            xfa.Message = "something worth saying about this document";
+            xfa.IsOpen = true;
+            await Settle(window);
+            await Settle(window);
+
+            xfa.Bounds.Height.Should().BeGreaterThan(20, "the notice is drawn");
+            var noticeBottom = TopInWindow(xfa) + xfa.Bounds.Height;
+            TopInWindow(PageBorder(1)).Should().BeGreaterThanOrEqualTo(noticeBottom,
+                "at the top of the document the page starts below the notice, not under it");
+            viewer.GetVisibleViewportSize().Height.Should().BeLessThan(
+                viewer.ContinuousPart.ContinuousScrollViewer!.Viewport.Height,
+                "the fit zooms fit the page into the room below the notice (#2404)");
+
+            // Reading further down: closing the notice leaves the page where it is.
+            var scroller = viewer.ContinuousPart.ContinuousScrollViewer!;
+            scroller.Offset = new Vector(0, 600);
+            await Settle(window);
+            var page2Top = TopInWindow(PageBorder(2));
+            xfa.IsOpen = false;
+            await Settle(window);
+            await Settle(window);
+            viewer.TopContentInset.Should().Be(0, "no lasting notice, no room");
+            TopInWindow(PageBorder(2)).Should().BeApproximately(page2Top, 1,
+                "closing a notice must not move the page under the reader (#1619)");
+        }
+        finally
+        {
+            window.Close();
+            Application.Current!.Styles.Remove(theme);
+            await vm.CloseDocumentCommand.Execute();
+            TestPdfGenerator.CleanupTestFile(path);
         }
     }
 
