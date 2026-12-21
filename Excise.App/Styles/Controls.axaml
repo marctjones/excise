@@ -206,12 +206,45 @@
          controls so every input stays in the logical and automation trees
          (FASettingsExpander's Footer does not): label and one-line description
          left, the control right, long help in a collapsed Details expander. -->
+    <!-- Per platform: Windows 11 Settings gives each setting its own card; macOS
+         System Settings and GNOME (libadwaita boxed lists) put a section's rows in
+         one rounded group with dividers between them. The XAML is the same: each
+         section's rows sit in Border.settings-group > StackPanel.settings-group-rows. -->
     <Style Selector="Border.settings-row">
-        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="Background">
+            <OnPlatform x:TypeArguments="IBrush" Default="Transparent" Windows="{DynamicResource CardBrush}"/>
+        </Setter>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="BorderThickness">
+            <OnPlatform x:TypeArguments="Thickness" Default="0,0,0,1" Windows="1"/>
+        </Setter>
+        <Setter Property="CornerRadius">
+            <OnPlatform x:TypeArguments="CornerRadius" Default="0" Windows="4"/>
+        </Setter>
         <Setter Property="Padding" Value="16,12"/>
+    </Style>
+    <Style Selector="StackPanel.settings-group-rows > Border.settings-row:nth-last-child(1)">
+        <Setter Property="BorderThickness">
+            <OnPlatform x:TypeArguments="Thickness" Default="0" Windows="1"/>
+        </Setter>
+    </Style>
+    <Style Selector="Border.settings-group">
+        <Setter Property="Background">
+            <OnPlatform x:TypeArguments="IBrush" Default="{DynamicResource CardBrush}" Windows="Transparent"/>
+        </Setter>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness">
+            <OnPlatform x:TypeArguments="Thickness" Default="1" Windows="0"/>
+        </Setter>
+        <Setter Property="CornerRadius">
+            <OnPlatform x:TypeArguments="CornerRadius" Default="8" Windows="0"/>
+        </Setter>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="StackPanel.settings-group-rows">
+        <Setter Property="Spacing">
+            <OnPlatform x:TypeArguments="x:Double" Default="0" Windows="8"/>
+        </Setter>
     </Style>
 
     <Style Selector="TextBlock.settings-section">

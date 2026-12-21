@@ -55,89 +55,93 @@
                 <!-- ── General ─────────────────────────────────────────────── -->
                 <TextBlock x:Name="SectionGeneral" Text="General" Classes="settings-section"/>
 
-                <!-- Appearance (#2002) -->
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Appearance" Target="{Binding #AppearanceComboBox}" Classes="field-label"/>
-                                <TextBlock Text="Light or dark window chrome. Pages always show as the PDF draws them." Classes="help"/>
+                <Border Classes="settings-group">
+                    <StackPanel Classes="settings-group-rows">
+                        <!-- Appearance (#2002) -->
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Appearance" Target="{Binding #AppearanceComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="Light or dark window chrome. Pages always show as the PDF draws them." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="AppearanceComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding AppearanceOptions}"
+                                              SelectedItem="{Binding SelectedAppearance}"
+                                              AutomationProperties.Name="Appearance"
+                                              AutomationProperties.HelpText="Light or dark window chrome. Match system follows the operating system."/>
+                                </Grid>
                             </StackPanel>
-                            <ComboBox x:Name="AppearanceComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding AppearanceOptions}"
-                                      SelectedItem="{Binding SelectedAppearance}"
-                                      AutomationProperties.Name="Appearance"
-                                      AutomationProperties.HelpText="Light or dark window chrome. Match system follows the operating system."/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <!-- Documents (#1463) -->
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Open documents in" Target="{Binding #DocumentOpenModeComboBox}" Classes="field-label"/>
-                                <TextBlock Text="Where a document opens when the window already shows one." Classes="help"/>
+                        <!-- Documents (#1463) -->
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Open documents in" Target="{Binding #DocumentOpenModeComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="Where a document opens when the window already shows one." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="DocumentOpenModeComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding DocumentOpenModeOptions}"
+                                              SelectedItem="{Binding SelectedDocumentOpenMode}"
+                                              AutomationProperties.Name="Open Documents In"
+                                              AutomationProperties.HelpText="Where a document opens when the window already shows one."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle1" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="Automatic: a new window; on macOS, System Settings &gt; Desktop &amp; Dock &gt; Prefer tabs when opening documents decides whether it opens as a tab. New window: always a new window. New tab: a tab in the current window (Ctrl+Tab switches tabs; right-click a tab to move it to its own window). Replace current document: as older versions did. A window with no document always takes the file, and a file that is already open is brought to the front."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="DocumentOpenModeComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding DocumentOpenModeOptions}"
-                                      SelectedItem="{Binding SelectedDocumentOpenMode}"
-                                      AutomationProperties.Name="Open Documents In"
-                                      AutomationProperties.HelpText="Where a document opens when the window already shows one."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle1" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="Automatic: a new window; on macOS, System Settings &gt; Desktop &amp; Dock &gt; Prefer tabs when opening documents decides whether it opens as a tab. New window: always a new window. New tab: a tab in the current window (Ctrl+Tab switches tabs; right-click a tab to move it to its own window). Replace current document: as older versions did. A window with no document always takes the file, and a file that is already open is brought to the front."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <!-- Forms (#1570) -->
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Run form calculations (FormCalc)" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="Dynamic XFA forms compute their totals and show the fields their author meant. JavaScript never runs." Classes="help"/>
+                        <!-- Forms (#1570) -->
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Run form calculations (FormCalc)" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Dynamic XFA forms compute their totals and show the fields their author meant. JavaScript never runs." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RunFormCalcCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RunFormCalc}"
+                                              AutomationProperties.Name="Run Form Calculations"
+                                              AutomationProperties.HelpText="Run a dynamic XFA form's FormCalc calculations when it opens."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle2" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle2.IsChecked}" Text="On (default): when a dynamic XFA form opens, its FormCalc initialize and calculate scripts run, so totals and fields shown or hidden by a script appear as the form's author meant. Scripts can only change the form's own field values and visibility; they cannot reach files, the network or the rest of your computer, and each one is limited in time and memory. Off: the form shows the values stored in the file. JavaScript never runs. Applies to documents opened after the change."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RunFormCalcCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RunFormCalc}"
-                                      AutomationProperties.Name="Run Form Calculations"
-                                      AutomationProperties.HelpText="Run a dynamic XFA form's FormCalc calculations when it opens."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle2" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle2.IsChecked}" Text="On (default): when a dynamic XFA form opens, its FormCalc initialize and calculate scripts run, so totals and fields shown or hidden by a script appear as the form's author meant. Scripts can only change the form's own field values and visibility; they cannot reach files, the network or the rest of your computer, and each one is limited in time and memory. Off: the form shows the values stored in the file. JavaScript never runs. Applies to documents opened after the change."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <!-- ── Performance ─────────────────────────────────────────── -->
-                <!-- Document restrictions (#2409) -->
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Enforce document restrictions" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="Refuse printing, copying or editing when a document's author restricted it." Classes="help"/>
+                        <!-- ── Performance ─────────────────────────────────────────── -->
+                        <!-- Document restrictions (#2409) -->
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Enforce document restrictions" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Refuse printing, copying or editing when a document's author restricted it." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="EnforceDocumentRestrictionsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding EnforceDocumentRestrictions}"
+                                              AutomationProperties.Name="Enforce Document Restrictions"
+                                              AutomationProperties.HelpText="Refuse printing, copying or editing when a document's author restricted it."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle17" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle17.IsChecked}" Text="Off (default): print, copy, export, comments, forms and page changes work on a document whose author restricted them, and printing is at full quality. The status bar names each restriction excise is not enforcing. On: those actions are refused, as the document asks. Either way, saving keeps the file's own restrictions and password, and a document that needs a password to open still asks for it. Document &gt; Enforce Document Restrictions changes this for the current session only."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="EnforceDocumentRestrictionsCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding EnforceDocumentRestrictions}"
-                                      AutomationProperties.Name="Enforce Document Restrictions"
-                                      AutomationProperties.HelpText="Refuse printing, copying or editing when a document's author restricted it."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle17" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle17.IsChecked}" Text="Off (default): print, copy, export, comments, forms and page changes work on a document whose author restricted them, and printing is at full quality. The status bar names each restriction excise is not enforcing. On: those actions are refused, as the document asks. Either way, saving keeps the file's own restrictions and password, and a document that needs a password to open still asks for it. Document &gt; Enforce Document Restrictions changes this for the current session only."
-                                       Classes="help"/>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -147,24 +151,28 @@
 
                 <!-- #2412: one plain choice. The cache sizes, thread counts and trim timings each
                      preset sets are internal; tests and benchmarks set them in the settings file. -->
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Resource use" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
-                                <TextBlock x:Name="PerformancePresetDescriptionText"
-                                           Text="{Binding PerformancePresetDescription}"
-                                           TextWrapping="Wrap"
-                                           Classes="help"/>
+                <Border Classes="settings-group">
+                    <StackPanel Classes="settings-group-rows">
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Resource use" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
+                                        <TextBlock x:Name="PerformancePresetDescriptionText"
+                                                   Text="{Binding PerformancePresetDescription}"
+                                                   TextWrapping="Wrap"
+                                                   Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="PerformancePresetComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              VerticalAlignment="Center"
+                                              ItemsSource="{Binding PerformancePresetOptions}"
+                                              SelectedItem="{Binding SelectedPerformancePreset}"
+                                              AutomationProperties.Name="Resource Use"
+                                              AutomationProperties.HelpText="Lean uses the least memory and CPU, Responsive the most; Balanced is the default."/>
+                                </Grid>
                             </StackPanel>
-                            <ComboBox x:Name="PerformancePresetComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      VerticalAlignment="Center"
-                                      ItemsSource="{Binding PerformancePresetOptions}"
-                                      SelectedItem="{Binding SelectedPerformancePreset}"
-                                      AutomationProperties.Name="Resource Use"
-                                      AutomationProperties.HelpText="Lean uses the least memory and CPU, Responsive the most; Balanced is the default."/>
-                        </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -172,47 +180,51 @@
                 <TextBlock x:Name="SectionText" Text="Text" Classes="settings-section"/>
                 <TextBlock Text="How copied text is ordered when you select across the page." Classes="help"/>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Reading order" Target="{Binding #ReadingOrderStrategyComboBox}" Classes="field-label"/>
-                                <TextBlock Text="The order selected text is copied in." Classes="help"/>
+                <Border Classes="settings-group">
+                    <StackPanel Classes="settings-group-rows">
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Reading order" Target="{Binding #ReadingOrderStrategyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="The order selected text is copied in." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="ReadingOrderStrategyComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding ReadingOrderStrategyOptions}"
+                                              SelectedItem="{Binding SelectedReadingOrderStrategy}"
+                                              AutomationProperties.Name="Reading Order Strategy"
+                                              AutomationProperties.HelpText="How selected text is ordered when copied."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle4" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle4.IsChecked}" Text="Column by column: reads each column top to bottom before the next. Top to bottom, left to right: geometric order, which interleaves columns. As stored in the file: the PDF's own text order."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="ReadingOrderStrategyComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding ReadingOrderStrategyOptions}"
-                                      SelectedItem="{Binding SelectedReadingOrderStrategy}"
-                                      AutomationProperties.Name="Reading Order Strategy"
-                                      AutomationProperties.HelpText="How selected text is ordered when copied."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle4" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle4.IsChecked}" Text="Column by column: reads each column top to bottom before the next. Top to bottom, left to right: geometric order, which interleaves columns. As stored in the file: the PDF's own text order."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Whitespace" Target="{Binding #WhitespaceModeComboBox}" Classes="field-label"/>
-                                <TextBlock Text="Blank lines and list indentation in copied text." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Whitespace" Target="{Binding #WhitespaceModeComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="Blank lines and list indentation in copied text." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="WhitespaceModeComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding WhitespaceModeOptions}"
+                                              SelectedItem="{Binding SelectedWhitespaceMode}"
+                                              AutomationProperties.Name="Copy Whitespace Mode"
+                                              AutomationProperties.HelpText="How blank lines and list indentation are added to copied text."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle5" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="Keep paragraphs and lists: a blank line at detected paragraph breaks, bullet and numbered lists kept indented. One line per visual line: no paragraph or list detection."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="WhitespaceModeComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding WhitespaceModeOptions}"
-                                      SelectedItem="{Binding SelectedWhitespaceMode}"
-                                      AutomationProperties.Name="Copy Whitespace Mode"
-                                      AutomationProperties.HelpText="How blank lines and list indentation are added to copied text."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle5" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="Keep paragraphs and lists: a blank line at detected paragraph breaks, bullet and numbered lists kept indented. One line per visual line: no paragraph or list detection."
-                                       Classes="help"/>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -222,217 +234,221 @@
                 <TextBlock Text="A PDF repeats page text in places you never see — link targets and document metadata. Cutting the redacted word out of one of those can REVEAL it: remove 'your' from https://www.irs.gov/your-account and the leftover https://www.irs.gov/-account tells anyone who knows the site what was removed."
                            Classes="help"/>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Output profile" Target="{Binding #RedactionProfileComboBox}" Classes="field-label"/>
-                                <TextBlock Text="How much of the PDF's hidden machinery a redaction removes. Maximum is no longer accessible or interactive." Classes="help"/>
+                <Border Classes="settings-group">
+                    <StackPanel Classes="settings-group-rows">
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Output profile" Target="{Binding #RedactionProfileComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="How much of the PDF's hidden machinery a redaction removes. Maximum is no longer accessible or interactive." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="RedactionProfileComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding RedactionProfileOptions}"
+                                              SelectedItem="{Binding RedactionProfile}"
+                                              AutomationProperties.Name="Redaction Output Profile"
+                                              AutomationProperties.HelpText="How much of the PDF's hidden machinery a redaction removes."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle6" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="Standard: also removes the parts of the PDF that can repeat the page and that cutting a word out cannot make safe — all JavaScript, actions that open files or submit data (page links still work), the producer's private data, page thumbnails, the appearance of hidden fields, content on layers that are switched off, and the document properties and XMP (a PDF/A or PDF/UA marker is kept). Tooltips, alternate text, structure titles, field names, bookmark titles, link targets and signer names are KEPT, with the redacted word cut out. Maximum: all of that, plus the whole value of every kept item is dropped, bookmarks, links, comments and field names are stripped, forms and annotations are flattened, signatures and their certificates included, and the removed text's width is closed (Fixed-size marker: the line reflows) unless Covering box width below is set to a policy other than the default (choosing the default there keeps Maximum's Fixed-size marker) — THE RESULT IS NO LONGER ACCESSIBLE OR INTERACTIVE, so a screen reader cannot read it properly and forms no longer work."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="RedactionProfileComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding RedactionProfileOptions}"
-                                      SelectedItem="{Binding RedactionProfile}"
-                                      AutomationProperties.Name="Redaction Output Profile"
-                                      AutomationProperties.HelpText="How much of the PDF's hidden machinery a redaction removes."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle6" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="Standard: also removes the parts of the PDF that can repeat the page and that cutting a word out cannot make safe — all JavaScript, actions that open files or submit data (page links still work), the producer's private data, page thumbnails, the appearance of hidden fields, content on layers that are switched off, and the document properties and XMP (a PDF/A or PDF/UA marker is kept). Tooltips, alternate text, structure titles, field names, bookmark titles, link targets and signer names are KEPT, with the redacted word cut out. Maximum: all of that, plus the whole value of every kept item is dropped, bookmarks, links, comments and field names are stripped, forms and annotations are flattened, signatures and their certificates included, and the removed text's width is closed (Fixed-size marker: the line reflows) unless Covering box width below is set to a policy other than the default (choosing the default there keeps Maximum's Fixed-size marker) — THE RESULT IS NO LONGER ACCESSIBLE OR INTERACTIVE, so a screen reader cannot read it properly and forms no longer work."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Whole words only" Target="{Binding #RedactionWholeWordCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="Off: 'Lee' also matches inside 'Sleeman'. On: the term must stand alone." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Whole words only" Target="{Binding #RedactionWholeWordCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Off: 'Lee' also matches inside 'Sleeman'. On: the term must stand alone." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionWholeWordCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionWholeWord}"
+                                              AutomationProperties.Name="Whole Word Redaction"
+                                              AutomationProperties.HelpText="Require the redacted term to be bounded by a non-word character on both sides."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle7" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle7.IsChecked}" Text="Off (default): the term matches anywhere, so redacting 'Lee' also removes it from 'Sleeman' — right for a case number inside a longer citation, wrong for a name. On: the term must stand alone. Applies to page text and to metadata, outlines and link targets alike."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionWholeWordCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionWholeWord}"
-                                      AutomationProperties.Name="Whole Word Redaction"
-                                      AutomationProperties.HelpText="Require the redacted term to be bounded by a non-word character on both sides."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle7" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle7.IsChecked}" Text="Off (default): the term matches anywhere, so redacting 'Lee' also removes it from 'Sleeman' — right for a case number inside a longer citation, wrong for a name. On: the term must stand alone. Applies to page text and to metadata, outlines and link targets alike."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Treat hyphens and spaces as the same" Target="{Binding #RedactionHyphenAsSpaceCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="On: redacting 'open source' also removes open-source, open–source and open—source." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Treat hyphens and spaces as the same" Target="{Binding #RedactionHyphenAsSpaceCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="On: redacting 'open source' also removes open-source, open–source and open—source." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionHyphenAsSpaceCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionMatchHyphenAsSpace}"
+                                              AutomationProperties.Name="Treat Hyphens And Spaces As The Same In Redaction"
+                                              AutomationProperties.HelpText="A hyphen or a space inside the redacted term also matches the other."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle13" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle13.IsChecked}" Text="On (default): a hyphen or a space inside the term matches either, and an en dash or em dash too, so 'open source' and 'open-source' each remove open source, open-source, open–source, open—source and a compound hyphenated across a line break. Search finds the same set with its own 'Hyphen = space' option. Off: each separator matches only itself. A term with no hyphen or space ('Anderson') is unaffected, and a word split by a line-end hyphen ('Ander-' / 'son') is still reported rather than removed. Applies to page text and to metadata, outlines and link targets alike."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionHyphenAsSpaceCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionMatchHyphenAsSpace}"
-                                      AutomationProperties.Name="Treat Hyphens And Spaces As The Same In Redaction"
-                                      AutomationProperties.HelpText="A hyphen or a space inside the redacted term also matches the other."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle13" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle13.IsChecked}" Text="On (default): a hyphen or a space inside the term matches either, and an en dash or em dash too, so 'open source' and 'open-source' each remove open source, open-source, open–source, open—source and a compound hyphenated across a line break. Search finds the same set with its own 'Hyphen = space' option. Off: each separator matches only itself. A term with no hyphen or space ('Anderson') is unaffected, and a word split by a line-end hyphen ('Ander-' / 'son') is still reported rather than removed. Applies to page text and to metadata, outlines and link targets alike."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Also match with no space" Target="{Binding #RedactionClosedCompoundsCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="On: redacting 'open source' also removes 'opensource'." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Also match with no space" Target="{Binding #RedactionClosedCompoundsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="On: redacting 'open source' also removes 'opensource'." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionClosedCompoundsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionMatchClosedCompounds}"
+                                              AutomationProperties.Name="Also Match With No Space In Redaction"
+                                              AutomationProperties.HelpText="A hyphen or a space inside the redacted term also matches no separator at all."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle14" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle14.IsChecked}" Text="Off (default). On: a hyphen or a space inside the term may also match nothing, so 'open source' also removes 'opensource'. Off by default because it can match across a word boundary: 'pen nest' would remove the middle of 'pennest'. Search has the same option ('No space too')."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionClosedCompoundsCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionMatchClosedCompounds}"
-                                      AutomationProperties.Name="Also Match With No Space In Redaction"
-                                      AutomationProperties.HelpText="A hyphen or a space inside the redacted term also matches no separator at all."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle14" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle14.IsChecked}" Text="Off (default). On: a hyphen or a space inside the term may also match nothing, so 'open source' also removes 'opensource'. Off by default because it can match across a word boundary: 'pen nest' would remove the middle of 'pennest'. Search has the same option ('No space too')."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Ignore accents" Target="{Binding #RedactionIgnoreAccentsCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="On: redacting 'cafe' also removes 'café', and 'café' also removes 'cafe'." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Ignore accents" Target="{Binding #RedactionIgnoreAccentsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="On: redacting 'cafe' also removes 'café', and 'café' also removes 'cafe'." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionIgnoreAccentsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionIgnoreAccents}"
+                                              AutomationProperties.Name="Ignore Accents In Redaction"
+                                              AutomationProperties.HelpText="Accented and unaccented spellings of the redacted term match each other."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle15" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle15.IsChecked}" Text="On (default): the accents of Latin, Greek and Cyrillic letters are ignored in the term and in the text, so 'cafe' removes café and CAFÉ, 'resume' removes résumé, and 'café' removes cafe. Search finds the same set with its own 'Ignore accents' option. Off: an accented letter matches only itself. Marks that are part of a letter in Indic scripts, Thai, Japanese and Korean always match exactly; letters such as ø, ł and æ are distinct letters, not accented ones. Applies to page text and to metadata, outlines and link targets alike."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionIgnoreAccentsCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionIgnoreAccents}"
-                                      AutomationProperties.Name="Ignore Accents In Redaction"
-                                      AutomationProperties.HelpText="Accented and unaccented spellings of the redacted term match each other."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle15" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle15.IsChecked}" Text="On (default): the accents of Latin, Greek and Cyrillic letters are ignored in the term and in the text, so 'cafe' removes café and CAFÉ, 'resume' removes résumé, and 'café' removes cafe. Search finds the same set with its own 'Ignore accents' option. Off: an accented letter matches only itself. Marks that are part of a letter in Indic scripts, Thai, Japanese and Korean always match exactly; letters such as ø, ł and æ are distinct letters, not accented ones. Applies to page text and to metadata, outlines and link targets alike."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Also match word forms" Target="{Binding #RedactionWordFormsCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="On: redacting 'goose' also removes 'geese', and 'burn' also removes 'burnt' and 'burning'." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Also match word forms" Target="{Binding #RedactionWordFormsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="On: redacting 'goose' also removes 'geese', and 'burn' also removes 'burnt' and 'burning'." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionWordFormsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionMatchWordForms}"
+                                              AutomationProperties.Name="Also Match Word Forms In Redaction"
+                                              AutomationProperties.HelpText="A one-word redacted term also removes its other English forms."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle16" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle16.IsChecked}" Text="Off (default). On: a one-word term also removes its other English forms, as whole words in any case: 'goose' removes geese, Geese and GOOSE; 'burn' removes burnt, burns and burning; 'went' removes go and gone. The term itself is still removed as before, so this only ever removes more. Irregular forms come from a table; regular ones (-s, -ed, -ing, -er, -est) from suffix rules, which can over-match: 'numb' would also remove 'number', 'man' the surname 'Manning', and 'best' the surname 'Wells' (through 'well'). A term with a space, a hyphen or punctuation in it is unaffected. English only. Search has the same option ('Word forms'). Applies to page text and to metadata, outlines and link targets alike."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionWordFormsCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionMatchWordForms}"
-                                      AutomationProperties.Name="Also Match Word Forms In Redaction"
-                                      AutomationProperties.HelpText="A one-word redacted term also removes its other English forms."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle16" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle16.IsChecked}" Text="Off (default). On: a one-word term also removes its other English forms, as whole words in any case: 'goose' removes geese, Geese and GOOSE; 'burn' removes burnt, burns and burning; 'went' removes go and gone. The term itself is still removed as before, so this only ever removes more. Irregular forms come from a table; regular ones (-s, -ed, -ing, -er, -est) from suffix rules, which can over-match: 'numb' would also remove 'number', 'man' the surname 'Manning', and 'best' the surname 'Wells' (through 'well'). A term with a space, a hyphen or punctuation in it is unaffected. English only. Search has the same option ('Word forms'). Applies to page text and to metadata, outlines and link targets alike."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Keep attachments in redacted copies" Target="{Binding #RedactionKeepAttachmentsCheckBox}" Classes="field-label"/>
-                                <TextBlock Text="Off: a redacted copy has no attached files. On: text and PDF attachments are redacted too." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Keep attachments in redacted copies" Target="{Binding #RedactionKeepAttachmentsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Off: a redacted copy has no attached files. On: text and PDF attachments are redacted too." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="RedactionKeepAttachmentsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding RedactionKeepAttachments}"
+                                              AutomationProperties.Name="Keep Attachments When Redacting"
+                                              AutomationProperties.HelpText="Keep the PDF's embedded files in a redacted copy instead of removing them."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle8" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle8.IsChecked}" Text="Off (default): a redacted copy contains none of the PDF's attached files. On: text attachments (txt, csv, xml, html, json, md) have the redacted text cut out and attached PDFs are redacted too; any other attachment is listed in the report as not checked, because it may still contain the redacted text. A PDF portfolio can only be redacted with this on."
+                                               Classes="help"/>
                             </StackPanel>
-                            <CheckBox x:Name="RedactionKeepAttachmentsCheckBox" Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      IsChecked="{Binding RedactionKeepAttachments}"
-                                      AutomationProperties.Name="Keep Attachments When Redacting"
-                                      AutomationProperties.HelpText="Keep the PDF's embedded files in a redacted copy instead of removing them."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle8" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle8.IsChecked}" Text="Off (default): a redacted copy contains none of the PDF's attached files. On: text attachments (txt, csv, xml, html, json, md) have the redacted text cut out and attached PDFs are redacted too; any other attachment is listed in the report as not checked, because it may still contain the redacted text. A PDF portfolio can only be redacted with this on."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Covering box width" Target="{Binding #RedactionWidthPolicyComboBox}" Classes="field-label"/>
-                                <TextBlock Text="Whether the removed text's width can be measured from what is left." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Covering box width" Target="{Binding #RedactionWidthPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="Whether the removed text's width can be measured from what is left." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="RedactionWidthPolicyComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding WidthPolicyOptions}"
+                                              SelectedItem="{Binding RedactionWidth}"
+                                              AutomationProperties.Name="Redaction Width Policy"
+                                              AutomationProperties.HelpText="How the removed text's width is handled."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle9" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle9.IsChecked}" Text="Widened box, layout kept (default): nothing on the page moves; the box is rounded up to a whole em into the space beside it, without covering the neighbouring text, so its width is not a ruler. The removed text's width is still in the file, and a determined analyst with the font metrics can measure it and narrow down what was removed; Maximum (Output profile above) or Fixed-size marker closes that. Fixed-size marker (what Maximum uses): like Close the gap, plus a covering box of one fixed size regardless of what was removed — closes the width channel AND stays visibly marked, at the cost of moving text on the line (a centred, right-aligned or justified line keeps its alignment, and an underline or highlight on moved text moves with it); the line keeps room for the box, so it covers none of the text that follows. Exact-width box: the box matches the removed text exactly and the page does not reflow — but the box's width then measures how long the removed text was. Close the gap: remove the space entirely and draw no box; removes the width from the file itself, at the cost of reflowing the line. Gap rounded to a whole em: no box; weaker than Close the gap, since the rounded gap still narrows the candidates. For an area redaction the box is the one you dragged; Close the gap, Fixed-size marker and Gap rounded to a whole em close the gap there too, and only Fixed-size marker draws a box. When redacting text, those three also remove an underline, box or highlight drawn to the removed word."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="RedactionWidthPolicyComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding WidthPolicyOptions}"
-                                      SelectedItem="{Binding RedactionWidth}"
-                                      AutomationProperties.Name="Redaction Width Policy"
-                                      AutomationProperties.HelpText="How the removed text's width is handled."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle9" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle9.IsChecked}" Text="Widened box, layout kept (default): nothing on the page moves; the box is rounded up to a whole em into the space beside it, without covering the neighbouring text, so its width is not a ruler. The removed text's width is still in the file, and a determined analyst with the font metrics can measure it and narrow down what was removed; Maximum (Output profile above) or Fixed-size marker closes that. Fixed-size marker (what Maximum uses): like Close the gap, plus a covering box of one fixed size regardless of what was removed — closes the width channel AND stays visibly marked, at the cost of moving text on the line (a centred, right-aligned or justified line keeps its alignment, and an underline or highlight on moved text moves with it); the line keeps room for the box, so it covers none of the text that follows. Exact-width box: the box matches the removed text exactly and the page does not reflow — but the box's width then measures how long the removed text was. Close the gap: remove the space entirely and draw no box; removes the width from the file itself, at the cost of reflowing the line. Gap rounded to a whole em: no box; weaker than Close the gap, since the rounded gap still narrows the candidates. For an area redaction the box is the one you dragged; Close the gap, Fixed-size marker and Gap rounded to a whole em close the gap there too, and only Fixed-size marker draws a box. When redacting text, those three also remove an underline, box or highlight drawn to the removed word."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Link URLs" Target="{Binding #LinkUriCarrierPolicyComboBox}" Classes="field-label"/>
-                                <TextBlock Text="A link target that contains the redacted text." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Link URLs" Target="{Binding #LinkUriCarrierPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="A link target that contains the redacted text." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="LinkUriCarrierPolicyComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding CarrierScrubModeOptions}"
+                                              SelectedItem="{Binding RedactionLinkUriPolicy}"
+                                              AutomationProperties.Name="Link URL Redaction Policy"
+                                              AutomationProperties.HelpText="How a link target containing the redacted text is handled."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle10" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle10.IsChecked}" Text="Cut out the redacted text: cut the word out of the URL, leaving the rest — and, under the Maximum profile, let that profile's own choice stand. Remove the whole value: drop the entire link target, so no surrounding text survives to infer the word from. Leave it and report it: change nothing and list the link in the redaction report for you to decide."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="LinkUriCarrierPolicyComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding CarrierScrubModeOptions}"
-                                      SelectedItem="{Binding RedactionLinkUriPolicy}"
-                                      AutomationProperties.Name="Link URL Redaction Policy"
-                                      AutomationProperties.HelpText="How a link target containing the redacted text is handled."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle10" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle10.IsChecked}" Text="Cut out the redacted text: cut the word out of the URL, leaving the rest — and, under the Maximum profile, let that profile's own choice stand. Remove the whole value: drop the entire link target, so no surrounding text survives to infer the word from. Leave it and report it: change nothing and list the link in the redaction report for you to decide."
-                                       Classes="help"/>
-                    </StackPanel>
-                </Border>
+                        </Border>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Document metadata" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
-                                <TextBlock Text="The /Info fields (Title, Author, Subject…) and the XMP packet." Classes="help"/>
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Document metadata" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="The /Info fields (Title, Author, Subject…) and the XMP packet." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="MetadataCarrierPolicyComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding CarrierScrubModeOptions}"
+                                              SelectedItem="{Binding RedactionMetadataPolicy}"
+                                              AutomationProperties.Name="Metadata Redaction Policy"
+                                              AutomationProperties.HelpText="How document metadata containing the redacted text is handled."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle11" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle11.IsChecked}" Text="Applies to the /Info fields (Title, Author, Subject…) and the XMP packet. A templated field narrows a removed value the same way a known URL does."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="MetadataCarrierPolicyComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding CarrierScrubModeOptions}"
-                                      SelectedItem="{Binding RedactionMetadataPolicy}"
-                                      AutomationProperties.Name="Metadata Redaction Policy"
-                                      AutomationProperties.HelpText="How document metadata containing the redacted text is handled."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle11" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle11.IsChecked}" Text="Applies to the /Info fields (Title, Author, Subject…) and the XMP packet. A templated field narrows a removed value the same way a known URL does."
-                                       Classes="help"/>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -445,25 +461,29 @@
                 <TextBlock Text="File &gt; Print opens the system print dialog with the document as currently edited. Pending redactions are applied to the printed copy."
                            Classes="help"/>
 
-                <Border Classes="settings-row">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Page scaling" Target="{Binding #PrintScalingComboBox}" Classes="field-label"/>
-                                <TextBlock Text="How printed pages are scaled onto the paper." Classes="help"/>
+                <Border Classes="settings-group">
+                    <StackPanel Classes="settings-group-rows">
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Page scaling" Target="{Binding #PrintScalingComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="How printed pages are scaled onto the paper." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="PrintScalingComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding PrintScalingOptions}"
+                                              SelectedItem="{Binding SelectedPrintScaling}"
+                                              AutomationProperties.Name="Print Page Scaling"
+                                              AutomationProperties.HelpText="How printed pages are scaled onto the paper."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle12" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle12.IsChecked}" Text="Shrink oversized pages: pages larger than the paper are scaled down; smaller pages print at actual size. Fit to page: every page is scaled up or down to fill the paper. Actual size: every page prints at 100%. On macOS pages are drawn by macOS's own PDF renderer, so small differences from the excise viewer are possible; on Windows they are drawn by excise's renderer."
+                                               Classes="help"/>
                             </StackPanel>
-                            <ComboBox x:Name="PrintScalingComboBox" Grid.Column="1"
-                                      Classes="enum-labels"
-                                      ItemsSource="{Binding PrintScalingOptions}"
-                                      SelectedItem="{Binding SelectedPrintScaling}"
-                                      AutomationProperties.Name="Print Page Scaling"
-                                      AutomationProperties.HelpText="How printed pages are scaled onto the paper."/>
-                        </Grid>
-                        <ToggleButton x:Name="DetailsToggle12" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle12.IsChecked}" Text="Shrink oversized pages: pages larger than the paper are scaled down; smaller pages print at actual size. Fit to page: every page is scaled up or down to fill the paper. Actual size: every page prints at 100%. On macOS pages are drawn by macOS's own PDF renderer, so small differences from the excise viewer are possible; on Windows they are drawn by excise's renderer."
-                                       Classes="help"/>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -471,7 +491,8 @@
         </ScrollViewer>
 
         <!-- Footer Buttons -->
-        <Border Grid.Row="1" Grid.Column="1" Classes="dialog-footer">
+        <!-- A divider on every platform: the settings scroll behind the footer. -->
+        <Border Grid.Row="1" Grid.Column="1" Classes="dialog-footer" BorderThickness="0,1,0,0" Padding="24,12">
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Extra"
                         Content="Reset to Defaults"
