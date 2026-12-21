@@ -1825,6 +1825,12 @@
                                         <Style Selector="Button:pointerover > Border">
                                             <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
                                         </Style>
+                                        <!-- A selected page keeps its fill under the pointer: the hover
+                                             fill used to replace it, so the page just clicked looked
+                                             deselected while the header counted it. -->
+                                        <Style Selector="Button.selected:pointerover > Border">
+                                            <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                                        </Style>
                                     </Button.Styles>
                                 </Button>
                             </DataTemplate>

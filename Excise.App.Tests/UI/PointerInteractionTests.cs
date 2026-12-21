@@ -790,6 +790,10 @@ public class PointerInteractionTests : IDisposable
         {
             var vm = MainWindowViewModelTestFactory.Create();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1400 };
+            // The app's brushes are not loaded here; give the two fills distinct values.
+            var selectedFill = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Colors.Red);
+            window.Resources["SelectedBrush"] = selectedFill;
+            window.Resources["HoverBrush"] = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Colors.Blue);
             _windows.Show(window);
             await UiWait.WindowReadyAsync(window);
 
@@ -812,6 +816,10 @@ public class PointerInteractionTests : IDisposable
             vm.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, true, false, false]);
             thumbs[0].Classes.Should().Contain("selected");
+            thumbs[0].Classes.Should().Contain(":pointerover", "the pointer is still on the thumbnail just clicked");
+            var fill = (thumbs[0].Content as Border)!.Background;
+            fill.Should().BeSameAs(selectedFill,
+                "a selected page keeps its selected fill under the pointer, not the hover fill");
             vm.CurrentPageIndex.Should().Be(0, "a Ctrl-click selects without moving the view");
 
             await CtrlClick(thumbs[0]);
