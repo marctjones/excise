@@ -261,6 +261,10 @@ internal sealed class ContentStreamWalker
     private readonly Dictionary<PdfDictionary, double> _type3HeightScaleCache =
         new(ReferenceEqualityComparer.Instance);
 
+    // The face that prices a simple font with no /Widths (MetricsBaseFont), keyed by
+    // the font dictionary so the descriptor is read once per font, not per glyph.
+    private readonly Dictionary<PdfDictionary, string?> _metricsBaseFontCache =
+        new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, double> _type3WidthScaleCache =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PdfDictionary, Fonts.GlyphUnicodeDecoder> _decoderCache =
@@ -2209,6 +2213,37 @@ internal sealed class ContentStreamWalker
         return scale;
     }
 
+    /// <summary>
+    /// The /BaseFont whose standard-14 metrics price a simple font with no
+    /// /Widths: its own name when it is one of the 14 or carries a font
+    /// program, else the face a reader substitutes for it
+    /// (<see cref="Fonts.SubstituteStandardFace"/>). Cached per font dictionary.
+    /// </summary>
+    private string? MetricsBaseFont(PdfDictionary font, PdfDictionary? descriptor)
+    {
+        if (_metricsBaseFontCache.TryGetValue(font, out var cached))
+            return cached;
+
+        var baseFont = font.GetNameOrNull("BaseFont");
+        var name = baseFont;
+        if (baseFont != null
+            && !Fonts.SimpleFontWidths.HasStandardMetrics(baseFont)
+            && font.GetNameOrNull("Subtype") != "Type3"
+            && (descriptor == null || !HasFontProgram(descriptor)))
+        {
+            name = Fonts.SubstituteStandardFace.For(
+                baseFont, descriptor, _page != null ? _page.Document.Resolve : static o => o);
+        }
+
+        _metricsBaseFontCache[font] = name;
+        return name;
+    }
+
+    private static bool HasFontProgram(PdfDictionary descriptor)
+        => descriptor.GetOptional("FontFile") != null
+           || descriptor.GetOptional("FontFile2") != null
+           || descriptor.GetOptional("FontFile3") != null;
+
     private double GetCharWidth(int charCode)
     {
         // Type 0 / CIDFont: /W with the /DW fallback (§9.7.4.3).
@@ -2287,9 +2322,11 @@ internal sealed class ContentStreamWalker
 
             // /MissingWidth, then the standard-14 AFM width of the glyph the
             // font's effective encoding names (#2210): one rule, shared with
-            // the renderer's width table (#2216).
+            // the renderer's width table (#2216). A non-embedded font that is
+            // not one of the 14 is priced by the face readers substitute for
+            // it, not a flat 600 (SubstituteStandardFace).
             return Fonts.SimpleFontWidths.WithoutWidthsArray(
-                _currentFont.GetNameOrNull("BaseFont"),
+                MetricsBaseFont(_currentFont, fontDescriptor),
                 fontDescriptor?.GetNumber("MissingWidth", 0) ?? 0,
                 GetSimpleEncoding(_currentFont),
                 charCode);
