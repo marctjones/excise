@@ -1276,10 +1276,24 @@ internal sealed partial class ContinuousPageView
                 }
                 pending.Add((cell, key));
             }
+            // #2359: after a zoom step the page renders the cells in the
+            // viewport first and the overscan after: the reader waits only for
+            // the viewport, and the pixels of the old zoom stay up meanwhile.
+            bool restAfter = false;
+            if (pending.Count > 0 && SlotShowsAnotherZoom(slot, dpi))
+            {
+                var visible = VisibleCellKeys(slot, offset, viewport, dpi);
+                var first = pending.FindAll(e => visible.Contains(e.Key));
+                if (first.Count > 0 && first.Count < pending.Count)
+                {
+                    pending = first;
+                    restAfter = true;
+                }
+            }
             if (pending.Count > 0)
             {
                 anyPending = true;
-                _ = RenderContinuousCellsAsync(slot, pending);
+                _ = RenderContinuousCellsAsync(slot, pending, renderRestAfter: restAfter);
             }
             RecomposeSlot(slot);
         }
@@ -1350,9 +1364,13 @@ internal sealed partial class ContinuousPageView
     /// between operators. It keeps its own counters and histogram, and its
     /// tiles are marked so trims and budget cuts drop them first.
     /// </param>
+    /// <param name="renderRestAfter">
+    /// True for a viewport-first batch (#2359): when it lands, a new pass
+    /// schedules the page's overscan cells it left out.
+    /// </param>
     private async Task RenderContinuousCellsAsync(
         PdfPageSlot slot, List<(GridCell Cell, ContinuousTileKey Key)> batch,
-        ContinuousLookAheadBatch? lookAhead = null)
+        ContinuousLookAheadBatch? lookAhead = null, bool renderRestAfter = false)
     {
         if (_continuousDetached || batch.Count == 0)
         {
@@ -1596,6 +1614,8 @@ internal sealed partial class ContinuousPageView
 #pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
             try { OnContinuousBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
 #pragma warning restore CA1031
+            if (renderRestAfter && live)
+                RenderVisibleContinuousTiles();
         }
     }
 
@@ -1753,8 +1773,18 @@ internal sealed partial class ContinuousPageView
             offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
         if (cells.Count == 0) return; // page not visible — keep the last composite
 
+        // #2359: after a zoom step a page shows the viewport's cells as soon as
+        // they are in, without waiting for the overscan. The composite still has
+        // the whole band's geometry, the missing overscan cells left transparent:
+        // they are off screen, and when they land the full composite puts every
+        // visible pixel exactly where it was.
+        bool viewportFirst = SlotShowsAnotherZoom(slot, dpi)
+            || (slot.CompositeIsPartial && SlotCompositeIsCurrent(slot, dpi));
+        HashSet<ContinuousTileKey>? visibleKeys = null;
+
         // Gather cached bitmaps for every required cell; bail (keep current
-        // composite) if any is missing. Each cell is laid out and blitted by its
+        // composite) if any is missing (outside the viewport, after a zoom step:
+        // see above). Each cell is laid out and blitted by its
         // CONTENT pixel size (floored), NOT its bitmap's ceil'd size: a cell's
         // bitmap is ceil(content) px, so its last row/column is the empty
         // sub-pixel ceil overhang — tiling by the ceil'd size would leave those
@@ -1762,17 +1792,28 @@ internal sealed partial class ContinuousPageView
         // at true content boundaries (a <1px content shift per cell, invisible in
         // one downscaled bitmap).
         double pxPerDip = dpi / (96.0 * ZoomLevel);
-        var parts = new (GridCell Cell, WriteableBitmap Bmp, int PxW, int PxH)[cells.Count];
-        int minCol = int.MaxValue, minRow = int.MaxValue;
+        var parts = new (GridCell Cell, WriteableBitmap? Bmp, int PxW, int PxH)[cells.Count];
+        int minCol = int.MaxValue, minRow = int.MaxValue, missing = 0;
         double bandX = double.MaxValue, bandY = double.MaxValue, bandRight = 0, bandBottom = 0;
         for (int i = 0; i < cells.Count; i++)
         {
             var cell = cells[i];
             var key = CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell);
             var bmp = PeekContinuousCached(key);
-            if (bmp == null) return; // incomplete — leave the previous composite up
-            int pxW = Math.Min(bmp.PixelSize.Width, ContinuousCellPixelExtent(cell.WidthDip, pxPerDip));
-            int pxH = Math.Min(bmp.PixelSize.Height, ContinuousCellPixelExtent(cell.HeightDip, pxPerDip));
+            int pxW = ContinuousCellPixelExtent(cell.WidthDip, pxPerDip);
+            int pxH = ContinuousCellPixelExtent(cell.HeightDip, pxPerDip);
+            if (bmp == null)
+            {
+                if (!viewportFirst) return; // incomplete — leave the previous composite up
+                visibleKeys ??= VisibleCellKeys(slot, offset, viewport, dpi);
+                if (visibleKeys.Contains(key)) return; // the viewport is not in yet
+                missing++;
+            }
+            else
+            {
+                pxW = Math.Min(bmp.PixelSize.Width, pxW);
+                pxH = Math.Min(bmp.PixelSize.Height, pxH);
+            }
             parts[i] = (cell, bmp, pxW, pxH);
             minCol = Math.Min(minCol, cell.Col);
             minRow = Math.Min(minRow, cell.Row);
@@ -1783,12 +1824,14 @@ internal sealed partial class ContinuousPageView
         }
         double bandW = bandRight - bandX, bandH = bandBottom - bandY;
 
-        // Skip if this exact band (origin + extent + zoom/dpi) is already composited.
+        // Skip if this exact band (origin + extent + zoom/dpi) is already composited,
+        // with as many of its cells as it has now.
         var compositeKey = new ContinuousTileKey(slot.PageNumber, dpi,
             (int)Math.Round(slot.DisplayWidth), (int)Math.Round(slot.DisplayHeight), minCol, minRow);
         if (slot.Bitmap != null && slot.CompositeKey.Equals(compositeKey)
             && Math.Abs(slot.TileDisplayWidth - bandW) < 0.5
-            && Math.Abs(slot.TileDisplayHeight - bandH) < 0.5)
+            && Math.Abs(slot.TileDisplayHeight - bandH) < 0.5
+            && slot.CompositeMissingCells == missing)
             return;
 
         var (totalW, totalH, offsets) = ComputeMosaic(
@@ -1801,12 +1844,13 @@ internal sealed partial class ContinuousPageView
         {
             foreach (var (cell, bmp, pxW, pxH) in parts)
             {
+                if (bmp == null) continue;
                 var (x, y) = offsets[(cell.Col, cell.Row)];
                 BlitCell(dst, bmp, x, y, pxW, pxH);
             }
         }
 
-        slot.SetComposite(composite, compositeKey, bandX, bandY, bandW, bandH);
+        slot.SetComposite(composite, compositeKey, bandX, bandY, bandW, bandH, missing);
         ViewerMetrics.RecordComposite(ContinuousTileByteSize(totalW, totalH), dpi);
         RefreshContinuousByteMirrors();
 
@@ -1836,6 +1880,36 @@ internal sealed partial class ContinuousPageView
         }
     }
 
+
+    /// <summary>
+    /// Whether <paramref name="slot"/> shows a composite rendered at
+    /// <paramref name="dpi"/> for its current page size: false at a new zoom,
+    /// before first paint and after <see cref="PdfPageSlot.MarkCompositeStale"/>.
+    /// </summary>
+    private static bool SlotCompositeIsCurrent(PdfPageSlot slot, int dpi) =>
+        slot.Bitmap != null
+        && slot.CompositeKey.Dpi == dpi
+        && slot.CompositeKey.PageWidthDip == (int)Math.Round(slot.DisplayWidth)
+        && slot.CompositeKey.PageHeightDip == (int)Math.Round(slot.DisplayHeight);
+
+    /// <summary>
+    /// Whether <paramref name="slot"/> shows a composite rendered at another
+    /// zoom (#2359). Not before first paint or after a content change
+    /// (<see cref="PdfPageSlot.MarkCompositeStale"/>): those render the band in
+    /// one pass, as two passes would cost a second render of the page.
+    /// </summary>
+    private static bool SlotShowsAnotherZoom(PdfPageSlot slot, int dpi) =>
+        slot.Bitmap != null && slot.CompositeKey.Dpi != 0 && !SlotCompositeIsCurrent(slot, dpi);
+
+    /// <summary>The keys of the page's cells that intersect the viewport, without overscan (#2359).</summary>
+    private HashSet<ContinuousTileKey> VisibleCellKeys(PdfPageSlot slot, Vector offset, Size viewport, int dpi)
+    {
+        var keys = new HashSet<ContinuousTileKey>();
+        foreach (var cell in RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
+                     offset, viewport, ContinuousTileQuantumDip, 0, SlotLeftInItems(slot)))
+            keys.Add(CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell));
+        return keys;
+    }
 
     private WriteableBitmap? PeekContinuousCached(ContinuousTileKey key)
     {

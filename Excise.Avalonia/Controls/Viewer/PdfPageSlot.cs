@@ -96,6 +96,15 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     /// </summary>
     internal PdfViewerControl.ContinuousTileKey CompositeKey { get; private set; }
 
+    /// <summary>
+    /// Overscan cells the current composite was published without (#2359): a
+    /// page at a new zoom shows its viewport before its overscan has rendered.
+    /// </summary>
+    internal int CompositeMissingCells { get; private set; }
+
+    /// <summary>Whether the composite still waits for overscan cells (#2359).</summary>
+    internal bool CompositeIsPartial => CompositeMissingCells > 0;
+
     internal void ApplyZoom(double zoom)
     {
         var width = WidthPt * PdfViewerControl.PointsToDip * zoom;
@@ -149,10 +158,11 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     /// replaces is released once the binding has moved off it (#1466).
     /// </summary>
     internal void SetComposite(WriteableBitmap bitmap, PdfViewerControl.ContinuousTileKey compositeKey,
-        double xDip, double yDip, double widthDip, double heightDip)
+        double xDip, double yDip, double widthDip, double heightDip, int missingCells = 0)
     {
         var previous = _bitmap;
         CompositeKey = compositeKey;
+        CompositeMissingCells = missingCells;
         TileDisplayX = xDip;
         TileDisplayY = yDip;
         TileDisplayWidth = widthDip;
@@ -170,6 +180,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
         var previous = _bitmap;
         Bitmap = null;
         CompositeKey = default;
+        CompositeMissingCells = 0;
         ReleaseAfterBindingMoves(previous, null);
     }
 
