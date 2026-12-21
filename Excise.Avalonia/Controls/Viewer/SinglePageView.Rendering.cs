@@ -157,7 +157,7 @@ internal sealed partial class SinglePageView
             var (fillColor, strokeColor) = AnnotationColors(a);
 
             // A /Text (sticky note) draws its own icon in the page raster
-            // (SkiaRenderer.RenderStickyNoteIcon, #2455); a tint over it adds nothing.
+            // (SkiaRenderer.RenderStickyNoteDefault, #2455); a tint over it adds nothing.
             if (a.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Text)
                 continue;
 

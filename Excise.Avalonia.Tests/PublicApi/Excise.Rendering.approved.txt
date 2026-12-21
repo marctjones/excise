@@ -12,6 +12,7 @@ namespace Excise.Rendering
     {
         public const long DefaultMaxPixelCount = 268435456;
         public RenderOptions() { }
+        public double? AnnotationMagnification { get; init; }
         public bool AntiAlias { get; init; }
         public SkiaSharp.SKColor BackgroundColor { get; init; }
         public SkiaSharp.SKRect? ClipRect { get; init; }

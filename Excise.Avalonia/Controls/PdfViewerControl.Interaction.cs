@@ -496,7 +496,7 @@ public partial class PdfViewerControl
             if (string.IsNullOrWhiteSpace(a.Contents) && string.IsNullOrWhiteSpace(a.Author))
                 continue;
 
-            if (ContainsPoint(a, pdfX, pdfY)) return a;
+            if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
         return null;
     }
@@ -519,7 +519,7 @@ public partial class PdfViewerControl
             if (a.Subtype is PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup or PdfAnnotationSubtype.Widget) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden) || a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
             if (a.IsReadOnly) continue; // #2508: ReadOnly does not respond to clicks
-            if (ContainsPoint(a, pdfX, pdfY)) return a;
+            if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
         return null;
     }
@@ -546,7 +546,8 @@ public partial class PdfViewerControl
             if (a.Subtype != PdfAnnotationSubtype.Text) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
-            if (ContainsPoint(a, pdfX, pdfY)) return a;
+            if (a.IsReadOnly) continue; // #2508: a ReadOnly note neither opens nor moves
+            if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
         return null;
     }
@@ -664,33 +665,19 @@ public partial class PdfViewerControl
     }
 
     /// <summary>
-    /// Rect containment, with the §12.5.6.4 normalisation a /Text annotation
-    /// needs.
-    ///
-    /// <para>A pre-#1794 sticky note's icon was a fixed size regardless of its
-    /// /Rect, and some producers write degenerate rects and mean it.
-    /// Hit-testing the RAW rect there would give a note that draws an icon you
-    /// can see and can never hover — so a rect SMALLER than the icon still
-    /// clamps to it, matching the renderer's own fallback (see
-    /// <see cref="PdfAnnotation.TextIconSize"/> and
-    /// <c>SkiaRenderer.RenderDefaultAppearance</c>).</para>
-    /// <para>#2455: at rest a note draws only its icon, the fixed-size box at the top-left of
-    /// its /Rect (<c>SkiaRenderer.RenderStickyNoteIcon</c>), so that box is what a click or drag
-    /// targets, whatever the /Rect's size.</para>
+    /// Whether (<paramref name="x"/>, <paramref name="y"/>) on page <paramref name="pageNumber"/>
+    /// is on the annotation as drawn: <see cref="PdfAnnotation.DisplayBox"/>, the box the
+    /// renderer draws it in. A note is its fixed-size icon whatever its /Rect (§12.5.6.4), and
+    /// NoZoom and NoRotate appearances keep their on-screen size and stay upright (#2505), so
+    /// the box depends on the page's /Rotate and the zoom, exactly as the drawing does.
     /// </summary>
-    private static bool ContainsPoint(PdfAnnotation a, double x, double y)
+    private bool ContainsPoint(PdfAnnotation a, int pageNumber, double x, double y)
     {
-        var r = a.Rect;
-        double left = Math.Min(r.Left, r.Right), right = Math.Max(r.Left, r.Right);
-        double bottom = Math.Min(r.Bottom, r.Top), top = Math.Max(r.Bottom, r.Top);
-
-        if (a.Subtype == PdfAnnotationSubtype.Text)
-        {
-            right = left + PdfAnnotation.TextIconSize;
-            bottom = top - PdfAnnotation.TextIconSize;
-        }
-
-        return x >= left && x <= right && y >= bottom && y <= top;
+        var rotation = Document is { } doc && pageNumber >= 1 && pageNumber <= doc.PageCount
+            ? doc.GetPage(pageNumber).Rotation
+            : 0;
+        var r = a.DisplayBox(rotation, ZoomLevel).Normalize();
+        return x >= r.Left && x <= r.Right && y >= r.Bottom && y <= r.Top;
     }
 
     private PdfAnnotation? _lastHoveredAnnotation;

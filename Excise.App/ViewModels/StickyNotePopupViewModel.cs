@@ -167,6 +167,12 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// </summary>
     internal bool IsNew { get; set; }
 
+    /// <summary>
+    /// The note's author set LockedContents (§12.5.3, #2508): the card shows the text and
+    /// cannot change it, and closing it writes nothing.
+    /// </summary>
+    public bool IsReadOnly { get; init; }
+
     public StickyNotePopupViewModel(
         int pageNumber, PdfRectangle rect, PdfRectangle displayRect, string initialText,
         Func<StickyNotePopupViewModel, Task> onCommit, bool isNew = false)

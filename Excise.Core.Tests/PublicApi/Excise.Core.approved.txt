@@ -442,6 +442,8 @@ namespace Excise.Core.Document
         public System.ValueTuple<double, double, double>? InteriorColor { get; }
         public bool IsContentsLocked { get; }
         public bool IsLocked { get; }
+        public bool IsNoRotate { get; }
+        public bool IsNoZoom { get; }
         public bool IsOpen { get; }
         public bool IsReadOnly { get; }
         public bool IsTextMarkup { get; }
@@ -467,6 +469,7 @@ namespace Excise.Core.Document
                 "X",
                 "Y"})]
         public System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>>? Vertices { get; }
+        public Excise.Core.Primitives.PdfRectangle DisplayBox(int pageRotation, double? magnification) { }
         public override string ToString() { }
     }
     public static class PdfAnnotationAuthoring

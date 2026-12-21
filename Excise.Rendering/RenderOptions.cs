@@ -115,6 +115,15 @@ public record RenderOptions
     public bool PrintIntent { get; init; }
 
     /// <summary>
+    /// The viewer's magnification (1 = 100 %) when this render is shown on screen, or null
+    /// (print, export, thumbnails). With it, a NoZoom appearance, and every Text note's icon
+    /// (§12.5.6.4), keeps the size it has at 100 % whatever the zoom: §12.5.3 Table 167
+    /// (#2505). Without it those appearances are drawn at their size on the page, which is the
+    /// right size on paper.
+    /// </summary>
+    public double? AnnotationMagnification { get; init; }
+
+    /// <summary>
     /// Tint form fields so a user can see what is fillable — Acrobat's
     /// "Highlight Existing Fields". Viewer chrome, not page content (#1021).
     /// </summary>

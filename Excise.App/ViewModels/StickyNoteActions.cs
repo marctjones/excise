@@ -217,7 +217,10 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         // tiny icon rect.
         StickyNotePopup = new StickyNotePopupViewModel(
             pageNumber, annotation.Rect, annotation.PopupRect ?? annotation.Rect,
-            annotation.Contents ?? string.Empty, CommitStickyNotePopupAsync, isNew: false);
+            annotation.Contents ?? string.Empty, CommitStickyNotePopupAsync, isNew: false)
+        {
+            IsReadOnly = annotation.IsContentsLocked,
+        };
     }
 
     /// <summary>
@@ -233,7 +236,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             return;
         StickyNotePopup = null;
 
-        if (string.IsNullOrWhiteSpace(popup.Text))
+        if (popup.IsReadOnly || string.IsNullOrWhiteSpace(popup.Text))
             return;
         var trimmed = popup.Text.Trim();
 
@@ -306,6 +309,17 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             return;
         }
 
+        // #2508: the author locked the note (§12.5.3, Locked), so neither it nor its card moves.
+        // The refresh puts the icon the drag carried back where the file has it.
+        if (_host.PdfCoreDocument is { } document && pageNumber >= 1 && pageNumber <= document.PageCount &&
+            document.GetPage(pageNumber).GetAnnotations()
+                .Any(a => a.Subtype == PdfAnnotationSubtype.Text && a.Rect.Equals(iconRect) && a.IsLocked))
+        {
+            _toastService.ShowWarning("This note is locked", "Its author locked it, so it can't be moved.");
+            await _host.RefreshAfterDocumentMutationAsync();
+            return;
+        }
+
         try
         {
             var before = _annotationWorkflow.GetTextNoteState(pageNumber, iconRect);
@@ -362,7 +376,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     public bool FlushOpenStickyNotePopupBeforeSave()
     {
         var popup = StickyNotePopup;
-        if (popup == null || string.IsNullOrWhiteSpace(popup.Text))
+        if (popup == null || popup.IsReadOnly || string.IsNullOrWhiteSpace(popup.Text))
             return false;
 
         try

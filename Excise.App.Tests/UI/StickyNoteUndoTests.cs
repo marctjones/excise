@@ -155,6 +155,44 @@ public class StickyNoteUndoTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task ALockedNote_DoesNotMove()
+    {
+        var (vm, window) = await OpenWithNoteAsync("LOCKED");
+        var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        note.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.Locked));
+        var iconRect = note.Rect;
+        var popupRect = note.PopupRect!.Value;
+
+        var movedIcon = new PdfRectangle(iconRect.Left + 50, iconRect.Bottom, iconRect.Right + 50, iconRect.Top);
+        var movedPopup = new PdfRectangle(popupRect.Left + 50, popupRect.Bottom, popupRect.Right + 50, popupRect.Top);
+        await vm.MoveStickyNoteAsync(1, iconRect, movedIcon, movedPopup);
+
+        var after = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        after.Rect.Should().Be(iconRect, "§12.5.3: a Locked annotation's position cannot change (#2508)");
+        after.PopupRect.Should().Be(popupRect, "nor its card's");
+        vm.UndoMenuHeader.Should().NotBe("_Undo Move sticky note");
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task ANoteWithLockedContents_OpensReadOnly_AndKeepsItsText()
+    {
+        var (vm, window) = await OpenWithNoteAsync("KEEPME");
+        var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        note.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.LockedContents));
+
+        vm.ReopenStickyNote(1, note.Rect);
+        vm.StickyNotePopup!.IsReadOnly.Should().BeTrue("§12.5.3: LockedContents keeps the text from changing (#2508)");
+        vm.StickyNotePopup.Text = "CHANGED";
+        vm.CommitOpenStickyNotePopup();
+        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+
+        vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text)
+            .Contents.Should().Be("KEEPME");
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
     public async Task ClickingAwayWithoutChangingTheText_AddsNoUndoEntry()
     {
         var (vm, window) = await OpenWithNoteAsync("UNCHANGED");   // history: add note (#2455: with its text)

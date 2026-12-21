@@ -530,8 +530,8 @@ public class PdfViewerControlTests
     }
 
     /// <summary>
-    /// #1797: a /Text (sticky note) annotation already gets a complete,
-    /// fully-styled card from SkiaRenderer.RenderStickyNoteDefault, baked
+    /// #1797: a /Text (sticky note) annotation already gets its icon
+    /// from SkiaRenderer.RenderStickyNoteDefault, baked
     /// into the page raster this overlay sits ON TOP OF. An additional
     /// translucent rect here duplicated it — filling the note's card-sized
     /// /Rect with a semi-transparent tint over the SAME card SkiaRenderer

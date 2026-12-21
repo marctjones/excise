@@ -1492,6 +1492,7 @@ internal sealed partial class ContinuousPageView
                 // properties are not thread-affine-safe to read from the render
                 // task, and capturing it also pins the value for this pass.
                 var showAnnotations = ShowAnnotations;
+                var magnification = ZoomLevel;
                 var showComments = ShowCommentAnnotations;
                 var showFields = ShowFieldAndLinkAnnotations;
                 var revealHidden = RevealHiddenAnnotations;
@@ -1515,6 +1516,8 @@ internal sealed partial class ContinuousPageView
                         Dpi = dpi,
                         ClipRect = clip,
                         RenderAnnotations = showAnnotations,
+                        // #2505: note icons and NoZoom appearances keep their 100 % size on screen.
+                        AnnotationMagnification = magnification,
                         ShowCommentAnnotations = showComments,
                         ShowFieldAndLinkAnnotations = showFields,
                         RevealHiddenAnnotations = revealHidden,

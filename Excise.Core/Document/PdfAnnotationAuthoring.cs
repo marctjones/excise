@@ -82,6 +82,12 @@ public static class PdfAnnotationAuthoring
         annot.SetBool("Open", open);
         annot.SetName("Name", iconName);
 
+        // §12.5.2 Table 166: PDF 2.0 requires /AP on a Text annotation (#2502), and with one every
+        // reader draws the same icon at the top-left of /Rect instead of its own.
+        var ap = new PdfDictionary();
+        ap["N"] = document.AddIndirectObject(BuildTextIconAppearanceStream(normalized));
+        annot["AP"] = ap;
+
         return withPopup
             ? AttachTextAnnotationWithPopup(
                 document, pageNumber, annot, normalized, open, (popupRect ?? rect).Normalize())
@@ -801,6 +807,39 @@ public static class PdfAnnotationAuthoring
         double pad = borderWidth + 2;
         var lines = WrapFreeTextLines(text, PdfFont.Helvetica(fontSize), Math.Max(1, width - 2 * pad));
         return 2 * pad + Math.Max(1, lines.Count) * fontSize * 1.2;
+    }
+
+    /// <summary>
+    /// A note's icon (#2502): a sheet of yellow note paper with a folded top-right corner and
+    /// three ruled lines, <see cref="PdfAnnotation.TextIconSize"/> square at the top-left of the
+    /// /BBox, which is the /Rect's size so the appearance maps onto /Rect unscaled (§12.5.5). The
+    /// same artwork the renderer draws for a note with no /AP (SkiaRenderer.RenderStickyNoteDefault).
+    /// </summary>
+    private static PdfStream BuildTextIconAppearanceStream(PdfRectangle rect)
+    {
+        double w = rect.Width, h = rect.Height;
+        double size = Math.Min(PdfAnnotation.TextIconSize, Math.Min(w, h));
+        double fold = size * 0.3, bottom = h - size;
+        var sb = new StringBuilder();
+        sb.Append("1 0.878 0.4 rg 0.45 0.395 0.18 RG 1 j\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.06)} w\n");
+        sb.Append(CultureInfo.InvariantCulture,
+            $"0 {Num(h)} m {Num(size - fold)} {Num(h)} l {Num(size)} {Num(h - fold)} l {Num(size)} {Num(bottom)} l 0 {Num(bottom)} l b\n");
+        sb.Append(CultureInfo.InvariantCulture,
+            $"{Num(size - fold)} {Num(h)} m {Num(size - fold)} {Num(h - fold)} l {Num(size)} {Num(h - fold)} l S\n");
+        for (var i = 0; i < 3; i++)
+        {
+            var y = h - size * (0.45 + 0.17 * i);
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.2)} {Num(y)} m {Num(size * 0.8)} {Num(y)} l S\n");
+        }
+
+        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
+        stream.SetName("Type", "XObject");
+        stream.SetName("Subtype", "Form");
+        stream.SetInt("FormType", 1);
+        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
+        stream["Resources"] = new PdfDictionary();
+        return stream;
     }
 
     /// <summary>

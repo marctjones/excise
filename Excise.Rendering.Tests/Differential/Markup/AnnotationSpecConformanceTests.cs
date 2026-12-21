@@ -111,7 +111,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     [InlineData("Stamp")]
     public void Authored_HasANormalAppearanceStream(string kind) => AssertAuthoredHasAppearance(kind);
 
-    [Fact(Skip = "#2502: a sticky note is saved with no /AP")]
+    [Fact]
     public void AuthoredText_HasANormalAppearanceStream() => AssertAuthoredHasAppearance("Text");
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     /// its upper-left corner stays fixed. The viewer's zoom is the render resolution, so the
     /// annotation is as many pixels wide at 144 dpi as at 72.
     /// </summary>
-    [Fact(Skip = "#2505: NoZoom and NoRotate are ignored when drawing")]
+    [Fact]
     public void NoZoom_AppearanceKeepsItsScreenSizeWhenZoomed()
     {
         var path = Save(doc =>
@@ -195,7 +195,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     /// pivots on its upper-left corner and stays upright. A 60x20 box on a page turned 90° is
     /// still wide, not tall.
     /// </summary>
-    [Fact(Skip = "#2505: NoZoom and NoRotate are ignored when drawing")]
+    [Fact]
     public void NoRotate_AppearanceStaysUprightOnARotatedPage()
     {
         var path = Save(doc =>
@@ -241,7 +241,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     /// §12.5.6.14: a popup with /Open true is displayed open, at its own /Rect, showing the
     /// parent's /Contents. The file comes from mutool, so the note has its own icon /AP.
     /// </summary>
-    [Fact(Skip = "#2507: a popup saved open by another program is not shown")]
+    [Fact]
     public void OpenPopupFromAnotherProgram_IsShownAtItsRect()
     {
         OracleTools.Require(Mutool.IsAvailable, "mutool not installed");
@@ -381,7 +381,10 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     {
         using var doc = PdfDocument.Open(File.ReadAllBytes(path));
         if (rotate != 0) doc.GetPage(1).Rotation = rotate;
-        using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = dpi })!;
+        using var bitmap = new SkiaRenderer().RenderPage(
+            doc.GetPage(1),
+            // On screen the zoom is the resolution: the viewer passes its magnification (#2505).
+            new RenderOptions { Dpi = dpi, AnnotationMagnification = dpi / 72.0 })!;
         int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
         for (var y = 0; y < bitmap.Height; y++)
         {

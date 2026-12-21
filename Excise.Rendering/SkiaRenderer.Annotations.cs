@@ -42,6 +42,61 @@ internal partial class RenderContext
         foreach (var selection in selections)
         {
             var annot = selection.Annotation;
+            // §12.5.3 NoZoom/NoRotate (always for a Text note, §12.5.6.4, #2505): the appearance
+            // keeps its on-screen size and stays upright, pivoting on the /Rect's upper-left corner.
+            var pinned = PinToUpperLeftCorner(annot);
+            try
+            {
+                RenderAnnotation(selection, annot);
+            }
+            finally
+            {
+                if (pinned)
+                    _canvas.Restore();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Undo the page's rotation and the viewer's magnification about the annotation's
+    /// /Rect upper-left corner, for a NoRotate or NoZoom appearance (§12.5.3 Table 167). The
+    /// canvas here is default user space with /Rotate already applied. Returns whether the
+    /// canvas was saved, so the caller restores it.
+    /// </summary>
+    private bool PinToUpperLeftCorner(Excise.Core.Document.PdfAnnotation annot)
+    {
+        var rotation = annot.IsNoRotate ? ((_page.Rotation % 360) + 360) % 360 : 0;
+        var scale = annot.IsNoZoom && _options.AnnotationMagnification is > 0
+            ? (float)(1 / _options.AnnotationMagnification.Value)
+            : 1f;
+        if (rotation == 0 && scale == 1f)
+            return false;
+
+        var r = annot.Rect.Normalize();
+        float left = (float)r.Left, top = (float)r.Top;
+        _canvas.Save();
+        if (rotation != 0)
+            _canvas.RotateDegrees(rotation, left, top);
+        if (scale != 1f)
+            _canvas.Scale(scale, scale, left, top);
+        return true;
+    }
+
+    private void RenderAnnotation(
+        AnnotationRenderSelection selection, Excise.Core.Document.PdfAnnotation annot)
+    {
+        // §12.5.6.14: a /Popup with no /AP is a window the reader draws: nothing while closed,
+        // and at its own /Rect with its parent's text while open (#2507). One that brings its
+        // own /AP is drawn from it like any other annotation.
+        if (annot.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Popup &&
+            annot.RawDictionary.GetOptional("AP") == null)
+        {
+            if (annot.IsOpen)
+                RenderOpenPopupWindow(annot);
+            return;
+        }
+
+        {
 
             // §12.5.2 /CA is applied ONLY where excise draws the appearance
             // itself (RenderSynthesizedAppearance). A supplied /AP /N stream is
@@ -82,7 +137,7 @@ internal partial class RenderContext
                 // visibly less complete than in Acrobat / Preview /
                 // Chrome.
                 RenderSynthesizedAppearance(annot);
-                continue;
+                return;
             }
 
             var plan = AnnotationAppearanceExecution.Plan(
@@ -98,11 +153,11 @@ internal partial class RenderContext
                 // An /AP exists but excise draws its own appearance in its
                 // place, so this is a regenerated appearance and /CA applies.
                 RenderSynthesizedAppearance(annot);
-                continue;
+                return;
             }
 
             if (plan.Disposition == AnnotationAppearanceDisposition.Skip)
-                continue;
+                return;
 
             ExecuteAnnotationAppearance(plan.Request);
         }
@@ -244,7 +299,7 @@ internal partial class RenderContext
         // card (#2455): the note's text is read in the card the icon opens.
         if (annot.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Text)
         {
-            RenderStickyNoteIcon(annot);
+            RenderStickyNoteDefault(annot);
             return;
         }
 
@@ -261,7 +316,7 @@ internal partial class RenderContext
                 RenderLinkDefault(annot, rect);
                 break;
             case AnnotationSynthesisKind.StickyNote:
-                RenderStickyNoteIcon(annot);
+                RenderStickyNoteDefault(annot);
                 break;
             case AnnotationSynthesisKind.Square:
                 RenderShapeDefault(annot, rect, isEllipse: false);
@@ -1299,12 +1354,10 @@ internal partial class RenderContext
     /// nothing about its artwork, so every /Name draws this one, as before.
     /// </summary>
     /// <remarks>
-    /// §12.5.6.4 has a /Text behave as NoRotate: the icon stays upright on a rotated page,
-    /// turned about the top-left corner of its /Rect (§12.5.3). The canvas here is the page's
-    /// default user space, Y up, with the page's /Rotate already applied, so turning the
-    /// canvas back by /Rotate about that corner keeps the icon upright on screen.
+    /// §12.5.6.4 has a /Text behave as NoZoom and NoRotate: <see cref="PinToUpperLeftCorner"/>
+    /// keeps the icon upright and, on screen, at its 100 % size (#2505).
     /// </remarks>
-    private void RenderStickyNoteIcon(Excise.Core.Document.PdfAnnotation annot)
+    private void RenderStickyNoteDefault(Excise.Core.Document.PdfAnnotation annot)
     {
         var r = annot.Rect.Normalize();
         const float size = (float)Excise.Core.Document.PdfAnnotation.TextIconSize;
@@ -1313,10 +1366,6 @@ internal partial class RenderContext
         _canvas.Save();
         try
         {
-            var rotation = _page.Rotation;
-            if (rotation != 0)
-                _canvas.RotateDegrees(rotation, left, top);
-
             // Y up: the icon runs from (left, top - size) to (left + size, top).
             var fill = annot.Color is { } c
                 ? RgbToColor(c.Item1, c.Item2, c.Item3)
@@ -1363,6 +1412,125 @@ internal partial class RenderContext
         {
             _canvas.Restore();
         }
+    }
+
+    /// <summary>
+    /// An open /Popup with no appearance of its own (§12.5.6.14, #2507): a window at the
+    /// popup's /Rect, in the parent's /C (yellow when none), with the parent's /T as its title
+    /// and the parent's /Contents wrapped below. The spec leaves the window's look to the
+    /// reader; this is excise's choice, as the icon is. Complex-script text is not drawn: this
+    /// is plain Helvetica, and tofu is worse than an empty window (#1363).
+    /// </summary>
+    private void RenderOpenPopupWindow(Excise.Core.Document.PdfAnnotation popup)
+    {
+        var parent = popup.RawDictionary.GetOptional("Parent") is { } parentRef
+            ? _page.Document.Resolve(parentRef) as Excise.Core.Primitives.PdfDictionary
+            : null;
+        if (parent == null)
+            return; // a popup belongs to a markup annotation; alone it has nothing to show
+
+        var r = popup.Rect.Normalize();
+        var rect = new SKRect((float)r.Left, (float)r.Bottom, (float)r.Right, (float)r.Top);
+        if (rect.Width < 4f || rect.Height < 4f)
+            return;
+
+        var fill = PopupWindowColor(parent);
+        var ink = DarkenColor(fill, 0.35f);
+        using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
+            _canvas.DrawRect(rect, body);
+        using (var outline = new SKPaint
+        {
+            IsAntialias = _options.AntiAlias,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1f,
+            Color = DarkenColor(fill, 0.6f),
+        })
+            _canvas.DrawRect(rect, outline);
+
+        var title = ExtractStringFromObject(parent.GetOptional("T") is { } t ? _page.Document.Resolve(t) : null);
+        var contents = ExtractStringFromObject(parent.GetOptional("Contents") is { } c ? _page.Document.Resolve(c) : null);
+        var text = string.IsNullOrEmpty(title) ? contents : $"{title}\n{contents}";
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+        if (RequiresComplexShaping(text))
+        {
+            AddDiagnostic("Open popup text not drawn: complex-script text needs the typesetter (#2507).");
+            return;
+        }
+
+        var typeface = ResolveRenderFont("Helvetica", null).Typeface;
+        if (typeface == null)
+            return;
+        const float fontSize = 10f, padding = 4f, lineHeight = fontSize * 1.25f;
+        var textRect = new SKRect(rect.Left + padding, rect.Top + padding, rect.Right - padding, rect.Bottom - padding);
+        if (textRect.Width < 2f || textRect.Height < lineHeight)
+            return;
+
+        using var font = new SKFont(typeface, fontSize) { Subpixel = true };
+        using var paint = new SKPaint { IsAntialias = _options.AntiAlias, Color = ink };
+        var lines = WrapPopupText(text, font, paint, textRect.Width);
+        var maxLines = Math.Max(1, (int)(textRect.Height / lineHeight));
+
+        _canvas.Save();
+        try
+        {
+            _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
+            // Y up: textRect.Bottom is the window's visual top, and each line steps down.
+            var baseline = BaselineForTopAlignedLineBox(textRect, typeface, fontSize, 0f);
+            for (var i = 0; i < Math.Min(maxLines, lines.Count); i++)
+            {
+                _canvas.Save();
+                _canvas.Translate(textRect.Left, baseline);
+                _canvas.Scale(1f, -1f);
+                _canvas.DrawText(lines[i], 0, 0, font, paint);
+                _canvas.Restore();
+                baseline -= lineHeight;
+            }
+        }
+        finally
+        {
+            _canvas.Restore();
+        }
+    }
+
+    private SKColor PopupWindowColor(Excise.Core.Primitives.PdfDictionary parent)
+    {
+        if (parent.GetOptional("C") is { } colour && _page.Document.Resolve(colour) is Excise.Core.Primitives.PdfArray { Count: 3 } c)
+        {
+            static double At(Excise.Core.Primitives.PdfArray a, int i) => a[i] switch
+            {
+                Excise.Core.Primitives.PdfInteger n => n.Value,
+                Excise.Core.Primitives.PdfReal d => d.Value,
+                _ => 1,
+            };
+            return RgbToColor(At(c, 0), At(c, 1), At(c, 2));
+        }
+        return new SKColor(0xFF, 0xF5, 0x9D);
+    }
+
+    /// <summary>Greedy word wrap honouring the text's own line breaks (§7.9.7: CR, LF or CRLF).</summary>
+    private static List<string> WrapPopupText(string text, SKFont font, SKPaint paint, float maxWidth)
+    {
+        var lines = new List<string>();
+        foreach (var rawLine in text.Replace("\r\n", "\n").Split('\r', '\n'))
+        {
+            var current = string.Empty;
+            foreach (var word in rawLine.Split(' '))
+            {
+                var candidate = current.Length == 0 ? word : $"{current} {word}";
+                if (current.Length > 0 && font.MeasureText(candidate, paint) > maxWidth)
+                {
+                    lines.Add(current);
+                    current = word;
+                }
+                else
+                {
+                    current = candidate;
+                }
+            }
+            lines.Add(current);
+        }
+        return lines;
     }
 
     /// <summary>Multiply RGB by <paramref name="factor"/> (&lt; 1 darkens): the note icon's outline derives from its fill, so a /C-coloured note still looks coherent.</summary>

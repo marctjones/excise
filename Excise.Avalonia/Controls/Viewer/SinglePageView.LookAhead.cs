@@ -56,6 +56,8 @@ internal sealed partial class SinglePageView
         Dpi = deviceDpi,
         MaxPixelCount = MaxSinglePagePreviewPixels,
         RenderAnnotations = ShowAnnotations,
+        // #2505: note icons and NoZoom appearances keep their 100 % size on screen.
+        AnnotationMagnification = ZoomLevel,
         ShowCommentAnnotations = ShowCommentAnnotations,
         ShowFieldAndLinkAnnotations = ShowFieldAndLinkAnnotations,
         RevealHiddenAnnotations = RevealHiddenAnnotations,

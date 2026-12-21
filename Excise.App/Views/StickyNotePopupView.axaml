@@ -37,6 +37,7 @@
             BoxShadow="2 3 10 0 #40000000">
         <TextBox x:Name="NoteTextBox"
                  Text="{Binding Text, Mode=TwoWay}"
+                 IsReadOnly="{Binding IsReadOnly}"
                  FlowDirection="{Binding IsRightToLeft, Converter={x:Static conv:RightToLeftFlowDirectionConverter.Instance}}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"

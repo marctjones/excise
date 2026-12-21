@@ -118,6 +118,53 @@ public sealed class PdfAnnotation
     /// </summary>
     public const double TextIconSize = 17.0;
 
+    /// <summary>
+    /// Whether this annotation's appearance keeps its size when the page is magnified
+    /// (NoZoom, ISO 32000-2 §12.5.3 Table 167). §12.5.6.4: a Text annotation behaves as if it
+    /// were set, whatever /F says.
+    /// </summary>
+    public bool IsNoZoom => Subtype == PdfAnnotationSubtype.Text || Flags.HasFlag(PdfAnnotationFlags.NoZoom);
+
+    /// <summary>
+    /// Whether this annotation's appearance stays upright on a rotated page (NoRotate,
+    /// §12.5.3 Table 167); always for a Text annotation (§12.5.6.4).
+    /// </summary>
+    public bool IsNoRotate => Subtype == PdfAnnotationSubtype.Text || Flags.HasFlag(PdfAnnotationFlags.NoRotate);
+
+    /// <summary>
+    /// Where this annotation's appearance lies on the page, in default user space, when it is
+    /// drawn with a page <paramref name="pageRotation"/> (0, 90, 180 or 270) at
+    /// <paramref name="magnification"/> (1 = 100 %; null when there is none, as in print or
+    /// export). NoZoom and NoRotate keep the appearance's on-screen size and orientation, pivoting
+    /// on the /Rect's upper-left corner (§12.5.3); a Text annotation's icon is
+    /// <see cref="TextIconSize"/> square at that corner. The renderer draws there and the
+    /// viewer's hit test uses it, so the two cannot drift.
+    /// </summary>
+    public PdfRectangle DisplayBox(int pageRotation, double? magnification)
+    {
+        var r = Rect.Normalize();
+        double w = r.Width, h = r.Height;
+        if (Subtype == PdfAnnotationSubtype.Text)
+            w = h = TextIconSize;
+        if (!IsNoZoom && !IsNoRotate && Subtype != PdfAnnotationSubtype.Text)
+            return r;
+
+        var scale = IsNoZoom && magnification is > 0 ? 1 / magnification.Value : 1;
+        w *= scale;
+        h *= scale;
+        double left = r.Left, top = r.Top;
+        var rotation = IsNoRotate ? ((pageRotation % 360) + 360) % 360 : 0;
+        // On screen the box runs right by w and down by h from the corner; in page space
+        // "right" and "down" depend on /Rotate (the page turns clockwise for display).
+        return rotation switch
+        {
+            90 => new PdfRectangle(left, top, left + h, top + w),
+            180 => new PdfRectangle(left - w, top, left, top + h),
+            270 => new PdfRectangle(left - h, top - w, left, top),
+            _ => new PdfRectangle(left, top - h, left + w, top),
+        };
+    }
+
     /// <summary>Annotation flags (/F).</summary>
     public PdfAnnotationFlags Flags { get; }
 
