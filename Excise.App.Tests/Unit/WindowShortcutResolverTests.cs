@@ -69,6 +69,24 @@ public class WindowShortcutResolverTests
     }
 
     [Fact]
+    public void Escape_PutsDownAnArmedAnnotationTool_AfterTheSearchBarAndNotInATextBox()
+    {
+        // #2494: Escape leaves the armed tool, as in other editors. The search bar closes first,
+        // and a text box or combo box keeps its own Escape.
+        WindowShortcut Escape(bool search, bool textBox, bool combo, bool armed) =>
+            WindowShortcutResolver.Resolve(Key.Escape, KeyModifiers.None,
+                new WindowShortcutContext(search, false, false, textBox, combo, armed));
+
+        Assert.Equal(WindowShortcut.DisarmAnnotationTool, Escape(false, false, false, true));
+        Assert.Equal(WindowShortcut.CloseSearch, Escape(true, false, false, true));
+        Assert.Equal(WindowShortcut.None, Escape(false, true, false, true));
+        Assert.Equal(WindowShortcut.None, Escape(false, false, true, true));
+        Assert.Equal(WindowShortcut.None, Escape(false, false, false, false));
+        Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(Key.Escape, KeyModifiers.Shift,
+            new WindowShortcutContext(false, false, false, false, false, true)));
+    }
+
+    [Fact]
     public void GoToPage_IsCtrlG_AndCmdOptionG_OnMac_WhereCmdGStaysFindNext()
     {
         var context = new WindowShortcutContext(false, false, false, false, false);

@@ -1055,7 +1055,8 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox), OperatingSystem.IsMacOS());
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null),
+            OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
 

@@ -66,6 +66,37 @@ internal partial class MainWindowViewModel : IAnnotationHost
     /// <inheritdoc cref="AnnotationToolModes.StagedStampName"/>
     public string? StagedStampName => AnnotationTools.StagedStampName;
 
+    /// <summary>
+    /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
+    /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
+    /// </summary>
+    private async Task ToggleImageStampModeAsync()
+    {
+        var armed = IsShapeAnnotationMode && ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
+        if (!armed)
+        {
+            if (!EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
+                return;
+            if (!await Annotations.StageImageStampAsync())
+                return;
+        }
+        ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
+        this.RaisePropertyChanged(nameof(CurrentModeText));
+    }
+
+    /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors.</summary>
+    internal void DisarmAnnotationTool()
+    {
+        if (IsMarkupAnnotationMode)
+            IsMarkupAnnotationMode = false;
+        else if (IsShapeAnnotationMode)
+            IsShapeAnnotationMode = false;
+        else if (IsPathAnnotationMode)
+            IsPathAnnotationMode = false;
+        else if (IsStickyNoteToolActive)
+            IsStickyNoteToolActive = false;
+    }
+
     private void ToggleShapeMode(ShapeAnnotationKind kind, string? stampName = null) =>
         AnnotationTools.ToggleShapeMode(kind, stampName);
 

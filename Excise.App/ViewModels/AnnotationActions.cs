@@ -476,6 +476,39 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     public void SetImageStampPathProviderForTests(Func<Task<string?>>? provider)
         => _imageStampPathProviderForTests = provider;
 
+    // #2494: the image chosen when the tool was armed. Every box dragged while it stays armed
+    // places this image, so a signature can go on several pages without picking it again.
+    private string? _stagedImageStampPath;
+
+    /// <summary>The file name of the image the armed Image Stamp tool places, or null.</summary>
+    public string? StagedImageStampName =>
+        _stagedImageStampPath is null ? null : System.IO.Path.GetFileName(_stagedImageStampPath);
+
+    /// <summary>
+    /// #2494: Image Stamp asks for the image before the tool is armed, not after the first box.
+    /// Returns false when the picker is cancelled or the file is not an image the viewer reads,
+    /// and the tool then stays unarmed.
+    /// </summary>
+    public async Task<bool> StageImageStampAsync()
+    {
+        var path = await ResolveImageStampPathAsync();
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+        if (!ImageStampDecoder.TryDecode(path!, out _))
+        {
+            await ShowUnreadableImageAsync(path!);
+            return false;
+        }
+        _stagedImageStampPath = path;
+        return true;
+    }
+
+    private Task ShowUnreadableImageAsync(string path) =>
+        _dialogService.ShowMessageAsync(
+            "Add Image Stamp",
+            $"“{System.IO.Path.GetFileName(path)}” isn't an image Excise can read. " +
+            "Choose a PNG, JPEG or similar picture.");
+
     /// <summary>
     /// Image stamp from the drag rectangle plus a file picker (#934 row C) —
     /// signature placement, in practice.
@@ -508,7 +541,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             return;
         }
 
-        var path = imagePathOverride ?? await ResolveImageStampPathAsync();
+        var path = imagePathOverride ?? _stagedImageStampPath ?? await ResolveImageStampPathAsync();
         if (string.IsNullOrWhiteSpace(path))
             return;                                  // cancelled picker
 
@@ -516,10 +549,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         {
             if (!ImageStampDecoder.TryDecode(path!, out var image))
             {
-                await _dialogService.ShowMessageAsync(
-                    "Add Image Stamp",
-                    $"Could not read an image from '{System.IO.Path.GetFileName(path)}'. " +
-                    "Supported formats are the ones the viewer can decode (PNG, JPEG, and similar).");
+                await ShowUnreadableImageAsync(path!);
                 return;
             }
 

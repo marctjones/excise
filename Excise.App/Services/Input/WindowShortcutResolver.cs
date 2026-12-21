@@ -4,7 +4,8 @@ namespace Excise.App.Services.Input;
 
 // Matching only: commands, focus changes and event consumption stay in the view. See #1962.
 internal readonly record struct WindowShortcutContext(
-    bool SearchVisible, bool RedactionMode, bool CanCopyText, bool TextBoxFocused, bool ComboBoxFocused);
+    bool SearchVisible, bool RedactionMode, bool CanCopyText, bool TextBoxFocused, bool ComboBoxFocused,
+    bool AnnotationToolArmed = false);
 
 internal enum WindowShortcut
 {
@@ -28,6 +29,7 @@ internal enum WindowShortcut
     FindNext,
     FindPrevious,
     CloseSearch,
+    DisarmAnnotationTool,
     ApplyRedaction,
     RotatePageLeft,
     ToggleRedactionMode,
@@ -149,6 +151,10 @@ internal static class WindowShortcutResolver
                 }
             }
         }
+        // #2494: Escape puts down an armed annotation tool once the search bar is closed.
+        if (key == Key.Escape && modifiers == 0 && !context.SearchVisible && context.AnnotationToolArmed &&
+            !context.TextBoxFocused && !context.ComboBoxFocused)
+            return WindowShortcut.DisarmAnnotationTool;
         foreach (var binding in Bindings)
         {
             if (binding.Key == key && (modifiers & binding.Required) == binding.Required &&

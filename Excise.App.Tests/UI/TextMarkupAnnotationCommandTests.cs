@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -513,6 +514,59 @@ public class TextMarkupAnnotationCommandTests
                     $"R={px.Red} G={px.Green} B={px.Blue} — the decode swapped channels, " +
                     "which no 'a Stamp exists' assertion can detect");
             }
+        }
+        finally { Cleanup(dir); }
+    }
+
+    /// <summary>
+    /// #2494: Image Stamp asks for the image when it is armed, not after the first box. A
+    /// cancelled picker leaves it unarmed; once armed, the status bar names the image, every
+    /// drag places it without asking again, and Escape puts the tool down.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task ImageStamp_AsksForTheImageFirst_AndEscapePutsTheToolDown()
+    {
+        var (source, output, dir) = MakePaths();
+        TestPdfGenerator.CreateSimpleTextPdf(source, "Stamp target");
+        var png = Path.Combine(dir, "signature.png");
+        using (var bmp = new SkiaSharp.SKBitmap(8, 8))
+        {
+            bmp.Erase(new SkiaSharp.SKColor(30, 120, 220));
+            using var data = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(png, data.ToArray());
+        }
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(source);
+
+            var picks = 0;
+            string? answer = null;
+            vm.SetImageStampPathProviderForTests(() => { picks++; return Task.FromResult(answer); });
+
+            await vm.ToggleImageStampModeCommand.Execute();
+            picks.Should().Be(1, "arming the tool asks for the image");
+            vm.ArmedAnnotationTool.Should().BeNull("a cancelled picker leaves the tool unarmed");
+
+            answer = png;
+            await vm.ToggleImageStampModeCommand.Execute();
+            vm.ArmedAnnotationTool.Should().Be("Shape.ImageStamp");
+            vm.CurrentModeText.Should().Contain("signature.png").And.Contain("Esc");
+
+            DragABox(vm);
+            await vm.AddImageStampAnnotationFromDragAsync();
+            DragABox(vm);
+            await vm.AddImageStampAnnotationFromDragAsync();
+            picks.Should().Be(2, "the boxes place the image chosen on arming, without asking again");
+            vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
+                .Count(a => a.Subtype == PdfAnnotationSubtype.Stamp).Should().Be(2);
+
+            window.KeyPressQwerty(global::Avalonia.Input.PhysicalKey.Escape, global::Avalonia.Input.RawInputModifiers.None);
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            vm.ArmedAnnotationTool.Should().BeNull("Escape puts the armed tool down");
+            window.Close();
         }
         finally { Cleanup(dir); }
     }

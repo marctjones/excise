@@ -155,6 +155,10 @@ public class OptionalToolbarTests
     public async Task EveryTool_LightsExactlyItsOwnButton()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        // #2494: Image Stamp asks for its image before it arms.
+        var png = Path.Combine(Path.GetTempPath(), $"excise-2494-{Guid.NewGuid():N}.png");
+        WritePng(png);
+        vm.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(png));
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         try
@@ -199,6 +203,7 @@ public class OptionalToolbarTests
         }
         finally
         {
+            File.Delete(png);
             window.Close();
         }
     }
@@ -467,5 +472,13 @@ public class OptionalToolbarTests
         window.MouseUp(inWindow, MouseButton.Left);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();
+    }
+
+    private static void WritePng(string path)
+    {
+        using var bmp = new SkiaSharp.SKBitmap(8, 8);
+        bmp.Erase(new SkiaSharp.SKColor(30, 120, 220));
+        using var data = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
     }
 }

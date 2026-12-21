@@ -21,7 +21,13 @@ internal partial class MainWindowViewModel
             if (IsTypewriterMode) return "✎ Type Mode";
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
-            if (IsShapeAnnotationMode) return "Shape Mode";
+            if (IsShapeAnnotationMode)
+            {
+                // #2494: say what the drag will place, and how to stop.
+                return ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp && Annotations.StagedImageStampName is { } image
+                    ? $"Image Stamp Mode — drag a box to place “{image}”, Esc to stop"
+                    : "Shape Mode";
+            }
             if (IsMarkupAnnotationMode)
             {
                 // #2463: the tool's name as the menus give it, not the PDF subtype.
@@ -351,7 +357,7 @@ internal partial class MainWindowViewModel
         ToggleFreeTextModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.FreeText));
         ToggleStampModeCommand = ReactiveCommand.Create<string>(
             stampName => ToggleShapeMode(ShapeAnnotationKind.Stamp, stampName));
-        ToggleImageStampModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.ImageStamp));
+        ToggleImageStampModeCommand = ReactiveCommand.CreateFromTask(ToggleImageStampModeAsync);
         AddStickyNoteAnnotationCommand = ReactiveCommand.CreateFromTask(() => AddStickyNoteAnnotationAsync());
         ToggleStickyNoteToolCommand = ReactiveCommand.Create(
             () => { IsStickyNoteToolActive = !IsStickyNoteToolActive; });
@@ -522,6 +528,9 @@ internal partial class MainWindowViewModel
                 break;
             case WindowShortcut.CloseSearch:
                 CloseSearchCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.DisarmAnnotationTool:
+                DisarmAnnotationTool();
                 break;
             case WindowShortcut.ApplyRedaction:
                 ApplyRedactionCommand?.Execute().Subscribe();
