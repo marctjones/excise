@@ -3036,12 +3036,7 @@ internal partial class RenderContext
     /// </summary>
     private void ExecuteType3CharProc(byte[] charProc, float penTextX)
     {
-        var walker = _walker;
-        if (walker == null)
-        {
-            ExecuteContentBytes(charProc);
-            return;
-        }
+        var walker = RequireWalker();
 
         var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false, startsStream: false);
         try

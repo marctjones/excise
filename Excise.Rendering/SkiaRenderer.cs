@@ -684,12 +684,6 @@ internal partial class RenderContext : IDisposable
             _options.Diagnostics.Add(warning.ToString());
     }
 
-    private void ExecuteContentOperators(IEnumerable<ContentOperator> operators)
-    {
-        foreach (var op in operators)
-            ExecuteContentOperator(op);
-    }
-
     /// <summary>
     /// Execute the page's own content stream with the shared content-stream walker running
     /// alongside (#2386 step 3, #992). The walker owns the text position: before and after
@@ -711,10 +705,13 @@ internal partial class RenderContext : IDisposable
         }
     }
 
-    // The render's walker while the content now executing is walked content (#2386):
-    // the page's own stream, or a nested stream entered through ExecuteWalkedNested.
-    // Null inside nested content the renderer still runs on its own (ExecuteContentBytes).
+    // The render's walker (#2386): the page's while its content runs, the annotation pass's
+    // while annotations draw, and the invoker's in a child context drawing a group, a mask
+    // or a pattern cell. All content is walked content; null between those passes.
     private ContentStreamWalker? _walker;
+
+    private ContentStreamWalker RequireWalker() =>
+        _walker ?? throw new InvalidOperationException("Content runs only as walked content (#2386).");
 
     /// <summary>
     /// Execute operators with the walker running alongside (#2386 steps 3-4): the walker
@@ -800,19 +797,12 @@ internal partial class RenderContext : IDisposable
     /// brackets it in the walker (<see cref="ContentStreamWalker.EnterNested"/>,
     /// <see cref="ContentStreamWalker.EnterType3Glyph"/>,
     /// <see cref="ContentStreamWalker.EnterTilingPatternCell"/>), the operators run with the
-    /// walker alongside, and the walker's frame is restored whatever happens. Outside walked
-    /// content there is no walker state to nest in, so the stream runs on the renderer alone.
+    /// walker alongside, and the walker's frame is restored whatever happens.
     /// The caller still saves and restores the renderer's own state, as it did.
     /// </summary>
     private void ExecuteWalkedNested(byte[] contentBytes, Func<ContentStreamWalker, ContentStreamWalker.NestedFrame> enter)
     {
-        var walker = _walker;
-        if (walker == null)
-        {
-            ExecuteContentBytes(contentBytes);
-            return;
-        }
-
+        var walker = RequireWalker();
         var content = ParseContent(contentBytes);
         var frame = enter(walker);
         var outer = SuspendWalkedShow();
@@ -987,25 +977,6 @@ internal partial class RenderContext : IDisposable
         public void OnTjAdjustment(double adjustment) { }
         public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
         public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
-    }
-
-    private void ExecuteContentBytes(byte[] contentBytes)
-    {
-        // Nested content the walker does not bracket yet runs on the renderer's own text
-        // state: it must not claim the outer operator's walked runs, and anything nested
-        // inside it has no walker state to nest in either.
-        var outer = SuspendWalkedShow();
-        var outerWalker = _walker;
-        _walker = null;
-        try
-        {
-            ExecuteContentOperators(ParseContent(contentBytes).Operators);
-        }
-        finally
-        {
-            ResumeWalkedShow(outer);
-            _walker = outerWalker;
-        }
     }
 
     private ContentStream ParseContent(byte[] contentBytes)

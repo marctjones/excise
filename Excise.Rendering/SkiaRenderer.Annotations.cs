@@ -167,17 +167,7 @@ internal partial class RenderContext
                 _state.ClearSoftMask();
                 // The appearance is walked content, as a form in the page is: the walker
                 // owns its text layout and brackets it with EnterNested (§8.10.1).
-                var outerWalker = _walker;
-                _walker = _annotationWalker ??= new ContentStreamWalker(
-                    [], _page, _resourceScope.WalkerFonts);
-                try
-                {
-                    RenderFormXObjectAtInvocation(request.Appearance);
-                }
-                finally
-                {
-                    _walker = outerWalker;
-                }
+                WithAnnotationWalker(() => RenderFormXObjectAtInvocation(request.Appearance));
             }
             finally
             {
@@ -962,7 +952,7 @@ internal partial class RenderContext
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
 
             _textState = new TextState();
-            ExecuteContentBytes(Encoding.Latin1.GetBytes(da));
+            ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
             if (_currentFont?.Typeface == null)
                 _currentFont = ResolveRenderFont("Helvetica", null);
             var primary = _currentFont?.Typeface;
@@ -1165,6 +1155,35 @@ internal partial class RenderContext
     }
 
     /// <summary>
+    /// Run a <c>/DA</c> string (§12.7.4.3) as walked content: a content-stream fragment in a
+    /// nested frame of the annotation walker, with <paramref name="resources"/> (the form's
+    /// /DR) in scope for its <c>Tf</c> and colour space names.
+    /// </summary>
+    private void ExecuteDefaultAppearanceString(string da, PdfDictionary? resources) =>
+        WithAnnotationWalker(() => ExecuteWalkedNested(
+            Encoding.Latin1.GetBytes(da),
+            walker => walker.EnterNested(resources, matrix: null, fromIdentityCtm: false)));
+
+    /// <summary>
+    /// Run <paramref name="walked"/> with the annotation pass's walker, which starts every
+    /// appearance and <c>/DA</c> string from the page's default state (§12.5.5). What excise
+    /// draws itself for a synthesized appearance is not content and runs without one.
+    /// </summary>
+    private void WithAnnotationWalker(Action walked)
+    {
+        var outerWalker = _walker;
+        _walker = _annotationWalker ??= new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
+        try
+        {
+            walked();
+        }
+        finally
+        {
+            _walker = outerWalker;
+        }
+    }
+
+    /// <summary>
     /// The fill colour a <c>/DA</c> string sets, by RUNNING it through the
     /// real content-stream executor rather than pattern-matching it. A /DA is
     /// a content-stream fragment, so <c>g</c>, <c>rg</c>, <c>k</c> and an
@@ -1179,7 +1198,7 @@ internal partial class RenderContext
         try
         {
             _textState = new TextState();
-            ExecuteContentBytes(Encoding.Latin1.GetBytes(da));
+            ExecuteDefaultAppearanceString(da, resources: null);
             return _state.FillColor;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
@@ -1938,7 +1957,7 @@ internal partial class RenderContext
         // is what settles it — see #889, where a 1-1 split between mutool and
         // pdftocairo was explicitly NOT treated as grounds to change anything.
         //
-        // Empty string rather than null: ExecuteContentBytes on it is a no-op,
+        // Empty string rather than null: running it as /DA is a no-op,
         // so the auto-size and Helvetica fallback paths run exactly as they do
         // for a /DA that sets no font.
         var da = annot.RawDictionary.GetStringOrNull("DA")
@@ -1975,7 +1994,7 @@ internal partial class RenderContext
                 _textState = new TextState();
 
                 // Run /DA — sets _textState.FontName/FontSize, fill colour, etc.
-                ExecuteContentBytes(Encoding.Latin1.GetBytes(da!));
+                ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
 
                 // ZERO means auto-size (§12.7.4.3). NEGATIVE does not — it is a
                 // real size that mirrors the glyphs through the text-space

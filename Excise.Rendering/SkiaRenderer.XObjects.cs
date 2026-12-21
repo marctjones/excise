@@ -558,7 +558,7 @@ internal partial class RenderContext
     /// categories that can put ink on the page; every other category
     /// (graphics/text state, path construction, clipping, colour, marked
     /// content, compatibility) cannot by construction. Reuses the same
-    /// byte[]-keyed parse cache <see cref="ExecuteContentBytes"/> already
+    /// byte[]-keyed parse cache <see cref="ParseContent"/> already
     /// relies on, so a form invoked dozens of times (the exact shape this
     /// exists for) only pays the parse cost once.
     /// </summary>
