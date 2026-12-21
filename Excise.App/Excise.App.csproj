@@ -160,6 +160,8 @@
          ASN.1 reader. See #1494; do NOT pin back to 2.6.2. -->
     <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="SkiaSharp" /> <!-- MIT License -->
+    <!-- #2426: the Linux HarfBuzz native at the managed HarfBuzzSharp version (MIT). -->
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <!-- #1546: Windows printing (System.Drawing.Printing.PrintDocument). MIT,
          managed only (no native assets), brings Microsoft.Win32.SystemEvents
          (MIT). It compiles for every RID but is Windows-only at run time, so

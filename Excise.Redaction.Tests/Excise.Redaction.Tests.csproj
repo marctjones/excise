@@ -5,6 +5,7 @@
     <PackageReference Include="PublicApiGenerator" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <!-- Coverage collector (#909): CI has never collected coverage for this
          assembly, so its `ci` floor started as a bootstrap value rather than a
          CI-measured one. Wiring the collector is the prerequisite. -->

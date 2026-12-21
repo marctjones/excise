@@ -34,6 +34,7 @@
          Linux native asset explicit: it is not pulled into this test output
          by the managed SkiaSharp reference alone on a fresh CI runner. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="PublicApiGenerator" />
     <PackageReference Include="xunit.v3.mtp-v2" />
