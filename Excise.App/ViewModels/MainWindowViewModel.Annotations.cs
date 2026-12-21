@@ -168,7 +168,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
     public static IReadOnlyList<string> StandardStampNames => AnnotationActions.StandardStampNames;
 
     /// <summary>
-    /// Called by MainWindow when the viewer raises AnnotationPathDrawn: the stroke becomes the
+    /// The viewer finished a free-form stroke (<see cref="AnnotationPathDrawnCommand"/>): it becomes the
     /// armed <see cref="PathAnnotationKind"/>.
     /// </summary>
     public Task OnAnnotationPathDrawnAsync(
@@ -176,7 +176,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
         Annotations.OnAnnotationPathDrawnAsync(strokes, pageNumber, PathAnnotationKind);
 
     /// <summary>
-    /// Called by MainWindow when the viewer raises ShapeAnnotationRectDrawn: the rectangle
+    /// The viewer finished a rectangle (<see cref="ShapeAnnotationRectDrawnCommand"/>): it
     /// becomes the armed <see cref="ShapeAnnotationKind"/> (with <see cref="StagedStampName"/>
     /// for a stamp).
     /// </summary>
@@ -221,7 +221,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
     //    under their original names, so XAML bindings and tests are unchanged. ──────────────
 
     /// <summary>Click-to-place, click-to-reopen, the open card, moving it, and their undo.</summary>
-    internal StickyNoteActions StickyNotes { get; }
+    public StickyNoteActions StickyNotes { get; }
 
     /// <inheritdoc cref="StickyNoteActions.StickyNotePopup"/>
     public StickyNotePopupViewModel? StickyNotePopup => StickyNotes.StickyNotePopup;

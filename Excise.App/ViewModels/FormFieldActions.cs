@@ -10,6 +10,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reactive;
+using Excise.Avalonia.Controls;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -57,7 +59,19 @@ internal sealed class FormFieldActions : ViewModelBase
         _host = host;
         if (lifecycle != null)
             lifecycle.Closing += (_, _) => ClearXfaRowSections(); // #2032
+
+        EditedCommand = ViewerEventCommand.Create<FormFieldEditedEventArgs>(
+            e => OnFormFieldEdited(e.Field, e.NewValue, e.OldValue));
+        EditRejectedCommand = ViewerEventCommand.Create<FormFieldEditRejectedEventArgs>(
+            e => OnFormFieldEditRejected(e.FieldName, e.Message));
+        RectDrawnCommand = ViewerEventCommand.Create<FormFieldRectDrawnEventArgs>(
+            e => OnFormFieldRectDrawn(e.Rect, e.PageNumber));
     }
+
+    // The viewer's form-field events, bound in MainWindow.axaml (#2431).
+    public ReactiveCommand<FormFieldEditedEventArgs, Unit> EditedCommand { get; }
+    public ReactiveCommand<FormFieldEditRejectedEventArgs, Unit> EditRejectedCommand { get; }
+    public ReactiveCommand<FormFieldRectDrawnEventArgs, Unit> RectDrawnCommand { get; }
 
     private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;
 

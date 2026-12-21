@@ -4,6 +4,7 @@ using System;
 using System.Reactive;
 using Excise.Core.Encryption;
 using Excise.App.Services.Input;
+using Excise.Avalonia.Controls;
 
 namespace Excise.App.ViewModels;
 
@@ -230,8 +231,40 @@ internal partial class MainWindowViewModel
         InitializeViewAndNavigationCommands();
         InitializeDocumentUtilityCommands();
         InitializeHelpCommands();
+        InitializeViewerEventCommands();
 
         InitializeHistory();
+    }
+
+    // The viewer's events, bound in MainWindow.axaml rather than forwarded from code-behind
+    // (#2431). Typewriter, form-field, sticky-note and internal-link events bind to the
+    // commands of the feature that owns them (Typewriter, FormFields, StickyNotes, Navigation).
+    public ReactiveCommand<RedactionDrawnEventArgs, Unit> RedactionDrawnCommand { get; private set; } = null!;
+    public ReactiveCommand<TextSelectedEventArgs, Unit> TextSelectedCommand { get; private set; } = null!;
+    public ReactiveCommand<ExternalLinkClickedEventArgs, Unit> ExternalLinkClickedCommand { get; private set; } = null!;
+    public ReactiveCommand<DangerousLinkClickedEventArgs, Unit> DangerousLinkClickedCommand { get; private set; } = null!;
+    public ReactiveCommand<LinkHoveredEventArgs, Unit> LinkHoveredCommand { get; private set; } = null!;
+    public ReactiveCommand<AnnotationHoveredEventArgs, Unit> AnnotationHoveredCommand { get; private set; } = null!;
+    public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; private set; } = null!;
+    public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; private set; } = null!;
+
+    private void InitializeViewerEventCommands()
+    {
+        RedactionDrawnCommand = ViewerEventCommand.Create<RedactionDrawnEventArgs>(e => OnRedactionAreaDrawn(e.PageArea));
+        TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
+            _toastService, "Text selection", e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text));
+        // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
+        ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
+            e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
+        DangerousLinkClickedCommand = ViewerEventCommand.Create<DangerousLinkClickedEventArgs>(
+            e => ShowDangerousLinkRefusalCommand.Execute(e.ActionType).Subscribe());
+        LinkHoveredCommand = ViewerEventCommand.Create<LinkHoveredEventArgs>(e => SetHoveredLinkTarget(e.DisplayText));
+        AnnotationHoveredCommand = ViewerEventCommand.Create<AnnotationHoveredEventArgs>(
+            e => SetHoveredAnnotationInfo(e.DisplayText));
+        AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
+            _toastService, "Adding the annotation", e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
+        ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
+            _toastService, "Adding the annotation", e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
 
     private void InitializeFileAndPageCommands()

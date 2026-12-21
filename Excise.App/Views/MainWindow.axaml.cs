@@ -1057,78 +1057,6 @@ internal partial class MainWindow : Window
     // PDF VIEWER CONTROL EVENT HANDLERS
     // ==================================================================================
 
-    private void OnRedactionDrawn(object? sender, RedactionDrawnEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel)
-            return;
-
-        viewModel.OnRedactionAreaDrawn(e.PageArea);
-    }
-
-    /// <summary>
-    /// Internal link clicked in the page area. The destination page is
-    /// 1-based; the VM tracks 0-based CurrentPageIndex.
-    /// </summary>
-    private void OnLinkClicked(object? sender, LinkClickedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.FollowInternalLink(e.PageNumber);
-    }
-
-    /// <summary>External (http/https/mailto) link click (#625) — confirmation and navigation live in the VM.</summary>
-    private void OnExternalLinkClicked(object? sender, ExternalLinkClickedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OpenExternalLinkCommand.Execute(e.Uri).Subscribe();
-    }
-
-    /// <summary>Click on a link excise refuses to run (#625) — /Launch, /GoToE, /GoToR, disallowed URI scheme.</summary>
-    private void OnDangerousLinkClicked(object? sender, DangerousLinkClickedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.ShowDangerousLinkRefusalCommand.Execute(e.ActionType).Subscribe();
-    }
-
-    /// <summary>Pointer hover over a link (#625) — status-bar target text.</summary>
-    private void OnLinkHovered(object? sender, LinkHoveredEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.SetHoveredLinkTarget(e.DisplayText);
-    }
-
-
-    /// <summary>
-    /// #1074 — show the hovered annotation's author and /Contents. Mirrors
-    /// <see cref="OnLinkHovered"/> exactly; the viewer has already decided that
-    /// a Link takes precedence, so these two never both carry text.
-    /// </summary>
-    private void OnAnnotationHovered(object? sender, AnnotationHoveredEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.SetHoveredAnnotationInfo(e.DisplayText);
-    }
-
-    /// <summary>Click on an EXISTING sticky note's icon (#1788) — reopen its popup for editing.</summary>
-    private void OnStickyNoteClicked(object? sender, StickyNoteClickedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.ReopenStickyNote(e.PageNumber, e.Rect);
-    }
-
-    /// <summary>The sticky-note tool placed a click on an empty page point (#1788).</summary>
-    private void OnStickyNotePlacementRequested(object? sender, StickyNotePlacementRequestedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        _ = viewModel.PlaceStickyNoteAsync(e.PageNumber, e.PdfX, e.PdfY);
-    }
-
-    /// <summary>A press-and-drag on an existing, resting note moved it past the click/drag threshold (#1794).</summary>
-    private void OnStickyNoteMoved(object? sender, StickyNoteMovedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        _ = viewModel.MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewCardRect);
-    }
-
     /// <summary>
     /// Light-dismiss for the sticky-note popup (#1788): any press on the
     /// document area while a popup is open commits it, UNLESS the press
@@ -1189,31 +1117,6 @@ internal partial class MainWindow : Window
         popup.CardHeightDips = Math.Max(1, dips.Value.Height);
     }
 
-    // An exception escaping an async void handler is unhandled and ends the process,
-    // so each one reports through the toast instead (#2151).
-    private async void OnTextSelected(object? sender, TextSelectedEventArgs e) =>
-        await RunGuardedAsync("Text selection", () => OnTextSelectedCoreAsync(e));
-
-    private async Task RunGuardedAsync(string what, Func<Task> action)
-    {
-        try
-        {
-            await action();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (DataContext as MainWindowViewModel)?.ToastService.ShowError($"{what} failed", ex.Message);
-        }
-    }
-
-    private async Task OnTextSelectedCoreAsync(TextSelectedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel)
-            return;
-
-        await viewModel.OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text);
-    }
-
     private void OnPageChanged(object? sender, PageChangedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
@@ -1226,80 +1129,6 @@ internal partial class MainWindow : Window
 
         // Update ViewModel page index (convert from 1-based to 0-based)
         viewModel.CurrentPageIndex = e.PageNumber - 1;
-    }
-
-    /// <summary>
-    /// Handle an AcroForm field edit. The viewer has already mutated the
-    /// PdfField. We tell the VM so it can mark the document dirty and
-    /// re-render the page so the appearance reflects the new value (the
-    /// form field overlay sits on top, but if /NeedAppearances is honored
-    /// by the renderer the bitmap underneath will refresh too).
-    /// </summary>
-    private void OnFormFieldEdited(object? sender, FormFieldEditedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnFormFieldEdited(e.Field, e.NewValue, e.OldValue);
-    }
-
-    private void OnFormFieldEditRejected(object? sender, FormFieldEditRejectedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnFormFieldEditRejected(e.FieldName, e.Message);
-    }
-
-    /// <summary>
-    /// User finished drag-defining a new form-field rect in authoring mode.
-    /// </summary>
-    private void OnFormFieldRectDrawn(object? sender, FormFieldRectDrawnEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnFormFieldRectDrawn(e.Rect, e.PageNumber);
-    }
-
-    /// <summary>
-    /// User finished a free-form stroke in draw mode — it becomes Ink (#934 D).
-    /// </summary>
-    private async void OnAnnotationPathDrawn(object? sender, AnnotationPathDrawnEventArgs e) =>
-        await RunGuardedAsync("Adding the annotation", async () =>
-        {
-            if (DataContext is not MainWindowViewModel viewModel) return;
-            await viewModel.OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber);
-        });
-
-    /// <summary>
-    /// User finished dragging a rect in shape-annotation mode (#1792) — it
-    /// becomes whichever of Square/Circle/FreeText/Stamp/ImageStamp the
-    /// ViewModel's <c>ShapeAnnotationKind</c> currently selects.
-    /// </summary>
-    private async void OnShapeAnnotationRectDrawn(object? sender, ShapeAnnotationRectDrawnEventArgs e) =>
-        await RunGuardedAsync("Adding the annotation", async () =>
-        {
-            if (DataContext is not MainWindowViewModel viewModel) return;
-            await viewModel.OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber);
-        });
-
-    private void OnTypewriterTextCreated(object? sender, TypewriterTextCreatedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnTypewriterTextCreated(e.Rect, e.PageNumber);
-    }
-
-    private void OnTypewriterTextEdited(object? sender, TypewriterTextEditedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnTypewriterTextEdited(e.OperationId, e.Text, e.PageNumber);
-    }
-
-    private void OnTypewriterTextBoundsChanged(object? sender, TypewriterTextBoundsChangedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnTypewriterTextBoundsChanged(e.OperationId, e.Rect, e.PageNumber);
-    }
-
-    private void OnTypewriterTextDeleted(object? sender, TypewriterTextDeletedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        viewModel.OnTypewriterTextDeleted(e.OperationId);
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reactive;
 using System.Threading.Tasks;
 using Excise.App.Services.Host;
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -52,7 +53,11 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         GoForwardCommand = ReactiveCommand.Create(GoForward);
         CommitPageBoxCommand = ReactiveCommand.Create(CommitPageBox);
         RevertPageBoxCommand = ReactiveCommand.Create(RefreshPageBox);
+        LinkClickedCommand = ViewerEventCommand.Create<LinkClickedEventArgs>(e => FollowInternalLink(e.PageNumber));
     }
+
+    /// <summary>The viewer's internal-link click, bound in MainWindow.axaml (#2431).</summary>
+    public ReactiveCommand<LinkClickedEventArgs, Unit> LinkClickedCommand { get; }
 
     public ReactiveCommand<Unit, Unit> ZoomInCommand { get; }
     public ReactiveCommand<Unit, Unit> ZoomOutCommand { get; }

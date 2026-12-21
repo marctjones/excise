@@ -583,6 +583,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         InitializeComponent();
         ApplyViewTemplates();
         WireTemplateParts();
+        ForwardEventsToCommands();
         MetricsViewerId = ViewerMetrics.Register(this);
         Focusable = true;
         UpdateViewerAutomationProperties();

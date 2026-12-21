@@ -105,34 +105,55 @@ namespace Excise.Avalonia.Controls
     public class PdfViewerControl : Avalonia.Controls.UserControl, System.IDisposable
     {
         public const double PageGapDip = 12D;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationHoveredCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationPathDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
         public static readonly Avalonia.StyledProperty<int> ContextMenuPageNumberProperty;
         public static readonly Avalonia.StyledProperty<int> CurrentPageProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> DangerousLinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfDocument?> DocumentProperty;
         public static readonly Avalonia.StyledProperty<string?> ErrorMessageProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> ExternalLinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Func<bool>?> FormFieldEditGateProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> FormFieldEditRejectedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> FormFieldEditedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> FormFieldRectDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>?> FormFieldsProperty;
         public static readonly Avalonia.StyledProperty<bool> HasErrorProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>?> HiddenTextHighlightsProperty;
         public static readonly Avalonia.StyledProperty<bool> HighlightFormFieldsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkClickedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkHoveredCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>?> PageFormFieldsProviderProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfPageSpread> PageSpreadProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PathCaptureKind> PathCaptureKindProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Text.ReadingOrderStrategy> ReadingOrderStrategyProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> RedactionDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<long> RenderVersionProperty;
         public static readonly Avalonia.StyledProperty<bool> RevealHiddenAnnotationsProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> ShapeAnnotationRectDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowCommentAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowExtendedOptionalContentProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowFieldAndLinkAnnotationsProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteClickedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteMovedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNotePlacementRequestedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TextSelectedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextBoundsChangedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextCreatedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextDeletedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextEditedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>?> TypewriterTextOperationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfViewMode> ViewModeProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Text.WhitespaceMode> WhitespaceModeProperty;
         public static readonly Avalonia.StyledProperty<double> ZoomLevelProperty;
         public PdfViewerControl() { }
+        public System.Windows.Input.ICommand? AnnotationHoveredCommand { get; set; }
+        public System.Windows.Input.ICommand? AnnotationPathDrawnCommand { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>? Annotations { get; set; }
         public Excise.Core.Document.PdfAnnotation? ContextMenuAnnotation { get; set; }
         public int ContextMenuPageNumber { get; set; }
@@ -140,22 +161,31 @@ namespace Excise.Avalonia.Controls
         public long ContinuousTileCacheByteBudget { get; set; }
         public long ContinuousTileCacheResidentBytes { get; }
         public int CurrentPage { get; set; }
+        public System.Windows.Input.ICommand? DangerousLinkClickedCommand { get; set; }
         public Excise.Core.Document.PdfDocument? Document { get; set; }
         public string? ErrorMessage { get; }
+        public System.Windows.Input.ICommand? ExternalLinkClickedCommand { get; set; }
         public System.Func<bool>? FormFieldEditGate { get; set; }
+        public System.Windows.Input.ICommand? FormFieldEditRejectedCommand { get; set; }
+        public System.Windows.Input.ICommand? FormFieldEditedCommand { get; set; }
+        public System.Windows.Input.ICommand? FormFieldRectDrawnCommand { get; set; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>? FormFields { get; set; }
         public bool HasError { get; }
         public System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>? HiddenTextHighlights { get; set; }
         public bool HighlightFormFields { get; set; }
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
         public bool IsLoading { get; }
+        public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
+        public System.Windows.Input.ICommand? LinkHoveredCommand { get; set; }
         public int MostVisiblePage { get; }
         public System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>? PageFormFieldsProvider { get; set; }
         public Excise.Avalonia.Controls.PdfPageSpread PageSpread { get; set; }
         public Excise.Avalonia.Controls.PathCaptureKind PathCaptureKind { get; set; }
         public Excise.Core.Text.ReadingOrderStrategy ReadingOrderStrategy { get; set; }
+        public System.Windows.Input.ICommand? RedactionDrawnCommand { get; set; }
         public long RenderVersion { get; set; }
         public bool RevealHiddenAnnotations { get; set; }
+        public System.Windows.Input.ICommand? ShapeAnnotationRectDrawnCommand { get; set; }
         public Excise.Avalonia.Controls.PdfViewerTileBudget? SharedTileBudget { get; set; }
         public bool ShowAnnotations { get; set; }
         public bool ShowCommentAnnotations { get; set; }
@@ -163,6 +193,14 @@ namespace Excise.Avalonia.Controls
         public bool ShowFieldAndLinkAnnotations { get; set; }
         public long SinglePageCacheByteBudget { get; set; }
         public int SinglePageCacheCapacity { get; set; }
+        public System.Windows.Input.ICommand? StickyNoteClickedCommand { get; set; }
+        public System.Windows.Input.ICommand? StickyNoteMovedCommand { get; set; }
+        public System.Windows.Input.ICommand? StickyNotePlacementRequestedCommand { get; set; }
+        public System.Windows.Input.ICommand? TextSelectedCommand { get; set; }
+        public System.Windows.Input.ICommand? TypewriterTextBoundsChangedCommand { get; set; }
+        public System.Windows.Input.ICommand? TypewriterTextCreatedCommand { get; set; }
+        public System.Windows.Input.ICommand? TypewriterTextDeletedCommand { get; set; }
+        public System.Windows.Input.ICommand? TypewriterTextEditedCommand { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
         public Excise.Avalonia.Controls.PdfViewMode ViewMode { get; set; }
         public Excise.Core.Text.WhitespaceMode WhitespaceMode { get; set; }

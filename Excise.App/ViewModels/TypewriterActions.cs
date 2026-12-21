@@ -2,13 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive;
+using Excise.Avalonia.Controls;
+using ReactiveUI;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Encryption;
 using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
@@ -46,7 +48,22 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         _host = host;
         if (lifecycle != null)
             lifecycle.Closing += (_, _) => ClearPendingTypewriterText();
+
+        TextCreatedCommand = ViewerEventCommand.Create<TypewriterTextCreatedEventArgs>(
+            e => OnTypewriterTextCreated(e.Rect, e.PageNumber));
+        TextEditedCommand = ViewerEventCommand.Create<TypewriterTextEditedEventArgs>(
+            e => OnTypewriterTextEdited(e.OperationId, e.Text, e.PageNumber));
+        TextBoundsChangedCommand = ViewerEventCommand.Create<TypewriterTextBoundsChangedEventArgs>(
+            e => OnTypewriterTextBoundsChanged(e.OperationId, e.Rect, e.PageNumber));
+        TextDeletedCommand = ViewerEventCommand.Create<TypewriterTextDeletedEventArgs>(
+            e => OnTypewriterTextDeleted(e.OperationId));
     }
+
+    // The viewer's typewriter events, bound in MainWindow.axaml (#2431).
+    public ReactiveCommand<TypewriterTextCreatedEventArgs, Unit> TextCreatedCommand { get; }
+    public ReactiveCommand<TypewriterTextEditedEventArgs, Unit> TextEditedCommand { get; }
+    public ReactiveCommand<TypewriterTextBoundsChangedEventArgs, Unit> TextBoundsChangedCommand { get; }
+    public ReactiveCommand<TypewriterTextDeletedEventArgs, Unit> TextDeletedCommand { get; }
 
     public ObservableCollection<PdfTypewriterTextOperation> TypewriterTextOperations { get; } = new();
 

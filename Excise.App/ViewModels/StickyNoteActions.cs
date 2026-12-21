@@ -6,6 +6,8 @@ using Excise.Core.Encryption;
 using ReactiveUI;
 using System;
 using System.Linq;
+using System.Reactive;
+using Excise.Avalonia.Controls;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -45,7 +47,19 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         _toastService = toastService;
         _history = history;
         _host = host;
+
+        ClickedCommand = ViewerEventCommand.Create<StickyNoteClickedEventArgs>(
+            e => ReopenStickyNote(e.PageNumber, e.Rect));
+        PlacementRequestedCommand = ViewerEventCommand.CreateFromTask<StickyNotePlacementRequestedEventArgs>(
+            toastService, "Adding the note", e => PlaceStickyNoteAsync(e.PageNumber, e.PdfX, e.PdfY));
+        MovedCommand = ViewerEventCommand.CreateFromTask<StickyNoteMovedEventArgs>(
+            toastService, "Moving the note", e => MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewCardRect));
     }
+
+    // The viewer's sticky-note events, bound in MainWindow.axaml (#2431).
+    public ReactiveCommand<StickyNoteClickedEventArgs, Unit> ClickedCommand { get; }
+    public ReactiveCommand<StickyNotePlacementRequestedEventArgs, Unit> PlacementRequestedCommand { get; }
+    public ReactiveCommand<StickyNoteMovedEventArgs, Unit> MovedCommand { get; }
 
     internal const string DefaultStickyNoteText = "Review note";
 
