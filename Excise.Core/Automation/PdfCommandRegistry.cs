@@ -94,6 +94,8 @@ public static class PdfCommandRegistry
         Annotate(PdfCommandIds.AddStickyNote, "Add Sticky Note", "Create a sticky-note annotation."),
         Annotate(PdfCommandIds.DeleteAnnotation, "Delete Annotation", "Delete the annotation that was right-clicked. Undoable."),
         Annotate(PdfCommandIds.EditStickyNote, "Edit Sticky Note", "Reopen the right-clicked sticky note for editing."),
+        Annotate(PdfCommandIds.LockAnnotation, "Lock Annotation", "Lock the right-clicked annotation so it cannot be moved, changed or deleted. Undoable."),
+        Annotate(PdfCommandIds.UnlockAnnotation, "Unlock Annotation", "Unlock the right-clicked annotation so it can be moved, changed and deleted. Undoable."),
         Annotate(PdfCommandIds.ToggleStickyNoteTool, "Place Sticky Note",
             "Toggle click-to-place sticky-note mode: click the page to plant a note there and start typing."),
 

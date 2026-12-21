@@ -506,6 +506,7 @@ namespace Excise.Core.Document
         public static bool RemoveAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
         public static void SetAnnotationColor(this Excise.Core.Document.PdfAnnotation annotation, double red, double green, double blue) { }
         public static void SetAnnotationContents(this Excise.Core.Document.PdfAnnotation annotation, string? contents) { }
+        public static int SetAnnotationLocked(this Excise.Core.Document.PdfAnnotation annotation, bool locked) { }
         public static void SetAnnotationOpacity(this Excise.Core.Document.PdfAnnotation annotation, double opacity) { }
         public static void SetReplyTo(this Excise.Core.Document.PdfAnnotation reply, Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation parent, string replyType = "R") { }
         public static Excise.Core.Document.PdfAnnotation UpdateTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, string contents, bool? open = default) { }

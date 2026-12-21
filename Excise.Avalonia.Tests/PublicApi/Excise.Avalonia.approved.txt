@@ -5,6 +5,12 @@ namespace Excise.Avalonia.Controls
         public AnnotationHoveredEventArgs(string? displayText) { }
         public string? DisplayText { get; }
     }
+    public class AnnotationLockToggleRequestedEventArgs : System.EventArgs
+    {
+        public AnnotationLockToggleRequestedEventArgs(int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
+        public Excise.Core.Document.PdfAnnotation Annotation { get; }
+        public int PageNumber { get; }
+    }
     public class AnnotationPathDrawnEventArgs : System.EventArgs
     {
         public AnnotationPathDrawnEventArgs([System.Runtime.CompilerServices.TupleElementNames(new string[] {
@@ -106,6 +112,7 @@ namespace Excise.Avalonia.Controls
     {
         public const double PageGapDip = 12D;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationHoveredCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationLockToggleRequestedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationPathDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
@@ -135,6 +142,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<long> RenderVersionProperty;
         public static readonly Avalonia.StyledProperty<bool> RevealHiddenAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> ShapeAnnotationRectDrawnCommandProperty;
+        public static readonly Avalonia.StyledProperty<bool> ShowAnnotationLockBadgeProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowCommentAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowExtendedOptionalContentProperty;
@@ -154,6 +162,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<double> ZoomLevelProperty;
         public PdfViewerControl() { }
         public System.Windows.Input.ICommand? AnnotationHoveredCommand { get; set; }
+        public System.Windows.Input.ICommand? AnnotationLockToggleRequestedCommand { get; set; }
         public System.Windows.Input.ICommand? AnnotationPathDrawnCommand { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>? Annotations { get; set; }
         public Excise.Core.Document.PdfAnnotation? ContextMenuAnnotation { get; set; }
@@ -188,6 +197,7 @@ namespace Excise.Avalonia.Controls
         public bool RevealHiddenAnnotations { get; set; }
         public System.Windows.Input.ICommand? ShapeAnnotationRectDrawnCommand { get; set; }
         public Excise.Avalonia.Controls.PdfViewerTileBudget? SharedTileBudget { get; set; }
+        public bool ShowAnnotationLockBadge { get; set; }
         public bool ShowAnnotations { get; set; }
         public bool ShowCommentAnnotations { get; set; }
         public bool ShowExtendedOptionalContent { get; set; }
@@ -208,6 +218,7 @@ namespace Excise.Avalonia.Controls
         public Excise.Core.Text.WhitespaceMode WhitespaceMode { get; set; }
         public double ZoomLevel { get; set; }
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationHoveredEventArgs>? AnnotationHovered;
+        public event System.EventHandler<Excise.Avalonia.Controls.AnnotationLockToggleRequestedEventArgs>? AnnotationLockToggleRequested;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationPathDrawnEventArgs>? AnnotationPathDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.DangerousLinkClickedEventArgs>? DangerousLinkClicked;
         public event System.EventHandler<Excise.Avalonia.Controls.ExternalLinkClickedEventArgs>? ExternalLinkClicked;

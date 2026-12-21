@@ -33,5 +33,18 @@
              on top of it; its root Grid has no background, so it takes no
              pointer input where it draws nothing. -->
         <controls:SinglePageView x:Name="SinglePagePart" />
+
+        <!-- The lock badge on the hovered annotation (#2508): closed when the author locked
+             it, open when not; a click locks or unlocks it. The canvas has no background, so
+             only the badge itself takes pointer input. -->
+        <Canvas x:Name="LockBadgeLayer">
+            <Button x:Name="LockBadge" IsVisible="False" Width="22" Height="22" Padding="3"
+                    MinWidth="0" MinHeight="0" CornerRadius="11" Focusable="False"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                <PathIcon x:Name="LockBadgeIcon" Width="14" Height="14" />
+            </Button>
+        </Canvas>
     </Grid>
 </UserControl>

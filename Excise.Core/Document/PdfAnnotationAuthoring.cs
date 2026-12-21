@@ -1947,6 +1947,22 @@ public static class PdfAnnotationAuthoring
     }
 
     /// <summary>
+    /// Lock or unlock an annotation (§12.5.3 Table 167): locking sets Locked and
+    /// LockedContents, so neither the annotation nor its text can be changed; unlocking
+    /// clears both. Every other bit of <c>/F</c> is kept, and <c>/M</c> is refreshed.
+    /// Returns the <c>/F</c> value it replaced, for undo (#2508).
+    /// </summary>
+    public static int SetAnnotationLocked(this PdfAnnotation annotation, bool locked)
+    {
+        ArgumentNullException.ThrowIfNull(annotation);
+        var before = annotation.RawDictionary.GetInt("F", 0);
+        const int lockBits = (int)(PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents);
+        annotation.RawDictionary.SetInt("F", locked ? before | lockBits : before & ~lockBits);
+        annotation.RawDictionary.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
+        return before;
+    }
+
+    /// <summary>
     /// Update an existing annotation's <c>/CA</c> constant opacity in place
     /// (ISO 32000-2:2020 §12.5.2 Table 164). 0 is fully transparent, 1 (the
     /// default when absent) is fully opaque.

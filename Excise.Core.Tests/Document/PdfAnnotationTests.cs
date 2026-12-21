@@ -276,4 +276,21 @@ public class PdfAnnotationTests
         square.IsLocked.Should().Be(locked);
         square.IsContentsLocked.Should().Be(contentsLocked);
     }
+
+    /// <summary>#2508: locking sets Locked and LockedContents and keeps the other bits; unlocking clears just those two.</summary>
+    [Fact]
+    public void SetAnnotationLocked_SetsAndClearsOnlyTheLockBits()
+    {
+        using var doc = PdfDocument.CreateNew();
+        doc.Pages.AddBlank();
+        var square = doc.AddSquareAnnotation(1, new PdfRectangle(72, 600, 200, 700), "x");
+        square.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
+
+        square.SetAnnotationLocked(true).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
+        square.RawDictionary.GetInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate |
+            PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents));
+
+        square.SetAnnotationLocked(false);
+        square.RawDictionary.GetInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
+    }
 }

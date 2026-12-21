@@ -225,6 +225,12 @@ internal partial class MainWindowViewModel
 
     /// <summary>Reopen the right-clicked sticky note for editing (#1815).</summary>
     public ReactiveCommand<Unit, Unit> EditContextStickyNoteCommand { get; private set; } = null!;
+
+    /// <summary>Lock or unlock the right-clicked annotation (#2508).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleContextAnnotationLockCommand { get; private set; } = null!;
+
+    /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
+    public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ZoomInCommand => Navigation.ZoomInCommand;
     public ReactiveCommand<Unit, Unit> ZoomOutCommand => Navigation.ZoomOutCommand;
     public ReactiveCommand<Unit, Unit> NextPageCommand => Navigation.NextPageCommand;
@@ -404,6 +410,9 @@ internal partial class MainWindowViewModel
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
         EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
+        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ToggleContextAnnotationLockAsync);
+        AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
+            e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
 
     }
 

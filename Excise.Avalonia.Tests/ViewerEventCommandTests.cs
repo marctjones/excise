@@ -25,7 +25,7 @@ public class ViewerEventCommandTests
     public async Task EachEvent_RunsItsBoundCommand_WithTheEventArguments()
     {
         var pairs = CommandedEvents().ToList();
-        pairs.Should().HaveCount(20, "one command per viewer event except PageChanged (bind CurrentPage)");
+        pairs.Should().HaveCount(21, "one command per viewer event except PageChanged (bind CurrentPage)");
 
         await OnUiThread(() =>
         {

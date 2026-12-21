@@ -221,4 +221,28 @@ public sealed class AnnotationActionsTests : IDisposable
         Annots(s.Document).Should().ContainSingle("a Locked annotation cannot be deleted");
         s.History.UndoDescription.Should().NotBe("Delete annotation");
     }
+
+    [FixedAvaloniaFact]
+    public async Task ToggleLock_LocksThenUnlocks_AndEachIsOneUndoStep()
+    {
+        var s = CreateWithDocument();
+        await s.Annotations.OnShapeAnnotationRectDrawnAsync(Box, 1, ShapeAnnotationKind.Square, stagedStampName: null);
+        var square = Annots(s.Document).Single();
+
+        await s.Annotations.ToggleAnnotationLockAsync(1, square);
+        square.IsLocked.Should().BeTrue();
+        square.IsContentsLocked.Should().BeTrue();
+        s.History.UndoDescription.Should().Be("Lock annotation");
+
+        await s.Annotations.DeleteAnnotationAsync(1, square);
+        Annots(s.Document).Should().ContainSingle("a locked annotation is not deleted");
+
+        await s.Annotations.ToggleAnnotationLockAsync(1, square);
+        square.IsLocked.Should().BeFalse();
+        s.History.UndoDescription.Should().Be("Unlock annotation");
+
+        await s.History.UndoAsync();
+        square.IsLocked.Should().BeTrue("undo puts the lock back");
+        s.Host.Adjustments.Should().Equal(1, 1, -1);
+    }
 }

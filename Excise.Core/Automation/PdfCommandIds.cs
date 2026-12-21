@@ -102,6 +102,12 @@ internal static class PdfCommandIds
     /// <summary>Delete the annotation under the pointer when the context menu was opened (#1815). Undoable.</summary>
     public const string DeleteAnnotation = "annotation.delete";
 
+    /// <summary>Lock the right-clicked annotation: set Locked and LockedContents (§12.5.3, #2508). Undoable.</summary>
+    public const string LockAnnotation = "annotation.lock";
+
+    /// <summary>Unlock the right-clicked annotation: clear Locked and LockedContents (#2508). Undoable.</summary>
+    public const string UnlockAnnotation = "annotation.unlock";
+
     /// <summary>Reopen the sticky note under the pointer for editing (#1815).</summary>
     public const string EditStickyNote = "annotation.editNote";
 

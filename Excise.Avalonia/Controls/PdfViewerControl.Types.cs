@@ -639,3 +639,15 @@ public readonly struct PdfViewerRenderDiagnostics
     /// <summary>Continuous tile renders currently in flight.</summary>
     public int ContinuousInFlightCount { get; }
 }
+
+/// <summary>Payload for <c>AnnotationLockToggleRequested</c> (#2508): the annotation whose lock badge was clicked.</summary>
+public class AnnotationLockToggleRequestedEventArgs : EventArgs
+{
+    public int PageNumber { get; }
+    public PdfAnnotation Annotation { get; }
+    public AnnotationLockToggleRequestedEventArgs(int pageNumber, PdfAnnotation annotation)
+    {
+        PageNumber = pageNumber;
+        Annotation = annotation;
+    }
+}

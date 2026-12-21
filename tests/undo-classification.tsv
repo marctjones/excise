@@ -85,6 +85,8 @@ annotation.togglePolyLineMode	NotMutating	-
 annotation.addStickyNote	Recorded	UI/StickyNoteUndoTests.cs
 annotation.delete	Recorded	UI/AnnotationContextMenuTests.cs
 annotation.editNote	NotMutating	-
+annotation.lock	Recorded	UI/AnnotationLockTests.cs
+annotation.unlock	Recorded	UI/AnnotationLockTests.cs
 annotation.toggleStickyNoteTool	NotMutating	-
 document.insertPages	Recorded	UI/InsertPagesUndoTests.cs
 document.extractPages	WritesCopy	-

@@ -863,6 +863,58 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     }
 
     /// <summary>
+    /// Lock an unlocked annotation, or unlock a locked one (#2508): Locked and LockedContents
+    /// (§12.5.3) are set or cleared together, one undo step, written by the next save. The flags
+    /// are the author's request, not a security restriction, so unlocking needs no override.
+    /// </summary>
+    public async Task ToggleAnnotationLockAsync(int pageNumber, PdfAnnotation annotation)
+    {
+        var document = _documentService.GetCurrentDocument();
+        if (document == null || pageNumber < 1 || pageNumber > document.PageCount)
+            return;
+
+        var locking = !(annotation.IsLocked || annotation.IsContentsLocked);
+        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, locking ? "Locking an annotation" : "Unlocking an annotation"))
+            return;
+
+        // Undo finds the annotation again by its place in /Annots (and /NM when it has one): a save
+        // can replace the document's objects, so a reference held from now would go stale.
+        var index = IndexOnPage(document, pageNumber, annotation);
+        var name = annotation.RawDictionary.GetStringOrNull("NM");
+        var before = annotation.SetAnnotationLocked(locking);
+        var after = annotation.RawDictionary.GetInt("F", 0);
+        _host.AdjustAnnotationBookkeeping(+1);
+        _history.Push(locking ? "Lock annotation" : "Unlock annotation",
+            () => SetAnnotationFlagsAsync(pageNumber, index, name, before, dirtyDelta: -1),
+            () => SetAnnotationFlagsAsync(pageNumber, index, name, after, dirtyDelta: +1));
+        await _host.RefreshAfterDocumentMutationAsync();
+    }
+
+    private static int IndexOnPage(PdfDocument document, int pageNumber, PdfAnnotation annotation)
+    {
+        var annotations = document.GetPage(pageNumber).GetAnnotations();
+        for (var i = 0; i < annotations.Count; i++)
+            if (ReferenceEquals(annotations[i].RawDictionary, annotation.RawDictionary)) return i;
+        return -1;
+    }
+
+    private async Task SetAnnotationFlagsAsync(int pageNumber, int index, string? name, int flags, int dirtyDelta)
+    {
+        var document = _documentService.GetCurrentDocument();
+        if (document == null || pageNumber > document.PageCount)
+            return;
+        var annotations = document.GetPage(pageNumber).GetAnnotations();
+        var target = name == null ? null
+            : annotations.FirstOrDefault(a => a.RawDictionary.GetStringOrNull("NM") == name);
+        target ??= index >= 0 && index < annotations.Count ? annotations[index] : null;
+        if (target == null)
+            return;
+        target.RawDictionary.SetInt("F", flags);
+        _host.AdjustAnnotationBookkeeping(dirtyDelta);
+        await _host.RefreshAfterDocumentMutationAsync();
+    }
+
+    /// <summary>
     /// Delete an annotation, and its linked popup, from a page. Undoable: the page's whole /Annots
     /// array is snapshotted first, so undo restores the exact order (z-order) and the note-to-popup
     /// link; the removed objects stay in the store (RemoveAnnotation only detaches them), so putting the
@@ -877,7 +929,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         // #2508: the author locked it (§12.5.3, Locked): say so instead of deleting it.
         if (annotation.IsLocked)
         {
-            _toastService.ShowWarning("This annotation is locked", "Its author locked it, so it can't be deleted.");
+            _toastService.ShowWarning("This annotation is locked", "Unlock it with its lock button, or Unlock Annotation in its right-click menu, to delete it.");
             return;
         }
 

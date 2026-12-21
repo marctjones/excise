@@ -64,8 +64,16 @@ internal partial class MainWindowViewModel
             this.RaiseAndSetIfChanged(ref _contextMenuAnnotation, value);
             this.RaisePropertyChanged(nameof(HasContextMenuAnnotation));
             this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsStickyNote));
+            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsLocked));
+            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsUnlocked));
         }
     }
+
+    /// <summary>Whether the right-clicked annotation is locked (Locked or LockedContents, #2508): the menu offers Unlock.</summary>
+    public bool ContextMenuAnnotationIsLocked => _contextMenuAnnotation is { } a && (a.IsLocked || a.IsContentsLocked);
+
+    /// <summary>Whether the right-clicked annotation is unlocked: the menu offers Lock.</summary>
+    public bool ContextMenuAnnotationIsUnlocked => _contextMenuAnnotation != null && !ContextMenuAnnotationIsLocked;
 
     public bool HasContextMenuAnnotation => _contextMenuAnnotation != null;
     public bool ContextMenuAnnotationIsStickyNote => _contextMenuAnnotation?.Subtype == PdfAnnotationSubtype.Text;

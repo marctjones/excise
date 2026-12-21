@@ -34,7 +34,7 @@ public partial class PdfViewerControl
     /// the root handlers always did; only the visible view's overlays can raise one.
     /// </summary>
     private bool IsOwnOverlayEvent(PointerEventArgs e) =>
-        SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e);
+        SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e) || IsLockBadgeEvent(e);
 
     private void OnInteractionLayerPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -196,6 +196,8 @@ public partial class PdfViewerControl
         UpdateLinkHoverState(null);
         UpdateAnnotationHoverState(null);
         UpdateHoverCursor(null, null);
+        if (!LockBadge.IsPointerOver)
+            HideLockBadge();
     }
 
     private void OnInteractionLayerPointerMoved(object? sender, PointerEventArgs e)
@@ -250,6 +252,7 @@ public partial class PdfViewerControl
                     hoveredAnnotation != null && TryMapPointerToContent(e, out var hoveredPage, out _, out _) ? hoveredPage : 0);
                 UpdateHoverCursor(hoveredLink, hoveredAnnotation,
                     overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true));
+                UpdateLockBadge(e);
             }
 #pragma warning disable CA1031 // UI boundary: a pointer handler must not throw into the input system; hover state resets
             catch

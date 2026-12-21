@@ -417,6 +417,13 @@ internal partial class MainWindowViewModel : IAnnotationHost
         ReopenStickyNote(page, note.Rect);
     }
 
+    private Task ToggleContextAnnotationLockAsync()
+    {
+        var annotation = ContextMenuAnnotation;
+        var page = ContextMenuPageNumber;
+        return annotation == null || page < 1 ? Task.CompletedTask : Annotations.ToggleAnnotationLockAsync(page, annotation);
+    }
+
     private Task DeleteContextAnnotationAsync()
     {
         var annotation = ContextMenuAnnotation;

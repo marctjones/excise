@@ -587,6 +587,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         ApplyViewTemplates();
         WireTemplateParts();
         ForwardEventsToCommands();
+        WireLockBadge();
         MetricsViewerId = ViewerMetrics.Register(this);
         Focusable = true;
         UpdateViewerAutomationProperties();
@@ -824,6 +825,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // skipped: the viewer keeps 0x0 bounds and no page is ever drawn.
         if (change.Property == IsVisibleProperty && change.GetNewValue<bool>())
             InvalidateArrange();
+
+        if (change.Property == DocumentProperty || change.Property == ZoomLevelProperty ||
+            change.Property == InteractionModeProperty || change.Property == ViewModeProperty)
+            HideLockBadge();
 
         if (change.Property == InteractionModeProperty ||
             change.Property == PathCaptureKindProperty)
