@@ -93,7 +93,7 @@
         <Setter Property="Background" Value="{DynamicResource BrandPrimaryBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Normal"/>
     </Style>
 
     <!-- FluentAvalonia's own Button.accent paints PART_ContentPresenter at rest,
@@ -118,6 +118,22 @@
 
     <!-- Dialog chrome (#1992): one footer button size, one help-text size, one
          field-label weight, so dialogs stop each picking their own. -->
+    <!-- Dialog footer (#1999): Windows puts the buttons on a tinted band under a
+         divider, as Fluent ContentDialog and the Windows 11 Settings dialogs do;
+         macOS (Apple HIG) and GNOME put them on the window ground, no band. -->
+    <Style Selector="Border.dialog-footer">
+        <Setter Property="Background">
+            <OnPlatform x:TypeArguments="IBrush" Default="Transparent" Windows="{DynamicResource SecondaryBackgroundBrush}"/>
+        </Setter>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness">
+            <OnPlatform x:TypeArguments="Thickness" Default="0" Windows="0,1,0,0"/>
+        </Setter>
+        <Setter Property="Padding">
+            <OnPlatform x:TypeArguments="Thickness" Default="24,4,24,20" Windows="24,16"/>
+        </Setter>
+    </Style>
+
     <Style Selector="Button.dialog-button">
         <Setter Property="MinWidth" Value="88"/>
         <Setter Property="Padding" Value="16,6"/>
@@ -249,6 +265,16 @@
     <Style Selector="ListBox.settings-nav ListBoxItem">
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    <!-- The selected category in the app's own selection colours, not the theme's
+         stock list blue, which matches nothing else in the window. -->
+    <Style Selector="ListBox.settings-nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+    </Style>
+    <Style Selector="ListBox.settings-nav ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectedHoverBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
     </Style>
 
     <!-- Labels linked to their field (#2005): Label + Target, so clicking the

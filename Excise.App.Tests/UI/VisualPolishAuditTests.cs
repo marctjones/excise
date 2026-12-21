@@ -12,12 +12,15 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.App.Services;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using FluentAvalonia.Styling;
+using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 using Xunit;
 
@@ -176,6 +179,72 @@ public class VisualPolishAuditTests
             Application.Current!.Resources.MergedDictionaries.Remove(resources);
             TestPdfGenerator.CleanupTestFile(pdfPath);
         }
+    }
+
+    /// <summary>
+    /// The message boxes, prompts and confirmations <see cref="AvaloniaUserDialogService"/>
+    /// builds in code, shown the real way (<c>ShowDialog</c> on an owner). They are the
+    /// dialogs users meet most, and were missing from the audit.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task MessageDialogScreenshots_AreCapturedForUxIconAudit()
+    {
+        var output = GetAuditOutputDirectory();
+        Directory.CreateDirectory(output);
+        var resources = AddAppResources();
+        // The service creates its windows itself, so the app styles go on the
+        // application for the duration rather than on each window.
+        var theme = new FluentAvaloniaTheme
+        {
+            PreferUserAccentColor = false,
+            CustomAccentColor = global::Avalonia.Media.Color.Parse("#4A7C4A"),
+        };
+        var controls = new StyleInclude(new Uri("avares://Excise.App/"))
+        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
+        var app = Application.Current!;
+        var variant = app.RequestedThemeVariant;
+        app.Styles.Add(theme);
+        app.Styles.Add(controls);
+        app.RequestedThemeVariant = ThemeVariant.Light;
+        var owner = new Window { Width = 1000, Height = 800 };
+        try
+        {
+            owner.Show();
+            var service = new AvaloniaUserDialogService(
+                NullLogger<AvaloniaUserDialogService>.Instance,
+                new FakeWindowHost { MainWindowResolver = () => owner });
+
+            await CaptureOwnedDialog(owner, output, "20-message.png", () => service.ShowMessageAsync(
+                "Redaction Complete", "3 areas were redacted. The redacted copy was saved to report.redacted.pdf."));
+            await CaptureOwnedDialog(owner, output, "21-prompt.png", () => service.PromptTextAsync(
+                "Add Sticky Note", "Enter note text:", "Check this clause"));
+            await CaptureOwnedDialog(owner, output, "22-password.png", () => service.PromptPasswordAsync(
+                "Password Required", "contract.pdf is protected. Enter its password to open it."));
+            await CaptureOwnedDialog(owner, output, "23-confirm.png", () => service.ShowConfirmAsync(
+                "Remove Restrictions", "Save a copy with every permission allowed? The open document is not changed."));
+            await CaptureOwnedDialog(owner, output, "24-choice.png", () => service.ChooseAsync(
+                "Insert Pages", "Where should the pages go?", ["Before the current page", "After the current page", "At the end"], 1, "Insert"));
+            await CaptureOwnedDialog(owner, output, "25-unsaved.png", () => service.ShowUnsavedChangesAsync(
+                "Unsaved Changes", "Do you want to save the changes you made to contract.pdf?", "Save a Copy..."));
+        }
+        finally
+        {
+            owner.Close();
+            app.Styles.Remove(theme);
+            app.Styles.Remove(controls);
+            app.RequestedThemeVariant = variant;
+            app.Resources.MergedDictionaries.Remove(resources);
+        }
+    }
+
+    private static async Task CaptureOwnedDialog(Window owner, string output, string fileName, Func<Task> show)
+    {
+        var showing = show();
+        await WaitForUi();
+        var dialog = owner.OwnedWindows.Should().ContainSingle($"{fileName} should have opened one dialog").Subject;
+        await CaptureWindow(dialog, output, fileName, fileName);
+        dialog.Close();
+        await showing;
     }
 
     /// <summary>

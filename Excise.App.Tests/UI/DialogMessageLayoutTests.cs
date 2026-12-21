@@ -128,15 +128,14 @@ Warnings:
     {
         await WithMessageDialog("Document saved.", (dialog, _, button) =>
         {
-            // A RANGE, not a ceiling. Measured 2026-09-17: with only a ceiling
-            // this assertion could not fail — a one-line dialog laid out 90 px
-            // tall, and bumping the window MinHeight to 520 did not move it,
-            // because SizeToContent ignores Window.MinHeight. The floor is what
-            // catches that, and it is why the production floor lives on the
-            // content rather than the window.
-            dialog.Bounds.Height.Should().BeInRange(170, 280,
-                "a one-line message must open about the size it always did — "
-                + "neither collapsed to the text nor grown to the report's height");
+            // A RANGE, not a ceiling: a ceiling alone could not fail, and the
+            // floor catches a dialog collapsed to nothing. A one-line message
+            // opens as a compact alert sized to its heading, text and button,
+            // as native alerts do (measured 108 px); it used to open 200 px
+            // tall with the button stranded under empty space.
+            dialog.Bounds.Height.Should().BeInRange(90, 200,
+                "a one-line message must open as a compact alert — "
+                + "neither collapsed nor grown to the report's height");
             var buttonBottom = button.TranslatePoint(new Point(0, button.Bounds.Height), dialog)!.Value.Y;
             buttonBottom.Should().BeLessThanOrEqualTo(dialog.Bounds.Height + 1);
         });

@@ -166,11 +166,7 @@
         </StackPanel>
 
         <!-- Footer -->
-        <Border Grid.Row="1"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="24,12">
+        <Border Grid.Row="1" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
                 <!-- #2086: on a document with no open password this is Remove Restrictions...,
                      which needs no password, so a blank Current password never strips protection. -->

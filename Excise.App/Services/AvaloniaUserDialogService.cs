@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
+using Excise.App.Controls;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 
@@ -38,41 +40,15 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 450,
-            // Was Height = 200. MinHeight keeps the one-line case exactly as
-            // large as before; SizeToContent grows it for a long report (#1622).
-            MinHeight = 200,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var messageText = new TextBlock
-        {
-            Text = message,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 400
-        };
+        var messageText = Body(message);
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var okButton = new Button
-        {
-            Content = "OK",
-            HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center,
-            Padding = new Thickness(30, 5),
-            Margin = new Thickness(0, 10, 0, 0),
-            IsDefault = true,
-            IsCancel = true
-        };
-        AutomationProperties.SetName(okButton, $"OK - {title}");
-        AutomationProperties.SetHelpText(okButton, "Close this message.");
+        var okButton = FooterButton("OK", title, "Close this message.", DialogButtonRole.Primary, isDefault: true);
+        okButton.IsCancel = true;
 
+        var dialog = CreateDialog(title, messageText, null, okButton);
         okButton.Click += (_, _) => dialog.Close();
-
-        SetScrollingContent(dialog, messageText, okButton, MessageContentFloor);
 
         await dialog.ShowDialog(mainWindow);
     }
@@ -86,74 +62,30 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return defaultValue;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 460,
-            MinHeight = 260,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
+        // Multi-line: callers ask for sticky-note and text-box contents here.
         var textBox = new TextBox
         {
             Text = defaultValue ?? string.Empty,
             AcceptsReturn = true,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            MinHeight = 80,
-            MaxWidth = 410
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 72,
         };
         AutomationProperties.SetName(textBox, title);
         AutomationProperties.SetHelpText(textBox, message);
 
-        var okButton = new Button
-        {
-            Content = "OK",
-            IsDefault = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(okButton, $"OK - {title}");
-        AutomationProperties.SetHelpText(okButton, "Accept the entered value.");
+        var okButton = FooterButton("OK", title, "Accept the entered value.", DialogButtonRole.Primary, isDefault: true);
+        var cancelButton = FooterButton("Cancel", title, "Close this prompt without applying a value.", DialogButtonRole.Cancel, isDefault: false);
 
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            IsCancel = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
-        AutomationProperties.SetHelpText(cancelButton, "Close this prompt without applying a value.");
-
+        // The input sits below the scrolling message: a long prompt scrolls, the
+        // field the user has to type in never scrolls away (#1622).
+        var dialog = CreateDialog(title, Body(message), textBox, okButton, cancelButton);
         okButton.Click += (_, _) => dialog.Close(textBox.Text);
         cancelButton.Click += (_, _) => dialog.Close(null);
-
-        // The input and the buttons are the footer: a long prompt scrolls, the
-        // field the user has to type in never scrolls away (#1622).
-        SetScrollingContent(
-            dialog,
-            new TextBlock
-            {
-                Text = message,
-                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-                MaxWidth = 410
-            },
-            new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Thickness(0, 12, 0, 0),
-                Children =
-                {
-                    textBox,
-                    new StackPanel
-                    {
-                        Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-                        HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
-                        Spacing = 8,
-                        Children = { cancelButton, okButton }
-                    }
-                }
-            },
-            PromptContentFloor);
+        dialog.Opened += (_, _) =>
+        {
+            textBox.Focus();
+            textBox.SelectAll();
+        };
 
         return await dialog.ShowDialog<string?>(mainWindow);
     }
@@ -167,69 +99,17 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return null;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 460,
-            MinHeight = 220,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var passwordBox = new TextBox
-        {
-            PasswordChar = '*',
-            MaxWidth = 410
-        };
+        var passwordBox = new TextBox { PasswordChar = '\u2022' };
         AutomationProperties.SetName(passwordBox, title);
         AutomationProperties.SetHelpText(passwordBox, message);
 
-        var okButton = new Button
-        {
-            Content = "OK",
-            IsDefault = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(okButton, $"OK - {title}");
-        AutomationProperties.SetHelpText(okButton, "Accept the entered password.");
+        var okButton = FooterButton("OK", title, "Accept the entered password.", DialogButtonRole.Primary, isDefault: true);
+        var cancelButton = FooterButton("Cancel", title, "Close this password prompt without applying a password.", DialogButtonRole.Cancel, isDefault: false);
 
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            IsCancel = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
-        AutomationProperties.SetHelpText(cancelButton, "Close this password prompt without applying a password.");
-
+        var dialog = CreateDialog(title, Body(message), passwordBox, okButton, cancelButton);
         okButton.Click += (_, _) => dialog.Close(passwordBox.Text ?? string.Empty);
         cancelButton.Click += (_, _) => dialog.Close(null);
-
-        SetScrollingContent(
-            dialog,
-            new TextBlock
-            {
-                Text = message,
-                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-                MaxWidth = 410
-            },
-            new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Thickness(0, 12, 0, 0),
-                Children =
-                {
-                    passwordBox,
-                    new StackPanel
-                    {
-                        Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-                        HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
-                        Spacing = 8,
-                        Children = { cancelButton, okButton }
-                    }
-                }
-            },
-            PasswordContentFloor);
+        dialog.Opened += (_, _) => passwordBox.Focus();
 
         return await dialog.ShowDialog<string?>(mainWindow);
     }
@@ -240,7 +120,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// the affirmative button is the default), the Cancel button here is both
     /// <c>IsDefault</c> and <c>IsCancel</c> — the caller decides whether the
     /// action is destructive enough that Enter should not trigger it. Safe to
-    /// reuse for any confirm dialog with that property.
+    /// reuse for any confirm dialog with that property. Cancel therefore carries
+    /// the default-button emphasis, as a native destructive alert does.
     /// </summary>
     public async Task<bool> ShowConfirmAsync(string title, string message)
     {
@@ -251,57 +132,17 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return false;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 460,
-            MinHeight = 220,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var messageText = new TextBlock
-        {
-            Text = message,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 410
-        };
+        var messageText = Body(message);
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var continueButton = new Button
-        {
-            Content = "Continue",
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(continueButton, $"Continue - {title}");
-        AutomationProperties.SetHelpText(continueButton, "Proceed with this action.");
+        var continueButton = FooterButton("Continue", title, "Proceed with this action.", DialogButtonRole.Primary, isDefault: false);
+        var cancelButton = FooterButton("Cancel", title, "Do not proceed with this action.", DialogButtonRole.Cancel, isDefault: true);
+        cancelButton.IsCancel = true;
 
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            IsDefault = true,
-            IsCancel = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
-        AutomationProperties.SetHelpText(cancelButton, "Do not proceed with this action.");
-
+        var dialog = CreateDialog(title, messageText, null, continueButton, cancelButton);
         continueButton.Click += (_, _) => dialog.Close(true);
         cancelButton.Click += (_, _) => dialog.Close(false);
-
-        SetScrollingContent(
-            dialog,
-            messageText,
-            new StackPanel
-            {
-                Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-                HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
-                Margin = new Thickness(0, 12, 0, 0),
-                Spacing = 8,
-                Children = { cancelButton, continueButton }
-            },
-            ConfirmContentFloor);
 
         return await dialog.ShowDialog<bool>(mainWindow);
     }
@@ -323,15 +164,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return null;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 420,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var choices = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
+        var choices = new StackPanel { Spacing = 4, Margin = new Thickness(0, 4, 0, 0) };
         var group = $"choice-{Guid.NewGuid():N}";
         var radios = new System.Collections.Generic.List<RadioButton>();
         for (var i = 0; i < options.Count; i++)
@@ -342,35 +175,17 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             choices.Children.Add(radio);
         }
 
-        var messageText = new TextBlock
-        {
-            Text = message,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 370
-        };
+        var messageText = Body(message);
         AutomationProperties.SetName(messageText, title);
 
-        var actionButton = new Button { Content = actionText, IsDefault = true, Padding = new Thickness(24, 5) };
-        AutomationProperties.SetName(actionButton, $"{actionText} - {title}");
-        Excise.App.Controls.DialogButtonPanel.SetRole(actionButton, Excise.App.Controls.DialogButtonRole.Primary);
-        var cancelButton = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(24, 5) };
-        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
-        Excise.App.Controls.DialogButtonPanel.SetRole(cancelButton, Excise.App.Controls.DialogButtonRole.Cancel);
+        var actionButton = FooterButton(actionText, title, null, DialogButtonRole.Primary, isDefault: true);
+        var cancelButton = FooterButton("Cancel", title, null, DialogButtonRole.Cancel, isDefault: false);
 
+        var dialog = CreateDialog(
+            title, new StackPanel { Spacing = 8, Children = { messageText, choices } }, null, actionButton, cancelButton);
         actionButton.Click += (_, _) =>
             dialog.Close(radios.FindIndex(r => r.IsChecked == true) is var chosen and >= 0 ? chosen : (int?)null);
         cancelButton.Click += (_, _) => dialog.Close(null);
-
-        SetScrollingContent(
-            dialog,
-            new StackPanel { Children = { messageText, choices } },
-            new Excise.App.Controls.DialogButtonPanel
-            {
-                Margin = new Thickness(0, 12, 0, 0),
-                Spacing = 8,
-                Children = { actionButton, cancelButton }
-            },
-            ChoiceContentFloor);
         dialog.Opened += (_, _) =>
         {
             if (defaultIndex >= 0 && defaultIndex < radios.Count)
@@ -381,7 +196,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     }
 
     /// <summary>
-    /// Three-way Save / Discard / Cancel prompt for unsaved document changes
+    /// Three-way Save / Don't Save / Cancel prompt for unsaved document changes
     /// (#1233).
     /// </summary>
     /// <remarks>
@@ -397,8 +212,10 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// closing the dialog by any other means also yields
     /// <see cref="UnsavedChangesDecision.Cancel"/> via the
     /// <c>ShowDialog</c> default.</description></item>
-    /// <item><description><b>Discard</b> is neither, so it takes a deliberate
-    /// click.</description></item>
+    /// <item><description><b>Don't Save</b> is neither, so it takes a deliberate
+    /// click. It is the footer's Extra button: on macOS and Linux it stands apart
+    /// at the left edge, on Windows it sits between Save and Cancel, as the
+    /// platforms' own save prompts place it.</description></item>
     /// </list>
     /// <para>
     /// This inverts <see cref="ShowConfirmAsync"/>'s "Cancel is IsDefault"
@@ -420,70 +237,30 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return UnsavedChangesDecision.Cancel;
         }
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 520,
-            MinHeight = 240,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var messageText = new TextBlock
-        {
-            Text = message,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 470
-        };
+        var messageText = Body(message);
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var saveButton = new Button
-        {
-            Content = string.IsNullOrWhiteSpace(saveActionText) ? "Save a Copy" : saveActionText,
-            IsDefault = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(saveButton, $"{saveButton.Content} - {title}");
-        AutomationProperties.SetHelpText(saveButton, "Save the changes, then continue. The original file is not overwritten.");
+        var saveButton = FooterButton(
+            string.IsNullOrWhiteSpace(saveActionText) ? "Save a Copy" : saveActionText, title,
+            "Save the changes, then continue. The original file is not overwritten.",
+            DialogButtonRole.Primary, isDefault: true);
+        var discardButton = FooterButton(
+            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            DialogButtonRole.Extra, isDefault: false);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Keep the document open with its unsaved changes.",
+            DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
 
-        var discardButton = new Button
-        {
-            Content = "Discard Changes",
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(discardButton, $"Discard Changes - {title}");
-        AutomationProperties.SetHelpText(discardButton, "Continue and permanently lose the unsaved changes.");
-
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            IsCancel = true,
-            Padding = new Thickness(24, 5)
-        };
-        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
-        AutomationProperties.SetHelpText(cancelButton, "Keep the document open with its unsaved changes.");
-
+        var dialog = CreateDialog(title, messageText, null, saveButton, discardButton, cancelButton);
+        dialog.Width = 480;
         saveButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Save);
         discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
-        SetScrollingContent(
-            dialog,
-            messageText,
-            new StackPanel
-            {
-                Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-                HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
-                Margin = new Thickness(0, 12, 0, 0),
-                Spacing = 8,
-                Children = { cancelButton, discardButton, saveButton }
-            },
-            UnsavedChangesContentFloor);
-
         return await dialog.ShowDialog<UnsavedChangesDecision>(mainWindow);
     }
-
 
     /// <summary>
     /// The tallest a message dialog may grow before its text starts scrolling
@@ -492,80 +269,98 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// </summary>
     private const double MaxDialogHeight = 640;
 
-    /// <summary>
-    /// Content-height floors, one per dialog: the height each dialog used to be
-    /// fixed at, less the 20 px margin on each side. A short message therefore
-    /// opens the same size as it always did.
-    /// </summary>
-    private const double MessageContentFloor = 160;
-    private const double PromptContentFloor = 220;
-    private const double PasswordContentFloor = 180;
-    private const double ConfirmContentFloor = 180;
-    private const double UnsavedChangesContentFloor = 200;
-    private const double ChoiceContentFloor = 140;
+    /// <summary>Message body text: wraps, and is selectable so a long report can be copied.</summary>
+    private static SelectableTextBlock Body(string message) => new()
+    {
+        Text = message,
+        TextWrapping = TextWrapping.Wrap,
+    };
 
     /// <summary>
-    /// #1622: lay a dialog out so a LONG message cannot push the buttons off
-    /// the bottom of the window.
+    /// A footer button in the shared dialog look (<c>Styles/Controls.axaml</c>
+    /// <c>dialog-button</c>); the default button carries the accent, so Enter's
+    /// target is visible, as on every platform's own alerts.
+    /// </summary>
+    private static Button FooterButton(string text, string title, string? help, DialogButtonRole role, bool isDefault)
+    {
+        var button = new Button { Content = text, IsDefault = isDefault };
+        button.Classes.Add("modern-button");
+        button.Classes.Add("dialog-button");
+        if (isDefault)
+            button.Classes.Add("accent");
+        DialogButtonPanel.SetRole(button, role);
+        AutomationProperties.SetName(button, $"{text} - {title}");
+        if (help != null)
+            AutomationProperties.SetHelpText(button, help);
+        return button;
+    }
+
+    /// <summary>
+    /// The one layout every message, prompt and confirmation shares with the
+    /// XAML dialogs: the title as the heading, the message under it, an
+    /// optional input, and a platform-ordered footer (#1999) styled by
+    /// <c>Border.dialog-footer</c>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Every dialog here used to be a fixed-size <see cref="Window"/>
-    /// (<c>CanResize=false</c>) holding a <see cref="StackPanel"/> of message
-    /// plus buttons. A StackPanel gives its children unbounded height in its
-    /// orientation, so a message taller than the window simply overflowed and
-    /// the buttons went with it. Measured on the #1586 redacted-copy report:
-    /// the text block laid out 400x420 inside a 450x228 window with the OK
-    /// button at y=493 — the "this copy is NO LONGER accessible or
-    /// interactive" warning and the button were both off-screen, and the
-    /// report was only readable through the accessibility tree.
-    /// </para>
-    /// <para>
-    /// Two changes fix it together, and neither is sufficient alone:
-    /// </para>
-    /// <list type="bullet">
-    /// <item><description>a <c>*,Auto</c> <see cref="Grid"/> instead of a
-    /// StackPanel, so the footer row is measured FIRST and the message row
-    /// gets only what is left. This is what keeps the buttons on screen.</description></item>
-    /// <item><description><see cref="SizeToContent.Height"/> with a
-    /// <see cref="Layoutable.MaxHeight"/>, so a short message keeps a small
-    /// dialog (<see cref="Layoutable.MinHeight"/> preserves the old size) and
-    /// a long one grows to the cap and then scrolls.</description></item>
-    /// </list>
+    /// <para>#1622: a LONG message cannot push the buttons off the bottom of the
+    /// window. The grid is <c>*,Auto,Auto</c>, so the input and footer rows are
+    /// measured FIRST and the scrolling message gets only what is left, and the
+    /// window sizes to its content up to <see cref="MaxDialogHeight"/>. A
+    /// StackPanel would give the message unbounded height and the buttons would
+    /// go off-screen with it, as the #1586 redaction report once did.</para>
+    /// <para>The dialog is as tall as its content: a one-line message opens as a
+    /// compact alert, as native ones do, instead of a fixed-height window with
+    /// empty space above its buttons.</para>
     /// </remarks>
-    /// <param name="minContentHeight">
-    /// The floor on the CONTENT's height, not the window's. Measured 2026-09-17
-    /// in a headless window: <c>Window.MinHeight</c> is NOT applied under
-    /// <see cref="SizeToContent.Height"/> — a one-line message laid out 90 px
-    /// tall with <c>MinHeight = 200</c> set, and raising that MinHeight to 520
-    /// changed nothing. So the floor that keeps a short dialog from collapsing
-    /// has to live on the content, where the size-to-content measure reads it.
-    /// The window MinHeight is kept as well, for platforms that do honour it.
-    /// </param>
-    private static void SetScrollingContent(
-        Window dialog, Control message, Control footer, double minContentHeight)
+    private static Window CreateDialog(string title, Control message, Control? input, params Button[] buttons)
     {
-        dialog.SizeToContent = SizeToContent.Height;
-        dialog.MaxHeight = MaxDialogHeight;
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 440,
+            SizeToContent = SizeToContent.Height,
+            MaxHeight = MaxDialogHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            ShowInTaskbar = false,
+        };
+
+        var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
+        heading.Classes.Add("dialog-title");
 
         var scroller = new ScrollViewer
         {
-            Content = message,
+            Content = new StackPanel { Spacing = 8, Children = { heading, message } },
             HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
         };
 
-        var grid = new Grid
+        var footerPanel = new DialogButtonPanel();
+        foreach (var button in buttons)
+            footerPanel.Children.Add(button);
+        var footer = new Border { Child = footerPanel };
+        footer.Classes.Add("dialog-footer");
+
+        var body = new Grid
         {
-            Margin = new Thickness(20),
-            MinHeight = minContentHeight,
+            Margin = new Thickness(24, 20, 24, 16),
             RowDefinitions = new RowDefinitions("*,Auto"),
         };
         Grid.SetRow(scroller, 0);
+        body.Children.Add(scroller);
+        if (input != null)
+        {
+            input.Margin = new Thickness(0, 12, 0, 0);
+            Grid.SetRow(input, 1);
+            body.Children.Add(input);
+        }
+
+        var grid = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         Grid.SetRow(footer, 1);
-        grid.Children.Add(scroller);
+        grid.Children.Add(body);
         grid.Children.Add(footer);
         dialog.Content = grid;
+        return dialog;
     }
 
     private Window? GetMainWindow()

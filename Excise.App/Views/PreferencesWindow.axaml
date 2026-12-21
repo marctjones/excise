@@ -25,7 +25,8 @@
     <Grid RowDefinitions="*,Auto" ColumnDefinitions="200,*">
 
         <!-- Categories -->
-        <Border Grid.Row="0" Grid.Column="0"
+        <!-- The sidebar runs the full height; the footer belongs to the settings pane. -->
+        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
                 Background="{DynamicResource SidebarBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,1,0"
@@ -35,6 +36,7 @@
                 <ListBox x:Name="SettingsNav"
                          Classes="settings-nav"
                          SelectionMode="Single"
+                         SelectedIndex="0"
                          AutomationProperties.Name="Settings Categories"
                          AutomationProperties.HelpText="Jump to a group of settings.">
                     <ListBoxItem Tag="SectionGeneral" Content="General"/>
@@ -469,11 +471,7 @@
         </ScrollViewer>
 
         <!-- Footer Buttons -->
-        <Border Grid.Row="1" Grid.ColumnSpan="2"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="24,12">
+        <Border Grid.Row="1" Grid.Column="1" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Extra"
                         Content="Reset to Defaults"
