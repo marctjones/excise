@@ -146,7 +146,7 @@
                 </MenuItem>
                 <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+S"
                           access:CommandAccessibility.CommandId="app.saveAs"/>
-                <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding HasFormFields}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
                 <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
@@ -202,7 +202,7 @@
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <Separator/>
-                <MenuItem Header="_Find..." Command="{Binding ToggleSearchCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+F"
+                <MenuItem Header="_Find..." Command="{Binding ShowSearchCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+F"
                           access:CommandAccessibility.CommandId="search.open">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSearch}"/></MenuItem.Icon>
                 </MenuItem>
@@ -735,7 +735,7 @@
                     <Button toolbar:PriorityToolbarPanel.Priority="25"
                             Command="{Binding SaveFlattenedFormCopyCommand}"
                             Classes="modern-button toolbar-button labelled"
-                            IsEnabled="{Binding IsDocumentLoaded}"
+                            IsEnabled="{Binding HasFormFields}"
                             access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
                             ToolTip.Tip="Save a flattened copy of filled form values"
                             AutomationProperties.Name="Save Flattened Form Copy"
@@ -863,7 +863,7 @@
                     <Button x:Name="ToolbarFindButton"
                             toolbar:PriorityToolbarPanel.Priority="85"
                             toolbar:PriorityToolbarPanel.IsTrailing="True"
-                            Command="{Binding ToggleSearchCommand}"
+                            Command="{Binding ShowSearchCommand}"
                             Classes="modern-button toolbar-button labelled"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="search.open"

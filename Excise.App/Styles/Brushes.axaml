@@ -61,6 +61,13 @@
             <SolidColorBrush x:Key="SuccessTextBrush" Color="#3A5C3A"/>
             <SolidColorBrush x:Key="WarningTextBrush" Color="#6A6030"/>
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#7A3526"/>
+
+            <!-- Notices (#2442): they float over the page (#1646), so every
+                 ground is opaque. Fluent's informational ground is 50% grey,
+                 which let page text show through the notice's own text; the
+                 border keeps a notice apart from a white page. -->
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#EFEFE9"/>
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#C8C8C0"/>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -102,6 +109,11 @@
             <SolidColorBrush x:Key="SuccessTextBrush" Color="#A0C0A0"/>
             <SolidColorBrush x:Key="WarningTextBrush" Color="#D8C890"/>
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#E0A090"/>
+
+            <!-- Notices (#2442): Fluent's dark informational ground is 3% white,
+                 so white text over a white page could not be read at all. -->
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#2E2E2B"/>
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#4A4A45"/>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

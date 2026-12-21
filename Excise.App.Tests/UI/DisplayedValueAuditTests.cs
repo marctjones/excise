@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
@@ -395,6 +396,68 @@ public sealed class DisplayedValueAuditTests : IDisposable
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────
+
+    /// <summary>#2448: Save Flattened Form Copy is offered for a document with a form, and only then.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FlattenForm_IsOfferedOnlyForADocumentWithAForm()
+    {
+        var plain = TestPdfGenerator.CreateMultiPagePdf(Path.Combine(_dir, "plain.pdf"), pageCount: 2);
+        var (vm, window, _) = await OpenAsync(plain);
+        try
+        {
+            vm.HasFormFields.Should().BeFalse("a document without an AcroForm has nothing to flatten");
+            FlattenMenuItem(window).IsEnabled.Should().BeFalse("the menu item must be greyed out with no form");
+
+            await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(_dir, "form.pdf")));
+            await SettleAsync(window);
+            vm.HasFormFields.Should().BeTrue("the fixture has two form fields");
+            FlattenMenuItem(window).IsEnabled.Should().BeTrue("a document with a form can be flattened");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// #2447: Ctrl+F (Cmd+F) puts the caret in the search field, also when the bar is already
+    /// open; it used to close the bar on the second press.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Find_PutsTheCaretInTheSearchField_AndASecondFindKeepsItOpen()
+    {
+        var pdf = QaFixturePdf.Write(Path.Combine(_dir, "find.pdf"));
+        var (vm, window, viewer) = await OpenAsync(pdf);
+        try
+        {
+            var box = window.FindControl<TextBox>("SearchTextBox")!;
+            for (var press = 1; press <= 2; press++)
+            {
+                viewer.Focus();
+                await SettleAsync(window);
+                await window.PressKeyAsync(global::Avalonia.Input.Key.F, global::Avalonia.Input.RawInputModifiers.Control);
+                await SettleAsync(window);
+                vm.IsSearchVisible.Should().BeTrue($"Find press {press} must leave the search bar open");
+                box.IsFocused.Should().BeTrue($"Find press {press} must put the caret in the search field");
+            }
+
+            viewer.Focus();
+            await SettleAsync(window);
+            vm.Search.ShowSearchCommand!.Execute().Subscribe();
+            await SettleAsync(window);
+            box.IsFocused.Should().BeTrue("Edit > Find (the command the macOS menu runs) must focus the field too");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // IsEnabled, not IsEffectivelyEnabled: a closed submenu's items are out of the visual tree,
+    // so their effective state is only recomputed when the menu opens.
+    private static MenuItem FlattenMenuItem(Window window) =>
+        window.GetVisualDescendants().OfType<Menu>().SelectMany(m => m.GetLogicalDescendants().OfType<MenuItem>())
+            .Single(i => i.Header is string h && h.StartsWith("Save Flattened", StringComparison.Ordinal));
 
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, PdfViewerControl Viewer)> OpenAsync(string pdf)
     {

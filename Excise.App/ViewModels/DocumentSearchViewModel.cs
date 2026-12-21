@@ -301,6 +301,20 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
     // Search Commands
     public ReactiveCommand<Unit, Unit>? ToggleSearchCommand { get; private set; }
+
+    /// <summary>
+    /// Find (Ctrl+F, Cmd+F, Edit &gt; Find): open the search bar, or leave it open, and put the caret
+    /// in its field (#2447). The toolbar's search button toggles instead.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit>? ShowSearchCommand { get; private set; }
+
+    /// <summary>
+    /// The search field should take focus with its text selected: the bar was just opened, or Find
+    /// was asked for while it was open. The view does the focusing (#2447): on macOS the native
+    /// menu runs Find before the window ever sees the key, so a key handler could not.
+    /// </summary>
+    public event EventHandler? SearchFocusRequested;
+
     public ReactiveCommand<Unit, Unit>? FindNextCommand { get; private set; }
     public ReactiveCommand<Unit, Unit>? FindPreviousCommand { get; private set; }
     public ReactiveCommand<Unit, Unit>? CloseSearchCommand { get; private set; }
@@ -310,6 +324,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     private void InitializeSearchCommands()
     {
         ToggleSearchCommand = ReactiveCommand.Create(ToggleSearch);
+        ShowSearchCommand = ReactiveCommand.Create(ShowSearch);
         FindNextCommand = ReactiveCommand.Create(FindNext);
         FindPreviousCommand = ReactiveCommand.Create(FindPrevious);
         CloseSearchCommand = ReactiveCommand.Create(CloseSearch);
@@ -341,11 +356,18 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         if (IsSearchVisible)
         {
             _logger.LogInformation("Search activated");
+            SearchFocusRequested?.Invoke(this, EventArgs.Empty);
         }
         else
         {
             CloseSearch();
         }
+    }
+
+    private void ShowSearch()
+    {
+        IsSearchVisible = true;
+        SearchFocusRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

@@ -84,6 +84,7 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _annotationAuditItem;
         private readonly NativeMenuItem _extractPagesItem;
         private readonly NativeMenuItem _movePagesEarlierItem;
+        private NativeMenuItem _flattenFormItem = null!;
         private readonly NativeMenuItem _movePagesLaterItem;
         private readonly NativeMenuItem _removePagesItem;
         private readonly NativeMenuItem _revealHiddenTextItem;
@@ -204,7 +205,7 @@ internal static class MacNativeMenuBuilder
                     Separator(),
                     TrackDocumentItem(_saveItem),
                     TrackDocumentItem(CommandItem("Save As...", _viewModel.SaveAsCommand, PdfCommandIds.SaveAs)),
-                    TrackDocumentItem(CommandItem("Save Flattened Form Copy...", _viewModel.SaveFlattenedFormCopyCommand)),
+                    (_flattenFormItem = CommandItem("Save Flattened Form Copy...", _viewModel.SaveFlattenedFormCopyCommand)),
                     // #2321: File > Export, as in Preview.
                     TrackDocumentItem(Submenu("Export",
                         TrackDocumentItem(CommandItem("Current Page as Image...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
@@ -224,7 +225,7 @@ internal static class MacNativeMenuBuilder
                     TrackTextSelectionItem(CommandItem("Copy Selected Text", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
                     TrackDocumentItem(CommandItem("Select All Text", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
                     Separator(),
-                    TrackDocumentItem(CommandItem("Find...", _viewModel.ToggleSearchCommand, PdfCommandIds.SearchOpen)),
+                    TrackDocumentItem(CommandItem("Find...", _viewModel.ShowSearchCommand, PdfCommandIds.SearchOpen)),
                     TrackDocumentItem(CommandItem("Find Next", _viewModel.FindNextCommand, PdfCommandIds.SearchNext)),
                     TrackDocumentItem(CommandItem("Find Previous", _viewModel.FindPreviousCommand, PdfCommandIds.SearchPrevious)),
                     Separator(),
@@ -380,6 +381,7 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.CanRemovePages)
             or nameof(MainWindowViewModel.CanMovePagesEarlier)
             or nameof(MainWindowViewModel.CanMovePagesLater)
+            or nameof(MainWindowViewModel.HasFormFields)
             or nameof(MainWindowViewModel.CanCutFocusedText)
             or nameof(MainWindowViewModel.IsTypewriterMode)
             or nameof(MainWindowViewModel.IsTextSelectionMode)
@@ -422,6 +424,7 @@ internal static class MacNativeMenuBuilder
             _printItem.IsEnabled = _viewModel.CanPrint;
             _printItem.ToolTip = _viewModel.PrintDisabledReason;
             _removeRestrictionsItem.IsEnabled = _viewModel.CanRemoveRestrictions;
+            _flattenFormItem.IsEnabled = _viewModel.HasFormFields;
             var target = _viewModel.PageCommandTarget;
             _extractPagesItem.Header = $"Extract {target}...";
             _extractPagesItem.IsEnabled = isDocumentLoaded;

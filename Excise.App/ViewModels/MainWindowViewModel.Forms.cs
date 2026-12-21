@@ -30,6 +30,9 @@ internal partial class MainWindowViewModel : IFormFieldHost
     /// <inheritdoc cref="FormFieldActions.CurrentPageFormFields"/>
     public IReadOnlyList<PdfField> CurrentPageFormFields => FormFields.CurrentPageFormFields;
 
+    /// <summary>Save Flattened Form Copy is enabled only when there is a form to flatten (#2448).</summary>
+    public bool HasFormFields => FormFields.HasFormFields;
+
     /// <inheritdoc cref="FormFieldActions.FormFieldsForPage"/>
     public Func<int, IReadOnlyList<PdfField>> FormFieldsForPage => FormFields.FormFieldsForPage;
 

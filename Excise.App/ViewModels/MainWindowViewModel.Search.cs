@@ -104,6 +104,9 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     public bool ShowClipboardHistoryPanel => !IsRedactionMode && !IsSearchVisible;
 
     public ReactiveCommand<Unit, Unit>? ToggleSearchCommand => Search.ToggleSearchCommand;
+
+    /// <inheritdoc cref="DocumentSearchViewModel.ShowSearchCommand"/>
+    public ReactiveCommand<Unit, Unit>? ShowSearchCommand => Search.ShowSearchCommand;
     public ReactiveCommand<Unit, Unit>? FindNextCommand => Search.FindNextCommand;
     public ReactiveCommand<Unit, Unit>? FindPreviousCommand => Search.FindPreviousCommand;
     public ReactiveCommand<Unit, Unit>? CloseSearchCommand => Search.CloseSearchCommand;

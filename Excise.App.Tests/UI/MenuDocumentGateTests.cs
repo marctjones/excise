@@ -40,7 +40,7 @@ public sealed class MenuDocumentGateTests
     /// <summary>
     /// Document-only items that need more than a document, so a freshly opened one leaves them
     /// disabled: an undo history, a focused text box, select-text mode, pending type-over edits,
-    /// a page selection, redaction mode, a printer, a document that restricts something (#2086).
+    /// a page selection, redaction mode, a printer, a document that restricts something (#2086), a form.
     /// </summary>
     private static readonly HashSet<string> NeedMoreThanADocument =
     [
@@ -50,6 +50,7 @@ public sealed class MenuDocumentGateTests
         "document.movePagesEarlier", "document.movePagesLater", "document.removePages",
         "redaction.apply", "document.print", "document.removeRestrictions",
         "view.goBack", "view.goForward", // #2314: need a jump to return from
+        "form.saveFlattenedCopy", // #2448: needs a form to flatten
     ];
 
     [FixedAvaloniaFact]

@@ -110,6 +110,36 @@ internal sealed class FormFieldActions : ViewModelBase
         }
     }
 
+    private PdfDocument? _formPresenceDocument;
+    private bool _hasFormFields;
+
+    /// <summary>
+    /// The open document has a form to flatten (#2448): AcroForm fields, or XFA rows. Read once
+    /// per loaded document; every edit that adds a field reloads the document.
+    /// </summary>
+    public bool HasFormFields
+    {
+        get
+        {
+            var document = _host.PdfCoreDocument;
+            if (document == null)
+                return false;
+            if (!ReferenceEquals(document, _formPresenceDocument))
+            {
+                _formPresenceDocument = document;
+                try
+                {
+                    _hasFormFields = document.GetAcroForm()?.Fields.Count > 0;
+                }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                {
+                    _hasFormFields = false;
+                }
+            }
+            return _hasFormFields || HasXfaRowSections;
+        }
+    }
+
     /// <summary>
     /// AcroForm fields of any page by 1-based number. Bound to
     /// PdfViewerControl.PageFormFieldsProvider so the continuous view (the

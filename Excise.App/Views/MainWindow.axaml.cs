@@ -520,6 +520,11 @@ internal partial class MainWindow : Window
         viewModel.SelectAllTextRequested += selectAllRequested;
         _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
 
+        // #2447: Find (menu, native menu or shortcut) focuses the search field.
+        EventHandler searchFocusRequested = (_, _) => FocusSearchField(viewModel);
+        viewModel.Search.SearchFocusRequested += searchFocusRequested;
+        _viewModelUnsubscribers.Add(() => viewModel.Search.SearchFocusRequested -= searchFocusRequested);
+
         // #2315: Go to Page focuses the status bar's page box.
         EventHandler focusPageBoxRequested = (_, _) => FocusPageBox();
         viewModel.FocusPageBoxRequested += focusPageBoxRequested;
@@ -1038,8 +1043,6 @@ internal partial class MainWindow : Window
             return;
 
         viewModel.ExecuteWindowShortcut(action);
-        if (action == Excise.App.Services.Input.WindowShortcut.ToggleSearch)
-            FocusSearchAfterShortcut(viewModel);
 
         e.Handled = true;
     }
@@ -1058,7 +1061,8 @@ internal partial class MainWindow : Window
     private void OnPageNumberBoxLostFocus(object? sender, RoutedEventArgs e) =>
         (DataContext as MainWindowViewModel)?.Navigation.RefreshPageBox();
 
-    private void FocusSearchAfterShortcut(MainWindowViewModel viewModel)
+    /// <summary>#2447: Find puts the caret in the search field, its text selected, however it was asked for.</summary>
+    private void FocusSearchField(MainWindowViewModel viewModel)
     {
         if (!viewModel.IsSearchVisible)
             return;

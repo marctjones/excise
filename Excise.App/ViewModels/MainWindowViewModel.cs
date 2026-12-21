@@ -1035,6 +1035,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages))
             this.RaisePropertyChanged(nameof(CanRemovePages));
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
+            this.RaisePropertyChanged(nameof(HasFormFields));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
         {
             this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
