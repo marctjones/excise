@@ -261,7 +261,7 @@ public sealed class PdfField
     {
         if (da == null) return null;
 
-        var tokens = da.Split(new[] { ' ', '\t', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+        var tokens = da.Split(DaSeparators, StringSplitOptions.RemoveEmptyEntries);
         for (int i = 1; i < tokens.Length; i++)
         {
             if (tokens[i] == "Tf" &&
@@ -451,6 +451,8 @@ public sealed class PdfField
     /// the others, and an undo of the edit has to put them back too.
     /// </summary>
     public IReadOnlyList<PdfFieldLinkedChange> LinkedChanges { get; private set; } = Array.Empty<PdfFieldLinkedChange>();
+
+    private static readonly char[] DaSeparators = { ' ', '\t', '\n', '\r' };
 
     /// <summary>
     /// #2285: set a check box to <paramref name="state"/> (an on-state or <c>Off</c>) because another

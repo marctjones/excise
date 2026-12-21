@@ -88,6 +88,8 @@ dotnet_diagnostic.CA1865.severity = warning
 dotnet_diagnostic.CA1870.severity = warning
 # CA2249: string.Contains instead of IndexOf >= 0.
 dotnet_diagnostic.CA2249.severity = warning
+# CA1861: constant array arguments become static readonly fields (no per-call allocation).
+dotnet_diagnostic.CA1861.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
 [{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
@@ -126,6 +128,7 @@ dotnet_diagnostic.CA1845.severity = none
 dotnet_diagnostic.CA1865.severity = none
 dotnet_diagnostic.CA1870.severity = none
 dotnet_diagnostic.CA2249.severity = none
+dotnet_diagnostic.CA1861.severity = none
 
 # #2429: Excise.Rendering is being rewritten by the #2386 migration; it takes these rules after.
 [Excise.Rendering/**.cs]
@@ -140,3 +143,4 @@ dotnet_diagnostic.CA1845.severity = none
 dotnet_diagnostic.CA1865.severity = none
 dotnet_diagnostic.CA1870.severity = none
 dotnet_diagnostic.CA2249.severity = none
+dotnet_diagnostic.CA1861.severity = none

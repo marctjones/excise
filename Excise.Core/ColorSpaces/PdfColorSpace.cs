@@ -21,6 +21,10 @@ public sealed class PdfColorSpace
     // may be indirect, so it is evaluated with the document's resolver.
     private readonly Func<PdfObject, PdfObject>? _resolve;
     private bool? _isUsable;
+    // Shared fallbacks for the Cal* parameters; only read, never handed out (CA1861).
+    private static readonly double[] UnitTriple = { 1.0, 1.0, 1.0 };
+    private static readonly double[] IdentityMatrix3 = { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 };
+
     private readonly double[]? _whitePoint;
     private readonly double[]? _calGamma;
     private readonly double[]? _calMatrix;
@@ -288,7 +292,7 @@ public sealed class PdfColorSpace
         if (dict == null)
             return new PdfColorSpace(PdfColorSpaceType.CalGray, 1);
 
-        var whitePoint = GetNumberArray(dict, "WhitePoint", new[] { 1.0, 1.0, 1.0 }, expected: 3);
+        var whitePoint = GetNumberArray(dict, "WhitePoint", UnitTriple, expected: 3);
         var gamma = dict?.GetNumber("Gamma", 1.0) ?? 1.0;
         return new PdfColorSpace(PdfColorSpaceType.CalGray, 1,
             whitePoint: whitePoint,
@@ -301,11 +305,9 @@ public sealed class PdfColorSpace
         if (dict == null)
             return new PdfColorSpace(PdfColorSpaceType.CalRGB, 3);
 
-        var whitePoint = GetNumberArray(dict, "WhitePoint", new[] { 1.0, 1.0, 1.0 }, expected: 3);
-        var gamma = GetNumberArray(dict, "Gamma", new[] { 1.0, 1.0, 1.0 }, expected: 3);
-        var matrix = GetNumberArray(dict, "Matrix",
-            new[] { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
-            expected: 9);
+        var whitePoint = GetNumberArray(dict, "WhitePoint", UnitTriple, expected: 3);
+        var gamma = GetNumberArray(dict, "Gamma", UnitTriple, expected: 3);
+        var matrix = GetNumberArray(dict, "Matrix", IdentityMatrix3, expected: 9);
         return new PdfColorSpace(PdfColorSpaceType.CalRGB, 3,
             whitePoint: whitePoint,
             calGamma: gamma,

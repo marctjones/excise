@@ -32,6 +32,7 @@ internal static class FieldAppearanceRegenerator
     /// <summary>Default size for an auto-sized (<c>0 Tf</c>) multiline field, before shrinking to fit.</summary>
     private const double AutoSizeMultilineStart = 12;
     private const double AutoSizeMinimum = 2;
+    private static readonly char[] DaWhitespace = { ' ', '\t', '\r', '\n', '\f', '\0' };
 
     internal static bool TryRegenerate(PdfDocument document, PdfField field, PdfDictionary widget, string? value,
         PdfDictionary? previousAppearanceResources)
@@ -368,7 +369,7 @@ internal static class FieldAppearanceRegenerator
         fontName = string.Empty;
         size = 0;
         colorOps = "0 g";
-        var tokens = da.Split(new[] { ' ', '\t', '\r', '\n', '\f', '\0' }, StringSplitOptions.RemoveEmptyEntries);
+        var tokens = da.Split(DaWhitespace, StringSplitOptions.RemoveEmptyEntries);
         var found = false;
         string? color = null;
         for (var i = 0; i < tokens.Length; i++)

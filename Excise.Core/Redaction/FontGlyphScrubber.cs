@@ -592,8 +592,10 @@ internal static class FontGlyphScrubber
         }
     }
 
+    private static readonly string[] FontFileKeys = { "FontFile", "FontFile2", "FontFile3" };
+
     private static bool HasOtherProgram(PdfDocument document, PdfDictionary descriptor) =>
-        new[] { "FontFile", "FontFile2", "FontFile3" }.Any(k => document.Resolve(descriptor.GetOptional(k) ?? PdfNull.Instance) is PdfStream);
+        FontFileKeys.Any(k => document.Resolve(descriptor.GetOptional(k) ?? PdfNull.Instance) is PdfStream);
 
     // ---- the program -----------------------------------------------------------
 

@@ -285,6 +285,8 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <summary>The open form has a repeating section: the Form rows panel shows.</summary>
     public bool HasXfaRowSections => _xfaRowSections.Count > 0;
 
+    private static readonly string[] DefaultChoiceOptions = { "Option 1", "Option 2" };
+
     /// <summary>Read the sections again: on open, close, and after every change that lays the form out.</summary>
     internal void RefreshXfaRowSections()
     {
@@ -514,7 +516,7 @@ internal sealed class FormFieldActions : ViewModelBase
             case PdfFieldType.Choice:
                 // Choice fields need /Opt; default to two placeholder options
                 // so the field is addressable from the GUI.
-                document.AddChoiceField(pageNumber, rect, name, new[] { "Option 1", "Option 2" });
+                document.AddChoiceField(pageNumber, rect, name, DefaultChoiceOptions);
                 break;
             default:
                 throw new NotSupportedException($"Unsupported form field type: {type}");
