@@ -13,4 +13,7 @@ internal sealed class SearchMatch
     public double Width { get; init; }
     public double Height { get; init; }
     public string Context { get; init; } = string.Empty;
+
+    /// <summary>What a screen reader says for the row in the results list (#2472).</summary>
+    public string AccessibleName => $"{MatchedText}, page {PageNumber}: {Context}";
 }

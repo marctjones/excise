@@ -846,6 +846,17 @@ internal partial class MainWindow : Window
     /// is loaded — VM dedupes already-loaded pages and coalesces concurrent
     /// requests, so we can call this freely.
     /// </summary>
+    /// <summary>
+    /// A click on a search result jumps to it even when the row is already the selected one
+    /// (the user scrolled away and wants to go back): the selection binding only sees changes.
+    /// </summary>
+    private void OnSearchResultTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm
+            && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SearchMatch match)
+            vm.JumpToSearchMatch(match);
+    }
+
     private void OnThumbnailViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
     {
         if (sender is not Image img) return;

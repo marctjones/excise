@@ -112,6 +112,13 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     public ReactiveCommand<Unit, Unit>? FindCommand => Search.FindCommand;
     public ReactiveCommand<SearchMatch, Unit>? JumpToSearchMatchCommand => Search.JumpToSearchMatchCommand;
 
+    /// <inheritdoc cref="DocumentSearchViewModel.SelectedSearchMatch"/>
+    public SearchMatch? SelectedSearchMatch
+    {
+        get => Search.SelectedSearchMatch;
+        set => Search.SelectedSearchMatch = value;
+    }
+
     public void FindNow() => Search.FindNow();
 
     /// <summary>

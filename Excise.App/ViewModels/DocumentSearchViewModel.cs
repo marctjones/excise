@@ -221,6 +221,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _searchMatches, value);
             RebuildMatchesByPageIndex();
+            this.RaisePropertyChanged(nameof(SelectedSearchMatch));
         }
     }
 
@@ -249,6 +250,23 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _currentSearchMatchIndex, value);
             this.RaisePropertyChanged(nameof(SearchResultText));
+            this.RaisePropertyChanged(nameof(SelectedSearchMatch));
+        }
+    }
+
+    /// <summary>
+    /// The results list's selection (#2472): the current match, and choosing another row (click
+    /// or arrow keys) jumps to it. Find Next/Previous move it, so the list follows the viewer.
+    /// </summary>
+    public SearchMatch? SelectedSearchMatch
+    {
+        get => _currentSearchMatchIndex >= 0 && _currentSearchMatchIndex < _searchMatches.Count
+            ? _searchMatches[_currentSearchMatchIndex]
+            : null;
+        set
+        {
+            if (value != null && !ReferenceEquals(value, SelectedSearchMatch))
+                JumpToSearchMatch(value);
         }
     }
 
