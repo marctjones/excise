@@ -28,10 +28,9 @@ internal partial class MainWindow : Window
     private readonly ISettingsStore _settingsStore;
     private readonly WindowSettings _windowSettings;
     // #1584: ONE native menu for the window's life. Avalonia.Native throws if
-    // a window is given a second NativeMenu instance, so a tab switch swaps
-    // the menu's items, never the menu (see WindowNativeMenu). #1551: the
-    // per-session items are weakly keyed, so a closed session goes with them.
-    private WindowNativeMenu? _windowNativeMenu;
+    // a window is given a second NativeMenu instance. #2473: it mirrors
+    // MainMenuBar, whose bindings follow a tab switch (see MacNativeMenuBuilder).
+    private NativeMenu? _nativeMenu;
     private bool _isNativeWindowOpened;
     private bool _nativeMenuAttachScheduled;
     private int _nativeMenuAttachAttempts;
@@ -729,7 +728,7 @@ internal partial class MainWindow : Window
     /// <summary>#1650: the page filling the viewport, for "current page" commands.</summary>
     private int? MostVisibleViewerPage() => _pdfViewerControl?.MostVisiblePage;
 
-    private void ConfigurePlatformMenu(MainWindowViewModel viewModel)
+    private void ConfigurePlatformMenu()
     {
         // NativeMenu caches the platform exporter lookup. Attaching before the
         // native window/exporter exists can cache a null exporter and leave
@@ -751,8 +750,7 @@ internal partial class MainWindow : Window
         }
 
         _nativeMenuAttachAttempts = 0;
-        _windowNativeMenu ??= new WindowNativeMenu();
-        _windowNativeMenu.Show(viewModel);
+        _nativeMenu ??= MacNativeMenuBuilder.Create(MainMenuBar);
 
         // The application (app-name) menu is owned by App and set on the
         // Application before the first window exists (#834) — it must precede
@@ -760,8 +758,8 @@ internal partial class MainWindow : Window
         // Here we only attach the window (menu-bar) menu; the TopLevel exporter
         // does subscribe to changes, so setting it after the window opens works.
         // Always the same instance, so after the first call this is a no-op
-        // for the exporter; the item swap above is what it re-exports.
-        NativeMenu.SetMenu(this, _windowNativeMenu.Menu);
+        // for the exporter; the mirrored items' changes are what it re-exports.
+        NativeMenu.SetMenu(this, _nativeMenu);
     }
 
     /// <summary>
@@ -783,8 +781,8 @@ internal partial class MainWindow : Window
         void Configure()
         {
             _nativeMenuAttachScheduled = false;
-            if (DataContext is MainWindowViewModel viewModel)
-                ConfigurePlatformMenu(viewModel);
+            if (DataContext is MainWindowViewModel)
+                ConfigurePlatformMenu();
         }
 
         if (delay is { } retryDelay)

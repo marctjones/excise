@@ -1,3 +1,4 @@
+using Excise.App.Tests.Utilities;
 using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
@@ -647,7 +648,7 @@ public sealed class MultiDocumentTabTests : IDisposable
             NewPdf("m1.pdf", "M1"), NewPdf("m2.pdf", "M2"), NewPdf("m3.pdf", "M3"));
         tabs.SelectedTab!.Title.Should().Be("m3.pdf");
 
-        var (previous, next) = TabSwitchItems((MainWindowViewModel)window.DataContext!);
+        var (previous, next) = TabSwitchItems(window);
 
         previous.Gesture.Should().Be(new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift));
         next.Gesture.Should().Be(new KeyGesture(Key.Tab, KeyModifiers.Control));
@@ -659,9 +660,8 @@ public sealed class MultiDocumentTabTests : IDisposable
         tabs.SelectedTab!.Title.Should().Be("m1.pdf", "Show Next Tab wraps past the last tab");
         window.DataContext.Should().BeSameAs(tabs.SelectedTab.Session.ViewModel);
 
-        // The menu belongs to the session the window now shows.
-        var (previousAfter, _) = TabSwitchItems((MainWindowViewModel)window.DataContext!);
-        previousAfter.Command!.Execute(null);
+        // #2473: one menu per window; its items act on the session the window now shows.
+        previous.Command!.Execute(null);
         await FlushAsync();
         tabs.SelectedTab!.Title.Should().Be("m3.pdf", "Show Previous Tab wraps back past the first");
     }
@@ -678,7 +678,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         var (first, _, tabs) = await OpenTabsAsync(harness, NewPdf("only.pdf", "ONLY"));
         tabs.Tabs.Should().ContainSingle();
 
-        var (previous, next) = TabSwitchItems(first.ViewModel);
+        var (previous, next) = TabSwitchItems(first.Window!);
 
         next.IsEnabled.Should().BeFalse("one tab has nothing to switch to");
         previous.IsEnabled.Should().BeFalse();
@@ -716,7 +716,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         var selectedA = tabsA.SelectedTab!.Title;
         var selectedB = tabsB.SelectedTab!.Title;
 
-        var (_, nextB) = TabSwitchItems((MainWindowViewModel)windowB.DataContext!);
+        var (_, nextB) = TabSwitchItems(windowB);
         nextB.Command!.Execute(null);
         await FlushAsync();
 
@@ -726,10 +726,10 @@ public sealed class MultiDocumentTabTests : IDisposable
             "and left the first window's selection alone");
     }
 
-    /// <summary>Window ▸ Show Previous Tab and Show Next Tab of one session's menu.</summary>
-    private static (NativeMenuItem Previous, NativeMenuItem Next) TabSwitchItems(MainWindowViewModel viewModel)
+    /// <summary>Window ▸ Show Previous Tab and Show Next Tab of one window's menu.</summary>
+    private static (NativeMenuItem Previous, NativeMenuItem Next) TabSwitchItems(Window window)
     {
-        var menu = MacNativeMenuBuilder.Create(viewModel);
+        var menu = MacNativeMenuTestHost.Create(window);
         var windowMenu = menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window").Menu!;
         var items = windowMenu.Items.OfType<NativeMenuItem>().ToList();
         var previous = items.Single(i => i.Header == "Show Previous Tab");

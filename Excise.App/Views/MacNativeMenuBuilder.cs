@@ -1,542 +1,423 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.Utilities;
+using Excise.App.Automation;
 using Excise.App.ViewModels;
 using Excise.Core.Automation;
+using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Text;
 using System.Windows.Input;
 
 namespace Excise.App.Views;
 
+/// <summary>
+/// #2473: the macOS menu bar, generated from the one menu definition, <c>MainMenuBar</c> in
+/// MainWindow.axaml. Every item mirrors its XAML item live: title, command, parameter,
+/// enabled and checked state, tooltip. The key equivalent comes from the item's command id
+/// through <see cref="Services.Input.CommandShortcutPolicy"/>, so macOS gets ⌘ and Preview's
+/// keys where Windows and Linux get Ctrl. What macOS names or places differently is said on
+/// the XAML item with <see cref="MacMenu"/>; only the Window menu is built here, because it
+/// carries AppKit integration the in-window menu has no counterpart for.
+/// </summary>
+/// <remarks>
+/// <para>One generated menu per window, for the window's life (#1584): Avalonia.Native
+/// binds a window's native menu to the first managed menu it is given and throws "The menu
+/// being updated does not match" when handed another, and the same check applies to every
+/// submenu. A tab switch changes the window's DataContext; the XAML bindings follow it and
+/// the mirror follows them, so no menu or submenu is ever replaced.</para>
+/// <para>#1551: the mirror holds the window's own controls and listens to view models and
+/// commands only through weak subscriptions, so a closed tab's view model is not kept
+/// alive by the window that showed it.</para>
+/// </remarks>
 internal static class MacNativeMenuBuilder
 {
-    public static NativeMenu Create(MainWindowViewModel viewModel)
+    /// <summary>The macOS menu bar for the window whose in-window menu is <paramref name="source"/>.</summary>
+    public static NativeMenu Create(Menu source)
     {
-        ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(source);
+        return new MenuMirror(source).Menu;
+    }
 
-        var state = new MenuState(viewModel);
-        return state.Create();
+    /// <summary>The title an item shows on macOS: its <see cref="MacMenu"/> title, or its own without access keys.</summary>
+    internal static string? MacTitle(MenuItem item) =>
+        MacMenu.GetHeader(item) ?? StripAccessKeys(item.Header as string ?? item.Header?.ToString());
+
+    /// <summary>"Save _As..." reads "Save As..."; "__" is a literal underscore.</summary>
+    internal static string? StripAccessKeys(string? header)
+    {
+        if (header is null || !header.Contains('_', StringComparison.Ordinal))
+            return header;
+        var text = new StringBuilder(header.Length);
+        for (var i = 0; i < header.Length; i++)
+        {
+            if (header[i] != '_')
+                text.Append(header[i]);
+            else if (i + 1 < header.Length && header[i + 1] == '_')
+                text.Append(header[++i]);
+        }
+        return text.ToString();
+    }
+
+    internal static KeyGesture? GestureFor(string? commandId) =>
+        commandId is not null && PdfCommandRegistry.TryGet(commandId, out var command)
+            ? Services.Input.CommandShortcutPolicy.GetGesture(command, mac: true)
+            : null;
+
+    private sealed class MenuMirror
+    {
+        private readonly WindowMenu _windowMenu;
+
+        public MenuMirror(Menu source)
+        {
+            _windowMenu = new WindowMenu(source);
+            AddAll(Menu, MirrorChildren(source.Items));
+            Menu.NeedsUpdate += (_, _) => _windowMenu.Refresh();
+        }
+
+        public NativeMenu Menu { get; } = new();
+
+        /// <summary>The native items for one level of the XAML menu, after the <see cref="MacMenu"/> hints.</summary>
+        public List<NativeMenuItemBase> MirrorChildren(IEnumerable items)
+        {
+            var sources = items.OfType<Control>().Where(c => !MacMenu.GetOmit(c)).ToList();
+            PlaceItems(sources);
+
+            var result = new List<NativeMenuItemBase>();
+            for (var i = 0; i < sources.Count; i++)
+            {
+                if (MacMenu.GetSubmenu(sources[i]) is not { } group)
+                {
+                    result.Add(MirrorItem(sources[i]));
+                    continue;
+                }
+
+                var submenu = new NativeMenuItem(group) { Menu = new NativeMenu() };
+                var run = new List<NativeMenuItemBase>();
+                for (; i < sources.Count && MacMenu.GetSubmenu(sources[i]) == group; i++)
+                    run.Add(MirrorItem(sources[i]));
+                i--;
+                AddAll(submenu.Menu, run);
+                result.Add(submenu);
+            }
+            return result;
+        }
+
+        private static void PlaceItems(List<Control> sources)
+        {
+            foreach (var moving in sources.Where(c => MacMenu.GetPlaceAfter(c) is not null).ToList())
+            {
+                var anchorId = MacMenu.GetPlaceAfter(moving);
+                var anchor = sources.FirstOrDefault(c => CommandAccessibility.GetCommandId(c) == anchorId);
+                if (anchor is null)
+                    continue;
+                sources.Remove(moving);
+                sources.Insert(sources.IndexOf(anchor) + 1, moving);
+            }
+        }
+
+        private NativeMenuItemBase MirrorItem(Control source) => source switch
+        {
+            MenuItem item when MacMenu.GetIsWindowMenu(item) => _windowMenu.Item,
+            MenuItem item => new MirroredItem(item, this).Native,
+            _ => new NativeMenuItemSeparator(),
+        };
     }
 
     /// <summary>
-    /// #1584: one session's menu-bar entries, detached from any menu so a
-    /// window's single <see cref="NativeMenu"/> can show them. Avalonia.Native
-    /// binds a window's native menu to the first managed menu it is given and
-    /// throws if handed another, so a window never swaps menus: it swaps the
-    /// top-level items of its one menu instead (<see cref="WindowNativeMenu"/>).
+    /// Adds <paramref name="items"/> without a leading, trailing or doubled separator, which
+    /// the <see cref="MacMenu"/> omissions and moves would otherwise leave behind.
     /// </summary>
-    public static SessionMenu CreateSession(MainWindowViewModel viewModel)
+    private static void AddAll(NativeMenu menu, IEnumerable<NativeMenuItemBase> items)
     {
-        ArgumentNullException.ThrowIfNull(viewModel);
-
-        var state = new MenuState(viewModel);
-        var holder = state.Create();
-        var items = holder.Items.ToArray();
-        // Remove one at a time: Clear() raises Reset without the old items,
-        // so NativeMenu would leave each item's Parent set and the window's
-        // menu would refuse to adopt it.
-        while (holder.Items.Count > 0)
-            holder.Items.RemoveAt(holder.Items.Count - 1);
-        return new SessionMenu(items, state.Refresh);
+        foreach (var item in items)
+        {
+            if (item is NativeMenuItemSeparator
+                && (menu.Items.Count == 0 || menu.Items[^1] is NativeMenuItemSeparator))
+            {
+                continue;
+            }
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count > 0 && menu.Items[^1] is NativeMenuItemSeparator)
+            menu.Items.RemoveAt(menu.Items.Count - 1);
     }
 
-    /// <summary>A session's top-level menu items and the refresh that keeps them current.</summary>
-    internal sealed class SessionMenu(IReadOnlyList<NativeMenuItemBase> items, Action refresh)
+    /// <summary>
+    /// Removes every item one at a time: <c>Clear()</c> raises Reset without the old items,
+    /// so <see cref="NativeMenu"/> would leave each item's Parent set.
+    /// </summary>
+    private static void RemoveAll(NativeMenu menu)
     {
-        public IReadOnlyList<NativeMenuItemBase> Items { get; } = items;
-
-        public void Refresh() => refresh();
+        while (menu.Items.Count > 0)
+            menu.Items.RemoveAt(menu.Items.Count - 1);
     }
 
-    private sealed class MenuState
+    /// <summary>One XAML <see cref="MenuItem"/> and the native item that mirrors it.</summary>
+    private sealed class MirroredItem : IWeakEventSubscriber<EventArgs>
     {
-        private readonly MainWindowViewModel _viewModel;
-        private readonly List<NativeMenuItem> _documentItems = new();
-        private readonly List<NativeMenuItem> _textSelectionItems = new();
-        private readonly List<NativeMenuItem> _redactionItems = new();
-        private readonly List<NativeMenuItem> _selectionOnlyItems = new();
-        // #2454: the Annotate tools, a radio group keyed by ArmedAnnotationTool.
-        private readonly List<(NativeMenuItem Item, string Tool)> _annotationToolItems = new();
-        private readonly NativeMenuItem _saveItem;
-        private readonly NativeMenuItem _undoItem;
-        private readonly NativeMenuItem _redoItem;
-        private readonly NativeMenuItem _recentFilesItem;
-        private readonly NativeMenuItem _cutItem;
-        private readonly NativeMenuItem _selectTextItem;
-        private readonly NativeMenuItem _typewriterItem;
-        private readonly NativeMenuItem _typewriterNextEditItem;
-        private readonly NativeMenuItem _typewriterDiscardItem;
-        private readonly NativeMenuItem _redactionModeItem;
-        private readonly NativeMenuItem _sidebarItem;
-        private readonly NativeMenuItem _continuousScrollItem;
-        private readonly NativeMenuItem _twoPagesItem;
-        private readonly NativeMenuItem _coverPageItem;
-        private readonly NativeMenuItem _outlineItem;
-        private readonly NativeMenuItem _thumbnailsItem;
-        private readonly NativeMenuItem _attachmentsItem;
-        // #2493: enabled only when there is something to show.
-        private readonly NativeMenuItem _documentAttachmentsItem;
-        private readonly NativeMenuItem _verifySignaturesItem;
-        private readonly NativeMenuItem _annotationToolbarItem;
-        private readonly NativeMenuItem _formsToolbarItem;
-        private readonly NativeMenuItem _annotationsItem;
-        private readonly NativeMenuItem _commentAnnotationsItem;
-        private readonly NativeMenuItem _fieldAndLinkAnnotationsItem;
-        private readonly NativeMenuItem _highlightFormFieldsItem;
-        private readonly NativeMenuItem _annotationAuditItem;
-        private readonly NativeMenuItem _extractPagesItem;
-        private readonly NativeMenuItem _movePagesEarlierItem;
-        private NativeMenuItem _flattenFormItem = null!;
-        private readonly NativeMenuItem _movePagesLaterItem;
-        private readonly NativeMenuItem _removePagesItem;
-        private readonly NativeMenuItem _revealHiddenTextItem;
-        private readonly NativeMenuItem _extendedContentItem;
-        private readonly NativeMenuItem _formAuthoringItem;
-        private readonly NativeMenuItem _printItem;
-        private readonly NativeMenuItem _enforceRestrictionsItem;
-        private readonly NativeMenuItem _removeRestrictionsItem;
-        private readonly NativeMenuItem _windowItem;
+        private readonly MenuItem _source;
+        private readonly bool _isLeaf;
+        private ICommand? _command;
+        private INotifyCollectionChanged? _entries;
+        private bool _enabled = true;
+
+        public MirroredItem(MenuItem source, MenuMirror owner)
+        {
+            _source = source;
+            Native = new NativeMenuItem();
+
+            if (source.ItemsSource is not null || source.Classes.Contains("menu-entries"))
+            {
+                // Open Recent: the view model's entries (MenuEntry records), rebuilt on every change.
+                Native.Menu = new NativeMenu();
+                ObserveEntries();
+            }
+            else if (source.Items.Count > 0)
+            {
+                Native.Menu = new NativeMenu();
+                AddAll(Native.Menu, owner.MirrorChildren(source.Items));
+            }
+            else
+            {
+                _isLeaf = true;
+                // A key equivalent belongs to a command, not to one value of its parameter (the stamps).
+                if (source.CommandParameter is null)
+                    Native.Gesture = GestureFor(CommandAccessibility.GetCommandId(source));
+            }
+
+            Native.ToggleType = source.ToggleType;
+            UpdateHeader();
+            UpdateToolTip();
+            UpdateChecked();
+            UpdateCommand();
+
+            source.PropertyChanged += OnSourcePropertyChanged;
+            for (var ancestor = source.Parent as MenuItem; ancestor is not null; ancestor = ancestor.Parent as MenuItem)
+                ancestor.PropertyChanged += OnAncestorPropertyChanged;
+            // NativeMenuItem sets IsEnabled from Command.CanExecute alone whenever the command
+            // raises CanExecuteChanged; the XAML item's IsEnabled binding has the last word.
+            Native.PropertyChanged += OnNativePropertyChanged;
+        }
+
+        public NativeMenuItem Native { get; }
+
+        private void OnSourcePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == MenuItem.HeaderProperty)
+                UpdateHeader();
+            else if (e.Property == ToolTip.TipProperty)
+                UpdateToolTip();
+            else if (e.Property == MenuItem.IsCheckedProperty || e.Property == MenuItem.ToggleTypeProperty)
+                UpdateChecked();
+            else if (e.Property == MenuItem.CommandProperty || e.Property == MenuItem.CommandParameterProperty)
+                UpdateCommand();
+            else if (e.Property == InputElement.IsEnabledProperty)
+                UpdateEnabled();
+            else if (e.Property == ItemsControl.ItemsSourceProperty && Native.Menu is not null)
+                ObserveEntries();
+        }
+
+        private void OnAncestorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == InputElement.IsEnabledProperty)
+                UpdateEnabled();
+        }
+
+        private void OnNativePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == NativeMenuItem.IsEnabledProperty && Native.IsEnabled != _enabled)
+                Native.IsEnabled = _enabled;
+        }
+
+        public void OnEvent(object? sender, WeakEvent ev, EventArgs e)
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+                UpdateEnabled();
+            else
+                Dispatcher.UIThread.Post(UpdateEnabled);
+        }
+
+        private void UpdateHeader() => Native.Header = MacTitle(_source);
+
+        private void UpdateToolTip() => Native.ToolTip = ToolTip.GetTip(_source) as string;
+
+        private void UpdateChecked()
+        {
+            Native.ToggleType = _source.ToggleType;
+            Native.IsChecked = _source.ToggleType != MenuItemToggleType.None && _source.IsChecked;
+        }
+
+        private void UpdateCommand()
+        {
+            if (!ReferenceEquals(_command, _source.Command))
+            {
+                if (_command is not null)
+                    WeakEvents.CommandCanExecuteChanged.Unsubscribe(_command, this);
+                _command = _source.Command;
+                if (_command is not null)
+                    WeakEvents.CommandCanExecuteChanged.Subscribe(_command, this);
+            }
+
+            Native.CommandParameter = _source.CommandParameter;
+            Native.Command = _command;
+            UpdateEnabled();
+        }
+
+        private void UpdateEnabled()
+        {
+            var enabled = _source.IsEnabled;
+            if (_isLeaf)
+            {
+                for (var ancestor = _source.Parent as MenuItem; enabled && ancestor is not null; ancestor = ancestor.Parent as MenuItem)
+                    enabled = ancestor.IsEnabled;
+                enabled = enabled && (_command?.CanExecute(_source.CommandParameter) ?? true);
+            }
+            _enabled = enabled;
+            Native.IsEnabled = enabled;
+        }
+
+        private void ObserveEntries()
+        {
+            if (_entries is not null)
+                _entries.CollectionChanged -= OnEntriesChanged;
+            _entries = _source.ItemsSource as INotifyCollectionChanged;
+            if (_entries is not null)
+                _entries.CollectionChanged += OnEntriesChanged;
+            RebuildEntries();
+        }
+
+        private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildEntries();
+
+        private void RebuildEntries()
+        {
+            var menu = Native.Menu!;
+            RemoveAll(menu);
+            foreach (var entry in (_source.ItemsSource ?? Array.Empty<object>()).OfType<MenuEntry>())
+            {
+                if (entry.Header == MenuEntry.Separator.Header)
+                {
+                    menu.Items.Add(new NativeMenuItemSeparator());
+                    continue;
+                }
+                var item = new NativeMenuItem(entry.Header)
+                {
+                    Command = entry.Command,
+                    CommandParameter = entry.CommandParameter,
+                    ToolTip = entry.ToolTip,
+                    ToggleType = entry.IsRadio ? MenuItemToggleType.Radio : MenuItemToggleType.None,
+                    IsChecked = entry.IsChecked,
+                };
+                item.IsEnabled = entry.IsEnabled;
+                menu.Items.Add(item);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The macOS Window menu (#1598, #1553): this window's document tabs with Safari's
+    /// Control-Tab key equivalents, AppKit's window-tab actions, then the open documents.
+    /// It follows the window's DataContext, the session the window shows.
+    /// </summary>
+    private sealed class WindowMenu : IWeakEventSubscriber<PropertyChangedEventArgs>
+    {
+        private readonly Menu _source;
         private readonly List<NativeMenuItem> _tabActionItems = new();
         private readonly List<DocumentTabSwitchCommand> _documentTabCommands = new();
-        private readonly int _windowFixedItemCount;
-        private IReadOnlyList<string>? _recentFilesSnapshot;
-        private string? _openDocumentsSnapshot;
+        private readonly int _fixedItemCount;
+        private WeakReference<MainWindowViewModel>? _observed;
+        private string? _documentsSnapshot;
 
-        public MenuState(MainWindowViewModel viewModel)
+        public WindowMenu(Menu source)
         {
-            _viewModel = viewModel;
-            _saveItem = CommandItem("Save", _viewModel.SaveFileCommand, PdfCommandIds.Save);
-            // #782: Cmd+Z / Cmd+Shift+Z app-wide undo/redo.
-            _undoItem = CommandItem("Undo", _viewModel.UndoCommand, PdfCommandIds.Undo);
-            _redoItem = CommandItem("Redo", _viewModel.RedoCommand, PdfCommandIds.Redo);
-            _recentFilesItem = Submenu("Open Recent");
-            // #1888: Cut belongs to the focused text box only; IsEnabled tracks
-            // CanCutFocusedText the same way the in-window Edit menu does.
-            _cutItem = CommandItem("Cut", _viewModel.CutFocusedTextCommand, PdfCommandIds.Cut);
-            _selectTextItem = ToggleItem("Select Text Mode", _viewModel.ToggleTextSelectionModeCommand, PdfCommandIds.SelectTextMode);
-            _typewriterItem = ToggleItem("Typewriter Mode", _viewModel.ToggleTypewriterModeCommand);
-            // #780: keep the discard / next-pending-edit affordances reachable on
-            // macOS's native menu, not just the in-window AXAML menu.
-            _typewriterNextEditItem = CommandItem("Go to Next Pending Type-over Edit", _viewModel.GoToNextPendingTypewriterEditCommand);
-            _typewriterDiscardItem = CommandItem("Discard Pending Type-over Edits", _viewModel.DiscardPendingTypewriterEditsCommand);
-            _redactionModeItem = ToggleItem("Redaction Mode", _viewModel.ToggleRedactionModeCommand, PdfCommandIds.ToggleRedactionMode);
-            _continuousScrollItem = CommandItem("Continuous Scroll", _viewModel.ToggleContinuousViewCommand, PdfCommandIds.ToggleContinuousView);
-            _twoPagesItem = CommandItem("Two Pages", _viewModel.ToggleTwoPageViewCommand, PdfCommandIds.ToggleTwoPages);
-            _coverPageItem = CommandItem("Show Cover Page Alone", _viewModel.ToggleCoverPageCommand, PdfCommandIds.ToggleCoverPage);
-            // #2452: one sidebar; the pane items choose what it shows.
-            _sidebarItem = ToggleItem("Sidebar", _viewModel.ToggleSidebarCommand, PdfCommandIds.ToggleSidebar);
-            _thumbnailsItem = ToggleItem("Thumbnails", _viewModel.ToggleThumbnailsCommand, PdfCommandIds.ToggleThumbnails);
-            _outlineItem = ToggleItem("Outline", _viewModel.ToggleOutlineCommand, PdfCommandIds.ToggleOutline);
-            // #1563: the in-window menu is hidden on macOS, so the pane toggle
-            // must exist here too or it is unreachable on the primary platform.
-            _attachmentsItem = ToggleItem("Attachments", _viewModel.ToggleAttachmentsCommand);
-            _documentAttachmentsItem = CommandItem("Attachments", _viewModel.AttachmentsCommand);
-            _verifySignaturesItem = CommandItem("Verify Digital Signatures...", _viewModel.VerifySignaturesCommand);
-            // #1789/#2410: same reason — the optional toolbar rows have no other entry point on macOS.
-            _annotationToolbarItem = ToggleItem("Annotation", _viewModel.ToggleAnnotationToolbarCommand);
-            _formsToolbarItem = ToggleItem("Forms", _viewModel.ToggleFormsToolbarCommand);
-            _annotationsItem = ToggleItem("Show Annotations", _viewModel.ToggleAnnotationsCommand);
-            _commentAnnotationsItem = ToggleItem("Show Comments", _viewModel.ToggleCommentAnnotationsCommand);
-            _fieldAndLinkAnnotationsItem = ToggleItem("Show Form Fields and Links", _viewModel.ToggleFieldAndLinkAnnotationsCommand);
-            _highlightFormFieldsItem = ToggleItem("Highlight Form Fields", _viewModel.ToggleFormFieldHighlightingCommand);
-            _annotationAuditItem = ToggleItem("Reveal Hidden Annotations", _viewModel.ToggleAnnotationAuditModeCommand);
-            // #2411: one item per page command; Refresh names what it acts on and enables it.
-            _extractPagesItem = CommandItem("Extract Page...", _viewModel.ExtractPagesCommand);
-            _movePagesEarlierItem = CommandItem("Move Page Earlier", _viewModel.MovePagesEarlierCommand);
-            _movePagesLaterItem = CommandItem("Move Page Later", _viewModel.MovePagesLaterCommand);
-            _removePagesItem = CommandItem("Remove Page", _viewModel.RemovePagesCommand);
-            _revealHiddenTextItem = ToggleItem("Reveal Hidden Text", _viewModel.ToggleRevealHiddenTextCommand);
-            // #2088: the in-window menu is hidden on macOS, so the extended view needs its own item.
-            _extendedContentItem = ToggleItem("Show Extended Layer Content", _viewModel.ToggleExtendedContentViewCommand, PdfCommandIds.ToggleExtendedContent);
-            // #1476: the main toolbar hides low-priority actions when narrow, so
-            // each must be reachable from the menu. On macOS this native menu is
-            // the only one (the in-window MainMenuBar is hidden).
-            _formAuthoringItem = ToggleItem("Form Authoring Mode", _viewModel.ToggleFormAuthoringModeCommand);
-            // #1545: enabled only when a document is open AND its /P flags allow
-            // printing, so it is not a document item; Refresh sets it.
-            _printItem = CommandItem("Print...", _viewModel.PrintCommand, PdfCommandIds.Print);
-            // #2094: checkable so the override is visible; always enabled because it outlives the open document.
-            _enforceRestrictionsItem = ToggleItem("Enforce Document Restrictions", _viewModel.ToggleEnforceDocumentRestrictionsCommand, PdfCommandIds.EnforceRestrictions);
-            // #2086: enabled only when the open document's /P restricts something; Refresh sets it.
-            _removeRestrictionsItem = CommandItem("Remove Restrictions...", _viewModel.RemoveRestrictionsCommand, PdfCommandIds.RemoveRestrictions);
-            // #1598/#1552/#1553: this window's own document tabs, then macOS's
-            // window-tab actions, then the open documents.
+            _source = source;
+            // ⚠️ The first two items are THE ONLY WAY Control-Tab reaches the in-app tabs on
+            // macOS. MainWindow.OnTabSwitchKeyDown handles the same gesture through a
+            // tunnelling KeyDown handler, which works on Windows and Linux and never fires
+            // here: AppKit takes Control-Tab as a key-view/key-equivalent keystroke, so
+            // Avalonia is not told (#1598, measured with a real CGEvent). Avalonia maps
+            // Key.Tab to the NSMenuItem key equivalent "\t" (KeyTransform.mm), and an item's
+            // native validation asks its IsEnabled, which Avalonia keeps in step with
+            // Command.CanExecute — hence the live CanExecute on DocumentTabSwitchCommand.
             //
-            // ⚠️ The first two items are THE ONLY WAY Control-Tab reaches the
-            // in-app tabs on macOS. MainWindow.OnTabSwitchKeyDown handles the
-            // same gesture through a tunnelling KeyDown handler, which works on
-            // Windows and Linux and never fires here: AppKit takes Control-Tab
-            // as a key-view/key-equivalent keystroke, so Avalonia is not told
-            // (#1598, measured with a real CGEvent). Avalonia maps Key.Tab to
-            // the NSMenuItem key equivalent "\t" (KeyTransform.mm), and an
-            // item's native validation asks its IsEnabled, which Avalonia keeps
-            // in step with Command.CanExecute — hence the live CanExecute on
-            // DocumentTabSwitchCommand rather than a flag set here.
-            //
-            // The macOS actions below them keep AppKit's own names with
-            // "Window" added: they switch the NSWindow tab group (several excise
-            // WINDOWS merged into one), which is a different thing from the
-            // document tabs of one window, and two identically titled pairs in
-            // one menu would be indistinguishable.
-            _windowItem = Submenu("Window",
-                DocumentTabItem("Show Previous Tab", -1, new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)),
-                DocumentTabItem("Show Next Tab", +1, new KeyGesture(Key.Tab, KeyModifiers.Control)),
-                Separator(),
-                TabActionItem("Show Previous Window Tab", Workspace.MacWindowTabbing.TabAction.SelectPreviousTab),
-                TabActionItem("Show Next Window Tab", Workspace.MacWindowTabbing.TabAction.SelectNextTab),
-                // ⚠️ #1615: these two are the APPKIT actions on the NSWindow tab
-                // group, while the in-window AXAML menu's identically titled
-                // items act on the in-app tabs. Left as they were deliberately:
-                // which a macOS user should get is a product call.
-                TabActionItem("Move Tab to New Window", Workspace.MacWindowTabbing.TabAction.MoveTabToNewWindow),
-                TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows));
+            // The macOS actions below them keep AppKit's own names with "Window" added: they
+            // switch the NSWindow tab group (several excise WINDOWS merged into one), which is
+            // a different thing from the document tabs of one window.
+            Item = new NativeMenuItem("Window") { Menu = new NativeMenu() };
+            var menu = Item.Menu;
+            menu.Items.Add(DocumentTabItem("Show Previous Tab", -1, new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
+            menu.Items.Add(DocumentTabItem("Show Next Tab", +1, new KeyGesture(Key.Tab, KeyModifiers.Control)));
+            menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(TabActionItem("Show Previous Window Tab", Workspace.MacWindowTabbing.TabAction.SelectPreviousTab));
+            menu.Items.Add(TabActionItem("Show Next Window Tab", Workspace.MacWindowTabbing.TabAction.SelectNextTab));
+            // ⚠️ #1615: these two are the APPKIT actions on the NSWindow tab group, while the
+            // in-window Window menu's identically titled items act on the in-app tabs.
+            menu.Items.Add(TabActionItem("Move Tab to New Window", Workspace.MacWindowTabbing.TabAction.MoveTabToNewWindow));
+            menu.Items.Add(TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows));
             // No "Show or Hide Tab Bar" (#1649): AppKit's toggleTabBar: acts on the NSWindow tab
             // bar, but excise draws its own in-window tab strip, so the item did nothing.
-            // #1598: the document list after these is rebuilt on every change,
-            // so the fixed prefix is counted once rather than derived from
-            // _tabActionItems.Count (which stopped being the whole prefix the
-            // moment the two items above were added).
-            _windowFixedItemCount = _windowItem.Menu!.Items.Count;
-        }
+            _fixedItemCount = menu.Items.Count;
 
-        public NativeMenu Create()
-        {
-            var menu = new NativeMenu();
-
-            Add(menu,
-                Submenu("File",
-                    CommandItem("Open...", _viewModel.OpenFileCommand, PdfCommandIds.Open),
-                    _recentFilesItem,
-                    Separator(),
-                    TrackDocumentItem(_saveItem),
-                    TrackDocumentItem(CommandItem("Save As...", _viewModel.SaveAsCommand, PdfCommandIds.SaveAs)),
-                    (_flattenFormItem = CommandItem("Save Flattened Form Copy...", _viewModel.SaveFlattenedFormCopyCommand)),
-                    // #2321: File > Export, as in Preview.
-                    TrackDocumentItem(Submenu("Export",
-                        TrackDocumentItem(CommandItem("Current Page as Image...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
-                        TrackDocumentItem(CommandItem("All Pages as Images...", _viewModel.ExportPagesCommand)))),
-                    Separator(),
-                    TrackDocumentItem(CommandItem("Document Properties...", _viewModel.DocumentPropertiesCommand, PdfCommandIds.DocumentProperties)),
-                    // #2410: Print in File, as on every platform.
-                    _printItem,
-                    Separator(),
-                    TrackDocumentItem(CommandItem("Close Document", _viewModel.CloseDocumentCommand, PdfCommandIds.CloseDocument))));
-
-            Add(menu,
-                Submenu("Edit",
-                    _undoItem,
-                    _redoItem,
-                    Separator(),
-                    _cutItem,
-                    // #2456: the standard titles, so muscle memory and Services match.
-                    TrackTextSelectionItem(CommandItem("Copy", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
-                    TrackDocumentItem(CommandItem("Select All", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
-                    Separator(),
-                    // #2456: Edit > Find, as in every Mac app, with Use Selection for Find on ⌘E.
-                    Submenu("Find",
-                        TrackDocumentItem(CommandItem("Find...", _viewModel.ShowSearchCommand, PdfCommandIds.SearchOpen)),
-                        TrackDocumentItem(CommandItem("Find Next", _viewModel.FindNextCommand, PdfCommandIds.SearchNext)),
-                        TrackDocumentItem(CommandItem("Find Previous", _viewModel.FindPreviousCommand, PdfCommandIds.SearchPrevious)),
-                        TrackTextSelectionOnlyItem(CommandItem("Use Selection for Find", _viewModel.UseSelectionForFindCommand, PdfCommandIds.SearchUseSelection))),
-                    Separator(),
-                    TrackDocumentItem(_selectTextItem),
-                    TrackDocumentItem(_typewriterItem),
-                    TrackDocumentItem(_formAuthoringItem),
-                    _typewriterNextEditItem,
-                    _typewriterDiscardItem));
-
-            // #2456: View follows Edit, as the Apple HIG orders the menu bar.
-            Add(menu,
-                Submenu("View",
-                    TrackDocumentItem(CommandItem("Zoom In", _viewModel.ZoomInCommand, PdfCommandIds.ZoomIn)),
-                    TrackDocumentItem(CommandItem("Zoom Out", _viewModel.ZoomOutCommand, PdfCommandIds.ZoomOut)),
-                    TrackDocumentItem(CommandItem("Actual Size", _viewModel.ZoomActualSizeCommand, PdfCommandIds.ZoomActualSize)),
-                    TrackDocumentItem(CommandItem("Fit Width", _viewModel.ZoomFitWidthCommand, PdfCommandIds.ZoomFitWidth)),
-                    TrackDocumentItem(CommandItem("Fit Page", _viewModel.ZoomFitPageCommand, PdfCommandIds.ZoomFitPage)),
-                    Separator(),
-                    TrackDocumentItem(CommandItem("Go to Page...", _viewModel.FocusPageBoxCommand, PdfCommandIds.GoToPage)),
-                    CommandItem("Go Back", _viewModel.GoBackCommand, PdfCommandIds.GoBack),
-                    CommandItem("Go Forward", _viewModel.GoForwardCommand, PdfCommandIds.GoForward),
-                    Separator(),
-                    TrackDocumentItem(_continuousScrollItem),
-                    TrackDocumentItem(_twoPagesItem),
-                    TrackDocumentItem(_coverPageItem),
-                    Separator(),
-                    _sidebarItem,
-                    _thumbnailsItem,
-                    _outlineItem,
-                    _attachmentsItem,
-                    Separator(),
-                    _annotationsItem,
-                    _highlightFormFieldsItem,
-                    Submenu("Annotation Types",
-                        _commentAnnotationsItem,
-                        _fieldAndLinkAnnotationsItem),
-                    Separator(),
-                    Submenu("Toolbars",
-                        _annotationToolbarItem,
-                        _formsToolbarItem)));
-
-            // #2410: the same order as MainWindow.axaml's Annotate menu: the everyday tools,
-            // then Stamp (common four, then More Stamps), then More Tools.
-            Add(menu,
-                Submenu("Annotate",
-                    TrackDocumentItem(AnnotationToolItem("Highlight", _viewModel.ToggleHighlightModeCommand, "Markup.Highlight")),
-                    TrackDocumentItem(AnnotationToolItem("Underline", _viewModel.ToggleUnderlineModeCommand, "Markup.Underline")),
-                    TrackDocumentItem(AnnotationToolItem("Strikethrough", _viewModel.ToggleStrikeOutModeCommand, "Markup.StrikeOut")),
-                    TrackDocumentItem(AnnotationToolItem("Sticky Note", _viewModel.ToggleStickyNoteToolCommand, "StickyNote")),
-                    TrackDocumentItem(AnnotationToolItem("Text Box", _viewModel.ToggleFreeTextModeCommand, "Shape.FreeText")),
-                    TrackDocumentItem(AnnotationToolItem("Draw (Ink)", _viewModel.ToggleFreehandModeCommand, "Path.Ink")),
-                    TrackDocumentItem(AnnotationToolItem("Square", _viewModel.ToggleSquareModeCommand, "Shape.Square")),
-                    TrackDocumentItem(AnnotationToolItem("Circle", _viewModel.ToggleCircleModeCommand, "Shape.Circle")),
-                    TrackDocumentItem(AnnotationToolItem("Line", _viewModel.ToggleLineModeCommand, "Path.Line")),
-                    TrackDocumentItem(AnnotationToolItem("Arrow", _viewModel.ToggleArrowModeCommand, "Path.Arrow")),
-                    TrackDocumentItem(AnnotationToolItem("Image Stamp...", _viewModel.ToggleImageStampModeCommand, "Shape.ImageStamp")),
-                    Separator(),
-                    TrackDocumentItem(StampSubmenu()),
-                    Separator(),
-                    TrackDocumentItem(Submenu("More Tools",
-                        TrackDocumentItem(AnnotationToolItem("Squiggly", _viewModel.ToggleSquigglyModeCommand, "Markup.Squiggly")),
-                        TrackDocumentItem(AnnotationToolItem("Polygon", _viewModel.TogglePolygonModeCommand, "Path.Polygon")),
-                        TrackDocumentItem(AnnotationToolItem("Polyline", _viewModel.TogglePolyLineModeCommand, "Path.PolyLine"))))));
-
-            Add(menu,
-                Submenu("Document",
-                    TrackDocumentItem(CommandItem("Insert Pages...", _viewModel.InsertPagesCommand)),
-                    _extractPagesItem,
-                    Separator(),
-                    _movePagesEarlierItem,
-                    _movePagesLaterItem,
-                    TrackDocumentItem(CommandItem("Rotate Left 90°", _viewModel.RotatePageLeftCommand, PdfCommandIds.RotateLeft)),
-                    TrackDocumentItem(CommandItem("Rotate Right 90°", _viewModel.RotatePageRightCommand, PdfCommandIds.RotateRight)),
-                    TrackDocumentItem(CommandItem("Rotate 180°", _viewModel.RotatePage180Command)),
-                    Separator(),
-                    _removePagesItem,
-                    Separator(),
-                    CommandItem("Combine Documents...", _viewModel.CombineDocumentsCommand),
-                    TrackDocumentItem(CommandItem("Split Document...", _viewModel.SplitDocumentCommand)),
-                    Separator(),
-                    // #1448. Listed here deliberately, same reasoning as #1414
-                    // below: on macOS the in-window menu bar is hidden
-                    // (MainWindow.axaml.cs), so a command that exists only in
-                    // MainWindow.axaml is unreachable on this project's
-                    // primary platform.
-                    TrackDocumentItem(CommandItem("Security...", _viewModel.SecurityCommand)),
-                    _removeRestrictionsItem,
-                    _enforceRestrictionsItem,
-                    // #1414 / #1550. Same reasoning: the in-window menu is hidden on macOS.
-                    _documentAttachmentsItem,
-                    TrackDocumentItem(CommandItem("Bates Numbering...", _viewModel.BatesNumberingCommand)),
-                    TrackDocumentItem(CommandItem("Reduce File Size...", _viewModel.ReduceFileSizeCommand))));
-
-            Add(menu,
-                Submenu("Redaction",
-                    TrackDocumentItem(_redactionModeItem),
-                    TrackRedactionItem(CommandItem("Apply Redaction", _viewModel.ApplyRedactionCommand, PdfCommandIds.ApplyRedaction))));
-
-            Add(menu,
-                Submenu("Tools",
-                    _verifySignaturesItem,
-                    // #1476: the Forms toolbar is optional, so the menu is its fallback.
-                    TrackDocumentItem(CommandItem("Auto-detect Form Fields", _viewModel.AutoDetectFieldsCommand)),
-                    Separator(),
-                    // #2410: the forensic views together, at the bottom.
-                    Submenu("Audit",
-                        TrackDocumentItem(_revealHiddenTextItem),
-                        _annotationAuditItem,
-                        _extendedContentItem)));
-
-            Add(menu, _windowItem);
-
-            Add(menu,
-                Submenu("Help",
-                    CommandItem("Documentation", _viewModel.ShowDocumentationCommand, PdfCommandIds.Documentation),
-                    CommandItem("Keyboard Shortcuts", _viewModel.ShowShortcutsCommand, PdfCommandIds.KeyboardShortcuts)));
-
-            menu.NeedsUpdate += (_, _) => Refresh();
-            // #1551: RecentFiles is one collection shared by every session, so
-            // subscribing to it here would root this menu — and its view model —
-            // for the life of the process. The view model relays collection
-            // changes as RecentFileMenuItems and drops that subscription when
-            // its session ends; the menu listens to the view model alone.
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            source.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == StyledElement.DataContextProperty)
+                    Refresh();
+            };
             Refresh();
-            return menu;
         }
 
-        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (ShouldRefreshFor(e.PropertyName))
-                QueueRefresh();
-        }
+        public NativeMenuItem Item { get; }
 
-        private void QueueRefresh()
+        private MainWindowViewModel? ViewModel => _source.DataContext as MainWindowViewModel;
+
+        public void OnEvent(object? sender, WeakEvent ev, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName is not (null or nameof(MainWindowViewModel.OpenDocuments)))
+                return;
             if (Dispatcher.UIThread.CheckAccess())
                 Refresh();
             else
                 Dispatcher.UIThread.Post(Refresh, DispatcherPriority.Background);
         }
 
-        private static bool ShouldRefreshFor(string? propertyName) =>
-            propertyName is null
-            or nameof(MainWindowViewModel.SaveButtonText)
-            or nameof(MainWindowViewModel.CanUndo)
-            or nameof(MainWindowViewModel.CanRedo)
-            or nameof(MainWindowViewModel.UndoMenuHeader)
-            or nameof(MainWindowViewModel.RedoMenuHeader)
-            or nameof(MainWindowViewModel.IsDocumentLoaded)
-            or nameof(MainWindowViewModel.CanPrint)
-            or nameof(MainWindowViewModel.CanRemoveRestrictions)
-            or nameof(MainWindowViewModel.PageCommandTarget)
-            or nameof(MainWindowViewModel.CanRemovePages)
-            or nameof(MainWindowViewModel.CanMovePagesEarlier)
-            or nameof(MainWindowViewModel.CanMovePagesLater)
-            or nameof(MainWindowViewModel.HasFormFields)
-            or nameof(MainWindowViewModel.CanCutFocusedText)
-            or nameof(MainWindowViewModel.IsTypewriterMode)
-            or nameof(MainWindowViewModel.IsTextSelectionMode)
-            or nameof(MainWindowViewModel.ArmedAnnotationTool)
-            or nameof(MainWindowViewModel.IsFormAuthoringMode)
-            or nameof(MainWindowViewModel.HasPendingTypewriterEdits)
-            or nameof(MainWindowViewModel.HasTextSelection)
-            or nameof(MainWindowViewModel.IsRedactionMode)
-            or nameof(MainWindowViewModel.IsContinuousView)
-            or nameof(MainWindowViewModel.IsTwoPageView)
-            or nameof(MainWindowViewModel.ShowCoverPageAlone)
-            or nameof(MainWindowViewModel.IsOutlineSidebarVisible)
-            or nameof(MainWindowViewModel.IsThumbnailsSidebarVisible)
-            or nameof(MainWindowViewModel.IsAttachmentsSidebarVisible)
-            or nameof(MainWindowViewModel.IsAnnotationToolbarVisible)
-            or nameof(MainWindowViewModel.IsFormsToolbarVisible)
-            or nameof(MainWindowViewModel.AreAnnotationsVisible)
-            or nameof(MainWindowViewModel.AreCommentAnnotationsVisible)
-            or nameof(MainWindowViewModel.AreFieldAndLinkAnnotationsVisible)
-            or nameof(MainWindowViewModel.AreFormFieldsHighlighted)
-            or nameof(MainWindowViewModel.IsAnnotationAuditModeEnabled)
-            or nameof(MainWindowViewModel.IsSidebarOpen)
-            or nameof(MainWindowViewModel.HasOutline)
-            or nameof(MainWindowViewModel.HasAttachments)
-            or nameof(MainWindowViewModel.RevealHiddenText)
-            or nameof(MainWindowViewModel.EnforceDocumentRestrictions)
-            or nameof(MainWindowViewModel.IsExtendedContentViewEnabled)
-            or nameof(MainWindowViewModel.OpenDocuments)
-            or nameof(MainWindowViewModel.RecentFiles)
-            or nameof(MainWindowViewModel.RecentFileMenuItems);
-
+        /// <summary>Follow the shown session; rebuild the document list only when it changed.</summary>
         public void Refresh()
         {
-            _saveItem.Header = _viewModel.SaveButtonText;
-            _undoItem.Header = _viewModel.UndoMenuHeader.TrimStart('_');
-            _undoItem.IsEnabled = _viewModel.CanUndo;
-            _redoItem.Header = _viewModel.RedoMenuHeader.TrimStart('_');
-            _redoItem.IsEnabled = _viewModel.CanRedo;
+            var viewModel = ViewModel;
+            ObserveViewModel(viewModel);
 
-            var isDocumentLoaded = _viewModel.IsDocumentLoaded;
-            foreach (var item in _documentItems)
-                item.IsEnabled = isDocumentLoaded;
-            _printItem.IsEnabled = _viewModel.CanPrint;
-            _printItem.ToolTip = _viewModel.PrintDisabledReason;
-            _removeRestrictionsItem.IsEnabled = _viewModel.CanRemoveRestrictions;
-            _flattenFormItem.IsEnabled = _viewModel.HasFormFields;
-            var target = _viewModel.PageCommandTarget;
-            _extractPagesItem.Header = $"Extract {target}...";
-            _extractPagesItem.IsEnabled = isDocumentLoaded;
-            _movePagesEarlierItem.Header = $"Move {target} Earlier";
-            _movePagesEarlierItem.IsEnabled = _viewModel.CanMovePagesEarlier;
-            _movePagesLaterItem.Header = $"Move {target} Later";
-            _movePagesLaterItem.IsEnabled = _viewModel.CanMovePagesLater;
-            _removePagesItem.Header = $"Remove {target}";
-            _removePagesItem.IsEnabled = _viewModel.CanRemovePages;
-            foreach (var item in _textSelectionItems)
-                item.IsEnabled = _viewModel.CanCopyText;
-            _cutItem.IsEnabled = _viewModel.CanCutFocusedText;
-            foreach (var item in _selectionOnlyItems)
-                item.IsEnabled = _viewModel.HasTextSelection;
-            foreach (var item in _redactionItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.IsRedactionMode;
-            _selectTextItem.IsChecked = _viewModel.IsTextSelectionMode;
-            _typewriterItem.IsChecked = _viewModel.IsTypewriterMode;
-            _formAuthoringItem.IsChecked = _viewModel.IsFormAuthoringMode;
-            _typewriterNextEditItem.IsEnabled = isDocumentLoaded && _viewModel.HasPendingTypewriterEdits;
-            _typewriterDiscardItem.IsEnabled = isDocumentLoaded && _viewModel.HasPendingTypewriterEdits;
-            _redactionModeItem.IsChecked = _viewModel.IsRedactionMode;
-            _continuousScrollItem.ToggleType = MenuItemToggleType.CheckBox;
-            _continuousScrollItem.IsChecked = _viewModel.IsContinuousView;
-            _twoPagesItem.ToggleType = MenuItemToggleType.CheckBox;
-            _twoPagesItem.IsChecked = _viewModel.IsTwoPageView;
-            _coverPageItem.ToggleType = MenuItemToggleType.CheckBox;
-            _coverPageItem.IsChecked = _viewModel.ShowCoverPageAlone;
-            _outlineItem.IsChecked = _viewModel.IsOutlineSidebarVisible;
-            _thumbnailsItem.IsChecked = _viewModel.IsThumbnailsSidebarVisible;
-            _attachmentsItem.IsChecked = _viewModel.IsAttachmentsSidebarVisible;
-            var armedTool = _viewModel.ArmedAnnotationTool;
-            foreach (var (item, tool) in _annotationToolItems)
-                item.IsChecked = tool == armedTool;
-            _outlineItem.IsEnabled = _viewModel.HasOutline;
-            _attachmentsItem.IsEnabled = _viewModel.HasAttachments;
-            _documentAttachmentsItem.IsEnabled = _viewModel.HasAttachments;
-            _verifySignaturesItem.IsEnabled = _viewModel.HasSignatures;
-            _annotationToolbarItem.IsChecked = _viewModel.IsAnnotationToolbarVisible;
-            _formsToolbarItem.IsChecked = _viewModel.IsFormsToolbarVisible;
-            _annotationsItem.IsChecked = _viewModel.AreAnnotationsVisible;
-            _commentAnnotationsItem.IsChecked = _viewModel.AreCommentAnnotationsVisible;
-            _fieldAndLinkAnnotationsItem.IsChecked = _viewModel.AreFieldAndLinkAnnotationsVisible;
-            _highlightFormFieldsItem.IsChecked = _viewModel.AreFormFieldsHighlighted;
-            _annotationAuditItem.IsChecked = _viewModel.IsAnnotationAuditModeEnabled;
-            _sidebarItem.IsChecked = _viewModel.IsSidebarOpen;
-            _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
-            _enforceRestrictionsItem.IsChecked = _viewModel.EnforceDocumentRestrictions;
-            _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;
-
-            RefreshRecentFiles();
-            RefreshWindowMenu();
-        }
-
-        /// <summary>
-        /// #1553: the Window menu's document list, rebuilt only when the list,
-        /// a name or an unsaved marker changed.
-        /// </summary>
-        private void RefreshWindowMenu()
-        {
-            var documents = _viewModel.OpenDocuments;
+            var documents = viewModel?.OpenDocuments ?? [];
             foreach (var item in _tabActionItems)
                 item.IsEnabled = documents.Count > 1;
-            // #1598: the tab-switch items take their enabled state from their
-            // command, because that is what a native key equivalent is
-            // validated against at the moment the key is pressed. Setting
-            // IsEnabled here as well would fight Avalonia, which writes it from
-            // Command.CanExecute on every CanExecuteChanged.
+            // #1598: the tab-switch items take their enabled state from their command,
+            // because that is what a native key equivalent is validated against.
             foreach (var command in _documentTabCommands)
                 command.RaiseCanExecuteChanged();
 
             var snapshot = string.Join('\n', documents.Select(d =>
                 $"{d.Title}|{d.FilePath}|{d.IsCurrent}|{d.HasUnsavedChanges}"));
-            if (snapshot == _openDocumentsSnapshot)
+            if (snapshot == _documentsSnapshot)
                 return;
-            _openDocumentsSnapshot = snapshot;
+            _documentsSnapshot = snapshot;
 
-            var windowMenu = _windowItem.Menu ??= new NativeMenu();
-            // The tab actions and their separators stay; the document entries
-            // after them are replaced.
-            var fixedCount = _windowFixedItemCount;
-            while (windowMenu.Items.Count > fixedCount)
-                windowMenu.Items.RemoveAt(windowMenu.Items.Count - 1);
-
-            if (documents.Count == 0)
+            var menu = Item.Menu!;
+            while (menu.Items.Count > _fixedItemCount)
+                menu.Items.RemoveAt(menu.Items.Count - 1);
+            if (documents.Count == 0 || viewModel is null)
                 return;
 
-            Add(windowMenu, Separator());
+            menu.Items.Add(new NativeMenuItemSeparator());
             foreach (var document in documents)
             {
-                Add(windowMenu, new NativeMenuItem(MainWindowViewModel.OpenDocumentMenuHeader(document))
+                menu.Items.Add(new NativeMenuItem(MainWindowViewModel.OpenDocumentMenuHeader(document))
                 {
                     ToolTip = document.FilePath,
-                    Command = _viewModel.ActivateOpenDocumentCommand,
+                    Command = viewModel.ActivateOpenDocumentCommand,
                     CommandParameter = document,
                     ToggleType = MenuItemToggleType.CheckBox,
                     IsChecked = document.IsCurrent,
@@ -544,35 +425,26 @@ internal static class MacNativeMenuBuilder
             }
         }
 
-        /// <summary>
-        /// One of this window's in-app document tabs (#1598, #1554), with the
-        /// key equivalent Safari uses. The command's CanExecute is live, so the
-        /// item is enabled — and its key equivalent therefore active — exactly
-        /// while the window has more than one tab.
-        /// </summary>
-        private NativeMenuItem DocumentTabItem(string header, int step, KeyGesture gesture)
+        private void ObserveViewModel(MainWindowViewModel? viewModel)
         {
-            var command = new DocumentTabSwitchCommand(_viewModel, step);
-            _documentTabCommands.Add(command);
-            return new NativeMenuItem(header) { Command = command, Gesture = gesture };
+            MainWindowViewModel? observed = null;
+            _observed?.TryGetTarget(out observed);
+            if (ReferenceEquals(observed, viewModel))
+                return;
+            if (observed is not null)
+                WeakEvents.ThreadSafePropertyChanged.Unsubscribe(observed, this);
+            _observed = null;
+            if (viewModel is null)
+                return;
+            WeakEvents.ThreadSafePropertyChanged.Subscribe(viewModel, this);
+            _observed = new WeakReference<MainWindowViewModel>(viewModel);
         }
 
-        /// <summary>
-        /// Show the next or previous document tab of the window showing this
-        /// session (#1598). Not a <c>ReactiveCommand</c> on the view model
-        /// because its enabled state is a property of the WINDOW, which the
-        /// session does not own and can move between.
-        /// </summary>
-        private sealed class DocumentTabSwitchCommand(MainWindowViewModel viewModel, int step) : ICommand
+        private NativeMenuItem DocumentTabItem(string header, int step, KeyGesture gesture)
         {
-            public event System.EventHandler? CanExecuteChanged;
-
-            public bool CanExecute(object? parameter) => viewModel.CanSwitchTabs;
-
-            public void Execute(object? parameter) => viewModel.SwitchTab(step);
-
-            public void RaiseCanExecuteChanged() =>
-                CanExecuteChanged?.Invoke(this, System.EventArgs.Empty);
+            var command = new DocumentTabSwitchCommand(() => ViewModel, step);
+            _documentTabCommands.Add(command);
+            return new NativeMenuItem(header) { Command = command, Gesture = gesture };
         }
 
         private NativeMenuItem TabActionItem(string header, Workspace.MacWindowTabbing.TabAction action)
@@ -581,164 +453,38 @@ internal static class MacNativeMenuBuilder
             _tabActionItems.Add(item);
             return item;
         }
+    }
 
-        /// <summary>
-        /// An AppKit tab action as a command, so the native menu keeps its
-        /// "every leaf has a command" contract (CommandBindingSweepTests).
-        /// </summary>
-        private sealed class TabActionCommand(Workspace.MacWindowTabbing.TabAction action) : ICommand
+    /// <summary>
+    /// Show the next or previous document tab of the window (#1598). Its enabled state is a
+    /// property of the WINDOW, which the session does not own and can move between.
+    /// </summary>
+    private sealed class DocumentTabSwitchCommand(Func<MainWindowViewModel?> viewModel, int step) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged;
+
+        public bool CanExecute(object? parameter) => viewModel()?.CanSwitchTabs == true;
+
+        public void Execute(object? parameter) => viewModel()?.SwitchTab(step);
+
+        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// An AppKit tab action as a command, so every leaf of the menu has a command
+    /// (CommandBindingSweepTests).
+    /// </summary>
+    private sealed class TabActionCommand(Workspace.MacWindowTabbing.TabAction action) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged
         {
-            public event System.EventHandler? CanExecuteChanged
-            {
-                add { }
-                remove { }
-            }
-
-            public bool CanExecute(object? parameter) => true;
-
-            public void Execute(object? parameter) =>
-                Workspace.MacWindowTabbing.Perform(action, logger: null);
+            add { }
+            remove { }
         }
 
-        private void RefreshRecentFiles()
-        {
-            var recentMenu = _recentFilesItem.Menu ??= new NativeMenu();
-            var snapshot = _viewModel.RecentFiles.ToArray();
-            if (_recentFilesSnapshot != null
-                && snapshot.SequenceEqual(_recentFilesSnapshot)
-                && recentMenu.Items.Count > 0)
-            {
-                return;
-            }
+        public bool CanExecute(object? parameter) => true;
 
-            recentMenu.Items.Clear();
-            _recentFilesSnapshot = snapshot;
-
-            if (snapshot.Length == 0)
-            {
-                Add(recentMenu, new NativeMenuItem("No Recent Files") { IsEnabled = false });
-                return;
-            }
-
-            var labels = Excise.App.Services.RecentFilesList.MenuLabels(snapshot);
-            for (var i = 0; i < snapshot.Length; i++)
-            {
-                var path = snapshot[i];
-                Add(recentMenu, new NativeMenuItem(labels[i])
-                {
-                    ToolTip = path,
-                    Command = _viewModel.LoadRecentFileCommand,
-                    CommandParameter = path
-                });
-            }
-        }
-
-        private NativeMenuItem TrackDocumentItem(NativeMenuItem item)
-        {
-            _documentItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem TrackTextSelectionItem(NativeMenuItem item)
-        {
-            _textSelectionItems.Add(item);
-            return item;
-        }
-
-        // #2456: enabled by a selection alone, not by Copy's page-text fallback.
-        private NativeMenuItem TrackTextSelectionOnlyItem(NativeMenuItem item)
-        {
-            _selectionOnlyItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem AnnotationToolItem(string header, ICommand command, string tool)
-        {
-            var item = new NativeMenuItem(header)
-            {
-                ToggleType = MenuItemToggleType.Radio,
-                Command = command,
-            };
-            _annotationToolItems.Add((item, tool));
-            return item;
-        }
-
-        private NativeMenuItem TrackRedactionItem(NativeMenuItem item)
-        {
-            _redactionItems.Add(item);
-            return item;
-        }
-
-        private static KeyGesture? GestureFor(string? commandId) =>
-            commandId is null ? null : Services.Input.CommandShortcutPolicy.GetGesture(PdfCommandRegistry.Get(commandId), mac: true);
-
-        private static NativeMenuItem CommandItem(string header, ICommand? command, string? commandId = null) =>
-            new(header)
-            {
-                Command = command,
-                IsEnabled = command != null,
-                Gesture = GestureFor(commandId),
-            };
-
-        /// <summary>
-        /// #2410: Annotate &gt; Stamp. The four stamps office documents use most, then every
-        /// other standard stamp ISO 32000-2 names under More Stamps, as in MainWindow.axaml.
-        /// </summary>
-        private NativeMenuItem StampSubmenu()
-        {
-            NativeMenuItem Stamp(string header, string name) =>
-                TrackDocumentItem(ParameterItem(header, _viewModel.ToggleStampModeCommand, name));
-
-            return Submenu("Stamp",
-                Stamp("Approved", "Approved"),
-                Stamp("Draft", "Draft"),
-                Stamp("Confidential", "Confidential"),
-                Stamp("Final", "Final"),
-                Separator(),
-                Submenu("More Stamps",
-                    Stamp("Experimental", "Experimental"),
-                    Stamp("Not Approved", "NotApproved"),
-                    Stamp("As Is", "AsIs"),
-                    Stamp("Expired", "Expired"),
-                    Stamp("Not For Public Release", "NotForPublicRelease"),
-                    Stamp("Sold", "Sold"),
-                    Stamp("Departmental", "Departmental"),
-                    Stamp("Top Secret", "TopSecret"),
-                    Stamp("For Comment", "ForComment"),
-                    Stamp("For Public Release", "ForPublicRelease"),
-                    Stamp("Information Only", "InformationOnly")));
-        }
-
-        private static NativeMenuItem ParameterItem(string header, ICommand? command, object parameter) =>
-            new(header)
-            {
-                Command = command,
-                CommandParameter = parameter,
-                IsEnabled = command != null,
-            };
-
-        private static NativeMenuItem ToggleItem(string header, ICommand command, string? commandId = null) =>
-            new(header)
-            {
-                ToggleType = MenuItemToggleType.CheckBox,
-                Command = command,
-                Gesture = GestureFor(commandId),
-            };
-
-        private static NativeMenuItem Submenu(string header, params NativeMenuItem[] items)
-        {
-            var item = new NativeMenuItem(header)
-            {
-                Menu = new NativeMenu()
-            };
-            foreach (var child in items)
-                Add(item.Menu, child);
-            return item;
-        }
-
-        private static NativeMenuItem Separator() => new NativeMenuItemSeparator();
-
-        private static void Add(NativeMenu menu, NativeMenuItem item) =>
-            menu.Items.Add(item);
+        public void Execute(object? parameter) =>
+            Workspace.MacWindowTabbing.Perform(action, logger: null);
     }
 }

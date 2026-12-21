@@ -24,10 +24,11 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File|",
         "File/Open...|O+Meta",
         "File/Open Recent|",
-        "File/Open Recent/No Recent Files|",
         "File/Save|S+Meta",
         "File/Save As...|S+Shift, Meta",
         "File/Save Flattened Form Copy...|",
+        // #2473: generated from the one menu definition, so Sign Document is no longer missing on macOS.
+        "File/Sign Document...|",
         "File/Export|",
         "File/Export/Current Page as Image...|",
         "File/Export/All Pages as Images...|",
@@ -157,7 +158,7 @@ public class MacNativeMenuTitlesAndGesturesTests
     [FixedAvaloniaFact]
     public void EveryMenuItem_KeepsItsTitleAndKeyEquivalent()
     {
-        var menu = MacNativeMenuBuilder.Create(MainWindowViewModelTestFactory.Create());
+        var menu = MacNativeMenuTestHost.Create(MainWindowViewModelTestFactory.Create());
 
         // Open Recent lists the user's recent files and Window lists the process's open documents: data,
         // not structure, and other tests in the same process leave both behind (chunk 07 of t1 showed a

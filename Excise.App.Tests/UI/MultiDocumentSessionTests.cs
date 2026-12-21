@@ -1,3 +1,4 @@
+using Excise.App.Tests.Utilities;
 using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
@@ -419,7 +420,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         using var harness = new Harness();
         var a = harness.OpenWindow();
         var b = harness.OpenWindow();
-        var menu = Excise.App.Views.MacNativeMenuBuilder.Create(b.ViewModel);
+        var menu = MacNativeMenuTestHost.Create(b.Window!);
         var path = NewPdf("shared-recent.pdf", "SHARED");
 
         a.ViewModel.RecentFiles.Insert(0, path);
@@ -437,7 +438,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
     {
         var session = harness.OpenWindow();
         if (buildNativeMenu)
-            Excise.App.Views.MacNativeMenuBuilder.Create(session.ViewModel).Items.Should().NotBeEmpty();
+            MacNativeMenuTestHost.Create(session.Window!).Items.Should().NotBeEmpty();
         await session.ViewModel.LoadDocumentAsync(path);
         await session.ViewModel.GoToPageCommand.Execute(0);
         var reference = new WeakReference(session.ViewModel);

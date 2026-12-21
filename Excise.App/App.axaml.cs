@@ -153,6 +153,17 @@ internal partial class App : Application
             var mainWindow = workspace.ShowInNewWindow(session);
             desktop.MainWindow = mainWindow;
 
+            // #2476: the Dock icon's menu lists the recent documents. Choosing one opens it
+            // as a Finder open does: routed by the open-mode preference, its window to the front.
+            if (OperatingSystem.IsMacOS())
+            {
+                NativeDock.SetMenu(this, Views.MacDockMenu.Create(vm.RecentFiles, path =>
+                {
+                    if (CurrentMainViewModel is { } current)
+                        OpenForwardedPaths(current, [path], activationToken: null, logger);
+                }));
+            }
+
             // #1553: documents a second launch hands over (Windows, Linux).
             if (Workspace.SingleInstanceChannel.IsEnabled)
             {

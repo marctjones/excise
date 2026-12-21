@@ -1,3 +1,4 @@
+using Excise.App.Tests.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -126,7 +127,7 @@ public class CommandBindingSweepTests
     public void MacNativeMenuCommandItems_ResolveToNonNullCommands()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        var menu = MacNativeMenuBuilder.Create(vm);
+        var menu = MacNativeMenuTestHost.Create(vm);
         // The macOS application (app-name) menu — About / Preferences — is owned
         // by App and dispatches via Click handlers, not Command bindings (#833);
         // it is covered by MacApplicationMenuTests. This sweep covers the
@@ -256,7 +257,8 @@ public class CommandBindingSweepTests
                 continue;
             }
 
-            if (item.Header?.ToString() is "No Recent Files" or "-")
+            // A disabled placeholder ("No recent files") has nothing to run.
+            if (item.Header?.ToString() is "-" || (item.Command == null && !item.IsEnabled))
                 continue;
 
             if (item.Command == null && item.ToggleType != MenuItemToggleType.None)

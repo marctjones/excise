@@ -162,7 +162,7 @@ public class GuiToggleStateRegressionTests
     {
         var vm = MainWindowViewModelTestFactory.Create();
         vm.ApplyContinuousScrollPreference(true);
-        var menu = MacNativeMenuBuilder.Create(vm);
+        var menu = MacNativeMenuTestHost.Create(vm);
 
         var sidebar = RequiredNative(menu, "Sidebar");
         var outline = RequiredNative(menu, "Outline");

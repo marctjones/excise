@@ -485,7 +485,7 @@ public class ToolbarWidthTests
         string mode, PriorityToolbarPanel panel, Menu menu, MainWindowViewModel vm, List<string> problems)
     {
         var windowEntries = menu.GetLogicalDescendants().OfType<MenuItem>().Where(m => m.Command != null).ToList();
-        var nativeEntries = ToolbarOverflowMenuEntriesTests.NativeLeaves(MacNativeMenuBuilder.Create(vm)).ToList();
+        var nativeEntries = ToolbarOverflowMenuEntriesTests.NativeLeaves(MacNativeMenuBuilder.Create(menu)).ToList();
 
         foreach (var child in panel.Children.Where(c =>
                      PriorityToolbarPanel.GetIsAvailable(c) && !PriorityToolbarPanel.GetIsSeparator(c)

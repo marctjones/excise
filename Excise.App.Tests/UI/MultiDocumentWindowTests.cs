@@ -1,3 +1,4 @@
+using Excise.App.Tests.Utilities;
 using System.Reactive.Linq;
 using System.Text;
 using AwesomeAssertions;
@@ -235,7 +236,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
     public void TheMacNativeMenu_HasAWindowMenuWithTheTabActions()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var menu = Views.MacNativeMenuBuilder.Create(vm);
+        var menu = MacNativeMenuTestHost.Create(vm);
 
         var window = menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window");
         window.Menu!.Items.OfType<NativeMenuItem>()

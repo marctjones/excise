@@ -526,7 +526,7 @@ place), `BuildUnsavedChangesMessage` (125–159). Callers: `MainWindow.axaml.cs:
 | `PersistWindowStateOnClose` (210–228) | `WindowSettings.Update` with VM preferences + window geometry; stop toast timer | `ContinuousScrollPreference`, `WritePreferencesTo` | settings store |
 | `OnDragOver` (239–245), `OnDrop` (251–263), `OpenDroppedFilesSafeAsync` (265–279) | advertise + forward drop | `OpenDroppedFilesAsync` | behaviour |
 | `OnDataContextChanged` (281–359) | applies persisted preferences to the VM; subscribes to `PerformanceSettingsApplied`, `ToastRequested`, `CurrentPageSearchHighlights.CollectionChanged`, `PendingRedactions`/`AppliedRedactions.CollectionChanged`, `AnnotationsChanged`, `PreserveReadingPositionRequested`, `DocumentStructureChanged`, `PropertyChanged` (page index), `VisibleViewportChanged`; sets `ViewerTileCacheResidentBytesProvider`; **no unsubscription anywhere** | 12 members | split: settings store + behaviours |
-| `ConfigurePlatformMenu` (361–392), `SchedulePlatformMenuConfigure` (394–412) | macOS native menu attach with exporter retry | `MacNativeMenuBuilder.Create(vm)` | keep (platform) |
+| `ConfigurePlatformMenu` (361–392), `SchedulePlatformMenuConfigure` (394–412) | macOS native menu attach with exporter retry | `MacNativeMenuBuilder.Create(MainMenuBar)` | keep (platform) |
 | `OnSearchHighlightsChanged` (414–417), `UpdateSearchHighlightsCanvas` (547–561) | collection → `ClearSearchHighlights`/`AddSearchHighlight` | `CurrentPageSearchHighlights` | behaviour |
 | `OnOutlineTreePointerPressed` (426–440) | walk up to `TreeViewItem`, call `JumpToOutline` (FluentAvalonia hit-test workaround) | `JumpToOutline` | behaviour |
 | `OnThumbnailViewportChanged` (449–465) | `EffectiveViewportChanged` → `NotifyThumbnailViewport` + `EnsureThumbnailLoadedAsync` | 2 | behaviour |
@@ -553,7 +553,7 @@ These are the constraints on any rename or move (from
 | Compiled bindings (`x:DataType="vm:MainWindowViewModel"`, `MainWindow.axaml:12`; `AvaloniaUseCompiledBindingsByDefault` in `Excise.App.csproj:9`) | 91 distinct `*Command` bindings, ~70 property paths, three `$parent[...]` casts (`:1113`, `:1309`, `:1360`) | build break unless the shell keeps a member of that name (nested paths such as `RedactionWorkflow.PendingRedactions` compile fine) |
 | `tests/gui-interaction-registry.json` (t0 BLOCK `gui-interaction-registry`) | parses **only `MainWindow.axaml`** (`:37`); `command` = the `{Binding X}` name; button `path` = `x:Name`; menu `path` = header chain | a nested command binding changes the `command` string; a control moved to another `.axaml` vanishes from the registry; 12 ids exist only on buttons |
 | GUI coverage ids (t1 IMPROVE `gui-interaction-coverage`) | reflection over **public `ICommand` properties of the root DataContext** (`GuiInteractiveElement.cs:241-262`) | a command moved to a child VM falls back to `x:Name`/text/ordinal and the id changes; `GuiClickSafetySweepTests.BuildCommandNameMap` uses the same reflection |
-| `MacNativeMenuBuilder` | `PropertyChanged` filtered by `nameof(...)` on 21 properties (`:206-226`) and ~55 commands | menu silently stops refreshing unless the shell re-raises the same names |
+| `MacNativeMenuBuilder` | the XAML `MainMenuBar` it mirrors (#2473): each item's `Command`, `IsEnabled`, `IsChecked` and `Header` bindings | follows whatever `MainWindow.axaml` binds; no names of its own |
 | `ScriptingService` | the VM **type** is the script globals | every public member is script-reachable; renames break `.csx` files only at run time |
 | `MainWindowViewModelTestFactory` (353 uses in 82 files) and `ApplicationComposition` | the 16-argument internal constructor | a constructor change edits **two** files; the factory's parameters are all optional |
 | `architecture/design.json` `app-main-window.sourceRoots` (`:406-440`) | 15 partial paths + sessions/services, `pathRole: ownership`; `check_architecture_registry.py:269-274` fails on a missing path; unlisted files fall back to the `app` container; overlapping ownership roots are an error (`:305-321`) | every new or removed file under the subsystem is a registry edit + `scripts/check-architecture-artifacts.sh --update`; Attachments, Bates, DragDrop, Performance, Signing and UnsavedChanges are **already unlisted** |
@@ -1664,7 +1664,7 @@ so an inactive tab holds no tiles at all.
 
 Unchanged, because the view model type is unchanged: compiled bindings, the
 GUI interaction registry, coverage ids, `MacNativeMenuBuilder` (one menu per
-window, built for that window's session) and the scripting surface (a script
+window, generated from its `MainMenuBar` and following its DataContext, #2473) and the scripting surface (a script
 drives the session it was created for). `MacApplicationMenu` and the
 activation paths resolve the *active* session from the workspace instead of
 `desktop.MainWindow`.

@@ -11,7 +11,7 @@ public class CommandShortcutPolicyTests
     public void NativeMacMenu_UsesTheAdoptedCommandChords()
     {
         var vm = Excise.App.Tests.Utilities.MainWindowViewModelTestFactory.Create();
-        var menu = Excise.App.Views.MacNativeMenuBuilder.Create(vm);
+        var menu = Excise.App.Tests.Utilities.MacNativeMenuTestHost.Create(vm);
         var items = Flatten(menu).ToArray();
         Assert.Equal(new KeyGesture(Key.O, KeyModifiers.Meta),
             items.Single(item => item.Header == "Open...").Gesture);

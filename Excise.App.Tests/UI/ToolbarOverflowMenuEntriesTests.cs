@@ -105,7 +105,7 @@ public class ToolbarOverflowMenuEntriesTests
                 .Select(m => CommandAccessibility.GetCommandId(m) ?? string.Empty)
                 .Should().NotContain(id => id.StartsWith("typewriter.setColor", StringComparison.Ordinal),
                     "#2410: the Edit menu no longer repeats the colours");
-            NativeLeaves(MacNativeMenuBuilder.Create(vm))
+            NativeLeaves(MacNativeMenuTestHost.Create(window))
                 .Should().NotContain(n => ReferenceEquals(n.Command, vm.SetTypewriterColorCommand),
                     "#2410: nor does the macOS menu");
         }
@@ -121,7 +121,7 @@ public class ToolbarOverflowMenuEntriesTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            var menu = MacNativeMenuBuilder.Create(vm);
+            var menu = MacNativeMenuTestHost.Create(window);
             var leaves = NativeLeaves(menu).ToList();
 
             foreach (ICommand command in new ICommand[]

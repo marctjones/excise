@@ -127,7 +127,9 @@
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
-        <!-- Menu Bar -->
+        <!-- Menu Bar: the one menu definition (#2473). On macOS it is hidden and
+             MacNativeMenuBuilder generates the native menu bar from it; views:MacMenu
+             says only what macOS names or places differently. -->
         <Menu x:Name="MainMenuBar"
               Grid.Row="0"
               Background="{DynamicResource SecondaryBackgroundBrush}">
@@ -164,7 +166,8 @@
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.print"/>
                 <Separator/>
-                <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}">
+                <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}"
+                          views:MacMenu.Header="Open Recent" views:MacMenu.PlaceAfter="app.open">
                     <!-- Placeholder shown when menu has no items (ensures submenu arrow appears) -->
                     <MenuItem.Styles>
                         <Style Selector="MenuItem:empty">
@@ -176,7 +179,9 @@
                 <MenuItem Header="_Close Document" Command="{Binding CloseDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+W"
                           access:CommandAccessibility.CommandId="app.closeDocument"/>
                 <!-- #2456: Quit on Linux (GNOME, KDE), Exit on Windows; Ctrl+Q on both, as in Acrobat Reader. -->
+                <!-- macOS: Quit is the application menu's (AppKit). -->
                 <MenuItem Command="{Binding ExitCommand}" access:CommandAccessibility.CommandId="app.exit" InputGesture="Ctrl+Q"
+                          views:MacMenu.Omit="True"
                           access:CommandAccessibility.LabelOverride="{OnPlatform Default=Quit, Windows=Exit}">
                     <MenuItem.Header>
                         <OnPlatform x:TypeArguments="x:String" Default="_Quit" Windows="E_xit"/>
@@ -207,16 +212,17 @@
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <Separator/>
+                <!-- #2456: on macOS these four form Edit > Find, as in every Mac app. -->
                 <MenuItem Header="_Find..." Command="{Binding ShowSearchCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+F"
-                          access:CommandAccessibility.CommandId="search.open">
+                          access:CommandAccessibility.CommandId="search.open" views:MacMenu.Submenu="Find">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSearch}"/></MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Find _Next" Command="{Binding FindNextCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="F3"
-                          access:CommandAccessibility.CommandId="search.next"/>
+                          access:CommandAccessibility.CommandId="search.next" views:MacMenu.Submenu="Find"/>
                 <MenuItem Header="Find _Previous" Command="{Binding FindPreviousCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Shift+F3"
-                          access:CommandAccessibility.CommandId="search.previous"/>
+                          access:CommandAccessibility.CommandId="search.previous" views:MacMenu.Submenu="Find"/>
                 <MenuItem Header="_Use Selection for Find" Command="{Binding UseSelectionForFindCommand}" IsEnabled="{Binding HasTextSelection}" InputGesture="Ctrl+E"
-                          access:CommandAccessibility.CommandId="search.useSelection"/>
+                          access:CommandAccessibility.CommandId="search.useSelection" views:MacMenu.Submenu="Find"/>
                 <Separator/>
                 <!-- #2410: the typewriter colours live only in the Type tool's style strip. -->
                 <MenuItem Header="_Select Text Mode" Command="{Binding ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
@@ -580,6 +586,7 @@
                 <MenuItem Header="A_udit">
                     <MenuItem x:Name="RevealHiddenTextMenuItem"
                               Header="Reveal _Hidden Text (audit overlay)"
+                              views:MacMenu.Header="Reveal Hidden Text"
                               ToolTip.Tip="Surface text that is present in the PDF but visually covered by an opaque overlay — the classic 'black-box redaction' failure mode."
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToggleType="CheckBox"
@@ -603,7 +610,9 @@
                               access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
                 </MenuItem>
                 <Separator/>
+                <!-- macOS: Settings… is in the application menu (MacApplicationMenu). -->
                 <MenuItem Header="_Preferences..." Command="{Binding ShowPreferencesCommand}" InputGesture="Ctrl+,"
+                          views:MacMenu.Omit="True"
                           access:CommandAccessibility.CommandId="app.preferences">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSettings}"/></MenuItem.Icon>
                 </MenuItem>
@@ -611,8 +620,9 @@
 
             <!-- WINDOW MENU (#1553): every open document; the view model builds
                  the entries as MenuEntry records, MenuEntryStyles makes them
-                 MenuItems (macOS builds its native Window menu instead). -->
-            <MenuItem Header="_Window" Name="WindowMenu" Classes="menu-entries" ItemsSource="{Binding OpenDocumentMenuItems}"/>
+                 MenuItems (macOS builds its native Window menu instead, MacNativeMenuBuilder). -->
+            <MenuItem Header="_Window" Name="WindowMenu" Classes="menu-entries" ItemsSource="{Binding OpenDocumentMenuItems}"
+                      views:MacMenu.IsWindowMenu="True"/>
 
             <!-- HELP MENU -->
             <MenuItem Header="_Help">
@@ -622,7 +632,7 @@
                 <MenuItem Header="_Keyboard Shortcuts" Command="{Binding ShowShortcutsCommand}" InputGesture="Ctrl+OemQuestion"
                           access:CommandAccessibility.CommandId="app.keyboardShortcuts"/>
                 <Separator/>
-                <MenuItem Header="_About Excise" Command="{Binding AboutCommand}"
+                <MenuItem Header="_About Excise" Command="{Binding AboutCommand}" views:MacMenu.Omit="True"
                           access:CommandAccessibility.CommandId="app.about"/>
             </MenuItem>
         </Menu>
@@ -632,7 +642,7 @@
              PriorityToolbarPanel drops the text labels, then shrinks the icons
              twice (the :icon-only / :dense / :compact styles in Window.Styles),
              then hides whole priority groups, lowest first. Everything it can hide is also
-             in the menu (MainMenuBar here, MacNativeMenuBuilder on macOS), so
+             in the menu (MainMenuBar, which MacNativeMenuBuilder mirrors on macOS), so
              hiding only decides what stays one click away. ToolbarWidthTests
              pins all of this.
 

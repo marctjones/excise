@@ -334,7 +334,7 @@ public class UndoRedoWorkflowTests
     public void MacNativeMenu_WiresCmdZAndCmdShiftZ_ToUndoRedo()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        var menu = MacNativeMenuBuilder.Create(vm);
+        var menu = MacNativeMenuTestHost.Create(vm);
 
         var undo = FindItemByCommand(menu, vm.UndoCommand);
         undo.Should().NotBeNull("Undo must be on the native Edit menu");
