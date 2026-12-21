@@ -92,7 +92,7 @@ public class ContinuousCompositeReleaseRenderTests
                 slot.TileDisplayX, slot.TileDisplayY, slot.TileDisplayWidth, slot.TileDisplayHeight);
 
             image.Source.Should().BeSameAs(replacement,
-                "{Binding Bitmap} must move the Image off the old composite before SetComposite returns");
+                "the Bitmap binding must move the Image off the old composite before SetComposite returns");
             IsDisposed(shown).Should().BeFalse("the old composite is not disposed inside SetComposite");
             RenderFrames(window, viewer);
             Dispatcher.UIThread.RunJobs();

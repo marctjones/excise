@@ -121,7 +121,7 @@ public class DefaultTextSelectionTests
             // The binding must have carried the VM's resting mode onto the control.
             await Dispatcher.UIThread.InvokeAsync(() =>
                 viewer.InteractionMode.Should().Be(InteractionMode.TextSelection,
-                    "InteractionMode=\"{Binding InteractionMode}\" must propagate the default onto the viewer — " +
+                    "the InteractionMode binding must propagate the default onto the viewer — " +
                     "this is the seam where 'dragged but no blue' hid"));
 
             var page = vm.PdfCoreDocument!.GetPage(1);

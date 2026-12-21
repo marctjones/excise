@@ -168,7 +168,7 @@ public class RotatedPageRedactionTests
 
         page.Rotation.Should().Be(expected,
             "a PDF in the wild may carry a negative or >360 /Rotate; the mapping must " +
-            "fold it into {0,90,180,270} rather than fall through to the unrotated case");
+            "fold it into 0, 90, 180 or 270 rather than fall through to the unrotated case");
     }
 
     /// <summary>The on-screen box the user would drag over <paramref name="word"/>.</summary>

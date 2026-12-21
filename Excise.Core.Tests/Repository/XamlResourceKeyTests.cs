@@ -44,7 +44,7 @@ public class XamlResourceKeyTests
     {
         var files = RepoText.Files("Excise.App", "*.axaml");
         files.Should().NotBeEmpty();
-        FindUndefined(files).Should().BeEmpty("each {Dynamic,Static}Resource must name an x:Key the app defines");
+        FindUndefined(files).Should().BeEmpty("each DynamicResource or StaticResource must name an x:Key the app defines");
     }
 
     [Fact]

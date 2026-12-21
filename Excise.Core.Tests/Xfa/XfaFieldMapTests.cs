@@ -502,7 +502,7 @@ public class XfaFieldMapTests
         var when = Single(result, "form1[0].When[0]");
         when.HasBindPicture.Should().BeTrue();
         when.BindPicture.Should().NotBeNull();
-        when.Editable.Should().BeTrue("the engine applies date{YYYY-MM-DD} (#2019)");
+        when.Editable.Should().BeTrue("the engine applies the date picture YYYY-MM-DD (#2019)");
         var count = Single(result, "form1[0].Count[0]");
         count.HasBindPicture.Should().BeTrue();
         count.Editable.Should().BeFalse("the exponent symbol E is outside the picture engine (#2019)");

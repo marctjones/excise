@@ -63,6 +63,11 @@ dotnet_diagnostic.CA5401.severity = warning
 # catch everything (a UI event or command, a native callback, a C ABI export) and says so
 # in a #pragma with its reason.
 dotnet_diagnostic.CA1031.severity = warning
+# #2429: the next tier, fixed and then enabled one rule at a time (no baseline). Each rule
+# is also turned off for test code and for Excise.Rendering (sections below; Rendering
+# joins when the #2386 migration lands), unless marked "tests too".
+# CA2241 (tests too): a format string whose placeholders don't match its arguments.
+dotnet_diagnostic.CA2241.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
 [{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
