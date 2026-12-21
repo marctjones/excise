@@ -569,6 +569,9 @@ internal sealed class ContentStreamWalker
     /// <summary>The §11.3.5 blend mode name, <c>Normal</c> initially.</summary>
     internal string BlendMode => _state.BlendMode;
 
+    /// <summary>The innermost intersection of the clipping path (§8.5.4), or null for none.</summary>
+    internal ClipSetting? Clip => _state.Clip;
+
     /// <summary>The soft mask the last <c>gs</c> set (§11.6.5), or null.</summary>
     internal SoftMaskSetting? SoftMask => _state.SoftMask;
 
@@ -722,14 +725,17 @@ internal sealed class ContentStreamWalker
                 sink.OnOperator(op.Name, operands);
         }
 
-        if (TrackState && !IsPathConstruction(op.Name))
+        if (!TrackState)
+            return;
+        if (IsPathConstruction(op.Name))
+            RecordPathOperator(op.Name, new OperandView(operands, 0, operands.Count));
+        else
             ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
     }
 
     /// <summary>
-    /// §8.5.2 path construction: it builds the current path, which the walker
-    /// does not track, and changes no state the walker owns, so a replayed one skips
-    /// the operator dispatch.
+    /// §8.5.2 path construction: it builds the current path and changes no other state, so a
+    /// replayed one skips the operator dispatch and only records the path (#2386 step 6g).
     /// </summary>
     private static bool IsPathConstruction(string name) => name.Length switch
     {
@@ -978,6 +984,9 @@ internal sealed class ContentStreamWalker
         }
         state.FillPatternName = state.StrokePatternName = null;
         state.FillPatternEntry = state.StrokePatternEntry = null;
+        // The cell paints inside the clip in force at the paint (the renderer also clips it to
+        // the painted path and the cell's /BBox, which are drawing, not state).
+        state.Clip = _state.Clip;
 
         // Compositing stays as it was at the paint (#2386 step 6f, as the renderer has drawn
         // it). The painted side's alpha applies to everything the cell paints; a stroke's
@@ -1014,6 +1023,7 @@ internal sealed class ContentStreamWalker
         internal (double, double, double, double, double, double, double, double) SavedTm;
         internal bool PushedResources;
         internal NestedFrame? Outer;
+        internal PathRecorder SavedPath = null!;
     }
 
     private NestedFrame? _innermostFrame;
@@ -1039,6 +1049,10 @@ internal sealed class ContentStreamWalker
         };
 
         _state = state;
+        // A nested stream builds its own paths: a tiling cell runs while the enclosing path
+        // is still to be painted and clipped (#2386 step 6g).
+        frame.SavedPath = _path;
+        _path = new PathRecorder();
         if (entryText != null)
             RestoreTextState(entryText);
         if (markEntry)
@@ -1075,6 +1089,7 @@ internal sealed class ContentStreamWalker
         _stateStackFloor = frame.SavedStackFloor;
 
         _state = frame.SavedState;
+        _path = frame.SavedPath;
         RestoreTextState(frame.SavedTextState);
         (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f) = frame.SavedTm;
     }
@@ -1350,6 +1365,11 @@ internal sealed class ContentStreamWalker
         if (ExecuteTextPositioningOperator(name, operands)) return;
         if (ExecuteTextShowingOperator(name, operands, ref sink)) return;
         if (ExecuteClippingOperator(name)) return;
+        if (IsPathConstruction(name))
+        {
+            RecordPathOperator(name, operands);
+            return;
+        }
         ExecuteColorOperator(name, operands);
     }
 
@@ -1446,7 +1466,12 @@ internal sealed class ContentStreamWalker
             case "b":
             case "b*":
             case "n":
+                // §8.5.4: W/W* intersect the clipping path with the current path after the
+                // painting operator has painted it.
+                if (_state.PendingClip != null && !_path.IsEmpty)
+                    _state.Clip = _path.ToClip(_state.PendingClip == "W*", _state.CtmTransform, _state.Clip);
                 _state.PendingClip = null;
+                _path.Clear();
                 return true;
 
             default:
@@ -1683,6 +1708,23 @@ internal sealed class ContentStreamWalker
 
             default:
                 return false;
+        }
+    }
+
+    private PathRecorder _path = new();
+
+    private void RecordPathOperator(string name, OperandView operands)
+    {
+        double N(int i) => i < operands.Count ? GetNumber(operands[i]) : 0;
+        switch (name)
+        {
+            case "m" when operands.Count >= 2: _path.MoveTo(N(0), N(1)); break;
+            case "l" when operands.Count >= 2: _path.LineTo(N(0), N(1)); break;
+            case "c" when operands.Count >= 6: _path.CurveTo(N(0), N(1), N(2), N(3), N(4), N(5)); break;
+            case "v" when operands.Count >= 4: _path.CurveFromCurrent(N(0), N(1), N(2), N(3)); break;
+            case "y" when operands.Count >= 4: _path.CurveToEnd(N(0), N(1), N(2), N(3)); break;
+            case "h": _path.Close(); break;
+            case "re" when operands.Count >= 4: _path.Rectangle(N(0), N(1), N(2), N(3)); break;
         }
     }
 
@@ -3490,6 +3532,9 @@ internal sealed class ContentStreamWalker
         // Pending clipping operator queued by W / W*; consumed at the next path-painting op.
         public string? PendingClip;
 
+        // The clipping path (§8.5.4), null for the whole page; #2386 step 6g.
+        public ClipSetting? Clip;
+
         // The §8.4.1 Table 52 text-state parameters as of the `q` that pushed
         // this state; null on the live state, which never needs one. #983.
         public TextStateSnapshot? SavedTextState;
@@ -3553,6 +3598,7 @@ internal sealed class ContentStreamWalker
             FillColor = FillColor,
             StrokeColor = StrokeColor,
             PendingClip = PendingClip,
+            Clip = Clip,
             Entry = Entry,
             FillPatternName = FillPatternName,
             StrokePatternName = StrokePatternName,

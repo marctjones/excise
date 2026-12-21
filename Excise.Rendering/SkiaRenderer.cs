@@ -748,6 +748,19 @@ internal partial class RenderContext : IDisposable
                     _walkedRuns = null;
                 }
             }
+            else if (op.Name is "W" or "W*")
+            {
+                // The clip is the walker's (step 6g): it intersects after the painting operator.
+                walker.Execute(op, ref sink);
+            }
+            else if (IsPathPainting(op.Name))
+            {
+                var clipBefore = walker.Clip;
+                ExecuteContentOperator(op);
+                walker.Execute(op, ref sink);
+                if (!ReferenceEquals(walker.Clip, clipBefore) && walker.Clip is { } clip)
+                    ApplyWalkedClip(clip);
+            }
             else if (ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Color)
             {
                 // Colour is the walker's (step 6e): convert what it set while the resources it
@@ -2288,6 +2301,45 @@ internal partial class RenderContext : IDisposable
 
         // Note: The path is NOT disposed here - it will be used by the following
         // path-painting operator (like n, S, f) which will dispose it
+    }
+
+    private static bool IsPathPainting(string name) => name is
+        "S" or "s" or "f" or "F" or "f*" or "B" or "B*" or "b" or "b*" or "n";
+
+    /// <summary>
+    /// Intersect the canvas clip with the walker's newest clipping path (§8.5.4, #2386 step 6g).
+    /// The canvas matrix is still the CTM the path was built in.
+    /// </summary>
+    private void ApplyWalkedClip(Excise.Core.Content.ClipSetting clip)
+    {
+        using var path = new SKPath
+        {
+            FillType = clip.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding,
+        };
+        var p = clip.Points;
+        var at = 0;
+        foreach (var verb in clip.Verbs)
+        {
+            switch (verb)
+            {
+                case Excise.Core.Content.PathVerb.MoveTo:
+                    path.MoveTo((float)p[at], (float)p[at + 1]);
+                    at += 2;
+                    break;
+                case Excise.Core.Content.PathVerb.LineTo:
+                    path.LineTo((float)p[at], (float)p[at + 1]);
+                    at += 2;
+                    break;
+                case Excise.Core.Content.PathVerb.CurveTo:
+                    path.CubicTo((float)p[at], (float)p[at + 1], (float)p[at + 2], (float)p[at + 3], (float)p[at + 4], (float)p[at + 5]);
+                    at += 6;
+                    break;
+                default:
+                    path.Close();
+                    break;
+            }
+        }
+        _canvas.ClipPath(path, SKClipOperation.Intersect, _options.AntiAlias);
     }
 
     private void ApplyPendingClipToCurrentPath()
