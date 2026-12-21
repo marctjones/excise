@@ -145,7 +145,7 @@ public class FormXObjectMigrationTests
         Ink.Count(bmp).Should().Be(100, "only the red square after the four invocations");
     }
 
-    [Fact(Skip = "#2419: a zero-area /BBox is drawn unclipped; mutool, pdftocairo and Ghostscript draw nothing")]
+    [Fact]
     public void DegenerateBBox_ClipsTheWholeForm()
     {
         using var bmp = Render(WithForm("1 0 0 rg 0 0 100 100 re f", "/Fm Do", bbox: "0 0 100 0"));

@@ -117,6 +117,41 @@ public sealed class PageTextPositionOracleTests : IDisposable
     }
 
     /// <summary>
+    /// Text inside a form XObject (#2386 step 5): the walker enters the form with its
+    /// /Matrix and /Resources (§8.10.1) and lays out its strings, as it does the page's.
+    /// The form draws at half scale with a 60 pt font, so each glyph must land where
+    /// MuPDF draws the same string at 30 pt.
+    /// </summary>
+    [Fact]
+    public void GlyphsInsideAFormAreCentredWhereMuPdfDrawsThem()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        const string formContent = "BT /F1 60 Tf 0 0 Td (i l i W i l i W) Tj ET";
+        var bytes = ContentStreamFixture.Build(
+            "/Fm Do\n",
+            fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Monaco >>\nendobj\n",
+            extraObjects:
+                "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 120] /Matrix [0.5 0 0 0.5 10 30] "
+                + $"/Resources << /Font << /F1 5 0 R >> >> /Length {formContent.Length} >>\nstream\n{formContent}\nendstream\nendobj\n",
+            extraResources: "/XObject << /Fm 6 0 R >>",
+            extraPageEntries: "/CropBox [0 0 300 100]");
+        using var mutool = MutoolReferenceRenderer.RenderPage(Write(bytes), 1, Dpi);
+        using var doc = PdfDocument.Open(bytes);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+        mutool.Should().NotBeNull();
+
+        var expected = GlyphCentres(mutool!);
+        var actual = GlyphCentres(excise);
+        expected.Should().HaveCount(8, "MuPDF draws the form's eight glyphs");
+        actual.Should().HaveCount(expected.Count);
+        for (var i = 0; i < expected.Count; i++)
+            Math.Abs(actual[i] - expected[i]).Should().BeLessThanOrEqualTo(Tolerance,
+                $"glyph {i}: excise [{string.Join(", ", actual)}], MuPDF [{string.Join(", ", expected)}]");
+    }
+
+    /// <summary>
     /// A TJ array whose strings include empty ones: the walker reports an empty string as a
     /// run of no glyphs, which the renderer never draws, so the runs must still pair up
     /// with the strings that are drawn, each starting after its adjustment.

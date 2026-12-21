@@ -535,8 +535,8 @@ public class MigrationEdgeCaseTests
     }
 
     [Theory]
-    [InlineData("/BBox [0 0 100]", "1 0 0 rg 40 40 100 100 re f", "a three-entry /BBox", Skip = "#2419: drawn unclipped")]
-    [InlineData("/BBox [0 0 0 100]", "1 0 0 rg 40 40 100 100 re f", "a zero-width /BBox", Skip = "#2419: drawn unclipped")]
+    [InlineData("/BBox [0 0 100]", "1 0 0 rg 40 40 100 100 re f", "a three-entry /BBox")]
+    [InlineData("/BBox [0 0 0 100]", "1 0 0 rg 40 40 100 100 re f", "a zero-width /BBox")]
     [InlineData("/BBox [0 0 200 200]", "", "an empty content stream")]
     public void GroupWithUnusableBoundsOrNoContent_UnderABlend_LeavesTheRestOfThePage(string bbox, string content, string what)
     {

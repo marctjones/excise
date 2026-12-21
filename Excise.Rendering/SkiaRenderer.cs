@@ -696,20 +696,41 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     private void ExecutePageContent(byte[] contentBytes)
     {
-        var content = ParseContent(contentBytes);
-        var walker = new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
+        _walker = new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
+        try
+        {
+            ExecuteWalked(ParseContent(contentBytes).Operators);
+        }
+        finally
+        {
+            _walker = null;
+        }
+    }
+
+    // The render's walker while the content now executing is walked content (#2386):
+    // the page's own stream, or a nested stream entered through ExecuteWalkedNested.
+    // Null inside nested content the renderer still runs on its own (ExecuteContentBytes).
+    private ContentStreamWalker? _walker;
+
+    /// <summary>
+    /// Execute operators with the walker running alongside (#2386 steps 3-4): the walker
+    /// owns the text position, and lays out every shown string before the renderer draws it.
+    /// </summary>
+    private void ExecuteWalked(IReadOnlyList<ContentOperator> operators)
+    {
+        var walker = _walker!;
         var sink = new PositionOnlySink();
         var runs = new List<WalkedRun>();
         var recorder = new GlyphRunRecorder(walker, runs);
-        foreach (var op in content.Operators)
+        foreach (var op in operators)
         {
             var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
             if (isText)
                 TakeTextPositionFrom(walker);
             if (IsTextShow(op.Name))
             {
-                // Step 4: the walker shows the text FIRST and records where it puts each
-                // glyph; the renderer then draws every glyph there (ShowTextBytes).
+                // The walker shows the text FIRST and records where it puts each glyph;
+                // the renderer then draws every glyph there (ShowTextBytes).
                 runs.Clear();
                 walker.Execute(op, ref recorder);
                 _walkedRuns = runs;
@@ -732,6 +753,39 @@ internal partial class RenderContext : IDisposable
 
             if (isText)
                 TakeTextPositionFrom(walker);
+        }
+    }
+
+    /// <summary>
+    /// Execute a nested content stream as walked content (#2386 step 5): <paramref name="enter"/>
+    /// brackets it in the walker (<see cref="ContentStreamWalker.EnterNested"/>,
+    /// <see cref="ContentStreamWalker.EnterType3Glyph"/>,
+    /// <see cref="ContentStreamWalker.EnterTilingPatternCell"/>), the operators run with the
+    /// walker alongside, and the walker's frame is restored whatever happens. Outside walked
+    /// content there is no walker state to nest in, so the stream runs on the renderer alone.
+    /// The caller still saves and restores the renderer's own state, as it did.
+    /// </summary>
+    private void ExecuteWalkedNested(byte[] contentBytes, Func<ContentStreamWalker, ContentStreamWalker.NestedFrame> enter)
+    {
+        var walker = _walker;
+        if (walker == null)
+        {
+            ExecuteContentBytes(contentBytes);
+            return;
+        }
+
+        var operators = ParseContent(contentBytes).Operators;
+        var frame = enter(walker);
+        var outerRuns = _walkedRuns;
+        _walkedRuns = null;
+        try
+        {
+            ExecuteWalked(operators);
+        }
+        finally
+        {
+            walker.ExitNested(frame);
+            _walkedRuns = outerRuns;
         }
     }
 
@@ -864,17 +918,21 @@ internal partial class RenderContext : IDisposable
 
     private void ExecuteContentBytes(byte[] contentBytes)
     {
-        // Nested content (a Type 3 glyph, a pattern cell, a form) runs on the renderer's own
-        // text state until step 5; it must not claim the page operator's walked runs.
-        var pageRuns = _walkedRuns;
+        // Nested content the walker does not bracket yet runs on the renderer's own text
+        // state: it must not claim the outer operator's walked runs, and anything nested
+        // inside it has no walker state to nest in either.
+        var outerRuns = _walkedRuns;
+        var outerWalker = _walker;
         _walkedRuns = null;
+        _walker = null;
         try
         {
             ExecuteContentOperators(ParseContent(contentBytes).Operators);
         }
         finally
         {
-            _walkedRuns = pageRuns;
+            _walkedRuns = outerRuns;
+            _walker = outerWalker;
         }
     }
 

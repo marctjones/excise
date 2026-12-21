@@ -58,17 +58,8 @@ public class FontTextMigrationTests
 
     private static List<double> Stems(SKBitmap bmp, double pdfY) => Ink.RunStarts(bmp, pdfY);
 
-    /// <summary><see cref="Kinds"/>, with the embedded font without /Widths skipped for #2418.</summary>
-    public static IEnumerable<TheoryDataRow<string>> KindsWithSpacing() =>
-        KindNames.Select(kind => new TheoryDataRow<string>(kind)
-        {
-            Skip = kind == "embedded-no-widths"
-                    ? "#2418: an embedded font without /Widths drops Tc between glyphs of one string (mutool and pdftocairo apply it)"
-                    : null,
-        });
-
     [Theory]
-    [MemberData(nameof(KindsWithSpacing))]
+    [MemberData(nameof(Kinds))]
     public void ConsecutiveGlyphs_AreOneAdvancePlusCharSpacingApart(string kind)
     {
         var (pdf, adv) = Page(kind, i => $"BT /F1 40 Tf 6 Tc 20 100 Td {Show(i, 3)} Tj ET");
@@ -93,7 +84,7 @@ public class FontTextMigrationTests
     }
 
     [Theory]
-    [MemberData(nameof(KindsWithSpacing))]
+    [MemberData(nameof(Kinds))]
     public void SecondShowOperator_ContinuesWhereTheFirstEnded(string kind)
     {
         // The pen after Tj is the sum of the advances (§9.4.4): drawing the
@@ -336,8 +327,7 @@ public class FontTextMigrationTests
     [Fact]
     public void WordSpacing_AppliesToSingleByteSpace_InSimpleFonts()
     {
-        // The embedded font without /Widths drops Tw inside a string: #2418.
-        foreach (var kind in new[] { "standard-widths", "standard-afm", "embedded-widths", "embedded-symbolic" })
+        foreach (var kind in new[] { "standard-widths", "standard-afm", "embedded-widths", "embedded-symbolic", "embedded-no-widths" })
         {
             var (pdf, adv) = Page(kind, _ => "BT /F1 40 Tf 30 Tw 20 100 Td (I I) Tj ET");
             using var bmp = Render(pdf);

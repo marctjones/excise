@@ -1622,9 +1622,14 @@ internal partial class RenderContext
             // space (#2229); savedState restores the outer base on return.
             _state.ContentStreamBase = _state.CurrentTransform;
 
+            // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
+            // few entries, zero width or height) clips everything away, as
+            // mutool, pdftocairo and Ghostscript do (#2419).
             var bboxArray = ResolveArray(formStream, "BBox");
-            if (bboxArray != null && bboxArray.Count >= 4)
+            if (bboxArray != null)
             {
+                if (bboxArray.Count < 4)
+                    return;
                 var x0 = (float)ArrayNumberOrDefault(bboxArray, 0);
                 var y0 = (float)ArrayNumberOrDefault(bboxArray, 1);
                 var x1 = (float)ArrayNumberOrDefault(bboxArray, 2);
@@ -1634,15 +1639,21 @@ internal partial class RenderContext
                     Math.Min(y0, y1),
                     Math.Max(x0, x1),
                     Math.Max(y0, y1));
-                if (bounds.Width > 0 && bounds.Height > 0)
-                    _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
+                if (bounds.Width <= 0 || bounds.Height <= 0)
+                    return;
+                _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
             }
 
             // Parse and render the form's content stream through the same
             // typed operator path as normal page content. Resource resolution
             // stays on the renderer's stack, so local form resources still
-            // override inherited page resources during execution.
-            ExecuteContentBytes(formContent);
+            // override inherited page resources during execution. Inside page
+            // content the walker brackets the form as §8.10.1 says and owns its
+            // text layout (#2386 step 5), as it does for the page.
+            double[]? formMatrix = matrixArray is { Count: >= 6 }
+                ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i))]
+                : null;
+            ExecuteWalkedNested(formContent, walker => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false));
         }
         finally
         {
