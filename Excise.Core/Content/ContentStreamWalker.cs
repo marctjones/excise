@@ -493,6 +493,12 @@ internal sealed class ContentStreamWalker
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);
 
     /// <summary>
+    /// Translation of the text line matrix (§9.4.2). Its linear part always equals
+    /// <see cref="Tm"/>'s: only <c>Tm</c> sets it, and <c>Td</c>/<c>T*</c> move the origin.
+    /// </summary>
+    internal (double E, double F) TextLineOrigin => (_tlm_e, _tlm_f);
+
+    /// <summary>
     /// The §9.4.4 text rendering matrix at the pen:
     /// <c>[Tfs·Th 0 0 Tfs 0 Trise] × Tm × CTM</c>. Read in a sink's
     /// <c>OnGlyph</c>, before the walker advances the pen, it maps the glyph's
@@ -596,24 +602,44 @@ internal sealed class ContentStreamWalker
     {
         ArgumentNullException.ThrowIfNull(operators);
         _cancellationToken = cancellationToken;
-        var operands = new List<PdfObject>();
         foreach (var op in operators)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (op.InlineImageData is { } imageData && op.Name == "BI"
-                && op.Operands.Count == 1 && op.Operands[0] is PdfDictionary imageParams)
-            {
-                sink.OnInlineImage(imageParams, imageData);
-                continue;
-            }
-
-            operands.Clear();
-            operands.AddRange(op.Operands);
-            sink.OnOperator(op.Name, operands);
-            if (TrackState)
-                ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
+            ExecuteOne(op, ref sink);
         }
     }
+
+    /// <summary>
+    /// Execute ONE already-tokenized operator (#2386 step 3). The renderer interleaves its
+    /// own drawing with the walker's state machine operator by operator, reading the
+    /// walker's text position between them, so it cannot hand over a whole list.
+    /// </summary>
+    public void Execute<TSink>(ContentOperator op, ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        ArgumentNullException.ThrowIfNull(op);
+        ExecuteOne(op, ref sink);
+    }
+
+    private void ExecuteOne<TSink>(ContentOperator op, ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        if (op.InlineImageData is { } imageData && op.Name == "BI"
+            && op.Operands.Count == 1 && op.Operands[0] is PdfDictionary imageParams)
+        {
+            sink.OnInlineImage(imageParams, imageData);
+            return;
+        }
+
+        var operands = _replayOperands ??= new List<PdfObject>();
+        operands.Clear();
+        operands.AddRange(op.Operands);
+        sink.OnOperator(op.Name, operands);
+        if (TrackState)
+            ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
+    }
+
+    private List<PdfObject>? _replayOperands;
 
     /// <summary>
     /// Walk a NESTED content stream — a form XObject invoked by <c>Do</c>, or an

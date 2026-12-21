@@ -30,6 +30,12 @@ internal sealed class RenderResourceScope : IDisposable
     private readonly Dictionary<(PdfDictionary Shading, PdfObject? ColorSpaceSource), GradientColors>
         _gradientColors = new(GradientColorsKeyComparer.Instance);
 
+    /// <summary>
+    /// Font-derived state for the content-stream walker that positions page text (#2386):
+    /// one decoder per font per render, however many walkers this render starts.
+    /// </summary>
+    internal Excise.Core.Content.ContentStreamWalker.FontCache WalkerFonts { get; } = new();
+
     // Image and mask streams whose samples THIS render caused to decode, when
     // RenderOptions.ReleaseDecodedImageSamples asked for them to be let go
     // (#1468). Null when it did not, so an unflagged render records nothing.

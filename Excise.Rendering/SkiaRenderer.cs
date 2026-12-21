@@ -635,7 +635,7 @@ internal partial class RenderContext : IDisposable
             try
             {
                 if (contentBytes.Length > 0)
-                    ExecuteContentBytes(contentBytes);
+                    ExecutePageContent(contentBytes);
             }
             finally
             {
@@ -686,7 +686,74 @@ internal partial class RenderContext : IDisposable
             ExecuteContentOperator(op);
     }
 
+    /// <summary>
+    /// Execute the page's own content stream with the shared content-stream walker running
+    /// alongside (#2386 step 3, #992). The walker owns the text position: before and after
+    /// every text operator the renderer takes the text and line matrices from it, so page
+    /// text lands where text extraction and redaction put it. Nested content (forms,
+    /// Type 3 glyphs, pattern cells, annotation appearances) still runs on the renderer's
+    /// own text state until the walker brackets it (step 5).
+    /// </summary>
+    private void ExecutePageContent(byte[] contentBytes)
+    {
+        var content = ParseContent(contentBytes);
+        var walker = new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
+        var sink = new PositionOnlySink();
+        foreach (var op in content.Operators)
+        {
+            var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
+            if (isText)
+                TakeTextPositionFrom(walker);
+            ExecuteContentOperator(op);
+            if (isText || ChangesTextState(op.Name))
+                walker.Execute(op, ref sink);
+            if (isText)
+                TakeTextPositionFrom(walker);
+        }
+    }
+
+    /// <summary>
+    /// The non-text operators that move text state the walker's advance reads: q and Q save
+    /// and restore the text parameters (§9.3.1) and gs can select a font. Path and colour
+    /// operators, the bulk of a drawing page, would only cost time: 222,000 of them on
+    /// pdf.js issue12810 took the walker 65 ms of a 300 ms render. Step 6 hands the walker
+    /// every operator, when the renderer stops keeping its own graphics state.
+    /// </summary>
+    private static bool ChangesTextState(string name) => name is "q" or "Q" or "gs";
+
+    private void TakeTextPositionFrom(ContentStreamWalker walker)
+    {
+        var tm = walker.Tm;
+        var (lineE, lineF) = walker.TextLineOrigin;
+        _textState.TextMatrixA = (float)tm.A;
+        _textState.TextMatrixB = (float)tm.B;
+        _textState.TextMatrixC = (float)tm.C;
+        _textState.TextMatrixD = (float)tm.D;
+        _textState.TextMatrixE = (float)tm.E;
+        _textState.TextMatrixF = (float)tm.F;
+        _textState.LineMatrixE = (float)lineE;
+        _textState.LineMatrixF = (float)lineF;
+    }
+
+    /// <summary>The renderer draws from its own operator loop; it needs only the walker's state.</summary>
+    private readonly struct PositionOnlySink : IContentStreamSink
+    {
+        public void OnOperator(string name, List<PdfObject> operands) { }
+        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
+        public void OnTextShowBegin() { }
+        public void OnStringBegin() { }
+        public void OnGlyph(in WalkedGlyph glyph) { }
+        public void OnStringEnd(int byteCount) { }
+        public void OnTextShowEnd() { }
+        public void OnTjAdjustment(double adjustment) { }
+        public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
+        public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
+    }
+
     private void ExecuteContentBytes(byte[] contentBytes)
+        => ExecuteContentOperators(ParseContent(contentBytes).Operators);
+
+    private ContentStream ParseContent(byte[] contentBytes)
     {
         // Parsed-operator cache for repeatedly executed content streams (#598).
         // A Form XObject invoked N times on a page, a Type 3 CharProc executed
@@ -720,7 +787,7 @@ internal partial class RenderContext : IDisposable
             ContentStreamParseCacheHits++;
         }
 
-        ExecuteContentOperators(content!.Operators);
+        return content!;
     }
 
     private bool IsOptionalContentSuppressed =>
