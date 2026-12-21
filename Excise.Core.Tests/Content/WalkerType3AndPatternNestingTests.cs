@@ -185,6 +185,32 @@ public class WalkerType3AndPatternNestingTests
     // ---- Tiling-pattern cells ----------------------------------------------------
 
     [Fact]
+    public void TilingCell_PatternSelectedInAType3Glyph_MapsOntoGlyphSpace_ButStartsFromThePagesState()
+    {
+        // §8.7.2: the glyph procedure is the pattern's parent stream, so pattern space is glyph
+        // space (70, 106, scaled 0.04 x 0.02; see Type3Page). The cell's other state comes from
+        // the page's start, not the 7 w in force at the show: mutool and pdftocairo stroke the
+        // pdf.js ContentStreamNoCycleType3insideType3 cells that way (#2386 steps 6c, 6d).
+        var pdf = OnePage(
+            "/Font << /T3 5 0 R >>",
+            "7 w " + Type3Show,
+            Obj("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.002 0 0 0.001 0 0] " +
+                "/CharProcs << /ga 6 0 R >> /Encoding << /Type /Encoding /Differences [97 /ga] >> " +
+                "/FirstChar 97 /LastChar 97 /Widths [500] /Resources << " + PatternResources.Replace("5 0 R", "7 0 R") + " >> >>"),
+            Stream("", "500 0 d0 /P1 cs /Pat scn 0 0 400 400 re f"),
+            TilingPattern("1 0 0 1 0 0", "0 0 m 4 4 l S"));
+
+        var (paints, cells, walker) = Walk(pdf);
+
+        var cell = cells.Should().ContainSingle().Subject;
+        double[] actual = [cell.A, cell.B, cell.C, cell.D, cell.E, cell.F];
+        actual.Should().Equal([0.04, 0, 0, 0.02, 70, 106], (a, e) => System.Math.Abs(a - e) < 1e-9,
+            "a cell at (0, 0) under an identity /Matrix sits on glyph space");
+        paints.Single(p => p.Op == "m").LineWidth.Should().Be(1, "the page's initial line width");
+        walker.FillPatternSpace.Should().Be(ContentTransform.Identity, "the glyph's entry ends with the glyph");
+    }
+
+    [Fact]
     public void TilingCell_StartsFromTheSelectingStreamsStart_NotThePaint()
     {
         // The cm and both w come before the paint; §8.7.3.3 starts the cell from the

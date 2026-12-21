@@ -1703,7 +1703,7 @@ internal partial class RenderContext : IDisposable
                 // the DeviceCMYK group path (#1395) and the Skia layer path
                 // (RenderFormSoftMaskBitmap, #2172).
                 _state.SoftMaskDeviceMatrix = _canvas.TotalMatrix;
-                _state.SoftMaskUserTransform = _state.CurrentTransform;
+                _state.SoftMaskUserTransform = CurrentCtm;
                 _state.SoftMaskOwner = this;
             }
             // Note: full soft mask (transparency group) rendering not yet supported

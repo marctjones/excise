@@ -132,10 +132,15 @@ internal partial class RenderContext
     /// </summary>
     private SKMatrix? PatternSpaceBaseToUser()
     {
-        var inverseCtm = InvertAffine(_state.CurrentTransform);
-        return inverseCtm.HasValue
-            ? SKMatrix.Concat(inverseCtm.Value, _state.FillPatternBase)
-            : null;
+        var inverseCtm = InvertAffine(CurrentCtm);
+        if (!inverseCtm.HasValue)
+            return null;
+        // A stroke pattern is painted through the fill slots (RenderStrokePattern), and
+        // _strokePatternPaint marks it until the cell it paints is entered.
+        var patternBase = _walker is { } w
+            ? ToSkMatrix(_strokePatternPaint != null ? w.StrokePatternSpace : w.FillPatternSpace)
+            : _state.FillPatternBase;
+        return SKMatrix.Concat(inverseCtm.Value, patternBase);
     }
 
     private bool MarkDeviceCmykBackdropDirtyWhenRendered(bool rendered)

@@ -808,14 +808,22 @@ internal sealed class ContentStreamWalker
             : new ContentTransform(0.001, 0, 0, 0.001, 0, 0);
         var resources = Resolve(font?.GetOptional("Resources")) as PdfDictionary;
 
+        var glyphCtm = fontMatrix.Multiply(TextRenderingMatrix);
         var state = _state.Clone();
-        state.SetCtm(fontMatrix.Multiply(TextRenderingMatrix));
+        state.SetCtm(glyphCtm);
         state.InType3Glyph = true;
-        // A glyph procedure is not a pattern's parent stream: a pattern it selects starts
-        // its cells from the enclosing page's or form's entry state, as the renderer has
-        // always drawn it and as mutool and pdftocairo stroke it (pdf.js
-        // ContentStreamNoCycleType3insideType3, #2386 step 6c).
-        return Enter(resources, state, entryText: null, markEntry: false);
+        var frame = Enter(resources, state, entryText: null, markEntry: false);
+
+        // A pattern a glyph procedure selects lives in glyph space (§8.7.2: the default space
+        // of its parent content stream), but its cells start from the enclosing page's or
+        // form's entry state, as the renderer has always drawn it and as mutool and
+        // pdftocairo stroke it (pdf.js ContentStreamNoCycleType3insideType3, #2386 steps 6c, 6d).
+        var outer = _state.Entry!;
+        var frozen = outer.State.Clone();
+        frozen.SetCtm(glyphCtm);
+        _state.Entry = new StreamEntry(frozen, outer.Text);
+        frozen.Entry = _state.Entry;
+        return frame;
     }
 
     /// <summary>

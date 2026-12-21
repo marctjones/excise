@@ -1938,12 +1938,15 @@ internal partial class RenderContext
     /// </summary>
     private (int Width, int Height) EstimateDeviceTargetSize(int sourceWidth, int sourceHeight)
     {
-        var userWidth = Math.Sqrt(
-            (_state.CurrentTransform.ScaleX * _state.CurrentTransform.ScaleX)
-            + (_state.CurrentTransform.SkewY * _state.CurrentTransform.SkewY));
-        var userHeight = Math.Sqrt(
-            (_state.CurrentTransform.SkewX * _state.CurrentTransform.SkewX)
-            + (_state.CurrentTransform.ScaleY * _state.CurrentTransform.ScaleY));
+        // A Type 3 glyph's image is a glyph bitmap: small, drawn many times, and blurred by a
+        // device-sized decode. Until the CTM came from the walker (#2386 step 6d) the renderer
+        // measured it in glyph space, which always asked for the full source grid.
+        if (_type3GlyphStack.Count > 0)
+            return (sourceWidth, sourceHeight);
+
+        var ctm = CurrentCtm;
+        var userWidth = Math.Sqrt((ctm.ScaleX * ctm.ScaleX) + (ctm.SkewY * ctm.SkewY));
+        var userHeight = Math.Sqrt((ctm.SkewX * ctm.SkewX) + (ctm.ScaleY * ctm.ScaleY));
 
         var scale = Math.Max(1, _options.Dpi) / 72.0;
         var deviceWidth = userWidth * scale;

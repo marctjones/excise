@@ -1,4 +1,5 @@
 using Excise.Core.ColorSpaces;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
@@ -99,6 +100,13 @@ internal partial class RenderContext
     private int CurrentLineJoin => _walker?.LineJoin ?? _state.LineJoin;
     private float CurrentMiterLimit => _walker is { } w ? (float)w.MiterLimit : _state.MiterLimit;
     private float CurrentDashPhase => _walker is { } w ? (float)w.Dash.Phase : _state.DashPhase;
+
+    // #2386 step 6d: the CTM and the pattern spaces are the walker's too. _state.CurrentTransform
+    // serves only content the renderer still runs without a walker (step 6h).
+    private SKMatrix CurrentCtm => _walker is { } w ? ToSkMatrix(w.Ctm) : _state.CurrentTransform;
+
+    private static SKMatrix ToSkMatrix(ContentTransform t)
+        => new((float)t.A, (float)t.C, (float)t.E, (float)t.B, (float)t.D, (float)t.F, 0, 0, 1);
 
     private double[]? _dashSource;
     private float[]? _dashFloats;
