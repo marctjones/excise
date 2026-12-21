@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
 using Excise.Core.Document;
@@ -361,6 +362,15 @@ internal sealed class ContentStreamWalker
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _page = page;
+        MarkStreamEntry();
+    }
+
+    // The current state becomes the entry state of the stream about to be walked.
+    private void MarkStreamEntry()
+    {
+        var frozen = _state.Clone();
+        _state.Entry = new StreamEntry(frozen, CaptureTextState());
+        frozen.Entry = _state.Entry;
     }
 
     /// <summary>
@@ -464,6 +474,43 @@ internal sealed class ContentStreamWalker
         new ContentTransform(_fontSize * _horizontalScaling / 100.0, 0, 0, _fontSize, 0, _textRise)
             .Multiply(Tm).Multiply(Ctm);
 
+    /// <summary>
+    /// The default coordinate space of the content stream being walked
+    /// (§8.7.2): the CTM it began with. The page's starting CTM, a form's CTM
+    /// after its <c>/Matrix</c>, a Type 3 glyph's glyph space, a tiling cell's
+    /// pattern space. A pattern selected in this stream maps its <c>/Matrix</c>
+    /// onto it.
+    /// </summary>
+    public ContentTransform ContentStreamBase => _state.Entry!.State.CtmTransform;
+
+    /// <summary>The pattern resource name <c>scn</c> selected for filling, or null when the fill colour is not a pattern.</summary>
+    public string? FillPatternName => _state.FillPatternName;
+
+    /// <summary>The pattern resource name <c>SCN</c> selected for stroking, or null when the stroke colour is not a pattern.</summary>
+    public string? StrokePatternName => _state.StrokePatternName;
+
+    /// <summary>
+    /// The pattern space base of the fill pattern: the default coordinate
+    /// space of the content stream whose <c>scn</c> selected it (§8.7.2), so
+    /// pattern space = <c>/Matrix × FillPatternSpace</c>. Equals
+    /// <see cref="ContentStreamBase"/> when no pattern is selected.
+    /// </summary>
+    public ContentTransform FillPatternSpace => (_state.FillPatternEntry ?? _state.Entry!).State.CtmTransform;
+
+    /// <summary>The stroking twin of <see cref="FillPatternSpace"/>.</summary>
+    public ContentTransform StrokePatternSpace => (_state.StrokePatternEntry ?? _state.Entry!).State.CtmTransform;
+
+    /// <summary>
+    /// True where colour operators are ignored: in a Type 3 glyph procedure
+    /// after <c>d1</c> (§9.6.5) and inside an uncoloured (PaintType 2) tiling
+    /// cell (§8.7.3.3). The walker leaves its colour state alone there; a sink
+    /// that paints must do the same.
+    /// </summary>
+    public bool ColorOperatorsIgnored => _state.ColorLocked;
+
+    /// <summary>True while a Type 3 glyph procedure is being walked (<see cref="RunType3Glyph"/>).</summary>
+    public bool InType3Glyph => _state.InType3Glyph;
+
     /// <summary>How many graphics states <c>q</c> has saved and <c>Q</c> not yet restored.</summary>
     internal int GraphicsStateDepth => _stateStack.Count;
 
@@ -504,6 +551,7 @@ internal sealed class ContentStreamWalker
         _pos = 0;
         _pendingComments?.Clear();
         _walkingNested = false;
+        MarkStreamEntry();
         WalkOperators(ref sink);
     }
 
@@ -537,59 +585,239 @@ internal sealed class ContentStreamWalker
         ref TSink sink)
         where TSink : struct, IContentStreamSink
     {
+        var frame = EnterNested(resources, matrix, fromIdentityCtm);
+        WalkNestedBytes(content, frame, ref sink);
+    }
+
+    /// <summary>
+    /// The state half of <see cref="RunNested"/> without the walk: set up the
+    /// nested stream's state and return the frame <see cref="ExitNested"/>
+    /// restores. For a caller that executes pre-tokenized operators between
+    /// the two. <see cref="RunNested"/> is exactly Enter, walk, Exit.
+    /// </summary>
+    public NestedFrame EnterNested(PdfDictionary? resources, double[]? matrix, bool fromIdentityCtm)
+    {
+        var state = _state.Clone();
+        if (fromIdentityCtm)
+            state.SetCtm(ContentTransform.Identity);
+        if (matrix is { Length: >= 6 })
+            state.MultiplyCtm(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
+        return Enter(resources, state, entryText: null);
+    }
+
+    /// <summary>
+    /// Walk a Type 3 glyph procedure (§9.6.5) for the glyph the walker is
+    /// showing. Call it from <see cref="IContentStreamSink.OnGlyph"/>, before
+    /// the pen advances: the procedure runs with
+    /// <c>CTM = /FontMatrix × </c><see cref="TextRenderingMatrix"/>, the font's
+    /// <c>/Resources</c> in scope (else those already in scope, the PDF 1.2
+    /// fallback), and the graphics state at the show inherited. Everything is
+    /// restored afterwards, as for a form. After <c>d1</c> in the procedure,
+    /// colour operators are ignored (<see cref="ColorOperatorsIgnored"/>).
+    ///
+    /// <para>Depth bounding and cycle detection stay with the caller, as for
+    /// <see cref="RunNested"/>.</para>
+    /// </summary>
+    /// <param name="charProc">The glyph procedure's decoded bytes (see <see cref="TryGetType3CharProc"/>).</param>
+    /// <param name="sink">The consumer, by reference.</param>
+    public void RunType3Glyph<TSink>(byte[] charProc, ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        var frame = EnterType3Glyph();
+        WalkNestedBytes(charProc, frame, ref sink);
+    }
+
+    /// <summary>The state half of <see cref="RunType3Glyph"/>; undo it with <see cref="ExitNested"/>.</summary>
+    public NestedFrame EnterType3Glyph()
+    {
+        var font = _currentFont;
+        var fontMatrix = font?.GetOptional("FontMatrix") is { } fm
+            ? ContentTransform.FromArray(Resolve(fm) as PdfArray)
+            : new ContentTransform(0.001, 0, 0, 0.001, 0, 0);
+        var resources = Resolve(font?.GetOptional("Resources")) as PdfDictionary;
+
+        var state = _state.Clone();
+        state.SetCtm(fontMatrix.Multiply(TextRenderingMatrix));
+        state.InType3Glyph = true;
+        return Enter(resources, state, entryText: null);
+    }
+
+    /// <summary>
+    /// The glyph procedure the current Type 3 font draws for
+    /// <paramref name="charCode"/>: §9.6.5 maps the code through the font's
+    /// <c>/Encoding</c> (<c>/Differences</c>) to a glyph name, and the name to
+    /// a stream in <c>/CharProcs</c>. False for any other font, an unmapped
+    /// code or a missing procedure; such a code paints nothing.
+    /// </summary>
+    public bool TryGetType3CharProc(int charCode, [NotNullWhen(true)] out PdfStream? charProc)
+    {
+        charProc = null;
+        var font = _currentFont;
+        if (font == null || font.GetNameOrNull("Subtype") != "Type3") return false;
+        var glyphName = GetSimpleEncoding(font)?.GlyphName(charCode);
+        if (string.IsNullOrEmpty(glyphName)) return false;
+        if (Resolve(font.GetOptional("CharProcs")) is not PdfDictionary procs) return false;
+        charProc = Resolve(procs.GetOptional(glyphName)) as PdfStream;
+        return charProc != null;
+    }
+
+    /// <summary>
+    /// Walk one cell of the tiling pattern (§8.7.3) selected for filling, or
+    /// for stroking when <paramref name="stroking"/>, placed at
+    /// (<paramref name="cellX"/>, <paramref name="cellY"/>) in pattern space
+    /// (a multiple of <c>/XStep</c>, <c>/YStep</c>; 0, 0 for the first cell).
+    ///
+    /// <para>§8.7.3.3: the cell starts from the graphics state in effect at
+    /// the BEGINNING of the pattern's parent content stream (the stream whose
+    /// <c>scn</c>/<c>SCN</c> selected it), not the state at the paint, with
+    /// <c>CTM = T(cellX, cellY) × /Matrix × </c><see cref="FillPatternSpace"/>.
+    /// MuPDF does the same (<c>pdf_copy_pattern_gstate</c>). The pattern's
+    /// <c>/Resources</c> come into scope, an uncoloured (PaintType 2) cell
+    /// ignores colour operators, and everything is restored afterwards.</para>
+    ///
+    /// <para>Which cells to walk, clipping, depth bounding and cycle detection
+    /// stay with the caller.</para>
+    /// </summary>
+    /// <param name="pattern">The pattern stream dictionary (<c>/Matrix</c>, <c>/Resources</c>, <c>/PaintType</c>).</param>
+    /// <param name="content">The pattern's decoded bytes.</param>
+    public void RunTilingPatternCell<TSink>(
+        PdfDictionary pattern,
+        byte[] content,
+        bool stroking,
+        double cellX,
+        double cellY,
+        ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
+        var frame = EnterTilingPatternCell(pattern, stroking, cellX, cellY);
+        WalkNestedBytes(content, frame, ref sink);
+    }
+
+    /// <summary>The state half of <see cref="RunTilingPatternCell"/>; undo it with <see cref="ExitNested"/>.</summary>
+    public NestedFrame EnterTilingPatternCell(PdfDictionary pattern, bool stroking, double cellX, double cellY)
+    {
+        var entry = (stroking ? _state.StrokePatternEntry : _state.FillPatternEntry) ?? _state.Entry!;
+        var patternMatrix = ContentTransform.FromArray(Resolve(pattern.GetOptional("Matrix")) as PdfArray);
+        var resources = Resolve(pattern.GetOptional("Resources")) as PdfDictionary;
+
+        var state = entry.State.Clone();
+        state.SetCtm(new ContentTransform(1, 0, 0, 1, cellX, cellY)
+            .Multiply(patternMatrix)
+            .Multiply(entry.State.CtmTransform));
+        state.PendingClip = null;
+        // A cell drawn inside a glyph procedure or an uncoloured cell keeps
+        // that context's colour lock; its own PaintType 2 adds one.
+        state.InType3Glyph = _state.InType3Glyph;
+        state.ColorLocked = _state.ColorLocked
+            || (Resolve(pattern.GetOptional("PaintType")) is { } paintType
+                && paintType.TryGetNumber(out var pt) && pt == 2);
+        return Enter(resources, state, entry.Text);
+    }
+
+    private PdfObject? Resolve(PdfObject? obj) =>
+        obj == null ? null : _page != null ? _page.Document.Resolve(obj) : obj;
+
+    /// <summary>
+    /// What a nested stream's Enter saved and <see cref="ExitNested"/>
+    /// restores. Opaque; frames nest and must be exited innermost first.
+    /// </summary>
+    public sealed class NestedFrame
+    {
+        internal NestedFrame() { }
+        internal GraphicsState SavedState = null!;
+        internal int SavedStackDepth;
+        internal int SavedStackFloor;
+        internal TextStateSnapshot SavedTextState = null!;
+        internal (double, double, double, double, double, double, double, double) SavedTm;
+        internal bool PushedResources;
+        internal NestedFrame? Outer;
+    }
+
+    private NestedFrame? _innermostFrame;
+
+    /// <summary>
+    /// The one nested-stream bracket: <paramref name="state"/> (CTM already
+    /// set) becomes the live state and the new stream's entry state, and the
+    /// resources come into scope. <see cref="ExitNested"/> restores every
+    /// graphics and text parameter (§8.10.1's implicit q/Q, which glyph
+    /// procedures and pattern cells share).
+    /// </summary>
+    /// <param name="entryText">The text state to start from, or null to inherit the current one.</param>
+    private NestedFrame Enter(PdfDictionary? resources, GraphicsState state, TextStateSnapshot? entryText)
+    {
+        var frame = new NestedFrame
+        {
+            SavedState = _state,
+            SavedStackDepth = _stateStack.Count,
+            SavedStackFloor = _stateStackFloor,
+            SavedTextState = CaptureTextState(),
+            SavedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f),
+            Outer = _innermostFrame,
+        };
+
+        _state = state;
+        if (entryText != null)
+            RestoreTextState(entryText);
+        MarkStreamEntry();
+        if (resources != null)
+        {
+            _resourcesStack.Push(resources);
+            frame.PushedResources = true;
+        }
+        _stateStackFloor = frame.SavedStackDepth;
+        _innermostFrame = frame;
+        return frame;
+    }
+
+    /// <summary>
+    /// Leave the nested stream <paramref name="frame"/> entered: pop its
+    /// resources, drop any state an unbalanced <c>q</c> left, and restore the
+    /// graphics and text state as they were before the Enter.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The frame is not the innermost one entered.</exception>
+    public void ExitNested(NestedFrame frame)
+    {
+        if (!ReferenceEquals(frame, _innermostFrame))
+            throw new InvalidOperationException("Nested frames must be exited innermost first.");
+        _innermostFrame = frame.Outer;
+
+        if (frame.PushedResources)
+            _resourcesStack.Pop();
+
+        // An unbalanced `q` inside the stream must not leak saved states out
+        // of it (§8.10.1 brackets the invocation).
+        while (_stateStack.Count > frame.SavedStackDepth)
+            _stateStack.Pop();
+        _stateStackFloor = frame.SavedStackFloor;
+
+        _state = frame.SavedState;
+        RestoreTextState(frame.SavedTextState);
+        (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f) = frame.SavedTm;
+    }
+
+    // Walk a nested stream's bytes inside an entered frame, then exit it.
+    private void WalkNestedBytes<TSink>(byte[] content, NestedFrame frame, ref TSink sink)
+        where TSink : struct, IContentStreamSink
+    {
         var savedContent = _content;
         var savedPos = _pos;
         var savedNesting = _nestingDepth;
-        var savedState = _state;
-        var savedStackDepth = _stateStack.Count;
-        var savedStackFloor = _stateStackFloor;
-        var savedTextState = CaptureTextState();
-        var savedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f);
         var savedWalkingNested = _walkingNested;
-        var pushedResources = false;
-
         try
         {
-            _state = _state.Clone();
-            if (fromIdentityCtm)
-            {
-                _state.Ctm_a = 1; _state.Ctm_b = 0; _state.Ctm_c = 0;
-                _state.Ctm_d = 1; _state.Ctm_e = 0; _state.Ctm_f = 0;
-            }
-            if (matrix is { Length: >= 6 })
-                _state.MultiplyCtm(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
-
-            if (resources != null)
-            {
-                _resourcesStack.Push(resources);
-                pushedResources = true;
-            }
-
             _content = content;
             _pos = 0;
             _nestingDepth = 0;
-            _stateStackFloor = savedStackDepth;
             _walkingNested = true;
             WalkOperators(ref sink);
         }
         finally
         {
-            if (pushedResources)
-                _resourcesStack.Pop();
-
-            // An unbalanced `q` inside the form must not leak saved states out
-            // of it (§8.10.1 brackets the invocation).
-            while (_stateStack.Count > savedStackDepth)
-                _stateStack.Pop();
-            _stateStackFloor = savedStackFloor;
-
             _content = savedContent;
             _pos = savedPos;
             _walkingNested = savedWalkingNested;
             _nestingDepth = savedNesting;
-            _state = savedState;
-            RestoreTextState(savedTextState);
-            (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f) = savedTm;
+            ExitNested(frame);
         }
     }
 
@@ -1188,6 +1416,52 @@ internal sealed class ContentStreamWalker
 
     private bool ExecuteColorOperator(string name, OperandView operands)
     {
+        if (name is "d1")
+        {
+            // §9.6.5: d1 declares an uncoloured glyph; its colour comes from
+            // the show, and colour operators in the procedure are ignored.
+            if (_state.InType3Glyph) _state.ColorLocked = true;
+            return true;
+        }
+
+        if (_state.ColorLocked && IsColorOperator(name))
+            return true;
+
+        // Any colour operator replaces a pattern selection; scn/SCN with a
+        // name operand makes one (§8.7.3.1), remembering the stream it was
+        // selected in (§8.7.2).
+        switch (name)
+        {
+            case "scn":
+                if (operands.Count >= 1 && operands[operands.Count - 1] is PdfName fillPattern)
+                {
+                    _state.FillPatternName = fillPattern.Value;
+                    _state.FillPatternEntry = _state.Entry;
+                }
+                else
+                {
+                    ClearFillPattern();
+                }
+                return true;
+            case "SCN":
+                if (operands.Count >= 1 && operands[operands.Count - 1] is PdfName strokePattern)
+                {
+                    _state.StrokePatternName = strokePattern.Value;
+                    _state.StrokePatternEntry = _state.Entry;
+                }
+                else
+                {
+                    ClearStrokePattern();
+                }
+                return true;
+            case "cs" or "sc" or "g" or "rg" or "k":
+                ClearFillPattern();
+                break;
+            case "CS" or "SC" or "G" or "RG" or "K":
+                ClearStrokePattern();
+                break;
+        }
+
         switch (name)
         {
             case "CS":
@@ -1228,6 +1502,21 @@ internal sealed class ContentStreamWalker
                 return false;
         }
     }
+
+    private void ClearFillPattern()
+    {
+        _state.FillPatternName = null;
+        _state.FillPatternEntry = null;
+    }
+
+    private void ClearStrokePattern()
+    {
+        _state.StrokePatternName = null;
+        _state.StrokePatternEntry = null;
+    }
+
+    private static bool IsColorOperator(string name) => name is
+        "CS" or "cs" or "SC" or "SCN" or "sc" or "scn" or "G" or "g" or "RG" or "rg" or "K" or "k";
 
     private void MoveTextPosition(OperandView operands, bool setLeading)
     {
@@ -2836,7 +3125,7 @@ internal sealed class ContentStreamWalker
     /// Graphics state (§8.4.1 Table 52), including the text parameters that
     /// <c>q</c>/<c>Q</c> save and restore (#983).
     /// </summary>
-    private sealed class GraphicsState
+    internal sealed class GraphicsState
     {
         public double Ctm_a = 1, Ctm_b, Ctm_c, Ctm_d = 1, Ctm_e, Ctm_f;
 
@@ -2867,6 +3156,24 @@ internal sealed class ContentStreamWalker
         // The §8.4.1 Table 52 text-state parameters as of the `q` that pushed
         // this state; null on the live state, which never needs one. #983.
         public TextStateSnapshot? SavedTextState;
+
+        // The state the content stream being walked began with: its CTM is the
+        // stream's default coordinate space (§8.7.2), and a tiling cell drawn
+        // from a pattern selected in this stream starts from it (§8.7.3.3).
+        public StreamEntry? Entry;
+
+        // §8.7.3.1: the pattern scn/SCN selected, and the Entry of the stream
+        // that selected it. A colour operator that is not a pattern clears it.
+        public string? FillPatternName;
+        public string? StrokePatternName;
+        public StreamEntry? FillPatternEntry;
+        public StreamEntry? StrokePatternEntry;
+
+        // Inside a Type 3 glyph procedure (§9.6.5), and whether colour
+        // operators are ignored there: after d1, or anywhere inside an
+        // uncoloured (PaintType 2) tiling cell (§8.7.3.3).
+        public bool InType3Glyph;
+        public bool ColorLocked;
 
         public void MultiplyCtm(double a, double b, double c, double d, double e, double f)
         {
@@ -2902,7 +3209,29 @@ internal sealed class ContentStreamWalker
             RenderingIntent = RenderingIntent,
             FillColorSpace = FillColorSpace,
             StrokeColorSpace = StrokeColorSpace,
-            PendingClip = PendingClip
+            PendingClip = PendingClip,
+            Entry = Entry,
+            FillPatternName = FillPatternName,
+            StrokePatternName = StrokePatternName,
+            FillPatternEntry = FillPatternEntry,
+            StrokePatternEntry = StrokePatternEntry,
+            InType3Glyph = InType3Glyph,
+            ColorLocked = ColorLocked
         };
+
+        public ContentTransform CtmTransform => new(Ctm_a, Ctm_b, Ctm_c, Ctm_d, Ctm_e, Ctm_f);
+
+        public void SetCtm(ContentTransform m)
+        {
+            Ctm_a = m.A; Ctm_b = m.B; Ctm_c = m.C;
+            Ctm_d = m.D; Ctm_e = m.E; Ctm_f = m.F;
+        }
+    }
+
+    /// <summary>A frozen copy of the graphics and text state a content stream began with.</summary>
+    internal sealed class StreamEntry(GraphicsState state, TextStateSnapshot text)
+    {
+        public GraphicsState State { get; } = state;
+        public TextStateSnapshot Text { get; } = text;
     }
 }

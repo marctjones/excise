@@ -29,10 +29,9 @@ namespace Excise.Core.Tests.Content;
 /// removed glyphs at another: both terms survived in the saved file, reported
 /// as <c>RemovalUnverified</c>.</para>
 ///
-/// <para>The walker recurses only into form XObjects and annotation
-/// appearances (both through <c>RunNested</c>); it does not execute Type3
-/// CharProcs or tiling pattern cells, so there is no third nesting kind to
-/// pin here.</para>
+/// <para>Type 3 glyph procedures and tiling-pattern cells share the same
+/// bracket; their stray <c>Q</c> is pinned in
+/// <see cref="WalkerType3AndPatternNestingTests"/>.</para>
 /// </summary>
 public class StrayRestoreInNestedStreamTests
 {
