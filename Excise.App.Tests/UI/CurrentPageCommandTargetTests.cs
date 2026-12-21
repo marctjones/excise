@@ -65,10 +65,11 @@ public sealed class CurrentPageCommandTargetTests
             await PumpUntilAsync(window, () => Math.Abs(scroller.Offset.Y - offset) < 1.5);
             for (var i = 0; i < 10; i++) { await Task.Delay(50); window.UpdateLayout(); }
 
-            vm.CurrentPage.Should().Be(1,
-                "the anchor is the page owning the top edge — that is its job and it is unchanged");
             viewer.MostVisiblePage.Should().Be(2,
                 "page 2 fills the viewport; page 1 has 2 dip of it");
+            vm.CurrentPage.Should().Be(2,
+                "the page box names the page the reader is on, the same page the command acts on");
+            vm.Navigation.PageBoxText.Should().Be("2");
 
             await vm.RemovePagesCommand.Execute().ToTask();
             await PumpUntilAsync(window, () => vm.TotalPages == 2);

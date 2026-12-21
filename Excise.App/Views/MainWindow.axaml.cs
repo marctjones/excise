@@ -537,6 +537,7 @@ internal partial class MainWindow : Window
             if (args.PropertyName == nameof(viewModel.CurrentPageIndex))
             {
                 UpdateRedactionOverlays();
+                KeepCurrentThumbnailInView(viewModel.CurrentPageIndex);
             }
 
             // #1794: the card's overlay must track the note's on-screen
@@ -836,6 +837,23 @@ internal partial class MainWindow : Window
 
         // Fire-and-forget — VM handles its own dispatching to the UI thread.
         _ = vm.EnsureThumbnailLoadedAsync(pageIndex);
+    }
+
+    /// <summary>
+    /// #2440: the thumbnail strip follows the reader, as Preview's sidebar does: when the
+    /// current page changes, its thumbnail is scrolled into view (the least scroll that shows it).
+    /// Posted, so a page change made while the strip lays out lands after the layout.
+    /// </summary>
+    private void KeepCurrentThumbnailInView(int pageIndex)
+    {
+        var strip = this.FindControl<ItemsControl>("ThumbnailsItemsControl");
+        if (strip is not { IsEffectivelyVisible: true } || pageIndex < 0)
+            return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (pageIndex < strip.ItemCount)
+                strip.ScrollIntoView(pageIndex);
+        }, DispatcherPriority.Background);
     }
 
     private void OnThumbnailPointerPressed(object? sender, PointerPressedEventArgs e)

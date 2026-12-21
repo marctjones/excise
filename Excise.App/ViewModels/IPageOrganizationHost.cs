@@ -44,8 +44,12 @@ internal interface IPageOrganizationHost
     /// <summary>Rebuild the viewer document and thumbnails after the document changed.</summary>
     Task RefreshAfterDocumentMutationAsync();
 
-    /// <summary>Count a page change: the edit counters, the Save button and the status bar.</summary>
-    void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1);
+    /// <summary>
+    /// Count a page change: the edit counters, the Save button and the status bar.
+    /// <paramref name="direction"/> is -1 when an undo takes the change back, so undoing every
+    /// edit leaves nothing unsaved (#2437).
+    /// </summary>
+    void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1, int direction = 1);
 
     /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates.</summary>
     void FreezePendingMarksBeforeRotation(int pageIndex);

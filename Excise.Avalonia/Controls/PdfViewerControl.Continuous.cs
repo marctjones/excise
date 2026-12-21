@@ -339,73 +339,51 @@ public partial class PdfViewerControl
     }
 
     /// <summary>
-    /// The page a command that says "current page" must act on (#1650): the one
-    /// with the greatest visible height in the viewport.
+    /// The reader's page for a scroll offset, which the status bar's page box shows and a
+    /// "current page" command acts on, so the two always agree (#2438): the page with the
+    /// largest share of ITSELF on screen, ties going to the upper page. A page wholly in view
+    /// beats a page partly in view, so a short page reached with Next Page stays the reader's
+    /// page while the next one shows below it, and at a small zoom with several whole pages in
+    /// view the first of them is the reader's page (pdf.js decides the same way).
     /// </summary>
     /// <remarks>
-    /// <para>Not <see cref="FindTopVisibleContinuousPage"/>, which answers a
-    /// different question — "which page owns the top edge of the viewport" —
-    /// and is right for the hit-test and the look-ahead window that use it. It
-    /// was wrong here: it returns the first page with ANY pixel on screen, so a
-    /// two-pixel sliver of the previous page outvotes the page filling the rest
-    /// of the window. Remove Current Page then deletes the page the reader is
-    /// not looking at, which is how this was found.</para>
-    /// <para>Ties go to the upper page, which is what every reader does — and
-    /// what keeps the answer stable while scrolling through equal-height pages
-    /// rather than flickering between two.</para>
-    /// <para>A zero or negative viewport (a window mid-layout, a measure pass
-    /// before the scroll viewer has a size) falls back to the top-visible page:
-    /// with no viewport there is no "most visible", and answering the old way
-    /// is better than answering 1.</para>
+    /// This used to be the page owning the viewport's top edge, so a sliver of the previous page
+    /// at the top made the page box name that page while the reader looked at the next one, and
+    /// the page commands, which used the most visible page, acted on a different page from the one
+    /// the box named. At the end of a document a short last page wholly in view wins over the
+    /// page above it, which only part shows, as in Preview and Acrobat (#2331).
     /// </remarks>
-    internal static int FindMostVisibleContinuousPage(
-        IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight)
+    internal static int FindReadingContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight)
     {
         if (slots.Count == 0)
             return 1;
         if (viewportHeight <= 0)
-            return FindTopVisibleContinuousPage(slots, offsetY);
+            return FindTopVisibleContinuousPage(slots, offsetY + 1);
 
         var viewTop = offsetY;
         var viewBottom = offsetY + viewportHeight;
-
-        // Start at the first page touching the viewport and walk forward only
-        // while pages still intersect it — the slot list can be thousands long
-        // and this runs on every scroll event.
-        var first = FindTopVisibleContinuousPage(slots, offsetY) - 1;
+        var first = FindTopVisibleContinuousPage(slots, offsetY + 1) - 1;
         var best = first;
-        var bestVisible = double.NegativeInfinity;
-
+        var bestShare = double.NegativeInfinity;
         for (var i = first; i < slots.Count; i++)
         {
             var top = slots[i].TopDip;
             if (top >= viewBottom)
                 break;
-
-            var bottom = top + slots[i].RowHeightDip;
-            var visible = Math.Min(bottom, viewBottom) - Math.Max(top, viewTop);
-            // Strictly greater: a tie keeps the earlier (upper) page.
-            if (visible > bestVisible)
+            var height = slots[i].RowHeightDip;
+            if (height <= 0)
+                continue;
+            var visible = Math.Min(top + height, viewBottom) - Math.Max(top, viewTop);
+            var share = Math.Clamp(visible / height, 0, 1);
+            // Within a dip of each other counts as a tie, which keeps the upper page.
+            if (share > bestShare + (1.0 / height))
             {
-                bestVisible = visible;
+                bestShare = share;
                 best = i;
             }
         }
 
         return best + 1;
-    }
-
-    /// <summary>
-    /// The scroll-anchor page for an offset: the top-visible page, except at the end of a
-    /// scrollable document, where it is the last page (#2331). A short last page never reaches
-    /// the top of the viewport, so without this the status bar named the page before it while
-    /// the last page sat fully in view; Preview and Acrobat name the last page there.
-    /// </summary>
-    internal static int FindAnchorContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY, double maxOffsetY)
-    {
-        if (slots.Count > 0 && maxOffsetY > 0 && offsetY >= maxOffsetY - 1)
-            return slots.Count;
-        return FindTopVisibleContinuousPage(slots, offsetY + 1);
     }
 
     internal static int FindTopVisibleContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY)

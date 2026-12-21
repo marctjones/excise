@@ -838,6 +838,29 @@ internal static class QpdfReferenceTool
     }
 
     /// <summary>
+    /// One top-level key of qpdf's JSON v2 view of the file (<c>--json=2 --json-key=KEY</c>), e.g.
+    /// <c>outlines</c>, <c>pagelabels</c> or <c>attachments</c>, as a detached element. Null when
+    /// qpdf cannot be asked or the output does not parse.
+    /// </summary>
+    public static JsonElement? JsonKey(string pdfPath, string key, string? password = null, int timeoutMs = 30_000)
+    {
+        var args = new List<string> { "--json=2", $"--json-key={key}" };
+        if (!string.IsNullOrEmpty(password)) args.Add($"--password={password}");
+        args.Add(pdfPath);
+        var result = Run(args.ToArray(), timeoutMs);
+        if (result == null || result.ExitCode is not (0 or 3)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(result.Output);
+            return doc.RootElement.TryGetProperty(key, out var value) ? value.Clone() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Every AcroForm field's value as qpdf reads it (JSON v2 <c>acroform</c>
     /// key), by fully qualified name: a text string decoded (qpdf's
     /// <c>u:</c> prefix removed), a name with its slash (<c>/Off</c>), or null

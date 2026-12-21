@@ -105,8 +105,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
             _host.MarkPageOrganizationChanged(removedPage: true);
             _history.Push("Remove page",
-                () => ReinsertPagesAsync(capturedPages),
-                () => RemovePagesInternalAsync(new[] { removedIndex }));
+                () => ReinsertPagesAsync(capturedPages, new PageChangeMark(RemovedPage: true, 1, Undo)),
+                () => RemovePagesInternalAsync(new[] { removedIndex }, new PageChangeMark(RemovedPage: true, 1, Redo)));
 
             if (result.CurrentPageIndex.HasValue)
             {
@@ -196,8 +196,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 var insertedIndices = Enumerable.Range(start, insertedCount).ToArray();
                 var captured = CapturePages(insertedIndices);
                 _history.Push(start == pagesBefore ? "Add pages" : "Insert pages",
-                    () => RemovePagesInternalAsync(insertedIndices),
-                    () => ReinsertPagesAsync(captured));
+                    () => RemovePagesInternalAsync(insertedIndices, new PageChangeMark(RemovedPage: false, 1, Undo)),
+                    () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
             }
 
             await _host.RefreshAfterDocumentMutationAsync();
@@ -367,9 +367,10 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 _host.CurrentPageIndex = result.CurrentPageIndex.Value;
 
             await _host.RefreshAfterDocumentMutationAsync();
+            var removedCount = selected.Count;
             _history.Push("Remove pages",
-                () => ReinsertPagesAsync(capturedPages),
-                () => RemovePagesInternalAsync(removedIndices));
+                () => ReinsertPagesAsync(capturedPages, new PageChangeMark(RemovedPage: true, removedCount, Undo)),
+                () => RemovePagesInternalAsync(removedIndices, new PageChangeMark(RemovedPage: true, removedCount, Redo)));
             _toastService.ShowSuccess($"{selected.Count} page(s) removed");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -431,8 +432,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 await _host.RefreshAfterDocumentMutationAsync();
             }
             _history.Push("Reorder page",
-                () => MovePageInternalAsync(toIndex, fromIndex),
-                () => MovePageInternalAsync(fromIndex, toIndex));
+                () => MovePageInternalAsync(toIndex, fromIndex, Undo),
+                () => MovePageInternalAsync(fromIndex, toIndex, Redo));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -481,8 +482,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             var movedFrom = selected;
             var movedTo = result.SelectedPageIndices;
             _history.Push("Reorder pages",
-                () => MoveSelectedPagesInternalAsync(movedTo, -delta),
-                () => MoveSelectedPagesInternalAsync(movedFrom, delta));
+                () => MoveSelectedPagesInternalAsync(movedTo, -delta, Undo),
+                () => MoveSelectedPagesInternalAsync(movedFrom, delta, Redo));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -527,8 +528,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             }
             _host.MarkPageOrganizationChanged();
             _history.Push(rotated.Count == 1 ? historyLabel : historyLabel.Replace("page", "pages", StringComparison.Ordinal),
-                () => ApplyPageRotationAsync(rotated, 360 - degrees),
-                () => ApplyPageRotationAsync(rotated, degrees));
+                () => ApplyPageRotationAsync(rotated, 360 - degrees, Undo),
+                () => ApplyPageRotationAsync(rotated, degrees, Redo));
             _logger.LogInformation("{PageCount} page(s) rotated by {Degrees} degrees", rotated.Count, degrees);
 
             _host.RequestPreserveReadingPosition();
@@ -550,39 +551,49 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     // Replay passes ignorePermissions: the /P assemble gate already admitted
     // the recorded operation (#1850).
 
-    private async Task ApplyPageRotationAsync(IReadOnlyList<int> pageIndices, int degrees)
+    // Undo takes its change back off the unsaved count; redo puts it back (#2437).
+    private const int Undo = -1;
+    private const int Redo = 1;
+
+    /// <summary>Which edit counter a replayed page operation moves, by how much, and which way.</summary>
+    private readonly record struct PageChangeMark(bool RemovedPage, int Count, int Direction);
+
+    private void Mark(PageChangeMark mark) =>
+        _host.MarkPageOrganizationChanged(mark.RemovedPage, mark.Count, mark.Direction);
+
+    private async Task ApplyPageRotationAsync(IReadOnlyList<int> pageIndices, int degrees, int direction)
     {
         foreach (var pageIndex in pageIndices)
         {
             _host.FreezePendingMarksBeforeRotation(pageIndex);
             _documentService.RotatePage(pageIndex, degrees, ignorePermissions: true);
         }
-        _host.MarkPageOrganizationChanged();
+        _host.MarkPageOrganizationChanged(direction: direction);
         await _host.RefreshAfterDocumentMutationAsync();
     }
 
-    private async Task MovePageInternalAsync(int fromIndex, int toIndex)
+    private async Task MovePageInternalAsync(int fromIndex, int toIndex, int direction)
     {
         var newCurrent = RemapCurrentPageAfterSingleMove(_host.CurrentPageIndex, fromIndex, toIndex);
         _documentService.MovePage(fromIndex, toIndex, ignorePermissions: true);
         using (_host.KeepNavigationHistory(page => RemapCurrentPageAfterSingleMove(page, fromIndex, toIndex)))
         {
             _host.CurrentPageIndex = newCurrent;
-            _host.MarkPageOrganizationChanged();
+            _host.MarkPageOrganizationChanged(direction: direction);
             await _host.RefreshAfterDocumentMutationAsync();
         }
     }
 
-    private async Task MoveSelectedPagesInternalAsync(IReadOnlyList<int> indices, int delta)
+    private async Task MoveSelectedPagesInternalAsync(IReadOnlyList<int> indices, int delta, int direction)
     {
         var newPositions = _documentService.MovePages(indices, delta, ignorePermissions: true);
         _host.CurrentPageIndex = Math.Clamp(_host.CurrentPageIndex, 0, Math.Max(0, _documentService.PageCount - 1));
-        _host.MarkPageOrganizationChanged();
+        _host.MarkPageOrganizationChanged(direction: direction);
         await _host.RefreshAfterDocumentMutationAsync();
         _host.RestoreSelectedPages(newPositions);
     }
 
-    private async Task ReinsertPagesAsync(IReadOnlyList<(int Index, PdfPage Page)> pages)
+    private async Task ReinsertPagesAsync(IReadOnlyList<(int Index, PdfPage Page)> pages, PageChangeMark mark)
     {
         var document = _documentService.GetCurrentDocument();
         if (document == null)
@@ -594,15 +605,15 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         _host.CurrentPageIndex = Math.Clamp(pages.Count > 0 ? pages[0].Index : _host.CurrentPageIndex,
             0, Math.Max(0, _documentService.PageCount - 1));
-        _host.MarkPageOrganizationChanged();
+        Mark(mark);
         await _host.RefreshAfterDocumentMutationAsync();
     }
 
-    private async Task RemovePagesInternalAsync(IReadOnlyList<int> indices)
+    private async Task RemovePagesInternalAsync(IReadOnlyList<int> indices, PageChangeMark mark)
     {
         _documentService.RemovePages(indices, ignorePermissions: true);
         _host.CurrentPageIndex = Math.Clamp(_host.CurrentPageIndex, 0, Math.Max(0, _documentService.PageCount - 1));
-        _host.MarkPageOrganizationChanged(removedPage: true, removedPageCount: indices.Count);
+        Mark(mark);
         await _host.RefreshAfterDocumentMutationAsync();
     }
 

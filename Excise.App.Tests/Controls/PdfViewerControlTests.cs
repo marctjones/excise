@@ -1132,12 +1132,15 @@ public class PdfViewerControlTests
         // at the end of the scroll range the current page is the last page.
         var lastSlot = slots[^1];
         var maxOffset = lastSlot.TopDip + lastSlot.DisplayHeight - (lastSlot.DisplayHeight * 1.5);
-        PdfViewerControl.FindAnchorContinuousPage(slots, maxOffset, maxOffset)
-            .Should().Be(slots.Length);
-        PdfViewerControl.FindAnchorContinuousPage(slots, slots[1].TopDip, maxOffset + 1000)
+        var viewportAtEnd = lastSlot.DisplayHeight * 1.5;
+        PdfViewerControl.FindReadingContinuousPage(slots, maxOffset, viewportAtEnd)
+            .Should().Be(slots.Length, "the last page is wholly in view, the page above it only half");
+        PdfViewerControl.FindReadingContinuousPage(slots, slots[1].TopDip, slots[1].DisplayHeight)
             .Should().Be(2);
-        PdfViewerControl.FindAnchorContinuousPage(slots, 0, 0)
-            .Should().Be(1, "a document that fits without scrolling anchors on its top page");
+
+        // Several whole pages in view (a small zoom): the first of them is the reader's page.
+        PdfViewerControl.FindReadingContinuousPage(slots, 0, slots[0].DisplayHeight * 3)
+            .Should().Be(1, "with pages 1 and 2 both whole on screen, the reader is on page 1");
 
         // #1650: the page a "current page" command acts on is the page with the
         // MOST VISIBLE AREA, which is a different question. Scroll so that only
@@ -1150,16 +1153,16 @@ public class PdfViewerControlTests
 
         PdfViewerControl.FindTopVisibleContinuousPage(slots, sliver)
             .Should().Be(1, "page 1 still owns the top edge of the viewport");
-        PdfViewerControl.FindMostVisibleContinuousPage(slots, sliver, viewport)
+        PdfViewerControl.FindReadingContinuousPage(slots, sliver, viewport)
             .Should().Be(2, "page 2 fills the viewport; page 1 has 2 dip of it");
 
         // At the top of the document, both agree.
-        PdfViewerControl.FindMostVisibleContinuousPage(slots, 1, viewport)
+        PdfViewerControl.FindReadingContinuousPage(slots, 1, viewport)
             .Should().Be(1);
 
         // No viewport yet (a measure pass before the scroll viewer is sized):
         // fall back rather than answer page 1 regardless of the offset.
-        PdfViewerControl.FindMostVisibleContinuousPage(slots, slots[1].TopDip + 1, 0)
+        PdfViewerControl.FindReadingContinuousPage(slots, slots[1].TopDip + 1, 0)
             .Should().Be(2);
     }
 

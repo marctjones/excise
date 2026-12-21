@@ -41,8 +41,8 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     Task IPageOrganizationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 
-    void IPageOrganizationHost.MarkPageOrganizationChanged(bool removedPage, int removedPageCount) =>
-        MarkPageOrganizationChanged(removedPage, removedPageCount);
+    void IPageOrganizationHost.MarkPageOrganizationChanged(bool removedPage, int removedPageCount, int direction) =>
+        MarkPageOrganizationChanged(removedPage, removedPageCount, direction);
 
     void IPageOrganizationHost.FreezePendingMarksBeforeRotation(int pageIndex) =>
         FreezePendingMarksBeforeRotation(pageIndex);

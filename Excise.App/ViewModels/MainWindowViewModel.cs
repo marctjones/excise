@@ -266,11 +266,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>Remove Pages is enabled while at least one page would remain (#2411).</summary>
     public bool CanRemovePages => IsDocumentLoaded && (HasSelectedPages ? CanRemoveSelectedPages : TotalPages > 1);
 
-    /// <summary>Move Pages Earlier: a selected page can move, or (no selection) a document is open.</summary>
-    public bool CanMovePagesEarlier => IsDocumentLoaded && (!HasSelectedPages || CanMoveSelectedPagesEarlier);
+    /// <summary>
+    /// Move Pages Earlier: a selected page can move, or (no selection) the page the command acts on
+    /// is not the first (#2441).
+    /// </summary>
+    public bool CanMovePagesEarlier => IsDocumentLoaded
+        && (HasSelectedPages ? CanMoveSelectedPagesEarlier : CommandTargetPageIndex > 0);
 
-    /// <summary>Move Pages Later: a selected page can move, or (no selection) a document is open.</summary>
-    public bool CanMovePagesLater => IsDocumentLoaded && (!HasSelectedPages || CanMoveSelectedPagesLater);
+    /// <summary>
+    /// Move Pages Later: a selected page can move, or (no selection) the page the command acts on
+    /// is not the last (#2441).
+    /// </summary>
+    public bool CanMovePagesLater => IsDocumentLoaded
+        && (HasSelectedPages ? CanMoveSelectedPagesLater : CommandTargetPageIndex < TotalPages - 1);
 
     /// <inheritdoc cref="PageSelection.Click"/>
     internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend) =>
@@ -1026,8 +1034,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages))
-        {
             this.RaisePropertyChanged(nameof(CanRemovePages));
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
+        {
             this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
             this.RaisePropertyChanged(nameof(CanMovePagesLater));
         }
@@ -1250,16 +1259,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             RedactionWorkflow.FreezeToPageCoordinates(document, pageIndex + 1);
     }
 
-    private void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1)
+    private void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1, int direction = 1)
     {
         // Every page-structure change passes through here, undo and redo included: the pending
         // redaction marks follow their pages instead of keeping the old page numbers.
         SyncPendingRedactionPages();
 
+        // An undo takes its change back off the count (#2437): undoing every edit leaves the
+        // document with nothing unsaved, as it was when opened.
+        var step = Math.Sign(direction == 0 ? 1 : direction);
         if (removedPage)
-            FileState.RemovedPagesCount += Math.Max(1, removedPageCount);
+            FileState.RemovedPagesCount = Math.Max(0, FileState.RemovedPagesCount + (step * Math.Max(1, removedPageCount)));
         else
-            FileState.PageEditsCount++;
+            FileState.PageEditsCount = Math.Max(0, FileState.PageEditsCount + step);
 
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));

@@ -268,7 +268,10 @@ public class ModeSwitchDisplayTests
             // reading-position test for why the two-step dance).
             cont.Offset = new global::Avalonia.Vector(cont.Offset.X, cont.Extent.Height * 0.45);
             await Task.Delay(150); window.UpdateLayout();
-            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, cont.Offset.Y + cont.Extent.Height / 3 * 0.4);
+            // Land a fifth of the way into page 2, so page 2 is both the page at the top
+            // edge and the page filling the viewport (the reader's page).
+            var page2 = viewer.ContinuousPart.ContinuousSlots![1];
+            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, page2.TopDip + (page2.DisplayHeight * 0.2));
             await Task.Delay(150); window.UpdateLayout();
 
             var pageBefore = vm.CurrentPageIndex;
@@ -355,8 +358,10 @@ public class ModeSwitchDisplayTests
             var target = cont.Extent.Height * 0.45;
             cont.Offset = new global::Avalonia.Vector(cont.Offset.X, target);
             await Task.Delay(150); window.UpdateLayout();
-            var pageHeight = cont.Extent.Height / 3; // 3-page test doc
-            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, cont.Offset.Y + pageHeight * 0.4);
+            // A fifth of the way into page 2: page 2 is both at the top edge and the reader's
+            // page, so the carried fraction is into the page the single-page view shows.
+            var page2 = viewer.ContinuousPart.ContinuousSlots![1];
+            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, page2.TopDip + (page2.DisplayHeight * 0.2));
             await Task.Delay(150); window.UpdateLayout();
             var offBefore = cont.Offset.Y;
             var pageBefore = vm.CurrentPageIndex;

@@ -250,8 +250,13 @@ internal sealed partial class ContinuousPageView
     }
 
 
-    /// <summary>Fraction of the current page above the viewport top in continuous view.</summary>
-    internal double ContinuousIntraPageFraction()
+    /// <summary>
+    /// Fraction of the current page above the viewport top in continuous view. Negative when
+    /// the page's top is below the viewport's top (the reader's page is the most visible one,
+    /// so the page above can still show a strip); <paramref name="allowNegative"/> false clamps
+    /// that to the page's top, for a view that can only start at a page.
+    /// </summary>
+    internal double ContinuousIntraPageFraction(bool allowNegative = false)
     {
         if (ContinuousScrollViewer == null || _continuousSlots == null) return 0;
         int idx = CurrentPage - 1;
@@ -259,7 +264,7 @@ internal sealed partial class ContinuousPageView
         var slot = _continuousSlots[idx];
         if (slot.DisplayHeight <= 0) return 0;
         return Math.Clamp(
-            (ContinuousScrollViewer.Offset.Y - slot.TopDip) / slot.DisplayHeight, 0, 0.99);
+            (ContinuousScrollViewer.Offset.Y - slot.TopDip) / slot.DisplayHeight, allowNegative ? -1 : 0, 0.99);
     }
 
 
@@ -711,7 +716,7 @@ internal sealed partial class ContinuousPageView
         // and CurrentPage still describe the pre-mutation world. RebuildContinuous
         // re-applies it against the post-mutation CurrentPage, so page identity is
         // handled by the VM's CurrentPage tracking rather than inferred here.
-        _preservedReadingFraction = ContinuousIntraPageFraction();
+        _preservedReadingFraction = ContinuousIntraPageFraction(allowNegative: true);
         _preserveReadingOnNextRebuild = true;
     }
 
@@ -1058,26 +1063,17 @@ internal sealed partial class ContinuousPageView
             return;
         }
 
-        // Topmost visible page = the slot whose cumulative bottom passes the
-        // current vertical offset (+ a small bias so a page counts as "current"
-        // once its top edge is in view).
-        //
-        // ⚠️ #1650: this is deliberately NOT the most-visible page. CurrentPage
-        // is the SCROLL ANCHOR — mode-switch reading-position carry, the
-        // look-ahead window and the zoom re-layout all derive from it, and
-        // making it most-visible broke two of them (a zoom at a fixed
-        // offset/extent ratio legitimately changes which page dominates, so the
-        // anchor stopped being stable). The page a "current page" COMMAND acts
-        // on is a different question and is answered by MostVisiblePage.
-        // #2331: at the end of the document the anchor is the last page.
-        var maxOffsetY = ContinuousScrollViewer.Extent.Height - ContinuousScrollViewer.Viewport.Height;
-        int top = FindAnchorContinuousPage(_continuousSlots, ContinuousScrollViewer.Offset.Y, maxOffsetY);
+        // The reader's page (#2438), the same page MostVisiblePage gives the "current
+        // page" commands, so the status bar's page box and those commands agree. The reading position across a rebuild is kept as this
+        // page plus a fraction that may be negative (its top below the viewport's top).
+        int reading = FindReadingContinuousPage(
+            _continuousSlots, ContinuousScrollViewer.Offset.Y, ContinuousScrollViewer.Viewport.Height);
 
-        if (top != CurrentPage)
+        if (reading != CurrentPage)
         {
             // The viewer writes CurrentPage, marked scroll-driven so
             // OnCurrentPageChanged doesn't scroll back (feedback loop).
-            AnchorPageChanged?.Invoke(top);
+            AnchorPageChanged?.Invoke(reading);
         }
 
         RenderVisibleContinuousTiles();
@@ -1686,11 +1682,10 @@ internal sealed partial class ContinuousPageView
     /// otherwise the displayed page.
     /// </summary>
     /// <remarks>
-    /// Separate from <see cref="CurrentPage"/> on purpose — that one is the
-    /// scroll anchor and has to stay the page owning the top edge (see the note
-    /// at the scroll handler). This is what the reader would point at and say
-    /// "this page", which is what Remove Current Page, Extract, Export, Move
-    /// and Rotate must use.
+    /// The same answer the scroll handler gives <see cref="CurrentPage"/>, read from the
+    /// offset now: this is what the reader would point at and say "this page", which is
+    /// what Remove Current Page, Extract, Export, Move and Rotate must use, and what the
+    /// page box shows.
     /// </remarks>
     internal int MostVisiblePage
     {
@@ -1717,9 +1712,9 @@ internal sealed partial class ContinuousPageView
             if (_pendingContinuousPage is not null)
                 return CurrentPage;
 
-            return FindMostVisibleContinuousPage(
+            return FindReadingContinuousPage(
                 slots,
-                ContinuousScrollViewer.Offset.Y + 1,
+                ContinuousScrollViewer.Offset.Y,
                 ContinuousScrollViewer.Viewport.Height);
         }
     }
