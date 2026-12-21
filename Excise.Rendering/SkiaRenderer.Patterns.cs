@@ -1599,8 +1599,7 @@ internal partial class RenderContext
             return false;
 
         var matrix = GetMatrix(shading.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-        var inverseMatrix = InvertAffine(matrix);
-        if (!inverseMatrix.HasValue)
+        if (!InvertAffine(matrix).HasValue)
             return false;
 
         var bounds = _canvas.LocalClipBounds;
@@ -1620,56 +1619,167 @@ internal partial class RenderContext
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return false;
 
-        // #2176: size the sample grid in device pixels, not user-space units.
-        // A /BBox [0 0 1 1] under a 100x CTM is one user unit wide, which used
-        // to give a 1x1 bitmap: one sample at the centre, one flat colour.
-        var deviceBounds = MapRect(_canvas.TotalMatrix, bounds);
-        var width = Math.Clamp((int)Math.Ceiling(deviceBounds.Width), 1, 1024);
-        var height = Math.Clamp((int)Math.Ceiling(deviceBounds.Height), 1, 1024);
-        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        bitmap.Erase(SKColors.Transparent);
-
-        var inv = inverseMatrix.Value;
         var xMin = Math.Min(domain[0], domain[1]);
         var xMax = Math.Max(domain[0], domain[1]);
         var yMin = Math.Min(domain[2], domain[3]);
         var yMax = Math.Max(domain[2], domain[3]);
-        var alpha = (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255);
+        if (!(xMax > xMin) || !(yMax > yMin))
+            return false;
 
-        // #2358: span stores instead of a SetPixel P/Invoke per pixel, as #1386
-        // did for meshes. This grid is sized in device pixels, so it is
-        // rebuilt at every zoom; the store was most of its cost.
-        var target = new MeshRasterTarget(bitmap);
-        for (var y = 0; y < height; y++)
+        // #2358: the function is sampled on a grid over /Domain in shading
+        // space, not once per device pixel (#2176 sized that per-pixel grid in
+        // device pixels, so its cost grew with zoom). Each axis gets at least
+        // one sample per device pixel the domain spans, rounded up to a power
+        // of two so nearby zooms share a grid, and at most MuPDF's 256
+        // segments (pdf-shade.c FUNSEGS), which is what mutool samples at
+        // every zoom.
+        var toDevice = _canvas.TotalMatrix.PreConcat(matrix);
+        var columns = FunctionShadingGridSegments(Math.Sqrt(toDevice.ScaleX * (double)toDevice.ScaleX + toDevice.SkewY * (double)toDevice.SkewY) * (xMax - xMin));
+        var rows = FunctionShadingGridSegments(Math.Sqrt(toDevice.SkewX * (double)toDevice.SkewX + toDevice.ScaleY * (double)toDevice.ScaleY) * (yMax - yMin));
+
+        var cacheKey = FunctionShadingCacheKey(shading, funcObj, xMin, xMax, yMin, yMax, columns, rows);
+        var grid = cacheKey is { } lookup ? FunctionShadingRasterCache.TryGet(shading, lookup) : null;
+        if (grid == null)
         {
-            var targetY = bounds.Top + ((y + 0.5f) / height) * bounds.Height;
-            for (var x = 0; x < width; x++)
+            grid = SampleFunctionShadingGrid(funcObj, colorSpace, xMin, xMax, yMin, yMax, columns, rows);
+            if (cacheKey is { } key)
+                FunctionShadingRasterCache.Store(shading, key, grid);
+        }
+
+        DrawFunctionShadingGrid(grid, bounds, matrix, columns, rows);
+        return true;
+    }
+
+    /// <summary>MuPDF's FUNSEGS: the most segments a function-based shading grid has per axis.</summary>
+    internal const int MaxFunctionShadingGridSegments = 256;
+
+    /// <summary>
+    /// Segments for a grid axis whose domain spans <paramref name="devicePixels"/>:
+    /// the next power of two at or above it, from 2 to <see cref="MaxFunctionShadingGridSegments"/>.
+    /// </summary>
+    internal static int FunctionShadingGridSegments(double devicePixels)
+    {
+        if (!(devicePixels > 2))
+            return 2;
+        if (devicePixels >= MaxFunctionShadingGridSegments)
+            return MaxFunctionShadingGridSegments;
+        return (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Ceiling(devicePixels));
+    }
+
+    /// <summary>
+    /// The function sampled at the (columns + 1) × (rows + 1) grid points over
+    /// the domain, one opaque pixel per point. A point whose evaluation fails
+    /// stays transparent, as its pixel did when the function was evaluated per
+    /// device pixel.
+    /// </summary>
+    private MeshShadingRaster SampleFunctionShadingGrid(
+        PdfObject? function,
+        PdfColorSpace colorSpace,
+        double xMin,
+        double xMax,
+        double yMin,
+        double yMax,
+        int columns,
+        int rows)
+    {
+        var width = columns + 1;
+        var height = rows + 1;
+        var pixels = new byte[width * height * 4];
+        var target = new MeshRasterTarget(pixels, width, height);
+        var inputs = new double[2];
+        for (var row = 0; row < height; row++)
+        {
+            inputs[1] = yMin + (yMax - yMin) * row / rows;
+            for (var column = 0; column < width; column++)
             {
-                var targetX = bounds.Left + ((x + 0.5f) / width) * bounds.Width;
-                var sourceX = inv.ScaleX * targetX + inv.SkewX * targetY + inv.TransX;
-                var sourceY = inv.SkewY * targetX + inv.ScaleY * targetY + inv.TransY;
-                if (sourceX < xMin || sourceX > xMax || sourceY < yMin || sourceY > yMax)
-                    continue;
-
-                var comps = PdfFunctionEvaluator.Evaluate(funcObj, new[] { (double)sourceX, (double)sourceY }, _page.Document);
-                if (comps == null)
-                    continue;
-
-                var color = ComponentsToSkColor(comps, colorSpace);
-                target.Store(x, y, color.WithAlpha(alpha));
+                inputs[0] = xMin + (xMax - xMin) * column / columns;
+                var components = PdfFunctionEvaluator.Evaluate(function, inputs, _page.Document);
+                if (components != null)
+                    target.Store(column, row, ComponentsToSkColor(components, colorSpace));
             }
         }
 
-        bitmap.NotifyPixelsChanged();
+        return new MeshShadingRaster(pixels, width, height, xMin, yMin, xMax, yMax);
+    }
 
-        using var image = ShareAsImage(bitmap);
+    /// <summary>
+    /// Draws a function shading grid over its domain under /Matrix, clipped to
+    /// <paramref name="bounds"/> (the clip and /BBox). Grid point i sits at
+    /// pixel centre i + 0.5, so the image shader maps pixels to the domain with
+    /// half a cell of overhang, and bilinear filtering between pixel centres is
+    /// bilinear interpolation between the samples, as MuPDF's Gouraud-shaded
+    /// grid quads are. The domain rectangle is the shading's edge.
+    /// </summary>
+    private void DrawFunctionShadingGrid(MeshShadingRaster grid, SKRect bounds, SKMatrix matrix, int columns, int rows)
+    {
+        var cellX = (grid.MaxX - grid.MinX) / columns;
+        var cellY = (grid.MaxY - grid.MinY) / rows;
+        using var image = grid.ToImage();
+        using var shader = image.ToShader(
+            SKShaderTileMode.Clamp,
+            SKShaderTileMode.Clamp,
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None),
+            SKMatrix.CreateScaleTranslation(
+                (float)cellX,
+                (float)cellY,
+                (float)(grid.MinX - cellX / 2),
+                (float)(grid.MinY - cellY / 2)));
         using var paint = new SKPaint
         {
+            Shader = shader,
             BlendMode = CurrentBlendMode,
+            Color = SKColors.White.WithAlpha((byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255)),
             IsAntialias = _options.AntiAlias
         };
-        _canvas.DrawImage(image, bounds, paint);
-        return true;
+
+        _canvas.Save();
+        try
+        {
+            _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
+            _canvas.Concat(in matrix);
+            _canvas.DrawRect(new SKRect((float)grid.MinX, (float)grid.MinY, (float)grid.MaxX, (float)grid.MaxY), paint);
+        }
+        finally
+        {
+            _canvas.Restore();
+        }
+    }
+
+    /// <summary>
+    /// The key a function shading grid is kept under, or null when this render
+    /// must not keep one: a render that releases samples (CLI, thumbnails,
+    /// print), or a /ColorSpace name whose lookup fails. See
+    /// <see cref="MeshRasterCacheKey"/>.
+    /// </summary>
+    private FunctionShadingRasterCache.Key? FunctionShadingCacheKey(
+        Excise.Core.Primitives.PdfDictionary shading,
+        PdfObject? function,
+        double xMin,
+        double xMax,
+        double yMin,
+        double yMax,
+        int columns,
+        int rows)
+    {
+        if (_options.ReleaseDecodedImageSamples)
+            return null;
+
+        var colorSpaceObj = shading.GetOptional("ColorSpace");
+        PdfObject? colorSpaceSource;
+        try
+        {
+            colorSpaceSource = colorSpaceObj is PdfName colorSpaceName
+                ? ResolveColorSpaceSource(colorSpaceName.Value, out _)
+                : null;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
+
+        var colorSpace = colorSpaceObj == null ? null : _page.Document.Resolve(colorSpaceObj);
+        return new FunctionShadingRasterCache.Key(
+            function, colorSpace, colorSpaceSource, xMin, xMax, yMin, yMax, columns, rows);
     }
 
     private PdfObject? ResolveFunctionValue(PdfObject? value)
