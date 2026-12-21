@@ -203,4 +203,22 @@ public sealed class AnnotationActionsTests : IDisposable
         Annots(s.Document).Should().ContainSingle().Which.Subtype.Should().Be(PdfAnnotationSubtype.Square);
         s.Host.Adjustments.Should().Equal(1, -1);
     }
+
+    /// <summary>
+    /// ISO 32000-2 §12.5.3 Table 167, Locked: a conforming reader shall not let the annotation be
+    /// deleted or its properties, position and size included, be changed.
+    /// </summary>
+    [FixedAvaloniaFact(Skip = "#2508: the Locked flag is ignored")]
+    public async Task ALockedAnnotation_IsNotDeleted()
+    {
+        var s = CreateWithDocument();
+        await s.Annotations.OnShapeAnnotationRectDrawnAsync(Box, 1, ShapeAnnotationKind.Square, stagedStampName: null);
+        var square = Annots(s.Document).Single();
+        square.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.Locked));
+
+        await s.Annotations.DeleteAnnotationAsync(1, square);
+
+        Annots(s.Document).Should().ContainSingle("a Locked annotation cannot be deleted");
+        s.History.UndoDescription.Should().NotBe("Delete annotation");
+    }
 }
