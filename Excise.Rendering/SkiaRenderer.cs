@@ -699,17 +699,129 @@ internal partial class RenderContext : IDisposable
         var content = ParseContent(contentBytes);
         var walker = new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
         var sink = new PositionOnlySink();
+        var runs = new List<WalkedRun>();
+        var recorder = new GlyphRunRecorder(walker, runs);
         foreach (var op in content.Operators)
         {
             var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
             if (isText)
                 TakeTextPositionFrom(walker);
-            ExecuteContentOperator(op);
-            if (isText || ChangesTextState(op.Name))
-                walker.Execute(op, ref sink);
+            if (IsTextShow(op.Name))
+            {
+                // Step 4: the walker shows the text FIRST and records where it puts each
+                // glyph; the renderer then draws every glyph there (ShowTextBytes).
+                runs.Clear();
+                walker.Execute(op, ref recorder);
+                _walkedRuns = runs;
+                _walkedRunIndex = 0;
+                try
+                {
+                    ExecuteContentOperator(op);
+                }
+                finally
+                {
+                    _walkedRuns = null;
+                }
+            }
+            else
+            {
+                ExecuteContentOperator(op);
+                if (isText || ChangesTextState(op.Name))
+                    walker.Execute(op, ref sink);
+            }
+
             if (isText)
                 TakeTextPositionFrom(walker);
         }
+    }
+
+    private static bool IsTextShow(string name) => name is "Tj" or "TJ" or "'" or "\"";
+
+    /// <summary>One string a text-showing operator showed, as the walker laid it out.</summary>
+    private sealed class WalkedRun(double startE, double startF)
+    {
+        public double StartE { get; } = startE;
+        public double StartF { get; } = startF;
+        public int ByteCount { get; set; } = -1;
+        public bool Vertical { get; set; }
+
+        /// <summary>Each glyph's pen, in unscaled text space along the text matrix's x axis from <see cref="StartE"/>.</summary>
+        public List<double> Offsets { get; } = new();
+    }
+
+    // The page's runs for the show operator now executing, and the next one to draw.
+    private List<WalkedRun>? _walkedRuns;
+    private int _walkedRunIndex;
+
+    // The run ShowTextBytes is drawing: each glyph's pen offset, or null to use the
+    // renderer's own advance (vertical writing, nested content, a run that did not match).
+    private double[]? _walkedGlyphOffsets;
+
+    /// <summary>
+    /// Claim the walker's next run for a string of <paramref name="byteCount"/> bytes: move the
+    /// pen to where the walker started it and hand back its glyph offsets. A run whose byte count
+    /// differs means the two sides split the operator differently; stop following the walker for
+    /// the rest of the operator rather than draw glyphs at another string's positions.
+    /// </summary>
+    private double[]? TakeWalkedRun(int byteCount)
+    {
+        var runs = _walkedRuns;
+        if (runs == null)
+            return null;
+        while (_walkedRunIndex < runs.Count && runs[_walkedRunIndex].ByteCount == 0)
+            _walkedRunIndex++;
+        if (_walkedRunIndex < runs.Count && runs[_walkedRunIndex].ByteCount == byteCount)
+        {
+            var run = runs[_walkedRunIndex++];
+            _textState.TextMatrixE = (float)run.StartE;
+            _textState.TextMatrixF = (float)run.StartF;
+            return run.Vertical ? null : run.Offsets.ToArray();
+        }
+
+        _walkedRuns = null;
+        return null;
+    }
+
+    /// <summary>Records, per shown string, where the walker puts each glyph's pen (§9.4.4).</summary>
+    private struct GlyphRunRecorder(ContentStreamWalker walker, List<WalkedRun> runs) : IContentStreamSink
+    {
+        private WalkedRun? _current;
+
+        public void OnStringBegin()
+        {
+            var tm = walker.Tm;
+            _current = new WalkedRun(tm.E, tm.F);
+            runs.Add(_current);
+        }
+
+        public void OnGlyph(in WalkedGlyph glyph)
+        {
+            // The walker brackets every string's glyphs in OnStringBegin/OnStringEnd.
+            var run = _current!;
+            if (glyph.IsVerticalWriting)
+                run.Vertical = true;
+            // OnGlyph arrives before the walker advances, so Tm's origin is this glyph's pen.
+            var tm = walker.Tm;
+            var norm = tm.A * tm.A + tm.B * tm.B;
+            run.Offsets.Add(norm > 1e-18
+                ? ((tm.E - run.StartE) * tm.A + (tm.F - run.StartF) * tm.B) / norm
+                : 0);
+        }
+
+        public void OnStringEnd(int byteCount)
+        {
+            if (_current != null)
+                _current.ByteCount = byteCount;
+            _current = null;
+        }
+
+        public void OnOperator(string name, List<PdfObject> operands) { }
+        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
+        public void OnTextShowBegin() { }
+        public void OnTextShowEnd() { }
+        public void OnTjAdjustment(double adjustment) { }
+        public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
+        public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
     }
 
     /// <summary>
@@ -751,7 +863,20 @@ internal partial class RenderContext : IDisposable
     }
 
     private void ExecuteContentBytes(byte[] contentBytes)
-        => ExecuteContentOperators(ParseContent(contentBytes).Operators);
+    {
+        // Nested content (a Type 3 glyph, a pattern cell, a form) runs on the renderer's own
+        // text state until step 5; it must not claim the page operator's walked runs.
+        var pageRuns = _walkedRuns;
+        _walkedRuns = null;
+        try
+        {
+            ExecuteContentOperators(ParseContent(contentBytes).Operators);
+        }
+        finally
+        {
+            _walkedRuns = pageRuns;
+        }
+    }
 
     private ContentStream ParseContent(byte[] contentBytes)
     {

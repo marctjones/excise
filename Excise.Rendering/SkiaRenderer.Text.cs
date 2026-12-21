@@ -1849,12 +1849,37 @@ internal partial class RenderContext
     private void ShowTextBytes(byte[] bytes)
     {
         if (bytes.Length == 0) return;
-        if (_currentFont?.IsType3 == true)
-            RenderType3Bytes(bytes);
-        else if (_currentFont?.IsType0 == true)
-            RenderCidBytes(bytes);
-        else
-            RenderText(DecodeTextBytes(bytes), bytes);
+        _walkedGlyphOffsets = TakeWalkedRun(bytes.Length);
+        try
+        {
+            if (_currentFont?.IsType3 == true)
+                RenderType3Bytes(bytes);
+            else if (_currentFont?.IsType0 == true)
+                RenderCidBytes(bytes);
+            else
+                RenderText(DecodeTextBytes(bytes), bytes);
+        }
+        finally
+        {
+            _walkedGlyphOffsets = null;
+        }
+    }
+
+    /// <summary>
+    /// Glyph <paramref name="index"/>'s pen in the glyph frame, where the walker put it (#2386
+    /// step 4): text space x through the rendering matrix's normalised basis,
+    /// <c>u = tx · |Tm y| / (Th · sign Tfs)</c>. False when the walker laid out no run for this
+    /// string or laid it out with another glyph count; the caller keeps its own advance.
+    /// </summary>
+    private bool TryWalkedCursor(int index, int glyphCount, float sizeSign, out float cursor)
+    {
+        cursor = 0f;
+        var offsets = _walkedGlyphOffsets;
+        var th = _textState.HorizontalScale / 100f;
+        if (offsets == null || offsets.Length != glyphCount || Math.Abs(th) < 1e-6f)
+            return false;
+        cursor = (float)(offsets[index] * ComputeTextMatrixYScale() / (th * sizeSign));
+        return true;
     }
 
     private void ShowTextArray(PdfArray? array)
@@ -1975,6 +2000,14 @@ internal partial class RenderContext
             var unicodeGidsAtPdfWidths = drawWithPdfWidths || currentFont.ByteToGlyph != null
                 ? null
                 : TryGetGlyphIdsForPdfWidths(text, sourceBytes, currentFont, font);
+            // A font with no /Widths drew the string at its own advances. When the walker laid
+            // it out glyph for glyph, draw the glyphs at the walker's pens instead (#2386).
+            if (!drawWithPdfWidths && unicodeGidsAtPdfWidths == null && currentFont.ByteToGlyph == null
+                && sourceBytes != null && _walkedGlyphOffsets?.Length == text.Length
+                && text.Length == sourceBytes.Length)
+            {
+                unicodeGidsAtPdfWidths = font.GetGlyphs(text);
+            }
 
             if (drawWithPdfWidths)
             {
@@ -2013,6 +2046,8 @@ internal partial class RenderContext
 #pragma warning restore CA2000
                 for (int i = 0; i < sourceBytes!.Length; i++)
                 {
+                    if (TryWalkedCursor(i, sourceBytes.Length, sizeSign, out var walkedCursor))
+                        cursor = walkedCursor;
                     var glyphText = text[i].ToString();
                     int idx = sourceBytes[i] - currentFont.FirstChar;
                     float w = idx >= 0 && idx < currentFont.Widths!.Length
@@ -3074,6 +3109,8 @@ internal partial class RenderContext
             }
             else
             {
+                if (TryWalkedCursor(i, count, sizeSign, out var walkedCursor))
+                    cursor = walkedCursor;
                 positions[i] = new SKPoint(cursor, 0);
             }
 

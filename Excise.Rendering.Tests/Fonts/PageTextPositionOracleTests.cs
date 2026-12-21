@@ -86,6 +86,135 @@ public sealed class PageTextPositionOracleTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// #2386 step 4: inside a string, each glyph is drawn at the pen the walker gives it. A
+    /// non-embedded Monaco with no /Widths drew at its system substitute's own advances, so
+    /// the glyphs drifted 4 px from MuPDF's by the end of a short string; the walker prices
+    /// the font as the face MuPDF substitutes. Glyph shapes differ between the substitutes,
+    /// so compare where each glyph's ink is centred, not its edges.
+    /// </summary>
+    [Fact]
+    public void GlyphsInsideAStringAreCentredWhereMuPdfDrawsThem()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        var bytes = ContentStreamFixture.Build(
+            "BT /F1 30 Tf 10 30 Td (i l i W i l i W) Tj ET\n",
+            fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Monaco >>\nendobj\n",
+            extraPageEntries: "/CropBox [0 0 300 100]");
+        using var mutool = MutoolReferenceRenderer.RenderPage(Write(bytes), 1, Dpi);
+        using var doc = PdfDocument.Open(bytes);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+        mutool.Should().NotBeNull();
+
+        var expected = GlyphCentres(mutool!);
+        var actual = GlyphCentres(excise);
+        actual.Should().HaveCount(expected.Count);
+        for (var i = 0; i < expected.Count; i++)
+            Math.Abs(actual[i] - expected[i]).Should().BeLessThanOrEqualTo(Tolerance,
+                $"glyph {i}: excise [{string.Join(", ", actual)}], MuPDF [{string.Join(", ", expected)}]");
+    }
+
+    /// <summary>
+    /// A TJ array whose strings include empty ones: the walker reports an empty string as a
+    /// run of no glyphs, which the renderer never draws, so the runs must still pair up
+    /// with the strings that are drawn, each starting after its adjustment.
+    /// </summary>
+    [Fact]
+    public void TjWithEmptyStringsPlacesEachStringWhereMuPdfDoes()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        var bytes = ContentStreamFixture.Build(
+            "BT /F1 30 Tf 10 30 Td [() -2000 (H) () (I) -500 () (HI) ()] TJ (I) Tj ET\n",
+            extraPageEntries: "/CropBox [0 0 300 100]");
+        using var mutool = MutoolReferenceRenderer.RenderPage(Write(bytes), 1, Dpi);
+        using var doc = PdfDocument.Open(bytes);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+        mutool.Should().NotBeNull();
+
+        var expected = GlyphCentres(mutool!);
+        var actual = GlyphCentres(excise);
+        actual.Should().HaveCount(expected.Count);
+        for (var i = 0; i < expected.Count; i++)
+            Math.Abs(actual[i] - expected[i]).Should().BeLessThanOrEqualTo(Tolerance,
+                $"glyph {i}: excise [{string.Join(", ", actual)}], MuPDF [{string.Join(", ", expected)}]");
+    }
+
+    /// <summary>
+    /// A Type 3 glyph whose CharProc shows text of its own, inside a page TJ of several
+    /// strings. The CharProc's string must not claim the walker's layout of the page's next
+    /// string: when it did, the nested "I" moved to that string's start and every later page
+    /// string lost its place, drawing the second and third glyphs 90 pt right of MuPDF's.
+    /// </summary>
+    [Fact]
+    public void TextInsideAType3GlyphDoesNotTakeThePagesStringLayout()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        const string charProc = "1000 0 d0 BT /F2 800 Tf 0 0 Td (I) Tj ET";
+        var bytes = ContentStreamFixture.Build(
+            "BT /F1 30 Tf 10 30 Td [(a) -1000 (a) -2000 (a)] TJ ET\n",
+            fontObject:
+                "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] "
+                + "/CharProcs << /a 7 0 R >> /Encoding << /Type /Encoding /Differences [97 /a] >> "
+                + "/FirstChar 97 /LastChar 97 /Widths [1000] /Resources << /Font << /F2 6 0 R >> >> >>\nendobj\n",
+            extraObjects:
+                "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+                + $"7 0 obj\n<< /Length {charProc.Length} >>\nstream\n{charProc}\nendstream\nendobj\n",
+            extraPageEntries: "/CropBox [0 0 300 100]");
+        using var mutool = MutoolReferenceRenderer.RenderPage(Write(bytes), 1, Dpi);
+        using var doc = PdfDocument.Open(bytes);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+        mutool.Should().NotBeNull();
+
+        var expected = GlyphCentres(mutool!);
+        var actual = GlyphCentres(excise);
+        actual.Should().HaveCount(expected.Count);
+        for (var i = 0; i < expected.Count; i++)
+            Math.Abs(actual[i] - expected[i]).Should().BeLessThanOrEqualTo(Tolerance,
+                $"glyph {i}: excise [{string.Join(", ", actual)}], MuPDF [{string.Join(", ", expected)}]");
+    }
+
+    /// <summary>
+    /// Vertical writing (§9.7.4.3) keeps the renderer's own advance until the walker's
+    /// vertical pens are wired in: each glyph still draws below the one before, by its /W2
+    /// displacement. MuPDF substitutes no glyphs for this non-embedded Identity-V font, so
+    /// the check is the spec's: 1500/1000 · 20 pt = 30 px between glyph tops at 72 dpi.
+    /// </summary>
+    [Fact]
+    public void VerticalTextAdvancesDownByItsW2Displacement()
+    {
+        var bytes = ContentStreamFixture.Build(
+            "BT /F1 20 Tf 50 280 Td <004800480048> Tj ET\n",
+            fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /Parity /Encoding /Identity-V "
+                + "/DescendantFonts [6 0 R] >>\nendobj\n",
+            extraObjects: "6 0 obj\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Parity "
+                + "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
+                + "/DW 1000 /W2 [72 72 -1500 500 880] >>\nendobj\n",
+            extraPageEntries: "/CropBox [0 0 100 300]");
+        using var doc = PdfDocument.Open(bytes);
+        using var excise = new SkiaRenderer().RenderPage(doc.GetPage(1),
+            new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
+
+        var inkRows = Enumerable.Range(0, excise.Height)
+            .Where(y => Enumerable.Range(0, excise.Width).Any(x => excise.GetPixel(x, y).Red < 128)).ToList();
+        var tops = Runs(inkRows, gap: 2).Select(r => r.Start).ToList();
+        tops.Should().HaveCount(3, "three glyphs, one below the other");
+        (tops[1] - tops[0]).Should().BeInRange(28, 32);
+        (tops[2] - tops[1]).Should().BeInRange(28, 32);
+    }
+
+    private static List<double> GlyphCentres(SKBitmap bitmap)
+    {
+        var inkColumns = Enumerable.Range(0, bitmap.Width)
+            .Where(x => Enumerable.Range(0, bitmap.Height).Any(y => bitmap.GetPixel(x, y).Red < 128)).ToList();
+        return Runs(inkColumns, gap: 2).Select(r => (r.Start + r.End) / 2.0).ToList();
+    }
+
     private static byte[] Build(string fixture) => fixture switch
     {
         // Tc, Tw (on the single-byte space), Tz, TL, T*, a TJ adjustment, ', ", Tm, Ts and Td.

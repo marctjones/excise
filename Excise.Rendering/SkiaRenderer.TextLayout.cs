@@ -67,6 +67,16 @@ internal partial class RenderContext
             }
         }
 
+        if (_walkedGlyphOffsets?.Length == glyphCount)
+        {
+            positions ??= new SKPoint[glyphCount];
+            for (int i = 0; i < glyphCount; i++)
+            {
+                TryWalkedCursor(i, glyphCount, frame.SizeSign, out var walkedCursor);
+                positions[i] = new SKPoint(walkedCursor, 0);
+            }
+        }
+
         return positions;
     }
 
