@@ -683,4 +683,6 @@ internal readonly record struct ImageBitmapCacheKey(
     byte FillGreen,
     byte FillBlue,
     byte FillAlpha,
-    int? DctColorTransform);
+    int? DctColorTransform,
+    // #2352: the target pixels a band render decoded; null for all of them.
+    SKRectI? Window = null);

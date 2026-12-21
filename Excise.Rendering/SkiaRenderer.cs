@@ -157,7 +157,10 @@ public class SkiaRenderer
             // page starts in a DeviceCMYK group — so every pixel carries alpha
             // 255 and the page-flavoured backdrop sync is the correct one
             // (#1510).
-            rootBitmapIsTransparencyGroupBitmap: false);
+            rootBitmapIsTransparencyGroupBitmap: false)
+        {
+            DrawsOnPageBitmap = true,
+        };
         try
         {
             context.Render();

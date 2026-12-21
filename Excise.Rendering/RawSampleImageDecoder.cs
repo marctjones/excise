@@ -208,6 +208,19 @@ internal static partial class RawSampleImageDecoder
             var rowTaps = subsample ? AreaTaps.Build(targetHeight, request.Height) : null;
             var samples = request.Samples;
 
+            // #2352: a reduction fills only the target pixels the band can show. The
+            // window's own column taps are the whole grid's, so each pixel it fills
+            // has the bytes it always had; the rest stays transparent.
+            var window = subsample ? FilledWindow(request, targetWidth, targetHeight) : new SKRectI(0, 0, targetWidth, targetHeight);
+            var windowed = window.Width != targetWidth || window.Height != targetHeight;
+            if (windowed)
+            {
+                pixels.Clear();
+                if (window.IsEmpty)
+                    return bitmap;
+                columnTaps = columnTaps!.Slice(window.Left, window.Width);
+            }
+
             // #1208: rows only in parallel when every pixel converts through the
             // cached ImageColorConverter (a byte table or lattice, read-only
             // after construction). Without it ConvertPixel falls back to
@@ -216,7 +229,7 @@ internal static partial class RawSampleImageDecoder
             var pixelAddress = bitmap.GetPixels();
             var pixelLength = pixels.Length;
             ForEachRowBand(
-                targetHeight,
+                window.Height,
                 subsample ? ReductionWorkPerRow(columnTaps!, rowTaps!, targetHeight) : targetWidth,
                 allowParallel: imageColorConverter != null,
                 request.CancellationToken,
@@ -247,8 +260,10 @@ internal static partial class RawSampleImageDecoder
                     }
 
                     ReduceTargetRows(
-                        new ReductionPlan(request, colorSpace, imageColorConverter, layout, columnTaps!, rowTaps!, targetWidth),
-                        reader, samples, rowsOrigin: 0, output, startRow, endRow);
+                        new ReductionPlan(
+                            request, colorSpace, imageColorConverter, layout, columnTaps!, rowTaps!, window.Width,
+                            OutputStride: targetWidth, OutputColumn: window.Left),
+                        reader, samples, rowsOrigin: 0, output, window.Top + startRow, window.Top + endRow);
                 },
                 subsample ? MinimumParallelReducedRows : MinimumParallelRows);
         }
@@ -284,11 +299,14 @@ internal static partial class RawSampleImageDecoder
         SourceRowLayout Layout,
         AreaTaps ColumnTaps,
         AreaTaps RowTaps,
-        int TargetWidth);
+        int TargetWidth,
+        int OutputStride,
+        int OutputColumn);
 
     /// <summary>
     /// Box-filters target rows [<paramref name="startRow"/>, <paramref name="endRow"/>)
-    /// into <paramref name="output"/> (the whole bitmap). Source row sy is read from
+    /// into <paramref name="output"/> (the whole bitmap): <c>TargetWidth</c> pixels
+    /// from column <c>OutputColumn</c> of rows <c>OutputStride</c> pixels wide. Source row sy is read from
     /// <paramref name="rows"/> at <c>Layout.RowStart(sy) - rowsOrigin</c>: the whole
     /// sample array for the materialised decode, a chunk of rows for the streamed one.
     /// Owns its accumulator; the reader must be this call's own.
@@ -311,7 +329,7 @@ internal static partial class RawSampleImageDecoder
                         rows, plan.Layout.RowStart(rowTaps.Taps[tap]) - rowsOrigin, plan.ColumnTaps, rowTaps.Weights[tap]);
                 }
 
-                sourceAccumulator.WriteRow(reader, output.Slice(ty * targetWidth * 4, targetWidth * 4));
+                sourceAccumulator.WriteRow(reader, OutputRow(plan, output, ty));
             }
 
             return;
@@ -328,8 +346,25 @@ internal static partial class RawSampleImageDecoder
                     reader, rows, plan.Layout.RowStart(rowTaps.Taps[tap]) - rowsOrigin, plan.ColumnTaps, rowTaps.Weights[tap]);
             }
 
-            accumulator.WriteRow(output.Slice(ty * targetWidth * 4, targetWidth * 4));
+            accumulator.WriteRow(OutputRow(plan, output, ty));
         }
+    }
+
+    private static Span<byte> OutputRow(ReductionPlan plan, Span<byte> output, int targetRow)
+        => output.Slice(((targetRow * plan.OutputStride) + plan.OutputColumn) * 4, plan.TargetWidth * 4);
+
+    /// <summary>
+    /// The target rows and columns <paramref name="request"/> fills (#2352): its
+    /// <c>TargetWindow</c> clamped to the grid, or the whole grid. Empty when the
+    /// window misses it.
+    /// </summary>
+    internal static SKRectI FilledWindow(RawSampleImageDecodeRequest request, int targetWidth, int targetHeight)
+    {
+        var whole = new SKRectI(0, 0, targetWidth, targetHeight);
+        if (request.TargetWindow is not { } window)
+            return whole;
+        var clamped = SKRectI.Intersect(whole, window);
+        return clamped.Width > 0 && clamped.Height > 0 ? clamped : SKRectI.Empty;
     }
 
     /// <summary>
@@ -713,6 +748,30 @@ internal static partial class RawSampleImageDecoder
                 IsDense = dense,
                 DenseFirst = first,
                 DenseCount = count,
+            };
+        }
+
+        /// <summary>
+        /// Targets [<paramref name="first"/>, <paramref name="first"/> + <paramref name="count"/>)
+        /// of these taps, renumbered from 0: the same source indices and weights (#2352).
+        /// </summary>
+        public AreaTaps Slice(int first, int count)
+        {
+            var start = Offsets[first];
+            var end = Offsets[first + count];
+            var offsets = new int[count + 1];
+            for (var t = 0; t <= count; t++)
+                offsets[t] = Offsets[first + t] - start;
+            var taps = Taps[start..end];
+            var (dense, denseFirst, denseCount) = Density(taps);
+            return new AreaTaps
+            {
+                Offsets = offsets,
+                Taps = taps,
+                Weights = Weights[start..end],
+                IsDense = dense,
+                DenseFirst = denseFirst,
+                DenseCount = denseCount,
             };
         }
 
@@ -1396,7 +1455,9 @@ internal static partial class RawSampleImageDecoder
             layout,
             AreaTaps.Build(targetWidth, request.Width),
             AreaTaps.Build(targetHeight, request.Height),
-            targetWidth);
+            targetWidth,
+            OutputStride: targetWidth,
+            OutputColumn: 0);
         var rowTaps = plan.RowTaps;
         int FirstRow(int ty) => rowTaps.Taps[rowTaps.Offsets[ty]];
         int LastRow(int ty) => rowTaps.Taps[rowTaps.Offsets[ty + 1] - 1];
@@ -1897,7 +1958,12 @@ internal readonly record struct RawSampleImageDecodeRequest(
     // still clamps it to the source size itself, so passing a too-large value
     // by mistake can never upscale past source detail.
     int? TargetWidth = null,
-    int? TargetHeight = null);
+    int? TargetHeight = null,
+    // #2352: the target pixels a band render can show, in the target grid. A
+    // reduced decode fills only these and leaves the rest of the bitmap
+    // transparent; the bitmap keeps the whole target size, so it draws exactly
+    // where it did. Null fills every pixel.
+    SKRectI? TargetWindow = null);
 
 internal static class SkiaBitmapPixelBuffer
 {

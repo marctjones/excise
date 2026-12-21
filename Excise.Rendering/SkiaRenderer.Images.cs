@@ -63,7 +63,8 @@ internal partial class RenderContext
         SKBitmap? mutableBitmap = null;
         try
         {
-            var bitmap = GetOrDecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace);
+            var bitmap = GetOrDecodeImageBitmap(
+                imageStream, width, height, bitsPerComponent, colorSpace, MayDecodeOnlyBandPixels(imageStream));
             if (bitmap == null)
             {
                 // The single common exit for EVERY image that fails to produce
@@ -609,14 +610,84 @@ internal partial class RenderContext
             || device.Bottom <= clip.Top || device.Top >= clip.Bottom;
     }
 
+    /// <summary>
+    /// The context that draws straight onto the page bitmap, set by <see cref="SkiaRenderer"/>.
+    /// Child contexts (pattern cells, groups, masks) draw onto canvases that are later
+    /// replayed or composited elsewhere, so their device clip is not what the page shows.
+    /// </summary>
+    internal bool DrawsOnPageBitmap { get; init; }
+
+    /// <summary>
+    /// #2352: true when this draw of <paramref name="imageStream"/> may decode only the
+    /// target pixels inside the band's clip (<see cref="BandDecodeWindow"/>). Only for a
+    /// band render on the page bitmap, and only where the decoded bitmap is drawn as it
+    /// is: no /SMask, /Mask or graphics-state soft mask (those resample or composite the
+    /// bitmap through another grid) and no direct DeviceCMYK backdrop write (which reads
+    /// the whole bitmap). A DCT or JPX codec decodes whole images, so their cache key
+    /// stays window-free.
+    /// </summary>
+    private bool MayDecodeOnlyBandPixels(Excise.Core.Primitives.PdfStream imageStream)
+        => _options.ClipRect.HasValue
+            && !IsTerminalDctFilter(imageStream.Filters)
+            && !imageStream.Filters.Contains("JPXDecode")
+            && DrawsOnPageBitmap
+            && _type3ClipCollector == null
+            && _state.SoftMask == null
+            && !CanWriteDeviceCmykDirectly
+            && !imageStream.GetBool("ImageMask")
+            && !ImageOverridesGraphicsStateSoftMask(imageStream);
+
+    /// <summary>Target pixels kept around the clip for the draw's filter (bilinear reads one neighbour).</summary>
+    private const int BandDecodeWindowMargin = 2;
+
+    /// <summary>
+    /// #2352: the rows and columns of a <paramref name="targetWidth"/> x
+    /// <paramref name="targetHeight"/> image grid that can reach the device clip, padded
+    /// by <see cref="BandDecodeWindowMargin"/>, or null for the whole grid. The canvas
+    /// matrix maps the image's unit square at this point (decode runs before the draw's
+    /// pixel scale), with row 0 at unit y = 1. A draw at least a device pixel smaller
+    /// than the grid samples mipmaps, whose coarser levels average pixels across the
+    /// window's edge, so it keeps the whole grid.
+    /// </summary>
+    private SKRectI? BandDecodeWindow(int targetWidth, int targetHeight)
+    {
+        var matrix = _canvas.TotalMatrix;
+        if (matrix.Persp0 != 0 || matrix.Persp1 != 0 || matrix.Persp2 != 1)
+            return null;
+        var deviceWidth = Math.Sqrt(((double)matrix.ScaleX * matrix.ScaleX) + ((double)matrix.SkewY * matrix.SkewY));
+        var deviceHeight = Math.Sqrt(((double)matrix.SkewX * matrix.SkewX) + ((double)matrix.ScaleY * matrix.ScaleY));
+        if (deviceWidth + 1 <= targetWidth || deviceHeight + 1 <= targetHeight)
+            return null;
+        if (!matrix.TryInvert(out var inverse))
+            return null;
+
+        var unit = inverse.MapRect(_canvas.DeviceClipBounds);
+        if (!float.IsFinite(unit.Left) || !float.IsFinite(unit.Top)
+            || !float.IsFinite(unit.Right) || !float.IsFinite(unit.Bottom))
+            return null;
+
+        var left = Math.Max(0, Math.Floor(unit.Left * (double)targetWidth) - BandDecodeWindowMargin);
+        var right = Math.Min(targetWidth, Math.Ceiling(unit.Right * (double)targetWidth) + BandDecodeWindowMargin);
+        var top = Math.Max(0, Math.Floor((1 - (double)unit.Bottom) * targetHeight) - BandDecodeWindowMargin);
+        var bottom = Math.Min(targetHeight, Math.Ceiling((1 - (double)unit.Top) * targetHeight) + BandDecodeWindowMargin);
+        if (left <= 0 && top <= 0 && right >= targetWidth && bottom >= targetHeight)
+            return null;
+        if (right <= left || bottom <= top)
+            return SKRectI.Empty;
+        return new SKRectI((int)left, (int)top, (int)right, (int)bottom);
+    }
+
     private SKBitmap? GetOrDecodeImageBitmap(
         Excise.Core.Primitives.PdfStream imageStream,
         int width,
         int height,
         int bitsPerComponent,
-        string colorSpace)
+        string colorSpace,
+        bool mayDecodeOnlyBandPixels = false)
     {
         var key = CreateImageBitmapCacheKey(imageStream, width, height, bitsPerComponent, colorSpace);
+        var window = mayDecodeOnlyBandPixels ? BandDecodeWindow(key.TargetWidth, key.TargetHeight) : null;
+        key = key with { Window = window };
         if (_resourceScope.TryGetDecodedImage(imageStream, key, out var bitmap))
         {
             ImageBitmapCacheHits++;
@@ -624,7 +695,7 @@ internal partial class RenderContext
         }
 
         ImageBitmapCacheMisses++;
-        bitmap = DecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace);
+        bitmap = DecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace, window);
         _resourceScope.CacheDecodedImage(imageStream, key, bitmap);
         // The bitmap is all the rest of this draw needs from the samples.
         var released = _resourceScope.ReleaseImageSamplesEarly(imageStream);
@@ -654,7 +725,8 @@ internal partial class RenderContext
         int width,
         int height,
         int bitsPerComponent,
-        string colorSpace)
+        string colorSpace,
+        SKRectI? bandWindow = null)
     {
         try
         {
@@ -793,7 +865,7 @@ internal partial class RenderContext
 
 #pragma warning disable CA2000 // #2363: returned to the caller, which owns it
             if (!_options.ReleaseDecodedImageSamples
-                && TryDecodeThroughKeptLevels(imageStream, width, height, bitsPerComponent, colorSpace, out var leveled))
+                && TryDecodeThroughKeptLevels(imageStream, width, height, bitsPerComponent, colorSpace, bandWindow, out var leveled))
                 return leveled;
 #pragma warning restore CA2000
 
@@ -812,7 +884,8 @@ internal partial class RenderContext
                 height,
                 bitsPerComponent,
                 colorSpace,
-                imageStream);
+                imageStream,
+                bandWindow);
         }
         catch (OperationCanceledException)
         {
@@ -2315,7 +2388,9 @@ internal partial class RenderContext
             targetWidth, targetHeight));
     }
 
-    private SKBitmap? CreateBitmapFromRawData(byte[] data, int width, int height, int bitsPerComponent, string colorSpace, Excise.Core.Primitives.PdfStream stream)
+    private SKBitmap? CreateBitmapFromRawData(
+        byte[] data, int width, int height, int bitsPerComponent, string colorSpace, Excise.Core.Primitives.PdfStream stream,
+        SKRectI? bandWindow = null)
     {
         var isImageMask = stream.GetBool("ImageMask");
         PdfColorSpace? pdfColorSpace = null;
@@ -2413,7 +2488,8 @@ internal partial class RenderContext
             colorKeyMask,
             _cancellationToken,
             targetWidth,
-            targetHeight);
+            targetHeight,
+            bandWindow);
 
         // #2354: a draw at about 2:1 or smaller reads a shrunk level of the image, built
         // here and dropped; see TryDecodeThroughKeptLevels for the viewer, which keeps them.
@@ -2431,7 +2507,7 @@ internal partial class RenderContext
     /// </summary>
     private bool TryDecodeThroughKeptLevels(
         Excise.Core.Primitives.PdfStream stream, int width, int height, int bitsPerComponent, string colorSpace,
-        out SKBitmap? bitmap)
+        SKRectI? bandWindow, out SKBitmap? bitmap)
     {
         bitmap = null;
         if (width <= 0 || height <= 0 || stream.GetBool("ImageMask"))
@@ -2448,7 +2524,7 @@ internal partial class RenderContext
         var request = new RawSampleImageDecodeRequest(
             Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
             GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
-            estimatedWidth, estimatedHeight);
+            estimatedWidth, estimatedHeight, bandWindow);
         if (!RawSampleImageDecoder.TryGetLevelTarget(request, out var level, out var targetWidth, out var targetHeight)
             || ImageLevelCache.KeyFor(stream, request, colorSpace) is not { } key)
             return false;

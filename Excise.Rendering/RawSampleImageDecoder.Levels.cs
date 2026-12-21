@@ -146,24 +146,36 @@ internal static partial class RawSampleImageDecoder
             return null;
         }
 
+        // #2352: only the target pixels the band can show, from the whole grid's taps;
+        // the rest of the bitmap stays transparent.
+        var window = FilledWindow(request, targetWidth, targetHeight);
+        if (window.Width != targetWidth || window.Height != targetHeight)
+        {
+            pixels.Clear();
+            if (window.IsEmpty)
+                return bitmap;
+            columnTaps = columnTaps.Slice(window.Left, window.Width);
+        }
+
+        var windowWidth = window.Width;
         try
         {
             var pixelAddress = bitmap.GetPixels();
             var pixelLength = pixels.Length;
             ForEachRowBand(
-                targetHeight,
-                targetWidth * Math.Max(1, columnTaps.Taps.Length / Math.Max(1, targetWidth)),
+                window.Height,
+                windowWidth * Math.Max(1, columnTaps.Taps.Length / Math.Max(1, windowWidth)),
                 allowParallel: true,
                 request.CancellationToken,
-                (startRow, endRow) =>
+                (startBand, endBand) =>
                 {
                     var output = new Span<byte>((void*)pixelAddress, pixelLength);
-                    var sums = new int[targetWidth * channels];
+                    var sums = new int[windowWidth * channels];
                     var average = new byte[channels];
                     var reader = levels.Format == ImageLevelFormat.Samples
                         ? new SourcePixelReader(request, request.ColorSpace!, converter)
                         : null;
-                    for (var ty = startRow; ty < endRow; ty++)
+                    for (var ty = window.Top + startBand; ty < window.Top + endBand; ty++)
                     {
                         request.CancellationToken.ThrowIfCancellationRequested();
                         Array.Clear(sums);
@@ -174,7 +186,7 @@ internal static partial class RawSampleImageDecoder
                             AddLevelRow(row, sums, channels, columnTaps, rowTaps.Weights[rt]);
                         }
 
-                        var outRow = output.Slice(ty * targetWidth * 4, targetWidth * 4);
+                        var outRow = output.Slice(((ty * targetWidth) + window.Left) * 4, windowWidth * 4);
                         const int full = AxisWeightOne * AxisWeightOne;
                         const int half = full / 2;
                         if (reader == null)
@@ -184,7 +196,7 @@ internal static partial class RawSampleImageDecoder
                             continue;
                         }
 
-                        for (var tx = 0; tx < targetWidth; tx++)
+                        for (var tx = 0; tx < windowWidth; tx++)
                         {
                             for (var c = 0; c < channels; c++)
                                 average[c] = (byte)((sums[(tx * channels) + c] + half) / full);
@@ -596,6 +608,20 @@ internal static partial class RawSampleImageDecoder
 
             offsets[target] = taps.Count;
             return new LevelTaps { Offsets = offsets, Taps = taps.ToArray(), Weights = weights.ToArray() };
+        }
+
+        /// <summary>
+        /// Targets [<paramref name="first"/>, <paramref name="first"/> + <paramref name="count"/>)
+        /// of these taps, renumbered from 0: the same level pixels and weights (#2352).
+        /// </summary>
+        public LevelTaps Slice(int first, int count)
+        {
+            var start = Offsets[first];
+            var end = Offsets[first + count];
+            var offsets = new int[count + 1];
+            for (var t = 0; t <= count; t++)
+                offsets[t] = Offsets[first + t] - start;
+            return new LevelTaps { Offsets = offsets, Taps = Taps[start..end], Weights = Weights[start..end] };
         }
     }
 
