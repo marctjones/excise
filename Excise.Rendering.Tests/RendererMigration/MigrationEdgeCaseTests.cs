@@ -291,7 +291,7 @@ public class MigrationEdgeCaseTests
     }
 
     [Theory]
-    [InlineData("/V /Choice", "a name value is not text", Skip = "#2425: excise draws the name")]
+    [InlineData("/V /Choice", "a name value is not text")]
     [InlineData("/V 42", "a number value is not text")]
     public void TextFieldWithANonStringValue_DrawsNothing(string value, string what)
     {
@@ -503,7 +503,7 @@ public class MigrationEdgeCaseTests
         Ink.At(bmp, 10, 10).Should().Be(new SKColor(255, 255, 0));
     }
 
-    [Fact(Skip = "#2427: an empty glyph clip leaves the page unclipped")]
+    [Fact]
     public void ClipModeShowingOnlyASpace_ClipsAwayEverything()
     {
         var f = new MigrationFixture();

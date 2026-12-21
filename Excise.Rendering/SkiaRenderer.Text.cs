@@ -1849,6 +1849,7 @@ internal partial class RenderContext
     private void ShowTextBytes(byte[] bytes)
     {
         if (bytes.Length == 0) return;
+        MarkClipGlyphShown();
         var outerOffsets = _walkedGlyphOffsets;
         _walkedGlyphOffsets = TakeWalkedRun(bytes.Length);
         try
@@ -2518,6 +2519,19 @@ internal partial class RenderContext
         _pendingTextClipPath.AddPath(transformed, SKPathAddMode.Append);
     }
 
+    /// <summary>
+    /// A clip-mode text object that showed a glyph clips to the union of its outlines, even when
+    /// every outline is empty (a space), and that clips everything away (ISO 32000-2 §9.3.6, #2427).
+    /// The pending path exists from the first shown glyph on, so an empty path at ET means "glyphs
+    /// shown, no outline", while no path means "nothing shown", which leaves the clip alone.
+    /// </summary>
+    private void MarkClipGlyphShown()
+    {
+        if (_inTextBlock && TextRenderModeAddsClip(_textState.RenderMode)
+            && !IsOptionalContentSuppressed && !_type3ClipOnlyPass)
+            _pendingTextClipPath ??= new SKPath();
+    }
+
     private void ApplyPendingTextClipPath()
     {
         if (_pendingTextClipPath == null)
@@ -2526,7 +2540,10 @@ internal partial class RenderContext
         using var clipPath = _pendingTextClipPath;
         _pendingTextClipPath = null;
         if (clipPath.IsEmpty)
+        {
+            _canvas.ClipRect(SKRect.Empty);
             return;
+        }
 
         clipPath.FillType = SKPathFillType.Winding;
         _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);

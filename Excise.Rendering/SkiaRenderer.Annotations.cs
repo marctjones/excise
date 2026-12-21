@@ -2015,8 +2015,9 @@ internal partial class RenderContext
     {
         return obj switch
         {
+            // A text field's /V is a text string (ISO 32000-2 §12.7.5.4). A name is not text:
+            // mutool, pdftocairo and Ghostscript draw nothing for one (#2425).
             Excise.Core.Primitives.PdfString s => s.Value,
-            Excise.Core.Primitives.PdfName n => n.Value,
             _ => null,
         };
     }
