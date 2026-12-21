@@ -208,7 +208,7 @@ public sealed class AnnotationActionsTests : IDisposable
     /// ISO 32000-2 §12.5.3 Table 167, Locked: a conforming reader shall not let the annotation be
     /// deleted or its properties, position and size included, be changed.
     /// </summary>
-    [FixedAvaloniaFact(Skip = "#2508: the Locked flag is ignored")]
+    [FixedAvaloniaFact]
     public async Task ALockedAnnotation_IsNotDeleted()
     {
         var s = CreateWithDocument();

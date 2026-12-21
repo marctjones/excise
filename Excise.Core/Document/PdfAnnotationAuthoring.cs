@@ -258,8 +258,12 @@ public static class PdfAnnotationAuthoring
         ValidateColor(blue, nameof(blue));
 
         var quads = lineRects.Select(r => r.Normalize()).ToList();
+        // The rounded ends overshoot each quad by a fifth of its height (#1004's measurement of
+        // what mutool, poppler and pdfbox draw), so /Rect is the union of the quads widened by
+        // that much: the appearance must fit inside /Rect (§12.5.5).
         var union = new PdfRectangle(
-            quads.Min(q => q.Left), quads.Min(q => q.Bottom), quads.Max(q => q.Right), quads.Max(q => q.Top));
+            quads.Min(q => q.Left - HighlightOvershoot(q)), quads.Min(q => q.Bottom),
+            quads.Max(q => q.Right + HighlightOvershoot(q)), quads.Max(q => q.Top));
         var annot = NewAnnotationDict("Highlight", union);
 
         if (!string.IsNullOrWhiteSpace(contents))
@@ -281,8 +285,59 @@ public static class PdfAnnotationAuthoring
             points.Add(new PdfReal(q.Right)); points.Add(new PdfReal(q.Bottom));
         }
         annot["QuadPoints"] = new PdfArray(points);
+        // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
+        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
+
+        var ap = new PdfDictionary();
+        ap["N"] = document.AddIndirectObject(BuildHighlightAppearanceStream(union, quads, (red, green, blue)));
+        annot["AP"] = ap;
 
         return AttachAnnotation(document, pageNumber, annot);
+    }
+
+    private static double HighlightOvershoot(PdfRectangle quad) => quad.Height * 0.2;
+
+    /// <summary>
+    /// The normal appearance of a Highlight (#2503): each quad filled in /C with Multiply blending,
+    /// so the text under it stays dark, and its ends bulged out by <see cref="HighlightOvershoot"/>.
+    /// PDF 2.0 requires /AP on every Highlight (§12.5.2 Table 166). The form's /BBox is /Rect in page
+    /// space, so the §12.5.5 mapping is the identity.
+    /// </summary>
+    private static PdfStream BuildHighlightAppearanceStream(
+        PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
+    {
+        var sb = new StringBuilder();
+        sb.Append("/GS0 gs\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
+        foreach (var q in quads)
+        {
+            // A cubic whose control points sit 4/3 of the overshoot out peaks at exactly the overshoot.
+            var bulge = HighlightOvershoot(q) * 4.0 / 3.0;
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Bottom)} m\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Right)} {Num(q.Bottom)} l\n");
+            sb.Append(CultureInfo.InvariantCulture,
+                $"{Num(q.Right + bulge)} {Num(q.Bottom)} {Num(q.Right + bulge)} {Num(q.Top)} {Num(q.Right)} {Num(q.Top)} c\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Top)} l\n");
+            sb.Append(CultureInfo.InvariantCulture,
+                $"{Num(q.Left - bulge)} {Num(q.Top)} {Num(q.Left - bulge)} {Num(q.Bottom)} {Num(q.Left)} {Num(q.Bottom)} c\n");
+            sb.Append("f\n");
+        }
+
+        var multiply = new PdfDictionary();
+        multiply.SetName("Type", "ExtGState");
+        multiply.SetName("BM", "Multiply");
+        var extGState = new PdfDictionary();
+        extGState["GS0"] = multiply;
+        var resources = new PdfDictionary();
+        resources["ExtGState"] = extGState;
+
+        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
+        stream.SetName("Type", "XObject");
+        stream.SetName("Subtype", "Form");
+        stream.SetInt("FormType", 1);
+        stream["BBox"] = PdfArray.FromRectangle(rect.Left, rect.Bottom, rect.Right, rect.Top);
+        stream["Resources"] = resources;
+        return stream;
     }
 
     /// <summary>
@@ -465,6 +520,10 @@ public static class PdfAnnotationAuthoring
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(apStream);
         annot["AP"] = ap;
+
+        // The /DA names /Helv, which §12.7.4.3 resolves in the form's /DR (#2504): a reader that
+        // rebuilds the appearance from /DA, after an edit, needs it there.
+        AcroFormAuthoring.EnsureHelvResource(document);
 
         return AttachAnnotation(document, pageNumber, annot);
     }

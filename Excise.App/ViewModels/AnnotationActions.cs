@@ -874,6 +874,13 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         if (document == null || pageNumber < 1 || pageNumber > document.PageCount)
             return;
 
+        // #2508: the author locked it (§12.5.3, Locked): say so instead of deleting it.
+        if (annotation.IsLocked)
+        {
+            _toastService.ShowWarning("This annotation is locked", "Its author locked it, so it can't be deleted.");
+            return;
+        }
+
         // #642: /P bit 6 gates adding/modifying annotations; deleting one modifies them.
         if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Deleting an annotation"))
         {

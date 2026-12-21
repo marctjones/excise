@@ -440,7 +440,10 @@ namespace Excise.Core.Document
                 "G",
                 "B"})]
         public System.ValueTuple<double, double, double>? InteriorColor { get; }
+        public bool IsContentsLocked { get; }
+        public bool IsLocked { get; }
         public bool IsOpen { get; }
+        public bool IsReadOnly { get; }
         public bool IsTextMarkup { get; }
         [System.Runtime.CompilerServices.TupleElementNames(new string?[]?[] {
                 "Start",

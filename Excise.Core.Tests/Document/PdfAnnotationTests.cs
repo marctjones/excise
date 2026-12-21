@@ -257,4 +257,23 @@ public class PdfAnnotationTests
         widgetCount.Should().BeGreaterThan(0,
             "IRS W-9 is a fillable form and must contain Widget annotations");
     }
+
+    /// <summary>#2508: ReadOnly, Locked and LockedContents (§12.5.3 Table 167) read /F as it is now, so a flag set after parsing counts.</summary>
+    [Theory]
+    [InlineData(PdfAnnotationFlags.ReadOnly, true, false, false)]
+    [InlineData(PdfAnnotationFlags.Locked, false, true, false)]
+    [InlineData(PdfAnnotationFlags.LockedContents, false, false, true)]
+    [InlineData(PdfAnnotationFlags.Print, false, false, false)]
+    public void LockFlags_AreReadFromTheCurrentF(PdfAnnotationFlags flag, bool readOnly, bool locked, bool contentsLocked)
+    {
+        using var doc = PdfDocument.CreateNew();
+        doc.Pages.AddBlank();
+        var square = doc.AddSquareAnnotation(1, new PdfRectangle(72, 600, 200, 700), "x");
+
+        square.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | flag));
+
+        square.IsReadOnly.Should().Be(readOnly);
+        square.IsLocked.Should().Be(locked);
+        square.IsContentsLocked.Should().Be(contentsLocked);
+    }
 }

@@ -639,7 +639,8 @@ internal sealed class FormFieldActions : ViewModelBase
         // fields, so any PDF without an /AcroForm reaches this guard with the
         // command enabled. Keep the message — it is the only thing that tells
         // the user why nothing happened.
-        if (_documentService.GetCurrentDocument()?.GetAcroForm() == null)
+        // A form with no fields counts as none: a FreeText annotation alone creates /AcroForm /DR (#2504).
+        if (_documentService.GetCurrentDocument()?.GetAcroForm() is not { Fields.Count: > 0 })
         {
             await _dialogService.ShowMessageAsync("No Form Fields", "This PDF does not contain interactive form fields to flatten.");
             return;

@@ -114,7 +114,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     [Fact(Skip = "#2502: a sticky note is saved with no /AP")]
     public void AuthoredText_HasANormalAppearanceStream() => AssertAuthoredHasAppearance("Text");
 
-    [Fact(Skip = "#2503: a Highlight is saved with no /AP")]
+    [Fact]
     public void AuthoredHighlight_HasANormalAppearanceStream()
     {
         AssertAuthoredHasAppearance("Highlight");
@@ -143,7 +143,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     /// from /DA (after an edit, or because it ignores /AP) has nothing to resolve /Helv against
     /// when the document has no /AcroForm /DR.
     /// </summary>
-    [Fact(Skip = "#2504: FreeText /DA names /Helv, but the file has no /AcroForm /DR")]
+    [Fact]
     public void FreeText_DaFontIsADefaultResource()
     {
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");

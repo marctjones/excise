@@ -108,12 +108,15 @@ public class AnnotationStructuralOracleTests
             var bottomSlack = subtype is "Underline" or "Squiggly"
                 ? Math.Max(slack, expected.Height * 0.15 + 1.0)
                 : slack;
+            // #2503: a Highlight's /Rect is widened by its rounded ends, a fifth of the
+            // quad height past each side (the overshoot mutool, poppler and pdfbox draw).
+            var sideSlack = subtype == "Highlight" ? expected.Height * 0.2 + 0.5 : slack;
             var q = match[0];
-            q.Left.Should().BeInRange(expected.Left - slack, expected.Left + 0.5,
+            q.Left.Should().BeInRange(expected.Left - sideSlack, expected.Left + 0.5,
                 $"{subtype}: qpdf sees a /Rect left that is not where the caller asked");
             q.Bottom.Should().BeInRange(expected.Bottom - bottomSlack, expected.Bottom + 0.5,
                 $"{subtype}: qpdf sees a /Rect bottom that is not where the caller asked");
-            q.Right.Should().BeInRange(expected.Right - 0.5, expected.Right + slack,
+            q.Right.Should().BeInRange(expected.Right - 0.5, expected.Right + sideSlack,
                 $"{subtype}: qpdf sees a /Rect right that is not where the caller asked");
             q.Top.Should().BeInRange(expected.Top - 0.5, expected.Top + slack,
                 $"{subtype}: qpdf sees a /Rect top that is not where the caller asked");
@@ -610,13 +613,11 @@ public class AnnotationStructuralOracleTests
 
     /// <summary>
     /// The subtypes whose authoring path bakes an <c>/AP /N</c> Form XObject.
-    /// Highlight and Text deliberately do NOT — they are left to the viewer's
-    /// §12.5.5 synthesis — so listing them here would assert a promise excise
-    /// never made.
+    /// Text is still left to the viewer's §12.5.5 synthesis (#2502).
     /// </summary>
     public static TheoryData<string> SubtypesWithBakedAppearance() => new()
     {
-        "Underline", "StrikeOut", "Squiggly",
+        "Highlight", "Underline", "StrikeOut", "Squiggly",
         "Square", "Circle", "FreeText",
         "Ink", "Line", "Polygon", "PolyLine", "Stamp",
     };

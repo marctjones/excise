@@ -492,6 +492,7 @@ public partial class PdfViewerControl
             if (a.Subtype == PdfAnnotationSubtype.Link) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
+            if (a.IsReadOnly) continue; // #2508: ReadOnly shows no hover text
             if (string.IsNullOrWhiteSpace(a.Contents) && string.IsNullOrWhiteSpace(a.Author))
                 continue;
 
@@ -517,6 +518,7 @@ public partial class PdfViewerControl
             var a = annots[i];
             if (a.Subtype is PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup or PdfAnnotationSubtype.Widget) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden) || a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
+            if (a.IsReadOnly) continue; // #2508: ReadOnly does not respond to clicks
             if (ContainsPoint(a, pdfX, pdfY)) return a;
         }
         return null;

@@ -285,6 +285,25 @@ public sealed class PdfAnnotation
         RawDictionary = rawDictionary;
     }
 
+    /// <summary>
+    /// ReadOnly (§12.5.3 Table 167): drawn, but does not interact with the user: no hover text,
+    /// no popup, no response to clicks (#2508). Read from /F as it is now, so an edit since
+    /// parsing counts.
+    /// </summary>
+    public bool IsReadOnly => (CurrentFlags & PdfAnnotationFlags.ReadOnly) != 0;
+
+    /// <summary>
+    /// Locked (§12.5.3 Table 167): cannot be deleted, and its properties, position and size
+    /// included, cannot be changed; its contents still can (#2508).
+    /// </summary>
+    public bool IsLocked => (CurrentFlags & PdfAnnotationFlags.Locked) != 0;
+
+    /// <summary>LockedContents (§12.5.3 Table 167): its /Contents cannot be changed (#2508).</summary>
+    public bool IsContentsLocked => (CurrentFlags & PdfAnnotationFlags.LockedContents) != 0;
+
+    private PdfAnnotationFlags CurrentFlags =>
+        RawDictionary.GetOptional("F") is PdfInteger f ? (PdfAnnotationFlags)f.Value : Flags;
+
     /// <summary>Whether this is a text-markup annotation (Highlight/Underline/Squiggly/StrikeOut).</summary>
     public bool IsTextMarkup =>
         Subtype is PdfAnnotationSubtype.Highlight or PdfAnnotationSubtype.Underline

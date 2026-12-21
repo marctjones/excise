@@ -834,9 +834,10 @@ public static class AcroFormAuthoring
 
     /// <summary>
     /// Add the base-14 Helvetica <c>/Helv</c> entry to <c>/DR/Font</c> — only
-    /// called when a <c>/DA</c> string names it.
+    /// called when a <c>/DA</c> string names it: a field's, or a FreeText
+    /// annotation's (§12.5.6.6 resolves its /DA font in /DR too, #2504).
     /// </summary>
-    private static void EnsureHelvResource(PdfDocument document)
+    internal static void EnsureHelvResource(PdfDocument document)
     {
         var fonts = EnsureDrFonts(document, EnsureAcroForm(document));
         if (fonts.ContainsKey("Helv")) return;
@@ -868,6 +869,10 @@ public static class AcroFormAuthoring
             acroForm = new PdfDictionary();
             catalog["AcroForm"] = acroForm;
         }
+
+        // /Fields is required (§12.7.3 Table 224), even when only a FreeText's /DA needed the form.
+        if (acroForm.GetOptional("Fields") == null)
+            acroForm["Fields"] = new PdfArray();
 
         // /DR (default resources) — the font dictionary exists even when empty;
         // the fonts /DA strings name are registered on demand.
