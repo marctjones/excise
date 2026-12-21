@@ -13,7 +13,7 @@ namespace Excise.Rendering;
 /// this type owns sample unpacking, Decode arrays, colour-key masking, and
 /// colour-space conversion.
 /// </summary>
-internal static class RawSampleImageDecoder
+internal static partial class RawSampleImageDecoder
 {
     // #1208: below either bound the per-row conversion stays serial, where the
     // cost of scheduling bands would dominate the work they split.
@@ -1368,6 +1368,25 @@ internal static class RawSampleImageDecoder
         var targetHeight = request.TargetHeight is > 0 ? Math.Min(request.TargetHeight.Value, request.Height) : request.Height;
         if (targetWidth >= request.Width && targetHeight >= request.Height)
             return null;
+
+        // #2354: a draw at about 2:1 or smaller reads a level, as every other path does.
+        if (TryGetLevelTarget(request, out var level, out var levelTargetWidth, out var levelTargetHeight))
+        {
+            try
+            {
+                return DecodeStreamedThroughLevels(
+                    source, request, LevelFormatFor(request), level, levelTargetWidth, levelTargetHeight);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                // The materialised path owns the error handling (#878, #1396).
+                return null;
+            }
+        }
 
         var layout = SourceRowLayout.For(request.Width, request.ComponentsPerPixel, request.BitsPerComponent);
         var plan = new ReductionPlan(

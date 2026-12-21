@@ -116,6 +116,36 @@ public class DecodedImageSampleRetentionTests
         kept.IsDecoded.Should().BeTrue();
     }
 
+    /// <summary>
+    /// #2354: an image the viewer drew at 2:1 or smaller keeps shrunk levels and has
+    /// already let its samples go. Leaving the page forgets the levels, reports their
+    /// bytes, and offers the object for eviction as a sample release does.
+    /// </summary>
+    [Fact]
+    public void ReleaseAllExcept_ForgetsAnImagesLevels_AndOffersItForEviction()
+    {
+        var retention = new DecodedImageSampleRetention();
+        var image = DecodedStream(64);
+        var request = new Excise.Rendering.RawSampleImageDecodeRequest(
+            image.DecodedData, 8, 8, 8, Excise.Core.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
+        var levels = Excise.Rendering.RawSampleImageDecoder.BuildLevels(request, 1)!;
+        var slot = Excise.Rendering.ImageLevelCache.SlotFor(image);
+        lock (slot)
+        {
+            Excise.Rendering.ImageLevelCache.Store(
+                image, slot, Excise.Rendering.ImageLevelCache.KeyFor(image, request, "DeviceGray")!, image.DecodedData, levels);
+        }
+        image.TryReleaseDecoded().Should().BeTrue("the viewer lets the samples go once level 1 exists");
+        retention.Record(1, [image]);
+
+        var offered = new List<PdfStream>();
+        retention.ReleaseAllExcept(new HashSet<int>(), offered.Add).Should().Be((1, 16L), "level 1 of 8x8 gray is 4x4 bytes");
+
+        Excise.Rendering.ImageLevelCache.BytesOf(image).Should().Be(0);
+        offered.Should().Equal(image);
+        retention.IsEmpty.Should().BeTrue();
+    }
+
     [Fact]
     public void ReleaseAllExcept_WithoutAnEvictor_ReleasesSamplesExactlyAsBefore()
     {

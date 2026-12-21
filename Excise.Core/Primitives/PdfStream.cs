@@ -562,6 +562,52 @@ public class PdfStream : PdfDictionary
         }
     }
 
+    /// <summary>
+    /// #2354: true when <paramref name="data"/> is what this stream reads now and
+    /// the deferred decode wrote it from the current encoded bytes, so a release
+    /// and re-decode would give the same bytes back.
+    /// </summary>
+    internal bool IsDecodedByDeferral(byte[] data)
+    {
+        var deferral = _deferral;
+        if (deferral == null)
+            return false;
+
+        lock (deferral)
+            return _decodedByDeferral && ReferenceEquals(_decodedData, data);
+    }
+
+    /// <summary>
+    /// #2354: whether something built from this stream's decoded bytes still
+    /// describes what the stream reads. The encoded bytes must be the same array,
+    /// and the decoded bytes either the same array, or (when they came from the
+    /// deferred decode, <paramref name="builtByDeferral"/>) released with that
+    /// decode pending, or decoded by it again. Any writer (a redaction's
+    /// <see cref="SetDecodedData"/>, the <see cref="DecodedData"/> setter,
+    /// <see cref="SetEncodedData"/>) makes it false, for as long as its write stands.
+    /// </summary>
+    internal bool StillReads(WeakReference<byte[]> encoded, WeakReference<byte[]> decoded, bool builtByDeferral)
+    {
+        var deferral = _deferral;
+        if (deferral == null)
+            return Matches(encoded, _encodedData) && Matches(decoded, IsFiltered ? _decodedData : _encodedData);
+
+        lock (deferral)
+        {
+            if (!Matches(encoded, _encodedData))
+                return false;
+            var current = _decodedData;
+            if (Matches(decoded, current))
+                return true;
+            if (!builtByDeferral)
+                return false;
+            return current == null ? ReferenceEquals(_pendingDecode, deferral) : _decodedByDeferral;
+        }
+
+        static bool Matches(WeakReference<byte[]> reference, byte[]? current)
+            => current != null && reference.TryGetTarget(out var target) && ReferenceEquals(target, current);
+    }
+
     // Caller holds the deferral lock.
     private bool ReleaseHeld(DeferredDecode deferral, out long releasedBytes)
     {

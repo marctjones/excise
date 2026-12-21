@@ -786,6 +786,12 @@ internal partial class RenderContext
 #pragma warning restore CA2000
                 return streamed;
 
+#pragma warning disable CA2000 // #2363: returned to the caller, which owns it
+            if (!_options.ReleaseDecodedImageSamples
+                && TryDecodeThroughKeptLevels(imageStream, width, height, bitsPerComponent, colorSpace, out var leveled))
+                return leveled;
+#pragma warning restore CA2000
+
             imageStream.TryEnsureDecoded();
             if (imageStream.DecodeFailureReason is { } reason)
             {
@@ -2384,7 +2390,7 @@ internal partial class RenderContext
         // merely bigger than 32 Mi pixels even when the DPI calls for full
         // source resolution (see EstimateDeviceTargetSize's doc comment).
         var (targetWidth, targetHeight) = EstimateDeviceTargetSize(width, height);
-        return RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+        var request = new RawSampleImageDecodeRequest(
             data,
             width,
             height,
@@ -2395,7 +2401,73 @@ internal partial class RenderContext
             colorKeyMask,
             _cancellationToken,
             targetWidth,
-            targetHeight));
+            targetHeight);
+
+        // #2354: a draw at about 2:1 or smaller reads a shrunk level of the image, built
+        // here and dropped; see TryDecodeThroughKeptLevels for the viewer, which keeps them.
+        return RawSampleImageDecoder.DecodeForDraw(request);
+    }
+
+    /// <summary>
+    /// #2354: a render that keeps samples (the viewer) draws an image at about 2:1 or
+    /// smaller from levels it keeps on the stream (<see cref="ImageLevelCache"/>), and
+    /// lets the full-size samples go once they exist. Each band and zoom step then
+    /// reads a level a quarter the size or less, and the page holds the levels
+    /// instead of the samples. False when the draw does not read a level, or anything
+    /// about the samples needs the materialised path's handling (a refused decode, a
+    /// short array): that path reports it, and draws by the same pixel rule.
+    /// </summary>
+    private bool TryDecodeThroughKeptLevels(
+        Excise.Core.Primitives.PdfStream stream, int width, int height, int bitsPerComponent, string colorSpace,
+        out SKBitmap? bitmap)
+    {
+        bitmap = null;
+        if (width <= 0 || height <= 0 || stream.GetBool("ImageMask"))
+            return false;
+
+        PdfColorSpace pdfColorSpace;
+        try { pdfColorSpace = ResolveSampleColorSpace(stream, colorSpace); }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return false; }
+        var componentsPerPixel = pdfColorSpace.Components;
+        if (componentsPerPixel <= 0)
+            return false;
+
+        var (estimatedWidth, estimatedHeight) = EstimateDeviceTargetSize(width, height);
+        var request = new RawSampleImageDecodeRequest(
+            Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
+            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
+            estimatedWidth, estimatedHeight);
+        if (!RawSampleImageDecoder.TryGetLevelTarget(request, out var level, out var targetWidth, out var targetHeight)
+            || ImageLevelCache.KeyFor(stream, request, colorSpace) is not { } key)
+            return false;
+
+        // One build per stream: a band that arrives while another builds waits for
+        // its levels instead of inflating the samples the build is about to release.
+        var slot = ImageLevelCache.SlotFor(stream);
+        ImageLevels? levels;
+        lock (slot)
+        {
+            levels = ImageLevelCache.TryGet(stream, slot, key);
+            if (levels == null)
+            {
+                if (!stream.TryEnsureDecoded())
+                    return false;
+                byte[] samples;
+                try { samples = stream.DecodedData; }
+                catch (InvalidOperationException) { return false; }
+                levels = RawSampleImageDecoder.BuildLevels(request with { Samples = samples }, level);
+                if (levels == null)
+                    return false;
+                ImageLevelCache.Store(stream, slot, key, samples, levels);
+            }
+        }
+
+        bitmap = RawSampleImageDecoder.DecodeFromLevels(levels, request, level, targetWidth, targetHeight);
+
+        // Every draw at about 2:1 or smaller now reads the levels. A larger draw
+        // inflates the samples again; a reader holding them keeps its array.
+        stream.TryReleaseDecoded();
+        return true;
     }
 
     private PdfColorSpace? TryResolveColorantSampleColorSpace(Excise.Core.Primitives.PdfStream stream)

@@ -311,7 +311,16 @@ public class FullPageImageRenderFidelityTests
                 $"mutool={mutool} pdftocairo={pdftocairo}");
 
             var slack = Math.Max(4, pdftocairo / 30);
-            rawBetween.Should().BeInRange(mutool - slack, pdftocairo + slack,
+
+            // #2354: a draw that reads a shrunk level (8:1 and past here: level 3,
+            // whose pixels cover 8 columns, so half the 20-column band edges fall
+            // inside one) spreads such an edge over two device pixels. MuPDF
+            // subsamples the same way before it scales; its own scale kernel blends
+            // less of it into the middle tones. Marc approved the moved pixels; the
+            // bound still fails a point sample (no blends) and anything past 1.2x.
+            var readsADeepLevel = RawSampleImageDecoder.LevelFor(ImageWidth, ImageHeight, raw.Width, raw.Height) >= 3;
+            var upper = readsADeepLevel ? (pdftocairo * 6 / 5) + slack : pdftocairo + slack;
+            rawBetween.Should().BeInRange(mutool - slack, upper,
                 $"at {dpi} dpi the raw render must box-filter as the references do");
 
             // #1821: past 8:1 a JPEG decodes at the codec's 1/8 scale (whole 8x8

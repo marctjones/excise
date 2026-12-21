@@ -10,7 +10,8 @@ namespace Excise.Rendering.Tests.Images;
 /// <summary>
 /// F2 (#1207/#1677): a reduced raw-sample Flate decode streams source rows into
 /// the target instead of inflating the whole source array first. The property
-/// that matters is PIXEL IDENTITY with the materialised path — the same pixel
+/// that matters is PIXEL IDENTITY with the materialised path (DecodeForDraw: a draw at about
+/// 2:1 or smaller reads a #2354 level, built from the stream or from the array) — the same pixel
 /// reader and area average (#2228), fed rows from a stream instead of an array —
 /// so the matrix below is the gate, and it is deliberately broad:
 /// every depth the reader has a branch for, every component count, odd widths so the
@@ -37,7 +38,7 @@ public class StreamedSubsampledDecodeTests
         var colorSpace = comps switch { 1 => PdfColorSpace.DeviceGray, 3 => PdfColorSpace.DeviceRGB, _ => PdfColorSpace.DeviceCMYK };
         var full = RandomSamples(srcW, srcH, comps, bpc, seed: bpc * 1000 + comps * 100 + srcW);
 
-        using var materialised = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+        using var materialised = RawSampleImageDecoder.DecodeForDraw(new RawSampleImageDecodeRequest(
             full, srcW, srcH, bpc, colorSpace, comps, DecodeArray: null, ColorKeyMask: null,
             TargetWidth: tgtW, TargetHeight: tgtH));
         materialised.Should().NotBeNull();
@@ -74,7 +75,7 @@ public class StreamedSubsampledDecodeTests
         var key = new[] { (int)full[0], full[0], full[1], full[1], full[2], full[2] };
         var decode = new[] { 1.0, 0.0, 1.0, 0.0, 1.0, 0.0 };
 
-        using var materialised = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+        using var materialised = RawSampleImageDecoder.DecodeForDraw(new RawSampleImageDecodeRequest(
             full, 12, 6, 8, PdfColorSpace.DeviceRGB, 3, decode, key, TargetWidth: 6, TargetHeight: 3));
         using var streamed = RawSampleImageDecoder.DecodeStreamedSubsampled(new MemoryStream(full), new RawSampleImageDecodeRequest(
             [], 12, 6, 8, PdfColorSpace.DeviceRGB, 3, decode, key, TargetWidth: 6, TargetHeight: 3));
@@ -111,7 +112,7 @@ public class StreamedSubsampledDecodeTests
         var encoded = RandomPredictedRows(predictor, comps, bpc, srcW, srcH, seed: predictor * 7 + bpc * 5 + comps * 3 + srcW);
 
         var full = Excise.Core.Filters.PdfPredictor.ApplyIfNeeded(encoded, parms);
-        using var materialised = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
+        using var materialised = RawSampleImageDecoder.DecodeForDraw(new RawSampleImageDecodeRequest(
             full, srcW, srcH, bpc, colorSpace, comps, DecodeArray: null, ColorKeyMask: null,
             TargetWidth: tgtW, TargetHeight: tgtH));
 
