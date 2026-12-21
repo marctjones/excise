@@ -137,7 +137,7 @@ internal partial class RenderContext
             return;
         }
 
-        var invocationState = _state.Clone();
+        var invocationState = CaptureInvocation();
         var group = ResolveTransparencyGroup(formStream);
         var isDeviceCmykGroup = SkiaRenderer.IsDeviceCmykTransparencyGroup(group, _page.Document);
         var attemptedUnmaskedCmykGroup = isDeviceCmykGroup && invocationState.SoftMask == null;
@@ -226,7 +226,7 @@ internal partial class RenderContext
     /// soft mask, a constant alpha below one, or a non-Normal blend mode — the
     /// three compositing parameters §11.6.6 applies to the finished group.
     /// </summary>
-    private static bool GroupInvocationNeedsCompositing(GraphicsState invocationState)
+    private static bool GroupInvocationNeedsCompositing(InvocationCompositing invocationState)
         => invocationState.SoftMask != null ||
            invocationState.FillAlpha < 1f ||
            invocationState.BlendMode != SKBlendMode.SrcOver;
@@ -234,7 +234,7 @@ internal partial class RenderContext
     private void RenderFormGroupThroughSkiaLayer(
         Excise.Core.Primitives.PdfStream formStream,
         Excise.Core.Primitives.PdfDictionary? group,
-        GraphicsState invocationState)
+        InvocationCompositing invocationState)
     {
         using var paint = new SKPaint
         {
@@ -246,21 +246,9 @@ internal partial class RenderContext
         var layerBounds = GetFormInvocationBounds(formStream);
         void DrawFormContent()
         {
-            var savedState = _state;
-            try
-            {
-                _state = invocationState.Clone();
-                _state.BlendMode = SKBlendMode.SrcOver;
-                _state.FillAlpha = 1;
-                _state.StrokeAlpha = 1;
-                _state.ClearSoftMask();
-
-                RenderFormXObjectAsGroup(formStream);
-            }
-            finally
-            {
-                _state = savedState;
-            }
+            // The walker's EnterTransparencyGroup starts the contents at Normal, alpha 1
+            // and no soft mask (§11.6.6).
+            RenderFormXObjectAsGroup(formStream);
         }
 
         var isolated = IsIsolatedTransparencyGroup(group);
@@ -303,31 +291,22 @@ internal partial class RenderContext
                 };
             }
 
-            var savedState = _state;
-            try
-            {
-                _state = invocationState.Clone();
-                RenderWithCurrentSoftMask(
-                    drawGroup,
-                    paint,
-                    layerBounds,
-                    // Seed only under a Normal invocation: under any other /BM,
-                    // Restore would blend a layer that already holds the
-                    // backdrop against that same backdrop (see
-                    // RenderWithCurrentSoftMask). The isolated layer is exact
-                    // there whenever the group's own contents are Normal.
-                    seedBackdrop: !isolated && normalInvocation,
-                    // DrawFormContent draws the group at full alpha; the
-                    // group's own /ca belongs to the composite of the finished
-                    // group (§11.6.6), so it goes on the layer. Every other
-                    // caller has its alpha in the content already (#1393).
-                    layerAlpha: invocationState.FillAlpha,
-                    removeBackdropUnderBlend: removeBackdropUnderBlend);
-            }
-            finally
-            {
-                _state = savedState;
-            }
+            RenderWithCurrentSoftMask(
+                drawGroup,
+                paint,
+                layerBounds,
+                // Seed only under a Normal invocation: under any other /BM,
+                // Restore would blend a layer that already holds the
+                // backdrop against that same backdrop (see
+                // RenderWithCurrentSoftMask). The isolated layer is exact
+                // there whenever the group's own contents are Normal.
+                seedBackdrop: !isolated && normalInvocation,
+                // DrawFormContent draws the group at full alpha; the
+                // group's own /ca belongs to the composite of the finished
+                // group (§11.6.6), so it goes on the layer. Every other
+                // caller has its alpha in the content already (#1393).
+                layerAlpha: invocationState.FillAlpha,
+                removeBackdropUnderBlend: removeBackdropUnderBlend);
             return;
         }
 
@@ -628,7 +607,7 @@ internal partial class RenderContext
     private bool TryRenderDeviceCmykFormGroup(
         Excise.Core.Primitives.PdfStream formStream,
         Excise.Core.Primitives.PdfDictionary? group,
-        GraphicsState invocationState,
+        InvocationCompositing invocationState,
         DeviceCmykGroupEntry entry)
     {
         if (group == null ||
@@ -724,7 +703,6 @@ internal partial class RenderContext
                 // — which is what #1510 is about.
                 rootBitmapIsTransparencyGroupBitmap: true);
             child._resourcesStack.Push(_page.Resources);
-            child._state = invocationState.Clone();
             // §11.6.6: a group's content starts at blend mode Normal, alpha
             // constants 1.0 and no soft mask; the invocation's /ca, /BM and
             // /SMask apply once, to the finished group, in the composite below.
@@ -734,10 +712,6 @@ internal partial class RenderContext
             // /ca 0.5 group over a wash) — no Ghent gwg160–162 group is invoked
             // with /ca below 1, so no contract saw it. See
             // DeviceCmykSoftMaskedGroupTests' constant-alpha rows.
-            child._state.BlendMode = SKBlendMode.SrcOver;
-            child._state.FillAlpha = 1;
-            child._state.StrokeAlpha = 1;
-            child._state.ClearSoftMask();
             child._isContainedGroupChild = isContainedEntry;
 
             var isIsolated = IsIsolatedTransparencyGroup(group);
@@ -927,7 +901,7 @@ internal partial class RenderContext
     /// handling of those shapes.</para>
     /// </summary>
     private bool TryRasterizeDeviceCmykGroupSoftMask(
-        GraphicsState invocationState,
+        InvocationCompositing invocationState,
         SKMatrix invocationMatrix,
         int left,
         int top,
@@ -957,10 +931,8 @@ internal partial class RenderContext
 
         var isAlphaMask = string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
 
-        var maskInGsTimeSpace = ReferenceEquals(invocationState.SoftMaskOwner, this) &&
-                                invocationState.SoftMaskDeviceMatrix is not null;
-        var maskMatrix = maskInGsTimeSpace
-            ? invocationState.SoftMaskDeviceMatrix!.Value
+        var maskMatrix = invocationState.SoftMaskSpace is { } gsTime
+            ? gsTime.DeviceMatrix
             : invocationMatrix;
         maskMatrix.TransX -= left;
         maskMatrix.TransY -= top;
@@ -970,10 +942,8 @@ internal partial class RenderContext
             width,
             height,
             maskMatrix,
-            invocationState,
             maskDictionary,
-            alphaSubtype: isAlphaMask,
-            maskUserTransform: maskInGsTimeSpace ? invocationState.SoftMaskUserTransform : null);
+            alphaSubtype: isAlphaMask);
         if (maskBitmap == null)
             return false;
 
@@ -1615,12 +1585,7 @@ internal partial class RenderContext
             {
                 var matrix = GetMatrix(matrixArray);
                 _canvas.Concat(in matrix);
-                _state.CurrentTransform = Concat(_state.CurrentTransform, matrix);
             }
-
-            // §8.7.2: a pattern selected inside this form lives in the form's
-            // space (#2229); savedState restores the outer base on return.
-            _state.ContentStreamBase = _state.CurrentTransform;
 
             // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
             // few entries, zero width or height) clips everything away, as
@@ -1653,7 +1618,6 @@ internal partial class RenderContext
             double[]? formMatrix = matrixArray is { Count: >= 6 }
                 ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i))]
                 : null;
-            _state.StreamEntry = CaptureStreamEntry();
             var entry = _walkedFormEntry;
             _walkedFormEntry = WalkedFormEntry.Form;
             ExecuteWalkedNested(formContent, walker => entry switch

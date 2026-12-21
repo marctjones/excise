@@ -107,7 +107,7 @@ internal partial class RenderContext
     /// </summary>
     private bool TryRenderOverprintGroupIntoChildBitmap(
         PdfStream formStream,
-        GraphicsState invocationState,
+        InvocationCompositing invocationState,
         SKRect localBounds,
         SKPaint paint)
     {
@@ -145,13 +145,6 @@ internal partial class RenderContext
                 rootBitmapIsTransparencyGroupBitmap: true);
             foreach (var resources in _resourcesStack.Reverse())
                 child._resourcesStack.Push(resources);
-            child._state = invocationState.Clone();
-            // §11.6.6, as DrawFormContent does: the contents start at Normal, alpha
-            // 1 and no soft mask; the invocation's /BM and /ca are on the composite.
-            child._state.BlendMode = SKBlendMode.SrcOver;
-            child._state.FillAlpha = 1;
-            child._state.StrokeAlpha = 1;
-            child._state.ClearSoftMask();
             child._imageOverprintReadsRootBitmap = true;
             // The cycle guard and depth limit carry over (§8.10.1 forms may not
             // invoke themselves; a fresh context would recurse without bound).

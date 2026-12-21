@@ -39,14 +39,28 @@ internal partial class RenderContext
     // While a stroke pattern paints, the fill slots hold the stroke's (RenderStrokePattern).
     private float CurrentFillAlpha => _walker is { } w
         ? (float)(_strokePatternPaint != null ? w.StrokeAlpha : w.FillAlpha)
-        : _state.FillAlpha;
+        : 1;
 
-    private float CurrentStrokeAlpha => _walker is { } w ? (float)w.StrokeAlpha : _state.StrokeAlpha;
-    private SKBlendMode CurrentBlendMode => _walker is { } w ? MapBlendMode(w.BlendMode) : _state.BlendMode;
-    private bool CurrentFillOverprint => _walker?.FillOverprint ?? _state.FillOverprint;
-    private bool CurrentStrokeOverprint => _walker?.StrokeOverprint ?? _state.StrokeOverprint;
-    private int CurrentOverprintMode => _walker?.OverprintMode ?? _state.OverprintMode;
-    private PdfRenderingIntent CurrentRenderingIntent => _walker?.RenderingIntent ?? _state.RenderingIntent;
+    // Drawing that is not content (a synthesized appearance) has no walker: §8.4.1 initial values.
+    private float CurrentStrokeAlpha => _walker is { } w ? (float)w.StrokeAlpha : 1;
+    private SKBlendMode CurrentBlendMode => _walker is { } w ? MapBlendMode(w.BlendMode) : SKBlendMode.SrcOver;
+    private bool CurrentFillOverprint => _walker?.FillOverprint ?? false;
+    private bool CurrentStrokeOverprint => _walker?.StrokeOverprint ?? false;
+    private int CurrentOverprintMode => _walker?.OverprintMode ?? 0;
+    private PdfRenderingIntent CurrentRenderingIntent => _walker?.RenderingIntent ?? default;
+
+    /// <summary>
+    /// The compositing a form group or image is invoked under (§11.6.6), read from the walker
+    /// at the invocation: it applies once, to the finished group, not inside it.
+    /// </summary>
+    private sealed record InvocationCompositing(
+        Excise.Core.Primitives.PdfObject? SoftMask,
+        float FillAlpha,
+        SKBlendMode BlendMode,
+        (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? SoftMaskSpace);
+
+    private InvocationCompositing CaptureInvocation() =>
+        new(CurrentSoftMask, CurrentFillAlpha, CurrentBlendMode, CurrentSoftMaskSpace());
 
     /// <summary>What the renderer captured when the <c>gs</c> set a soft mask: the canvas then, and whose canvas.</summary>
     private sealed record SoftMaskCapture(SKMatrix DeviceMatrix, RenderContext Owner);
@@ -54,7 +68,7 @@ internal partial class RenderContext
     // A stroke pattern's mask is applied once, to the finished stroke (RenderStrokePattern).
     private Excise.Core.Primitives.PdfObject? CurrentSoftMask => _walker is { } w
         ? (_strokePatternPaint != null ? null : w.SoftMask?.Mask)
-        : _state.SoftMask;
+        : null;
 
     /// <summary>
     /// The current soft mask's gs-time device matrix and user transform, when this context's
@@ -62,16 +76,9 @@ internal partial class RenderContext
     /// </summary>
     private (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? CurrentSoftMaskSpace()
     {
-        if (_walker is { } w)
-        {
-            return _strokePatternPaint == null && w.SoftMask is { Derived: SoftMaskCapture capture } mask
-                && ReferenceEquals(capture.Owner, this)
-                ? (capture.DeviceMatrix, ToSkMatrix(mask.Ctm))
-                : null;
-        }
-
-        return ReferenceEquals(_state.SoftMaskOwner, this) && _state.SoftMaskDeviceMatrix is { } matrix
-            ? (matrix, _state.SoftMaskUserTransform)
+        return _walker is { } w && _strokePatternPaint == null
+            && w.SoftMask is { Derived: SoftMaskCapture capture } mask && ReferenceEquals(capture.Owner, this)
+            ? (capture.DeviceMatrix, ToSkMatrix(mask.Ctm))
             : null;
     }
 

@@ -75,8 +75,9 @@ Full guidance: `REDACTION_AI_GUIDELINES.md`.
 (tokenizer, graphics/text state, §9.4.2 line stepping, §9.4.4 advance, font decode). A new
 consumer adds a **sink**; it never adds a parser or its own text state. Two parsers drifting
 apart caused most of the historic redaction defects. Sinks today: `ContentStreamParser` (bounds
-for redaction) and `TextExtractor`. `SkiaRenderer` is the one tracked exception; do not treat
-it as a precedent.
+for redaction), `TextExtractor` and `SkiaRenderer`, which draws from the walker's state and keeps
+no graphics state of its own (#2386). Every stream it draws is walked; nested content enters a
+walker frame (`ExecuteWalkedNested`).
 
 A gate that compares excise to excise cannot see a defect excise holds consistently. Compare
 against the spec or an independent tool.

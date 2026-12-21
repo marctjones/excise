@@ -160,11 +160,6 @@ internal partial class RenderContext
             var savedState = _state;
             try
             {
-                _state = _state.Clone();
-                _state.BlendMode = SKBlendMode.SrcOver;
-                _state.FillAlpha = 1;
-                _state.StrokeAlpha = 1;
-                _state.ClearSoftMask();
                 // The appearance is walked content, as a form in the page is: the walker
                 // owns its text layout and brackets it with EnterNested (§8.10.1).
                 WithAnnotationWalker(() => RenderFormXObjectAtInvocation(request.Appearance));
@@ -944,15 +939,13 @@ internal partial class RenderContext
         _resourcesStack.Push(AcroFormDefaults.Resources);
         _canvas.Save();
         var savedTextState = CloneTextState();
-        var savedFillColor = _state.FillColor;
-        var savedStrokeColor = _state.StrokeColor;
         var savedFont = _currentFont;
         try
         {
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
 
             _textState = new TextState();
-            ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+            var daColors = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
             if (_currentFont?.Typeface == null)
                 _currentFont = ResolveRenderFont("Helvetica", null);
             var primary = _currentFont?.Typeface;
@@ -1004,8 +997,8 @@ internal partial class RenderContext
                 return;
             }
 
-            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, _state.FillColor, _state.FillAlpha) : null;
-            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, _state.StrokeColor, _state.StrokeAlpha) : null;
+            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, daColors.Fill.Color, 1f) : null;
+            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, daColors.Stroke.Color, 1f) : null;
 
             int q = annot.RawDictionary.GetInt("Q", 0);
             float baseline = BaselineForTopAlignedLineBox(rect, primary, fontSize, pad);
@@ -1043,8 +1036,6 @@ internal partial class RenderContext
         finally
         {
             _textState = savedTextState;
-            _state.FillColor = savedFillColor;
-            _state.StrokeColor = savedStrokeColor;
             _currentFont = savedFont;
             _canvas.Restore();
             _resourcesStack.Pop();
@@ -1159,10 +1150,16 @@ internal partial class RenderContext
     /// nested frame of the annotation walker, with <paramref name="resources"/> (the form's
     /// /DR) in scope for its <c>Tf</c> and colour space names.
     /// </summary>
-    private void ExecuteDefaultAppearanceString(string da, PdfDictionary? resources) =>
+    /// <returns>The colours the string set, read before its frame exits.</returns>
+    private AppearanceColors ExecuteDefaultAppearanceString(string da, PdfDictionary? resources)
+    {
+        var colors = new AppearanceColors(InitialColor, InitialColor);
         WithAnnotationWalker(() => ExecuteWalkedNested(
             Encoding.Latin1.GetBytes(da),
-            walker => walker.EnterNested(resources, matrix: null, fromIdentityCtm: false)));
+            walker => walker.EnterNested(resources, matrix: null, fromIdentityCtm: false),
+            beforeExit: () => colors = new AppearanceColors(CurrentFill, CurrentStroke)));
+        return colors;
+    }
 
     /// <summary>
     /// Run <paramref name="walked"/> with the annotation pass's walker, which starts every
@@ -1192,14 +1189,11 @@ internal partial class RenderContext
     /// </summary>
     private SKColor? DefaultAppearanceColor(string da)
     {
-        var savedFill = _state.FillColor;
-        var savedStroke = _state.StrokeColor;
         var savedTextState = CloneTextState();
         try
         {
             _textState = new TextState();
-            ExecuteDefaultAppearanceString(da, resources: null);
-            return _state.FillColor;
+            return ExecuteDefaultAppearanceString(da, resources: null).Fill.Color;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -1207,8 +1201,6 @@ internal partial class RenderContext
         }
         finally
         {
-            _state.FillColor = savedFill;
-            _state.StrokeColor = savedStroke;
             _textState = savedTextState;
         }
     }
@@ -1986,15 +1978,15 @@ internal partial class RenderContext
             // don't leak back into the page-level text state we've been
             // accumulating.
             var savedTextState = CloneTextState();
-            var savedFillColor = _state.FillColor;
-            var savedStrokeColor = _state.StrokeColor;
+            var savedAppearanceColors = _appearanceColors;
             var savedFont = _currentFont;
             try
             {
                 _textState = new TextState();
 
                 // Run /DA — sets _textState.FontName/FontSize, fill colour, etc.
-                ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
+                // The value is drawn in the /DA colours; it is not content, so it has no walker.
+                _appearanceColors = ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
 
                 // ZERO means auto-size (§12.7.4.3). NEGATIVE does not — it is a
                 // real size that mirrors the glyphs through the text-space
@@ -2117,8 +2109,7 @@ internal partial class RenderContext
             finally
             {
                 _textState = savedTextState;
-                _state.FillColor = savedFillColor;
-                _state.StrokeColor = savedStrokeColor;
+                _appearanceColors = savedAppearanceColors;
                 _currentFont = savedFont;
             }
         }

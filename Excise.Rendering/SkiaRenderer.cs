@@ -637,7 +637,6 @@ internal partial class RenderContext : IDisposable
             _canvas.Save();
             try
             {
-                _state.StreamEntry = CaptureStreamEntry();
                 if (contentBytes.Length > 0)
                     ExecutePageContent(contentBytes);
             }
@@ -784,7 +783,10 @@ internal partial class RenderContext : IDisposable
                 ExecuteContentOperator(op);
                 walker.Execute(op, ref sink);
                 if (op.Name == "gs")
+                {
                     CaptureWalkedSoftMask();
+                    NoteOverprintExtGState(walker.StrokeOverprint, walker.FillOverprint);
+                }
             }
 
             if (isText)
@@ -800,7 +802,11 @@ internal partial class RenderContext : IDisposable
     /// walker alongside, and the walker's frame is restored whatever happens.
     /// The caller still saves and restores the renderer's own state, as it did.
     /// </summary>
-    private void ExecuteWalkedNested(byte[] contentBytes, Func<ContentStreamWalker, ContentStreamWalker.NestedFrame> enter)
+    /// <param name="beforeExit">Reads the nested stream's state while its frame is still entered.</param>
+    private void ExecuteWalkedNested(
+        byte[] contentBytes,
+        Func<ContentStreamWalker, ContentStreamWalker.NestedFrame> enter,
+        Action? beforeExit = null)
     {
         var walker = RequireWalker();
         var content = ParseContent(contentBytes);
@@ -809,6 +815,7 @@ internal partial class RenderContext : IDisposable
         try
         {
             ExecuteWalked(content);
+            beforeExit?.Invoke();
         }
         finally
         {
@@ -1395,20 +1402,6 @@ internal partial class RenderContext : IDisposable
         _textState.RenderMode,
         _currentFont);
 
-    /// <summary>
-    /// The state the content stream about to execute starts from, for a tiling pattern it
-    /// selects (§8.7.3.3, #2423). The copy drops its own entries, so entries never chain.
-    /// </summary>
-    private ContentStreamEntry CaptureStreamEntry()
-    {
-        var state = _state.Clone();
-        state.StreamEntry = null;
-        state.FillPatternEntry = null;
-        state.StrokePatternEntry = null;
-        state.SavedTextParameters = null;
-        return new ContentStreamEntry(state, CaptureTextParameters());
-    }
-
     private void RestoreTextParameters(in TextParameterSnapshot s)
     {
         _textState.FontName = s.FontName;
@@ -1441,7 +1434,6 @@ internal partial class RenderContext : IDisposable
 
         var matrix = new SKMatrix(a, c, e, b, d, f, 0, 0, 1);
         _canvas.Concat(in matrix);
-        _state.CurrentTransform = Concat(_state.CurrentTransform, matrix);
     }
 
     private static SKMatrix Concat(SKMatrix first, SKMatrix second)
@@ -1595,82 +1587,7 @@ internal partial class RenderContext : IDisposable
         if (extGState == null)
             return;
 
-        // CA - Stroking alpha
-        if (extGState.ContainsKey("CA"))
-        {
-            var alpha = extGState.GetNumber("CA", 1.0);
-            _state.StrokeAlpha = (float)Math.Clamp(alpha, 0, 1);
-        }
-
-        // ca - Non-stroking (fill) alpha
-        if (extGState.ContainsKey("ca"))
-        {
-            var alpha = extGState.GetNumber("ca", 1.0);
-            _state.FillAlpha = (float)Math.Clamp(alpha, 0, 1);
-        }
-
-        // LW - Line width
-        if (extGState.ContainsKey("LW"))
-        {
-            _state.LineWidth = extGState.GetNumber("LW", 1.0);
-        }
-
-        // LC - Line cap style
-        if (extGState.ContainsKey("LC"))
-        {
-            _state.LineCap = (int)extGState.GetNumber("LC", 0);
-        }
-
-        // LJ - Line join style
-        if (extGState.ContainsKey("LJ"))
-        {
-            _state.LineJoin = (int)extGState.GetNumber("LJ", 0);
-        }
-
-        // ML - Miter limit
-        if (extGState.ContainsKey("ML"))
-        {
-            _state.MiterLimit = (float)extGState.GetNumber("ML", 10.0);
-        }
-
-        // OP / op / OPM - overprint control (ISO 32000-1 Table 58, #634).
-        // A dictionary that sets /OP without /op sets BOTH flags: op's
-        // default is OP's value when only OP is present in the same dict.
-        // OPM persists across gs operators that omit it (like every other
-        // ExtGState entry), which real prepress fixtures rely on (Ghent
-        // GWG011 sets /OPM 1 in one ExtGState and toggles /OP in the next).
-        if (extGState.ContainsKey("OP"))
-        {
-            var strokeOverprint = extGState.GetBool("OP");
-            _state.StrokeOverprint = strokeOverprint;
-            if (!extGState.ContainsKey("op"))
-                _state.FillOverprint = strokeOverprint;
-        }
-
-        if (extGState.ContainsKey("op"))
-        {
-            _state.FillOverprint = extGState.GetBool("op");
-        }
-
-        NoteOverprintExtGState(_state.StrokeOverprint, _state.FillOverprint);
-
-        if (extGState.ContainsKey("OPM"))
-        {
-            _state.OverprintMode = (int)extGState.GetNumber("OPM", 0);
-        }
-
-        if (extGState.ContainsKey("BM"))
-        {
-            // §11.3.5: a name or an array of names; an array selects the first
-            // name a reader recognises, Normal if none (#2230). Read through the
-            // same helper the content-stream walker uses.
-            var bm = Excise.Core.ColorSpaces.PdfBlendModes.FromObject(extGState.GetOptional("BM"), _page.Document);
-            _state.BlendMode = MapBlendMode(bm);
-        }
-
-        // §8.4.5 Table 58 /RI: the parameter `ri` sets (#2224).
-        if (extGState.GetOptional("RI") is PdfName ri)
-            SetRenderingIntent(Excise.Core.ColorSpaces.PdfRenderingIntents.FromName(ri.Value));
+        // Every other entry is the walker's (#2386 step 6): ExecuteWalked reads it after the gs.
 
         // /Font — §8.4.5 Table 58: [ fontRef size ]. Equivalent to Tf, except
         // the font arrives as a DIRECT REFERENCE to a font dictionary rather
@@ -1696,27 +1613,6 @@ internal partial class RenderContext : IDisposable
                 _textState.FontSize = (float)gsFontSize;
                 _currentFont = ResolveRenderFont(_textState.FontName ?? string.Empty, gsFontDict);
             }
-        }
-
-        if (extGState.ContainsKey("SMask"))
-        {
-            var smaskObj = extGState.GetOptional("SMask");
-            if (smaskObj is Excise.Core.Primitives.PdfName n && n.Value == "None")
-            {
-                _state.ClearSoftMask();
-            }
-            else if (smaskObj != null)
-            {
-                _state.SoftMask = smaskObj;
-                // §11.6.5.1: a soft mask is defined in the CTM in force at gs
-                // time, not when something is later painted through it. Read by
-                // the DeviceCMYK group path (#1395) and the Skia layer path
-                // (RenderFormSoftMaskBitmap, #2172).
-                _state.SoftMaskDeviceMatrix = _canvas.TotalMatrix;
-                _state.SoftMaskUserTransform = CurrentCtm;
-                _state.SoftMaskOwner = this;
-            }
-            // Note: full soft mask (transparency group) rendering not yet supported
         }
     }
 
@@ -1811,7 +1707,6 @@ internal partial class RenderContext : IDisposable
             out var maskDictionary);
         if (resolution == SoftMaskResolution.Disabled)
         {
-            _state.ClearSoftMask();
             drawAction();
             return;
         }

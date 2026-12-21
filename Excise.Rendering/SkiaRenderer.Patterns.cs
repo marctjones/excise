@@ -91,34 +91,17 @@ internal partial class RenderContext
         // themselves; the soft mask applies to the result.
         RenderWithCurrentSoftMask(() =>
         {
-            var fillPattern = _state.FillPatternName;
-            var fillColor = _state.FillColor;
-            var fillAlpha = _state.FillAlpha;
-            var fillBase = _state.FillPatternBase;
-            var softMask = (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner);
+            // The fill reads take the stroke's side while _strokePatternPaint is set, and the
+            // mask is applied once, by this layer (CurrentSoftMask is null meanwhile).
             var outerStrokePaint = _strokePatternPaint;
             _strokePatternPaint = _state.Clone();
-            // The mask is applied once, by this layer: a tiling cell clones the
-            // state, and its own draws would otherwise apply it a second time.
-            _state.ClearSoftMask();
-            _state.FillPatternName = _state.StrokePatternName;
-            _state.FillColor = _state.StrokeColor;
-            _state.FillAlpha = CurrentStrokeAlpha;
-            _state.FillPatternBase = _state.StrokePatternBase;
             try
             {
                 rendered = RenderFillPattern(outline);
             }
             finally
             {
-                // RenderTilingPattern replaces _state with its saved clone, so
-                // restore on whatever _state is now.
-                _state.FillPatternName = fillPattern;
-                _state.FillColor = fillColor;
-                _state.FillAlpha = fillAlpha;
-                _state.FillPatternBase = fillBase;
                 _strokePatternPaint = outerStrokePaint;
-                (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner) = softMask;
             }
         }, layerSource);
         return rendered;
@@ -139,7 +122,7 @@ internal partial class RenderContext
         // _strokePatternPaint marks it until the cell it paints is entered.
         var patternBase = _walker is { } w
             ? ToSkMatrix(_strokePatternPaint != null ? w.StrokePatternSpace : w.FillPatternSpace)
-            : _state.FillPatternBase;
+            : SKMatrix.Identity;
         return SKMatrix.Concat(inverseCtm.Value, patternBase);
     }
 
@@ -216,7 +199,8 @@ internal partial class RenderContext
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
             _canvas.Concat(in patternMatrix);
-            EnterTilingCellState(savedState, strokePaint, paintType);
+            // The cell's state is the walker's (EnterTilingPatternCell, §8.7.3.3).
+            _state.SavedTextParameters = null;
 
             var clip = _canvas.LocalClipBounds;
             if (clip.Width <= 0 || clip.Height <= 0)
@@ -260,87 +244,6 @@ internal partial class RenderContext
             _resourcesStack.Pop();
             _canvas.Restore();
         }
-    }
-
-    /// <summary>
-    /// Set up the state every cell of a tiling pattern starts from. §8.7.3.3: the cell
-    /// is painted with the graphics state at the beginning of the content stream that
-    /// selected the pattern, so line width, cap, join, miter limit, dash and the text
-    /// parameters come from that stream's start, not from the paint (#2423). mutool,
-    /// pdftocairo and Ghostscript agree on those. The colour of the slot that selected
-    /// the pattern starts there too; alpha, blend mode, soft mask, overprint and the
-    /// other slot's colour stay as at the paint, as mutool and pdftocairo paint them
-    /// (Ghostscript resets the other slot as well). An uncoloured (PaintType 2) cell
-    /// paints in the tint, in both slots.
-    /// </summary>
-    /// <param name="paint">The state at the paint, as <see cref="RenderTilingPattern"/> found it.</param>
-    /// <param name="strokePaint">The state before a pattern stroke moved its pattern into the fill slots, or null for a fill.</param>
-    /// <param name="paintType">The pattern's <c>/PaintType</c>.</param>
-    private void EnterTilingCellState(GraphicsState paint, GraphicsState? strokePaint, int paintType)
-    {
-        var entry = strokePaint != null ? strokePaint.StrokePatternEntry : paint.FillPatternEntry;
-        if (entry != null)
-        {
-            var start = entry.State;
-            _state.LineWidth = start.LineWidth;
-            _state.LineCap = start.LineCap;
-            _state.LineJoin = start.LineJoin;
-            _state.MiterLimit = start.MiterLimit;
-            _state.DashArray = start.DashArray;
-            _state.DashPhase = start.DashPhase;
-            RestoreTextParameters(entry.Text);
-        }
-
-        if (paintType == 2)
-        {
-            _state.StrokeColor = paint.FillColor;
-            _state.FillColor = paint.FillColor;
-            _state.StrokeAlpha = paint.FillAlpha;
-            _state.FillAlpha = paint.FillAlpha;
-            // §8.7.3.3: an uncoloured pattern's cell carries no colour of
-            // its own. Any colour operator inside it is a violation the
-            // reference renderers ignore; honouring them paints the cell's
-            // colour instead of the tint (#1373).
-            _state.SuppressColorOperators = true;
-        }
-        else if (strokePaint != null)
-        {
-            // The fill slots hold the stroke's pattern while it paints; the cell's fill
-            // is the real fill colour at the stroke. Its alpha stays the stroke's: the
-            // stroke's /CA applies to everything the pattern paints.
-            _state.FillColor = strokePaint.FillColor;
-            _state.FillColorSpace = strokePaint.FillColorSpace;
-            _state.FillDeviceCmyk = strokePaint.FillDeviceCmyk;
-            _state.FillColorSource = strokePaint.FillColorSource;
-            if (entry != null)
-            {
-                _state.StrokeColor = entry.State.StrokeColor;
-                _state.StrokeColorSpace = entry.State.StrokeColorSpace;
-                _state.StrokeDeviceCmyk = entry.State.StrokeDeviceCmyk;
-                _state.StrokeColorSource = entry.State.StrokeColorSource;
-            }
-        }
-        else if (entry != null)
-        {
-            _state.FillColor = entry.State.FillColor;
-            _state.FillColorSpace = entry.State.FillColorSpace;
-            _state.FillDeviceCmyk = entry.State.FillDeviceCmyk;
-            _state.FillColorSource = entry.State.FillColorSource;
-        }
-
-        _state.FillPatternName = null;
-        _state.StrokePatternName = null;
-        _state.FillPatternEntry = null;
-        _state.StrokePatternEntry = null;
-        _state.SavedTextParameters = null;
-        // §8.7.2 NOTE 1: a pattern used within another pattern maps to the
-        // outer pattern's space. The cell's canvas now IS that space while
-        // CurrentTransform stays at the painting CTM, so the base is that
-        // CTM: inv(CTM) x base is the identity, and an inner pattern's
-        // /Matrix lands in the cell (#2247). MuPDF and Ghostscript agree.
-        _state.ContentStreamBase = _state.CurrentTransform;
-        // The cell is a content stream: a pattern selected inside it starts from here.
-        _state.StreamEntry = CaptureStreamEntry();
     }
 
     private bool RenderComposedTilingPatternCells(
@@ -1948,90 +1851,6 @@ internal partial class RenderContext
 
     private bool IsPatternColorSpace(string name) =>
         ResolveColorSpace(name)?.Type == PdfColorSpaceType.Pattern;
-
-    private void SetStrokingColor(IReadOnlyList<PdfObject> operands)
-    {
-        // §8.7.3.1: a pattern can be the stroking colour as well as the fill (#2229).
-        // Mirrors SetNonStrokingColor: the name selects the pattern, any numeric
-        // operands are an uncoloured pattern's tint.
-        var strokeColorSpace = ResolveColorSpace(_state.StrokeColorSpace);
-        if (strokeColorSpace?.Type == PdfColorSpaceType.Pattern)
-        {
-            _state.StrokePatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
-            _state.StrokePatternBase = _state.ContentStreamBase;
-            _state.StrokePatternEntry = _state.StreamEntry;
-            _state.StrokeDeviceCmyk = null;
-            var tintColor = ParsePatternTintColor(operands, _state.StrokeColorSpace);
-            if (tintColor.HasValue)
-            {
-                _state.StrokeColor = tintColor.Value;
-                _state.StrokeColorSource = new ColorOperandSource(_state.StrokeColorSpace, operands.ToArray(), tintColor.Value);
-            }
-            return;
-        }
-
-        var color = ParseColorFromOperands(operands, _state.StrokeColorSpace);
-        if (color.HasValue)
-        {
-            _state.StrokeColor = color.Value;
-            _state.StrokePatternName = null;
-            _state.StrokeDeviceCmyk = TryParseDeviceCmykOperands(operands, _state.StrokeColorSpace);
-            _state.StrokeColorSource = new ColorOperandSource(_state.StrokeColorSpace, operands.ToArray(), color.Value);
-        }
-    }
-
-    /// <summary>
-    /// <c>ri</c> and ExtGState <c>/RI</c> (#2224). The current colours were converted
-    /// with the previous intent when they were set; convert them again so a path
-    /// painted after this point uses the new one, as §8.6.5.8 asks. A colour set by
-    /// <c>g</c>/<c>rg</c>/<c>k</c> or reset by <c>cs</c> since is left alone.
-    /// </summary>
-    private void SetRenderingIntent(PdfRenderingIntent intent)
-    {
-        if (_state.RenderingIntent == intent)
-            return;
-
-        _state.RenderingIntent = intent;
-        if (_state.FillColorSource is { } fill &&
-            fill.ColorSpace == _state.FillColorSpace && fill.Produced == _state.FillColor)
-        {
-            SetNonStrokingColor(fill.Operands);
-        }
-
-        if (_state.StrokeColorSource is { } stroke &&
-            stroke.ColorSpace == _state.StrokeColorSpace && stroke.Produced == _state.StrokeColor)
-        {
-            SetStrokingColor(stroke.Operands);
-        }
-    }
-
-    private void SetNonStrokingColor(IReadOnlyList<PdfObject> operands)
-    {
-        var fillColorSpace = ResolveColorSpace(_state.FillColorSpace);
-        if (fillColorSpace?.Type == PdfColorSpaceType.Pattern)
-        {
-            _state.FillPatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
-            _state.FillPatternBase = _state.ContentStreamBase;
-            _state.FillPatternEntry = _state.StreamEntry;
-            _state.FillDeviceCmyk = null;
-            var tintColor = ParsePatternTintColor(operands, _state.FillColorSpace);
-            if (tintColor.HasValue)
-            {
-                _state.FillColor = tintColor.Value;
-                _state.FillColorSource = new ColorOperandSource(_state.FillColorSpace, operands.ToArray(), tintColor.Value);
-            }
-            return;
-        }
-
-        var color = ParseColorFromOperands(operands, _state.FillColorSpace);
-        if (color.HasValue)
-        {
-            _state.FillColor = color.Value;
-            _state.FillDeviceCmyk = TryParseDeviceCmykOperands(operands, _state.FillColorSpace);
-            _state.FillPatternName = null;
-            _state.FillColorSource = new ColorOperandSource(_state.FillColorSpace, operands.ToArray(), color.Value);
-        }
-    }
 
     private SKColor? ParseColorFromOperands(IReadOnlyList<PdfObject> operands, string colorSpace)
     {

@@ -1579,12 +1579,10 @@ internal partial class RenderContext
         // bitmap <- local <- device <- gs user space. An image is always painted
         // after a `cm`, so reading the paint-time space drew its mask group in
         // the image's unit square, almost entirely outside the mask (#2172).
-        SKMatrix? maskUserTransform = null;
         if (CurrentSoftMaskSpace() is { } gsTime &&
             _canvas.TotalMatrix.TryInvert(out var localFromDevice))
         {
             matrix = matrix.PreConcat(localFromDevice).PreConcat(gsTime.DeviceMatrix);
-            maskUserTransform = gsTime.UserTransform;
         }
 
         return RenderFormSoftMaskIntoBitmap(
@@ -1592,10 +1590,8 @@ internal partial class RenderContext
             targetWidth,
             targetHeight,
             matrix,
-            _state,
             maskDictionary,
-            alphaSubtype: IsAlphaSoftMask(maskDictionary),
-            maskUserTransform: maskUserTransform);
+            alphaSubtype: IsAlphaSoftMask(maskDictionary));
     }
 
     /// <summary>
@@ -1634,23 +1630,14 @@ internal partial class RenderContext
     /// factored out. An alpha mask is rendered over a transparent backdrop so
     /// the group's own alpha survives to be read (#1395's DeviceCMYK group
     /// path; the Skia layer path still treats every mask as luminosity).</para>
-    ///
-    /// <para><paramref name="maskUserTransform"/> is the gs-time CTM, given
-    /// when <paramref name="matrix"/> maps gs-time user space (§11.6.5.1).
-    /// The child's CTM must describe the same space as its canvas: pattern
-    /// space is derived from it, so a paint-time CTM drew a shading pattern
-    /// in the mask group off the page whenever a <c>cm</c> came between the
-    /// <c>gs</c> and the paint (#2247).</para>
     /// </summary>
     private SKBitmap? RenderFormSoftMaskIntoBitmap(
         Excise.Core.Primitives.PdfStream maskStream,
         int width,
         int height,
         SKMatrix matrix,
-        GraphicsState callerState,
         Excise.Core.Primitives.PdfDictionary? maskDictionary,
-        bool alphaSubtype,
-        SKMatrix? maskUserTransform = null)
+        bool alphaSubtype)
     {
         var bitmap = new SKBitmap(
             width,
@@ -1669,8 +1656,6 @@ internal partial class RenderContext
             var child = new RenderContext(canvas, _page, _options, _resourceScope, _cancellationToken);
 #pragma warning restore CA2000
             child._resourcesStack.Push(_page.Resources);
-            child._state = callerState.Clone();
-            child._state.ClearSoftMask();
             // The mask group is walked content (#2386 step 5): it runs through the render's
             // walker in a nested frame, as any form does, and starts from the text state at
             // the paint on both sides. mutool, pdftocairo and Ghostscript all give the group
@@ -1678,14 +1663,8 @@ internal partial class RenderContext
             // parameters set between the gs and the paint, mutool applies them (#2432).
             child.RestoreTextParameters(CaptureTextParameters());
             child._walker = _walker;
-            if (maskUserTransform is { } gsTimeTransform)
-                child._state.CurrentTransform = gsTimeTransform;
-            // §11.6.5.2 — the caller's compositing parameters are NOT part of
-            // producing the mask (#1393). Same reset the form-group path
-            // already does in SkiaRenderer.XObjects.cs's DrawFormContent.
-            child._state.BlendMode = SKBlendMode.SrcOver;
-            child._state.FillAlpha = 1;
-            child._state.StrokeAlpha = 1;
+            // §11.6.5.2: the caller's compositing parameters are not part of producing the
+            // mask (#1393); the walker's EnterSoftMaskGroup starts the group without them.
 
             try
             {

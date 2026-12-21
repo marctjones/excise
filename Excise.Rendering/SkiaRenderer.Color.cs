@@ -9,7 +9,8 @@ namespace Excise.Rendering;
 // #2386 step 6e: colour is the walker's. The walker records each side's colour as the stream
 // set it (a ColorSetting); the renderer converts it here and caches the result on the setting,
 // so a q/Q, a form or a tiling cell that restores an earlier setting restores its colour too.
-// _state's colour fields serve only content the renderer still runs without a walker (step 6h).
+// What excise draws that is not content (a synthesized appearance) has no walker; it reads the
+// §8.6.8 initial colour here and paints with colours of its own.
 internal partial class RenderContext
 {
     /// <summary>What a <see cref="ColorSetting"/> converts to, under the intent it was converted with.</summary>
@@ -31,20 +32,28 @@ internal partial class RenderContext
 
     private DerivedColor? WalkedStroke => _walker is { } w ? Derive(w.StrokeColor) : null;
 
-    private SKColor CurrentFillColor => WalkedFill?.Color ?? _state.FillColor;
-    private SKColor CurrentStrokeColor => WalkedStroke?.Color ?? _state.StrokeColor;
-    private DeviceCmykColor? CurrentFillDeviceCmyk => WalkedFill is { } d ? d.Cmyk : _state.FillDeviceCmyk;
-    private DeviceCmykColor? CurrentStrokeDeviceCmyk => WalkedStroke is { } d ? d.Cmyk : _state.StrokeDeviceCmyk;
-    private string? CurrentFillPatternName => WalkedFill is { } d ? d.PatternName : _state.FillPatternName;
-    private string? CurrentStrokePatternName => WalkedStroke is { } d ? d.PatternName : _state.StrokePatternName;
-    private ColorOperandSource? CurrentFillColorSource => WalkedFill is { } d ? d.Source : _state.FillColorSource;
-    private ColorOperandSource? CurrentStrokeColorSource => WalkedStroke is { } d ? d.Source : _state.StrokeColorSource;
+    private DerivedColor CurrentFill => WalkedFill ?? _appearanceColors?.Fill ?? InitialColor;
+    private DerivedColor CurrentStroke => WalkedStroke ?? _appearanceColors?.Stroke ?? InitialColor;
+
+    /// <summary>The colours a <c>/DA</c> string set, for drawing a synthesized appearance in them.</summary>
+    private sealed record AppearanceColors(DerivedColor Fill, DerivedColor Stroke);
+
+    // Set while excise draws a synthesized field value, which is not content and has no walker.
+    private AppearanceColors? _appearanceColors;
+    private SKColor CurrentFillColor => CurrentFill.Color;
+    private SKColor CurrentStrokeColor => CurrentStroke.Color;
+    private DeviceCmykColor? CurrentFillDeviceCmyk => CurrentFill.Cmyk;
+    private DeviceCmykColor? CurrentStrokeDeviceCmyk => CurrentStroke.Cmyk;
+    private string? CurrentFillPatternName => CurrentFill.PatternName;
+    private string? CurrentStrokePatternName => CurrentStroke.PatternName;
+    private ColorOperandSource? CurrentFillColorSource => CurrentFill.Source;
+    private ColorOperandSource? CurrentStrokeColorSource => CurrentStroke.Source;
 
     private string CurrentFillColorSpace => _walker is { } w
         ? (_strokePatternPaint != null ? w.StrokeColor : w.FillColor).Space
-        : _state.FillColorSpace;
+        : ColorSetting.Initial.Space;
 
-    private string CurrentStrokeColorSpace => _walker?.StrokeColor.Space ?? _state.StrokeColorSpace;
+    private string CurrentStrokeColorSpace => _walker?.StrokeColor.Space ?? ColorSetting.Initial.Space;
 
     /// <summary>Convert the walker's current colours now, while the resources they were set under are in scope.</summary>
     private void DeriveWalkedColors()

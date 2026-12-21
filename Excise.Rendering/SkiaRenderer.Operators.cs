@@ -60,14 +60,7 @@ internal partial class RenderContext
                 ExecuteGraphicsStateOperator(route.Kind, op);
                 break;
             case ContentOperatorFamily.Color:
-                // Inside an uncoloured (PaintType 2) tiling pattern the cell
-                // has no colour of its own (§8.7.3.3) -- the tint from the
-                // selecting `scn` is already in the state, and any colour
-                // operator the cell emits is a spec violation that gs and
-                // mutool both ignore. See GraphicsState.SuppressColorOperators
-                // (#1373).
-                if (!_state.SuppressColorOperators)
-                    ExecuteColorOperator(route.Kind, operands);
+                // Colour is the walker's (#2386 step 6e); ExecuteWalked converts what it set.
                 break;
             case ContentOperatorFamily.Path:
                 ExecutePathOperator(route.Kind, operands);
@@ -128,136 +121,8 @@ internal partial class RenderContext
                 if (operands.Count >= 6)
                     ApplyTransform(op);
                 break;
-            case ContentOperatorKind.SetLineWidth:
-                if (operands.Count >= 1)
-                    _state.LineWidth = Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetLineCap:
-                if (operands.Count >= 1)
-                    _state.LineCap = (int)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetLineJoin:
-                if (operands.Count >= 1)
-                    _state.LineJoin = (int)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetMiterLimit:
-                if (operands.Count >= 1)
-                    _state.MiterLimit = (float)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetDashPattern:
-                SetDashPattern(operands.Count > 0 ? operands[0] as PdfArray : null, Number(operands, 1));
-                break;
-            case ContentOperatorKind.SetRenderingIntent:
-                if (operands.Count >= 1 && operands[0] is PdfName intentName)
-                    SetRenderingIntent(Excise.Core.ColorSpaces.PdfRenderingIntents.FromName(intentName.Value));
-                break;
-            case ContentOperatorKind.SetFlatness:
-                // Flatness tolerance has no effect on rendering for now.
-                break;
-        }
-    }
-
-    private void ExecuteColorOperator(ContentOperatorKind kind, IReadOnlyList<PdfObject> operands)
-    {
-        switch (kind)
-        {
-            case ContentOperatorKind.SetFillGray:
-                if (operands.Count >= 1)
-                {
-                    _state.FillColor = GrayToColor(Number(operands, 0));
-                    _state.FillColorSpace = "DeviceGray";
-                    _state.FillDeviceCmyk = null;
-                    _state.FillPatternName = null;
-                }
-                break;
-            case ContentOperatorKind.SetStrokeGray:
-                if (operands.Count >= 1)
-                {
-                    _state.StrokeColor = GrayToColor(Number(operands, 0));
-                    _state.StrokeColorSpace = "DeviceGray";
-                    _state.StrokePatternName = null;
-                    _state.StrokeDeviceCmyk = null;
-                }
-                break;
-            case ContentOperatorKind.SetFillRgb:
-                if (operands.Count >= 3)
-                {
-                    _state.FillColor = RgbToColor(
-                        Number(operands, 0),
-                        Number(operands, 1),
-                        Number(operands, 2));
-                    _state.FillColorSpace = "DeviceRGB";
-                    _state.FillDeviceCmyk = null;
-                    _state.FillPatternName = null;
-                }
-                break;
-            case ContentOperatorKind.SetStrokeRgb:
-                if (operands.Count >= 3)
-                {
-                    _state.StrokeColor = RgbToColor(
-                        Number(operands, 0),
-                        Number(operands, 1),
-                        Number(operands, 2));
-                    _state.StrokeColorSpace = "DeviceRGB";
-                    _state.StrokePatternName = null;
-                    _state.StrokeDeviceCmyk = null;
-                }
-                break;
-            case ContentOperatorKind.SetFillCmyk:
-                if (operands.Count >= 4)
-                {
-                    var color = new DeviceCmykColor(
-                        Number(operands, 0),
-                        Number(operands, 1),
-                        Number(operands, 2),
-                        Number(operands, 3));
-                    _state.FillColor = DeviceCmykToColor(color);
-                    _state.FillColorSpace = "DeviceCMYK";
-                    _state.FillDeviceCmyk = color;
-                    _state.FillPatternName = null;
-                }
-                break;
-            case ContentOperatorKind.SetStrokeCmyk:
-                if (operands.Count >= 4)
-                {
-                    var color = new DeviceCmykColor(
-                        Number(operands, 0),
-                        Number(operands, 1),
-                        Number(operands, 2),
-                        Number(operands, 3));
-                    _state.StrokeColor = DeviceCmykToColor(color);
-                    _state.StrokeColorSpace = "DeviceCMYK";
-                    _state.StrokePatternName = null;
-                    _state.StrokeDeviceCmyk = color;
-                }
-                break;
-            case ContentOperatorKind.SetStrokeColorSpace:
-                if (operands.Count >= 1)
-                {
-                    _state.StrokeColorSpace = Name(operands, 0);
-                    if (IsPatternColorSpace(_state.StrokeColorSpace))
-                        _state.StrokePatternName = NoPattern;
-                    else if (InitialColorOperands(_state.StrokeColorSpace) is { } initialStroke)
-                        SetStrokingColor(initialStroke);
-                }
-                break;
-            case ContentOperatorKind.SetFillColorSpace:
-                if (operands.Count >= 1)
-                {
-                    _state.FillColorSpace = Name(operands, 0);
-                    if (IsPatternColorSpace(_state.FillColorSpace))
-                        _state.FillPatternName = NoPattern;
-                    else if (InitialColorOperands(_state.FillColorSpace) is { } initialFill)
-                        SetNonStrokingColor(initialFill);
-                }
-                break;
-            case ContentOperatorKind.SetStrokeColor:
-            case ContentOperatorKind.SetStrokeColorExtended:
-                SetStrokingColor(operands);
-                break;
-            case ContentOperatorKind.SetFillColor:
-            case ContentOperatorKind.SetFillColorExtended:
-                SetNonStrokingColor(operands);
+            default:
+                // Line style, rendering intent and flatness are the walker's (#2386 step 6).
                 break;
         }
     }

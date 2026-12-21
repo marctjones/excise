@@ -93,17 +93,18 @@ internal partial class RenderContext
     #region Path Painting
 
     // #2386 step 6c: line style is the walker's, the one interpreter of w, J, j, M, d and the
-    // ExtGState line entries. _state's copy serves only content the renderer still runs
-    // without a walker (path-only tiling cells, synthesized /DA strings; step 6h).
-    private double CurrentLineWidth => _walker?.LineWidth ?? _state.LineWidth;
-    private int CurrentLineCap => _walker?.LineCap ?? _state.LineCap;
-    private int CurrentLineJoin => _walker?.LineJoin ?? _state.LineJoin;
-    private float CurrentMiterLimit => _walker is { } w ? (float)w.MiterLimit : _state.MiterLimit;
-    private float CurrentDashPhase => _walker is { } w ? (float)w.Dash.Phase : _state.DashPhase;
+    // ExtGState line entries (step 6h removed the renderer's copy). What excise draws that is
+    // not content (a synthesized appearance) has no walker and strokes at the §8.4.1 initial
+    // values.
+    private double CurrentLineWidth => _walker?.LineWidth ?? 1;
+    private int CurrentLineCap => _walker?.LineCap ?? 0;
+    private int CurrentLineJoin => _walker?.LineJoin ?? 0;
+    private float CurrentMiterLimit => _walker is { } w ? (float)w.MiterLimit : 10;
+    private float CurrentDashPhase => _walker is { } w ? (float)w.Dash.Phase : 0;
 
-    // #2386 step 6d: the CTM and the pattern spaces are the walker's too. _state.CurrentTransform
-    // serves only content the renderer still runs without a walker (step 6h).
-    private SKMatrix CurrentCtm => _walker is { } w ? ToSkMatrix(w.Ctm) : _state.CurrentTransform;
+    // #2386 step 6d: the CTM and the pattern spaces are the walker's too. Drawing that is not
+    // content (a synthesized appearance) is in the page's default space.
+    private SKMatrix CurrentCtm => _walker is { } w ? ToSkMatrix(w.Ctm) : SKMatrix.Identity;
 
     private static SKMatrix ToSkMatrix(ContentTransform t)
         => new((float)t.A, (float)t.C, (float)t.E, (float)t.B, (float)t.D, (float)t.F, 0, 0, 1);
@@ -116,7 +117,7 @@ internal partial class RenderContext
         get
         {
             if (_walker is not { } w)
-                return _state.DashArray;
+                return null;
             var dash = w.Dash.Array;
             if (!ReferenceEquals(dash, _dashSource))
             {
@@ -125,38 +126,6 @@ internal partial class RenderContext
             }
 
             return _dashFloats;
-        }
-    }
-
-    /// <summary>
-    /// Parse a PDF dash specification (`[ dashArray ] dashPhase d`) into graphics
-    /// state. An empty array (or all-zero intervals) means a solid line.
-    /// ISO 32000-1 §8.4.3.6.
-    /// </summary>
-    private void SetDashPattern(PdfArray? dashArray, double phase)
-    {
-        var intervals = new List<float>();
-        if (dashArray != null)
-        {
-            foreach (var item in dashArray)
-            {
-                if (item.TryGetNumber(out var number) && number >= 0)
-                {
-                    var v = (float)number;
-                    intervals.Add(v);
-                }
-            }
-        }
-
-        if (intervals.Count == 0 || intervals.All(v => v <= 0))
-        {
-            _state.DashArray = null;   // solid line
-            _state.DashPhase = 0f;
-        }
-        else
-        {
-            _state.DashArray = intervals.ToArray();
-            _state.DashPhase = (float)phase;
         }
     }
 
