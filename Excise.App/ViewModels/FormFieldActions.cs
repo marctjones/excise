@@ -110,7 +110,8 @@ internal sealed class FormFieldActions : ViewModelBase
         }
     }
 
-    private PdfDocument? _formPresenceDocument;
+    // Weak (#2512): a strong reference kept the closed document alive until the next read.
+    private WeakReference<PdfDocument>? _formPresenceDocument;
     private bool _hasFormFields;
 
     /// <summary>
@@ -124,9 +125,11 @@ internal sealed class FormFieldActions : ViewModelBase
             var document = _host.PdfCoreDocument;
             if (document == null)
                 return false;
-            if (!ReferenceEquals(document, _formPresenceDocument))
+            if (_formPresenceDocument == null
+                || !_formPresenceDocument.TryGetTarget(out var known)
+                || !ReferenceEquals(document, known))
             {
-                _formPresenceDocument = document;
+                _formPresenceDocument = new WeakReference<PdfDocument>(document);
                 try
                 {
                     _hasFormFields = document.GetAcroForm()?.Fields.Count > 0;
