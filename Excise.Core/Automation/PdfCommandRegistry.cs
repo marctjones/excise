@@ -15,7 +15,8 @@ public static class PdfCommandRegistry
         App(PdfCommandIds.SignDocument, "Sign Document", "Apply a digital signature to the saved file using a PKCS#12 certificate (#1308). Signs the file on disk and refuses while edits are unsaved, because a full rewrite invalidates a signature.", requiresDocument: true),
         App(PdfCommandIds.Undo, "Undo", "Undo the last document edit.", "Ctrl+Z", requiresDocument: true),
         App(PdfCommandIds.Redo, "Redo", "Redo the last undone edit.", "Ctrl+Y", requiresDocument: true),
-        App(PdfCommandIds.Exit, "Exit", "Close excise.", "Alt+F4"),
+        // #2456: Ctrl+Q is Quit on Linux (GNOME, KDE) and Exit in Acrobat Reader on Windows; Alt+F4 stays the OS's.
+        App(PdfCommandIds.Exit, "Exit", "Close excise.", "Ctrl+Q"),
         App(PdfCommandIds.TypewriterSetColor, "Set Typewriter Color",
             "Set the typewriter text colour. Takes the colour as a hex value, e.g. #000000.", requiresDocument: true),
         // #1476 follow-up: one entry per colour preset, because
@@ -46,8 +47,9 @@ public static class PdfCommandRegistry
             "Scroll to a search result.", requiresDocument: true),
         App(PdfCommandIds.CloseDocument, "Close Document", "Close the current document.", "Ctrl+W", requiresDocument: true),
         App(PdfCommandIds.Preferences, "Preferences", "Open application preferences.", "Ctrl+,"),
-        App(PdfCommandIds.KeyboardShortcuts, "Keyboard Shortcuts", "Show keyboard shortcuts.", "F1"),
-        App(PdfCommandIds.Documentation, "Documentation", "Open excise documentation."),
+        // #2456: F1 is Help on Windows and GNOME; Ctrl+/ (also Ctrl+?, GNOME's key) lists the shortcuts.
+        App(PdfCommandIds.KeyboardShortcuts, "Keyboard Shortcuts", "Show keyboard shortcuts.", "Ctrl+/"),
+        App(PdfCommandIds.Documentation, "Documentation", "Open excise documentation.", "F1"),
         App(PdfCommandIds.About, "About excise", "Show excise version and license information."),
 
         Search(PdfCommandIds.SearchOpen, "Find Text", "Open the search bar to find text in the document.", "Ctrl+F"),
@@ -55,10 +57,11 @@ public static class PdfCommandRegistry
         Search(PdfCommandIds.SearchNext, "Find Next", "Move to the next search result.", "F3"),
         Search(PdfCommandIds.SearchPrevious, "Find Previous", "Move to the previous search result.", "Shift+F3"),
         Search(PdfCommandIds.SearchClose, "Close Search", "Close the search bar.", "Esc"),
+        Search(PdfCommandIds.SearchUseSelection, "Use Selection for Find", "Search for the selected text.", "Ctrl+E"),
 
         Edit(PdfCommandIds.SelectTextMode, "Text Selection Mode", "Toggle text selection mode."),
-        Edit(PdfCommandIds.CopyText, "Copy Selected Text", "Copy selected text to the clipboard.", "Ctrl+C"),
-        Edit(PdfCommandIds.SelectAll, "Select All Text", "Select all text on the current page.", "Ctrl+A"),
+        Edit(PdfCommandIds.CopyText, "Copy", "Copy the selected text to the clipboard.", "Ctrl+C"),
+        Edit(PdfCommandIds.SelectAll, "Select All", "Select all text on the current page.", "Ctrl+A"),
         // Not document-gated, unlike other Edit commands: Cut acts on whatever text box
         // is focused (e.g. Find), which works with no PDF open.
         New(PdfCommandIds.Cut, "Cut", "Cut the focused text field's selection to the clipboard.", "Edit", "Ctrl+X"),
@@ -85,7 +88,7 @@ public static class PdfCommandRegistry
         Annotate(PdfCommandIds.ToggleLineMode, "Draw Line", "Toggle line drawing; dragging on the page becomes a straight Line annotation."),
         Annotate(PdfCommandIds.ToggleArrowMode, "Draw Arrow", "Toggle arrow drawing; dragging on the page becomes a Line annotation with an arrowhead at the end."),
         Annotate(PdfCommandIds.TogglePolygonMode, "Draw Polygon", "Toggle polygon drawing; each click plants a vertex and double-click or Enter closes the shape."),
-        Annotate(PdfCommandIds.TogglePolyLineMode, "Draw PolyLine", "Toggle polyline drawing; each click plants a vertex and double-click or Enter ends the open path."),
+        Annotate(PdfCommandIds.TogglePolyLineMode, "Draw Polyline", "Toggle polyline drawing; each click plants a vertex and double-click or Enter ends the open path."),
         Annotate(PdfCommandIds.AddStickyNote, "Add Sticky Note", "Create a sticky-note annotation."),
         Annotate(PdfCommandIds.DeleteAnnotation, "Delete Annotation", "Delete the annotation that was right-clicked. Undoable."),
         Annotate(PdfCommandIds.EditStickyNote, "Edit Sticky Note", "Reopen the right-clicked sticky note for editing."),
@@ -100,7 +103,7 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.RotateLeft, "Rotate Page Left", "Rotate the selected pages, or the current page, 90 degrees counter-clockwise.", "Ctrl+L"),
         Document(PdfCommandIds.RotateRight, "Rotate Page Right", "Rotate the selected pages, or the current page, 90 degrees clockwise.", "Ctrl+R"),
         Document(PdfCommandIds.Rotate180, "Rotate Page 180 Degrees", "Rotate the selected pages, or the current page, 180 degrees."),
-        Document(PdfCommandIds.ExportCurrentPage, "Export Current Page", "Export the current page as an image.", "Ctrl+E"),
+        Document(PdfCommandIds.ExportCurrentPage, "Export Current Page", "Export the current page as an image."),
         Document(PdfCommandIds.ExportAllPages, "Export All Pages as Images", "Export every page as images."),
         Document(PdfCommandIds.Print, "Print", "Print the current document.", "Ctrl+P"),
         Document(PdfCommandIds.EnforceRestrictions, "Enforce Document Restrictions", "Refuse printing, copying and editing that the document's author restricted, for this session. Off by default; Preferences sets the default."),
@@ -131,9 +134,10 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.GoForward, "Go Forward", "Return to the page Go Back left.", "Alt+Right"),
         View(PdfCommandIds.ZoomIn, "Zoom In", "Increase the zoom level.", "Ctrl++"),
         View(PdfCommandIds.ZoomOut, "Zoom Out", "Decrease the zoom level.", "Ctrl+-"),
-        View(PdfCommandIds.ZoomActualSize, "Actual Size", "Reset zoom to actual size.", "Ctrl+0"),
-        View(PdfCommandIds.ZoomFitWidth, "Fit Width", "Fit the page to the window width.", "Ctrl+1"),
-        View(PdfCommandIds.ZoomFitPage, "Fit Page", "Fit the whole page in the window.", "Ctrl+2"),
+        // #2458: the Acrobat Reader and SumatraPDF keys. macOS keeps Preview's (CommandShortcutPolicy).
+        View(PdfCommandIds.ZoomActualSize, "Actual Size", "Reset zoom to actual size.", "Ctrl+1"),
+        View(PdfCommandIds.ZoomFitWidth, "Fit Width", "Fit the page to the window width.", "Ctrl+2"),
+        View(PdfCommandIds.ZoomFitPage, "Fit Page", "Fit the whole page in the window.", "Ctrl+0"),
         View(PdfCommandIds.ToggleContinuousView, "Continuous Scroll View", "Toggle continuous scrolling.", "Ctrl+Shift+C"),
         View(PdfCommandIds.ToggleTwoPages, "Two Pages", "Show two pages side by side; turns on continuous scrolling.", null),
         View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),

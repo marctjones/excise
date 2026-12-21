@@ -21,6 +21,9 @@ internal static class PdfCommandIds
     public const string SearchPrevious = "search.previous";
     public const string SearchClose = "search.close";
 
+    /// <summary>Find the selected text: macOS's Use Selection for Find (#2456).</summary>
+    public const string SearchUseSelection = "search.useSelection";
+
     public const string SelectTextMode = "edit.selectTextMode";
     public const string CopyText = "edit.copyText";
 

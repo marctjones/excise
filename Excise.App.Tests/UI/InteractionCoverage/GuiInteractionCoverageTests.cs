@@ -162,9 +162,10 @@ public class GuiInteractionCoverageTests
 public class MenuAcceleratorGestureTests
 {
     [FixedAvaloniaTheory]
-    [InlineData("view.zoomActualSize", Key.D0)]
-    [InlineData("view.zoomFitWidth", Key.D1)]
-    [InlineData("view.zoomFitPage", Key.D2)]
+    // #2458: Ctrl+0 Fit Page, Ctrl+1 Actual Size, Ctrl+2 Fit Width.
+    [InlineData("view.zoomActualSize", Key.D1)]
+    [InlineData("view.zoomFitWidth", Key.D2)]
+    [InlineData("view.zoomFitPage", Key.D0)]
     public void ZoomAcceleratorsNameTheKeyThatActuallyWorks(string commandId, Key expected)
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);

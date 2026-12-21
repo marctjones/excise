@@ -167,7 +167,9 @@ public class HostSeamTests
     {
         var text = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcutsText(false);
 
-        text.Should().Contain("  Ctrl+1 - Fit Width\n").And.Contain("  Ctrl+2 - Fit Page\n")
+        text.Should().Contain("  Ctrl+2 - Fit Width\n").And.Contain("  Ctrl+0 - Fit Page\n")
+            .And.Contain("  Ctrl+1 - Actual Size\n").And.Contain("  Ctrl+E - Use Selection for Find\n")
+            .And.Contain("  F1 - Documentation\n").And.Contain("  Ctrl+/ - Keyboard Shortcuts")
             .And.Contain("  Ctrl+Shift+C - Continuous Scroll\n").And.Contain("  Ctrl+Shift+O - Show Outline\n")
             .And.Contain("  Ctrl+Shift+T - Show Thumbnails\n").And.Contain("  Home / End - First / Last Page\n")
             .And.Contain("PgDn / Space / Down - Next Page").And.Contain("PgUp / Shift+Space / Up - Previous Page")

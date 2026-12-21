@@ -17,6 +17,13 @@ internal static class CommandShortcutPolicy
             PdfCommandIds.GoToPage => "Cmd+Alt+G",
             PdfCommandIds.GoBack => "Cmd+[",
             PdfCommandIds.GoForward => "Cmd+]",
+            // #2458: Preview's zoom keys (Actual Size ⌘0, Zoom to Fit ⌘9); Windows and Linux
+            // use Acrobat Reader's Ctrl+0 / Ctrl+1 / Ctrl+2.
+            PdfCommandIds.ZoomActualSize => "Cmd+0",
+            PdfCommandIds.ZoomFitWidth => "Cmd+1",
+            PdfCommandIds.ZoomFitPage => "Cmd+9",
+            // #2456: Quit (⌘Q) is the application menu's, which AppKit owns.
+            PdfCommandIds.Exit => null,
             _ => command.Shortcut?.Replace("Ctrl", "Cmd", System.StringComparison.Ordinal)
         };
     }

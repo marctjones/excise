@@ -45,6 +45,21 @@ public class WindowShortcutResolverTests
                     if (key is Key.OemOpenBrackets or Key.OemCloseBrackets && (mods & KeyModifiers.Control) != 0 &&
                         (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = inEditor ? WindowShortcut.None : key == Key.OemOpenBrackets ? WindowShortcut.GoBack : WindowShortcut.GoForward;
+                    // #2456: F1 is Help; Ctrl+/ (and Ctrl+?) lists the shortcuts; Ctrl+Q quits.
+                    if (expected == WindowShortcut.ShowShortcuts)
+                        expected = WindowShortcut.ShowDocumentation;
+                    if (key == Key.OemQuestion && (mods & KeyModifiers.Control) != 0 && (mods & KeyModifiers.Alt) == 0)
+                        expected = WindowShortcut.ShowShortcuts;
+                    if (key == Key.Q && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                        expected = WindowShortcut.Quit;
+                    // #2458: Ctrl+0 Fit Page, Ctrl+1 Actual Size, Ctrl+2 Fit Width (Acrobat Reader, SumatraPDF).
+                    expected = expected switch
+                    {
+                        WindowShortcut.ZoomActualSize => WindowShortcut.ZoomFitPage,
+                        WindowShortcut.ZoomFitWidth => WindowShortcut.ZoomActualSize,
+                        WindowShortcut.ZoomFitPage => WindowShortcut.ZoomFitWidth,
+                        _ => expected,
+                    };
                     var actual = WindowShortcutResolver.Resolve(key, (KeyModifiers)modifiers, context);
                     Assert.True(actual == expected,
                         $"{key}, modifiers={modifiers}, context={flags}: expected {expected}, got {actual}");
@@ -61,6 +76,22 @@ public class WindowShortcutResolverTests
         Assert.Equal(WindowShortcut.FocusPageBox,
             WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta | KeyModifiers.Alt, context, mac: true));
         Assert.Equal(WindowShortcut.FindNext, WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta, context, mac: true));
+    }
+
+    [Theory]
+    [InlineData(Key.D0, "ZoomActualSize")]
+    [InlineData(Key.D1, "ZoomFitWidth")]
+    [InlineData(Key.D9, "ZoomFitPage")]
+    [InlineData(Key.D2, "None")]
+    [InlineData(Key.Q, "None")]
+    [InlineData(Key.E, "UseSelectionForFind")]
+    [InlineData(Key.OemQuestion, "ShowShortcuts")]
+    public void Mac_UsesPreviewZoomKeys_AndLeavesQuitToAppKit(Key key, string expected)
+    {
+        // #2458: ⌘0 Actual Size and ⌘9 Zoom to Fit, as in Preview. #2456: ⌘Q is the
+        // application menu's, ⌘E is Use Selection for Find.
+        var context = new WindowShortcutContext(false, false, false, false, false);
+        Assert.Equal(expected, WindowShortcutResolver.Resolve(key, KeyModifiers.Meta, context, mac: true).ToString());
     }
 
     [Theory]
@@ -135,7 +166,7 @@ public class WindowShortcutResolverTests
         }
         if (key == Key.E && modifiers.HasFlag(KeyModifiers.Control))
         {
-            return WindowShortcut.ExportCurrentPage;
+            return WindowShortcut.UseSelectionForFind; // #2456: Export Current Page until then
         }
         if (key == Key.OemComma && modifiers.HasFlag(KeyModifiers.Control))
         {

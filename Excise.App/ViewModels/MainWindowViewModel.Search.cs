@@ -114,6 +114,19 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     public ReactiveCommand<SearchMatch, Unit>? JumpToSearchMatchCommand => Search.JumpToSearchMatchCommand;
 
     public void FindNow() => Search.FindNow();
+
+    /// <summary>
+    /// #2456: opens the find bar on the selected text and searches for it. With nothing
+    /// selected it does nothing; the menu item is disabled then.
+    /// </summary>
+    private void UseSelectionForFind()
+    {
+        if (!HasTextSelection)
+            return;
+        Search.SearchText = SelectedText.Trim();
+        IsSearchVisible = true;
+        Search.FindNow();
+    }
     public void JumpToSearchMatch(SearchMatch match) => Search.JumpToSearchMatch(match);
     public void UpdateSearchHighlights() => Search.UpdateSearchHighlights();
 

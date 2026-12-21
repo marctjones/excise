@@ -16,9 +16,11 @@ internal enum WindowShortcut
     SaveAs,
     CloseDocument,
     Print,
-    ExportCurrentPage,
     ShowPreferences,
     ShowShortcuts,
+    ShowDocumentation,
+    UseSelectionForFind,
+    Quit,
     ToggleSearch,
     FocusPageBox,
     GoBack,
@@ -66,9 +68,13 @@ internal static class WindowShortcutResolver
         new(Key.S, Control | Shift, 0, WindowShortcut.SaveAs),
         new(Key.W, Control, 0, WindowShortcut.CloseDocument),
         new(Key.P, Control, 0, WindowShortcut.Print),
-        new(Key.E, Control, 0, WindowShortcut.ExportCurrentPage),
+        // #2456: Ctrl+E (⌘E) is Use Selection for Find, as on macOS; Export Current Page has no key.
+        new(Key.E, Control, 0, WindowShortcut.UseSelectionForFind),
         new(Key.OemComma, Control, 0, WindowShortcut.ShowPreferences),
-        new(Key.F1, 0, 0, WindowShortcut.ShowShortcuts),
+        // #2456: F1 is Help; Ctrl+/ lists the shortcuts, and Ctrl+? (GNOME's key) does too.
+        new(Key.F1, 0, 0, WindowShortcut.ShowDocumentation),
+        new(Key.OemQuestion, Control, KeyModifiers.Alt, WindowShortcut.ShowShortcuts),
+        new(Key.Q, Control, Shift | KeyModifiers.Alt, WindowShortcut.Quit),
         new(Key.F, Control, 0, WindowShortcut.ToggleSearch),
         // #2315: Go to Page. On macOS Cmd+G is Find Next, so there it is Cmd+Option+G, as in Preview.
         new(Key.G, Control, Shift, WindowShortcut.FocusPageBox),
@@ -84,9 +90,10 @@ internal static class WindowShortcutResolver
         new(Key.Return, 0, Unmodified, WindowShortcut.ApplyRedaction, Guard.ApplyRedaction),
         new(Key.L, Control, 0, WindowShortcut.RotatePageLeft),
         new(Key.R, Control, 0, WindowShortcut.RotatePageRight),
-        new(Key.D0, Control, 0, WindowShortcut.ZoomActualSize),
-        new(Key.D1, Control, 0, WindowShortcut.ZoomFitWidth),
-        new(Key.D2, Control, 0, WindowShortcut.ZoomFitPage),
+        // #2458: Acrobat Reader's and SumatraPDF's zoom keys. macOS maps its own in Resolve.
+        new(Key.D0, Control, 0, WindowShortcut.ZoomFitPage),
+        new(Key.D1, Control, 0, WindowShortcut.ZoomActualSize),
+        new(Key.D2, Control, 0, WindowShortcut.ZoomFitWidth),
         new(Key.OemPlus, Control, 0, WindowShortcut.ZoomIn),
         new(Key.Add, Control, 0, WindowShortcut.ZoomIn),
         new(Key.OemMinus, Control, 0, WindowShortcut.ZoomOut),
@@ -126,6 +133,21 @@ internal static class WindowShortcutResolver
             }
             else if ((modifiers & Control) != 0 && (context.TextBoxFocused || context.ComboBoxFocused))
                 return WindowShortcut.None;
+
+            // #2456: Quit is the application menu's ⌘Q, which AppKit handles itself.
+            if (key == Key.Q)
+                return WindowShortcut.None;
+            // #2458: Preview's zoom keys, ⌘0 Actual Size and ⌘9 Zoom to Fit, plus ⌘1 Fit Width.
+            if ((modifiers & Control) != 0)
+            {
+                switch (key)
+                {
+                    case Key.D0: return WindowShortcut.ZoomActualSize;
+                    case Key.D1: return WindowShortcut.ZoomFitWidth;
+                    case Key.D9: return WindowShortcut.ZoomFitPage;
+                    case Key.D2: return WindowShortcut.None;
+                }
+            }
         }
         foreach (var binding in Bindings)
         {

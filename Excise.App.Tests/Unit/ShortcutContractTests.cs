@@ -108,8 +108,8 @@ public class ShortcutContractTests
     }
 
     /// <summary>
-    /// A shortcut the menu advertises must be one the window actually handles: Alt+F4 belongs to the
-    /// OS and Ctrl+X to the focused text box, every other gesture resolves to a window shortcut when
+    /// A shortcut the menu advertises must be one the window actually handles: Ctrl+X belongs to the
+    /// focused text box, every other gesture resolves to a window shortcut when
     /// the mode that enables it is on (Return only applies a redaction in redaction mode, Ctrl+C only
     /// copies in text-selection mode).
     /// </summary>
@@ -127,7 +127,7 @@ public class ShortcutContractTests
             var unhandled = window.GetLogicalDescendants().OfType<MenuItem>()
                 .Where(m => m.InputGesture is KeyGesture)
                 .Select(m => (Header: (m.Header?.ToString() ?? "?").Replace("_", ""), Gesture: (KeyGesture)m.InputGesture!))
-                .Where(x => x.Header is not ("Exit" or "Cut"))
+                .Where(x => x.Header is not "Cut")
                 .Where(x => WindowShortcutResolver.Resolve(x.Gesture.Key, x.Gesture.KeyModifiers, context) == WindowShortcut.None)
                 .Select(x => $"{x.Header} ({x.Gesture})")
                 .ToList();
@@ -140,8 +140,8 @@ public class ShortcutContractTests
     }
 
     /// <summary>
-    /// The other direction: a chord the registry documents for a command must reach it. Alt+F4 is the
-    /// OS's and Ctrl+X belongs to the focused text box.
+    /// The other direction: a chord the registry documents for a command must reach it. Ctrl+X belongs
+    /// to the focused text box.
     /// </summary>
     [Fact]
     public void EveryRegistryChord_IsHandledByTheWindowShortcutResolver()
@@ -152,11 +152,11 @@ public class ShortcutContractTests
         var unhandled = new List<string>();
         foreach (var command in PdfCommandRegistry.All.Where(c => !string.IsNullOrEmpty(c.Shortcut)))
         {
-            if (command.Shortcut is "Alt+F4" or "Ctrl+X") continue;   // the OS and the focused text box own these
+            if (command.Shortcut is "Ctrl+X") continue;   // the focused text box owns it
             var chord = command.Shortcut!.Replace(" ", "").Replace("Esc", "Escape").Replace("Enter", "Return");
             // Avalonia's parser wants key names: "," and "+" are OemComma/OemPlus, digits D0..D9.
             chord = chord.Replace("Ctrl+,", "Ctrl+OemComma").Replace("Ctrl++", "Ctrl+OemPlus")
-                .Replace("Ctrl+-", "Ctrl+OemMinus");
+                .Replace("Ctrl+-", "Ctrl+OemMinus").Replace("Ctrl+/", "Ctrl+OemQuestion");
             chord = System.Text.RegularExpressions.Regex.Replace(chord, @"\+(\d)$", "+D$1");
             var gesture = KeyGesture.Parse(chord);
             if (WindowShortcutResolver.Resolve(gesture.Key, gesture.KeyModifiers, context) == WindowShortcut.None)

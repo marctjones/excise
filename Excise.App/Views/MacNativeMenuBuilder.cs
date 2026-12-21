@@ -58,6 +58,9 @@ internal static class MacNativeMenuBuilder
         private readonly List<NativeMenuItem> _documentItems = new();
         private readonly List<NativeMenuItem> _textSelectionItems = new();
         private readonly List<NativeMenuItem> _redactionItems = new();
+        private readonly List<NativeMenuItem> _selectionOnlyItems = new();
+        // #2454: the Annotate tools, a radio group keyed by ArmedAnnotationTool.
+        private readonly List<(NativeMenuItem Item, string Tool)> _annotationToolItems = new();
         private readonly NativeMenuItem _saveItem;
         private readonly NativeMenuItem _undoItem;
         private readonly NativeMenuItem _redoItem;
@@ -111,13 +114,13 @@ internal static class MacNativeMenuBuilder
             // #1888: Cut belongs to the focused text box only; IsEnabled tracks
             // CanCutFocusedText the same way the in-window Edit menu does.
             _cutItem = CommandItem("Cut", _viewModel.CutFocusedTextCommand, PdfCommandIds.Cut);
-            _selectTextItem = CommandItem("Select Text Mode", _viewModel.ToggleTextSelectionModeCommand, PdfCommandIds.SelectTextMode);
-            _typewriterItem = CommandItem("Typewriter Mode", _viewModel.ToggleTypewriterModeCommand);
+            _selectTextItem = ToggleItem("Select Text Mode", _viewModel.ToggleTextSelectionModeCommand, PdfCommandIds.SelectTextMode);
+            _typewriterItem = ToggleItem("Typewriter Mode", _viewModel.ToggleTypewriterModeCommand);
             // #780: keep the discard / next-pending-edit affordances reachable on
             // macOS's native menu, not just the in-window AXAML menu.
             _typewriterNextEditItem = CommandItem("Go to Next Pending Type-over Edit", _viewModel.GoToNextPendingTypewriterEditCommand);
             _typewriterDiscardItem = CommandItem("Discard Pending Type-over Edits", _viewModel.DiscardPendingTypewriterEditsCommand);
-            _redactionModeItem = CommandItem("Redaction Mode", _viewModel.ToggleRedactionModeCommand, PdfCommandIds.ToggleRedactionMode);
+            _redactionModeItem = ToggleItem("Redaction Mode", _viewModel.ToggleRedactionModeCommand, PdfCommandIds.ToggleRedactionMode);
             _viewClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
             _continuousScrollItem = CommandItem("Continuous Scroll", _viewModel.ToggleContinuousViewCommand, PdfCommandIds.ToggleContinuousView);
             _twoPagesItem = CommandItem("Two Pages", _viewModel.ToggleTwoPageViewCommand, PdfCommandIds.ToggleTwoPages);
@@ -146,7 +149,7 @@ internal static class MacNativeMenuBuilder
             // #1476: the main toolbar hides low-priority actions when narrow, so
             // each must be reachable from the menu. On macOS this native menu is
             // the only one (the in-window MainMenuBar is hidden).
-            _formAuthoringItem = CommandItem("Form Authoring Mode", _viewModel.ToggleFormAuthoringModeCommand);
+            _formAuthoringItem = ToggleItem("Form Authoring Mode", _viewModel.ToggleFormAuthoringModeCommand);
             // #1545: enabled only when a document is open AND its /P flags allow
             // printing, so it is not a document item; Refresh sets it.
             _printItem = CommandItem("Print...", _viewModel.PrintCommand, PdfCommandIds.Print);
@@ -222,12 +225,16 @@ internal static class MacNativeMenuBuilder
                     _redoItem,
                     Separator(),
                     _cutItem,
-                    TrackTextSelectionItem(CommandItem("Copy Selected Text", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
-                    TrackDocumentItem(CommandItem("Select All Text", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
+                    // #2456: the standard titles, so muscle memory and Services match.
+                    TrackTextSelectionItem(CommandItem("Copy", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
+                    TrackDocumentItem(CommandItem("Select All", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
                     Separator(),
-                    TrackDocumentItem(CommandItem("Find...", _viewModel.ShowSearchCommand, PdfCommandIds.SearchOpen)),
-                    TrackDocumentItem(CommandItem("Find Next", _viewModel.FindNextCommand, PdfCommandIds.SearchNext)),
-                    TrackDocumentItem(CommandItem("Find Previous", _viewModel.FindPreviousCommand, PdfCommandIds.SearchPrevious)),
+                    // #2456: Edit > Find, as in every Mac app, with Use Selection for Find on ⌘E.
+                    Submenu("Find",
+                        TrackDocumentItem(CommandItem("Find...", _viewModel.ShowSearchCommand, PdfCommandIds.SearchOpen)),
+                        TrackDocumentItem(CommandItem("Find Next", _viewModel.FindNextCommand, PdfCommandIds.SearchNext)),
+                        TrackDocumentItem(CommandItem("Find Previous", _viewModel.FindPreviousCommand, PdfCommandIds.SearchPrevious)),
+                        TrackTextSelectionOnlyItem(CommandItem("Use Selection for Find", _viewModel.UseSelectionForFindCommand, PdfCommandIds.SearchUseSelection))),
                     Separator(),
                     TrackDocumentItem(_selectTextItem),
                     TrackDocumentItem(_typewriterItem),
@@ -235,29 +242,7 @@ internal static class MacNativeMenuBuilder
                     _typewriterNextEditItem,
                     _typewriterDiscardItem));
 
-            // #2410: the same order as MainWindow.axaml's Annotate menu: the everyday tools,
-            // then Stamp (common four, then More Stamps), then More Tools.
-            Add(menu,
-                Submenu("Annotate",
-                    TrackDocumentItem(CommandItem("Highlight", _viewModel.ToggleHighlightModeCommand)),
-                    TrackDocumentItem(CommandItem("Underline", _viewModel.ToggleUnderlineModeCommand)),
-                    TrackDocumentItem(CommandItem("Strikeout", _viewModel.ToggleStrikeOutModeCommand)),
-                    TrackDocumentItem(CommandItem("Sticky Note", _viewModel.ToggleStickyNoteToolCommand)),
-                    TrackDocumentItem(CommandItem("Text Box", _viewModel.ToggleFreeTextModeCommand)),
-                    TrackDocumentItem(CommandItem("Draw (Ink)", _viewModel.ToggleFreehandModeCommand)),
-                    TrackDocumentItem(CommandItem("Square", _viewModel.ToggleSquareModeCommand)),
-                    TrackDocumentItem(CommandItem("Circle", _viewModel.ToggleCircleModeCommand)),
-                    TrackDocumentItem(CommandItem("Line", _viewModel.ToggleLineModeCommand)),
-                    TrackDocumentItem(CommandItem("Arrow", _viewModel.ToggleArrowModeCommand)),
-                    TrackDocumentItem(CommandItem("Image Stamp...", _viewModel.ToggleImageStampModeCommand)),
-                    Separator(),
-                    TrackDocumentItem(StampSubmenu()),
-                    Separator(),
-                    TrackDocumentItem(Submenu("More Tools",
-                        TrackDocumentItem(CommandItem("Squiggly", _viewModel.ToggleSquigglyModeCommand)),
-                        TrackDocumentItem(CommandItem("Polygon", _viewModel.TogglePolygonModeCommand)),
-                        TrackDocumentItem(CommandItem("PolyLine", _viewModel.TogglePolyLineModeCommand))))));
-
+            // #2456: View follows Edit, as the Apple HIG orders the menu bar.
             Add(menu,
                 Submenu("View",
                     TrackDocumentItem(CommandItem("Zoom In", _viewModel.ZoomInCommand, PdfCommandIds.ZoomIn)),
@@ -289,6 +274,29 @@ internal static class MacNativeMenuBuilder
                         _annotationToolbarItem,
                         _formsToolbarItem)));
 
+            // #2410: the same order as MainWindow.axaml's Annotate menu: the everyday tools,
+            // then Stamp (common four, then More Stamps), then More Tools.
+            Add(menu,
+                Submenu("Annotate",
+                    TrackDocumentItem(AnnotationToolItem("Highlight", _viewModel.ToggleHighlightModeCommand, "Markup.Highlight")),
+                    TrackDocumentItem(AnnotationToolItem("Underline", _viewModel.ToggleUnderlineModeCommand, "Markup.Underline")),
+                    TrackDocumentItem(AnnotationToolItem("Strikeout", _viewModel.ToggleStrikeOutModeCommand, "Markup.StrikeOut")),
+                    TrackDocumentItem(AnnotationToolItem("Sticky Note", _viewModel.ToggleStickyNoteToolCommand, "StickyNote")),
+                    TrackDocumentItem(AnnotationToolItem("Text Box", _viewModel.ToggleFreeTextModeCommand, "Shape.FreeText")),
+                    TrackDocumentItem(AnnotationToolItem("Draw (Ink)", _viewModel.ToggleFreehandModeCommand, "Path.Ink")),
+                    TrackDocumentItem(AnnotationToolItem("Square", _viewModel.ToggleSquareModeCommand, "Shape.Square")),
+                    TrackDocumentItem(AnnotationToolItem("Circle", _viewModel.ToggleCircleModeCommand, "Shape.Circle")),
+                    TrackDocumentItem(AnnotationToolItem("Line", _viewModel.ToggleLineModeCommand, "Path.Line")),
+                    TrackDocumentItem(AnnotationToolItem("Arrow", _viewModel.ToggleArrowModeCommand, "Path.Arrow")),
+                    TrackDocumentItem(AnnotationToolItem("Image Stamp...", _viewModel.ToggleImageStampModeCommand, "Shape.ImageStamp")),
+                    Separator(),
+                    TrackDocumentItem(StampSubmenu()),
+                    Separator(),
+                    TrackDocumentItem(Submenu("More Tools",
+                        TrackDocumentItem(AnnotationToolItem("Squiggly", _viewModel.ToggleSquigglyModeCommand, "Markup.Squiggly")),
+                        TrackDocumentItem(AnnotationToolItem("Polygon", _viewModel.TogglePolygonModeCommand, "Path.Polygon")),
+                        TrackDocumentItem(AnnotationToolItem("Polyline", _viewModel.TogglePolyLineModeCommand, "Path.PolyLine"))))));
+
             Add(menu,
                 Submenu("Document",
                     TrackDocumentItem(CommandItem("Insert Pages...", _viewModel.InsertPagesCommand)),
@@ -296,9 +304,9 @@ internal static class MacNativeMenuBuilder
                     Separator(),
                     _movePagesEarlierItem,
                     _movePagesLaterItem,
-                    TrackDocumentItem(CommandItem("Rotate Left 90 degrees", _viewModel.RotatePageLeftCommand, PdfCommandIds.RotateLeft)),
-                    TrackDocumentItem(CommandItem("Rotate Right 90 degrees", _viewModel.RotatePageRightCommand, PdfCommandIds.RotateRight)),
-                    TrackDocumentItem(CommandItem("Rotate 180 degrees", _viewModel.RotatePage180Command)),
+                    TrackDocumentItem(CommandItem("Rotate Left 90°", _viewModel.RotatePageLeftCommand, PdfCommandIds.RotateLeft)),
+                    TrackDocumentItem(CommandItem("Rotate Right 90°", _viewModel.RotatePageRightCommand, PdfCommandIds.RotateRight)),
+                    TrackDocumentItem(CommandItem("Rotate 180°", _viewModel.RotatePage180Command)),
                     Separator(),
                     _removePagesItem,
                     Separator(),
@@ -339,8 +347,8 @@ internal static class MacNativeMenuBuilder
 
             Add(menu,
                 Submenu("Help",
-                    CommandItem("Keyboard Shortcuts", _viewModel.ShowShortcutsCommand, PdfCommandIds.KeyboardShortcuts),
-                    CommandItem("Documentation", _viewModel.ShowDocumentationCommand)));
+                    CommandItem("Documentation", _viewModel.ShowDocumentationCommand, PdfCommandIds.Documentation),
+                    CommandItem("Keyboard Shortcuts", _viewModel.ShowShortcutsCommand, PdfCommandIds.KeyboardShortcuts)));
 
             menu.NeedsUpdate += (_, _) => Refresh();
             // #1551: RecentFiles is one collection shared by every session, so
@@ -385,6 +393,7 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.CanCutFocusedText)
             or nameof(MainWindowViewModel.IsTypewriterMode)
             or nameof(MainWindowViewModel.IsTextSelectionMode)
+            or nameof(MainWindowViewModel.ArmedAnnotationTool)
             or nameof(MainWindowViewModel.IsFormAuthoringMode)
             or nameof(MainWindowViewModel.HasPendingTypewriterEdits)
             or nameof(MainWindowViewModel.HasTextSelection)
@@ -437,17 +446,15 @@ internal static class MacNativeMenuBuilder
             foreach (var item in _textSelectionItems)
                 item.IsEnabled = _viewModel.CanCopyText;
             _cutItem.IsEnabled = _viewModel.CanCutFocusedText;
+            foreach (var item in _selectionOnlyItems)
+                item.IsEnabled = _viewModel.HasTextSelection;
             foreach (var item in _redactionItems)
                 item.IsEnabled = isDocumentLoaded && _viewModel.IsRedactionMode;
-            _selectTextItem.ToggleType = MenuItemToggleType.CheckBox;
             _selectTextItem.IsChecked = _viewModel.IsTextSelectionMode;
-            _typewriterItem.ToggleType = MenuItemToggleType.CheckBox;
             _typewriterItem.IsChecked = _viewModel.IsTypewriterMode;
-            _formAuthoringItem.ToggleType = MenuItemToggleType.CheckBox;
             _formAuthoringItem.IsChecked = _viewModel.IsFormAuthoringMode;
             _typewriterNextEditItem.IsEnabled = isDocumentLoaded && _viewModel.HasPendingTypewriterEdits;
             _typewriterDiscardItem.IsEnabled = isDocumentLoaded && _viewModel.HasPendingTypewriterEdits;
-            _redactionModeItem.ToggleType = MenuItemToggleType.CheckBox;
             _redactionModeItem.IsChecked = _viewModel.IsRedactionMode;
             _continuousScrollItem.ToggleType = MenuItemToggleType.CheckBox;
             _continuousScrollItem.IsChecked = _viewModel.IsContinuousView;
@@ -458,6 +465,9 @@ internal static class MacNativeMenuBuilder
             _outlineItem.IsChecked = _viewModel.IsOutlineSidebarVisible;
             _thumbnailsItem.IsChecked = _viewModel.IsThumbnailsSidebarVisible;
             _attachmentsItem.IsChecked = _viewModel.IsAttachmentsSidebarVisible;
+            var armedTool = _viewModel.ArmedAnnotationTool;
+            foreach (var (item, tool) in _annotationToolItems)
+                item.IsChecked = tool == armedTool;
             _annotationToolbarItem.IsChecked = _viewModel.IsAnnotationToolbarVisible;
             _formsToolbarItem.IsChecked = _viewModel.IsFormsToolbarVisible;
             _annotationsItem.IsChecked = _viewModel.AreAnnotationsVisible;
@@ -622,6 +632,24 @@ internal static class MacNativeMenuBuilder
             return item;
         }
 
+        // #2456: enabled by a selection alone, not by Copy's page-text fallback.
+        private NativeMenuItem TrackTextSelectionOnlyItem(NativeMenuItem item)
+        {
+            _selectionOnlyItems.Add(item);
+            return item;
+        }
+
+        private NativeMenuItem AnnotationToolItem(string header, ICommand command, string tool)
+        {
+            var item = new NativeMenuItem(header)
+            {
+                ToggleType = MenuItemToggleType.Radio,
+                Command = command,
+            };
+            _annotationToolItems.Add((item, tool));
+            return item;
+        }
+
         private NativeMenuItem TrackRedactionItem(NativeMenuItem item)
         {
             _redactionItems.Add(item);
@@ -634,7 +662,9 @@ internal static class MacNativeMenuBuilder
             // A bare digit parses as its numeric Key value ("0" is Key.None): name the key, D0.
             if (shortcut is [.., '+', >= '0' and <= '9'])
                 shortcut = shortcut.Insert(shortcut.Length - 1, "D");
-            // Brackets parse only by their key names.
+            // Brackets and the slash parse only by their key names.
+            if (shortcut is [.., '+', '/'])
+                shortcut = shortcut[..^1] + nameof(Key.OemQuestion);
             if (shortcut is [.., '+', '['])
                 shortcut = shortcut[..^1] + nameof(Key.OemOpenBrackets);
             else if (shortcut is [.., '+', ']'])

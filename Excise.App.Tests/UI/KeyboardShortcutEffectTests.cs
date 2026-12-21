@@ -393,16 +393,10 @@ public class KeyboardShortcutEffectTests
     }
 
     [FixedAvaloniaFact(Timeout = 20000)]
-    public async Task CtrlE_ExecutesExportCommand()
+    public async Task CtrlE_FindsTheSelectedText()
     {
-        // Export ends at SaveFilePickerAsync -> IStorageFile, which Avalonia
-        // seals against faking and exposes no path-override seam, so a written
-        // PNG isn't reachable headless. The honest-but-strictly-stronger-than-
-        // non-null effect: the KEY actually EXECUTES the bound command (a
-        // ReactiveCommand emits Unit on completion). Before the fix, Ctrl+E was
-        // unwired (menu InputGesture only) and this stayed false — this test was
-        // written RED. This is the shallowest effect in the file; see report.
-        var path = Temp("export_effect.pdf");
+        // #2456: Ctrl+E (⌘E) is Use Selection for Find, as on macOS; Export Current Page has no key.
+        var path = Temp("use_selection_for_find.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 1);
 
         var vm = MainWindowViewModelTestFactory.Create();
@@ -410,15 +404,19 @@ public class KeyboardShortcutEffectTests
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        var executed = false;
-        using var sub = vm.ExportCurrentPageCommand!.Subscribe(_ => executed = true);
+        var exported = false;
+        using var sub = vm.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
+        vm.SelectedText = "  Page 1 ";
+        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+            pageNumber: 1, x: 10, y: 20, width: 30, height: 40,
+            renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
 
         await window.PressKeyAsync(Key.E, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        for (int i = 0; i < 20 && !executed; i++)
-            await Task.Delay(50);
 
-        executed.Should().BeTrue("Ctrl+E must route to and execute ExportCurrentPageCommand");
+        vm.IsSearchVisible.Should().BeTrue("Ctrl+E opens the find bar");
+        vm.SearchText.Should().Be("Page 1", "Ctrl+E searches for the selected text");
+        exported.Should().BeFalse("Ctrl+E no longer exports the page");
 
         window.Close();
     }
@@ -533,7 +531,7 @@ public class KeyboardShortcutEffectTests
     // ==============================================================
 
     [FixedAvaloniaFact(Timeout = 20000)]
-    public async Task F1_RequestsKeyboardShortcutsDialog()
+    public async Task CtrlSlash_RequestsKeyboardShortcutsDialog()
     {
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
@@ -543,11 +541,30 @@ public class KeyboardShortcutEffectTests
         FluentAvalonia.UI.Controls.FAContentDialog? requested = null;
         ((AvaloniaDialogPresenter)vm.Dialogs).KeyboardShortcutsDialogRequested = d => requested = d;
 
+        // #2456: Ctrl+/ (and GNOME's Ctrl+?) lists the shortcuts; F1 is Help.
+        await window.PressKeyAsync(Key.OemQuestion, RawInputModifiers.Control);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+
+        requested.Should().NotBeNull("Ctrl+/ must construct and request the real shortcuts dialog");
+        requested!.Title.Should().Be("Keyboard Shortcuts");
+
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 20000)]
+    public async Task F1_OpensTheDocumentation()
+    {
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        var opened = new System.Collections.Generic.List<string>();
+        vm.DocumentationOpener = target => opened.Add(target);
+
+        // #2456: F1 is Help on Windows and GNOME.
         await window.PressKeyAsync(Key.F1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        requested.Should().NotBeNull("F1 must construct and request the real shortcuts dialog");
-        requested!.Title.Should().Be("Keyboard Shortcuts");
+        opened.Should().ContainSingle("F1 opens the documentation");
 
         window.Close();
     }

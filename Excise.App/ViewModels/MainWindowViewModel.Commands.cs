@@ -178,6 +178,9 @@ internal partial class MainWindowViewModel
     /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
     public ReactiveCommand<Unit, Unit> SelectAllTextCommand { get; private set; } = null!;
 
+    /// <summary>Find the selected text: macOS's Use Selection for Find, ⌘E / Ctrl+E (#2456).</summary>
+    public ReactiveCommand<Unit, Unit> UseSelectionForFindCommand { get; private set; } = null!;
+
     /// <summary>Cut the focused text box's selection (#1888).</summary>
     public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; private set; } = null!;
 
@@ -363,6 +366,7 @@ internal partial class MainWindowViewModel
         CopyTextCommand = ReactiveCommand.CreateFromTask(CopyTextAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.Create(CutFocusedText);
+        UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
         EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
@@ -467,8 +471,14 @@ internal partial class MainWindowViewModel
             case WindowShortcut.Print:
                 PrintCommand?.Execute().Subscribe();
                 break;
-            case WindowShortcut.ExportCurrentPage:
-                ExportCurrentPageCommand?.Execute().Subscribe();
+            case WindowShortcut.UseSelectionForFind:
+                UseSelectionForFindCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.ShowDocumentation:
+                ShowDocumentationCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.Quit:
+                ExitCommand?.Execute().Subscribe();
                 break;
             case WindowShortcut.ShowPreferences:
                 ShowPreferencesCommand?.Execute().Subscribe();

@@ -45,9 +45,12 @@ public class AccessibilityRegressionTests
                 continue;
             }
 
+            // A control may name itself by state or platform (Undo <action>; Quit on Linux, #2456).
+            var label = control.GetValue(CommandAccessibility.LabelOverrideProperty) is { Length: > 0 } labelOverride
+                ? labelOverride : metadata.Label;
             var name = AutomationProperties.GetName(control);
-            if (!string.Equals(name, metadata.Label, StringComparison.Ordinal))
-                failures.Add($"{Describe(control)} name '{name}' != registry label '{metadata.Label}'");
+            if (!string.Equals(name, label, StringComparison.Ordinal))
+                failures.Add($"{Describe(control)} name '{name}' != registry label '{label}'");
 
             var helpText = AutomationProperties.GetHelpText(control) ?? string.Empty;
             if (!helpText.Contains(metadata.Description, StringComparison.Ordinal))
@@ -68,8 +71,8 @@ public class AccessibilityRegressionTests
             var tooltip = ToolTip.GetTip(control)?.ToString() ?? string.Empty;
             if (CommandAccessibility.GetShowToolTip(control))
             {
-                if (!tooltip.Contains(metadata.Label, StringComparison.OrdinalIgnoreCase))
-                    failures.Add($"{Describe(control)} tooltip does not include registry label '{metadata.Label}'");
+                if (!tooltip.Contains(label, StringComparison.OrdinalIgnoreCase))
+                    failures.Add($"{Describe(control)} tooltip does not include registry label '{label}'");
             }
             else if (!string.IsNullOrWhiteSpace(tooltip))
             {

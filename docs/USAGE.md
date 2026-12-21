@@ -237,15 +237,22 @@ announced as you select it.
 
 ## Keyboard shortcuts
 
-Press **F1** to view all in-app.
+Press **Ctrl+/** (**⌘/** on macOS) to view all in-app; **F1** opens the documentation. On
+macOS every `Ctrl` below is `⌘`, except where the macOS column says otherwise.
 
-| Category | Action | Shortcut |
-|---|---|---|
-| File | Open / Save / Save As / Close | `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+W` |
-| Edit | Find / Find Next / Find Previous | `Ctrl+F` / `F3` / `Shift+F3` |
-| View | Zoom In / Out / Actual / Fit Width / Fit Page | `Ctrl+Plus/Minus/0/1/2` |
-| Navigation | Next/Previous/First/Last Page | `Page Down/Up`, `Home`, `End` |
-| Modes | Redaction / Text Selection / Apply | `R` / `T` / `Enter` |
-| Pages | Rotate Left / Right | `Ctrl+L` / `Ctrl+R` |
-| Pages | Remove selected pages / Clear page selection (in Thumbnails) | `Delete` / `Escape` |
-| Tabs | Next / Previous document tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` (or `Ctrl+PgDn` / `Ctrl+PgUp`; on macOS also Window ▸ Show Next/Previous Tab) |
+| Category | Action | Windows and Linux | macOS |
+|---|---|---|---|
+| File | Open / Save / Save As / Close | `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+W` | |
+| File | Exit (Windows) / Quit (Linux, macOS) | `Ctrl+Q` (`Alt+F4` also works on Windows) | `⌘Q` |
+| Edit | Copy / Select All | `Ctrl+C` / `Ctrl+A` | |
+| Edit | Find / Find Next / Find Previous | `Ctrl+F` / `F3` / `Shift+F3` | `⌘F` / `⌘G` / `⇧⌘G` |
+| Edit | Use Selection for Find | `Ctrl+E` | `⌘E` |
+| View | Zoom In / Zoom Out | `Ctrl+Plus` / `Ctrl+Minus` | |
+| View | Fit Page / Actual Size / Fit Width | `Ctrl+0` / `Ctrl+1` / `Ctrl+2` | `⌘9` / `⌘0` / `⌘1` |
+| Navigation | Next/Previous/First/Last Page | `Page Down/Up`, `Space` / `Shift+Space`, `Home`, `End` | |
+| Navigation | Go to Page / Go Back / Go Forward | `Ctrl+G` / `Alt+Left` / `Alt+Right` | `⌥⌘G` / `⌘[` / `⌘]` |
+| Redaction | Apply the marked area (in Redaction Mode) | `Enter` | |
+| Pages | Rotate Left / Right | `Ctrl+L` / `Ctrl+R` | |
+| Pages | Remove selected pages / Clear page selection (in Thumbnails) | `Delete` / `Escape` | |
+| Tabs | Next / Previous document tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` (or `Ctrl+PgDn` / `Ctrl+PgUp`) | `⌃Tab` / `⌃⇧Tab`, also Window ▸ Show Next/Previous Tab |
+| Help | Documentation / Keyboard Shortcuts | `F1` / `Ctrl+/` (or `Ctrl+?`) | `F1` / `⌘/` |

@@ -198,7 +198,9 @@ public class ToolbarOverflowMenuEntriesTests
 
     private static void AssertRecorded(string commandProperty) =>
         GuiInteractionRecorder.ObservedIds.Should().Contain(
-            id => id.StartsWith($"MainWindow/MenuItem:{commandProperty}\t", StringComparison.Ordinal),
+            // A checkable item (#2454) is inventoried as a ToggleMenuItem.
+            id => id.StartsWith($"MainWindow/MenuItem:{commandProperty}\t", StringComparison.Ordinal)
+                || id.StartsWith($"MainWindow/ToggleMenuItem:{commandProperty}\t", StringComparison.Ordinal),
             "the pointer press must reach the interaction-coverage recorder under the menu item's inventory id");
 
     internal static IEnumerable<NativeMenuItem> NativeLeaves(NativeMenu menu)

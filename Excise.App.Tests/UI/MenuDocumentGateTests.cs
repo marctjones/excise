@@ -45,6 +45,7 @@ public sealed class MenuDocumentGateTests
     private static readonly HashSet<string> NeedMoreThanADocument =
     [
         "edit.undo", "edit.redo", "edit.cut", "edit.copyText",
+        "search.useSelection", // #2456: a text selection
         "typewriter.goToNextPendingEdit", "typewriter.discardPendingEdits",
         // #2411: the fixture has one page, which cannot be moved or removed.
         "document.movePagesEarlier", "document.movePagesLater", "document.removePages",

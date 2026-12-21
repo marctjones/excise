@@ -52,6 +52,7 @@ search.find	NotMutating	-
 search.next	NotMutating	-
 search.previous	NotMutating	-
 search.close	NotMutating	-
+search.useSelection	NotMutating	-
 edit.selectTextMode	NotMutating	-
 edit.copyText	NotMutating	-
 edit.selectAll	NotMutating	-

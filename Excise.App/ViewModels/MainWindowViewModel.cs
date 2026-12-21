@@ -2165,11 +2165,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             $"  {C(Excise.Core.Automation.PdfCommandIds.Open)} - Open PDF\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.Save)} - Save\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.SaveAs)} - Save As\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.CloseDocument)} - Close Document\n\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.CloseDocument)} - Close Document\n" +
+            // #2456: Quit on macOS is the application menu's ⌘Q.
+            (mac ? $"  {K("Primary+Q")} - Quit\n\n"
+                : $"  {C(Excise.Core.Automation.PdfCommandIds.Exit)} - {(OperatingSystem.IsWindows() ? "Exit" : "Quit")}\n\n") +
             "Edit:\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.SearchOpen)} - Find\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.SearchNext)} - Find Next\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)} - Find Previous\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection)} - Use Selection for Find\n" +
             "\n" +
             "View:\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomIn)} - Zoom In\n" +
@@ -2195,7 +2199,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             "  Page commands act on the selected pages, or the current page when none are selected.\n\n" +
             "Tabs:\n" +
             $"  {K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")} - Next/Previous Document Tab\n" +
-            $"  {K("Ctrl+PgDn")} / {K("Ctrl+PgUp")} - Next/Previous Document Tab";
+            $"  {K("Ctrl+PgDn")} / {K("Ctrl+PgUp")} - Next/Previous Document Tab\n\n" +
+            "Help:\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.Documentation)} - Documentation\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts)} - Keyboard Shortcuts";
     }
 
     private void ShowKeyboardShortcuts()

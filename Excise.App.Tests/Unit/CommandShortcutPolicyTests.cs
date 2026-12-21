@@ -20,6 +20,18 @@ public class CommandShortcutPolicyTests
         Assert.Equal(new KeyGesture(Key.G, KeyModifiers.Meta | KeyModifiers.Shift),
             items.Single(item => item.Header == "Find Previous").Gesture);
         Assert.Null(items.Single(item => item.Header == "Redaction Mode").Gesture);
+        Assert.Equal(new KeyGesture(Key.E, KeyModifiers.Meta),
+            items.Single(item => item.Header == "Use Selection for Find").Gesture);
+        Assert.Null(items.Single(item => item.Header == "Current Page as Image...").Gesture);
+    }
+
+    [Fact]
+    public void Exit_IsCtrlQ_OnWindowsAndLinux_AndLeftToTheApplicationMenuOnMac()
+    {
+        // #2456: Quit Ctrl+Q (GNOME, KDE; Acrobat Reader's Exit on Windows). AppKit owns ⌘Q.
+        var exit = PdfCommandRegistry.Get(PdfCommandIds.Exit);
+        Assert.Equal("Ctrl+Q", CommandShortcutPolicy.GetChord(exit, false));
+        Assert.Null(CommandShortcutPolicy.GetChord(exit, true));
     }
 
     private static IEnumerable<NativeMenuItem> Flatten(NativeMenu menu)
@@ -37,6 +49,14 @@ public class CommandShortcutPolicyTests
     [InlineData("edit.redo", "Ctrl+Y", "Cmd+Shift+Z", "⌘⇧Z")]
     [InlineData("search.next", "F3", "Cmd+G", "⌘G")]
     [InlineData("search.previous", "Shift+F3", "Cmd+Shift+G", "⌘⇧G")]
+    // #2458: Acrobat Reader's zoom keys on Windows and Linux, Preview's on macOS.
+    [InlineData("view.zoomFitPage", "Ctrl+0", "Cmd+9", "⌘9")]
+    [InlineData("view.zoomActualSize", "Ctrl+1", "Cmd+0", "⌘0")]
+    [InlineData("view.zoomFitWidth", "Ctrl+2", "Cmd+1", "⌘1")]
+    // #2456: ⌘E is Use Selection for Find; F1 is Help.
+    [InlineData("search.useSelection", "Ctrl+E", "Cmd+E", "⌘E")]
+    [InlineData("app.documentation", "F1", "F1", "F1")]
+    [InlineData("app.keyboardShortcuts", "Ctrl+/", "Cmd+/", "⌘/")]
     public void PlatformChordsAndHelp_Agree(string id, string windows, string mac, string macHelp)
     {
         var metadata = PdfCommandRegistry.Get(id);
