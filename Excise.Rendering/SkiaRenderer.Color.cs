@@ -84,14 +84,20 @@ internal partial class RenderContext
                 var cmyk = new DeviceCmykColor(Number(operands, 0), Number(operands, 1), Number(operands, 2), Number(operands, 3));
                 return new(DeviceCmykToColor(cmyk), cmyk, null, null, intent);
 
-            case ColorSettingKind.Space:
+            case ColorSettingKind.Space when IsPatternColorSpace(setting.Space):
                 // §8.6.8 (Table 73): a Pattern space starts with a pattern that paints nothing (#2428).
-                // Any other space keeps the colour it replaced (#2433 tracks the initial colour).
-                return previous with
+                return previous with { PatternName = NoPattern, Intent = intent };
+
+            case ColorSettingKind.Space:
                 {
-                    PatternName = IsPatternColorSpace(setting.Space) ? NoPattern : null,
-                    Intent = intent,
-                };
+                    // §8.6.8: selecting a space also selects its initial colour (#2433).
+                    var initial = InitialColorOperands(setting.Space);
+                    var color = initial != null ? ParseColorFromOperands(initial, setting.Space) : null;
+                    return color.HasValue
+                        ? new(color.Value, TryParseDeviceCmykOperands(initial!, setting.Space), null,
+                            new ColorOperandSource(setting.Space, initial!, color.Value), intent)
+                        : previous with { PatternName = null, Intent = intent };
+                }
 
             case ColorSettingKind.Components when IsPatternColorSpace(setting.Space):
                 {
@@ -114,5 +120,32 @@ internal partial class RenderContext
             default: // Tint: the selection's colour, painted by an uncoloured cell (§8.7.3.3).
                 return new(previous.Color, null, null, null, intent);
         }
+    }
+
+    /// <summary>
+    /// The operands of a colour space's §8.6.8 initial colour: black in the device families
+    /// (DeviceCMYK 0 0 0 1), a tint of 1.0 in Separation and DeviceN, and 0.0 in every other
+    /// component (index 0 for Indexed), which the conversion clamps into a space's /Range.
+    /// Null for a space that does not resolve.
+    /// </summary>
+    private PdfObject[]? InitialColorOperands(string spaceName)
+    {
+        var space = ResolveColorSpace(spaceName);
+        if (space == null || space.Type is PdfColorSpaceType.Pattern or PdfColorSpaceType.Unknown)
+            return null;
+
+        var count = Math.Max(1, space.Components);
+        var operands = new PdfObject[count];
+        for (var i = 0; i < count; i++)
+        {
+            var value = space.Type switch
+            {
+                PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN => 1.0,
+                PdfColorSpaceType.DeviceCMYK when i == 3 => 1.0,
+                _ => 0.0,
+            };
+            operands[i] = new PdfReal(value);
+        }
+        return operands;
     }
 }

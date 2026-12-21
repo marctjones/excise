@@ -237,6 +237,8 @@ internal partial class RenderContext
                     _state.StrokeColorSpace = Name(operands, 0);
                     if (IsPatternColorSpace(_state.StrokeColorSpace))
                         _state.StrokePatternName = NoPattern;
+                    else if (InitialColorOperands(_state.StrokeColorSpace) is { } initialStroke)
+                        SetStrokingColor(initialStroke);
                 }
                 break;
             case ContentOperatorKind.SetFillColorSpace:
@@ -245,6 +247,8 @@ internal partial class RenderContext
                     _state.FillColorSpace = Name(operands, 0);
                     if (IsPatternColorSpace(_state.FillColorSpace))
                         _state.FillPatternName = NoPattern;
+                    else if (InitialColorOperands(_state.FillColorSpace) is { } initialFill)
+                        SetNonStrokingColor(initialFill);
                 }
                 break;
             case ContentOperatorKind.SetStrokeColor:
