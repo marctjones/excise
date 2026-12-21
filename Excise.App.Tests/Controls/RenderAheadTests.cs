@@ -50,9 +50,12 @@ public class RenderAheadTests
             viewer.ContinuousPart.ContinuousLookAheadTilesForTests.Should().NotBeEmpty()
                 .And.OnlyContain(k => k.Page == 2, "the only page a turn from page 1 would show is page 2");
 
+            viewer.ContinuousPart.PreComposedBuiltCount.Should().Be(1, "#2517: page 2's band is composed while idle");
+            viewer.ContinuousPart.PreComposedBytes.Should().BeGreaterThan(0);
             int visibleStarts = viewer.ContinuousPart.ContinuousRenderStartCount;
             viewer.CurrentPage = 2;
             var warm = await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 2);
+            viewer.ContinuousPart.PreComposedTakenCount.Should().Be(1, "#2517: the turn shows the idle composite instead of composing again");
             viewer.ContinuousPart.ContinuousRenderStartCount.Should().Be(visibleStarts,
                 "every cell of the turned-to page was rendered ahead, so the turn renders nothing");
             viewer.ContinuousPart.ContinuousLookAheadTilesForTests.Should().NotContain(k => k.Page == 2,

@@ -215,6 +215,7 @@ internal sealed partial class ContinuousPageView
 
         _continuousLookAheadDone = true;
         Trace($"LookAhead idle page={CurrentPage} offsetY={offset.Y:F0}");
+        PreComposeNextPage(offset, viewport, dpi);
     }
 
     /// <summary>
@@ -344,6 +345,7 @@ internal sealed partial class ContinuousPageView
     internal void CancelContinuousLookAhead()
     {
         _continuousLookAheadBatch?.Cancel();
+        DropPreComposedBand();
         _continuousLookAheadDone = false;
         _continuousLookAheadAnchor = default;
         _continuousLookAheadAttempted.Clear();
@@ -356,6 +358,7 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal void SuppressContinuousLookAheadAfterTrim()
     {
+        DropPreComposedBand();
         if (ContinuousScrollViewer != null && _continuousSlots != null)
         {
             var viewport = ContinuousScrollViewer.Viewport;

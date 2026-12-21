@@ -29,6 +29,7 @@ public partial class PdfViewerControl
     /// </summary>
     private void OnViewerPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
+        _renderLoopWarmth.Touch();
         // The page moves under the pointer: the lock badge would be left behind (#2508).
         HideLockBadge();
         bool zoomModifier = e.KeyModifiers.HasFlag(KeyModifiers.Control) ||

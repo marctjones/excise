@@ -391,6 +391,7 @@ internal sealed partial class ContinuousPageView
         foreach (var entry in _continuousCache) entry.Bitmap.Dispose();
         _continuousCache.Clear();
         _continuousLookAheadTiles.Clear();
+        DropPreComposedBand();
         RefreshContinuousByteMirrors();
         // Links (#667) and annotations (#1074) share the tile cache's lifetime:
         // an annotation cache that outlived the document would hover notes
@@ -1778,75 +1779,36 @@ internal sealed partial class ContinuousPageView
         // visible pixel exactly where it was.
         bool viewportFirst = SlotShowsAnotherZoom(slot, dpi)
             || (slot.CompositeIsPartial && SlotCompositeIsCurrent(slot, dpi));
-        HashSet<ContinuousTileKey>? visibleKeys = null;
 
         // Gather cached bitmaps for every required cell; bail (keep current
-        // composite) if any is missing (outside the viewport, after a zoom step:
-        // see above). Each cell is laid out and blitted by its
-        // CONTENT pixel size (floored), NOT its bitmap's ceil'd size: a cell's
-        // bitmap is ceil(content) px, so its last row/column is the empty
-        // sub-pixel ceil overhang — tiling by the ceil'd size would leave those
-        // empty edges between cells as seams. Flooring to content makes cells abut
-        // at true content boundaries (a <1px content shift per cell, invisible in
-        // one downscaled bitmap).
+        // composite) if any is missing, except overscan cells after a zoom step
+        // (see above).
         double pxPerDip = dpi / (96.0 * ZoomLevel);
-        var parts = new (GridCell Cell, WriteableBitmap? Bmp, int PxW, int PxH)[cells.Count];
-        int minCol = int.MaxValue, minRow = int.MaxValue, missing = 0;
-        double bandX = double.MaxValue, bandY = double.MaxValue, bandRight = 0, bandBottom = 0;
-        for (int i = 0; i < cells.Count; i++)
+        Func<ContinuousTileKey, bool>? mayBeMissing = null;
+        if (viewportFirst)
         {
-            var cell = cells[i];
-            var key = CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell);
-            var bmp = PeekContinuousCached(key);
-            int pxW = ContinuousCellPixelExtent(cell.WidthDip, pxPerDip);
-            int pxH = ContinuousCellPixelExtent(cell.HeightDip, pxPerDip);
-            if (bmp == null)
-            {
-                if (!viewportFirst) return; // incomplete — leave the previous composite up
-                visibleKeys ??= VisibleCellKeys(slot, offset, viewport, dpi);
-                if (visibleKeys.Contains(key)) return; // the viewport is not in yet
-                missing++;
-            }
-            else
-            {
-                pxW = Math.Min(bmp.PixelSize.Width, pxW);
-                pxH = Math.Min(bmp.PixelSize.Height, pxH);
-            }
-            parts[i] = (cell, bmp, pxW, pxH);
-            minCol = Math.Min(minCol, cell.Col);
-            minRow = Math.Min(minRow, cell.Row);
-            bandX = Math.Min(bandX, cell.XDip);
-            bandY = Math.Min(bandY, cell.YDip);
-            bandRight = Math.Max(bandRight, cell.XDip + cell.WidthDip);
-            bandBottom = Math.Max(bandBottom, cell.YDip + cell.HeightDip);
+            HashSet<ContinuousTileKey>? visibleKeys = null;
+            mayBeMissing = key => !(visibleKeys ??= VisibleCellKeys(slot, offset, viewport, dpi)).Contains(key);
         }
-        double bandW = bandRight - bandX, bandH = bandBottom - bandY;
+        if (GatherBand(slot, cells, dpi, pxPerDip, mayBeMissing) is not { } band)
+            return; // incomplete — leave the previous composite up
+        var parts = band.Parts;
+        int missing = band.Missing;
+        double bandX = band.X, bandY = band.Y, bandW = band.W, bandH = band.H;
 
         // Skip if this exact band (origin + extent + zoom/dpi) is already composited,
         // with as many of its cells as it has now.
-        var compositeKey = new ContinuousTileKey(slot.PageNumber, dpi,
-            (int)Math.Round(slot.DisplayWidth), (int)Math.Round(slot.DisplayHeight), minCol, minRow);
+        var compositeKey = band.Key;
         if (slot.Bitmap != null && slot.CompositeKey.Equals(compositeKey)
             && Math.Abs(slot.TileDisplayWidth - bandW) < 0.5
             && Math.Abs(slot.TileDisplayHeight - bandH) < 0.5
             && slot.CompositeMissingCells == missing)
             return;
 
-        var (totalW, totalH, offsets) = ComputeMosaic(
-            System.Linq.Enumerable.Select(parts, p => (p.Cell.Col, p.Cell.Row, p.PxW, p.PxH)));
-        if (totalW <= 0 || totalH <= 0) return;
-
-        var composite = new WriteableBitmap(new PixelSize(totalW, totalH),
-            new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-        using (var dst = composite.Lock())
-        {
-            foreach (var (cell, bmp, pxW, pxH) in parts)
-            {
-                if (bmp == null) continue;
-                var (x, y) = offsets[(cell.Col, cell.Row)];
-                BlitCell(dst, bmp, x, y, pxW, pxH);
-            }
-        }
+        // #2517: render-ahead may already have composed this band while idle.
+        var composite = TakePreComposedBand(band) ?? ComposeBand(band);
+        if (composite == null) return;
+        int totalW = composite.PixelSize.Width, totalH = composite.PixelSize.Height;
 
         slot.SetComposite(composite, compositeKey, bandX, bandY, bandW, bandH, missing);
         ViewerMetrics.RecordComposite(ContinuousTileByteSize(totalW, totalH), dpi);

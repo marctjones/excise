@@ -146,6 +146,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal void Detach()
     {
         _continuousDetached = true;
+        DropPreComposedBand();
         UnsubscribeContinuous();
 
         // Cancel in-flight grid-cell renders for the now-detached control and
