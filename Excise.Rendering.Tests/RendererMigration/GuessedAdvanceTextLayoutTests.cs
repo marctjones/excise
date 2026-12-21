@@ -29,4 +29,21 @@ public class GuessedAdvanceTextLayoutTests
         steps.Should().AllSatisfy(s => s.Should().BeApproximately(steps[0], 1.5, $"{what}: one face advance per glyph"));
         steps[0].Should().BeLessThan(22, $"{what}: the drawn face's I, not the 600-unit guess");
     }
+
+    /// <summary>
+    /// #2435: a standard-14 name missing from the resources (a form-field appearance with an
+    /// empty /Resources saying <c>/Helvetica 12 Tf</c>) is priced by that face's metrics, so
+    /// the walker's pens hold inside the string, Tc included: Helvetica's I is 278 units.
+    /// </summary>
+    [Fact]
+    public void AStandardFontNameMissingFromTheResources_AdvancesByItsMetrics()
+    {
+        var f = new MigrationFixture(300, 200);
+        using var bmp = Render(f.Build("", "BT /Helvetica 40 Tf 6 Tc 20 100 Td (III) Tj ET"));
+        var stems = Ink.RunStarts(bmp, 112);
+
+        stems.Should().HaveCount(3);
+        (stems[1] - stems[0]).Should().BeApproximately(278 * 40 / 1000.0 + 6, 1.5);
+        (stems[2] - stems[1]).Should().BeApproximately(278 * 40 / 1000.0 + 6, 1.5);
+    }
 }
