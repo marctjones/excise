@@ -127,7 +127,6 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="FluentAvaloniaUI" />
     <!-- ⚠️ Avalonia.Controls.DataGrid MUST ship even though nothing in the
          app uses a DataGrid: FluentAvaloniaTheme's compiled XAML

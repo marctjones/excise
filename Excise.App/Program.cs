@@ -30,7 +30,6 @@ class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .WithInterFont()
             // Vendored scheduler wiring (Threading/AvaloniaDispatcherScheduler)
             // replaces ReactiveUI.Avalonia's UseReactiveUI(b => b.WithAvalonia())
             // — the only piece of that package the app used (#593). Must run
