@@ -37,7 +37,7 @@ public static class PdfAStructuralValidator
     /// </summary>
     public static ValidationReport Validate(PdfDocument document, PdfAConformance conformance)
     {
-        if (document == null) throw new ArgumentNullException(nameof(document));
+        ArgumentNullException.ThrowIfNull(document);
 
         var standard = conformance == PdfAConformance.PdfA1B
             ? ConformanceStandard.PdfA1B

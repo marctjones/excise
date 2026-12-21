@@ -35,10 +35,8 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     internal SinglePageRenderLifetime(int cacheCapacity, long byteBudget = long.MaxValue,
         Func<TBitmap, long>? bytesOf = null)
     {
-        if (cacheCapacity <= 0)
-            throw new ArgumentOutOfRangeException(nameof(cacheCapacity));
-        if (byteBudget <= 0)
-            throw new ArgumentOutOfRangeException(nameof(byteBudget));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cacheCapacity);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(byteBudget);
 
         _cacheCapacity = cacheCapacity;
         _byteBudget = byteBudget;
@@ -177,8 +175,7 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     /// </summary>
     internal int SetCapacity(int capacity, Func<TBitmap, bool>? keep)
     {
-        if (capacity <= 0)
-            throw new ArgumentOutOfRangeException(nameof(capacity));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
 
         lock (_gate)
         {
@@ -195,8 +192,7 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     /// </summary>
     internal int SetByteBudget(long byteBudget, Func<TBitmap, bool>? keep)
     {
-        if (byteBudget <= 0)
-            throw new ArgumentOutOfRangeException(nameof(byteBudget));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(byteBudget);
 
         lock (_gate)
         {

@@ -29,8 +29,7 @@ internal sealed class BoundedPageCache<T> where T : class
 
     internal BoundedPageCache(int capacity)
     {
-        if (capacity < 1)
-            throw new ArgumentOutOfRangeException(nameof(capacity));
+        ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         _capacity = capacity;
     }
 

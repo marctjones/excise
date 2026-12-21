@@ -23,10 +23,8 @@ internal static class Jbig2GenericRefinementRegionDecoder
         IReadOnlyList<Jbig2AdaptiveTemplatePixel> adaptiveTemplatePixels,
         int contextBase = 0)
     {
-        if (decoder == null)
-            throw new ArgumentNullException(nameof(decoder));
-        if (referenceBitmap == null)
-            throw new ArgumentNullException(nameof(referenceBitmap));
+        ArgumentNullException.ThrowIfNull(decoder);
+        ArgumentNullException.ThrowIfNull(referenceBitmap);
         if (width <= 0 || height <= 0)
             throw new InvalidOperationException("Invalid JBIG2 generic refinement region dimensions");
         if (template is < 0 or > 1)

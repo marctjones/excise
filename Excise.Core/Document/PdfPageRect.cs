@@ -235,8 +235,7 @@ public static class PdfCoordinateMapper
 
     private static void EnsurePage(PdfPage page, PdfPageRect rect)
     {
-        if (page == null)
-            throw new ArgumentNullException(nameof(page));
+        ArgumentNullException.ThrowIfNull(page);
         if (rect.PageNumber != page.PageNumber)
             throw new ArgumentException(
                 $"Rectangle is for page {rect.PageNumber}, but mapper page is {page.PageNumber}.",

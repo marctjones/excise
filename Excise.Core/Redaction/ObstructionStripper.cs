@@ -27,7 +27,7 @@ internal static class ObstructionStripper
     /// </summary>
     public static void StripObstructions(PdfPage page)
     {
-        if (page == null) throw new System.ArgumentNullException(nameof(page));
+        ArgumentNullException.ThrowIfNull(page);
         // Tracked spans: everything kept keeps its original bytes (#1093).
         var content = page.GetContentStream(trackSourceSpans: true);
         if (content.Operators.Count == 0) return;

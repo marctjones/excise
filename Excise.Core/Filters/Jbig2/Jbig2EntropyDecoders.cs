@@ -101,8 +101,7 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     public Jbig2MqArithmeticDecoder(byte[] data, Jbig2ArithmeticContextState contextState)
     {
         _data = data ?? throw new ArgumentNullException(nameof(data));
-        if (contextState == null)
-            throw new ArgumentNullException(nameof(contextState));
+        ArgumentNullException.ThrowIfNull(contextState);
 
         _qeIndexByContext = contextState.QeIndexByContext;
         _mpsByContext = contextState.MpsByContext;
@@ -387,8 +386,7 @@ internal sealed class Jbig2BitReader
 
     public byte[] ReadAlignedBytes(int count)
     {
-        if (count < 0)
-            throw new ArgumentOutOfRangeException(nameof(count));
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
         // #2104: count is a segment's own size field; refuse an absurd one
         // before allocating it.
         StreamDecodeLimits.ThrowIfExceeded(count, StreamDecodeLimits.MaxDecompressedBytes);
@@ -428,8 +426,7 @@ internal sealed class Jbig2HuffmanTable
 
     public Jbig2HuffmanTable(IEnumerable<Jbig2HuffmanTableEntry> entries)
     {
-        if (entries == null)
-            throw new ArgumentNullException(nameof(entries));
+        ArgumentNullException.ThrowIfNull(entries);
 
         var entryArray = entries.ToArray();
         if (entryArray.Length == 0)
@@ -453,8 +450,7 @@ internal sealed class Jbig2HuffmanTable
 
     public static Jbig2HuffmanTable FromCanonicalLines(IEnumerable<Jbig2HuffmanTableLine> lines)
     {
-        if (lines == null)
-            throw new ArgumentNullException(nameof(lines));
+        ArgumentNullException.ThrowIfNull(lines);
 
         var lineArray = lines.Where(line => line.PrefixLength > 0).ToArray();
         if (lineArray.Length == 0)
@@ -493,8 +489,7 @@ internal sealed class Jbig2HuffmanTable
 
     public long? Decode(Jbig2BitReader bitReader)
     {
-        if (bitReader == null)
-            throw new ArgumentNullException(nameof(bitReader));
+        ArgumentNullException.ThrowIfNull(bitReader);
 
         uint code = 0;
         for (int prefixLength = 1; prefixLength <= _maxPrefixLength; prefixLength++)

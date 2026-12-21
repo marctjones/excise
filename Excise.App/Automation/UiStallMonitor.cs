@@ -42,7 +42,7 @@ internal sealed class UiStallTracker
     /// </param>
     internal UiStallTracker(TimeSpan interval, Func<double>? clock = null)
     {
-        if (interval <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(interval));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, TimeSpan.Zero);
         _intervalMs = interval.TotalMilliseconds;
         _clock = clock;
     }

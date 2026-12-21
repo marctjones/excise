@@ -95,7 +95,7 @@ public sealed class RedactionConfidenceChecker
     /// </param>
     public RedactionConfidenceReport CheckDocument(PdfDocument document, string? sourceFilePath = null)
     {
-        if (document == null) throw new ArgumentNullException(nameof(document));
+        ArgumentNullException.ThrowIfNull(document);
 
         if (!Mutool.IsAvailable)
             return new RedactionConfidenceReport(RedactionConfidenceTier.Unverified, Oracle: null, Pages: Array.Empty<RedactionConfidencePageResult>());

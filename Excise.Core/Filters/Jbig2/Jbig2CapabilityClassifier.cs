@@ -51,8 +51,7 @@ internal static class Jbig2CapabilityClassifier
 
     public static Jbig2CapabilityReport Analyze(byte[] data, byte[]? globals = null)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
 
         var diagnostics = new List<string>();
         byte[] allData;

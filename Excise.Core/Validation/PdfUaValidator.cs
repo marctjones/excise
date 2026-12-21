@@ -43,7 +43,7 @@ public static class PdfUaValidator
     /// </summary>
     public static ValidationReport Validate(PdfDocument document)
     {
-        if (document == null) throw new ArgumentNullException(nameof(document));
+        ArgumentNullException.ThrowIfNull(document);
 
         var results = new List<ValidationResult>();
         bool hasStructTree = document.Resolve(document.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance)

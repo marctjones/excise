@@ -106,7 +106,7 @@ internal static class MatchingNormalization
     /// </summary>
     public static string[] FoldAll(IReadOnlyList<string> values)
     {
-        if (values == null) throw new ArgumentNullException(nameof(values));
+        ArgumentNullException.ThrowIfNull(values);
 
         var folded = new string[values.Count];
         int lastNonEmpty = -1;

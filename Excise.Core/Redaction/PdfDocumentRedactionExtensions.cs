@@ -75,7 +75,7 @@ public static class PdfDocumentRedactionExtensions
         RedactionOptions options,
         Action<int, int>? progress = null)
     {
-        if (options == null) throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(options);
         return RedactTextCore(document, text, options, progress, depth: 0);
     }
 
@@ -86,7 +86,7 @@ public static class PdfDocumentRedactionExtensions
         Action<int, int>? progress,
         int depth)
     {
-        if (document == null) throw new ArgumentNullException(nameof(document));
+        ArgumentNullException.ThrowIfNull(document);
 
         var pageResults = new List<PageRedactionResult>();
         var hyphenCandidates = new List<HyphenatedTermCandidate>();

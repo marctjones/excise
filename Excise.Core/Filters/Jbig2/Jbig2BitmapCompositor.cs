@@ -40,10 +40,8 @@ internal static class Jbig2BitmapCompositor
         int y,
         Jbig2CombinationOperator combinationOperator)
     {
-        if (destination == null)
-            throw new ArgumentNullException(nameof(destination));
-        if (source == null)
-            throw new ArgumentNullException(nameof(source));
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
 
         for (int sourceY = 0; sourceY < source.Height; sourceY++)
         {

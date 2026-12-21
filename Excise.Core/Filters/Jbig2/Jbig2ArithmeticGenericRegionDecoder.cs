@@ -18,8 +18,7 @@ internal static class Jbig2ArithmeticGenericRegionDecoder
         bool typicalPredictionGenericDecodingOn = false,
         Jbig2Bitmap? skipBitmap = null)
     {
-        if (decoder == null)
-            throw new ArgumentNullException(nameof(decoder));
+        ArgumentNullException.ThrowIfNull(decoder);
         if (width <= 0 || height <= 0)
             throw new InvalidOperationException("Invalid JBIG2 arithmetic generic region dimensions");
         if (template is < 0 or > 3)

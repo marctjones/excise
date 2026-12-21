@@ -56,8 +56,7 @@ internal static class Jbig2Decoder
 
     public static byte[] Decode(byte[] data, byte[]? globals, int width, int height)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
         if (width <= 0 || height <= 0)
             throw new ArgumentException("Width and height must be positive");
 

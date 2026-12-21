@@ -817,11 +817,7 @@ public class PdfGraphics : IDisposable
 
     private static string Fmt(double value) => PdfNumberFormatter.Format(value);
 
-    private void ThrowIfDisposed()
-    {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(PdfGraphics));
-    }
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     #endregion
 

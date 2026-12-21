@@ -209,7 +209,7 @@ public static class PdfPageRedactionExtensions
         bool areasAreTextRuns = false,
         System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
-        if (page == null) throw new System.ArgumentNullException(nameof(page));
+        ArgumentNullException.ThrowIfNull(page);
 
         var area = glyphArea.Box.Normalize();
         imageArea = imageArea.Normalize();
@@ -377,8 +377,8 @@ public static class PdfPageRedactionExtensions
         RedactionOptions options,
         bool areasAreTextRuns)
     {
-        if (page == null) throw new System.ArgumentNullException(nameof(page));
-        if (options == null) throw new System.ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(options);
         // #2066: what every font draws before anything below removes text (the
         // XFA flatten, the profile, the glyph pass), as RedactText takes it.
         var fontUsageBefore = options.ScrubFontGlyphs ? FontGlyphUsage.Collect(page.Document) : null;
@@ -585,7 +585,7 @@ public static class PdfPageRedactionExtensions
         bool areasAreTextRuns = false,
         System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
-        if (page == null) throw new System.ArgumentNullException(nameof(page));
+        ArgumentNullException.ThrowIfNull(page);
 
         var glyphList = glyphAreas.Select(a => a with { Box = a.Box.Normalize() }).ToList();
         var list = glyphList.Select(a => a.Box).ToList();
