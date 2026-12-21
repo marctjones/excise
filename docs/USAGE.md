@@ -224,6 +224,17 @@ Selection marks without entering the mode). So you see any text a recipient's vi
 might show. Search and redaction already treat that text as visible. Thumbnails,
 exported images and printing keep the standard reading.
 
+## Screen readers
+
+The page is exposed to screen readers (Narrator and NVDA on Windows, VoiceOver on macOS,
+Orca on Linux) as a document. Its text is one item per line, in reading order, so the
+screen reader's next and previous item keys step through it. In a tagged PDF, headings,
+lists and tables stand where their text is: a heading has its level, list items and table
+rows say their position ("2 of 5"). Each link on the page follows the text and is named for
+what it says, with its target as help text; activating it does what clicking it does. Each
+comment is read as "Comment by author: text", unless comments are hidden. Selected text is
+announced as you select it.
+
 ## Keyboard shortcuts
 
 Press **F1** to view all in-app.

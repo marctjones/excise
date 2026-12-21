@@ -76,6 +76,10 @@ public class PdfViewerAccessibilityTests
     private static AutomationPeer PageTextChild(AutomationPeer peer) =>
         peer.GetChildren().First(c => c.GetClassName() == "PdfPageText");
 
+    /// <summary>The page text the line peers carry, joined (#2407).</summary>
+    private static string PageText(AutomationPeer textChild) =>
+        ((PdfPageTextAutomationPeer)textChild).FlatText();
+
     private static List<AutomationPeer> AltTextChildren(AutomationPeer peer) =>
         peer.GetChildren().Where(c => c.GetClassName() == "PdfFigureAltText").ToList();
 
@@ -213,10 +217,12 @@ public class PdfViewerAccessibilityTests
             var textChild = children[0];
             textChild.GetClassName().Should().Be("PdfPageText",
                 "the document text must be the first thing a screen reader reaches");
-            textChild.GetAutomationControlType().Should().Be(AutomationControlType.Text);
+            textChild.GetAutomationControlType().Should().Be(AutomationControlType.Group,
+                "the page text is a group of lines a screen reader steps through (#2407)");
             textChild.IsContentElement().Should().BeTrue();
             textChild.IsControlElement().Should().BeTrue();
-            (textChild.GetName() ?? string.Empty).Should().BeEmpty("no document is loaded");
+            textChild.GetName().Should().Be("No document");
+            textChild.GetChildren().Should().BeEmpty("no document is loaded");
             textChild.GetParent().Should().BeSameAs(peer, "an orphaned peer is invisible to AT");
             return true;
         });
@@ -229,7 +235,7 @@ public class PdfViewerAccessibilityTests
         {
             var (_, peer) = CreateViewerWithPeer(TwoPageTextDoc());
 
-            Normalized(PageTextChild(peer).GetName())
+            Normalized(PageText(PageTextChild(peer)))
                 .Should().Contain("Alpha page one", "page 1 text must be screen-reader visible")
                 .And.NotContain("Beta", "page 2 content must not bleed into page 1");
             return true;
@@ -258,7 +264,7 @@ public class PdfViewerAccessibilityTests
 
             var (_, peer) = CreateViewerWithPeer(PdfDocument.Open(builder.SaveToBytes()));
 
-            var name = PageTextChild(peer).GetName();
+            var name = PageText(PageTextChild(peer));
             name.Should().Contain("Alpha heading line").And.Contain("Beta body line");
             name!.IndexOf("Alpha heading line", StringComparison.Ordinal)
                 .Should().BeLessThan(
@@ -278,7 +284,7 @@ public class PdfViewerAccessibilityTests
 
             viewer.CurrentPage = 2;
 
-            Normalized(textChild.GetName())
+            Normalized(PageText(textChild))
                 .Should().Contain("Beta page two", "navigation must re-target the accessible text")
                 .And.NotContain("Alpha");
             return true;
@@ -295,7 +301,7 @@ public class PdfViewerAccessibilityTests
 
             viewer.Document = PdfDocument.Open(RawTaggedPdfWithFigureAlt());
 
-            Normalized(textChild.GetName())
+            Normalized(PageText(textChild))
                 .Should().Contain("Gamma loaded fixture", "a document swap must swap the accessible text")
                 .And.NotContain("Alpha");
             return true;
@@ -314,13 +320,13 @@ public class PdfViewerAccessibilityTests
         {
             var (viewer, peer) = CreateViewerWithPeer(TwoPageTextDoc());
             var textChild = PageTextChild(peer);
-            Normalized(textChild.GetName()).Should().Contain("Alpha");
+            Normalized(PageText(textChild)).Should().Contain("Alpha");
 
             viewer.Document = PdfDocument.Open(PdfDocumentBuilder.Create()
                 .Paragraph("Delta replacement text")
                 .SaveToBytes());
 
-            Normalized(textChild.GetName())
+            Normalized(PageText(textChild))
                 .Should().Contain("Delta replacement", "a document swap must swap the accessible text")
                 .And.NotContain("Alpha");
             return true;
@@ -347,13 +353,13 @@ public class PdfViewerAccessibilityTests
             var (viewer, peer) = CreateViewerWithPeer(doc);
             var textChild = PageTextChild(peer);
 
-            var geometric = Normalized(textChild.GetName());
+            var geometric = Normalized(PageText(textChild));
             geometric.IndexOf("Yankee", StringComparison.Ordinal).Should()
                 .BeLessThan(geometric.IndexOf("Zulu", StringComparison.Ordinal), "the default order is geometric");
 
             viewer.ReadingOrderStrategy = Excise.Core.Text.ReadingOrderStrategy.RawStream;
 
-            var content = Normalized(textChild.GetName());
+            var content = Normalized(PageText(textChild));
             content.IndexOf("Zulu", StringComparison.Ordinal).Should()
                 .BeLessThan(content.IndexOf("Yankee", StringComparison.Ordinal),
                     "a strategy change must re-sort the page, not reuse the old order");
@@ -466,7 +472,7 @@ public class PdfViewerAccessibilityTests
         {
             var (_, peer) = CreateViewerWithPeer(PdfDocument.Open(RawTaggedPdfWithFigureAlt()));
 
-            Normalized(PageTextChild(peer).GetName()).Should().Contain("Gamma loaded fixture");
+            Normalized(PageText(PageTextChild(peer))).Should().Contain("Gamma loaded fixture");
             var alts = AltTextChildren(peer);
             alts.Should().HaveCount(1, "/Pg given as an indirect reference must resolve to the page");
             alts[0].GetName().Should().Be("Official signature stamp");

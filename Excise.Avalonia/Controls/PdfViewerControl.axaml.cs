@@ -1641,6 +1641,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // renders is exactly this case, even in single-page view where
         // RefreshContinuousLayout's own clear is a no-op.
         _pageCaches.ClearAnnotations();
+
+        // An added, edited or deleted comment changes what the automation tree
+        // announces (#2406). Null, and free, without an automation client.
+        (ControlAutomationPeer.FromElement(this) as Excise.Avalonia.Automation.PdfViewerAutomationPeer)
+            ?.NotifyPageTextChanged();
     }
 
 

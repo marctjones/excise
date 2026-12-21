@@ -45,8 +45,23 @@ public class PdfViewerStructTreeA11yTests
     private static AutomationPeer PageTextChild(AutomationPeer peer) =>
         peer.GetChildren().First(c => c.GetClassName() == "PdfPageText");
 
+    /// <summary>The page text the line peers carry, joined (#2407).</summary>
+    private static string PageText(AutomationPeer textChild) =>
+        ((PdfPageTextAutomationPeer)textChild).FlatText();
+
+    /// <summary>Every role peer in the tree, depth first: they nest in the page text (#2407).</summary>
     private static List<PdfStructRoleAutomationPeer> RolePeers(AutomationPeer peer) =>
-        peer.GetChildren().OfType<PdfStructRoleAutomationPeer>().ToList();
+        Descendants(peer).OfType<PdfStructRoleAutomationPeer>().ToList();
+
+    private static IEnumerable<AutomationPeer> Descendants(AutomationPeer peer)
+    {
+        foreach (var child in peer.GetChildren())
+        {
+            yield return child;
+            foreach (var d in Descendants(child))
+                yield return d;
+        }
+    }
 
     private static string Normalized(string? s) =>
         string.Join(" ", (s ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -161,7 +176,7 @@ public class PdfViewerStructTreeA11yTests
                 PdfDocument.Open(RawTaggedPdfTwoElements("P", "First", "Second")));
 
             // The page-text peer now serves struct-ordered text.
-            Normalized(PageTextChild(peer).GetName())
+            Normalized(PageText(PageTextChild(peer)))
                 .Should().Be("First Second",
                     "reading order must follow the structure tree's document order");
 
@@ -187,7 +202,7 @@ public class PdfViewerStructTreeA11yTests
             var (viewer, peer) = CreateViewerWithPeer(doc);
 
             // No struct tree → the geometric reading-order text is used.
-            Normalized(PageTextChild(peer).GetName())
+            Normalized(PageText(PageTextChild(peer)))
                 .Should().Contain("Plain untagged content");
             Normalized(viewer.GetAccessibleReadingOrderText())
                 .Should().Be(Normalized(viewer.GetAccessiblePageText()));
@@ -236,7 +251,70 @@ public class PdfViewerStructTreeA11yTests
             heading.GetAutomationControlType().Should().Be(AutomationControlType.Text);
             heading.GetLocalizedControlType().Should().Be("heading level 1");
             heading.IsContentElement().Should().BeTrue();
-            heading.GetParent().Should().BeSameAs(peer, "an orphaned peer is invisible to AT");
+            heading.GetParent().Should().BeSameAs(PageTextChild(peer),
+                "a heading stands in the page text where its line was (#2407); an orphaned peer is invisible to AT");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task Structure_HoldsItsLines_InsteadOfSittingBesideThem()
+    {
+        // #2407: the heading, list and table stand in the page text where
+        // their lines were; no line repeats what a structure peer says.
+        await OnUiThread(() =>
+        {
+            var (_, peer) = CreateViewerWithPeer(BuilderTaggedRichDoc());
+            var items = PageTextChild(peer).GetChildren();
+
+            items.OfType<PdfStructRoleAutomationPeer>().Select(r => r.Role).Should().Equal(
+                new[] { AccessibleStructRole.Heading, AccessibleStructRole.List, AccessibleStructRole.Table },
+                "the top-level structure, in reading order");
+            items.OfType<PdfTextLineAutomationPeer>().Should().BeEmpty(
+                "every line on this page belongs to the heading, the list or the table");
+            peer.GetChildren().OfType<PdfStructRoleAutomationPeer>().Should().BeEmpty(
+                "structure is no longer a flat sibling of the page text");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task ListItemsAndTableRows_NestWithTheirPositionInSet()
+    {
+        await OnUiThread(() =>
+        {
+            var (_, peer) = CreateViewerWithPeer(BuilderTaggedRichDoc());
+            var items = PageTextChild(peer).GetChildren().OfType<PdfStructRoleAutomationPeer>().ToList();
+
+            var list = items.Single(r => r.Role == AccessibleStructRole.List);
+            var listItems = list.GetChildren().Cast<PdfStructRoleAutomationPeer>().ToList();
+            listItems.Select(i => i.Role).Should().OnlyContain(r => r == AccessibleStructRole.ListItem);
+            listItems.Select(i => (i.GetPositionInSet(), i.GetSizeOfSet())).Should().Equal((1, 2), (2, 2));
+            listItems[0].GetName().Should().EndWith("First point", "a list item reads its label and body");
+            listItems[1].GetName().Should().EndWith("Second point");
+            listItems.Should().OnlyContain(i => ReferenceEquals(i.GetParent(), list));
+
+            var table = items.Single(r => r.Role == AccessibleStructRole.Table);
+            var rows = Descendants(table).OfType<PdfStructRoleAutomationPeer>()
+                .Where(r => r.Role == AccessibleStructRole.TableRow).ToList();
+            rows.Select(r => (r.GetPositionInSet(), r.GetSizeOfSet())).Should().Equal((1, 2), (2, 2));
+            var lastRowCells = rows[1].GetChildren().Cast<PdfStructRoleAutomationPeer>().ToList();
+            lastRowCells.Select(c => Normalized(c.GetName())).Should().Equal("North", "100");
+            lastRowCells.Select(c => c.GetPositionInSet()).Should().Equal(1, 2);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task HeadingRolePeer_ExposesItsHeadingLevel()
+    {
+        await OnUiThread(() =>
+        {
+            var (_, peer) = CreateViewerWithPeer(BuilderTaggedRichDoc());
+            RolePeers(peer).First(r => r.Role == AccessibleStructRole.Heading)
+                .GetHeadingLevel().Should().Be(1);
+            RolePeers(peer).First(r => r.Role == AccessibleStructRole.List)
+                .GetHeadingLevel().Should().Be(0);
             return true;
         });
     }

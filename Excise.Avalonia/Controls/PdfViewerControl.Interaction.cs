@@ -63,23 +63,12 @@ public partial class PdfViewerControl
         // hits, otherwise let the rest of the press handling continue.
         // HitTestLinkForEvent picks the coordinate pipeline for the active
         // view mode (single-page overlay vs continuous slot geometry, #667)
-        // but both funnel into this one dispatch switch — the link-activation
+        // but both funnel into ActivateLink — the link-activation
         // policy (incl. #625's external/dangerous handling) is never forked.
         var linkHit = HitTestLinkForEvent(e);
         if (linkHit != null)
         {
-            switch (linkHit.Kind)
-            {
-                case PdfLinkKind.InternalDestination:
-                    LinkClicked?.Invoke(this, new LinkClickedEventArgs(linkHit.DestinationPage));
-                    break;
-                case PdfLinkKind.ExternalUri:
-                    ExternalLinkClicked?.Invoke(this, new ExternalLinkClickedEventArgs(linkHit.Uri!));
-                    break;
-                case PdfLinkKind.Dangerous:
-                    DangerousLinkClicked?.Invoke(this, new DangerousLinkClickedEventArgs(linkHit.DangerousActionType!));
-                    break;
-            }
+            ActivateLink(linkHit);   // the same path a screen reader's Invoke takes (#2406)
             e.Handled = true;
             return;
         }

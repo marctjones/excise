@@ -1,0 +1,399 @@
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
+using Excise.Core.Text;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Excise.Avalonia.Controls;
+
+/// <summary>
+/// The current page's content as the automation tree announces it: page text
+/// line by line with the tagged structure (headings, lists, tables) spliced in
+/// where its text sits (#2407), and the page's links and comments (#2406).
+///
+/// <para>
+/// Read-only over what the viewer already loads: the reading-ordered letters
+/// text selection uses, the per-page link and annotation caches hit-testing
+/// uses, and the one structure model. Nothing here is computed until an
+/// automation client asks.
+/// </para>
+/// </summary>
+public partial class PdfViewerControl
+{
+    // Links and comments for one (document, page, content version, cached
+    // lists). The cached lists are replaced when an annotation edit clears the
+    // page caches, so their identity is part of the key.
+    private object? _a11yAnnotDocument;
+    private int _a11yAnnotPage = -1;
+    private long _a11yAnnotRenderVersion = -1;
+    private object? _a11yLinkSource;
+    private object? _a11yAnnotSource;
+    private bool _a11yCommentsShown;
+    private IReadOnlyList<AccessibleLink> _a11yLinks = Array.Empty<AccessibleLink>();
+    private IReadOnlyList<AccessibleComment> _a11yComments = Array.Empty<AccessibleComment>();
+
+    /// <summary>
+    /// The current page's links in reading order, each with the name a
+    /// screen reader announces (#2406). Empty when no document is loaded.
+    /// </summary>
+    internal IReadOnlyList<AccessibleLink> GetAccessibleLinks()
+    {
+        EnsureAccessibleAnnotations();
+        return _a11yLinks;
+    }
+
+    /// <summary>
+    /// The current page's comments (markup annotations with <c>/Contents</c>)
+    /// in reading order (#2406). Empty while comments are hidden, so a screen
+    /// reader hears what a sighted user sees.
+    /// </summary>
+    internal IReadOnlyList<AccessibleComment> GetAccessibleComments()
+    {
+        EnsureAccessibleAnnotations();
+        return _a11yComments;
+    }
+
+    /// <summary>
+    /// Follow a link exactly as a click on it does: the same three events,
+    /// so the host's link policy (#625: external links ask, dangerous ones
+    /// are refused) is never forked.
+    /// </summary>
+    internal void ActivateLink(PdfLink link)
+    {
+        switch (link.Kind)
+        {
+            case PdfLinkKind.InternalDestination:
+                LinkClicked?.Invoke(this, new LinkClickedEventArgs(link.DestinationPage));
+                break;
+            case PdfLinkKind.ExternalUri:
+                ExternalLinkClicked?.Invoke(this, new ExternalLinkClickedEventArgs(link.Uri!));
+                break;
+            case PdfLinkKind.Dangerous:
+                DangerousLinkClicked?.Invoke(this, new DangerousLinkClickedEventArgs(link.DangerousActionType!));
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The current page's text as a sequence of lines and structure elements
+    /// in reading order (#2407). On an untagged page every item is a line. On
+    /// a tagged page a heading, list or table replaces the lines its text
+    /// covers, so it holds its text instead of sitting beside it; structure
+    /// whose text is not found on any line follows the lines.
+    /// </summary>
+    internal IReadOnlyList<AccessibleTextItem> GetAccessibleTextItems()
+    {
+        var lines = SplitLines(GetAccessibleReadingOrderText());
+        var nodes = GetAccessibleStructRoleNodes();
+        if (nodes.Count == 0)
+            return lines.Select(l => new AccessibleTextItem(l, null)).ToList();
+
+        var onPage = nodes.Select(n => n.Id).ToHashSet();
+        var roots = nodes.Where(n => n.Parent < 0 || !onPage.Contains(n.Parent)).ToList();
+
+        // Which root (if any) each line was absorbed into; the root is placed at
+        // its first line.
+        var owner = new int[lines.Count];
+        Array.Fill(owner, -1);
+        var placedAt = new Dictionary<int, int>();
+        // Matched with whitespace removed: extraction and the structure's marked
+        // content disagree on spaces (a list label and its body, cell gaps).
+        var squashedLines = lines.Select(Squash).ToList();
+        for (int r = 0; r < roots.Count; r++)
+        {
+            string covered = Squash(CoveredText(roots[r], nodes));
+            if (covered.Length == 0)
+                continue;
+            int first = AbsorbLines(covered, squashedLines, owner, r);
+            if (first >= 0)
+                placedAt[r] = first;
+        }
+
+        var items = new List<AccessibleTextItem>(lines.Count + roots.Count);
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (owner[i] < 0)
+                items.Add(new AccessibleTextItem(lines[i], null));
+            else if (placedAt[owner[i]] == i)
+                items.Add(new AccessibleTextItem(string.Empty, roots[owner[i]]));
+        }
+        for (int r = 0; r < roots.Count; r++)
+        {
+            if (!placedAt.ContainsKey(r))
+                items.Add(new AccessibleTextItem(string.Empty, roots[r]));
+        }
+        return items;
+    }
+
+    /// <summary>
+    /// The structure nodes on the current page whose nearest enclosing node is
+    /// <paramref name="parentId"/>, in document order (#2407).
+    /// </summary>
+    internal IReadOnlyList<AccessibleStructNode> GetAccessibleStructChildren(int parentId) =>
+        GetAccessibleStructRoleNodes().Where(n => n.Parent == parentId).ToList();
+
+    /// <summary>
+    /// Absorb into root <paramref name="root"/> the first run of free lines
+    /// that reads, in order, as a prefix-anchored walk through
+    /// <paramref name="covered"/>: the first line must start it, each later
+    /// line must follow the previous one in it. Returns the first absorbed
+    /// line, or -1.
+    /// </summary>
+    private static int AbsorbLines(string covered, IReadOnlyList<string> lines, int[] owner, int root)
+    {
+        for (int start = 0; start < lines.Count; start++)
+        {
+            if (owner[start] >= 0 || lines[start].Length == 0
+                || !covered.StartsWith(lines[start], StringComparison.Ordinal))
+                continue;
+
+            owner[start] = root;
+            int position = lines[start].Length;
+            for (int i = start + 1; i < lines.Count && owner[i] < 0; i++)
+            {
+                int at = covered.IndexOf(lines[i], position, StringComparison.Ordinal);
+                if (lines[i].Length == 0 || at < 0)
+                    break;
+                owner[i] = root;
+                position = at + lines[i].Length;
+            }
+            return start;
+        }
+        return -1;
+    }
+
+    private static string CoveredText(AccessibleStructNode node, IReadOnlyList<AccessibleStructNode> pageNodes)
+    {
+        var parts = new List<string>();
+        Collect(node);
+        return string.Join(" ", parts);
+
+        void Collect(AccessibleStructNode n)
+        {
+            var children = pageNodes.Where(c => c.Parent == n.Id).ToList();
+            // A container's own text is the concatenation of its children's;
+            // use it only for a leaf, so nothing is counted twice.
+            if (children.Count == 0)
+            {
+                if (!string.IsNullOrWhiteSpace(n.Text))
+                    parts.Add(n.Text);
+                return;
+            }
+            foreach (var child in children)
+                Collect(child);
+        }
+    }
+
+    private static string Squash(string s) =>
+        string.Concat(s.Where(c => !char.IsWhiteSpace(c)));
+
+    private static List<string> SplitLines(string text) =>
+        text.Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
+
+    private void EnsureAccessibleAnnotations()
+    {
+        var doc = Document;
+        int page = CurrentPage;
+        if (doc == null || page < 1 || page > doc.PageCount)
+        {
+            _a11yAnnotDocument = null;
+            _a11yLinks = Array.Empty<AccessibleLink>();
+            _a11yComments = Array.Empty<AccessibleComment>();
+            return;
+        }
+
+        var links = _pageCaches.Links(page);
+        var annots = _pageCaches.Annotations(page);
+        bool commentsShown = ShowAnnotations && ShowCommentAnnotations;
+        if (ReferenceEquals(_a11yAnnotDocument, doc) && _a11yAnnotPage == page
+            && _a11yAnnotRenderVersion == RenderVersion
+            && ReferenceEquals(_a11yLinkSource, links) && ReferenceEquals(_a11yAnnotSource, annots)
+            && _a11yCommentsShown == commentsShown)
+            return;
+
+        try
+        {
+            _a11yLinks = BuildAccessibleLinks(doc, page, links, annots);
+            _a11yComments = commentsShown ? BuildAccessibleComments(annots) : Array.Empty<AccessibleComment>();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            // A malformed annotation must never take down the viewer; the
+            // accessibility tree degrades to the page text.
+            _a11yLinks = Array.Empty<AccessibleLink>();
+            _a11yComments = Array.Empty<AccessibleComment>();
+        }
+
+        _a11yAnnotDocument = doc;
+        _a11yAnnotPage = page;
+        _a11yAnnotRenderVersion = RenderVersion;
+        _a11yLinkSource = links;
+        _a11yAnnotSource = annots;
+        _a11yCommentsShown = commentsShown;
+    }
+
+    private List<AccessibleLink> BuildAccessibleLinks(
+        PdfDocument doc, int page, IReadOnlyList<PdfLink> links, IReadOnlyList<PdfAnnotation> annots)
+    {
+        if (links.Count == 0)
+            return new List<AccessibleLink>();
+
+        var linkAnnots = annots.Where(a => a.Subtype == PdfAnnotationSubtype.Link).ToList();
+        var structText = StructLinkTextByAnnotation(doc, page);
+        var letters = SinglePagePart.LoadedReadingOrderedLetters();
+
+        return links
+            .OrderBy(l => l, ReadingOrder<PdfLink>.By(l => l.Rect))
+            .Select(link =>
+            {
+                var annot = linkAnnots.FirstOrDefault(a => SameRect(a.Rect, link.Rect));
+                string? name = Clean(annot?.Contents);
+                if (name == null && annot != null && structText.TryGetValue(annot.RawDictionary, out var tagged))
+                    name = Clean(tagged);
+                name ??= Clean(TextUnder(letters, link.Rect));
+                name ??= LinkTargetDescription(link);
+                return new AccessibleLink(name, LinkTargetDescription(link), link);
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// The text of each tagged <c>/Link</c> element on <paramref name="page"/>,
+    /// keyed by the annotation dictionary its <c>/OBJR</c> names (ISO 32000-2
+    /// §14.7.5.3, §14.8.4.7.3).
+    /// </summary>
+    private Dictionary<PdfDictionary, string> StructLinkTextByAnnotation(PdfDocument doc, int page)
+    {
+        EnsureStructModel();
+        var byAnnot = new Dictionary<PdfDictionary, string>(ReferenceEqualityComparer.Instance);
+        foreach (var (elementPage, element, _) in _structElements)
+        {
+            if (elementPage != page || element.RoleMappedType.TrimStart('/') != "Link")
+                continue;
+            string text = !string.IsNullOrWhiteSpace(element.ActualText) ? element.ActualText!
+                : !string.IsNullOrWhiteSpace(element.AltText) ? element.AltText!
+                : ResolveMcidText(doc, element);
+            if (string.IsNullOrWhiteSpace(text))
+                continue;
+            foreach (var annot in ObjectReferences(doc, element.RawDictionary))
+                byAnnot.TryAdd(annot, text);
+        }
+        return byAnnot;
+    }
+
+    private static IEnumerable<PdfDictionary> ObjectReferences(PdfDocument doc, PdfDictionary element)
+    {
+        if (!element.TryGetValue("K", out var k))
+            yield break;
+        var kids = doc.Resolve(k);
+        IEnumerable<PdfObject> items = kids is PdfArray array ? array : new[] { kids };
+        foreach (var item in items)
+        {
+            if (doc.Resolve(item) is not PdfDictionary kid
+                || kid.GetNameOrNull("Type") != "OBJR" || !kid.TryGetValue("Obj", out var obj))
+                continue;
+            if (doc.Resolve(obj) is PdfDictionary target)
+                yield return target;
+        }
+    }
+
+    private static List<AccessibleComment> BuildAccessibleComments(IReadOnlyList<PdfAnnotation> annots) =>
+        annots
+            .Where(a => a.Subtype is not (PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup
+                or PdfAnnotationSubtype.Widget or PdfAnnotationSubtype.Unknown))
+            .Where(a => !a.Flags.HasFlag(PdfAnnotationFlags.Hidden) && !a.Flags.HasFlag(PdfAnnotationFlags.NoView))
+            .Where(a => !string.IsNullOrWhiteSpace(a.Contents))
+            .OrderBy(a => a, ReadingOrder<PdfAnnotation>.By(a => a.Rect))
+            .Select(a =>
+            {
+                string text = NormalizeWhitespace(a.Contents!);
+                string? author = Clean(a.Author);
+                string name = author != null ? $"Comment by {author}: {text}" : $"Comment: {text}";
+                return new AccessibleComment(name, a.Subtype);
+            })
+            .ToList();
+
+    /// <summary>
+    /// The text whose glyph centres fall inside <paramref name="rect"/>, in
+    /// reading order: what a sighted reader sees as the link's label.
+    /// </summary>
+    private static string? TextUnder(IReadOnlyList<Letter>? letters, PdfRectangle rect)
+    {
+        if (letters == null || letters.Count == 0)
+            return null;
+        double left = Math.Min(rect.Left, rect.Right), right = Math.Max(rect.Left, rect.Right);
+        double bottom = Math.Min(rect.Bottom, rect.Top), top = Math.Max(rect.Bottom, rect.Top);
+        var inside = letters.Where(l =>
+        {
+            var g = l.GlyphRectangle;
+            double cx = (g.Left + g.Right) / 2, cy = (g.Bottom + g.Top) / 2;
+            return cx >= left && cx <= right && cy >= bottom && cy <= top;
+        }).ToList();
+        return inside.Count == 0 ? null : TextSelectionEngine.JoinText(inside);
+    }
+
+    private static string LinkTargetDescription(PdfLink link) => link.Kind switch
+    {
+        PdfLinkKind.InternalDestination => $"Go to page {link.DestinationPage}",
+        PdfLinkKind.ExternalUri => link.Uri ?? "External link",
+        _ => $"Blocked link ({link.DangerousActionType})",
+    };
+
+    private static string? Clean(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        return NormalizeWhitespace(text);
+    }
+
+    private static bool SameRect(PdfRectangle a, PdfRectangle b) =>
+        Math.Abs(Math.Min(a.Left, a.Right) - Math.Min(b.Left, b.Right)) < 0.01
+        && Math.Abs(Math.Max(a.Left, a.Right) - Math.Max(b.Left, b.Right)) < 0.01
+        && Math.Abs(Math.Min(a.Bottom, a.Top) - Math.Min(b.Bottom, b.Top)) < 0.01
+        && Math.Abs(Math.Max(a.Bottom, a.Top) - Math.Max(b.Bottom, b.Top)) < 0.01;
+
+    /// <summary>
+    /// Top-to-bottom, then left-to-right, on the rectangle's top-left corner,
+    /// with tops within 2 pt counted as one row.
+    /// </summary>
+    private sealed class ReadingOrder<T> : IComparer<T>
+    {
+        private readonly Func<T, PdfRectangle> _rect;
+
+        private ReadingOrder(Func<T, PdfRectangle> rect) => _rect = rect;
+
+        public static ReadingOrder<T> By(Func<T, PdfRectangle> rect) => new(rect);
+
+        public int Compare(T? x, T? y)
+        {
+            var a = _rect(x!);
+            var b = _rect(y!);
+            double topA = Math.Max(a.Top, a.Bottom), topB = Math.Max(b.Top, b.Bottom);
+            if (Math.Abs(topA - topB) > 2)
+                return topB.CompareTo(topA);
+            return Math.Min(a.Left, a.Right).CompareTo(Math.Min(b.Left, b.Right));
+        }
+    }
+}
+
+/// <summary>A link on the current page as the automation tree exposes it (#2406).</summary>
+/// <param name="Name">What the link says: its <c>/Contents</c>, its tagged text, or the text under it.</param>
+/// <param name="Target">Where it goes, for the help text.</param>
+/// <param name="Link">The link a click would follow.</param>
+internal readonly record struct AccessibleLink(string Name, string Target, PdfLink Link);
+
+/// <summary>A comment on the current page as the automation tree exposes it (#2406).</summary>
+/// <param name="Name">"Comment by {author}: {text}", or "Comment: {text}" without an author.</param>
+/// <param name="Subtype">The annotation kind (note, highlight, …).</param>
+internal readonly record struct AccessibleComment(string Name, PdfAnnotationSubtype Subtype);
+
+/// <summary>
+/// One item of the page text (#2407): a line, or a structure element that
+/// holds the lines its text covers.
+/// </summary>
+internal readonly record struct AccessibleTextItem(string Line, AccessibleStructNode? Node);

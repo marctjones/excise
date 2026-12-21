@@ -32,8 +32,10 @@ public partial class PdfViewerControl
     // the accessibility tree must not keep announcing redacted text.
     private PdfDocument? _structDocument;
     private long _structRenderVersion = -1;
-    private IReadOnlyList<(int Page, PdfStructElement Element)> _structElements =
-        Array.Empty<(int, PdfStructElement)>();
+    // Parent is the index (in this list) of the nearest ancestor that was kept,
+    // or -1; the role peers nest on it (#2407).
+    private IReadOnlyList<(int Page, PdfStructElement Element, int Parent)> _structElements =
+        Array.Empty<(int, PdfStructElement, int)>();
     // Structurally significant elements (headings, lists, tables) in document
     // order, for the role automation peers and keyboard navigation; built from
     // _structElements on first use.
@@ -44,7 +46,7 @@ public partial class PdfViewerControl
 
     // The current page's /Alt and /ActualText carriers, keyed by the model they
     // were read from and the page.
-    private IReadOnlyList<(int Page, PdfStructElement Element)>? _structTextElements;
+    private IReadOnlyList<(int Page, PdfStructElement Element, int Parent)>? _structTextElements;
     private int _structTextPage = -1;
     private IReadOnlyList<string> _altTextCache = Array.Empty<string>();
     private IReadOnlyList<string> _actualTextCache = Array.Empty<string>();
@@ -249,13 +251,13 @@ public partial class PdfViewerControl
         if (ReferenceEquals(_structDocument, doc) && _structRenderVersion == version)
             return;
 
-        var elements = new List<(int Page, PdfStructElement Element)>();
+        var elements = new List<(int Page, PdfStructElement Element, int Parent)>();
         if (doc != null && doc.PageCount > 0)
         {
             try
             {
                 if (doc.GetStructureTree() is { } root)
-                    Flatten(root, doc.PageCount == 1 ? 1 : 0, elements);
+                    Flatten(root, doc.PageCount == 1 ? 1 : 0, -1, elements);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -276,19 +278,25 @@ public partial class PdfViewerControl
     /// Append <paramref name="element"/> and its descendants in document order,
     /// each with the page it is announced on. An element with no determinable
     /// page can still be announced when the document has one page it could
-    /// belong to (<paramref name="onlyPage"/>); one with neither is left out.
+    /// belong to (<paramref name="onlyPage"/>); one with neither is left out,
+    /// and its children hang from <paramref name="parent"/>, its nearest kept
+    /// ancestor.
     /// </summary>
     private static void Flatten(
         PdfStructElement element,
         int onlyPage,
-        List<(int Page, PdfStructElement Element)> into)
+        int parent,
+        List<(int Page, PdfStructElement Element, int Parent)> into)
     {
         int page = element.PageNumber ?? onlyPage;
         if (page >= 1)
-            into.Add((page, element));
+        {
+            into.Add((page, element, parent));
+            parent = into.Count - 1;
+        }
 
         foreach (var child in element.Children)
-            Flatten(child, onlyPage, into);
+            Flatten(child, onlyPage, parent, into);
     }
 
     private IReadOnlyList<AccessibleStructNode> StructNodes()
@@ -299,14 +307,25 @@ public partial class PdfViewerControl
 
     private static List<AccessibleStructNode> BuildStructNodes(
         PdfDocument doc,
-        IReadOnlyList<(int Page, PdfStructElement Element)> elements)
+        IReadOnlyList<(int Page, PdfStructElement Element, int Parent)> elements)
     {
         var nodes = new List<AccessibleStructNode>();
-        foreach (var (page, element) in elements)
+        // Element index -> node index, -1 for elements that are not a node
+        // (generic roles), so a node's parent is its nearest ancestor that is.
+        var nodeOf = new int[elements.Count];
+        for (int i = 0; i < elements.Count; i++)
         {
+            var (page, element, parentElement) = elements[i];
+            int parentNode = -1;
+            for (int p = parentElement; p >= 0 && parentNode < 0; p = elements[p].Parent)
+                parentNode = nodeOf[p];
+
             var (role, headingLevel) = ClassifyStructRole(element.RoleMappedType);
             if (role == AccessibleStructRole.Generic)
+            {
+                nodeOf[i] = -1;
                 continue;
+            }
 
             // /ActualText (author's replacement) wins, then /Alt (image
             // description). With neither, resolve the element's REAL body
@@ -318,9 +337,52 @@ public partial class PdfViewerControl
                 : (!string.IsNullOrWhiteSpace(element.AltText)
                     ? element.AltText!.Trim()
                     : ResolveMcidText(doc, element));
-            nodes.Add(new AccessibleStructNode(role, headingLevel, text, page));
+            nodeOf[i] = nodes.Count;
+            nodes.Add(new AccessibleStructNode(role, headingLevel, text, page)
+            {
+                Id = nodes.Count,
+                Parent = parentNode,
+            });
+        }
+        return NumberSets(nodes);
+    }
+
+    /// <summary>
+    /// Give list items, table rows and cells their 1-based position and set
+    /// size among the siblings of the same role under the same parent, which
+    /// screen readers announce as "row 2 of 5" (#2407).
+    /// </summary>
+    private static List<AccessibleStructNode> NumberSets(List<AccessibleStructNode> nodes)
+    {
+        var counts = new Dictionary<(int Parent, AccessibleStructRole Role), int>();
+        foreach (var node in nodes)
+        {
+            if (!IsSetMember(node.Role))
+                continue;
+            var key = (node.Parent, SetRole(node.Role));
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
+
+        var seen = new Dictionary<(int Parent, AccessibleStructRole Role), int>();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            var node = nodes[i];
+            if (!IsSetMember(node.Role))
+                continue;
+            var key = (node.Parent, SetRole(node.Role));
+            int position = seen.GetValueOrDefault(key) + 1;
+            seen[key] = position;
+            nodes[i] = node with { PositionInSet = position, SizeOfSet = counts[key] };
         }
         return nodes;
+
+        static bool IsSetMember(AccessibleStructRole role) =>
+            role is AccessibleStructRole.ListItem or AccessibleStructRole.TableRow
+                or AccessibleStructRole.TableCell or AccessibleStructRole.TableHeaderCell;
+
+        // Header and data cells count together: they share a row.
+        static AccessibleStructRole SetRole(AccessibleStructRole role) =>
+            role == AccessibleStructRole.TableHeaderCell ? AccessibleStructRole.TableCell : role;
     }
 
     /// <summary>
@@ -390,7 +452,20 @@ internal readonly record struct AccessibleStructNode(
     AccessibleStructRole Role,
     int HeadingLevel,
     string Text,
-    int Page);
+    int Page)
+{
+    /// <summary>This node's index in the document-wide node list.</summary>
+    public int Id { get; init; } = -1;
+
+    /// <summary>The <see cref="Id"/> of the nearest enclosing node, or -1 (#2407).</summary>
+    public int Parent { get; init; } = -1;
+
+    /// <summary>1-based position among same-role siblings (list items, rows, cells), or 0.</summary>
+    public int PositionInSet { get; init; }
+
+    /// <summary>The number of same-role siblings, or 0.</summary>
+    public int SizeOfSet { get; init; }
+}
 
 /// <summary>Accessibility roles mapped from PDF structure element types (#631).</summary>
 internal enum AccessibleStructRole
