@@ -571,6 +571,40 @@ internal sealed class ContentStreamWalker
 
     /// <summary>Current miter limit (§8.4.3.5).</summary>
     internal double MiterLimit => _state.MiterLimit;
+    internal int LineCap => _state.LineCap;
+    internal int LineJoin => _state.LineJoin;
+
+    /// <summary>The dash array (null for a solid line) and phase in force (§8.4.3.6).</summary>
+    internal (double[]? Array, double Phase) Dash => (_state.DashArray, _state.DashPhase);
+
+    /// <summary>
+    /// §8.4.3.6: the array's elements are non-negative lengths; an empty array, or one whose
+    /// lengths are all zero, is a solid line. Negative or non-numeric entries are dropped,
+    /// as the renderer has always read them.
+    /// </summary>
+    private void SetDash(PdfArray? array, double phase)
+    {
+        List<double>? lengths = null;
+        if (array != null)
+        {
+            foreach (var item in array)
+            {
+                if (Resolve(item) is { } value && value.TryGetNumber(out var length) && length >= 0)
+                    (lengths ??= new()).Add(length);
+            }
+        }
+
+        if (lengths == null || lengths.TrueForAll(l => l <= 0))
+        {
+            _state.DashArray = null;
+            _state.DashPhase = 0;
+        }
+        else
+        {
+            _state.DashArray = lengths.ToArray();
+            _state.DashPhase = phase;
+        }
+    }
 
     /// <summary>Transform a point from user space through the CTM.</summary>
     public (double x, double y) TransformPoint(double x, double y)
@@ -725,13 +759,22 @@ internal sealed class ContentStreamWalker
     /// the two. <see cref="RunNested"/> is exactly Enter, walk, Exit.
     /// </summary>
     public NestedFrame EnterNested(PdfDictionary? resources, double[]? matrix, bool fromIdentityCtm)
+        => EnterNested(resources, matrix, fromIdentityCtm, startsStream: true);
+
+    /// <summary>
+    /// <see cref="EnterNested(PdfDictionary?, double[], bool)"/>, where
+    /// <paramref name="startsStream"/> false brackets state without starting a content stream
+    /// of its own: a pattern selected inside keeps the enclosing stream's entry (§8.7.3.3).
+    /// The renderer brackets each Type 3 glyph this way to put the walker back at the glyph's pen.
+    /// </summary>
+    public NestedFrame EnterNested(PdfDictionary? resources, double[]? matrix, bool fromIdentityCtm, bool startsStream)
     {
         var state = _state.Clone();
         if (fromIdentityCtm)
             state.SetCtm(ContentTransform.Identity);
         if (matrix is { Length: >= 6 })
             state.MultiplyCtm(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
-        return Enter(resources, state, entryText: null);
+        return Enter(resources, state, entryText: null, markEntry: startsStream);
     }
 
     /// <summary>
@@ -768,7 +811,11 @@ internal sealed class ContentStreamWalker
         var state = _state.Clone();
         state.SetCtm(fontMatrix.Multiply(TextRenderingMatrix));
         state.InType3Glyph = true;
-        return Enter(resources, state, entryText: null);
+        // A glyph procedure is not a pattern's parent stream: a pattern it selects starts
+        // its cells from the enclosing page's or form's entry state, as the renderer has
+        // always drawn it and as mutool and pdftocairo stroke it (pdf.js
+        // ContentStreamNoCycleType3insideType3, #2386 step 6c).
+        return Enter(resources, state, entryText: null, markEntry: false);
     }
 
     /// <summary>
@@ -872,7 +919,7 @@ internal sealed class ContentStreamWalker
     /// procedures and pattern cells share).
     /// </summary>
     /// <param name="entryText">The text state to start from, or null to inherit the current one.</param>
-    private NestedFrame Enter(PdfDictionary? resources, GraphicsState state, TextStateSnapshot? entryText)
+    private NestedFrame Enter(PdfDictionary? resources, GraphicsState state, TextStateSnapshot? entryText, bool markEntry = true)
     {
         var frame = new NestedFrame
         {
@@ -887,7 +934,8 @@ internal sealed class ContentStreamWalker
         _state = state;
         if (entryText != null)
             RestoreTextState(entryText);
-        MarkStreamEntry();
+        if (markEntry)
+            MarkStreamEntry();
         if (resources != null)
         {
             _resourcesStack.Push(resources);
@@ -1261,6 +1309,11 @@ internal sealed class ContentStreamWalker
             case "M":
                 if (operands.Count >= 1)
                     _state.MiterLimit = GetNumber(operands[0]);
+                return true;
+
+            case "d":
+                if (operands.Count >= 1)
+                    SetDash(operands[0] as PdfArray, operands.Count >= 2 ? GetNumber(operands[1]) : 0);
                 return true;
 
             case "gs":
@@ -2206,6 +2259,9 @@ internal sealed class ContentStreamWalker
         if (gsDict.ContainsKey("LC")) _state.LineCap = gsDict.GetInt("LC", _state.LineCap);
         if (gsDict.ContainsKey("LJ")) _state.LineJoin = gsDict.GetInt("LJ", _state.LineJoin);
         if (gsDict.ContainsKey("ML")) _state.MiterLimit = gsDict.GetNumber("ML", _state.MiterLimit);
+        // §8.4.5 Table 58 /D: [dashArray dashPhase], as the d operator's operands.
+        if (Resolve(gsDict.GetOptional("D")) is PdfArray { Count: >= 1 } dash)
+            SetDash(Resolve(dash[0]) as PdfArray, dash.Count >= 2 && Resolve(dash[1]) is { } phase ? GetNumber(phase) : 0);
         // Transparency parameters (§11.6.4)
         if (gsDict.ContainsKey("ca")) _state.FillAlpha = gsDict.GetNumber("ca", _state.FillAlpha);
         if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.GetNumber("CA", _state.StrokeAlpha);
@@ -3292,6 +3348,10 @@ internal sealed class ContentStreamWalker
         public int LineJoin;
         public double MiterLimit = 10;
 
+        /// <summary>The dash array of <c>d</c> or ExtGState /D, null for a solid line (§8.4.3.6). Replaced whole, never changed in place.</summary>
+        public double[]? DashArray;
+        public double DashPhase;
+
         // Transparency (§11.3 table 128)
         public double FillAlpha = 1.0;
         public double StrokeAlpha = 1.0;
@@ -3357,6 +3417,8 @@ internal sealed class ContentStreamWalker
             LineCap = LineCap,
             LineJoin = LineJoin,
             MiterLimit = MiterLimit,
+            DashArray = DashArray,
+            DashPhase = DashPhase,
             FillAlpha = FillAlpha,
             StrokeAlpha = StrokeAlpha,
             BlendMode = BlendMode,

@@ -2443,20 +2443,20 @@ internal partial class RenderContext
 
         if (style == SKPaintStyle.Stroke)
         {
-            paint.StrokeWidth = (float)_state.LineWidth;
-            paint.StrokeCap = _state.LineCap switch
+            paint.StrokeWidth = (float)CurrentLineWidth;
+            paint.StrokeCap = CurrentLineCap switch
             {
                 1 => SKStrokeCap.Round,
                 2 => SKStrokeCap.Square,
                 _ => SKStrokeCap.Butt
             };
-            paint.StrokeJoin = _state.LineJoin switch
+            paint.StrokeJoin = CurrentLineJoin switch
             {
                 1 => SKStrokeJoin.Round,
                 2 => SKStrokeJoin.Bevel,
                 _ => SKStrokeJoin.Miter
             };
-            paint.StrokeMiter = _state.MiterLimit;
+            paint.StrokeMiter = CurrentMiterLimit;
         }
 
         return paint;
@@ -3043,7 +3043,7 @@ internal partial class RenderContext
             return;
         }
 
-        var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false);
+        var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false, startsStream: false);
         try
         {
             var a = _textState.TextMatrixA;

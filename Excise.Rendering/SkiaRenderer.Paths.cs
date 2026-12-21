@@ -91,6 +91,35 @@ internal partial class RenderContext
 
     #region Path Painting
 
+    // #2386 step 6c: line style is the walker's, the one interpreter of w, J, j, M, d and the
+    // ExtGState line entries. _state's copy serves only content the renderer still runs
+    // without a walker (path-only tiling cells, synthesized /DA strings; step 6h).
+    private double CurrentLineWidth => _walker?.LineWidth ?? _state.LineWidth;
+    private int CurrentLineCap => _walker?.LineCap ?? _state.LineCap;
+    private int CurrentLineJoin => _walker?.LineJoin ?? _state.LineJoin;
+    private float CurrentMiterLimit => _walker is { } w ? (float)w.MiterLimit : _state.MiterLimit;
+    private float CurrentDashPhase => _walker is { } w ? (float)w.Dash.Phase : _state.DashPhase;
+
+    private double[]? _dashSource;
+    private float[]? _dashFloats;
+
+    private float[]? CurrentDashArray
+    {
+        get
+        {
+            if (_walker is not { } w)
+                return _state.DashArray;
+            var dash = w.Dash.Array;
+            if (!ReferenceEquals(dash, _dashSource))
+            {
+                _dashSource = dash;
+                _dashFloats = dash == null ? null : Array.ConvertAll(dash, v => (float)v);
+            }
+
+            return _dashFloats;
+        }
+    }
+
     /// <summary>
     /// Parse a PDF dash specification (`[ dashArray ] dashPhase d`) into graphics
     /// state. An empty array (or all-zero intervals) means a solid line.
@@ -130,7 +159,7 @@ internal partial class RenderContext
     /// </summary>
     private SKPathEffect? CreateDashEffect()
     {
-        var arr = _state.DashArray;
+        var arr = CurrentDashArray;
         if (arr == null || arr.Length == 0) return null;
 
         var intervals = arr;
@@ -142,7 +171,7 @@ internal partial class RenderContext
         }
         if (intervals.All(v => v <= 0)) return null;
 
-        try { return SKPathEffect.CreateDash(intervals, _state.DashPhase); }
+        try { return SKPathEffect.CreateDash(intervals, CurrentDashPhase); }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }   // never let a degenerate dash array abort rendering
     }
 
@@ -225,19 +254,19 @@ internal partial class RenderContext
     {
         Style = SKPaintStyle.Stroke,
         StrokeWidth = ResolvePathStrokeWidth(),
-        StrokeCap = _state.LineCap switch
+        StrokeCap = CurrentLineCap switch
         {
             1 => SKStrokeCap.Round,
             2 => SKStrokeCap.Square,
             _ => SKStrokeCap.Butt
         },
-        StrokeJoin = _state.LineJoin switch
+        StrokeJoin = CurrentLineJoin switch
         {
             1 => SKStrokeJoin.Round,
             2 => SKStrokeJoin.Bevel,
             _ => SKStrokeJoin.Miter
         },
-        StrokeMiter = _state.MiterLimit
+        StrokeMiter = CurrentMiterLimit
     };
 
     /// <summary>
@@ -309,19 +338,19 @@ internal partial class RenderContext
             Style = SKPaintStyle.Stroke,
             Color = _state.StrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
-            StrokeCap = _state.LineCap switch
+            StrokeCap = CurrentLineCap switch
             {
                 1 => SKStrokeCap.Round,
                 2 => SKStrokeCap.Square,
                 _ => SKStrokeCap.Butt
             },
-            StrokeJoin = _state.LineJoin switch
+            StrokeJoin = CurrentLineJoin switch
             {
                 1 => SKStrokeJoin.Round,
                 2 => SKStrokeJoin.Bevel,
                 _ => SKStrokeJoin.Miter
             },
-            StrokeMiter = _state.MiterLimit,
+            StrokeMiter = CurrentMiterLimit,
             BlendMode = _state.BlendMode,
             IsAntialias = _options.AntiAlias
         };
@@ -334,9 +363,9 @@ internal partial class RenderContext
             _currentPath,
             SKPaintStyle.Stroke,
             ResolvePathStrokeWidth(),
-            _state.LineCap,
-            _state.LineJoin,
-            _state.MiterLimit,
+            CurrentLineCap,
+            CurrentLineJoin,
+            CurrentMiterLimit,
             dash);
 
         if (!_deviceCmyk.IsInKnockoutGroup &&
@@ -346,9 +375,9 @@ internal partial class RenderContext
                 _state.StrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
-                _state.LineCap,
-                _state.LineJoin,
-                _state.MiterLimit,
+                CurrentLineCap,
+                CurrentLineJoin,
+                CurrentMiterLimit,
                 dash))
         {
             _currentPath.Dispose();
@@ -362,9 +391,9 @@ internal partial class RenderContext
                 _state.StrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
-                _state.LineCap,
-                _state.LineJoin,
-                _state.MiterLimit,
+                CurrentLineCap,
+                CurrentLineJoin,
+                CurrentMiterLimit,
                 dash))
         {
             EndSpotOverprintPaint(_currentPath, spotPaint);
@@ -498,19 +527,19 @@ internal partial class RenderContext
             Style = SKPaintStyle.Stroke,
             Color = _state.StrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
-            StrokeCap = _state.LineCap switch
+            StrokeCap = CurrentLineCap switch
             {
                 1 => SKStrokeCap.Round,
                 2 => SKStrokeCap.Square,
                 _ => SKStrokeCap.Butt
             },
-            StrokeJoin = _state.LineJoin switch
+            StrokeJoin = CurrentLineJoin switch
             {
                 1 => SKStrokeJoin.Round,
                 2 => SKStrokeJoin.Bevel,
                 _ => SKStrokeJoin.Miter
             },
-            StrokeMiter = _state.MiterLimit,
+            StrokeMiter = CurrentMiterLimit,
             BlendMode = _state.BlendMode,
             IsAntialias = _options.AntiAlias
         })
@@ -522,9 +551,9 @@ internal partial class RenderContext
                     _currentPath,
                     SKPaintStyle.Stroke,
                     ResolvePathStrokeWidth(),
-                    _state.LineCap,
-                    _state.LineJoin,
-                    _state.MiterLimit,
+                    CurrentLineCap,
+                    CurrentLineJoin,
+                    CurrentMiterLimit,
                     dash)
                 : null;
             if (!TryPaintDeviceCmykOverprintPath(
@@ -533,9 +562,9 @@ internal partial class RenderContext
                     _state.StrokeAlpha,
                     SKPaintStyle.Stroke,
                     ResolvePathStrokeWidth(),
-                    _state.LineCap,
-                    _state.LineJoin,
-                    _state.MiterLimit,
+                    CurrentLineCap,
+                    CurrentLineJoin,
+                    CurrentMiterLimit,
                     dash))
             {
                 RenderWithCurrentSoftMask(
@@ -1408,7 +1437,7 @@ internal partial class RenderContext
         // Ghostscript, PDFBox and PDFium all draw a visible thinnest line
         // (poppler tests/encoding.pdf; veraPDF 6-2-10-t04-fail-b and
         // 6-2-9-t04-fail-b, whose CharProcs only stroke).
-        var width = (float)_state.LineWidth;
+        var width = (float)CurrentLineWidth;
         if (width <= 0 || (_tilingPatternDepth <= 0 && _type3GlyphStack.Count == 0))
             return width;
 
