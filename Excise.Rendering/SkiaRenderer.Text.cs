@@ -1849,6 +1849,7 @@ internal partial class RenderContext
     private void ShowTextBytes(byte[] bytes)
     {
         if (bytes.Length == 0) return;
+        var outerOffsets = _walkedGlyphOffsets;
         _walkedGlyphOffsets = TakeWalkedRun(bytes.Length);
         try
         {
@@ -1861,7 +1862,7 @@ internal partial class RenderContext
         }
         finally
         {
-            _walkedGlyphOffsets = null;
+            _walkedGlyphOffsets = outerOffsets;
         }
     }
 
@@ -3026,8 +3027,8 @@ internal partial class RenderContext
     /// from its origin. The walker laid out the whole string before the renderer draws, so
     /// its text matrix stands past the last glyph: an outer frame keeps that state while
     /// <c>Tm</c> puts the walker back at this glyph's pen, and restores it afterwards.
-    /// A glyph runs in the middle of its show operator, which a form never does, so the
-    /// show's place in its walked runs is kept across text the glyph procedure shows.
+    /// ExecuteWalkedNested keeps the show's walked runs and its place in them across text
+    /// the glyph procedure shows.
     /// </summary>
     private void ExecuteType3CharProc(byte[] charProc, float penTextX)
     {
@@ -3038,7 +3039,6 @@ internal partial class RenderContext
             return;
         }
 
-        var showRunIndex = _walkedRunIndex;
         var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false);
         try
         {
@@ -3057,7 +3057,6 @@ internal partial class RenderContext
         finally
         {
             walker.ExitNested(afterString);
-            _walkedRunIndex = showRunIndex;
         }
     }
 

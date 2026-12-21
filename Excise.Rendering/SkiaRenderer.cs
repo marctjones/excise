@@ -777,8 +777,7 @@ internal partial class RenderContext : IDisposable
 
         var operators = ParseContent(contentBytes).Operators;
         var frame = enter(walker);
-        var outerRuns = _walkedRuns;
-        _walkedRuns = null;
+        var outer = SuspendWalkedShow();
         try
         {
             ExecuteWalked(operators);
@@ -786,9 +785,28 @@ internal partial class RenderContext : IDisposable
         finally
         {
             walker.ExitNested(frame);
-            _walkedRuns = outerRuns;
+            ResumeWalkedShow(outer);
         }
     }
+
+    /// <summary>
+    /// The page's show operator in progress: its walked runs, the next one to draw, and the
+    /// pens of the string being drawn. Nested content can run in the middle of a show (a
+    /// Type 3 glyph procedure, a pattern painting a glyph), so it is set aside whole and put
+    /// back whole: nested text must neither claim the show's runs nor move its place in them.
+    /// </summary>
+    private readonly record struct WalkedShow(List<WalkedRun>? Runs, int RunIndex, double[]? GlyphOffsets);
+
+    private WalkedShow SuspendWalkedShow()
+    {
+        var show = new WalkedShow(_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets);
+        _walkedRuns = null;
+        _walkedGlyphOffsets = null;
+        return show;
+    }
+
+    private void ResumeWalkedShow(WalkedShow show) =>
+        (_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets) = (show.Runs, show.RunIndex, show.GlyphOffsets);
 
     private static bool IsTextShow(string name) => name is "Tj" or "TJ" or "'" or "\"";
 
@@ -930,9 +948,8 @@ internal partial class RenderContext : IDisposable
         // Nested content the walker does not bracket yet runs on the renderer's own text
         // state: it must not claim the outer operator's walked runs, and anything nested
         // inside it has no walker state to nest in either.
-        var outerRuns = _walkedRuns;
+        var outer = SuspendWalkedShow();
         var outerWalker = _walker;
-        _walkedRuns = null;
         _walker = null;
         try
         {
@@ -940,7 +957,7 @@ internal partial class RenderContext : IDisposable
         }
         finally
         {
-            _walkedRuns = outerRuns;
+            ResumeWalkedShow(outer);
             _walker = outerWalker;
         }
     }
