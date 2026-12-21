@@ -19,8 +19,9 @@ internal sealed class PdfIccProfile
     private readonly Xyz _mediaWhitePoint;
     private readonly string _deviceClass;
     private (double X, double Y, double Z)? _blackPoint;
-    private readonly Dictionary<IccCacheKey, (double R, double G, double B)> _cache = new();
-    private readonly object _cacheLock = new();
+    // Read on every conversion, from parallel image decodes too: lock-free reads.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<IccCacheKey, (double R, double G, double B)> _cache = new();
+    private int _cacheCount;
 
     private const int MaxCacheEntries = 8192;
     private static readonly double[] D50WhitePoint = { 0.96422, 1.0, 0.82521 };
@@ -135,11 +136,8 @@ internal sealed class PdfIccProfile
             return null;
 
         var key = CreateCacheKey(values, intent);
-        lock (_cacheLock)
-        {
-            if (_cache.TryGetValue(key, out var cached))
-                return cached;
-        }
+        if (_cache.TryGetValue(key, out var cached))
+            return cached;
 
         (double R, double G, double B)? color = null;
         if (ToPcsLab(values, intent) is { } lab)
@@ -154,11 +152,8 @@ internal sealed class PdfIccProfile
 
         if (color.HasValue)
         {
-            lock (_cacheLock)
-            {
-                if (_cache.Count < MaxCacheEntries)
-                    _cache[key] = color.Value;
-            }
+            if (Volatile.Read(ref _cacheCount) < MaxCacheEntries && _cache.TryAdd(key, color.Value))
+                Interlocked.Increment(ref _cacheCount);
         }
 
         return color;

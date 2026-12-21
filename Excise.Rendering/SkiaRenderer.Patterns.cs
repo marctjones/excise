@@ -1687,13 +1687,14 @@ internal partial class RenderContext
         var pixels = new byte[width * height * 4];
         var target = new MeshRasterTarget(pixels, width, height);
         var inputs = new double[2];
+        var prepared = PdfFunctionEvaluator.Prepare(function, _page.Document);
         for (var row = 0; row < height; row++)
         {
             inputs[1] = yMin + (yMax - yMin) * row / rows;
             for (var column = 0; column < width; column++)
             {
                 inputs[0] = xMin + (xMax - xMin) * column / columns;
-                var components = PdfFunctionEvaluator.Evaluate(function, inputs, _page.Document);
+                var components = prepared.Evaluate(inputs);
                 if (components != null)
                     target.Store(column, row, ComponentsToSkColor(components, colorSpace));
             }

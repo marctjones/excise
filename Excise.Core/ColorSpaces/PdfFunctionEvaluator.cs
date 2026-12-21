@@ -24,7 +24,7 @@ namespace Excise.Core.ColorSpaces;
 /// <para>Inputs are clipped to /Domain and outputs to /Range for every type, as
 /// §7.10.1 requires.</para>
 /// </remarks>
-internal static class PdfFunctionEvaluator
+internal static partial class PdfFunctionEvaluator
 {
     private static readonly ConditionalWeakTable<PdfDictionary, CachedFunctionData> s_functionData = new();
     private const int MaxSampledFunctionInputDimensions = 16;
@@ -329,18 +329,7 @@ internal static class PdfFunctionEvaluator
     {
         var coords = new double[sampled.Sizes.Length];
         for (var dim = 0; dim < sampled.Sizes.Length; dim++)
-        {
-            var input = dim < inputs.Length ? inputs[dim] : 0.0;
-            var d0 = sampled.Domain.Length > dim * 2 ? sampled.Domain[dim * 2] : 0.0;
-            var d1 = sampled.Domain.Length > dim * 2 + 1 ? sampled.Domain[dim * 2 + 1] : 1.0;
-            var e0 = sampled.Encode.Length > dim * 2 ? sampled.Encode[dim * 2] : 0.0;
-            var e1 = sampled.Encode.Length > dim * 2 + 1 ? sampled.Encode[dim * 2 + 1] : sampled.Sizes[dim] - 1;
-            input = Math.Clamp(input, Math.Min(d0, d1), Math.Max(d0, d1));
-            var encoded = Math.Abs(d1 - d0) > double.Epsilon
-                ? e0 + (input - d0) * (e1 - e0) / (d1 - d0)
-                : e0;
-            coords[dim] = Math.Clamp(encoded, 0, sampled.Sizes[dim] - 1);
-        }
+            coords[dim] = SampleCoordinate(sampled, inputs, dim);
 
         return coords;
     }
