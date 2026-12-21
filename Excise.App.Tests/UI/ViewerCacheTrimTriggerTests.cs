@@ -272,11 +272,11 @@ public class ViewerCacheTrimTriggerTests
         }
     }
 
-    private static bool IsDisposed(global::Avalonia.Media.Imaging.Bitmap bitmap)
+    private static bool IsDisposed(global::Avalonia.Media.IImage image)
     {
         try
         {
-            _ = bitmap.PixelSize;
+            _ = ((global::Avalonia.Media.Imaging.Bitmap)image).PixelSize;
             return false;
         }
         catch (ObjectDisposedException)

@@ -1,11 +1,11 @@
-using Avalonia.Media.Imaging;
+using Avalonia.Media;
 using ReactiveUI;
 
 namespace Excise.App.Models;
 
 internal class PageThumbnail : ReactiveObject
 {
-    private Bitmap? _thumbnailImage;
+    private IImage? _thumbnailImage;
     private bool _isSelected;
     private bool _isMarkedForPageOperation;
     private bool _isInSelection;
@@ -13,7 +13,11 @@ internal class PageThumbnail : ReactiveObject
     public int PageNumber { get; set; }
     public int PageIndex { get; set; }
 
-    public Bitmap? ThumbnailImage
+    /// <summary>
+    /// The rendered page, or <see langword="null"/> while it is outside the sidebar's keep
+    /// window. Made and released by the host's image factory (#2436).
+    /// </summary>
+    public IImage? ThumbnailImage
     {
         get => _thumbnailImage;
         set => this.RaiseAndSetIfChanged(ref _thumbnailImage, value);

@@ -45,8 +45,6 @@ public class MvvmLayeringTests
     /// </summary>
     private static readonly Dictionary<(string Rule, string Type), string> Allowed = new()
     {
-        // Builds the Avalonia Bitmap the thumbnail sidebar binds to. See issue #2436.
-        [(ViewModelRule, "Excise.App.ViewModels.ThumbnailSidebarSession")] = "#2436",
     };
 
     private const string ViewModelRule = "view models do not reference controls, input, storage, threading or imaging APIs, or the views";

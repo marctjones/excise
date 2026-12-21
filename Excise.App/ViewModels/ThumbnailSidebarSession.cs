@@ -3,6 +3,7 @@ using Excise.App.Services;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
+using Avalonia.Media;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -41,6 +42,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
     private readonly ILogger _logger;
     private readonly IUiThread _uiThread;
+    private readonly IThumbnailImageFactory _images;
     private long _lastActivityTicks = Environment.TickCount64;
     private TimeSpan _prewarmIdleDelay = DefaultPrewarmIdleDelay;
     private readonly Dictionary<int, Task> _loadTasks = new();
@@ -55,9 +57,13 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     private CancellationTokenSource? _prewarmCancellation;
     private bool _disposed;
 
-    internal ThumbnailSidebarSession(ILogger logger, IUiThread? uiThread = null)
+    internal ThumbnailSidebarSession(
+        ILogger logger,
+        IUiThread? uiThread = null,
+        IThumbnailImageFactory? images = null)
     {
         _uiThread = uiThread ?? AvaloniaUiThread.Instance;
+        _images = images ?? AvaloniaThumbnailImageFactory.Instance;
         _logger = logger;
     }
 
@@ -398,7 +404,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
     private void EvictOutside(int keepFrom, int keepTo)
     {
-        List<IDisposable>? evicted = null;
+        List<IImage>? evicted = null;
         for (var index = 0; index < Items.Count; index++)
         {
             if (index >= keepFrom && index <= keepTo)
@@ -565,7 +571,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
                     return;
                 }
 
-                item.ThumbnailImage = Excise.Avalonia.Imaging.SkiaInterop.ToAvaloniaBitmap(skBitmap);
+                item.ThumbnailImage = _images.Create(skBitmap);
             }, cancellationToken);
         }
         catch (OperationCanceledException)
@@ -602,7 +608,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
     private void ClearItems()
     {
-        List<IDisposable>? bitmaps = null;
+        List<IImage>? bitmaps = null;
         foreach (var item in Items)
         {
             if (item.ThumbnailImage is not { } bitmap)
@@ -618,13 +624,13 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         }
     }
 
-    private static void DisposeBitmaps(IEnumerable<IDisposable> bitmaps)
+    private void DisposeBitmaps(IEnumerable<IImage> bitmaps)
     {
         foreach (var bitmap in bitmaps)
         {
             try
             {
-                bitmap.Dispose();
+                _images.Release(bitmap);
             }
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
