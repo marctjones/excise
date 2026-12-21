@@ -17,6 +17,9 @@ internal interface IPageOrganizationHost
 
     int TotalPages { get; }
 
+    /// <summary>Whether the open document has an Outline, so Split can offer to split at its entries.</summary>
+    bool HasOutline { get; }
+
     /// <summary>The page a page command acts on: the one filling the viewport (#1650).</summary>
     int CommandTargetPageIndex { get; }
 

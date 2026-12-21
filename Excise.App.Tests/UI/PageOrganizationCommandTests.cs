@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -525,7 +526,7 @@ public class PageOrganizationCommandTests
         Close(window, dir);
     }
 
-    // ── Split (default choice "One page per file", via NullDialog; #2449) ────
+    // ── Split (the dialog's default, one page per file; #2449, #2487) ────
     [FixedAvaloniaFact]
     public async Task SplitDocumentCommand_WritesOnePageFilePerPage()
     {
@@ -536,6 +537,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.PickFolderOverride = () => Task.FromResult<string?>(outFolder);
 
+        vm.AnswerDialog<SplitDocumentDialogViewModel>(split => split.ConfirmCommand.Execute().ToTask());
         await vm.SplitDocumentCommand.Execute();
 
         var files = Directory.GetFiles(outFolder, "*.pdf").OrderBy(f => f).ToList();
@@ -669,6 +671,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.PickFolderOverride = () => Task.FromResult<string?>(outFolder);
 
+        vm.AnswerDialog<SplitDocumentDialogViewModel>(split => split.ConfirmCommand.Execute().ToTask());
         await vm.SplitDocumentCommand.Execute();
 
         var files = Directory.GetFiles(outFolder, "*.pdf").OrderBy(f => f).ToList();

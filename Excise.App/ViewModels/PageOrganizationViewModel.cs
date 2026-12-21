@@ -24,7 +24,6 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly PageOrganizationWorkflowService _pageOrganizationWorkflow;
-    private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
     private readonly EditHistoryService _history;
     private readonly IPageOrganizationHost _host;
@@ -33,7 +32,6 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         ILogger logger,
         PdfDocumentService documentService,
         PageOrganizationWorkflowService pageOrganizationWorkflow,
-        IUserDialogService dialogService,
         ToastService toastService,
         EditHistoryService history,
         IPageOrganizationHost host)
@@ -41,7 +39,6 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         _logger = logger;
         _documentService = documentService;
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
-        _dialogService = dialogService;
         _toastService = toastService;
         _history = history;
         _host = host;
@@ -275,52 +272,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        // #2449: the four ways to split are choices, not a typed syntax; only the two that
-        // need a number or pages ask for one.
-        var choice = await _dialogService.ChooseAsync(
-            "Split Document",
-            "How should the document be split?",
-            [
-                "One page per file",
-                "Every few pages",
-                "At each top-level outline entry",
-                "Start a new file at chosen pages",
-            ],
-            defaultIndex: 0,
-            actionText: "Continue");
-
-        string? response = choice switch
-        {
-            0 => "single",
-            1 => await _dialogService.PromptTextAsync(
-                "Split Document", "How many pages in each file?", "2"),
-            2 => "bookmarks",
-            3 => await _dialogService.PromptTextAsync(
-                "Split Document",
-                "Start a new file at which pages? Separate page numbers with commas, for example 1, 5, 10.",
-                string.Empty),
-            _ => null,
-        };
-
-        if (string.IsNullOrWhiteSpace(response))
+        // #2449, #2487: one sheet with every way to split, its number or pages beside it, and how
+        // many files it makes.
+        var dialog = new SplitDocumentDialogViewModel(
+            _host.DocumentName, _host.TotalPages, _host.HasOutline);
+        if (!await _host.ShowDialogAsync(dialog) || !dialog.Confirmed || dialog.Specification is not { } specification)
             return;
-
-        if (choice == 1 && !(int.TryParse(response.Trim(), out var perFile) && perFile > 0))
-        {
-            await _dialogService.ShowMessageAsync("Split Document", $"\"{response.Trim()}\" is not a number of pages. Enter a whole number, such as 2.");
-            return;
-        }
-
-        // The parser reads a list by its comma, so one page number is still a list here.
-        if (choice == 3)
-            response += ",";
-
-        var parsed = PageOrganizationWorkflowService.ParseSplitSpecification(response);
-        if (!parsed.IsValid)
-        {
-            await _dialogService.ShowMessageAsync("Split Document", parsed.ErrorMessage!);
-            return;
-        }
 
         var folderPath = await _host.PickFolderAsync("Select Folder for Split PDFs");
         if (string.IsNullOrWhiteSpace(folderPath))
@@ -332,7 +289,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         try
         {
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
-                folderPath, parsed.Specification!, _host.IgnoreDocumentPermissions);
+                folderPath, specification, _host.IgnoreDocumentPermissions);
             _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

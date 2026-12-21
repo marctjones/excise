@@ -167,6 +167,11 @@ public class VisualPolishAuditTests
                 DataContext = new InsertPagesDialogViewModel("exhibits.pdf", sourcePageCount: 12, currentPageNumber: 3)
                 { PageRangeText = "2-4, 9" },
             }, "26-insert-pages.png", "Insert Pages: which source pages, and where they go.");
+            // #2487: Split on one sheet, with the file count before anything is written.
+            await CaptureDialog(captures, output, new SplitDocumentDialog
+            {
+                DataContext = new SplitDocumentDialogViewModel("report.pdf", pageCount: 23, hasOutline: false) { PagesPerFile = 5 },
+            }, "30-split.png", "Split Document: how to split, and how many files it makes.");
             await CaptureDialog(captures, output, new CombineDocumentsDialog
             {
                 DataContext = new CombineDocumentsDialogViewModel(

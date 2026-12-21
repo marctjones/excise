@@ -215,7 +215,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
-            _logger, _documentService, pageOrganizationWorkflow, _dialogService, _toastService, _history, this);
+            _logger, _documentService, pageOrganizationWorkflow, _toastService, _history, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
         PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
         _documentService.DocumentReleased += OnDocumentReleased;

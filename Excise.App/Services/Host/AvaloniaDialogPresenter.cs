@@ -45,6 +45,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             ApplyRedactionsDialogViewModel => new ApplyRedactionsDialog(),
             BatesNumberingDialogViewModel => new BatesNumberingDialog(),
             InsertPagesDialogViewModel => new InsertPagesDialog(),
+            SplitDocumentDialogViewModel => new SplitDocumentDialog(),
             CombineDocumentsDialogViewModel => new CombineDocumentsDialog(),
             DocumentPropertiesDialogViewModel => new DocumentPropertiesDialog(),
             PreferencesViewModel => new PreferencesWindow(),
