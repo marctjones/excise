@@ -78,6 +78,9 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _outlineItem;
         private readonly NativeMenuItem _thumbnailsItem;
         private readonly NativeMenuItem _attachmentsItem;
+        // #2493: enabled only when there is something to show.
+        private readonly NativeMenuItem _documentAttachmentsItem;
+        private readonly NativeMenuItem _verifySignaturesItem;
         private readonly NativeMenuItem _annotationToolbarItem;
         private readonly NativeMenuItem _formsToolbarItem;
         private readonly NativeMenuItem _annotationsItem;
@@ -131,6 +134,8 @@ internal static class MacNativeMenuBuilder
             // #1563: the in-window menu is hidden on macOS, so the pane toggle
             // must exist here too or it is unreachable on the primary platform.
             _attachmentsItem = ToggleItem("Attachments", _viewModel.ToggleAttachmentsCommand);
+            _documentAttachmentsItem = CommandItem("Attachments", _viewModel.AttachmentsCommand);
+            _verifySignaturesItem = CommandItem("Verify Digital Signatures...", _viewModel.VerifySignaturesCommand);
             // #1789/#2410: same reason — the optional toolbar rows have no other entry point on macOS.
             _annotationToolbarItem = ToggleItem("Annotation", _viewModel.ToggleAnnotationToolbarCommand);
             _formsToolbarItem = ToggleItem("Forms", _viewModel.ToggleFormsToolbarCommand);
@@ -323,7 +328,7 @@ internal static class MacNativeMenuBuilder
                     _removeRestrictionsItem,
                     _enforceRestrictionsItem,
                     // #1414 / #1550. Same reasoning: the in-window menu is hidden on macOS.
-                    TrackDocumentItem(CommandItem("Attachments", _viewModel.AttachmentsCommand)),
+                    _documentAttachmentsItem,
                     TrackDocumentItem(CommandItem("Bates Numbering...", _viewModel.BatesNumberingCommand)),
                     TrackDocumentItem(CommandItem("Reduce File Size...", _viewModel.ReduceFileSizeCommand))));
 
@@ -334,7 +339,7 @@ internal static class MacNativeMenuBuilder
 
             Add(menu,
                 Submenu("Tools",
-                    TrackDocumentItem(CommandItem("Verify Digital Signatures...", _viewModel.VerifySignaturesCommand)),
+                    _verifySignaturesItem,
                     // #1476: the Forms toolbar is optional, so the menu is its fallback.
                     TrackDocumentItem(CommandItem("Auto-detect Form Fields", _viewModel.AutoDetectFieldsCommand)),
                     Separator(),
@@ -473,6 +478,8 @@ internal static class MacNativeMenuBuilder
                 item.IsChecked = tool == armedTool;
             _outlineItem.IsEnabled = _viewModel.HasOutline;
             _attachmentsItem.IsEnabled = _viewModel.HasAttachments;
+            _documentAttachmentsItem.IsEnabled = _viewModel.HasAttachments;
+            _verifySignaturesItem.IsEnabled = _viewModel.HasSignatures;
             _annotationToolbarItem.IsChecked = _viewModel.IsAnnotationToolbarVisible;
             _formsToolbarItem.IsChecked = _viewModel.IsFormsToolbarVisible;
             _annotationsItem.IsChecked = _viewModel.AreAnnotationsVisible;

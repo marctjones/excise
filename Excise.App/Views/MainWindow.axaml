@@ -529,7 +529,7 @@
                           access:CommandAccessibility.CommandId="document.enforceRestrictions"/>
                 <MenuItem Header="Att_achments" Command="{Binding AttachmentsCommand}"
                           ToolTip.Tip="Show the Attachments pane: files embedded in this document."
-                          IsEnabled="{Binding IsDocumentLoaded}"
+                          IsEnabled="{Binding HasAttachments}"
                           access:CommandAccessibility.CommandId="document.attachments"/>
                 <MenuItem Header="_Bates Numbering..." Command="{Binding BatesNumberingCommand}"
                           ToolTip.Tip="Stamp a sequential Bates number on every page."
@@ -563,7 +563,7 @@
             <!-- TOOLS MENU -->
             <MenuItem Header="_Tools">
                 <MenuItem Header="_Verify Digital Signatures..." Command="{Binding VerifySignaturesCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
+                          IsEnabled="{Binding HasSignatures}"
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>

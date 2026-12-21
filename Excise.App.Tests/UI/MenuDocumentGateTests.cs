@@ -54,6 +54,8 @@ public sealed class MenuDocumentGateTests
         "form.saveFlattenedCopy", // #2448: needs a form to flatten
         // #2452: the sidebar offers these panes only when the document has an outline or attachments.
         "view.toggleOutline", "view.toggleAttachments",
+        // #2493: nothing to list without attachments or signatures.
+        "document.attachments", "tools.verifySignatures",
     ];
 
     [FixedAvaloniaFact]

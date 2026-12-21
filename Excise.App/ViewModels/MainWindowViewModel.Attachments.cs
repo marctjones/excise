@@ -24,6 +24,13 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     /// <inheritdoc cref="DocumentAttachmentsViewModel.HasAttachments"/>
     public bool HasAttachments => AttachmentsPane.HasAttachments;
 
+    /// <summary>
+    /// #2493: the open document has a signed signature field, so Verify Digital Signatures has
+    /// something to check; the command is disabled otherwise instead of opening an alert to say
+    /// there is nothing. Raised with <see cref="IsDocumentLoaded"/>.
+    /// </summary>
+    public bool HasSignatures => _documentService.HasSignatures;
+
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsSummary"/>
     public string AttachmentsSummary => AttachmentsPane.AttachmentsSummary;
 

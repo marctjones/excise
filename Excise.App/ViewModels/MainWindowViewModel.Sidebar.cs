@@ -170,7 +170,10 @@ internal partial class MainWindowViewModel
             RaiseSidebarChanged();
         // Select is the resting tool only while a document is open.
         if (e.PropertyName is nameof(IsDocumentLoaded))
+        {
             this.RaisePropertyChanged(nameof(IsSelectTextToolSelected));
+            this.RaisePropertyChanged(nameof(HasSignatures));
+        }
     }
 
     private void RaiseSidebarChanged()
