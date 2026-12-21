@@ -1,7 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="using:System"
-        xmlns:conv="using:Excise.App.Converters">
+        xmlns:conv="using:Excise.App.Converters"
+        xmlns:ui="using:FluentAvalonia.UI.Controls">
 
     <!-- Every window sits on the paper ground (#1992) unless it sets its own. -->
     <Style Selector="Window">
@@ -422,6 +423,13 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="4"/>
         <Setter Property="Padding" Value="12"/>
+    </Style>
+
+    <!-- Notices float over the page (#1646): a raised card with a shadow, so one stands
+         out from the page and, in dark mode, from the dark window around it (Marc,
+         2026-12-21). The grounds and border are in Brushes.axaml. -->
+    <Style Selector="ui|FAInfoBar /template/ Border#ContentRoot">
+        <Setter Property="BoxShadow" Value="{DynamicResource NoticeShadow}"/>
     </Style>
 
 </Styles>

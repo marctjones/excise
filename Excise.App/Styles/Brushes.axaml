@@ -69,9 +69,12 @@
                  (Marc, 2026-12-21): neutral for information and success (its
                  green check stays), yellow for warnings, red for errors, so
                  colour always means something needs attention. -->
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#EFEFE9"/>
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#EFEFE9"/>
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#C8C8C0"/>
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#DEDED6"/>
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#DEDED6"/>
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FBE29A"/>
+            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#F6CACD"/>
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A4A49C"/>
+            <BoxShadows x:Key="NoticeShadow">0 2 8 0 #33000000</BoxShadows>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -115,10 +118,16 @@
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#E0A090"/>
 
             <!-- Notices (#2442): Fluent's dark informational ground is 3% white,
-                 so white text over a white page could not be read at all. -->
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#2E2E2B"/>
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#2E2E2B"/>
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#4A4A45"/>
+                 so white text over a white page could not be read at all. Dark
+                 grounds are raised well above the window (Marc, 2026-12-21: a
+                 dark notice blended into the dark window), with a light border
+                 and a deep shadow. -->
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#5C5C62"/>
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#5C5C62"/>
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#7A5E14"/>
+            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#8A3532"/>
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A0A0A6"/>
+            <BoxShadows x:Key="NoticeShadow">0 4 14 0 #B0000000</BoxShadows>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
