@@ -3136,8 +3136,8 @@ internal sealed class ContentStreamWalker
                 if (embeddedCff > 0) return embeddedCff;
             }
 
-            // /MissingWidth, then the standard-14 AFM width of the glyph the
-            // font's effective encoding names (#2210): one rule, shared with
+            // The standard-14 AFM width of the glyph the font's effective
+            // encoding names (#2210; /MissingWidth only with no name, #2417): one rule, shared with
             // the renderer's width table (#2216). A non-embedded font that is
             // not one of the 14 is priced by the face readers substitute for
             // it, not a flat 600 (SubstituteStandardFace).

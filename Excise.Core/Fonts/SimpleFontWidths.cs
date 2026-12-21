@@ -9,16 +9,21 @@ namespace Excise.Core.Fonts;
 internal static class SimpleFontWidths
 {
     /// <summary>
-    /// <c>/MissingWidth</c> when the descriptor gives one; else, for a
-    /// standard-14 face, the AFM width of the glyph the font's effective
-    /// encoding names (.notdef's when it names none, #2208, #2210); else 600.
+    /// The AFM width of the glyph the font's effective encoding names in the
+    /// standard-14 face that stands for <paramref name="baseFont"/> (.notdef's
+    /// when it names none, #2208, #2210). Only a font with no name to price it
+    /// by takes <c>/MissingWidth</c>, else 600.
     /// </summary>
+    /// <remarks>
+    /// #2417: <c>/MissingWidth</c> is for codes a <c>/Widths</c> array leaves out
+    /// (ISO 32000-2 Table 122). A font with no <c>/Widths</c> at all is advanced by
+    /// its face's metrics: mutool, pdftotext and Ghostscript all ignore
+    /// <c>/MissingWidth</c> there, and the renderer draws the face.
+    /// </remarks>
     public static double WithoutWidthsArray(string? baseFont, double missingWidth, SimpleFontEncoding? encoding, int code)
     {
-        if (missingWidth > 0)
-            return missingWidth;
         if (baseFont == null)
-            return 600;
+            return missingWidth > 0 ? missingWidth : 600;
         return StandardFontMetrics.GetWidth(baseFont, GlyphNameFor(encoding, code, baseFont));
     }
 

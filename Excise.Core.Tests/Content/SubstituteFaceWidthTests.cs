@@ -39,6 +39,10 @@ public class SubstituteFaceWidthTests
         { "ForceBold flag", Font("Georgia", true), Descriptor("Georgia", 34 | (1 << 18)), "Times-Bold" },
         { "Italic flag", Font("Georgia", true), Descriptor("Georgia", 34 | (1 << 6)), "Times-Italic" },
         { "subset prefix, bold italic name", Font("ABCDEF+Verdana-BoldItalic", true), Descriptor("ABCDEF+Verdana-BoldItalic", 32), "Helvetica-BoldOblique" },
+        // #2417: /MissingWidth is for codes a /Widths array leaves out; with no /Widths at all,
+        // mutool, pdftotext and Ghostscript advance by the face and ignore it.
+        { "MissingWidth, no Widths", Font("Tahoma", true), Descriptor("Tahoma", 32, "/MissingWidth 500"), "Helvetica" },
+        { "standard 14, MissingWidth, no Widths", Font("Helvetica", true, "Type1"), Descriptor("Helvetica", 32, "/MissingWidth 500"), "Helvetica" },
     };
 
     private static byte[] Pdf(string font, string descriptor)
@@ -72,13 +76,12 @@ public class SubstituteFaceWidthTests
     }
 
     [Fact]
-    public void MissingWidth_StillWinsOverTheSubstitute()
+    public void MissingWidth_PricesOnlyAFontWithNoNameToPriceItBy()
     {
-        // Unchanged rule (#1050): a descriptor's /MissingWidth prices a font with no /Widths.
-        // mutool and Poppler ignore it here; see issue #2417.
-        var letters = ContentStreamFixture.ExtractLetters(PdfDocument.Open(
-            Pdf(Font("Tahoma", true), Descriptor("Tahoma", 32, "/MissingWidth 500"))).GetPage(1));
-        letters.Should().OnlyContain(l => Math.Abs(l.Width - 10) < 1e-6);
+        // #2417: with no /Widths and no name, nothing else prices the glyph; else 600.
+        SimpleFontWidths.WithoutWidthsArray(null, 500, null, 'H').Should().Be(500);
+        SimpleFontWidths.WithoutWidthsArray(null, 0, null, 'H').Should().Be(600);
+        SimpleFontWidths.WithoutWidthsArray("Helvetica", 500, null, 'H').Should().Be(AfmWidth("Helvetica", 'H'));
     }
 
     [Theory]

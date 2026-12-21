@@ -50,6 +50,7 @@ semantic versioning.
 
 ### Fixed
 
+- **A font with no /Widths is spaced by its face, not its /MissingWidth** (#2417). Text in a font with no `/Widths` and a descriptor `/MissingWidth` was found, and for a standard-14 font drawn, with every glyph that width apart. `/MissingWidth` is for codes a `/Widths` array leaves out; mutool, pdftotext and Ghostscript space such text by the face's own widths, and so does excise now.
 - **A text field whose value is a name draws nothing** (#2425). A form text field with no appearance and a `/V` that is a name, not text, showed the name; mutool, pdftocairo and Ghostscript show nothing.
 - **Clipping text that shows only spaces clips everything away** (#2427). A text object in a clip render mode (Tr 4-7) that shows only blank glyphs left the page unclipped; ISO 32000-2 §9.3.6 clips to the empty outlines, as mutool, pdftocairo and Ghostscript do. A text object that shows nothing still leaves the clip alone.
 - **The viewer's kept image levels have a byte budget** (#2422). Shrunk image levels kept for drawing are counted against 256 MiB across open documents; past it, the levels of the image drawn least recently are dropped and built again when it is next drawn.
