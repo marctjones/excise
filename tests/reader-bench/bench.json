@@ -22,7 +22,7 @@
       "why": "455 pages, 7 MB: the long-document regime (page index, thumbnails, text index) that 126 pages does not reach" },
     { "id": "plans",  "path": "test-pdfs/reader-bench/plans-x20.pdf",
       "make": "bench/make-reader-bench-plans.sh",
-      "why": "20 copies of a dense CAD drawing: thousands of vector paths per page, so this stresses the path rasteriser where altona and scan stress image decode. Caveat: the 20 pages share ONE content stream, so an app that caches by object may render pages 2-20 cheaper than a real 20-page drawing" },
+      "why": "20 copies of a dense CAD drawing: thousands of vector paths per page, so this stresses the path rasteriser where altona and scan stress image decode. Caveat: the 20 pages share ONE content stream, so an app that caches by object may render pages 2-20 cheaper than a real 20-page drawing. Each page is stamped with its number (#2518, from 2026-12-21): identical pages made a turn that landed at the same pixel phase look like no response, so plans runs before then are not comparable on that column" },
     { "id": "ds11",   "path": "test-pdfs/smoke/state-ds11-passport.pdf",
       "why": "6 pages of a real AcroForm (state-ds11 passport application): widget and appearance-stream rendering" },
     { "id": "stress-altona1", "path": "test-pdfs/altona/eci_altona-test-suite-v2_technical2_x4.pdf",
