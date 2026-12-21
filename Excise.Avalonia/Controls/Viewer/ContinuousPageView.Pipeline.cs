@@ -1452,6 +1452,9 @@ internal sealed partial class ContinuousPageView
         // while this render waits or runs, and the slot must be released on the
         // semaphore it was taken from.
         var renderGate = _continuousRenderGate;
+        // #2384: until this method returns, its pending continuation keeps the document
+        // reachable; a host reclaiming a replaced document's memory waits for it.
+        var documentWork = _viewer.BeginDocumentWork(doc);
         try
         {
             await renderGate.WaitAsync(token);
@@ -1509,10 +1512,11 @@ internal sealed partial class ContinuousPageView
                     // instance state and is not reentrant, and several pages'
                     // bands may render concurrently.
                     var renderer = new SkiaRenderer();
-                    // Only render-ahead passes its token: it is the render a
-                    // page turn elsewhere should abandon mid-page. The visible
-                    // path keeps its historical call unchanged.
-                    var renderToken = lookAhead != null ? token : CancellationToken.None;
+                    // Render-ahead passes its own token: a page turn elsewhere
+                    // abandons it mid-page. A visible band passes the document
+                    // token (#2384): a document change or cache invalidation
+                    // abandons it mid-page instead of finishing a page whose
+                    // cells are thrown away, while it keeps the old document.
                     return renderer.RenderPage(page, new RenderOptions
                     {
                         Dpi = dpi,
@@ -1533,7 +1537,7 @@ internal sealed partial class ContinuousPageView
                         // which is why it must not also release eagerly.
                         ReleaseDecodedImageSamples = false,
                         ImageSampleStreamSink = imageSamples,
-                    }, renderToken);
+                    }, token);
                 }, token);
                 renderWatch.Stop();
                 if (lookAhead != null)
@@ -1617,6 +1621,7 @@ internal sealed partial class ContinuousPageView
 #pragma warning restore CA1031
             if (renderRestAfter && live)
                 RenderVisibleContinuousTiles();
+            documentWork?.Dispose();
         }
     }
 

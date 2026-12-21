@@ -44,7 +44,7 @@ public class EverySaveKeepsOneDocumentTests
         }
         var service = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
         var reopened = new List<PdfDocument?>();
-        service.DocumentReleased += reason =>
+        service.DocumentReleased += (reason, _) =>
         {
             if (reason == DocumentReleaseReason.SaveReload) reopened.Add(service.GetCurrentDocument());
         };

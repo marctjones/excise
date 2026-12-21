@@ -159,6 +159,17 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     /// <summary>Where this document's thumbnail WebPs are written (#1565 tests).</summary>
     internal string? ThumbnailCacheDirForTests => _cache?.CacheDir;
 
+    /// <summary>
+    /// Told about each thumbnail render while it runs (#2384), so a replaced document's
+    /// memory is reclaimed once its thumbnails have let go of it. Optional.
+    /// </summary>
+    internal Excise.Avalonia.Controls.IDocumentWorkTracker? WorkTracker { get; set; }
+
+    private PdfDocument? _document;
+
+    private IDisposable? BeginWork(PdfDocument? document) =>
+        document is null ? null : WorkTracker?.BeginWork(document);
+
     internal static (int PrefetchFrom, int PrefetchTo, int KeepFrom, int KeepTo) ComputeWindow(
         int visibleMin,
         int visibleMax,
@@ -190,6 +201,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
         Reset();
         NotifyActivity();
+        _document = document;
         _cache = new ThumbnailCacheService(
             filePath,
             document,
@@ -252,6 +264,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             AppMetrics.RetireThumbnailCache(_cache);
         _cache?.Dispose();
         _cache = null;
+        _document = null;
         ClearItems();
     }
 
@@ -319,7 +332,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
                 // A demand load is the sidebar filling in for the reader: the
                 // pre-warm's quiet period starts again (#1565).
                 NotifyActivity();
-                loadTask = LoadCoreAsync(pageIndex, generation, cache, cancellationToken);
+                loadTask = LoadCoreAsync(pageIndex, generation, cache, _document, cancellationToken);
                 _loadTasks[pageIndex] = loadTask;
                 _ = loadTask.ContinueWith(
                     _ => RemoveCompletedLoad(pageIndex, loadTask),
@@ -442,6 +455,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         var cancellationToken = cancellation.Token;
         var pageCount = Items.Count;
         var generation = Volatile.Read(ref _generation);
+        var document = _document;
         PrewarmTask = Task.Run(async () =>
         {
             try
@@ -464,7 +478,8 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
                     // Warm, not load: the pixels were disposed immediately and
                     // producing them cost three native bitmaps per page (#1565).
-                    await cache.WarmAsync(index, cancellationToken);
+                    using (BeginWork(document))
+                        await cache.WarmAsync(index, cancellationToken);
                     await Task.Delay(25, cancellationToken);
                 }
 
@@ -521,8 +536,11 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         int pageIndex,
         long generation,
         ThumbnailCacheService cache,
+        PdfDocument? document,
         CancellationToken cancellationToken)
     {
+        // #2384: the load keeps the document reachable until it ends.
+        using var work = BeginWork(document);
         try
         {
             if (pageIndex < 0 || pageIndex >= Items.Count)

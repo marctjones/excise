@@ -484,6 +484,11 @@ internal partial class MainWindow : Window
         toasts.ToastRequested += OnToastRequested;
         _viewModelUnsubscribers.Add(() => toasts.ToastRequested -= OnToastRequested);
 
+        // #2384: the viewer's renders report to the reclaimer that waits for them.
+        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
+        if (_pdfViewerControl != null)
+            _pdfViewerControl.DocumentWorkTracker = viewModel.DocumentWork;
+
         // Subscribe to search highlights collection changes
         var highlights = viewModel.CurrentPageSearchHighlights;
         highlights.CollectionChanged += OnSearchHighlightsChanged;

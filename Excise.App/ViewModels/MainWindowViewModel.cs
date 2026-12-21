@@ -179,6 +179,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         EditingState.PropertyChanged += OnEditingStatePropertyChanged;
         PageSelection.Changed += (_, _) => RaiseSelectedPagePropertiesChanged();
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
+        // #2384: background work on a document reports to the reclaimer.
+        _thumbnailSession.WorkTracker = _memoryReclaimer;
+        _textIndexSession.WorkTracker = _memoryReclaimer;
         _printWorkflow = printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow));
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         Security = new DocumentSecurityActions(
@@ -1091,18 +1094,26 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// or open has dropped this view model's references too. A save's reload
     /// is not a close or replace and asks for nothing.
     /// </summary>
-    private void OnDocumentReleased(DocumentReleaseReason reason)
+    private void OnDocumentReleased(DocumentReleaseReason reason, Excise.Core.Document.PdfDocument released)
     {
+        // #2384: the collection waits for renders, thumbnails and the index build still
+        // running on the released instance; until they end they keep it reachable.
         switch (reason)
         {
             case DocumentReleaseReason.Closed:
-                _memoryReclaimer.Request(HeapReclaimTrigger.DocumentClosed);
+                _memoryReclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentClosed, released);
                 break;
             case DocumentReleaseReason.Replaced:
-                _memoryReclaimer.Request(HeapReclaimTrigger.DocumentReplaced);
+                _memoryReclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentReplaced, released);
                 break;
         }
     }
+
+    /// <summary>
+    /// Tracks the work running on each document (#2384): the viewer and the sidebar report
+    /// here, and a released document's reclaim waits for it.
+    /// </summary>
+    internal Excise.Avalonia.Controls.IDocumentWorkTracker DocumentWork => _memoryReclaimer;
 
     private async Task ShowErrorDialogAsync(string title, string message)
     {

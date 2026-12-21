@@ -378,6 +378,8 @@ internal sealed partial class SinglePageView
         // quickly we'd rather skip the now-stale page than make them wait.
         using var renderLease = _singlePageRenderLifetime.BeginRender();
         var token = renderLease.Token;
+        // #2384: the render keeps the document reachable until this method returns.
+        using var documentWork = _viewer.BeginDocumentWork(doc);
 
         try
         {

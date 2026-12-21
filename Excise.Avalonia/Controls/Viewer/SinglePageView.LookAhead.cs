@@ -210,6 +210,8 @@ internal sealed partial class SinglePageView
 
         async Task RunAsync()
         {
+            // #2384: tracked while it keeps the document reachable.
+            using var documentWork = _viewer.BeginDocumentWork(doc);
             bool landed = false;
             try
             {

@@ -34,6 +34,14 @@ internal sealed class DocumentTextIndexSession : IDisposable
         _logger = logger;
     }
 
+    /// <summary>
+    /// Told about the build while it runs (#2384), so a replaced document's memory is
+    /// reclaimed once its index build has let go of it. Optional.
+    /// </summary>
+    internal Excise.Avalonia.Controls.IDocumentWorkTracker? WorkTracker { get; set; }
+
+    private PdfDocument? _currentDocument;
+
     public DocumentTextIndex? Current
     {
         get
@@ -75,6 +83,7 @@ internal sealed class DocumentTextIndexSession : IDisposable
             _buildCancellation = null;
             _buildCompletion = Task.CompletedTask;
             _current = nextIndex;
+            _currentDocument = document;
             _progress = progress;
             if (_buildRequested)
                 StartBuildLocked();
@@ -110,14 +119,18 @@ internal sealed class DocumentTextIndexSession : IDisposable
         var cancellation = new CancellationTokenSource();
 #pragma warning restore CA2000
         _buildCancellation = cancellation;
-        _buildCompletion = BuildInBackgroundAsync(_current!, _progress, cancellation.Token);
+        // #2384: the build keeps the document reachable until it ends.
+        var work = _currentDocument is { } document ? WorkTracker?.BeginWork(document) : null;
+        _buildCompletion = BuildInBackgroundAsync(_current!, _progress, work, cancellation.Token);
     }
 
     private static async Task BuildInBackgroundAsync(
         DocumentTextIndex index,
         IProgress<(int Done, int Total)>? progress,
+        IDisposable? work,
         CancellationToken cancellationToken)
     {
+        using var _ = work;
         try
         {
             await index.BuildAsync(progress, cancellationToken).ConfigureAwait(false);
@@ -138,6 +151,7 @@ internal sealed class DocumentTextIndexSession : IDisposable
             cancellation = _buildCancellation;
             _buildCancellation = null;
             _current = null;
+            _currentDocument = null;
             _progress = null;
             _buildRequested = false;
         }

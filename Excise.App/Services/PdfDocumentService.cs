@@ -106,9 +106,10 @@ internal class PdfDocumentService
     /// <summary>
     /// Raised after this service has let go of a loaded document (#1481): the
     /// instance was disposed and is no longer <see cref="GetCurrentDocument"/>.
-    /// Raised on the thread that released it, which for an open is a pool thread.
+    /// Raised on the thread that released it, which for an open is a pool thread. The
+    /// argument is the released instance (#2384), so work still running on it can be awaited.
     /// </summary>
-    internal event Action<DocumentReleaseReason>? DocumentReleased;
+    internal event Action<DocumentReleaseReason, PdfDocument>? DocumentReleased;
 
     /// <summary>Load a PDF from disk. Replaces any previously-loaded document.</summary>
     public void LoadDocument(string filePath, string? userPassword = null)
@@ -117,7 +118,8 @@ internal class PdfDocumentService
         if (!File.Exists(filePath))
             throw new FileNotFoundException($"PDF file not found: {filePath}");
 
-        bool replacing = DisposeIfLoaded(_currentDocument);
+        var previous = _currentDocument;
+        bool replacing = DisposeIfLoaded(previous);
         XfaLayout = null;
         var prefetched = userPassword == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
         if (prefetched != null)
@@ -134,7 +136,7 @@ internal class PdfDocumentService
         // A failed open throws above and leaves the disposed previous instance
         // current; the caller's CloseDocument then reports it as Closed.
         if (replacing)
-            DocumentReleased?.Invoke(DocumentReleaseReason.Replaced);
+            DocumentReleased?.Invoke(DocumentReleaseReason.Replaced, previous!);
     }
 
     /// <summary>
@@ -254,13 +256,14 @@ internal class PdfDocumentService
         LastSaveCertificationRemovals = _currentDocument.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
 
         // Reload to reset in-memory state from the persisted bytes.
-        _currentDocument.Dispose();
+        var saved = _currentDocument;
+        saved.Dispose();
         _currentDocument = OpenCurrent(savePath, _currentUserPassword);
         _currentFilePath = savePath;
         // #1547: the saved copy is marked (so this is a no-op re-check), or a
         // redaction removed its XFA form (so the result goes back to null).
         XfaLayout = LayOutDynamicXfa(_currentDocument);
-        DocumentReleased?.Invoke(DocumentReleaseReason.SaveReload);
+        DocumentReleased?.Invoke(DocumentReleaseReason.SaveReload, saved);
     }
 
     /// <summary>Remove a single page by 0-based index.</summary>
@@ -503,12 +506,13 @@ internal class PdfDocumentService
     /// <summary>Dispose the current document and clear state.</summary>
     public void CloseDocument()
     {
-        bool closing = DisposeIfLoaded(_currentDocument);
+        var closed = _currentDocument;
+        bool closing = DisposeIfLoaded(closed);
         _currentDocument = null;
         _currentFilePath = null;
         XfaLayout = null;
         if (closing)
-            DocumentReleased?.Invoke(DocumentReleaseReason.Closed);
+            DocumentReleased?.Invoke(DocumentReleaseReason.Closed, closed!);
     }
 }
 

@@ -59,6 +59,10 @@ namespace Excise.Avalonia.Controls
         public string HiddenBy { get; init; }
         public string Text { get; init; }
     }
+    public interface IDocumentWorkTracker
+    {
+        System.IDisposable BeginWork(Excise.Core.Document.PdfDocument document);
+    }
     public enum InteractionMode
     {
         None = 0,
@@ -174,6 +178,7 @@ namespace Excise.Avalonia.Controls
         public int CurrentPage { get; set; }
         public System.Windows.Input.ICommand? DangerousLinkClickedCommand { get; set; }
         public Excise.Core.Document.PdfDocument? Document { get; set; }
+        public Excise.Avalonia.Controls.IDocumentWorkTracker? DocumentWorkTracker { get; set; }
         public string? ErrorMessage { get; }
         public System.Windows.Input.ICommand? ExternalLinkClickedCommand { get; set; }
         public System.Func<bool>? FormFieldEditGate { get; set; }

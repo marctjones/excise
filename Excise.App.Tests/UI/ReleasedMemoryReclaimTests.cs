@@ -247,6 +247,100 @@ public class ReleasedMemoryReclaimTests
         collections.Should().HaveCount(2, "fixture: without a shared gate the periods are independent");
     }
 
+    /// <summary>
+    /// #2384: a document replaced while the viewer is still rendering one of its pages. The
+    /// render keeps the document reachable, so the collection must wait until it has ended,
+    /// and then find the document gone.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120_000)]
+    public async Task ReplacedMidRender_TheCollectionWaitsForTheRender_ThenFindsTheDocumentGone()
+    {
+        var recorder = new ReachabilityRecorder();
+        using var indexSession = IdleIndexSession();
+        var vm = MainWindowViewModelTestFactory.Create(
+            textIndexSession: indexSession,
+            thumbnailPrewarmEnabled: false,
+            memoryReclaimer: new ReleasedMemoryReclaimer(recorder.Collect));
+        var window = new MainWindow { DataContext = vm, Width = 1024, Height = 768 };
+        window.Show();
+        var first = TempMultiPagePdf(3);
+        var second = TempMultiPagePdf(2);
+        using var renderHeld = new System.Threading.ManualResetEventSlim(false);
+        using var release = new System.Threading.ManualResetEventSlim(false);
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+        try
+        {
+            // Hold the first band render of the first document on its render thread.
+            int held = 0;
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = _ =>
+            {
+                if (System.Threading.Interlocked.Exchange(ref held, 1) != 0)
+                    return;
+                renderHeld.Set();
+                release.Wait(TimeSpan.FromSeconds(30));
+            };
+            await vm.LoadDocumentAsync(first);
+            await PumpUntilAsync(() => renderHeld.IsSet, TimeSpan.FromSeconds(30));
+            renderHeld.IsSet.Should().BeTrue("fixture: a band render of the first document is running");
+
+            recorder.Watched = WeakCurrentDocument(vm);
+            await vm.LoadDocumentAsync(second);
+            await PumpForAsync(TimeSpan.FromMilliseconds(500));
+            recorder.Calls.Should().BeEmpty(
+                "the render still running on the replaced document keeps it reachable, so collecting now frees nothing");
+
+            release.Set();
+            await PumpUntilAsync(() => recorder.Calls.Count > 0, TimeSpan.FromSeconds(30));
+            recorder.Calls.Should().ContainSingle("the replace still queues exactly one collection")
+                .Which.Should().Be((HeapReclaimTrigger.DocumentReplaced, false),
+                    "once the render has ended nothing holds the replaced document");
+        }
+        finally
+        {
+            release.Set();
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = null;
+            await vm.CloseDocumentCommand.Execute();
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(first);
+            TestPdfGenerator.CleanupTestFile(second);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public void RequestAfterWork_QueuesTheCollection_WhenTheLastWorkOnTheReleasedDocumentEnds()
+    {
+        var collections = new List<HeapReclaimTrigger>();
+        var posted = new List<Action>();
+        var reclaimer = new ReleasedMemoryReclaimer(collections.Add, posted.Add);
+        using var released = Excise.Core.Document.PdfDocument.Open(TestPdfGenerator.CreateSimplePdf("released"));
+        using var current = Excise.Core.Document.PdfDocument.Open(TestPdfGenerator.CreateSimplePdf("current"));
+
+        // No work on it: queued at once, as before.
+        reclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentClosed, released);
+        posted.Should().ContainSingle();
+        posted[0]();
+        collections.Should().Equal(HeapReclaimTrigger.DocumentClosed);
+
+        var render = reclaimer.BeginWork(released);
+        var thumbnail = reclaimer.BeginWork(released);
+        var newDocument = reclaimer.BeginWork(current);
+        reclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentReplaced, released);
+        posted.Should().HaveCount(1, "work on the released document is still running");
+
+        render.Dispose();
+        render.Dispose();
+        posted.Should().HaveCount(1, "one of two pieces of work ended, once however often it is disposed");
+        thumbnail.Dispose();
+        posted.Should().HaveCount(2, "the last work on the released document queued the collection");
+        posted[1]();
+        collections.Should().Equal(HeapReclaimTrigger.DocumentClosed, HeapReclaimTrigger.DocumentReplaced);
+        reclaimer.DocumentsInUseForTests.Should().Be(1, "work on the shown document never holds a released one's collection");
+
+        newDocument.Dispose();
+        posted.Should().HaveCount(2, "ending work queues nothing when no collection waits for it");
+        reclaimer.DocumentsInUseForTests.Should().Be(0);
+    }
+
     [FixedAvaloniaFact]
     public async Task Requests_CoalesceUntilTheQueuedCollectionRuns_AndNothingRunsWithoutARequest()
     {

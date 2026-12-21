@@ -36,6 +36,15 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// <summary>
     /// The PDF document to display.
     /// </summary>
+    /// <summary>
+    /// Told about each page render while it runs (#2384), so the host can wait for the
+    /// renders of a replaced document before reclaiming its memory. Optional.
+    /// </summary>
+    public IDocumentWorkTracker? DocumentWorkTracker { get; set; }
+
+    /// <summary>Begin tracked work on <paramref name="document"/>; null when nothing tracks it.</summary>
+    internal IDisposable? BeginDocumentWork(PdfDocument document) => DocumentWorkTracker?.BeginWork(document);
+
     public static readonly StyledProperty<PdfDocument?> DocumentProperty =
         AvaloniaProperty.Register<PdfViewerControl, PdfDocument?>(nameof(Document));
 

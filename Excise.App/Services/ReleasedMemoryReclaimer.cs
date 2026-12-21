@@ -1,5 +1,8 @@
 using Avalonia.Threading;
+using Excise.Avalonia.Controls;
+using Excise.Core.Document;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 
@@ -48,13 +51,25 @@ internal enum HeapReclaimTrigger
 /// collection already queued. There is no timer and nothing periodic: each
 /// collection answers exactly one burst of requests, so the #1462 idle
 /// quiescence is untouched.</para>
+/// <para>A released document can still be in use: a page render, a thumbnail or the index
+/// build that was running when it was replaced keeps it reachable until it ends, and a
+/// collection before then cannot return its memory (#2384). That work reports here through
+/// <see cref="IDocumentWorkTracker"/>, and <see cref="RequestAfterWork"/> queues the collection
+/// when the last of it on the released document ends. Still no timer: the end of the work is
+/// the event that queues it.</para>
 /// </remarks>
-internal sealed class ReleasedMemoryReclaimer
+internal sealed class ReleasedMemoryReclaimer : IDocumentWorkTracker
 {
     private readonly Action<HeapReclaimTrigger> _collect;
     private readonly Action<Action> _post;
     private int _pending;
     private HeapReclaimTrigger _pendingTrigger;
+
+    // Work in flight per document (#2384), and the released documents whose collection waits
+    // for it. Guarded by _workLock; an entry leaves when its count reaches zero.
+    private readonly object _workLock = new();
+    private readonly Dictionary<PdfDocument, int> _work = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<PdfDocument, HeapReclaimTrigger> _awaitingWork = new(ReferenceEqualityComparer.Instance);
 
     /// <param name="collect">The collection; defaults to <see cref="CollectReleasedMemory"/>. Tests record here.</param>
     /// <param name="post">How the collection is deferred; defaults to a Background-priority UI post.</param>
@@ -81,6 +96,68 @@ internal sealed class ReleasedMemoryReclaimer
             return;
         _pendingTrigger = trigger;
         _post(Run);
+    }
+
+    /// <summary>
+    /// Any thread. Queue a collection for <paramref name="released"/>'s memory once the work
+    /// still running on it has ended (#2384), or now when none is.
+    /// </summary>
+    internal void RequestAfterWork(HeapReclaimTrigger trigger, PdfDocument released)
+    {
+        lock (_workLock)
+        {
+            if (_work.ContainsKey(released))
+            {
+                _awaitingWork[released] = trigger;
+                return;
+            }
+        }
+        Request(trigger);
+    }
+
+    /// <summary>Any thread. Work on <paramref name="document"/> starts; disposing the result ends it.</summary>
+    public IDisposable BeginWork(PdfDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        lock (_workLock)
+            _work[document] = _work.TryGetValue(document, out var count) ? count + 1 : 1;
+        return new WorkScope(this, document);
+    }
+
+    /// <summary>Documents with work in flight; for tests.</summary>
+    internal int DocumentsInUseForTests
+    {
+        get { lock (_workLock) return _work.Count; }
+    }
+
+    private void EndWork(PdfDocument document)
+    {
+        HeapReclaimTrigger trigger;
+        lock (_workLock)
+        {
+            if (!_work.TryGetValue(document, out var count))
+                return;
+            if (count > 1)
+            {
+                _work[document] = count - 1;
+                return;
+            }
+            _work.Remove(document);
+            if (!_awaitingWork.Remove(document, out trigger))
+                return;
+        }
+        Request(trigger);
+    }
+
+    private sealed class WorkScope(ReleasedMemoryReclaimer owner, PdfDocument document) : IDisposable
+    {
+        private int _ended;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _ended, 1) == 0)
+                owner.EndWork(document);
+        }
     }
 
     private void Run()
