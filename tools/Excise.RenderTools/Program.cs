@@ -40,6 +40,7 @@ partial class Program
             CreateCorpusHotspotsCommand(),
             CreateBenchmarkSuiteCommand(),
             CreateReferencePerformanceCommand(),
+            CreateRenderStepCompareCommand(),
             CreateProfileWorkflowsCommand(),
             CreateAnnotationBenchCommand(),
             CreatePdfiumRenderCommand(),

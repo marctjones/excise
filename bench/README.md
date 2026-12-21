@@ -31,6 +31,7 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | Run | Measures |
 |---|---|
 | `run-render-quality-scan.sh` | rendering against the reference renderers over the contracted corpus |
+| `run-render-step-compare.sh [--base <ref>] [--head <ref>]` | one renderer step (#2386): pixel diff of every contracted page between two commits, each changed page's distance to mutool, pdftocairo and PDFium before and after, and render time and RSS of both builds on the reference-performance fixtures |
 | `run-annotation-bench.sh` | annotation rendering against every available reference renderer; opens encrypted fixtures with `tests/corpus-passwords.tsv` and lists any it cannot open as `NOT OPENED` |
 
 ## Redaction
