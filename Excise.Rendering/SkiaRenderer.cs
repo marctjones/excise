@@ -1018,12 +1018,16 @@ internal partial class RenderContext : IDisposable
     private void RenderFormInGroupChild(RenderContext child, Excise.Core.Primitives.PdfStream formStream)
     {
         CopyUnscopedMarkedContent(this, child);
+        // The group's own context draws it, but it is still the invoker's walked content
+        // (#2386 step 5): the form enters this walker's nested frame as it would here.
+        child._walker = _walker;
         try
         {
             child.RenderFormXObject(formStream);
         }
         finally
         {
+            child._walker = null;
             CopyUnscopedMarkedContent(child, this);
         }
     }

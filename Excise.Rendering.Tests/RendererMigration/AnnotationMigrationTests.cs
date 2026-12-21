@@ -507,4 +507,124 @@ public class AnnotationMigrationTests
         Ink.Count(bmp, Ink.IsGreen).Should().Be(400, "the page content");
         Ink.Count(bmp, Ink.IsBlue).Should().Be(3600, "the annotation after the malformed one");
     }
+
+    // ── supplied appearances are walked content (#2386 step 5) ─────────────
+
+    /// <summary>
+    /// A 300x200 page whose one annotation's <c>/AP /N</c> covers the page exactly, so
+    /// appearance space is page space. The appearance carries font F1 of <paramref name="kind"/>.
+    /// </summary>
+    private static (byte[] Pdf, double AdvanceI) AppearancePage(
+        string kind, Func<string, string> appearance, string pageContent = "", string group = "", string pageExtra = "")
+    {
+        var f = new MigrationFixture(300, 200);
+        var (font, i, advance) = FontTextMigrationTests.AddFont(f, kind);
+        var ap = f.AddForm("0 0 300 200", appearance(i), $"/Resources << /Font << /F1 {font} 0 R >> >> {group}");
+        var annot = f.Add($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [0 0 300 200] /AP << /N {ap} 0 R >> >>");
+        return (f.Build("", pageContent, $"/Annots [{annot} 0 R] {pageExtra}"), advance);
+    }
+
+    private static string Show(string encoded, int times) =>
+        encoded.StartsWith('<') ? "<" + string.Concat(Enumerable.Repeat(encoded[1..^1], times)) + ">" : "(" + new string('I', times) + ")";
+
+    private static void StemsStep(SKBitmap bmp, int count, double step, string because)
+    {
+        var stems = Ink.RunStarts(bmp, 112);
+        stems.Should().HaveCount(count, because);
+        for (var n = 1; n < count; n++)
+            (stems[n] - stems[n - 1]).Should().BeApproximately(step, 1.5, because);
+    }
+
+    [Theory]
+    [MemberData(nameof(FontTextMigrationTests.Kinds), MemberType = typeof(FontTextMigrationTests))]
+    public void AppearanceText_IsLaidOutBySpecArithmetic_InEveryFontRoute(string kind)
+    {
+        // §9.4.4 inside an appearance stream, as on the page: the embedded font without
+        // /Widths dropped Tc here (#2418) until appearances ran through the walker.
+        var (pdf, adv) = AppearancePage(kind, i => $"BT /F1 40 Tf 6 Tc 20 100 Td {Show(i, 3)} Tj ET");
+        using var bmp = Render(pdf);
+        StemsStep(bmp, 3, adv * 40 / 1000 + 6, $"{kind}: w0 Tfs/1000 + Tc");
+    }
+
+    [Fact]
+    public void AppearanceText_IgnoresTheTextStateAndCtmThePageLeft()
+    {
+        // The page ends inside BT with Tc, Tz and a flipped CTM it never restores; the
+        // appearance is drawn in default user space from the initial text state (§12.5.5).
+        var (pdf, adv) = AppearancePage("embedded-no-widths",
+            i => $"BT /F1 40 Tf 20 100 Td {Show(i, 3)} Tj ET",
+            pageContent: "1 0 0 -1 0 200 cm BT /F1 9 Tf 30 Tc 50 Tz 3 Tr 5 5 Td");
+        using var bmp = Render(pdf);
+        StemsStep(bmp, 3, adv * 40 / 1000, "no Tc or Tz from the page");
+    }
+
+    [Fact]
+    public void AppearanceTextState_DoesNotLeakIntoTheNextAnnotation()
+    {
+        // The first appearance leaves Tc, Tz and an unbalanced q behind; each appearance is
+        // bracketed (§8.10.1), so the second lays out from the initial text state.
+        var f = new MigrationFixture(300, 200);
+        var (font, i, adv) = FontTextMigrationTests.AddFont(f, "embedded-no-widths");
+        var res = $"/Resources << /Font << /F1 {font} 0 R >> >>";
+        var first = f.AddForm("0 0 300 200", "q 30 Tc 50 Tz BT /F1 10 Tf 200 20 Td (I) Tj", res);
+        var second = f.AddForm("0 0 300 200", $"BT /F1 40 Tf 20 100 Td {Show(i, 3)} Tj ET", res);
+        var a1 = f.Add($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [0 0 300 200] /AP << /N {first} 0 R >> >>");
+        var a2 = f.Add($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [0 0 300 200] /AP << /N {second} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{a1} 0 R {a2} 0 R]"));
+        StemsStep(bmp, 3, adv * 40 / 1000, "the second appearance starts from Tc 0, Tz 100");
+    }
+
+    [Fact]
+    public void AppearanceText_ScaledOntoItsRect_KeepsItsSpacing()
+    {
+        // /BBox 150x100 fitted onto a 300x200 /Rect doubles everything (§12.5.5 Algorithm 8),
+        // the walker's text-space offsets included.
+        var f = new MigrationFixture(300, 200);
+        var (font, i, adv) = FontTextMigrationTests.AddFont(f, "embedded-no-widths");
+        var ap = f.AddForm("0 0 150 100", $"BT /F1 20 Tf 3 Tc 10 50 Td {Show(i, 3)} Tj ET",
+            $"/Resources << /Font << /F1 {font} 0 R >> >>");
+        var annot = f.Add($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [0 0 300 200] /AP << /N {ap} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{annot} 0 R]"));
+        StemsStep(bmp, 3, 2 * (adv * 20 / 1000 + 3), "twice (w0 Tfs/1000 + Tc)");
+    }
+
+    [Fact]
+    public void AppearanceInvokingAForm_WalksTheNestedFormToo()
+    {
+        // A form the appearance invokes is entered in the same walker (§8.10.1).
+        var f = new MigrationFixture(300, 200);
+        var (font, i, adv) = FontTextMigrationTests.AddFont(f, "embedded-no-widths");
+        var inner = f.AddForm("0 0 300 200", $"BT /F1 40 Tf 6 Tc 20 100 Td {Show(i, 3)} Tj ET",
+            $"/Resources << /Font << /F1 {font} 0 R >> >>");
+        var ap = f.AddForm("0 0 300 200", "/Fx Do", $"/Resources << /XObject << /Fx {inner} 0 R >> >>");
+        var annot = f.Add($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [0 0 300 200] /AP << /N {ap} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{annot} 0 R]"));
+        StemsStep(bmp, 3, adv * 40 / 1000 + 6, "w0 Tfs/1000 + Tc in the nested form");
+    }
+
+    [Theory]
+    [InlineData("/Group << /S /Transparency /CS /DeviceCMYK >>")]
+    [InlineData("/Group << /S /Transparency >>")]
+    public void DeviceCmykGroupAppearance_DrawnInItsOwnContext_IsStillWalked(string group)
+    {
+        // On a DeviceCMYK page a CMYK group draws in a child context (#1395); its text is
+        // still laid out by the walker.
+        var (pdf, adv) = AppearancePage("embedded-no-widths",
+            i => $"0 0 0 1 k BT /F1 40 Tf 6 Tc 20 100 Td {Show(i, 3)} Tj ET",
+            group: group, pageExtra: "/Group << /S /Transparency /CS /DeviceCMYK >>");
+        using var bmp = Render(pdf);
+        StemsStep(bmp, 3, adv * 40 / 1000 + 6, "w0 Tfs/1000 + Tc in a CMYK group");
+    }
+
+    [Fact]
+    public void DeviceCmykGroupForm_InPageContent_IsWalked()
+    {
+        var f = new MigrationFixture(300, 200);
+        var (font, i, adv) = FontTextMigrationTests.AddFont(f, "embedded-no-widths");
+        var form = f.AddForm("0 0 300 200", $"0 0 0 1 k BT /F1 40 Tf 6 Tc 20 100 Td {Show(i, 3)} Tj ET",
+            $"/Resources << /Font << /F1 {font} 0 R >> >> /Group << /S /Transparency /CS /DeviceCMYK >>");
+        using var bmp = Render(f.Build($"/XObject << /Fm {form} 0 R >>", "/Fm Do",
+            pageExtra: "/Group << /S /Transparency /CS /DeviceCMYK >>"));
+        StemsStep(bmp, 3, adv * 40 / 1000 + 6, "w0 Tfs/1000 + Tc in a CMYK group form");
+    }
 }

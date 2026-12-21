@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using SkiaSharp;
@@ -11,6 +12,12 @@ internal partial class RenderContext
 
     private AcroFormAppearanceDefaults AcroFormDefaults
         => _acroFormDefaults ??= new AcroFormAppearanceDefaults(_page.Document);
+
+    // The walker every supplied appearance stream on the page runs through (#2386 step 5),
+    // as TextExtractor walks them. Nothing executes in its base frame, so its CTM stays the
+    // identity and each appearance enters from it, unrelated to whatever CTM the page's
+    // content left: the walker's fromIdentityCtm.
+    private ContentStreamWalker? _annotationWalker;
 
     /// <summary>
     /// Render every visible annotation on the page on top of the main
@@ -158,7 +165,19 @@ internal partial class RenderContext
                 _state.FillAlpha = 1;
                 _state.StrokeAlpha = 1;
                 _state.ClearSoftMask();
-                RenderFormXObjectAtInvocation(request.Appearance);
+                // The appearance is walked content, as a form in the page is: the walker
+                // owns its text layout and brackets it with EnterNested (§8.10.1).
+                var outerWalker = _walker;
+                _walker = _annotationWalker ??= new ContentStreamWalker(
+                    [], _page, _resourceScope.WalkerFonts);
+                try
+                {
+                    RenderFormXObjectAtInvocation(request.Appearance);
+                }
+                finally
+                {
+                    _walker = outerWalker;
+                }
             }
             finally
             {
