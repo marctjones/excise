@@ -12,6 +12,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     private const int EolBitCount = 12;
     private const int EofbCode = (EolCode << EolBitCount) | EolCode;
     private const int EofbBitCount = EolBitCount * 2;
+    private const int InitialOutputCapacityLimit = 16 << 20;
 
     public CcittFaxFilterDecoder()
         : base("CCITTFaxDecode", "CCF")
@@ -93,10 +94,14 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 return Array.Empty<byte>();
 
             var reader = new CcittBitReader(data);
-            var output = new List<byte>();
             var bytesPerRow = (columns + 7) / 8;
+            // Sized for the declared rows, up to a bound: a few bytes can declare a huge
+            // image (#2104), and the data may end long before it.
+            var output = new List<byte>((int)Math.Min((long)bytesPerRow * rows, InitialOutputCapacityLimit));
 
             bool[] refRow = new bool[columns];
+            // The row being decoded and the reference row trade buffers each row.
+            bool[] spareRow = new bool[columns];
             var twoDimensionalState = new CcittTwoDimensionalState();
             int rowsDecoded = 0;
 
@@ -112,7 +117,8 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 }
 
                 int bitsBefore = reader.Position;
-                var currentRow = DecodeGroup4Row(reader, refRow, columns, twoDimensionalState);
+                Array.Clear(spareRow);
+                var currentRow = DecodeTwoDimensionalRow(reader, refRow, spareRow, twoDimensionalState);
                 if (currentRow == null)
                     break;
 
@@ -121,6 +127,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                     break;
 
                 AppendRowToOutput(output, currentRow, bytesPerRow, blackIs1, maxDecodedBytes);
+                spareRow = refRow;
                 refRow = currentRow;
                 rowsDecoded++;
                 if (encodedByteAlign)
@@ -227,24 +234,26 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         bool[] refRow,
         int columns,
         CcittTwoDimensionalState twoDimensionalState)
-        => DecodeTwoDimensionalRow(reader, refRow, columns, twoDimensionalState);
+        => DecodeTwoDimensionalRow(reader, refRow, new bool[columns], twoDimensionalState);
 
     /// <summary>
     /// Decode a single Group 3 2D row.
     /// </summary>
     private static bool[]? DecodeGroup3_2DRow(CcittBitReader reader, bool[] refRow, int columns)
-        => DecodeTwoDimensionalRow(reader, refRow, columns, new CcittTwoDimensionalState());
+        => DecodeTwoDimensionalRow(reader, refRow, new bool[columns], new CcittTwoDimensionalState());
 
     /// <summary>
-    /// Decode one T.4/T.6 two-dimensional row using changing-element coordinates.
+    /// Decode one T.4/T.6 two-dimensional row using changing-element coordinates into
+    /// <paramref name="row"/>, which must be all white (false). Returns the row, or null
+    /// at an EOFB that starts the row.
     /// </summary>
     private static bool[]? DecodeTwoDimensionalRow(
         CcittBitReader reader,
         bool[] refRow,
-        int columns,
+        bool[] row,
         CcittTwoDimensionalState twoDimensionalState)
     {
-        var row = new bool[columns];
+        int columns = row.Length;
         int a0 = 0;
         bool color = false;
 
@@ -742,79 +751,64 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     }
 
     /// <summary>
-    /// Decode a Huffman-encoded run length (T4/T6 tables).
+    /// Decode a Huffman-encoded run length (T4/T6 tables): makeup codes, then a
+    /// terminating code. Returns -1 when no code matches before any makeup code.
     /// </summary>
     private static int DecodeHuffmanRun(CcittBitReader reader, bool color, (int code, int bits)[] terminating)
     {
+        _ = terminating; // The colour selects the table.
+        var lookup = color ? CcittTables.BlackLookup : CcittTables.WhiteLookup;
         int totalLen = 0;
 
         while (true)
         {
-            bool found = false;
-
-            for (int bits = 2; bits <= 13; bits++)
-            {
-                int masked = reader.PeekBits(bits);
-                if (masked < 0)
-                    break;
-
-                var table = color ? CcittTables.BlackTerminating : CcittTables.WhiteTerminating;
-                for (int runLength = 0; runLength < table.Length; runLength++)
-                {
-                    if (table[runLength].bits == bits && table[runLength].code == masked)
-                    {
-                        reader.ReadBits(bits);
-                        totalLen += runLength;
-                        return totalLen;
-                    }
-                }
-
-                var makeupTable = color ? CcittTables.BlackMakeup : CcittTables.WhiteMakeup;
-                foreach (var kvp in makeupTable)
-                {
-                    if (kvp.Value.bits == bits && kvp.Value.code == masked)
-                    {
-                        reader.ReadBits(bits);
-                        totalLen += kvp.Key;
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (found)
-                    break;
-            }
-
-            if (!found)
+            // A code is at most 13 bits. Near the end of the data, a code fits only
+            // in the bits that remain: pad with zeros and accept only a code that
+            // short (a shorter code always wins the table, see BuildLookup).
+            int available = reader.RemainingBits;
+            int peeked = available >= CcittTables.MaxCodeBits
+                ? reader.PeekBits(CcittTables.MaxCodeBits)
+                : available >= 2 ? reader.PeekBits(available) << (CcittTables.MaxCodeBits - available) : -1;
+            int entry = peeked >= 0 ? lookup[peeked] : 0;
+            int bits = entry >> CcittTables.LookupBitsShift;
+            if (entry == 0 || bits > available)
                 return totalLen > 0 ? totalLen : -1;
+
+            reader.Skip(bits);
+            totalLen += entry & CcittTables.LookupRunMask;
+            if ((entry & CcittTables.LookupMakeupFlag) == 0)
+                return totalLen;
         }
     }
 
+    /// <summary>
+    /// The first changing element after <paramref name="startIdx"/> whose colour is
+    /// <paramref name="targetColor"/> (T.4 §4.2.1.3.1, b1 and b2), or the row length.
+    /// </summary>
     private static int FindChangingElement(bool[] row, int startIdx, bool targetColor)
     {
         int start = startIdx <= 0 ? 0 : Math.Min(startIdx + 1, row.Length);
         bool previousColor = start == 0 ? false : row[start - 1];
-        for (int i = start; i < row.Length; i++)
+        // Two colours: when the run before start already has the target colour, the
+        // next change is to the other colour, and the one after it is the target.
+        var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(row.AsSpan());
+        if (previousColor == targetColor)
         {
-            bool color = row[i];
-            if (color == previousColor)
-                continue;
-
-            if (color == targetColor)
-                return i;
-
-            previousColor = color;
+            int other = pixels[start..].IndexOf(targetColor ? (byte)0 : (byte)1);
+            if (other < 0)
+                return row.Length;
+            start += other;
         }
 
-        return row.Length;
+        int found = pixels[start..].IndexOf(targetColor ? (byte)1 : (byte)0);
+        return found < 0 ? row.Length : start + found;
     }
 
     private static void FillRun(bool[] row, int start, int end, bool color)
     {
-        for (int i = start; i < end && i < row.Length; i++)
-        {
-            row[i] = color;
-        }
+        end = Math.Min(end, row.Length);
+        if (start < end)
+            row.AsSpan(start, end - start).Fill(color);
     }
 
     private static bool TrySkipEOL(CcittBitReader reader, int maxFillBits)
@@ -869,27 +863,24 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     private static void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1, long maxDecodedBytes)
     {
         StreamDecodeLimits.ThrowIfExceeded(output.Count + (long)bytesPerRow, maxDecodedBytes);
+        int at = output.Count;
+        System.Runtime.InteropServices.CollectionsMarshal.SetCount(output, at + bytesPerRow);
+        var packed = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(output).Slice(at, bytesPerRow);
+        var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(row.AsSpan());
+        // A pixel is black when true; the sample bit is 1 for black only under BlackIs1.
+        // Bits past the row's end keep the padding value (white).
+        byte padding = blackIs1 ? (byte)0 : (byte)0xFF;
         for (int i = 0; i < bytesPerRow; i++)
         {
-            byte b = blackIs1 ? (byte)0 : (byte)0xFF;
-            for (int j = 0; j < 8 && i * 8 + j < row.Length; j++)
-            {
-                bool bit = row[i * 8 + j];
-                if (!blackIs1)
-                {
-                    bit = !bit;
-                }
-                byte mask = (byte)(0x80 >> j);
-                if (bit)
-                {
-                    b |= mask;
-                }
-                else
-                {
-                    b &= (byte)~mask;
-                }
-            }
-            output.Add(b);
+            int first = i * 8;
+            int count = Math.Min(8, pixels.Length - first);
+            int bits = 0;
+            for (int j = 0; j < count; j++)
+                bits |= pixels[first + j] << (7 - j);
+            int covered = count >= 8 ? 0xFF : (0xFF00 >> count) & 0xFF;
+            if (!blackIs1)
+                bits = ~bits & covered;
+            packed[i] = (byte)((padding & ~covered) | bits);
         }
     }
 
@@ -909,6 +900,10 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
         public bool HasBits => _bitPos < _data.Length * 8;
 
+        public int RemainingBits => (_data.Length * 8) - _bitPos;
+
+        public void Skip(int count) => _bitPos += count;
+
         public int Position => _bitPos;
 
         public void SetPosition(int bitPosition)
@@ -918,18 +913,18 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         {
             if (_bitPos + count > _data.Length * 8)
                 return -1;
+            if (count <= 0)
+                return 0;
 
-            int result = 0;
-            for (int i = 0; i < count; i++)
-            {
-                int byteIdx = (_bitPos + i) / 8;
-                int bitIdx = 7 - ((_bitPos + i) % 8);
-                if (((_data[byteIdx] >> bitIdx) & 1) != 0)
-                {
-                    result |= (1 << (count - 1 - i));
-                }
-            }
-            return result;
+            // At most 31 bits from any bit offset: five bytes.
+            int byteIdx = _bitPos >> 3;
+            int needed = (_bitPos & 7) + count;
+            int byteCount = (needed + 7) >> 3;
+            ulong window = 0;
+            for (int i = 0; i < byteCount; i++)
+                window = (window << 8) | _data[byteIdx + i];
+            window >>= (byteCount * 8) - needed;
+            return (int)(window & ((1UL << count) - 1));
         }
 
         public int ReadBits(int count)
@@ -955,6 +950,51 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// </summary>
     private static class CcittTables
     {
+        /// <summary>The longest run-length code, in bits (T.4 Tables 2 and 3).</summary>
+        public const int MaxCodeBits = 13;
+        public const int LookupBitsShift = 24;
+        public const int LookupMakeupFlag = 1 << 23;
+        public const int LookupRunMask = (1 << 23) - 1;
+
+        /// <summary>
+        /// Every 13-bit window to the code it starts with: (bits &lt;&lt; 24) | makeup flag | run
+        /// length, or 0 for none. Shorter codes are entered first and a terminating code
+        /// before a makeup code of the same length, and an entry never overwrites another:
+        /// the order in which a bit-by-bit search would find them.
+        /// </summary>
+        private static int[] BuildLookup((int code, int bits)[] terminating, Dictionary<int, (int code, int bits)> makeup)
+        {
+            var lookup = new int[1 << MaxCodeBits];
+            for (int bits = 2; bits <= MaxCodeBits; bits++)
+            {
+                for (int run = 0; run < terminating.Length; run++)
+                {
+                    if (terminating[run].bits == bits)
+                        Enter(lookup, terminating[run].code, bits, run);
+                }
+
+                foreach (var (run, code) in makeup)
+                {
+                    if (code.bits == bits)
+                        Enter(lookup, code.code, bits, run | LookupMakeupFlag);
+                }
+            }
+
+            return lookup;
+        }
+
+        private static void Enter(int[] lookup, int code, int bits, int value)
+        {
+            int shift = MaxCodeBits - bits;
+            int first = code << shift;
+            int last = first + (1 << shift);
+            for (int window = first; window < last; window++)
+            {
+                if (lookup[window] == 0)
+                    lookup[window] = (bits << LookupBitsShift) | value;
+            }
+        }
+
         public static readonly (int code, int bits)[] WhiteTerminating = new (int, int)[64]
         {
             (0b00110101, 8), (0b000111, 6), (0b0111, 4), (0b1000, 4),
@@ -1045,5 +1085,10 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             (0b0000011, 7),
             (0b0000010, 7),
         };
+
+        // Static initialisers run in textual order: these follow the tables they read.
+        public static readonly int[] WhiteLookup = BuildLookup(WhiteTerminating, WhiteMakeup);
+
+        public static readonly int[] BlackLookup = BuildLookup(BlackTerminating, BlackMakeup);
     }
 }
