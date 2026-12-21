@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Styling;
 using Excise.App.Models;
@@ -22,5 +23,10 @@ internal static class AppearanceService
     {
         if (application != null)
             application.RequestedThemeVariant = VariantFor(mode);
+
+        // #2483: the system Save, Open and Print panels follow AppKit's app
+        // appearance, not Avalonia's theme variant.
+        if (OperatingSystem.IsMacOS())
+            MacAppAppearance.Apply(mode, logger: null);
     }
 }
