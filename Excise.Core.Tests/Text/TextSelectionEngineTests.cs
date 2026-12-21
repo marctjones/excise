@@ -161,6 +161,41 @@ public class TextSelectionEngineTests
         text.Should().Be("hello world\nnext");
     }
 
+    [Fact] // #2477: the lines a screen reader points at are JoinText's lines, with their place
+    public void JoinLines_AreJoinTextsLines_EachWithItsGlyphBounds()
+    {
+        var letters = TextSelectionEngine.SortReadingOrder(new[]
+        {
+            L("h", 10, 100, 6, 10), L("i", 16, 100, 6, 10),
+            L("y", 40, 100, 6, 10), L("o", 46, 100, 6, 10),
+            L("\uFB01", 10, 80, 8, 12), L("x", 18, 80, 6, 10),
+        });
+
+        var lines = TextSelectionEngine.JoinLines(letters);
+
+        lines.Select(l => l.Text).Should().Equal("hi yo", "fix");
+        string.Join("\n", lines.Select(l => l.Text)).Should().Be(TextSelectionEngine.JoinText(letters));
+        lines[0].Bounds.Should().Be(new PdfRectangle(10, 100, 52, 110));
+        lines[1].Bounds.Should().Be(new PdfRectangle(10, 80, 24, 92));
+        TextSelectionEngine.JoinLines(System.Array.Empty<Letter>()).Should().BeEmpty();
+    }
+
+    [Fact] // #2477: a writing-mode change splits JoinLines where it splits JoinText
+    public void JoinLines_BreakAtTheWritingModeChange()
+    {
+        var letters = new[]
+        {
+            L("A", 100, 394, 8, 12), L("B", 108, 394, 8, 12),
+            new Letter("日", new PdfRectangle(388, 276, 412, 300), 24, "F", 400, 300, 24, 0x65E5) { IsVerticalWriting = true },
+            new Letter("本", new PdfRectangle(388, 252, 412, 276), 24, "F", 400, 276, 24, 0x672C) { IsVerticalWriting = true },
+        };
+
+        var lines = TextSelectionEngine.JoinLines(letters);
+
+        lines.Select(l => l.Text).Should().Equal("AB", "日本");
+        lines[1].Bounds.Should().Be(new PdfRectangle(388, 252, 412, 300));
+    }
+
     [Theory] // #1902: a horizontal line and a vertical column never share a line
     [InlineData(WhitespaceMode.LineFaithful)]
     [InlineData(WhitespaceMode.Smart)]

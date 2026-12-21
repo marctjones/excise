@@ -870,18 +870,71 @@ public static class TextSelectionEngine
         sb.Append(letters[0].Value);
         for (int i = 1; i < letters.Count; i++)
         {
-            var prev = Frame(letters[i - 1]);
-            var cur = Frame(letters[i]);
-            var prevCy = (prev.Bottom + prev.Top) * 0.5;
-            var curCy = (cur.Bottom + cur.Top) * 0.5;
-            var lineHeight = Math.Min(prev.Top - prev.Bottom, cur.Top - cur.Bottom);
-            if (WritingModeChanges(letters[i - 1], letters[i]) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight)
+            if (IsVisualLineBreak(letters[i - 1], letters[i]))
                 sb.Append('\n');
             else if (spaceBefore[i])
                 sb.Append(' ');
             sb.Append(letters[i].Value);
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The line-faithful break rule: <paramref name="cur"/> starts a new
+    /// visual line when the writing mode changes or its centre sits more than
+    /// half a line height off <paramref name="prev"/>'s, in the line frame.
+    /// </summary>
+    private static bool IsVisualLineBreak(Letter prev, Letter cur)
+    {
+        var a = Frame(prev);
+        var b = Frame(cur);
+        var prevCy = (a.Bottom + a.Top) * 0.5;
+        var curCy = (b.Bottom + b.Top) * 0.5;
+        var lineHeight = Math.Min(a.Top - a.Bottom, b.Top - b.Bottom);
+        return WritingModeChanges(prev, cur) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight;
+    }
+
+    /// <summary>
+    /// The visual lines of a reading-ordered letter run, each with its text and
+    /// where it sits on the page (#2477): what
+    /// <see cref="JoinText(IReadOnlyList{Letter})"/> returns, split at its
+    /// <c>\n</c>s, so the lines joined with <c>\n</c> are that text exactly.
+    /// <see cref="TextLine.Bounds"/> is the union of the line's glyph
+    /// rectangles in content-stream space, for a screen reader to point at.
+    /// </summary>
+    internal static IReadOnlyList<TextLine> JoinLines(IReadOnlyList<Letter> letters)
+    {
+        if (letters.Count == 0) return Array.Empty<TextLine>();
+        letters = OverprintedGlyphs.Representatives(letters);
+        var spaceBefore = ComputeWordSpaces(letters);
+        var lines = new List<TextLine>();
+        var sb = new System.Text.StringBuilder();
+        var g = letters[0].GlyphRectangle.Normalize();
+        double left = g.Left, bottom = g.Bottom, right = g.Right, top = g.Top;
+        sb.Append(letters[0].Value);
+        for (int i = 1; i < letters.Count; i++)
+        {
+            if (IsVisualLineBreak(letters[i - 1], letters[i]))
+            {
+                lines.Add(new TextLine(LatinLigatures.Fold(sb.ToString()), new PdfRectangle(left, bottom, right, top)));
+                sb.Clear();
+                g = letters[i].GlyphRectangle.Normalize();
+                (left, bottom, right, top) = (g.Left, g.Bottom, g.Right, g.Top);
+            }
+            else
+            {
+                if (spaceBefore[i])
+                    sb.Append(' ');
+                g = letters[i].GlyphRectangle.Normalize();
+                left = Math.Min(left, g.Left);
+                bottom = Math.Min(bottom, g.Bottom);
+                right = Math.Max(right, g.Right);
+                top = Math.Max(top, g.Top);
+            }
+            sb.Append(letters[i].Value);
+        }
+        lines.Add(new TextLine(LatinLigatures.Fold(sb.ToString()), new PdfRectangle(left, bottom, right, top)));
+        return lines;
     }
 
     /// <summary>Word-space threshold: a same-line origin-to-origin advance this
@@ -1730,3 +1783,11 @@ public static class TextSelectionEngine
         return false;
     }
 }
+
+/// <summary>
+/// One visual line of joined text (#2477): its text and the union of its glyph
+/// rectangles in content-stream space.
+/// </summary>
+/// <param name="Text">The line as <see cref="TextSelectionEngine.JoinText(IReadOnlyList{Letter})"/> spells it.</param>
+/// <param name="Bounds">The line's glyphs' bounding box, content-stream points.</param>
+internal readonly record struct TextLine(string Text, PdfRectangle Bounds);

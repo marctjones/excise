@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -286,13 +288,31 @@ internal sealed partial class ContinuousPageView
     }
 
     /// <summary>A glyph's content rectangle as page-local continuous-view DIPs (the slot Border's space).</summary>
-    private Rect ContinuousGlyphToPageLocalRect(PdfPage page, PdfRectangle glyph)
+    private Rect ContinuousGlyphToPageLocalRect(PdfPage page, PdfRectangle glyph) =>
+        PageRectToSlot(page, PdfPageRect.FromContentPoints(page.PageNumber, glyph));
+
+    /// <summary>A page rectangle in any space as page-local continuous-view DIPs (the slot's panel).</summary>
+    internal Rect PageRectToSlot(PdfPage page, PdfPageRect rect)
     {
-        var dips = PdfCoordinateMapper.ToContinuousDips(
-            page,
-            PdfPageRect.FromContentPoints(page.PageNumber, glyph),
-            PointsToDip * ZoomLevel);
+        var dips = PdfCoordinateMapper.ToContinuousDips(page, rect, PointsToDip * ZoomLevel);
         return new Rect(dips.X, dips.Y, dips.Width, dips.Height);
+    }
+
+    /// <summary>
+    /// The panel inside <paramref name="pageNumber"/>'s slot border, whose origin is the
+    /// page's top-left corner in <see cref="PageRectToSlot"/>'s space, or null while the
+    /// page is not realized (scrolled out of the virtualized window).
+    /// </summary>
+    internal Visual? PageSurface(int pageNumber)
+    {
+        if (ContinuousItems == null)
+            return null;
+        foreach (var visual in ContinuousItems.GetVisualDescendants())
+        {
+            if (visual is Border { DataContext: PdfPageSlot slot, Child: Visual child } && slot.PageNumber == pageNumber)
+                return child;
+        }
+        return null;
     }
 
     /// <summary>Clear every page's continuous selection highlight.</summary>

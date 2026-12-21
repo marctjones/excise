@@ -47,7 +47,7 @@ public class PdfViewerLinkCommentA11yTests
     /// a sticky note by "Dana Reviewer"; and a hidden highlight with
     /// /Contents, which must not be announced.
     /// </summary>
-    private static byte[] LinksAndCommentsPdf()
+    internal static byte[] LinksAndCommentsPdf()
     {
         const string page1 =
             "BT /F1 12 Tf 72 720 Td (Visit example site) Tj ET\n" +
@@ -75,7 +75,7 @@ public class PdfViewerLinkCommentA11yTests
         return RawPdf(objects);
     }
 
-    private static byte[] RawPdf(string[] objects)
+    internal static byte[] RawPdf(string[] objects)
     {
         var sb = new StringBuilder("%PDF-1.7\n");
         var offsets = new long[objects.Length + 1];

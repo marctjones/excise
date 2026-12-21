@@ -1,8 +1,10 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -85,7 +87,7 @@ internal sealed class PdfViewerAutomationPeer : ControlAutomationPeer
         return SyncPeerList(_viewer.GetAccessibleLinks(), ref _linkPeers,
                    (link, i) => new PdfLinkAutomationPeer(_viewer, link, i), static p => p.Link)
              | SyncPeerList(_viewer.GetAccessibleComments(), ref _commentPeers,
-                   static (comment, i) => new PdfCommentAutomationPeer(comment, i), static p => p.Comment)
+                   (comment, i) => new PdfCommentAutomationPeer(_viewer, comment, i), static p => p.Comment)
              | SyncPeerList(_viewer.GetAccessibleAltTexts(), ref _altPeers,
                    static (text, i) => new PdfAltTextAutomationPeer(text, i), static p => p.Description)
              | SyncPeerList(_viewer.GetAccessibleActualTexts(), ref _actualTextPeers,
@@ -143,10 +145,39 @@ internal sealed class PdfViewerAutomationPeer : ControlAutomationPeer
 /// only for assistive technology, so unlike Avalonia's unrealized peers they
 /// are content and control elements, and they accept the parent the tree
 /// gives them.
+///
+/// <para>
+/// A peer that knows where its content is on the page reports that place
+/// (#2477): <see cref="Placement"/> names the page rectangle, and the bounds are
+/// mapped to the visual root on every call, so they follow scrolling and zoom
+/// with no event to miss. Without a place, or while the page is not laid out,
+/// a peer reports its parent's bounds, as Avalonia's unrealized peers do.
+/// </para>
 /// </summary>
 internal abstract class PdfSyntheticAutomationPeer : UnrealizedElementAutomationPeer
 {
     private AutomationPeer? _parent;
+
+    /// <summary>Where this peer's content is, or <see cref="PeerPlacement.None"/>.</summary>
+    private protected virtual PeerPlacement Placement => PeerPlacement.None;
+
+    protected override Rect GetBoundingRectangleCore() =>
+        PlacedBounds() ?? base.GetBoundingRectangleCore();
+
+    // An element scrolled out of view is offscreen; one with no place of its
+    // own is where its parent is.
+    protected override bool IsOffscreenCore() =>
+        PlacedBounds() is { } bounds
+            ? Placement.Viewer!.IsAccessibleRectOffscreen(bounds)
+            : _parent?.IsOffscreen() ?? false;
+
+    private Rect? PlacedBounds()
+    {
+        var placement = Placement;
+        if (placement.Viewer == null)
+            return null;
+        return placement.Viewer.GetAccessibleClientBounds(placement.WholePage ? null : placement.Rect);
+    }
 
     protected override string? GetAcceleratorKeyCore() => null;
 
@@ -198,6 +229,10 @@ internal sealed class PdfPageTextAutomationPeer : PdfSyntheticAutomationPeer
         _viewer = viewer;
     }
 
+    // The page itself, so lines of no known place are on the page and not the
+    // whole viewport.
+    private protected override PeerPlacement Placement => PeerPlacement.Page(_viewer);
+
     protected override string? GetNameCore() =>
         _viewer.Document == null ? "No document" : $"Page {_viewer.CurrentPage}";
 
@@ -243,8 +278,8 @@ internal sealed class PdfPageTextAutomationPeer : PdfSyntheticAutomationPeer
         foreach (var item in items)
         {
             PdfSyntheticAutomationPeer peer = item.Node is { } node
-                ? new PdfStructRoleAutomationPeer(_viewer, node)
-                : new PdfTextLineAutomationPeer(item.Line, line++);
+                ? new PdfStructRoleAutomationPeer(_viewer, node, item.Bounds)
+                : new PdfTextLineAutomationPeer(_viewer, item.Line, line++, item.Bounds);
             peer.AttachTo(this);
             children.Add(peer);
         }
@@ -264,14 +299,20 @@ internal sealed class PdfPageTextAutomationPeer : PdfSyntheticAutomationPeer
 /// <summary>One line of the page text (#2407).</summary>
 internal sealed class PdfTextLineAutomationPeer : PdfSyntheticAutomationPeer
 {
+    private readonly PdfViewerControl _viewer;
     private readonly string _text;
     private readonly int _index;
+    private readonly PdfRectangle? _bounds;
 
-    public PdfTextLineAutomationPeer(string text, int index)
+    public PdfTextLineAutomationPeer(PdfViewerControl viewer, string text, int index, PdfRectangle? bounds)
     {
+        _viewer = viewer;
         _text = text;
         _index = index;
+        _bounds = bounds;
     }
+
+    private protected override PeerPlacement Placement => PeerPlacement.At(_viewer, _bounds);
 
     protected override string? GetNameCore() => _text;
 
@@ -304,6 +345,8 @@ internal sealed class PdfLinkAutomationPeer : PdfSyntheticAutomationPeer, IInvok
     /// <summary>The link this peer exposes.</summary>
     public AccessibleLink Link { get; }
 
+    private protected override PeerPlacement Placement => PeerPlacement.At(_viewer, Link.Link.Rect);
+
     protected override string? GetNameCore() => Link.Name;
 
     protected override string? GetHelpTextCore() => Link.Target;
@@ -323,16 +366,20 @@ internal sealed class PdfLinkAutomationPeer : PdfSyntheticAutomationPeer, IInvok
 /// </summary>
 internal sealed class PdfCommentAutomationPeer : PdfSyntheticAutomationPeer
 {
+    private readonly PdfViewerControl _viewer;
     private readonly int _index;
 
-    public PdfCommentAutomationPeer(AccessibleComment comment, int index)
+    public PdfCommentAutomationPeer(PdfViewerControl viewer, AccessibleComment comment, int index)
     {
+        _viewer = viewer;
         Comment = comment;
         _index = index;
     }
 
     /// <summary>The comment this peer exposes.</summary>
     public AccessibleComment Comment { get; }
+
+    private protected override PeerPlacement Placement => PeerPlacement.At(_viewer, Comment.Rect);
 
     protected override string? GetNameCore() => Comment.Name;
 
@@ -485,13 +532,19 @@ internal sealed class PdfStructRoleAutomationPeer : PdfSyntheticAutomationPeer
 {
     private readonly PdfViewerControl _viewer;
     private readonly AccessibleStructNode _node;
+    private readonly PdfRectangle? _bounds;
     private List<AutomationPeer>? _children;
 
-    public PdfStructRoleAutomationPeer(PdfViewerControl viewer, AccessibleStructNode node)
+    public PdfStructRoleAutomationPeer(PdfViewerControl viewer, AccessibleStructNode node, PdfRectangle? bounds = null)
     {
         _viewer = viewer;
         _node = node;
+        _bounds = bounds;
     }
+
+    // A top-level element is where the lines it holds are; a nested one (an
+    // item, a row, a cell) is where its parent is.
+    private protected override PeerPlacement Placement => PeerPlacement.At(_viewer, _bounds);
 
     /// <summary>The structure node this peer exposes.</summary>
     public AccessibleStructNode Node => _node;
@@ -566,4 +619,21 @@ internal sealed class PdfStructRoleAutomationPeer : PdfSyntheticAutomationPeer
     protected override string GetClassNameCore() => "PdfStructRole";
 
     protected override string GetAutomationIdCore() => $"PdfStructRole{_node.Id}";
+}
+
+/// <summary>
+/// Where a synthetic peer's content is (#2477): a rectangle of the viewer's
+/// current page, the whole page, or nowhere of its own.
+/// </summary>
+internal readonly record struct PeerPlacement(PdfViewerControl? Viewer, PdfRectangle Rect, bool WholePage)
+{
+    /// <summary>No place of its own: the peer reports its parent's bounds.</summary>
+    public static PeerPlacement None => default;
+
+    /// <summary>The whole current page.</summary>
+    public static PeerPlacement Page(PdfViewerControl viewer) => new(viewer, default, true);
+
+    /// <summary>A rectangle of the current page in content-stream points, or none when null.</summary>
+    public static PeerPlacement At(PdfViewerControl viewer, PdfRectangle? rect) =>
+        rect is { } r ? new(viewer, r, false) : None;
 }

@@ -1,3 +1,4 @@
+using Avalonia;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -33,6 +34,11 @@ public partial class PdfViewerControl
     private bool _a11yCommentsShown;
     private IReadOnlyList<AccessibleLink> _a11yLinks = Array.Empty<AccessibleLink>();
     private IReadOnlyList<AccessibleComment> _a11yComments = Array.Empty<AccessibleComment>();
+    // The page's visual lines with their content-space bounds (#2477), for the
+    // reading-ordered letters they were joined from.
+    private object? _a11yLinesSource;
+    private IReadOnlyList<(string Text, PdfRectangle? Bounds)> _a11yLines =
+        Array.Empty<(string, PdfRectangle?)>();
 
     /// <summary>
     /// The current page's links in reading order, each with the name a
@@ -85,10 +91,11 @@ public partial class PdfViewerControl
     /// </summary>
     internal IReadOnlyList<AccessibleTextItem> GetAccessibleTextItems()
     {
-        var lines = SplitLines(GetAccessibleReadingOrderText());
+        var located = AccessibleLines();
+        var lines = located.Select(l => l.Text).ToList();
         var nodes = GetAccessibleStructRoleNodes();
         if (nodes.Count == 0)
-            return lines.Select(l => new AccessibleTextItem(l, null)).ToList();
+            return located.Select(l => new AccessibleTextItem(l.Text, null, l.Bounds)).ToList();
 
         var onPage = nodes.Select(n => n.Id).ToHashSet();
         var roots = nodes.Where(n => n.Parent < 0 || !onPage.Contains(n.Parent)).ToList();
@@ -111,21 +118,132 @@ public partial class PdfViewerControl
                 placedAt[r] = first;
         }
 
+        // A structure element is where the lines it holds are; one that holds
+        // a line of unknown place, or none, has no place of its own.
+        var rootBounds = new PdfRectangle?[roots.Count];
+        var rootUnplaced = new bool[roots.Count];
+        for (int i = 0; i < lines.Count; i++)
+        {
+            int r = owner[i];
+            if (r < 0)
+                continue;
+            if (located[i].Bounds is not { } b)
+                rootUnplaced[r] = true;
+            else
+                rootBounds[r] = rootBounds[r] is { } u ? Union(u, b) : b;
+        }
+
         var items = new List<AccessibleTextItem>(lines.Count + roots.Count);
         for (int i = 0; i < lines.Count; i++)
         {
             if (owner[i] < 0)
-                items.Add(new AccessibleTextItem(lines[i], null));
+                items.Add(new AccessibleTextItem(lines[i], null, located[i].Bounds));
             else if (placedAt[owner[i]] == i)
-                items.Add(new AccessibleTextItem(string.Empty, roots[owner[i]]));
+                items.Add(new AccessibleTextItem(string.Empty, roots[owner[i]],
+                    rootUnplaced[owner[i]] ? null : rootBounds[owner[i]]));
         }
         for (int r = 0; r < roots.Count; r++)
         {
             if (!placedAt.ContainsKey(r))
-                items.Add(new AccessibleTextItem(string.Empty, roots[r]));
+                items.Add(new AccessibleTextItem(string.Empty, roots[r], null));
         }
         return items;
     }
+
+    /// <summary>
+    /// The current page's text lines in reading order, as
+    /// <see cref="GetAccessibleReadingOrderText"/> splits into them, each with
+    /// its content-space bounds (#2477). A tagged page read from its
+    /// <c>/ActualText</c> sequence has lines of no known place.
+    /// </summary>
+    private IReadOnlyList<(string Text, PdfRectangle? Bounds)> AccessibleLines()
+    {
+        EnsureStructModel();
+        var carriers = TextCarriersOn(CurrentPage, e => e.ActualText);
+        if (carriers.Count > 0)
+            return SplitLines(string.Join(" ", carriers)).Select(l => (l, (PdfRectangle?)null)).ToList();
+
+        if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
+            return Array.Empty<(string, PdfRectangle?)>();
+        var letters = SinglePagePart.LoadedReadingOrderedLetters();
+        if (letters == null || letters.Count == 0)
+            return Array.Empty<(string, PdfRectangle?)>();
+        if (ReferenceEquals(letters, _a11yLinesSource))
+            return _a11yLines;
+
+        // The same lines SplitLines makes of the joined text: a letter whose
+        // value holds a line break splits its line, both parts at its place.
+        _a11yLines = TextSelectionEngine.JoinLines(letters)
+            .SelectMany(line => SplitLines(line.Text).Select(text => (text, (PdfRectangle?)line.Bounds)))
+            .ToList();
+        _a11yLinesSource = letters;
+        return _a11yLines;
+    }
+
+    /// <summary>
+    /// Where a rectangle of the current page is on screen, in the coordinates
+    /// of this control's visual root (what
+    /// <see cref="global::Avalonia.Automation.Peers.AutomationPeer.GetBoundingRectangle"/>
+    /// reports), or the whole page when <paramref name="contentRect"/> is null
+    /// (#2477). Computed on each call, so it follows scrolling and zoom. Null
+    /// when there is no page, the viewer is not in a visual tree, or the page
+    /// is not laid out (a continuous-view page outside the realized window).
+    /// </summary>
+    internal Rect? GetAccessibleClientBounds(PdfRectangle? contentRect)
+    {
+        var doc = Document;
+        int pageNumber = CurrentPage;
+        if (doc == null || pageNumber < 1 || pageNumber > doc.PageCount
+            || global::Avalonia.Controls.TopLevel.GetTopLevel(this) is not Visual root)
+            return null;
+
+        try
+        {
+            var page = doc.GetPage(pageNumber);
+            var rect = contentRect is { } r
+                ? PdfPageRect.FromContentPoints(pageNumber, r)
+                : PdfPageRect.VisualPoints(pageNumber, 0, 0, page.VisualWidth, page.VisualHeight);
+
+            Visual? surface;
+            Rect local;
+            if (ViewMode == PdfViewMode.Continuous)
+            {
+                surface = ContinuousPart.PageSurface(pageNumber);
+                local = surface == null ? default : ContinuousPart.PageRectToSlot(page, rect);
+            }
+            else
+            {
+                surface = SinglePagePart.OverlayCanvas;
+                local = SinglePagePart.PageRectToOverlay(page, rect);
+            }
+
+            if (surface == null || surface.TransformToVisual(root) is not { } transform)
+                return null;
+            return local.TransformToAABB(transform);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="clientRect"/> (from
+    /// <see cref="GetAccessibleClientBounds"/>) lies wholly outside the part of
+    /// the viewer that is showing (#2477): scrolled out of view.
+    /// </summary>
+    internal bool IsAccessibleRectOffscreen(Rect clientRect)
+    {
+        if (!IsEffectivelyVisible || global::Avalonia.Controls.TopLevel.GetTopLevel(this) is not Visual root
+            || this.TransformToVisual(root) is not { } transform)
+            return true;
+        var viewport = new Rect(Bounds.Size).TransformToAABB(transform);
+        return !viewport.Intersects(clientRect);
+    }
+
+    private static PdfRectangle Union(PdfRectangle a, PdfRectangle b) =>
+        new(Math.Min(a.Left, b.Left), Math.Min(a.Bottom, b.Bottom),
+            Math.Max(a.Right, b.Right), Math.Max(a.Top, b.Top));
 
     /// <summary>
     /// The structure nodes on the current page whose nearest enclosing node is
@@ -314,7 +432,7 @@ public partial class PdfViewerControl
                 string text = NormalizeWhitespace(a.Contents!);
                 string? author = Clean(a.Author);
                 string name = author != null ? $"Comment by {author}: {text}" : $"Comment: {text}";
-                return new AccessibleComment(name, a.Subtype);
+                return new AccessibleComment(name, a.Subtype, a.Rect);
             })
             .ToList();
 
@@ -390,10 +508,15 @@ internal readonly record struct AccessibleLink(string Name, string Target, PdfLi
 /// <summary>A comment on the current page as the automation tree exposes it (#2406).</summary>
 /// <param name="Name">"Comment by {author}: {text}", or "Comment: {text}" without an author.</param>
 /// <param name="Subtype">The annotation kind (note, highlight, …).</param>
-internal readonly record struct AccessibleComment(string Name, PdfAnnotationSubtype Subtype);
+/// <param name="Rect">Where it is on the page, content-stream points (#2477).</param>
+internal readonly record struct AccessibleComment(string Name, PdfAnnotationSubtype Subtype, PdfRectangle Rect);
 
 /// <summary>
 /// One item of the page text (#2407): a line, or a structure element that
 /// holds the lines its text covers.
 /// </summary>
-internal readonly record struct AccessibleTextItem(string Line, AccessibleStructNode? Node);
+/// <param name="Line">The line's text, or empty for a structure element.</param>
+/// <param name="Node">The structure element, or null for a line.</param>
+/// <param name="Bounds">Where it is on the page, content-stream points, or null when
+/// that is not known (#2477).</param>
+internal readonly record struct AccessibleTextItem(string Line, AccessibleStructNode? Node, PdfRectangle? Bounds);

@@ -127,6 +127,16 @@ internal sealed partial class SinglePageView
         return PdfCoordinateMapper.ToViewerDips(Document.GetPage(rect.PageNumber), rect, _currentSinglePageRenderDpi);
     }
 
+    /// <summary>
+    /// A page rectangle in any space as <see cref="OverlayCanvas"/> DIPs, before the zoom
+    /// transform (#2477), unclamped: the automation tree reports it as it is.
+    /// </summary>
+    internal Rect PageRectToOverlay(PdfPage page, PdfPageRect rect)
+    {
+        var dips = PdfCoordinateMapper.ToViewerDips(page, rect, _currentSinglePageRenderDpi);
+        return new Rect(dips.X, dips.Y, dips.Width, dips.Height);
+    }
+
     internal PdfPageRect ViewerDipsRect(Rect rect, int pageNumber) =>
         PdfPageRect.ViewerDips(pageNumber, rect.X, rect.Y, rect.Width, rect.Height, _currentSinglePageRenderDpi);
 

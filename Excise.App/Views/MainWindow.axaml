@@ -1765,6 +1765,9 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:PageThumbnail">
+                                    <!-- #2478: no CommandAccessibility here. It would name every
+                                         thumbnail "Go To Page" and give it that command's tooltip;
+                                         a thumbnail reads as its page ("Page 2, current page"). -->
                                     <!-- Drag-to-reorder pointer handlers are attached in
                                          code-behind on the ItemsControl with handledEventsToo:true.
                                          They cannot be XAML event attributes on this Button: the
@@ -1776,7 +1779,6 @@
                                             BorderThickness="0"
                                             Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).GoToPageCommand}"
                                             CommandParameter="{Binding PageIndex}"
-                                            access:CommandAccessibility.CommandId="view.goToPage"
                                             Cursor="Hand"
                                             AutomationProperties.Name="{Binding AccessibleName}"
                                             Classes.selected="{Binding IsInSelection}">

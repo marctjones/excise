@@ -19,10 +19,17 @@ internal class PageThumbnail : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _thumbnailImage, value);
     }
 
+    /// <summary>The thumbnail is of the page on screen.</summary>
     public bool IsSelected
     {
         get => _isSelected;
-        set => this.RaiseAndSetIfChanged(ref _isSelected, value);
+        set
+        {
+            if (_isSelected == value)
+                return;
+            this.RaiseAndSetIfChanged(ref _isSelected, value);
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
     }
 
     public bool IsMarkedForPageOperation
@@ -48,6 +55,11 @@ internal class PageThumbnail : ReactiveObject
         }
     }
 
-    /// <summary>What a screen reader announces for the thumbnail.</summary>
-    public string AccessibleName => IsInSelection ? $"Page {PageNumber}, selected" : $"Page {PageNumber}";
+    /// <summary>
+    /// What a screen reader announces for the thumbnail (#2478): "Page 2", with
+    /// ", current page" for the page on screen and ", selected" when the page
+    /// commands act on it.
+    /// </summary>
+    public string AccessibleName =>
+        $"Page {PageNumber}{(IsSelected ? ", current page" : "")}{(IsInSelection ? ", selected" : "")}";
 }
