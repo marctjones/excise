@@ -11,8 +11,11 @@ of the IRS 1040 instructions at 200 dpi with Poppler, and wrap each page as a
 single JPEG (DCTDecode) image with no text layer.
 
     bench/make-reader-bench-scan.py            # writes test-pdfs/reader-bench/
+
+Without Poppler (a Windows runner) it rasterises with pypdfium2 instead; the
+pages differ by a few pixels, which a page-turn timing does not see.
 """
-import pathlib, subprocess, sys, tempfile
+import pathlib, shutil, subprocess, sys, tempfile
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -25,8 +28,15 @@ def main():
         sys.exit(f"missing source {SRC} (run scripts/download-smoke-corpus.sh)")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["pdftoppm", "-r", str(DPI), "-f", "1", "-l", str(PAGES),
-                        "-jpeg", "-jpegopt", f"quality={QUALITY}", str(SRC), f"{tmp}/p"], check=True)
+        if shutil.which("pdftoppm"):
+            subprocess.run(["pdftoppm", "-r", str(DPI), "-f", "1", "-l", str(PAGES),
+                            "-jpeg", "-jpegopt", f"quality={QUALITY}", str(SRC), f"{tmp}/p"], check=True)
+        else:
+            import pypdfium2
+            doc = pypdfium2.PdfDocument(str(SRC))
+            for i in range(PAGES):
+                doc[i].render(scale=DPI / 72).to_pil().convert("RGB").save(
+                    f"{tmp}/p-{i + 1:02d}.jpg", quality=QUALITY)
         files = sorted(pathlib.Path(tmp).glob("p-*.jpg"))
         if len(files) != PAGES:
             sys.exit(f"expected {PAGES} pages, got {len(files)}")
