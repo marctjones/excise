@@ -50,7 +50,52 @@ internal partial class RenderContext
         // XObject's /Resources, falling back to the page) to determine the
         // base font and encoding.
         var fontDict = ResolveFontFromActiveResources(fontName);
-        _currentFont = ResolveRenderFont(fontName, fontDict);
+        _currentFont = ResolveKeptRenderFont(fontName, fontDict);
+    }
+
+    /// <summary>
+    /// <see cref="ResolveRenderFont"/> through the fonts kept across renders
+    /// (#2519): a font this document already resolved, unchanged since, is
+    /// reused, with its typeface, instead of being built again for every page
+    /// and every <c>Tf</c>. Its font-local notes are reported once per render,
+    /// as a fresh resolution reports them.
+    /// </summary>
+    private Fonts.ResolvedRenderFont ResolveKeptRenderFont(string fontName, Excise.Core.Primitives.PdfDictionary? fontDict)
+    {
+        if (fontDict == null)
+            return ResolveRenderFont(fontName, fontDict);
+        if (_fontsThisRender.TryGetValue(fontDict, out var font))
+            return font;
+
+        var document = _page.Document;
+        if (Fonts.RenderFontCache.TryGet(document, fontDict) is { } kept)
+        {
+            ReportFontDiagnostics(fontName, kept.Font.Pdf.BaseFont, kept.Reported);
+            _fontsThisRender[fontDict] = kept.Font;
+            return kept.Font;
+        }
+
+        font = ResolveRenderFont(fontName, fontDict, out var reported);
+        if (Fonts.RenderFontCache.Keep(document, fontDict, font, reported) is { } entry)
+        {
+            // The cache owns the typeface now (or another render's, when that
+            // render kept the same font first; ours is then disposed with this
+            // render's other resources as before).
+            if (ReferenceEquals(entry.Font, font))
+                _embeddedTypefaces.Remove(fontDict);
+            font = entry.Font;
+        }
+
+        _fontsThisRender[fontDict] = font;
+        return font;
+    }
+
+    private void ReportFontDiagnostics(string fontName, string baseFont, IReadOnlyList<string> diagnostics)
+    {
+        // A font-local note must reach RenderOptions.Diagnostics, otherwise
+        // CLI render/export silently substitutes visibly different glyphs (#1937).
+        foreach (var diagnostic in diagnostics)
+            AddDiagnostic($"Font /{fontName} ({baseFont}): {diagnostic}");
     }
 
     /// <summary>
@@ -70,6 +115,12 @@ internal partial class RenderContext
     /// classes.
     /// </summary>
     private Fonts.ResolvedRenderFont ResolveRenderFont(string fontName, Excise.Core.Primitives.PdfDictionary? fontDict)
+        => ResolveRenderFont(fontName, fontDict, out _);
+
+    private Fonts.ResolvedRenderFont ResolveRenderFont(
+        string fontName,
+        Excise.Core.Primitives.PdfDictionary? fontDict,
+        out IReadOnlyList<string> reported)
     {
         var resolvedFont = PdfFontResolver.Resolve(fontName, fontDict, _page.Document);
         var diagnostics = new List<string>();
@@ -128,10 +179,8 @@ internal partial class RenderContext
         var embedded = TryLoadEmbeddedTypeface(
             fontDict, toUnicodeMap, codeToGlyphName, codeToUnicode, encodingName,
             fontWidths, firstChar, diagnostics);
-        // A font-local note must reach RenderOptions.Diagnostics, otherwise
-        // CLI render/export silently substitutes visibly different glyphs (#1937).
-        foreach (var diagnostic in diagnostics)
-            AddDiagnostic($"Font /{fontName} ({resolvedFont.BaseFont}): {diagnostic}");
+        reported = diagnostics.ToArray();
+        ReportFontDiagnostics(fontName, resolvedFont.BaseFont, reported);
         var hasEmbeddedProgram = embedded != null;
         var hasRawType1Program = embedded != null && fontDict != null
             && _embeddedRawType1FontDicts.Contains(fontDict);

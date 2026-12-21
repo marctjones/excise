@@ -933,4 +933,24 @@ public class PdfDictionaryTests
         var found = array.Any(kvp => kvp.Key.Value == "Type");
         found.Should().BeTrue();
     }
+
+    [Fact]
+    public void Mutators_CountWrites_AndReadsDoNot()
+    {
+        // #2519: the renderer's kept fonts compare this to see an edited font dictionary or program.
+        var dict = new PdfDictionary();
+        var start = dict.MutationCount;
+        dict.SetInt("A", 1);
+        dict.Set("B", new PdfName("X"));
+        dict.Remove("A");
+        dict.MutationCount.Should().Be(start + 3);
+
+        _ = dict.GetOptional("B");
+        dict.MutationCount.Should().Be(start + 3);
+
+        var stream = new PdfStream(new byte[] { 1, 2, 3 });
+        var before = stream.MutationCount;
+        stream.DecodedData = new byte[] { 4, 5, 6 };
+        stream.MutationCount.Should().BeGreaterThan(before, "replacing a stream's bytes is a write");
+    }
 }

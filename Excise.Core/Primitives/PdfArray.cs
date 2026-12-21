@@ -38,6 +38,12 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     public override PdfObjectType ObjectType => PdfObjectType.Array;
 
     /// <summary>
+    /// How many times this array has been written since it was built; see
+    /// <see cref="PdfDictionary.MutationCount"/> (#2519).
+    /// </summary>
+    internal int MutationCount { get; private set; }
+
+    /// <summary>
     /// Number of items in the array.
     /// </summary>
     public int Count => _items.Count;
@@ -51,7 +57,11 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     public PdfObject this[int index]
     {
         get => _items[index];
-        set => _items[index] = value ?? PdfNull.Instance;
+        set
+        {
+            MutationCount++;
+            _items[index] = value ?? PdfNull.Instance;
+        }
     }
 
     /// <summary>
@@ -92,42 +102,62 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// <summary>
     /// Add an item to the array.
     /// </summary>
-    public void Add(PdfObject item) => _items.Add(item ?? PdfNull.Instance);
+    public void Add(PdfObject item)
+    {
+        MutationCount++;
+        _items.Add(item ?? PdfNull.Instance);
+    }
 
     /// <summary>
     /// Add a number to the array.
     /// </summary>
-    public void Add(int value) => _items.Add(new PdfInteger(value));
+    public void Add(int value) => Add((PdfObject)new PdfInteger(value));
 
     /// <summary>
     /// Add a number to the array.
     /// </summary>
-    public void Add(double value) => _items.Add(new PdfReal(value));
+    public void Add(double value) => Add((PdfObject)new PdfReal(value));
 
     /// <summary>
     /// Add a string to the array.
     /// </summary>
-    public void Add(string value) => _items.Add(new PdfString(value));
+    public void Add(string value) => Add((PdfObject)new PdfString(value));
 
     /// <summary>
     /// Insert an item at the specified index.
     /// </summary>
-    public void Insert(int index, PdfObject item) => _items.Insert(index, item ?? PdfNull.Instance);
+    public void Insert(int index, PdfObject item)
+    {
+        MutationCount++;
+        _items.Insert(index, item ?? PdfNull.Instance);
+    }
 
     /// <summary>
     /// Remove an item.
     /// </summary>
-    public bool Remove(PdfObject item) => _items.Remove(item);
+    public bool Remove(PdfObject item)
+    {
+        MutationCount++;
+        return _items.Remove(item);
+    }
 
     /// <summary>
     /// Remove the item at the specified index.
     /// </summary>
-    public void RemoveAt(int index) => _items.RemoveAt(index);
+    public void RemoveAt(int index)
+    {
+        MutationCount++;
+        _items.RemoveAt(index);
+    }
 
     /// <summary>
     /// Clear all items.
     /// </summary>
-    public void Clear() => _items.Clear();
+    public void Clear()
+    {
+        MutationCount++;
+        _items.Clear();
+    }
 
     /// <summary>
     /// Check if the array contains an item.

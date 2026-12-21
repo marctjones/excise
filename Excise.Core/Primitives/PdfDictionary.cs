@@ -369,8 +369,20 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
 
     internal void MarkPristine() => IsPristine = true;
 
+    /// <summary>
+    /// How many times this object has been written since it was built: every
+    /// mutator here and every <see cref="PdfStream"/> byte writer counts. A
+    /// cache of something derived from the object (the renderer's kept fonts,
+    /// #2519) compares it to tell whether what it read is still what is there.
+    /// </summary>
+    internal int MutationCount { get; private set; }
+
     /// <summary>Every mutator calls this first.</summary>
-    private protected void Touch() => IsPristine = false;
+    private protected void Touch()
+    {
+        IsPristine = false;
+        MutationCount++;
+    }
 
     /// <summary>
     /// Check if contains an entry.

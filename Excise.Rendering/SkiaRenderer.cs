@@ -460,6 +460,11 @@ internal partial class RenderContext : IDisposable
     // own /F0. Disposed at the end of Render().
     private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, SKTypeface> _embeddedTypefaces = new();
 
+    // The fonts this render has resolved or taken from the kept fonts (#2519),
+    // so a font is checked against the cache once per render, not at every Tf.
+    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
+        new(ReferenceEqualityComparer.Instance);
+
     // Per-font byte→glyphId map extracted from a format-0 cmap subtable when
     // the typeface has no Unicode-mapped subtable Skia's shaper can use
     // (Mac Roman / format-0 subsets from veraPDF Test Builder, LibreOffice
@@ -1619,7 +1624,7 @@ internal partial class RenderContext : IDisposable
                 TryGetResolvedNumber(_page.Document.Resolve(fontEntry[1]), out var gsFontSize))
             {
                 _textState.FontSize = (float)gsFontSize;
-                _currentFont = ResolveRenderFont(_textState.FontName ?? string.Empty, gsFontDict);
+                _currentFont = ResolveKeptRenderFont(_textState.FontName ?? string.Empty, gsFontDict);
             }
         }
     }

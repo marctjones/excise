@@ -501,4 +501,32 @@ public class PdfArrayTests
 
         action.Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void EveryMutator_CountsAWrite()
+    {
+        // #2519: the renderer's kept fonts compare this to see an edited /Widths or /W.
+        var array = new PdfArray();
+        var counts = new List<int> { array.MutationCount };
+        array.Add((PdfObject)new PdfInteger(1));
+        counts.Add(array.MutationCount);
+        array.Add(2);
+        counts.Add(array.MutationCount);
+        array.Add(3.5);
+        counts.Add(array.MutationCount);
+        array.Add("s");
+        counts.Add(array.MutationCount);
+        array.Insert(0, new PdfInteger(0));
+        counts.Add(array.MutationCount);
+        array[0] = new PdfInteger(9);
+        counts.Add(array.MutationCount);
+        array.RemoveAt(0);
+        counts.Add(array.MutationCount);
+        array.Remove(array[0]);
+        counts.Add(array.MutationCount);
+        array.Clear();
+        counts.Add(array.MutationCount);
+
+        counts.Should().BeInAscendingOrder().And.OnlyHaveUniqueItems();
+    }
 }
