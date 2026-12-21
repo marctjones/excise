@@ -947,34 +947,14 @@ internal partial class RenderContext
         if (maskBitmap == null)
             return false;
 
-        using var planeBitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using (var planeCanvas = new SKCanvas(planeBitmap))
-        {
-            planeCanvas.Clear(SKColors.Transparent);
-            using var lumaFilter = isAlphaMask ? null : SKColorFilter.CreateLumaColor();
-            using var transferFilter = CreateSoftMaskTransferFilter(maskDictionary);
-            using var composedFilter = lumaFilter != null && transferFilter != null
-                ? SKColorFilter.CreateCompose(transferFilter, lumaFilter)
-                : null;
-            using var planePaint = new SKPaint
-            {
-                // Src: the plane IS the filtered mask, not the mask over anything.
-                BlendMode = SKBlendMode.Src,
-                ColorFilter = composedFilter ?? lumaFilter ?? transferFilter,
-            };
-            planeCanvas.DrawBitmap(maskBitmap, 0, 0, planePaint);
-        }
-
+        // #2357: the same 8-bit plane the Skia layer path composites (luminosity or alpha, then /TR).
+        using var planeBitmap = CreateSoftMaskAlphaPlane(
+            maskBitmap, luminosity: !isAlphaMask, CreateSoftMaskTransferTable(maskDictionary));
         var planePixels = planeBitmap.GetPixelSpan();
         var planeRowBytes = planeBitmap.RowBytes;
         var plane = new byte[checked(width * height)];
         for (var y = 0; y < height; y++)
-        {
-            var rowStart = y * planeRowBytes;
-            var planeRow = y * width;
-            for (var x = 0; x < width; x++)
-                plane[planeRow + x] = planePixels[rowStart + (x * 4) + 3];
-        }
+            planePixels.Slice(y * planeRowBytes, width).CopyTo(plane.AsSpan(y * width, width));
 
         maskPlane = plane;
         return true;

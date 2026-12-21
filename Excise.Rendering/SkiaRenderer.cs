@@ -1734,15 +1734,29 @@ internal partial class RenderContext : IDisposable
             maskBounds,
             _canvas.TotalMatrix,
             CurrentSoftMaskSpace());
+        // An /Alpha mask is the group's own alpha, already in the bitmap's
+        // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
+        // transparent backdrop); only a /Luminosity mask needs the luma
+        // conversion (#2172).
+        var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
+            string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
         var maskBitmap = AcquireSoftMaskBitmap(
             maskKey,
-            () => DecodeSoftMaskBitmap(
-                maskLookupObject,
-                maskStream,
-                maskWidth,
-                maskHeight,
-                maskBounds,
-                maskDictionary),
+            () =>
+            {
+                using var decoded = DecodeSoftMaskBitmap(
+                    maskLookupObject,
+                    maskStream,
+                    maskWidth,
+                    maskHeight,
+                    maskBounds,
+                    maskDictionary);
+                // §11.6.5.2 /TR maps the computed mask value to the actual one;
+                // /Identity and an absent /TR leave it as computed.
+                return decoded == null
+                    ? null
+                    : CreateSoftMaskAlphaPlane(decoded, luminosity: !isAlphaMask, CreateSoftMaskTransferTable(maskDictionary));
+            },
             out var ownsMaskBitmap);
         using var ownedMaskBitmap = ownsMaskBitmap ? maskBitmap : null;
 
@@ -1752,29 +1766,13 @@ internal partial class RenderContext : IDisposable
             return;
         }
 
-        // An /Alpha mask is the group's own alpha, already in the bitmap's
-        // alpha channel (RenderFormSoftMaskIntoBitmap renders it over a
-        // transparent backdrop); only a /Luminosity mask needs the luma
-        // conversion (#2172).
-        var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
-            string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
-        using var lumaFilter = isAlphaMask ? null : SKColorFilter.CreateLumaColor();
-        // §11.6.5.2 /TR: a function mapping the mask's computed value to
-        // the actual mask value. CreateLumaColor has already turned
-        // luminosity into alpha, so the transfer acts on the ALPHA channel
-        // (identity tables for R/G/B). /Identity, and an absent /TR, leave
-        // this null and the composite unchanged.
-        using var transferFilter = CreateSoftMaskTransferFilter(maskDictionary);
-        using var maskColorFilter = transferFilter == null || lumaFilter == null
-            ? null
-            : SKColorFilter.CreateCompose(transferFilter, lumaFilter);
         // The mask value reaches the blend as the source ALPHA of this draw.
         void DrawMask(SKBlendMode blendMode, SKBlender? blender = null)
         {
+            // The plane is the mask value as alpha (black, so only alpha reaches the blend).
             using var maskPaint = new SKPaint
             {
                 BlendMode = blendMode,
-                ColorFilter = maskColorFilter ?? transferFilter ?? lumaFilter,
                 IsAntialias = _options.AntiAlias
             };
             // Setting a null Blender would reset the mode to SrcOver.
@@ -2088,34 +2086,24 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
-    /// Build the colour filter for an <c>/SMask</c>'s <c>/TR</c> transfer
-    /// function (§11.6.5.2), or null when there is nothing to apply.
-    ///
-    /// <para>The mask value has already been reduced to the alpha channel by
-    /// <c>SKColorFilter.CreateLumaColor</c>, so the transfer is a 256-entry
-    /// table on ALPHA with identity tables on the colour channels. <c>/TR</c>
-    /// absent, or the name <c>/Identity</c>, means no transform — and a
-    /// function that fails to evaluate is treated the same way, because a mask
-    /// that silently becomes something else is worse than a mask left
-    /// alone.</para>
+    /// §11.6.5.2 <c>/TR</c>, the function mapping a soft mask's computed value to the actual
+    /// one, as a 256-entry table on the 8-bit mask value. Null when there is nothing to apply:
+    /// <c>/TR</c> absent, a name (<c>/Identity</c>), or a function that fails to evaluate,
+    /// because a mask that silently becomes something else is worse than a mask left alone.
     /// </summary>
-    private SKColorFilter? CreateSoftMaskTransferFilter(
-        Excise.Core.Primitives.PdfDictionary? maskDictionary)
+    private byte[]? CreateSoftMaskTransferTable(Excise.Core.Primitives.PdfDictionary? maskDictionary)
     {
         var transferObj = maskDictionary?.GetOptional("TR");
         if (transferObj == null)
             return null;
 
         var resolved = _page.Document.Resolve(transferObj) ?? transferObj;
-        if (resolved is Excise.Core.Primitives.PdfName name)
+        if (resolved is Excise.Core.Primitives.PdfName)
             return null;   // /Identity (or any name): no transform.
 
         var table = new byte[256];
-        var identity = new byte[256];
         for (var i = 0; i < 256; i++)
         {
-            identity[i] = (byte)i;
-
             var input = i / 255.0;
             var evaluated = PdfFunctionEvaluator.Evaluate(transferObj, new[] { input }, _page.Document);
             if (evaluated is not { Length: >= 1 })
@@ -2124,7 +2112,64 @@ internal partial class RenderContext : IDisposable
             table[i] = (byte)Math.Clamp(Math.Round(evaluated[0] * 255.0), 0, 255);
         }
 
-        return SKColorFilter.CreateTable(table, identity, identity, identity);
+        return table;
+    }
+
+    /// <summary>
+    /// #2357: the soft mask as an 8-bit alpha plane, ready to composite with no colour
+    /// filter. A /Luminosity mask's value is its luminosity (§11.6.5.2, Rec. 709 weights,
+    /// those of <c>SKColorFilter.CreateLumaColor</c>), an /Alpha mask's its alpha; then
+    /// <paramref name="transfer"/> (<c>/TR</c>) applies.
+    ///
+    /// <para>Skia's luma filter runs its float pipeline over every composited pixel, about
+    /// four times the cost of the plain draw. Rounding the mask to 8 bits first moves some
+    /// composited bytes by one level (Marc accepted that on #2357); it cannot move one
+    /// further, because the rounded value is within half a level of the exact one.</para>
+    /// </summary>
+    internal static SKBitmap CreateSoftMaskAlphaPlane(SKBitmap mask, bool luminosity, byte[]? transfer)
+    {
+        var width = mask.Width;
+        var height = mask.Height;
+        var plane = new SKBitmap(new SKImageInfo(width, height, SKColorType.Alpha8, SKAlphaType.Premul));
+        var output = SkiaBitmapPixelBuffer.GetWritableSpan(plane);
+        var outputRowBytes = plane.RowBytes;
+        var info = mask.Info;
+        var pixels = mask.GetPixelSpan();
+        // The luma filter reads UNPREMULTIPLIED colour: a translucent premultiplied pixel goes
+        // through GetPixel, which un-premultiplies.
+        var direct = !pixels.IsEmpty && info.ColorType is SKColorType.Rgba8888 or SKColorType.Bgra8888;
+        var premultiplied = info.AlphaType == SKAlphaType.Premul;
+        var redOffset = info.ColorType == SKColorType.Bgra8888 ? 2 : 0;
+        var blueOffset = 2 - redOffset;
+        var rowBytes = mask.RowBytes;
+        for (var y = 0; y < height; y++)
+        {
+            var row = y * rowBytes;
+            var outputRow = y * outputRowBytes;
+            for (var x = 0; x < width; x++)
+            {
+                byte value;
+                var offset = row + (x * 4);
+                if (direct && (!luminosity || !premultiplied || pixels[offset + 3] == 255))
+                {
+                    value = luminosity
+                        ? Luminosity(pixels[offset + redOffset], pixels[offset + 1], pixels[offset + blueOffset])
+                        : info.AlphaType == SKAlphaType.Opaque ? (byte)255 : pixels[offset + 3];
+                }
+                else
+                {
+                    var color = mask.GetPixel(x, y);
+                    value = luminosity ? Luminosity(color.Red, color.Green, color.Blue) : color.Alpha;
+                }
+
+                output[outputRow + x] = transfer == null ? value : transfer[value];
+            }
+        }
+
+        return plane;
+
+        static byte Luminosity(byte red, byte green, byte blue)
+            => (byte)Math.Min(255, (int)((0.2126f * red) + (0.7152f * green) + (0.0722f * blue) + 0.5f));
     }
 
     /// <summary>
