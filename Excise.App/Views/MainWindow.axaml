@@ -1864,7 +1864,7 @@
                                                ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                                WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                                RenderVersion="{Binding RenderVersion}"
-                                               ZoomLevel="{Binding ZoomLevel}"
+                                               ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
                                                InteractionMode="{Binding InteractionMode}"
                                                HiddenTextHighlights="{Binding HiddenTextHighlights}"
                                                FormFields="{Binding CurrentPageFormFields}"

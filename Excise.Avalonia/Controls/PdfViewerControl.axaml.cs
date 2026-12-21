@@ -907,7 +907,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// <summary>
     /// Wire the template parts after the generated <c>InitializeComponent</c> has
     /// loaded the XAML (once) and <see cref="ApplyViewTemplates"/> has given the two
-    /// views their parts (#1842). The nine root
+    /// views their parts (#1842). The thirteen root
     /// <c>AddHandler</c> registrations below must stay in this file: the GUI
     /// interaction registry keys its viewer rows on it.
     /// </summary>
@@ -975,6 +975,20 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnPanPointerReleased,
             global::Avalonia.Interactivity.RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+
+        // Trackpad pinch and the macOS two-finger double-tap zoom around the pointer (#2390).
+        AddHandler(PointerTouchPadGestureMagnifyStartedEvent, OnViewerMagnifyStarted,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        AddHandler(PointerTouchPadGestureMagnifyEvent, OnViewerMagnify,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        AddHandler(PointerTouchPadGestureMagnifyEndedEvent, OnViewerMagnifyEnded,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        AddHandler(MacOSEvents.SmartMagnifyEvent, OnViewerSmartMagnify,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble,
             handledEventsToo: true);
 
         // Surface viewport changes (scrollbars appearing/disappearing,
@@ -1331,8 +1345,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             // re-render at the new zoom's device resolution so text re-crisps
             // instead of upscaling the previous raster (#683). RenderCurrentPageAsync
             // cancels any in-flight render, so a fast zoom coalesces to the last
-            // level; a cache hit at an already-seen zoom is instant.
-            _ = RenderCurrentPageAsync();
+            // level; a cache hit at an already-seen zoom is instant. A pinch renders
+            // once, when it ends (#2390).
+            if (!_pinchActive)
+                _ = RenderCurrentPageAsync();
         }
         UpdateViewerAutomationProperties();
     }
@@ -1706,7 +1722,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public void ZoomIn()
     {
-        ZoomLevel = Math.Min(ZoomLevel * 1.25, 5.0);
+        SetCurrentValue(ZoomLevelProperty, Math.Min(ZoomLevel * 1.25, 5.0));
         UpdateViewerAutomationProperties();
     }
 
@@ -1715,7 +1731,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public void ZoomOut()
     {
-        ZoomLevel = Math.Max(ZoomLevel / 1.25, 0.1);
+        SetCurrentValue(ZoomLevelProperty, Math.Max(ZoomLevel / 1.25, 0.1));
         UpdateViewerAutomationProperties();
     }
 
@@ -1724,7 +1740,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public void ZoomToActualSize()
     {
-        ZoomLevel = 1.0;
+        SetCurrentValue(ZoomLevelProperty, 1.0);
         UpdateViewerAutomationProperties();
     }
 

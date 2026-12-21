@@ -318,6 +318,8 @@ internal sealed partial class ContinuousPageView
             // it transfers to the page's new number for free.
             _pendingZoomAnchorPage = CurrentPage;
             _pendingZoomAnchorFraction = _preservedReadingFraction;
+            _pendingZoomFocusY = 0;
+            _pendingZoomFocus = null;
             ApplyPendingZoomAnchor();
         }
         else
@@ -503,45 +505,150 @@ internal sealed partial class ContinuousPageView
     {
         if (_continuousSlots == null) return;
 
+        // The point to hold still: a pointer gesture (#2390) names one, every other
+        // zoom keeps the viewport top. Consumed here so a later zoom does not reuse it.
+        var focus = _nextZoomFocus;
+        _nextZoomFocus = null;
+        double focusY = focus?.Y ?? 0;
+
         // Anchor the viewport across the re-layout (#700). Re-laying the
         // slots at a new zoom while keeping the NUMERIC scroll offset slides
         // the viewport pages away from what the user was reading — and since
         // Offset never changes, no scroll event fires and the scroll→
         // CurrentPage sync silently freezes (live trace: four zoom-outs left
         // the label on page 17 while the screen showed page ~22). Capture
-        // page + intra-page fraction at the viewport top against the OLD
-        // layout, re-layout, then restore that reading position — the offset
-        // assignment also fires the sync. A pending programmatic navigation
-        // wins over anchoring.
-        int anchorPage = 0;
-        double anchorFraction = 0;
+        // page + intra-page fraction at the focus line (the viewport top
+        // unless a gesture named a point) against the OLD layout, re-layout,
+        // then restore that reading position — the offset assignment also
+        // fires the sync. A pending programmatic navigation wins over anchoring.
+        ReadingAnchor anchor = ReadingAnchor.None;
+        double oldAnchorHeight = 0;
+        double focusFromCentreX = 0;
         if (ContinuousScrollViewer != null && _pendingContinuousPage == null)
         {
-            var anchor = ContinuousReadingAnchor.Capture(
-                SlotBoxes(_continuousSlots), ContinuousScrollViewer.Offset.Y, PageGapDip);
-            anchorPage = anchor.Page;
-            anchorFraction = anchor.Fraction;
+            var oldBoxes = SlotBoxes(_continuousSlots);
+            var offset = ViewportOffsetOnceAnchored(oldBoxes);
+            anchor = ContinuousReadingAnchor.Capture(oldBoxes, offset.Y + focusY, PageGapDip);
+            if (anchor.IsValid)
+                oldAnchorHeight = oldBoxes[anchor.Page - 1].Height;
+            if (focus is { } f)
+                focusFromCentreX = offset.X + f.X - (ContinuousContentWidth() / 2);
         }
 
         ApplyContinuousSlotLayout(_continuousSlots, _continuousRows);
 
-        if (anchorPage > 0 && ContinuousScrollViewer != null)
+        if (anchor.IsValid && ContinuousScrollViewer != null)
         {
             // The ScrollViewer clamps Offset against the PRE-layout extent
             // until the next layout pass, so a zoom-IN target (which grows)
             // would silently clamp short — and dispatcher-post retries drain
             // before layout ever runs (the #693 lesson). Apply via the
             // Extent observable instead.
-            _pendingZoomAnchorPage = anchorPage;
-            _pendingZoomAnchorFraction = anchorFraction;
+            _pendingZoomAnchorPage = anchor.Page;
+            _pendingZoomAnchorFraction = anchor.Fraction;
+            _pendingZoomFocusY = focusY;
+            _pendingZoomFocus = null;
+            if (focus is { } f && oldAnchorHeight > 0)
+            {
+                // Horizontally the pages are centred in the scrolled content, so a point's
+                // distance from the centre scales with the zoom (#2390).
+                double ratio = _continuousSlots[anchor.Page - 1].RowHeightDip / oldAnchorHeight;
+                _pendingZoomFocus = (f.X, focusFromCentreX * ratio);
+            }
             ApplyPendingZoomAnchor();
         }
 
         RenderVisibleContinuousTiles();
     }
 
+    /// <summary>
+    /// The scroll offset the viewport has once any pending zoom anchor has landed, in the
+    /// current slot layout. A pinch or a trackpad's Ctrl+wheel delivers several zooms
+    /// between layout passes, and the live offset still shows the zoom before the last
+    /// one: anchoring the next zoom on it would drift (#2390).
+    /// </summary>
+    private Vector ViewportOffsetOnceAnchored(IReadOnlyList<SlotBox> boxes)
+    {
+        var scroller = ContinuousScrollViewer;
+        if (_pendingZoomAnchorPage <= 0 || _pendingZoomAnchorPage > boxes.Count)
+            return scroller.Offset;
+
+        var viewport = scroller.Viewport;
+        var y = ContinuousReadingAnchor.ResolveTarget(
+                    boxes, new ReadingAnchor(_pendingZoomAnchorPage, _pendingZoomAnchorFraction))
+                - _pendingZoomFocusY;
+        y = ContinuousReadingAnchor.ClampToExtent(y, ContinuousContentHeight(), viewport.Height);
+        var x = scroller.Offset.X;
+        if (_pendingZoomFocus is { } focus)
+            x = PendingFocusOffsetX(focus, ContinuousContentWidth(), viewport.Width);
+        return new Vector(x, y);
+    }
+
+    private static double PendingFocusOffsetX((double ViewportX, double FromCentre) focus, double contentWidth, double viewportWidth) =>
+        Math.Clamp((contentWidth / 2) + focus.FromCentre - focus.ViewportX, 0, Math.Max(0, contentWidth - viewportWidth));
+
+    /// <summary>
+    /// The scrolled content's width for the current slot layout: the widest row, or the
+    /// viewport when every row is narrower (the rows are centred in it).
+    /// </summary>
+    private double ContinuousContentWidth()
+    {
+        double widest = 0;
+        if (_continuousSlots != null)
+        {
+            foreach (var slot in _continuousSlots)
+                widest = Math.Max(widest, slot.RowWidthDip);
+        }
+        return Math.Max(widest, ContinuousScrollViewer?.Viewport.Width ?? 0);
+    }
+
+    /// <summary>The scrolled content's height for the current slot layout.</summary>
+    private double ContinuousContentHeight()
+    {
+        if (_continuousSlots == null || _continuousSlots.Count == 0)
+            return 0;
+        var last = _continuousSlots[^1];
+        return last.TopDip + last.RowHeightDip + PageGapDip;
+    }
+
     private int _pendingZoomAnchorPage;
     private double _pendingZoomAnchorFraction;
+
+    /// <summary>The viewport line the pending anchor lands on: 0 (the top) unless a pointer gesture zoomed (#2390).</summary>
+    private double _pendingZoomFocusY;
+
+    /// <summary>
+    /// A pointer gesture's horizontal anchor (#2390): the pointer's viewport X and the focus
+    /// point's distance from the content centre at the new zoom. Null keeps the horizontal offset.
+    /// </summary>
+    private (double ViewportX, double FromCentre)? _pendingZoomFocus;
+
+    /// <summary>The viewport point the next <see cref="ApplyContinuousZoom"/> holds still (#2390).</summary>
+    private Point? _nextZoomFocus;
+
+    /// <summary>
+    /// Make the next zoom change keep the document point under <paramref name="viewportPoint"/>
+    /// (in the scroller's coordinates) where it is, instead of keeping the viewport top (#2390).
+    /// </summary>
+    internal void SetNextZoomFocus(Point viewportPoint) => _nextZoomFocus = viewportPoint;
+
+    /// <summary>
+    /// While a pinch runs (#2390), no tiles are rendered: each page's composite stretches
+    /// with its slot, and clearing this renders the final zoom once.
+    /// </summary>
+    internal bool DeferTileRenders
+    {
+        get => _deferTileRenders;
+        set
+        {
+            if (_deferTileRenders == value) return;
+            _deferTileRenders = value;
+            if (!value)
+                RenderVisibleContinuousTiles();
+        }
+    }
+
+    private bool _deferTileRenders;
 
     private bool _preserveReadingOnNextRebuild;
     private double _preservedReadingFraction;
@@ -628,16 +735,31 @@ internal sealed partial class ContinuousPageView
 
         var boxes = SlotBoxes(_continuousSlots);
         var anchor = new ReadingAnchor(_pendingZoomAnchorPage, _pendingZoomAnchorFraction);
-        var target = ContinuousReadingAnchor.ResolveTarget(boxes, anchor);
-        // Clamp to the reachable maximum. If the target lies beyond it (deep
+        var target = ContinuousReadingAnchor.ResolveTarget(boxes, anchor) - _pendingZoomFocusY;
+        // Clamp to the reachable range. If the target lies beyond it (deep
         // zoom-out near the end of the document), pinning to the max IS the anchor
-        // — the viewport now covers proportionally more document.
+        // — the viewport now covers proportionally more document. A pointer
+        // anchor near the top can ask for less than 0, which pins to 0.
         var reachable = ContinuousReadingAnchor.ClampToExtent(
             target, ContinuousScrollViewer.Extent.Height, ContinuousScrollViewer.Viewport.Height);
-        ContinuousScrollViewer.Offset = new Vector(ContinuousScrollViewer.Offset.X, reachable);
+        var x = ContinuousScrollViewer.Offset.X;
+        if (_pendingZoomFocus is { } focus)
+            x = PendingFocusOffsetX(focus, ContinuousContentWidth(), ContinuousScrollViewer.Viewport.Width);
+        ContinuousScrollViewer.Offset = new Vector(x, reachable);
 
-        if (Math.Abs(ContinuousScrollViewer.Offset.Y - target) <= 1.0 ||
-            (reachable < target && Math.Abs(ContinuousScrollViewer.Offset.Y - reachable) <= 1.0 && ExtentReflectsSlots()))
+        // A pointer anchor (#2390) has also landed horizontally: on its target, or, once the
+        // panel has measured the new layout, as near as the real extent allows.
+        bool xLanded = _pendingZoomFocus is null ||
+                       Math.Abs(ContinuousScrollViewer.Offset.X - x) <= 1.0 ||
+                       (!_slotLayoutAwaitingMeasure && Math.Abs(ContinuousScrollViewer.Offset.X - Math.Clamp(x, 0,
+                           Math.Max(0, ContinuousScrollViewer.Extent.Width - ContinuousScrollViewer.Viewport.Width))) <= 1.0);
+
+        // Never before the panel has measured the new slot sizes: its own scroll anchoring
+        // then shifts the offset by however much the pages above grew or shrank, so an
+        // anchor that "landed" against the old layout ends up that far off (#2390).
+        if (!_slotLayoutAwaitingMeasure && xLanded && (Math.Abs(ContinuousScrollViewer.Offset.Y - target) <= 1.0 ||
+            (reachable < 0.5 && target < 0 && Math.Abs(ContinuousScrollViewer.Offset.Y) <= 1.0) ||
+            (reachable < target && Math.Abs(ContinuousScrollViewer.Offset.Y - reachable) <= 1.0 && ExtentReflectsSlots())))
         {
             // Anchored (or correctly pinned at the true max). Done — the
             // permanent extent subscription stops re-posting once this is 0.
@@ -991,6 +1113,10 @@ internal sealed partial class ContinuousPageView
     private void OnContinuousItemsLayoutUpdated(object? sender, EventArgs e)
     {
         _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
+        // A zoom anchor waits for this pass (#2390); the extent may not have changed, so
+        // nothing else would apply it.
+        if (_pendingZoomAnchorPage > 0)
+            Dispatcher.UIThread.Post(ApplyPendingZoomAnchor, DispatcherPriority.Loaded);
         if (!_recomposeFromCacheOnLayout)
             return;
         _recomposeFromCacheOnLayout = false;
@@ -1036,7 +1162,7 @@ internal sealed partial class ContinuousPageView
 
     internal void RenderVisibleContinuousTiles()
     {
-        if (_continuousDetached || ContinuousItems == null || _continuousRenderPassScheduled)
+        if (_continuousDetached || ContinuousItems == null || _continuousRenderPassScheduled || _deferTileRenders)
             return;
 
         _continuousRenderPassScheduled = true;

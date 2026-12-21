@@ -100,6 +100,7 @@ boundary #1836). Re-verified at `c3a7f83f`:
 | `.ContinuousForms.cs` | 159 | per-slot AcroForm inputs (#1807), field ordering and signature |
 | `.SinglePagePlaceholder.cs` | 147 | single-page placeholder copied from the continuous composite (#1473) |
 | `.WheelPan.cs` | 98 | Ctrl+wheel zoom and middle-button pan over whichever `ScrollViewer` is active (#827) |
+| `.GestureZoom.cs` | 170 | `ZoomAt`: pointer-anchored zoom for Ctrl/⌘+wheel, trackpad pinch (renders once when the pinch ends) and the macOS two-finger double-tap (#2390) |
 | `.SelectAll.cs` | 51 | `SelectAllText` for both views (#1814) |
 | `.Trace.cs` | 21 | `EXCISE_TRACE_VIEWER=1` tracing |
 
@@ -118,7 +119,7 @@ do not replace them.
 Composition today: the control is a `UserControl` whose template is declared
 inline in its own `.axaml` and loaded by a hand-written private
 `InitializeComponent()` (`cs:1306-1418`) that also does the 10 `FindControl`
-lookups, registers the nine root input handlers and subscribes the viewport
+lookups, registers the thirteen root input handlers and subscribes the viewport
 observable. The XAML compiler additionally generates a public
 `InitializeComponent(bool loadXaml = true)`, which appears in the public-API
 baseline (`Excise.Avalonia.Tests/PublicApi/Excise.Avalonia.approved.txt:198`)
@@ -738,7 +739,7 @@ on; `Continuous.cs` holds `SingleIntraPageFraction` and
 
 1. **Facade stays; ownership moves.** `PdfViewerControl` keeps every public
    property, event and method with its current name, type and semantics, the
-   nine root `AddHandler` registrations, the static class handlers, the
+   thirteen root `AddHandler` registrations, the static class handlers, the
    automation peer, and the mode dispatch. Two child controls own the two
    pipelines' state and work; the facade forwards.
 2. **Children are `internal UserControl`s with inline XAML, not

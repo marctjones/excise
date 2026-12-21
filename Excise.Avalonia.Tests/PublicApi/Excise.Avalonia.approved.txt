@@ -254,6 +254,7 @@ namespace Excise.Avalonia.Controls
         public void TrimCaches(Excise.Avalonia.Controls.PdfViewerCacheTrimLevel level) { }
         public bool TryScrollViewportBy(double deltaY) { }
         public bool TrySetViewportVerticalFraction(double fraction) { }
+        public void ZoomAt(double zoom, Avalonia.Point point) { }
         public void ZoomIn() { }
         public void ZoomOut() { }
         public void ZoomToActualSize() { }
