@@ -748,8 +748,7 @@ internal partial class RenderContext : IDisposable
             else
             {
                 ExecuteContentOperator(op);
-                if (isText || ChangesTextState(op.Name))
-                    walker.Execute(op, ref sink);
+                walker.Execute(op, ref sink);
             }
 
             if (isText)
@@ -903,15 +902,6 @@ internal partial class RenderContext : IDisposable
         public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
         public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
     }
-
-    /// <summary>
-    /// The non-text operators that move text state the walker's advance reads: q and Q save
-    /// and restore the text parameters (§9.3.1) and gs can select a font. Path and colour
-    /// operators, the bulk of a drawing page, would only cost time: 222,000 of them on
-    /// pdf.js issue12810 took the walker 65 ms of a 300 ms render. Step 6 hands the walker
-    /// every operator, when the renderer stops keeping its own graphics state.
-    /// </summary>
-    private static bool ChangesTextState(string name) => name is "q" or "Q" or "gs";
 
     /// <summary>
     /// Copy the walker's text state onto the renderer's before and after a text-family
