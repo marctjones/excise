@@ -157,7 +157,7 @@ internal sealed class PrintActions : ViewModelBase
                 _host.PrintRedactionOptions,
                 string.IsNullOrWhiteSpace(_host.DocumentName) ? "excise document" : _host.DocumentName,
                 PrintScaling,
-                _windowHost.MainWindow),
+                _windowHost),
                 cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

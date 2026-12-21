@@ -47,9 +47,6 @@ public class MvvmLayeringTests
     {
         // Builds the Avalonia Bitmap the thumbnail sidebar binds to. See issue #2436.
         [(ViewModelRule, "Excise.App.ViewModels.ThumbnailSidebarSession")] = "#2436",
-        // PrintAsync passes the host's Window to the print job as the dialog owner.
-        // Part of the main-window split, see issue #2381.
-        [(ViewModelRule, "Excise.App.ViewModels.PrintActions")] = "#2381",
     };
 
     private const string ViewModelRule = "view models do not reference controls, input, storage, threading or imaging APIs, or the views";

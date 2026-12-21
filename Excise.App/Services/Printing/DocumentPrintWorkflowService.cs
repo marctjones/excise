@@ -244,7 +244,7 @@ internal sealed record DocumentPrintJob(
         RedactionOptions redaction,
         string jobTitle,
         PrintScalingMode scaling,
-        Window? owner) =>
+        Excise.App.Services.Host.IWindowHost windowHost) =>
         new(
             document,
             pendingRedactions.ToArray(),
@@ -252,7 +252,7 @@ internal sealed record DocumentPrintJob(
             redaction,
             jobTitle,
             scaling,
-            owner);
+            windowHost.MainWindow);
 }
 
 /// <summary>
