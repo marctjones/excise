@@ -113,5 +113,5 @@ internal static class ReferenceProcess
     }
 
     internal static string Trunc(string value, int length)
-        => value.Length <= length ? value : value.Substring(0, length) + "…";
+        => value.Length <= length ? value : string.Concat(value.AsSpan(0, length), "…");
 }

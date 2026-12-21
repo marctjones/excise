@@ -64,8 +64,11 @@ dotnet_diagnostic.CA5401.severity = warning
 # in a #pragma with its reason.
 dotnet_diagnostic.CA1031.severity = warning
 # #2429: the next tier, fixed and then enabled one rule at a time (no baseline). Each rule
-# is also turned off for test code and for Excise.Rendering (sections below; Rendering
-# joins when the #2386 migration lands), unless marked "tests too".
+# is also turned off for test code (section below), unless marked "tests too". Measured and
+# left off (2026-12-21): CA1062 (nullable annotations already say it, and it flags `T?`
+# parameters), CA1068 (moving the token behind optional parameters churns every caller for
+# no behaviour), CA1849 (only the perf harness and deliberate sync UI calls), CA1859
+# (interface-to-concrete type changes off the hot paths).
 # CA2241 (tests too): a format string whose placeholders don't match its arguments.
 dotnet_diagnostic.CA2241.severity = warning
 # CA1510, CA1512, CA1513: ArgumentNullException.ThrowIfNull and the other throw helpers.
@@ -117,21 +120,6 @@ dotnet_diagnostic.CA5358.severity = none
 dotnet_diagnostic.CA5392.severity = none
 dotnet_diagnostic.CA5401.severity = none
 dotnet_diagnostic.CA1031.severity = none
-dotnet_diagnostic.CA1510.severity = none
-dotnet_diagnostic.CA1512.severity = none
-dotnet_diagnostic.CA1513.severity = none
-dotnet_diagnostic.CA1854.severity = none
-dotnet_diagnostic.CA1805.severity = none
-dotnet_diagnostic.CA1806.severity = none
-dotnet_diagnostic.CA1826.severity = none
-dotnet_diagnostic.CA1845.severity = none
-dotnet_diagnostic.CA1865.severity = none
-dotnet_diagnostic.CA1870.severity = none
-dotnet_diagnostic.CA2249.severity = none
-dotnet_diagnostic.CA1861.severity = none
-
-# #2429: Excise.Rendering is being rewritten by the #2386 migration; it takes these rules after.
-[Excise.Rendering/**.cs]
 dotnet_diagnostic.CA1510.severity = none
 dotnet_diagnostic.CA1512.severity = none
 dotnet_diagnostic.CA1513.severity = none

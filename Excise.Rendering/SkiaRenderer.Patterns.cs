@@ -1343,8 +1343,11 @@ internal partial class RenderContext
         var (startColor, endColor, stops, positions) = ResolveGradientColors(shading);
         return stops != null && stops.Length > 2 && positions != null
             ? new ShadingRamp(stops, positions)
-            : new ShadingRamp(new[] { startColor, endColor }, new[] { 0f, 1f });
+            : new ShadingRamp(new[] { startColor, endColor }, TwoStopPositions);
     }
+
+    // Shared by every two-stop ramp; SKShader.Create* copies it and nothing writes it.
+    private static readonly float[] TwoStopPositions = [0f, 1f];
 
     private readonly record struct ShadingRamp(SKColor[] Colors, float[] Positions)
     {

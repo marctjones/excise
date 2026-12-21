@@ -68,24 +68,24 @@ internal class TextState
 {
     public string FontName { get; set; } = "";
     public float FontSize { get; set; } = 12;
-    public float CharSpacing { get; set; } = 0;
-    public float WordSpacing { get; set; } = 0;
+    public float CharSpacing { get; set; }
+    public float WordSpacing { get; set; }
     public float HorizontalScale { get; set; } = 100;
-    public float TextLeading { get; set; } = 0;
-    public float TextRise { get; set; } = 0;
-    public int RenderMode { get; set; } = 0; // 0 = fill, 1 = stroke, 2 = fill+stroke
+    public float TextLeading { get; set; }
+    public float TextRise { get; set; }
+    public int RenderMode { get; set; } // 0 = fill, 1 = stroke, 2 = fill+stroke
 
     // Text matrix components (Tm operator sets this)
     public float TextMatrixA { get; set; } = 1;
-    public float TextMatrixB { get; set; } = 0;
-    public float TextMatrixC { get; set; } = 0;
+    public float TextMatrixB { get; set; }
+    public float TextMatrixC { get; set; }
     public float TextMatrixD { get; set; } = 1;
-    public float TextMatrixE { get; set; } = 0; // X position
-    public float TextMatrixF { get; set; } = 0; // Y position
+    public float TextMatrixE { get; set; } // X position
+    public float TextMatrixF { get; set; } // Y position
 
     // Line matrix (start of current line)
-    public float LineMatrixE { get; set; } = 0;
-    public float LineMatrixF { get; set; } = 0;
+    public float LineMatrixE { get; set; }
+    public float LineMatrixF { get; set; }
 
     public void Reset()
     {

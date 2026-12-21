@@ -28,10 +28,10 @@ internal static class CffToOpenType
         /// <summary>FontName for /name and /post tables. "Unknown" when absent.</summary>
         public string PsName = "Unknown";
         /// <summary>FontBBox from /FontDescriptor (font design units).</summary>
-        public short XMin = 0, YMin = -300, XMax = 1000, YMax = 1000;
+        public short XMin, YMin = -300, XMax = 1000, YMax = 1000;
         public short Ascent = 800, Descent = -200;
         /// <summary>Italic angle in fixed-point 16.16. /FontDescriptor /ItalicAngle value.</summary>
-        public int ItalicAngleFixed = 0;
+        public int ItalicAngleFixed;
         /// <summary>/FontDescriptor /FontWeight, defaulting to 400 (regular).</summary>
         public ushort WeightClass = 400;
         /// <summary>Unicode codepoint → CFF glyph index. Used to build the cmap.</summary>
