@@ -114,6 +114,12 @@ internal class WindowSettings
     public bool EnforceDocumentRestrictions { get; set; }
 
     /// <summary>
+    /// macOS: show a page turn without waiting for the next display refresh (#2526). On by
+    /// default; scrolling and zooming stay synced either way.
+    /// </summary>
+    public bool FasterPageTurns { get; set; } = true;
+
+    /// <summary>
     /// Trim the viewer's caches when the OS reports memory pressure (#1478).
     /// Only fires when the OS asks, so it is on by default. No UI: an
     /// internal switch for A/B measurement in a live session.

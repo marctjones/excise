@@ -162,6 +162,7 @@ internal partial class MainWindowViewModel
         RunFormCalc = settings.RunFormCalc;
         OpenNotesOnHover = settings.OpenNotesOnHover; // #2455
         EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions; // #2409
+        FasterPageTurns = settings.FasterPageTurns; // #2526
         ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
         IsFormsToolbarVisible = settings.FormsToolbarVisible;
     }
@@ -213,6 +214,7 @@ internal partial class MainWindowViewModel
         settings.RunFormCalc = RunFormCalc; // #1570
         settings.OpenNotesOnHover = OpenNotesOnHover; // #2455
         settings.EnforceDocumentRestrictions = EnforceDocumentRestrictionsPreference; // #2409
+        settings.FasterPageTurns = FasterPageTurns; // #2526
         _performanceSettings.WriteTo(settings);
     }
 }

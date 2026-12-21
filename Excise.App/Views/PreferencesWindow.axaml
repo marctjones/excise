@@ -163,6 +163,28 @@
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
+
+                        <!-- macOS present without waiting for the refresh (#2526) -->
+                        <Border Classes="settings-row" IsVisible="{Binding ShowFasterPageTurns}">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Faster page turns" Target="{Binding #FasterPageTurnsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Show the next page without waiting for the screen's next refresh." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="FasterPageTurnsCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding FasterPageTurns}"
+                                              AutomationProperties.Name="Faster Page Turns"
+                                              AutomationProperties.HelpText="Show the next page without waiting for the screen's next refresh."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle19" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle19.IsChecked}" Text="On (default): page turns and key presses appear about one screen refresh sooner. Scrolling and zooming stay synced to the screen either way. Turn it off if you ever see a page drawn half old, half new."
+                                               Classes="help"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

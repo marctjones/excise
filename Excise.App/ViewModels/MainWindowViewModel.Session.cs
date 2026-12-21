@@ -62,6 +62,13 @@ internal partial class MainWindowViewModel
     /// Run a dynamic XFA form's FormCalc scripts when it opens (#1570). App-wide like every
     /// preference; applies to the next document this session opens.
     /// </summary>
+    /// <inheritdoc cref="Services.MacMetalPresent.FasterPageTurns"/>
+    internal bool FasterPageTurns
+    {
+        get => Services.MacMetalPresent.FasterPageTurns;
+        set => Services.MacMetalPresent.FasterPageTurns = value;
+    }
+
     internal bool RunFormCalc
     {
         get => _documentService.RunFormCalc;

@@ -92,6 +92,18 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _enforceDocumentRestrictions, value);
     }
 
+    private bool _fasterPageTurns = true;
+
+    /// <summary>macOS: show a page turn without waiting for the next display refresh (#2526). On by default.</summary>
+    public bool FasterPageTurns
+    {
+        get => _fasterPageTurns;
+        set => this.RaiseAndSetIfChanged(ref _fasterPageTurns, value);
+    }
+
+    /// <summary>The setting exists only on macOS.</summary>
+    public bool ShowFasterPageTurns { get; } = OperatingSystem.IsMacOS();
+
     // ── Performance ──────────────────────────────────────────────────────────
 
     /// <summary>The three choices, Lean to Responsive; Custom is never offered (#2412).</summary>
@@ -293,6 +305,7 @@ internal class PreferencesViewModel : ViewModelBase
         RunFormCalc = true;
         OpenNotesOnHover = false;
         EnforceDocumentRestrictions = false;
+        FasterPageTurns = true;
     }
 
     public void LoadFromMainViewModel(MainWindowViewModel mainViewModel)
@@ -307,6 +320,7 @@ internal class PreferencesViewModel : ViewModelBase
         RunFormCalc = mainViewModel.RunFormCalc;
         OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
         EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
+        FasterPageTurns = mainViewModel.FasterPageTurns;
     }
 
     public void SaveToMainViewModel(MainWindowViewModel mainViewModel)
@@ -321,5 +335,6 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.RunFormCalc = RunFormCalc;
         mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
         mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
+        mainViewModel.FasterPageTurns = FasterPageTurns;
     }
 }

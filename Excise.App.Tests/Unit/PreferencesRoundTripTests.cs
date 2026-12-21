@@ -99,6 +99,10 @@ public class PreferencesRoundTripTests
         foreach (var v in new[] { true, false })
             if (PersistThenReload(p => p.RunFormCalc = v).RunFormCalc != v)
                 failures.Add($"RunFormCalc {v}");
+        // Process-wide (#2526): end on the default so later tests see it.
+        foreach (var v in new[] { false, true })
+            if (PersistThenReload(p => p.FasterPageTurns = v).FasterPageTurns != v)
+                failures.Add($"FasterPageTurns {v}");
 
         foreach (var preset in new[] { PerformancePreset.Lean, PerformancePreset.Balanced, PerformancePreset.Responsive })
         {
@@ -170,6 +174,7 @@ public class PreferencesRoundTripTests
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
             p.RunFormCalc = false;
+            p.FasterPageTurns = false;
             p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
@@ -190,6 +195,7 @@ public class PreferencesRoundTripTests
         after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
         after.Appearance.Should().Be(AppearanceMode.System);
         after.RunFormCalc.Should().BeTrue();
+        after.FasterPageTurns.Should().BeTrue();
         after.PerformanceSettings.Should().Be(PerformanceSettings.Balanced);
     }
 }

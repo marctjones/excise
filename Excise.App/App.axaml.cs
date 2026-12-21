@@ -147,6 +147,9 @@ internal partial class App : Application
                 _ = workspace.RequestQuitAsync();
             };
 
+            // #2517: macOS frames reach the screen one refresh sooner.
+            Services.MacMetalPresent.Install();
+
             var session = workspace.CreateSession();
             var vm = session.ViewModel;
             mainViewModel = vm;
