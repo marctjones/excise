@@ -562,7 +562,7 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         var opened = new System.Collections.Generic.List<string>();
-        vm.DocumentationOpener = target => opened.Add(target);
+        vm.Help.DocumentationOpener = target => opened.Add(target);
 
         // #2456: F1 is Help on Windows and GNOME.
         await window.PressKeyAsync(Key.F1);

@@ -190,7 +190,7 @@ public class HostSeamTests
     {
         foreach (var mac in new[] { true, false })
         {
-            var rows = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows).ToList();
+            var rows = Excise.App.ViewModels.HelpActions.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows).ToList();
             rows.Should().OnlyContain(r => !r.Keys.Contains('(') && !r.Keys.Contains(" - "),
                 "a key column entry like \"Delete (in Thumbnails)\" mixes prose into the keys");
         }
@@ -200,7 +200,7 @@ public class HostSeamTests
     private static Dictionary<string, string> Keys(bool mac)
     {
         var keys = new Dictionary<string, string>();
-        foreach (var row in Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows))
+        foreach (var row in Excise.App.ViewModels.HelpActions.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows))
             keys.TryAdd(row.Action, row.Keys);
         return keys;
     }

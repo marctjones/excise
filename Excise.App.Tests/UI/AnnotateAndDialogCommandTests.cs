@@ -310,8 +310,10 @@ public class AnnotateAndDialogCommandTests
         requested.Should().NotBeNull(
             "executing ShowShortcutsCommand must actually construct and request the real shortcuts dialog, not just be wired to something");
         requested!.Title.Should().Be("Keyboard Shortcuts");
-        requested.Content.Should().BeOfType<string>()
-            .Which.Should().Contain(" - Find");
+        // #2495: the sheet is a table of (action, keys) rows, not a block of text.
+        var sheet = requested.Content.Should().BeOfType<KeyboardShortcutsView>()
+            .Which.DataContext.Should().BeOfType<Excise.App.Models.KeyboardShortcutSheet>().Subject;
+        sheet.Groups.SelectMany(g => g.Rows).Select(r => r.Action).Should().Contain("Find");
 
         window.Close();
     }
@@ -321,7 +323,7 @@ public class AnnotateAndDialogCommandTests
     {
         var vm = MainWindowViewModelTestFactory.Create();
         var opened = new System.Collections.Generic.List<string>();
-        vm.DocumentationOpener = target => opened.Add(target);
+        vm.Help.DocumentationOpener = target => opened.Add(target);
 
         await vm.ShowDocumentationCommand.Execute();
 

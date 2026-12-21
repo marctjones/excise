@@ -1,0 +1,176 @@
+using System;
+using System.Threading.Tasks;
+using Excise.App.Services;
+using Excise.App.Services.Host;
+using Excise.Core.Encryption;
+using Microsoft.Extensions.Logging;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// File ▸ Export ▸ Current Page as Image… and All Pages as Images… Each entry point reads the
+/// target page once and checks the document's /P extract bit (#642, #1650). Moved out of the
+/// main view-model (#2381).
+/// </summary>
+internal sealed class PageImageExportActions
+{
+    private readonly ILogger _logger;
+    private readonly PdfDocumentService _documentService;
+    private readonly DocumentImageExportWorkflowService _imageExportWorkflow;
+    private readonly IFilePicker _filePicker;
+    private readonly DocumentPermissionGate _permissions;
+    private readonly IPageImageExportHost _host;
+
+    public PageImageExportActions(
+        ILogger logger,
+        PdfDocumentService documentService,
+        DocumentImageExportWorkflowService imageExportWorkflow,
+        IFilePicker filePicker,
+        DocumentPermissionGate permissions,
+        IPageImageExportHost host)
+    {
+        _logger = logger;
+        _documentService = documentService;
+        _imageExportWorkflow = imageExportWorkflow;
+        _filePicker = filePicker;
+        _permissions = permissions;
+        _host = host;
+    }
+
+    internal async Task ExportCurrentPageAsync()
+    {
+        // #1650: read the target page ONCE — the file name, the render and the
+        // log line must all name the same page, and the viewport can scroll
+        // while the save picker is open.
+        var exportPageIndex = _host.CommandTargetPageIndex;
+        _logger.LogInformation("Export current page command triggered (page {PageNumber})", exportPageIndex + 1);
+
+        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_host.CurrentFilePath))
+        {
+            _logger.LogWarning("Cannot export: No document loaded");
+            return;
+        }
+
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
+        {
+            return;
+        }
+
+        var suggestedFileName = System.IO.Path.GetFileNameWithoutExtension(_host.CurrentFilePath) +
+                                $"_page{exportPageIndex + 1}.png";
+
+        var exportPath = await _filePicker.SaveFileAsync(new SaveFileRequest
+        {
+            Title = "Export Current Page",
+            SuggestedFileName = suggestedFileName,
+            Filters = new[] { FilePickerFilters.Png, FilePickerFilters.Jpeg },
+            DefaultExtension = "png",
+        });
+
+        if (exportPath == null)
+        {
+            _logger.LogInformation("Export dialog cancelled");
+            return;
+        }
+
+        await ExportCurrentPageToImageAsync(exportPath);
+    }
+
+    public async Task ExportCurrentPageToImageAsync(string outputPath, int dpi = 150)
+    {
+        var pageIndex = _host.CommandTargetPageIndex; // #1650
+        _logger.LogInformation("Exporting current page {PageNumber} to: {Path}, DPI: {DPI}",
+            pageIndex + 1, outputPath, dpi);
+
+        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_host.CurrentFilePath))
+        {
+            _logger.LogError("Cannot export: No document loaded");
+            return;
+        }
+
+        // Public entry point (also scripting-reachable) — gate here too so
+        // no caller path bypasses the /P bit 5 check (#642).
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
+        {
+            return;
+        }
+
+        try
+        {
+            var document = _documentService.GetCurrentDocument()
+                ?? throw new InvalidOperationException("No current document is available for export.");
+            await _imageExportWorkflow.ExportPageAsync(
+                new PageImageExportRequest(document, pageIndex, outputPath, dpi));
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error exporting current page");
+        }
+#pragma warning restore CA1031
+    }
+
+    internal async Task ExportPagesAsync()
+    {
+        _logger.LogInformation("Export pages command triggered");
+
+        if (!_documentService.IsDocumentLoaded)
+        {
+            _logger.LogWarning("Cannot export: No document loaded");
+            return;
+        }
+
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
+        {
+            return;
+        }
+
+        var folderPath = await _filePicker.PickFolderAsync("Select Folder for Exported Images");
+        if (folderPath == null)
+        {
+            _logger.LogInformation("Export dialog cancelled");
+            return;
+        }
+
+        await ExportPagesToImagesAsync(folderPath, "png", 150);
+    }
+
+    public async Task ExportPagesToImagesAsync(string outputFolder, string format = "png", int dpi = 150)
+    {
+        _logger.LogInformation("Exporting pages to: {Folder}, Format: {Format}, DPI: {DPI}",
+            outputFolder, format, dpi);
+
+        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_host.CurrentFilePath))
+        {
+            _logger.LogError("Cannot export: No document loaded");
+            return;
+        }
+
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
+        {
+            return;
+        }
+
+        try
+        {
+            var document = _documentService.GetCurrentDocument()
+                ?? throw new InvalidOperationException("No current document is available for export.");
+            var result = await _imageExportWorkflow.ExportPagesAsync(
+                new DocumentImageExportRequest(
+                    document,
+                    outputFolder,
+                    format,
+                    dpi));
+            _logger.LogInformation(
+                "Exported {WrittenCount}/{RequestedCount} pages successfully",
+                result.WrittenPaths.Count,
+                result.RequestedPageCount);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error exporting pages");
+        }
+#pragma warning restore CA1031
+    }
+}

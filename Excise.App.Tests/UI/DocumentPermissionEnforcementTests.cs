@@ -274,7 +274,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
         var outputPath = Path.Combine(_tempDir, "blocked-export.png");
 
-        await vm.ExportCurrentPageToImageAsync(outputPath);
+        await vm.PageImageExport.ExportCurrentPageToImageAsync(outputPath);
 
         File.Exists(outputPath).Should().BeFalse("a blocked export must not produce a file");
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"));
@@ -290,7 +290,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var outputFolder = Path.Combine(_tempDir, "blocked-bulk-export");
         Directory.CreateDirectory(outputFolder);
 
-        await vm.ExportPagesToImagesAsync(outputFolder);
+        await vm.PageImageExport.ExportPagesToImagesAsync(outputFolder);
 
         Directory.GetFiles(outputFolder).Should().BeEmpty(
             "the scripting-reachable bulk export entry point must enforce the same copy gate as the command");

@@ -284,7 +284,7 @@ public class VisualPolishAuditTests
                 {
                     Padding = new Thickness(24),
                     Child = new Excise.App.Views.KeyboardShortcutsView
-                    { DataContext = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac: true) },
+                    { DataContext = Excise.App.ViewModels.HelpActions.KeyboardShortcuts(mac: true) },
                 },
             };
             shortcuts.Show();

@@ -300,9 +300,9 @@ internal partial class MainWindowViewModel
             e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
         DangerousLinkClickedCommand = ViewerEventCommand.Create<DangerousLinkClickedEventArgs>(
             e => ShowDangerousLinkRefusalCommand.Execute(e.ActionType).Subscribe());
-        LinkHoveredCommand = ViewerEventCommand.Create<LinkHoveredEventArgs>(e => SetHoveredLinkTarget(e.DisplayText));
+        LinkHoveredCommand = ViewerEventCommand.Create<LinkHoveredEventArgs>(e => Links.SetHoveredLinkTarget(e.DisplayText));
         AnnotationHoveredCommand = ViewerEventCommand.Create<AnnotationHoveredEventArgs>(
-            e => SetHoveredAnnotationInfo(e.DisplayText));
+            e => Links.SetHoveredAnnotationInfo(e.DisplayText));
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
             _toastService, "Adding the annotation", e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
         ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
@@ -471,20 +471,20 @@ internal partial class MainWindowViewModel
         ExitCommand = ReactiveCommand.CreateFromTask(ExitAsync);
         LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(LoadRecentFileAsync);
 
-        ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(ExportCurrentPageAsync);
-        ExportPagesCommand = ReactiveCommand.CreateFromTask(ExportPagesAsync);
+        ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportCurrentPageAsync);
+        ExportPagesCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportPagesAsync);
         PrintCommand = ReactiveCommand.CreateFromTask(Printing.PrintAsync);
-        OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(OpenExternalLinkAsync);
-        ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(ShowDangerousLinkRefusalAsync);
+        OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
+        ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
         VerifySignaturesCommand = ReactiveCommand.CreateFromTask(VerifySignaturesAsync);
         ShowPreferencesCommand = ReactiveCommand.Create(ShowPreferences);
     }
 
     private void InitializeHelpCommands()
     {
-        AboutCommand = ReactiveCommand.Create(ShowAbout);
-        ShowShortcutsCommand = ReactiveCommand.Create(ShowKeyboardShortcuts);
-        ShowDocumentationCommand = ReactiveCommand.Create(ShowDocumentation);
+        AboutCommand = ReactiveCommand.Create(Help.ShowAbout);
+        ShowShortcutsCommand = ReactiveCommand.Create(Help.ShowKeyboardShortcuts);
+        ShowDocumentationCommand = ReactiveCommand.Create(Help.ShowDocumentation);
     }
 
     /// <summary>

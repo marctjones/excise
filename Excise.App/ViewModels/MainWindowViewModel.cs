@@ -20,7 +20,7 @@ using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -30,7 +30,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly RedactionWorkflowService _redactionWorkflowService;
     private readonly PdfTextExtractionService _textExtractionService;
     private readonly SignatureVerificationWorkflowService _signatureWorkflowService;
-    private readonly DocumentImageExportWorkflowService _imageExportWorkflow;
     private readonly Services.Printing.DocumentPrintWorkflowService _printWorkflow;
     private readonly AnnotationWorkflowService _annotationWorkflow;
     private readonly FilenameSuggestionService _filenameSuggestionService;
@@ -171,7 +170,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _documentAcquirer = new DocumentAcquirer(_documentService, _dialogService);
         UnsavedChanges = new UnsavedChangesGuard(_logger, _dialogService, FileState, this);
         _signatureWorkflowService = signatureWorkflowService;
-        _imageExportWorkflow = imageExportWorkflow;
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         PageSelection = new PageSelection(_thumbnailSession.Items);
@@ -215,6 +213,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
             Permissions, RedactionWorkflow, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
+        PageImageExport = new PageImageExportActions(
+            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, this);
+        Links = new LinkActions(_logger, _dialogService);
+        Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
+        Help = new HelpActions(_logger, _dialogs);
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
@@ -590,18 +593,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string SaveButtonText => FileState.GetSaveButtonText();
 
-    /// <summary>Link target shown while the pointer hovers a link, set via <see cref="SetHoveredLinkTarget"/> (#625).</summary>
-    private string? _hoveredLinkTarget;
-
-    /// <summary>
-    /// Annotation text shown while the pointer hovers a note, set via
-    /// <see cref="SetHoveredAnnotationInfo"/> (#1074). Before this, no
-    /// annotation's /Contents was reachable anywhere in the GUI — and for a
-    /// /Text annotation, whose icon is all it draws, that meant the note was
-    /// unreadable while the redaction scrubber could see it perfectly well.
-    /// </summary>
-    private string? _hoveredAnnotationInfo;
-
     /// <summary>
     /// Status bar text showing pending redaction count and file type.
     /// Updates dynamically as user marks/applies redactions. Link-hover
@@ -613,14 +604,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         get
         {
-            if (!string.IsNullOrEmpty(_hoveredLinkTarget))
-                return _hoveredLinkTarget;
+            if (Links.HoveredLinkTarget is { Length: > 0 } link)
+                return link;
             // Below the link, above the counts: hovering is a deliberate act
             // and should win over ambient state, but a Link already owns the
             // pointer when both are under it (the viewer suppresses the
             // annotation hover in that case, so this is belt and braces).
-            if (!string.IsNullOrEmpty(_hoveredAnnotationInfo))
-                return _hoveredAnnotationInfo;
+            if (Links.HoveredAnnotationInfo is { Length: > 0 } annotation)
+                return annotation;
             // #1989: marks, unsaved edits, the saved output and a failed save have their own
             // indicators beside this line, which never give way to a hover. This line no
             // longer guesses "Redacted version" from a file name.
@@ -1828,371 +1819,24 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         await LoadDocumentAsync(filePath);
     }
 
-    // Tools Menu Commands
+    /// <summary>File ▸ Export of the current page or every page as images.</summary>
+    internal PageImageExportActions PageImageExport { get; }
 
-    private async Task ExportCurrentPageAsync()
-    {
-        // #1650: read the target page ONCE — the file name, the render and the
-        // log line must all name the same page, and the viewport can scroll
-        // while the save picker is open.
-        var exportPageIndex = CommandTargetPageIndex;
-        _logger.LogInformation("Export current page command triggered (page {PageNumber})", exportPageIndex + 1);
+    int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_currentFilePath))
-        {
-            _logger.LogWarning("Cannot export: No document loaded");
-            return;
-        }
+    string IPageImageExportHost.CurrentFilePath => _currentFilePath;
 
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
-        {
-            return;
-        }
+    /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
+    internal LinkActions Links { get; }
 
-        var suggestedFileName = System.IO.Path.GetFileNameWithoutExtension(_currentFilePath) +
-                                $"_page{exportPageIndex + 1}.png";
+    /// <summary>The Help menu.</summary>
+    internal HelpActions Help { get; }
 
-        var exportPath = await _filePicker.SaveFileAsync(new SaveFileRequest
-        {
-            Title = "Export Current Page",
-            SuggestedFileName = suggestedFileName,
-            Filters = new[] { FilePickerFilters.Png, FilePickerFilters.Jpeg },
-            DefaultExtension = "png",
-        });
-
-        if (exportPath == null)
-        {
-            _logger.LogInformation("Export dialog cancelled");
-            return;
-        }
-
-        await ExportCurrentPageToImageAsync(exportPath);
-    }
-
-    public async Task ExportCurrentPageToImageAsync(string outputPath, int dpi = 150)
-    {
-        var pageIndex = CommandTargetPageIndex; // #1650
-        _logger.LogInformation("Exporting current page {PageNumber} to: {Path}, DPI: {DPI}",
-            pageIndex + 1, outputPath, dpi);
-
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_currentFilePath))
-        {
-            _logger.LogError("Cannot export: No document loaded");
-            return;
-        }
-
-        // Public entry point (also scripting-reachable) — gate here too so
-        // no caller path bypasses the /P bit 5 check (#642).
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
-        {
-            return;
-        }
-
-        try
-        {
-            var document = _documentService.GetCurrentDocument()
-                ?? throw new InvalidOperationException("No current document is available for export.");
-            await _imageExportWorkflow.ExportPageAsync(
-                new PageImageExportRequest(document, pageIndex, outputPath, dpi));
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error exporting current page");
-        }
-#pragma warning restore CA1031
-    }
-
-    private async Task ExportPagesAsync()
-    {
-        _logger.LogInformation("Export pages command triggered");
-
-        if (!_documentService.IsDocumentLoaded)
-        {
-            _logger.LogWarning("Cannot export: No document loaded");
-            return;
-        }
-
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
-        {
-            return;
-        }
-
-        var folderPath = await _filePicker.PickFolderAsync("Select Folder for Exported Images");
-        if (folderPath == null)
-        {
-            _logger.LogInformation("Export dialog cancelled");
-            return;
-        }
-
-        await ExportPagesToImagesAsync(folderPath, "png", 150);
-    }
-
-    public async Task ExportPagesToImagesAsync(string outputFolder, string format = "png", int dpi = 150)
-    {
-        _logger.LogInformation("Exporting pages to: {Folder}, Format: {Format}, DPI: {DPI}",
-            outputFolder, format, dpi);
-
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_currentFilePath))
-        {
-            _logger.LogError("Cannot export: No document loaded");
-            return;
-        }
-
-        if (!EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
-        {
-            return;
-        }
-
-        try
-        {
-            var document = _documentService.GetCurrentDocument()
-                ?? throw new InvalidOperationException("No current document is available for export.");
-            var result = await _imageExportWorkflow.ExportPagesAsync(
-                new DocumentImageExportRequest(
-                    document,
-                    outputFolder,
-                    format,
-                    dpi));
-            _logger.LogInformation(
-                "Exported {WrittenCount}/{RequestedCount} pages successfully",
-                result.WrittenPaths.Count,
-                result.RequestedPageCount);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error exporting pages");
-        }
-#pragma warning restore CA1031
-    }
-
-    /// <summary>
-    /// http/https/mailto schemes excise will navigate to after confirmation
-    /// (#625). Kept in sync with <c>PdfLinkParser.AllowedUriSchemes</c> —
-    /// that gate decides what reaches this method at all, this one is
-    /// defense-in-depth: a link-click handler that trusts a single
-    /// upstream filter for something security-relevant is exactly the
-    /// pattern this codebase avoids everywhere else (see CLAUDE.md's
-    /// no-self-oracle / defense-in-depth threads on the redaction path).
-    /// </summary>
-    private static readonly HashSet<string> AllowedExternalLinkSchemes =
-        new(StringComparer.OrdinalIgnoreCase) { "http", "https", "mailto" };
-
-    /// <summary>
-    /// External (http/https/mailto) link click (#625). PDFs are a phishing
-    /// vector — a reader that opens arbitrary URLs on click without showing
-    /// them first is a liability, so this always confirms with the actual
-    /// target URL visible before navigating, and never opens anything if the
-    /// scheme isn't allowlisted (should be unreachable given the parser
-    /// already filtered it, but a click handler for a security-sensitive
-    /// action doesn't get to assume its only caller is trustworthy).
-    /// </summary>
     /// <summary>
     /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
     /// outside the document is ignored.
     /// </summary>
     internal void FollowInternalLink(int pageNumber) => Navigation.FollowInternalLink(pageNumber);
-
-    private async Task OpenExternalLinkAsync(string uri)
-    {
-        // #1205: the URI comes from the document, and this dialog is where the
-        // user makes a TRUST DECISION about it. A bidi override inside the host
-        // makes the displayed URL read as a different destination than the one
-        // actually opened -- precisely the phishing the confirmation exists to
-        // prevent. Escape for display; open the raw value.
-        var shownUri = UnicodeTextSafety.EscapeForDisplay(uri);
-        _logger.LogInformation("External link clicked: {Uri}", shownUri);
-
-        if (!Uri.TryCreate(uri, UriKind.Absolute, out var parsed) ||
-            !AllowedExternalLinkSchemes.Contains(parsed.Scheme))
-        {
-            _logger.LogWarning("Refusing external link with disallowed/malformed scheme: {Uri}", shownUri);
-            await _dialogService.ShowMessageAsync(
-                "Link Blocked",
-                $"excise won't open this link — its scheme isn't one of the ones considered safe to navigate to automatically (http, https, mailto):\n\n{shownUri}");
-            return;
-        }
-
-        var confirmed = await _dialogService.ShowConfirmAsync(
-            "Open Link?",
-            $"This will open the following link in your default browser:\n\n{shownUri}\n\n" +
-            (UnicodeTextSafety.ContainsBidiControl(uri)
-                ? "\u26a0 This link contains text-direction control characters, which can make " +
-                  "a URL display differently from where it actually leads. Treat it as untrusted.\n\n"
-                : "") +
-            "Only continue if you trust this destination — PDFs are a common phishing vector.");
-        if (!confirmed)
-        {
-            _logger.LogInformation("User declined to open external link: {Uri}", shownUri);
-            return;
-        }
-
-        // #2097: open what was validated (the parsed absolute URI), not the raw string.
-        if (!await Services.UrlOpener.OpenAsync(parsed.AbsoluteUri))
-            _logger.LogWarning("The system did not open the link: {Uri}", shownUri);
-    }
-
-    /// <summary>
-    /// Click on a link excise refuses to run (#625) — /Launch (launches an
-    /// external app/file), /GoToE (embedded-file destination), /GoToR
-    /// (remote-file destination), or a URI action with a disallowed scheme.
-    /// All are malware/exfiltration vectors PDF readers have historically
-    /// been abused through; refusing with a clear message (instead of
-    /// silently doing nothing, the pre-#625 behavior) is the point.
-    /// </summary>
-    private async Task ShowDangerousLinkRefusalAsync(string actionType)
-    {
-        _logger.LogWarning("Refused dangerous link action: {ActionType}",
-            UnicodeTextSafety.EscapeForDisplay(actionType));
-        var reason = actionType switch
-        {
-            "Launch" => "it launches an external application or file",
-            "GoToE" => "it navigates into an embedded file",
-            "GoToR" => "it navigates into a remote file",
-            // #1205: this substring is cut from the raw document URI, so it can
-            // carry controls exactly as the whole URL can.
-            _ when actionType.StartsWith("URI:", StringComparison.Ordinal) =>
-                $"its link scheme ('{UnicodeTextSafety.EscapeForDisplay(actionType["URI:".Length..])}') " +
-                "isn't one excise considers safe to open automatically",
-            _ => "it's a link action type excise doesn't run automatically",
-        };
-        await _dialogService.ShowMessageAsync(
-            "Link Blocked",
-            $"excise blocked this link because {reason}. This kind of action is a common malware vector in PDFs.");
-    }
-
-    /// <summary>Status-bar hover feedback for the link under the pointer, or null when not hovering one (#625).</summary>
-    /// <remarks>
-    /// #1205: the hover target is how a user checks where a link goes BEFORE
-    /// clicking it -- a security display in the plainest sense -- so invisible
-    /// and direction-changing controls are made explicit here.
-    /// </remarks>
-    public void SetHoveredLinkTarget(string? target)
-    {
-        target = target == null ? null : UnicodeTextSafety.EscapeForDisplay(target);
-        if (_hoveredLinkTarget == target) return;
-        _hoveredLinkTarget = target;
-        this.RaisePropertyChanged(nameof(StatusBarText));
-    }
-
-    /// <summary>
-    /// Status-bar hover feedback for the annotation under the pointer, or null
-    /// when not hovering one (#1074).
-    /// </summary>
-    public void SetHoveredAnnotationInfo(string? info)
-    {
-        // #1205: this string carries the annotation AUTHOR (/T) -- an identity
-        // claim made by the document -- alongside its prose body.
-        info = info == null ? null : UnicodeTextSafety.EscapeForDisplay(info);
-        if (_hoveredAnnotationInfo == info) return;
-        _hoveredAnnotationInfo = info;
-        this.RaisePropertyChanged(nameof(StatusBarText));
-    }
-
-    // Help Menu Commands
-
-    private void ShowAbout()
-    {
-        _logger.LogInformation("About dialog requested");
-        // The rich About window with the embedded third-party-license manifest.
-        _dialogs.ShowAbout();
-    }
-
-    // Menu accelerators are Cmd on macOS; the tab shortcuts stay Ctrl there.
-    // Notation (glyphs vs "Ctrl+") lives in ShortcutNotation (#1806).
-    // #2495: rows are (action, keys), shown as a table; where a key works lives in the action text.
-    internal static Models.KeyboardShortcutSheet KeyboardShortcuts(bool mac)
-    {
-        string K(string chord) => Services.ShortcutNotation.Format(chord, mac);
-        string C(string id) => Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)!;
-        static Models.KeyboardShortcutRow R(string action, string keys) => new(action, keys);
-        static Models.KeyboardShortcutGroup G(string title, string? note, params Models.KeyboardShortcutRow[] rows) => new(title, rows, note);
-        return new Models.KeyboardShortcutSheet(
-        [
-            G("File", null,
-                R("Open PDF", C(Excise.Core.Automation.PdfCommandIds.Open)),
-                R("Save", C(Excise.Core.Automation.PdfCommandIds.Save)),
-                R("Save As", C(Excise.Core.Automation.PdfCommandIds.SaveAs)),
-                R("Close Document", C(Excise.Core.Automation.PdfCommandIds.CloseDocument)),
-                // #2456: Quit on macOS is the application menu's ⌘Q.
-                mac ? R("Quit", K("Primary+Q"))
-                    : R(OperatingSystem.IsWindows() ? "Exit" : "Quit", C(Excise.Core.Automation.PdfCommandIds.Exit))),
-            G("Edit", null,
-                R("Find", C(Excise.Core.Automation.PdfCommandIds.SearchOpen)),
-                R("Find Next", C(Excise.Core.Automation.PdfCommandIds.SearchNext)),
-                R("Find Previous", C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)),
-                R("Use Selection for Find", C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection))),
-            G("View", null,
-                R("Zoom In", C(Excise.Core.Automation.PdfCommandIds.ZoomIn)),
-                R("Zoom Out", C(Excise.Core.Automation.PdfCommandIds.ZoomOut)),
-                R("Actual Size", C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)),
-                R("Fit Width", C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)),
-                R("Fit Page", C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)),
-                R("Continuous Scroll", C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)),
-                R("Outline sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)),
-                R("Thumbnails sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails))),
-            G("Navigation", null,
-                R("Next Page", "PgDn, Space, Down"),
-                R("Previous Page", $"PgUp, {K("Shift+Space")}, Up"),
-                R("First / Last Page", "Home / End"),
-                R("Go to Page", C(Excise.Core.Automation.PdfCommandIds.GoToPage)),
-                R("Go Back", C(Excise.Core.Automation.PdfCommandIds.GoBack)),
-                R("Go Forward", C(Excise.Core.Automation.PdfCommandIds.GoForward))),
-            G("Pages", "Page commands act on the selected pages, or on the current page when none are selected.",
-                R("Rotate Left / Right", $"{C(Excise.Core.Automation.PdfCommandIds.RotateLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateRight)}"),
-                R("Add a thumbnail to the page selection", K("Primary+Click")),
-                R("Extend the page selection", K("Shift+Click")),
-                R("Remove selected pages (in Thumbnails)", "Delete"),
-                R("Clear the page selection (in Thumbnails)", "Esc")),
-            G("Annotations", null,
-                R("Put down the armed tool", "Esc")),
-            G("Tabs", null,
-                R("Next / Previous Document Tab", $"{K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")}"),
-                R("Next / Previous Document Tab", $"{K("Ctrl+PgDn")} / {K("Ctrl+PgUp")}")),
-            G("Help", null,
-                R("Documentation", C(Excise.Core.Automation.PdfCommandIds.Documentation)),
-                R("Keyboard Shortcuts", C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts))),
-        ]);
-    }
-
-    private void ShowKeyboardShortcuts()
-    {
-        _logger.LogInformation("Keyboard shortcuts dialog requested");
-        _dialogs.ShowKeyboardShortcuts(KeyboardShortcuts(OperatingSystem.IsMacOS()));
-    }
-
-    /// <summary>
-    /// Seam for #816: the real path hands the target to the OS default handler
-    /// (via <see cref="Services.UrlOpener"/>), which is not an observable
-    /// effect a headless test can assert on without actually launching a
-    /// real external app/browser. Test-settable so
-    /// <see cref="ShowDocumentationCommand"/> can be executed for real and
-    /// the open request asserted without that side effect. Defaults to the
-    /// real opener so production behaviour is unchanged.
-    /// </summary>
-    internal Action<string> DocumentationOpener { get; set; } =
-        target => _ = Services.UrlOpener.OpenDocumentationAsync(target); // never throws; result is only "did the OS take it"
-
-    private void ShowDocumentation()
-    {
-        _logger.LogInformation("Documentation requested");
-
-        try
-        {
-            var readmePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "README.md");
-
-            DocumentationOpener(System.IO.File.Exists(readmePath)
-                ? readmePath
-                : "https://github.com/marctjones/excise");
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to open documentation");
-        }
-#pragma warning restore CA1031
-    }
 
     /// <summary>
     /// The window host this view-model's pickers and dialogs resolve their owner from. A test
