@@ -1132,17 +1132,6 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Toolbar combo selection — translate the selected ComboBoxItem to the
-    /// corresponding PdfFieldType for the next drag.
-    /// </summary>
-    private void OnFormFieldTypeChanged(object? sender, global::Avalonia.Controls.SelectionChangedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel) return;
-        if (sender is not ComboBox cb || cb.SelectedItem is not ComboBoxItem item) return;
-        viewModel.SelectFormAuthoringFieldType(item.Content?.ToString());
-    }
-
-    /// <summary>
     /// Handle toast notifications from the ViewModel.
     /// Shows an InfoBar notification for 5 seconds, then auto-dismisses.
     /// </summary>

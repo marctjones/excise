@@ -79,6 +79,8 @@ second implementation-status list.
    [Dynamic XFA display](xfa-rendering.md) — how excise
    lays out dynamic XFA forms into ordinary pages, and the redaction rule that
    comes with it (#1547).
+6. [UI review checklist](ui-review-checklist.md) — the periodic review of views
+   and view-models for what analyzers cannot check (#2431).
 
 `sourceRevision` records the commit used as the generation base. It is
 provenance, not the freshness key: committing regenerated output necessarily

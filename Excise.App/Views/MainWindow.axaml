@@ -1111,17 +1111,13 @@
                     </Button>
 
                     <ComboBox x:Name="FormFieldTypeComboBox"
+                              Classes="enum-labels"
                               IsVisible="{Binding IsFormAuthoringMode}"
-                              SelectedIndex="0"
+                              ItemsSource="{Binding AuthorableFieldTypes}"
+                              SelectedItem="{Binding FormAuthoringFieldType}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              SelectionChanged="OnFormFieldTypeChanged"
                               ToolTip.Tip="Field type for the next drag"
-                              MinWidth="100" Margin="4,0">
-                        <ComboBoxItem Content="Text"/>
-                        <ComboBoxItem Content="Checkbox"/>
-                        <ComboBoxItem Content="Choice"/>
-                        <ComboBoxItem Content="Signature"/>
-                    </ComboBox>
+                              MinWidth="100" Margin="4,0"/>
 
                     <Button x:Name="ToolContextApplyButton"
                             IsVisible="{Binding IsRedactionMode}"

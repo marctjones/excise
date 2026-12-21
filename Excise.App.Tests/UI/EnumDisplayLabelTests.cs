@@ -37,6 +37,7 @@ public class EnumDisplayLabelTests
         Add<PrintScalingMode>();
         Add<BatesPosition>();
         Add<PdfEncryptionAlgorithm>();
+        foreach (var v in Excise.App.ViewModels.FormFieldActions.AuthorableFieldTypes) data.Add(v);
         return data;
     }
 

@@ -24,18 +24,8 @@ internal partial class MainWindowViewModel : IFormFieldHost
         set => FormFields.FormAuthoringFieldType = value;
     }
 
-    /// <summary>
-    /// The toolbar's field-type combo chose <paramref name="label"/>: the field type the next
-    /// drag in authoring mode creates. An unknown or missing label is a text field.
-    /// </summary>
-    internal void SelectFormAuthoringFieldType(string? label) =>
-        FormAuthoringFieldType = (label ?? "Text") switch
-        {
-            "Checkbox" => PdfFieldType.Button,
-            "Choice" => PdfFieldType.Choice,
-            "Signature" => PdfFieldType.Signature,
-            _ => PdfFieldType.Text,
-        };
+    /// <summary>The field types the form-authoring toolbar offers, in its order.</summary>
+    public IReadOnlyList<PdfFieldType> AuthorableFieldTypes => FormFieldActions.AuthorableFieldTypes;
 
     /// <inheritdoc cref="FormFieldActions.CurrentPageFormFields"/>
     public IReadOnlyList<PdfField> CurrentPageFormFields => FormFields.CurrentPageFormFields;

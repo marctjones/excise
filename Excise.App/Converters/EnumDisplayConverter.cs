@@ -41,6 +41,15 @@ internal sealed class EnumDisplayConverter : IValueConverter
             DocumentOpenMode.ReplaceCurrent => "Replace current document",
             _ => null,
         },
+        // The form-authoring toolbar's field types (#2431); Unknown is never offered.
+        Excise.Core.Document.PdfFieldType v => v switch
+        {
+            Excise.Core.Document.PdfFieldType.Text => "Text",
+            Excise.Core.Document.PdfFieldType.Button => "Checkbox",
+            Excise.Core.Document.PdfFieldType.Choice => "Choice",
+            Excise.Core.Document.PdfFieldType.Signature => "Signature",
+            _ => null,
+        },
         AppearanceMode v => v switch
         {
             AppearanceMode.System => "Match system (default)",

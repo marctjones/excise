@@ -75,6 +75,10 @@ internal sealed class FormFieldActions : ViewModelBase
 
     private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;
 
+    /// <summary>The field types a drag can create, in the order the toolbar lists them.</summary>
+    internal static IReadOnlyList<PdfFieldType> AuthorableFieldTypes { get; } =
+        [PdfFieldType.Text, PdfFieldType.Button, PdfFieldType.Choice, PdfFieldType.Signature];
+
     /// <summary>
     /// Field type the next drag-rect should produce when authoring.
     /// </summary>
