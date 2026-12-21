@@ -233,11 +233,19 @@ internal partial class RenderContext
                 break;
             case ContentOperatorKind.SetStrokeColorSpace:
                 if (operands.Count >= 1)
+                {
                     _state.StrokeColorSpace = Name(operands, 0);
+                    if (IsPatternColorSpace(_state.StrokeColorSpace))
+                        _state.StrokePatternName = NoPattern;
+                }
                 break;
             case ContentOperatorKind.SetFillColorSpace:
                 if (operands.Count >= 1)
+                {
                     _state.FillColorSpace = Name(operands, 0);
+                    if (IsPatternColorSpace(_state.FillColorSpace))
+                        _state.FillPatternName = NoPattern;
+                }
                 break;
             case ContentOperatorKind.SetStrokeColor:
             case ContentOperatorKind.SetStrokeColorExtended:

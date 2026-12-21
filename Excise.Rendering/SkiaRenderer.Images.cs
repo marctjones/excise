@@ -257,6 +257,11 @@ internal partial class RenderContext
         if (_state.FillPatternName == null)
             return false;
 
+        // A name that resolves to no pattern (an unknown name, or a Pattern space before
+        // any scn, #2428) paints nothing, as a path fill does.
+        if (ResolvePatternFromActiveResources(_state.FillPatternName) == null)
+            return true;
+
         SKBitmap? stencil = null;
         try
         {
@@ -1594,6 +1599,13 @@ internal partial class RenderContext
             child._resourcesStack.Push(_page.Resources);
             child._state = callerState.Clone();
             child._state.ClearSoftMask();
+            // The mask group is walked content (#2386 step 5): it runs through the render's
+            // walker in a nested frame, as any form does, and starts from the text state at
+            // the paint on both sides. mutool, pdftocairo and Ghostscript all give the group
+            // the text state in force at the gs; pdftocairo and Ghostscript ignore text
+            // parameters set between the gs and the paint, mutool applies them (#2432).
+            child.RestoreTextParameters(CaptureTextParameters());
+            child._walker = _walker;
             if (maskUserTransform is { } gsTimeTransform)
                 child._state.CurrentTransform = gsTimeTransform;
             // §11.6.5.2 — the caller's compositing parameters are NOT part of

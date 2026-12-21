@@ -634,6 +634,7 @@ internal partial class RenderContext : IDisposable
             _canvas.Save();
             try
             {
+                _state.StreamEntry = CaptureStreamEntry();
                 if (contentBytes.Length > 0)
                     ExecutePageContent(contentBytes);
             }
@@ -1359,6 +1360,20 @@ internal partial class RenderContext : IDisposable
         _textState.TextRise,
         _textState.RenderMode,
         _currentFont);
+
+    /// <summary>
+    /// The state the content stream about to execute starts from, for a tiling pattern it
+    /// selects (§8.7.3.3, #2423). The copy drops its own entries, so entries never chain.
+    /// </summary>
+    private ContentStreamEntry CaptureStreamEntry()
+    {
+        var state = _state.Clone();
+        state.StreamEntry = null;
+        state.FillPatternEntry = null;
+        state.StrokePatternEntry = null;
+        state.SavedTextParameters = null;
+        return new ContentStreamEntry(state, CaptureTextParameters());
+    }
 
     private void RestoreTextParameters(in TextParameterSnapshot s)
     {

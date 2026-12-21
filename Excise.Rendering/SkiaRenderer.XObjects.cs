@@ -1653,6 +1653,7 @@ internal partial class RenderContext
             double[]? formMatrix = matrixArray is { Count: >= 6 }
                 ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i))]
                 : null;
+            _state.StreamEntry = CaptureStreamEntry();
             ExecuteWalkedNested(formContent, walker => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false));
         }
         finally

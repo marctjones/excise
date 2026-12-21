@@ -48,6 +48,21 @@ internal class GraphicsState
     public SKMatrix StrokePatternBase { get; set; } = SKMatrix.Identity;
 
     /// <summary>
+    /// The state the content stream now executing started from: the page's initial state,
+    /// a form's state on entry, a tiling cell's starting state. Null where no stream entry
+    /// was recorded (a Type 3 glyph keeps its invoker's).
+    /// </summary>
+    public ContentStreamEntry? StreamEntry { get; set; }
+
+    /// <summary>
+    /// <see cref="StreamEntry"/> captured when <c>scn</c> / <c>SCN</c> selected the pattern:
+    /// §8.7.3.3 paints a tiling cell from the state at the start of the stream that selected
+    /// it, not the state at the paint (#2423).
+    /// </summary>
+    public ContentStreamEntry? FillPatternEntry { get; set; }
+    public ContentStreamEntry? StrokePatternEntry { get; set; }
+
+    /// <summary>
     /// Rendering intent (§8.6.5.8), read through the same
     /// <see cref="Excise.Core.ColorSpaces.PdfRenderingIntents.FromName"/> the content-stream
     /// walker uses. The default is the §8.4.1 initial value, RelativeColorimetric (#2224).
@@ -169,6 +184,9 @@ internal class GraphicsState
             ContentStreamBase = ContentStreamBase,
             FillPatternBase = FillPatternBase,
             StrokePatternBase = StrokePatternBase,
+            StreamEntry = StreamEntry,
+            FillPatternEntry = FillPatternEntry,
+            StrokePatternEntry = StrokePatternEntry,
             RenderingIntent = RenderingIntent,
             FillColorSource = FillColorSource,
             StrokeColorSource = StrokeColorSource,
@@ -188,6 +206,13 @@ internal class GraphicsState
         };
     }
 }
+
+/// <summary>
+/// The graphics state and Table 52 text parameters a content stream started from
+/// (<see cref="GraphicsState.StreamEntry"/>). <see cref="State"/> is a frozen copy: nothing
+/// executes on it, and it holds no entries of its own.
+/// </summary>
+internal sealed record ContentStreamEntry(GraphicsState State, TextParameterSnapshot Text);
 
 /// <summary>
 /// The operands of a colour-setting operator, the colour space name they were read in, and

@@ -437,8 +437,8 @@ public class MigrationEdgeCaseTests
     // ── patterns that resolve to nothing ───────────────────────────────────
 
     [Theory]
-    [InlineData("/Pattern cs 20 20 100 100 re f", "", "a Pattern space with no scn", Skip = "#2428: paints black")]
-    [InlineData("/Pattern CS 10 w 20 20 m 120 120 l S", "", "a Pattern stroke space with no SCN", Skip = "#2428: paints black")]
+    [InlineData("/Pattern cs 20 20 100 100 re f", "", "a Pattern space with no scn")]
+    [InlineData("/Pattern CS 10 w 20 20 m 120 120 l S", "", "a Pattern stroke space with no SCN")]
     [InlineData("/Pattern cs /P scn 20 20 100 100 re f", "<< /PatternType 2 >>", "a shading pattern with no /Shading")]
     [InlineData("/Pattern cs /P scn 20 20 100 100 re f", "<< /PatternType 2 /Shading 5 >>", "a /Shading that is not a dictionary")]
     [InlineData("/Pattern cs /P scn 20 20 100 100 re f",
@@ -453,6 +453,18 @@ public class MigrationEdgeCaseTests
         var resources = pattern.Length == 0 ? "" : $"/Pattern << /P {f.Add(pattern)} 0 R >>";
         using var bmp = Render(f.Build(resources, content + " 0 0 1 rg 150 150 20 20 re f"));
         Ink.Count(bmp).Should().Be(400, what);
+    }
+
+    [Fact]
+    public void ImageMaskInAPatternSpaceWithNoScn_PaintsNothing()
+    {
+        // #2428: the stencil is painted with the Pattern space's initial colour, which paints
+        // nothing. mutool and Ghostscript agree; pdftocairo paints it black.
+        var f = new MigrationFixture();
+        var image = f.Add("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /Decode [1 0] >>", new byte[] { 0xFF });
+        using var bmp = Render(f.Build($"/XObject << /Im {image} 0 R >>",
+            "/Pattern cs q 100 0 0 100 20 20 cm /Im Do Q 0 0 1 rg 150 150 20 20 re f"));
+        Ink.Count(bmp).Should().Be(400);
     }
 
     // ── hidden optional content ────────────────────────────────────────────

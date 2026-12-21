@@ -242,11 +242,11 @@ public class TilingPatternMigrationTests
         using var bmp = Render(f.Build($"/Pattern << /D {dictOnly} 0 R /T {unknownType} 0 R /E {empty} 0 R >>",
             "/Pattern cs /D scn 0 0 50 50 re f /T scn 60 0 50 50 re f /E scn 120 0 50 50 re f /Nope scn 0 60 50 50 re f " +
             "/Pattern CS /Nope SCN 0 150 m 200 150 l S"));
-        // #2421: the unknown stroke pattern still draws a black line here.
-        Ink.Count(bmp, Ink.IsRed).Should().Be(0);
+        // #2421: the unknown stroke pattern paints nothing either, as in mutool, pdftocairo and Ghostscript.
+        Ink.Count(bmp).Should().Be(0);
     }
 
-    [Fact(Skip = "#2420: sub-pixel cells hit the 4,096-tile cap; mutool, pdftocairo and Ghostscript cover the shape")]
+    [Fact]
     public void ManyTinyCells_StillCoverTheShape()
     {
         // 0.5 pt cells over a 150 x 150 fill: far more than one cell per pixel.
@@ -267,5 +267,111 @@ public class TilingPatternMigrationTests
         var yellow = Ink.At(bmp, 17, 17);
         ((int)yellow.Blue).Should().BeLessThan(80, "the yellow backdrop shows between cells");
         ((int)yellow.Green).Should().BeGreaterThan(200);
+    }
+
+    // ── §8.7.3.3: the cell starts from the selecting stream's start (#2423) ──
+    // Each expectation was checked against mutool 1.23, pdftocairo 24.02 and Ghostscript 10.02
+    // at 72 dpi. The rule counts allow pdftocairo's lighter row at the page edge (900).
+
+    private const string RedRule = "1 0 0 RG 0 5.5 m 10 5.5 l S";
+
+    [Fact]
+    public void CellStroke_UsesTheLineWidthAtTheStreamsStart_NotAtThePaint()
+    {
+        // 7 w before the paint would draw 7-pixel rules; the page started at 1 w.
+        using var bmp = Render(Tiled("7 w 2 J /Pattern cs /P scn 0 0 100 100 re f", cell: RedRule));
+        Ink.Count(bmp, Ink.IsRed).Should().BeInRange(900, 1020, "ten 1 px rules, 100 px long");
+    }
+
+    [Fact]
+    public void CellStroke_IgnoresADashSetBeforeThePaint()
+    {
+        using var bmp = Render(Tiled("[2 2] 0 d /Pattern cs /P scn 0 0 100 100 re f", cell: RedRule));
+        Ink.Count(bmp, Ink.IsRed).Should().BeInRange(900, 1020, "solid rules, not dashed");
+    }
+
+    [Fact]
+    public void PatternSelectedOnThePage_PaintedInAForm_StartsFromThePagesState()
+    {
+        // The selecting stream is the page, not the form that paints.
+        using var bmp = Render(Tiled("3 w /Pattern cs /P scn /Fm Do", cell: RedRule, more: (f, _) =>
+        {
+            var form = f.AddForm("0 0 200 200", "9 w 0 0 100 100 re f");
+            form.Should().Be(5, "the page's /XObject entry names object 5");
+        }, pageResources: "/XObject << /Fm 5 0 R >>"));
+        Ink.Count(bmp, Ink.IsRed).Should().BeInRange(900, 1020);
+    }
+
+    [Fact]
+    public void PatternSelectedInsideACell_StartsFromTheCellsStart()
+    {
+        // The outer cell sets 5 w before selecting the inner pattern; the inner cell
+        // starts from the outer cell's start, which is the page's 1 w. pdftocairo and
+        // Ghostscript draw 1 px rules; mutool draws the page's 7 w at the outer paint.
+        var f = new MigrationFixture();
+        var inner = f.AddStream("<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >> >>",
+            RedRule);
+        var outer = f.AddStream("<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 100 100] /XStep 100 /YStep 100 " +
+                                $"/Resources << /Pattern << /In {inner} 0 R >> >> >>",
+            "5 w /Pattern cs /In scn 0 0 100 100 re f");
+        using var bmp = Render(f.Build($"/Pattern << /P {outer} 0 R >>", "7 w /Pattern cs /P scn 0 0 100 100 re f"));
+        Ink.Count(bmp, Ink.IsRed).Should().BeInRange(900, 1020);
+    }
+
+    [Fact]
+    public void TextInACell_IgnoresATextRenderModeSetBeforeThePaint()
+    {
+        // 3 Tr (invisible) set on the page before the paint must not hide the cell's text.
+        var f = new MigrationFixture();
+        var font = f.AddType3Font(new[] { TextPositioningMigrationTests.Square }, new[] { 1000.0 });
+        var pattern = f.AddStream("<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 20 20] /XStep 20 /YStep 20 " +
+                                  $"/Resources << /Font << /F1 {font} 0 R >> >> >>", "1 0 0 rg BT /F1 5 Tf 2 2 Td (A) Tj ET");
+        using var bmp = Render(f.Build($"/Pattern << /P {pattern} 0 R >> /Font << /F1 {font} 0 R >>",
+            "BT /F1 30 Tf 3 Tr ET /Pattern cs /P scn 0 0 200 200 re f"));
+        Ink.Count(bmp, Ink.IsRed).Should().Be(100 * 25, "one 5 x 5 glyph per 20 x 20 cell");
+    }
+
+    [Fact]
+    public void PatternFill_CellFillStartsBlack_CellStrokeKeepsThePaintsColour()
+    {
+        // mutool and pdftocairo: the slot that selected the pattern starts from the
+        // stream's start (black), the other slot keeps its colour at the paint.
+        // Ghostscript starts both slots black.
+        using var bmp = Render(Tiled("0 0 1 rg 0 1 0 RG /Pattern cs /P scn 0 0 100 100 re f",
+            cell: "0 0 3 3 re f 0 5.5 m 10 5.5 l S"));
+        Ink.IsBlack(Ink.At(bmp, 1.5, 1.5)).Should().BeTrue("the cell's fill");
+        Ink.IsGreen(Ink.At(bmp, 8, 5.5)).Should().BeTrue("the cell's stroke");
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(0);
+    }
+
+    [Fact]
+    public void PatternStroke_CellStrokeStartsBlack_CellFillKeepsThePaintsColour()
+    {
+        // As for a fill, with the slots swapped (Ghostscript again starts both black).
+        using var bmp = Render(Tiled("1 0 0 rg 0 0 1 RG /Pattern CS /P SCN 20 w 0 50 m 200 50 l S",
+            cell: "0 0 3 3 re f 0 5.5 m 10 5.5 l S"));
+        Ink.IsRed(Ink.At(bmp, 1.5, 41.5)).Should().BeTrue("the cell's fill keeps the paint's red");
+        Ink.IsBlack(Ink.At(bmp, 8, 45.5)).Should().BeTrue("the cell's stroke starts black");
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(0, "the stroke colour was the pattern, not blue");
+    }
+
+    [Fact]
+    public void PatternFill_KeepsThePaintsAlpha()
+    {
+        using var bmp = Render(Tiled("/G gs /Pattern cs /P scn 0 0 100 100 re f",
+            pageResources: "/ExtGState << /G << /ca 0.5 >> >>"));
+        var c = Ink.At(bmp, 2, 2);
+        ((int)c.Green).Should().BeInRange(120, 135, "red at half alpha over white");
+        ((int)c.Red).Should().Be(255);
+    }
+
+    [Fact]
+    public void ManyTinyCells_StartFromTheSelectingStreamsState()
+    {
+        // The shader path #2420 takes past the tile cap enters cells the same way.
+        using var bmp = Render(Tiled("0 1 0 rg 9 w /Pattern cs /P scn 0 0 150 150 re f", cell: "0 0 0.5 0.5 re f",
+            bbox: "0 0 0.5 0.5", steps: "/XStep 0.5 /YStep 0.5"));
+        Ink.Count(bmp, Ink.IsBlack).Should().BeGreaterThan(150 * 150 * 9 / 10, "the cell's fill starts black");
+        Ink.Count(bmp, Ink.IsGreen).Should().Be(0);
     }
 }

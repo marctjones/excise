@@ -71,6 +71,12 @@ internal partial class RenderContext
         if (_state.StrokePatternName == null)
             return false;
 
+        // A name that resolves to no pattern paints nothing, as the fill side does and as
+        // mutool, pdftocairo and Ghostscript do (#2421). Only a pattern that exists but
+        // cannot be painted falls back to the plain stroke.
+        if (ResolvePatternFromActiveResources(_state.StrokePatternName) == null)
+            return true;
+
         using var outline = CreateStrokeOutline(path);
         if (outline == null)
             return false;
@@ -90,6 +96,8 @@ internal partial class RenderContext
             var fillAlpha = _state.FillAlpha;
             var fillBase = _state.FillPatternBase;
             var softMask = (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner);
+            var outerStrokePaint = _strokePatternPaint;
+            _strokePatternPaint = _state.Clone();
             // The mask is applied once, by this layer: a tiling cell clones the
             // state, and its own draws would otherwise apply it a second time.
             _state.ClearSoftMask();
@@ -109,6 +117,7 @@ internal partial class RenderContext
                 _state.FillColor = fillColor;
                 _state.FillAlpha = fillAlpha;
                 _state.FillPatternBase = fillBase;
+                _strokePatternPaint = outerStrokePaint;
                 (_state.SoftMask, _state.SoftMaskDeviceMatrix, _state.SoftMaskUserTransform, _state.SoftMaskOwner) = softMask;
             }
         }, layerSource);
@@ -135,6 +144,41 @@ internal partial class RenderContext
             _deviceCmyk.MarkBackdropDirtyFromRgbPaint();
 
         return rendered;
+    }
+
+    /// <summary>
+    /// The state at a pattern STROKE, before <see cref="RenderStrokePattern"/> moved the
+    /// stroke's pattern into the fill slots; null while a pattern fill paints. The cell
+    /// needs it to know which slot selected the pattern and what the real fill colour is.
+    /// </summary>
+    private GraphicsState? _strokePatternPaint;
+
+    /// <summary>
+    /// One tiling pattern being painted: its cell content and how a cell is entered.
+    /// <paramref name="Walked"/> is false for a cell the walker would have nothing to do in
+    /// (<see cref="CellNeedsTheWalker"/>), which then skips the per-cell walker frame.
+    /// </summary>
+    private sealed record TilingCell(byte[] Content, PdfDictionary Pattern, bool Stroking, SKRect BBox, bool Walked);
+
+    /// <summary>
+    /// Whether a cell's operators give the walker anything to do: text, or something that can
+    /// reach text or change the text state (a form or image via <c>Do</c>, <c>gs</c>, an inner
+    /// pattern selected by <c>scn</c>/<c>SCN</c>). A cell of paths alone is run on the renderer:
+    /// entering the walker for each of the thousands of cells such a pattern stamps cost
+    /// pdf.js issue2177 a third of its render time for nothing.
+    /// </summary>
+    private bool CellNeedsTheWalker(byte[] content)
+    {
+        foreach (var op in ParseContent(content).Operators)
+        {
+            if (ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text ||
+                op.Name is "Do" or "gs" or "scn" or "SCN")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
@@ -172,37 +216,24 @@ internal partial class RenderContext
         if (!inverseCtm.HasValue)
             return false;
 
+        var strokePaint = _strokePatternPaint;
+        var cell = new TilingCell(content, pattern, strokePaint != null, bbox, _walker != null && CellNeedsTheWalker(content));
         _canvas.Save();
         _resourcesStack.Push(patternResources);
         var savedState = _state.Clone();
+        var savedTextState = _textState.Clone();
+        var savedFont = _currentFont;
         try
         {
             _tilingPatternDepth++;
+            // Patterns inside the cell are selected there; a stroke among them sets its own.
+            _strokePatternPaint = null;
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
             _canvas.Concat(in patternMatrix);
-            _state.FillPatternName = null;
-            _state.StrokePatternName = null;
-            // §8.7.2 NOTE 1: a pattern used within another pattern maps to the
-            // outer pattern's space. The cell's canvas now IS that space while
-            // CurrentTransform stays at the painting CTM, so the base is that
-            // CTM: inv(CTM) x base is the identity, and an inner pattern's
-            // /Matrix lands in the cell (#2247). MuPDF and Ghostscript agree.
-            _state.ContentStreamBase = _state.CurrentTransform;
-            if (paintType == 2)
-            {
-                _state.StrokeColor = savedState.FillColor;
-                _state.FillColor = savedState.FillColor;
-                _state.StrokeAlpha = savedState.FillAlpha;
-                _state.FillAlpha = savedState.FillAlpha;
-                // §8.7.3.3: an uncoloured pattern's cell carries no colour of
-                // its own. Any colour operator inside it is a violation the
-                // reference renderers ignore; honouring them paints the cell's
-                // colour instead of the tint (#1373).
-                _state.SuppressColorOperators = true;
-            }
+            EnterTilingCellState(savedState, strokePaint, paintType);
 
             var clip = _canvas.LocalClipBounds;
             if (clip.Width <= 0 || clip.Height <= 0)
@@ -211,7 +242,7 @@ internal partial class RenderContext
             var xStepAbs = Math.Abs(xStep);
             var yStepAbs = Math.Abs(yStep);
             if (NeedsComposedTilingCell(bbox, xStepAbs, yStepAbs))
-                return RenderComposedTilingPatternCells(content, clip, bbox, xStepAbs, yStepAbs);
+                return RenderComposedTilingPatternCells(cell, clip, xStepAbs, yStepAbs);
 
             var tileMinX = (float)(Math.Ceiling((clip.Left - bbox.Right) / xStepAbs) * xStepAbs);
             var tileMaxX = (float)(Math.Floor((clip.Right - bbox.Left) / xStepAbs) * xStepAbs);
@@ -220,17 +251,18 @@ internal partial class RenderContext
             if (tileMinX > tileMaxX || tileMinY > tileMaxY)
                 return true;
 
+            // Past the cap (cells much smaller than a pixel, #2420) the cell is recorded once
+            // and repeated by a shader, as for overlapping cells, instead of being given up.
             const int maxTiles = 4096;
-            var tileCount = 0;
+            var tilesX = Math.Round((tileMaxX - tileMinX) / xStepAbs) + 1;
+            var tilesY = Math.Round((tileMaxY - tileMinY) / yStepAbs) + 1;
+            if (tilesX * tilesY > maxTiles)
+                return RenderRepeatedComposedTilingPatternCell(cell, clip, bbox, [SKPoint.Empty]);
+
             for (var ty = tileMinY; ty <= tileMaxY; ty += yStepAbs)
             {
                 for (var tx = tileMinX; tx <= tileMaxX; tx += xStepAbs)
-                {
-                    if (++tileCount > maxTiles)
-                        return false;
-
-                    RenderTilingPatternContentInstance(content, tx, ty, bbox);
-                }
+                    RenderTilingPatternContentInstance(cell, tx, ty);
             }
 
             return true;
@@ -238,19 +270,103 @@ internal partial class RenderContext
         finally
         {
             _tilingPatternDepth--;
+            _strokePatternPaint = strokePaint;
             _state = savedState;
+            _textState = savedTextState;
+            _currentFont = savedFont;
             _resourcesStack.Pop();
             _canvas.Restore();
         }
     }
 
+    /// <summary>
+    /// Set up the state every cell of a tiling pattern starts from. §8.7.3.3: the cell
+    /// is painted with the graphics state at the beginning of the content stream that
+    /// selected the pattern, so line width, cap, join, miter limit, dash and the text
+    /// parameters come from that stream's start, not from the paint (#2423). mutool,
+    /// pdftocairo and Ghostscript agree on those. The colour of the slot that selected
+    /// the pattern starts there too; alpha, blend mode, soft mask, overprint and the
+    /// other slot's colour stay as at the paint, as mutool and pdftocairo paint them
+    /// (Ghostscript resets the other slot as well). An uncoloured (PaintType 2) cell
+    /// paints in the tint, in both slots.
+    /// </summary>
+    /// <param name="paint">The state at the paint, as <see cref="RenderTilingPattern"/> found it.</param>
+    /// <param name="strokePaint">The state before a pattern stroke moved its pattern into the fill slots, or null for a fill.</param>
+    /// <param name="paintType">The pattern's <c>/PaintType</c>.</param>
+    private void EnterTilingCellState(GraphicsState paint, GraphicsState? strokePaint, int paintType)
+    {
+        var entry = strokePaint != null ? strokePaint.StrokePatternEntry : paint.FillPatternEntry;
+        if (entry != null)
+        {
+            var start = entry.State;
+            _state.LineWidth = start.LineWidth;
+            _state.LineCap = start.LineCap;
+            _state.LineJoin = start.LineJoin;
+            _state.MiterLimit = start.MiterLimit;
+            _state.DashArray = start.DashArray;
+            _state.DashPhase = start.DashPhase;
+            RestoreTextParameters(entry.Text);
+        }
+
+        if (paintType == 2)
+        {
+            _state.StrokeColor = paint.FillColor;
+            _state.FillColor = paint.FillColor;
+            _state.StrokeAlpha = paint.FillAlpha;
+            _state.FillAlpha = paint.FillAlpha;
+            // §8.7.3.3: an uncoloured pattern's cell carries no colour of
+            // its own. Any colour operator inside it is a violation the
+            // reference renderers ignore; honouring them paints the cell's
+            // colour instead of the tint (#1373).
+            _state.SuppressColorOperators = true;
+        }
+        else if (strokePaint != null)
+        {
+            // The fill slots hold the stroke's pattern while it paints; the cell's fill
+            // is the real fill colour at the stroke. Its alpha stays the stroke's: the
+            // stroke's /CA applies to everything the pattern paints.
+            _state.FillColor = strokePaint.FillColor;
+            _state.FillColorSpace = strokePaint.FillColorSpace;
+            _state.FillDeviceCmyk = strokePaint.FillDeviceCmyk;
+            _state.FillColorSource = strokePaint.FillColorSource;
+            if (entry != null)
+            {
+                _state.StrokeColor = entry.State.StrokeColor;
+                _state.StrokeColorSpace = entry.State.StrokeColorSpace;
+                _state.StrokeDeviceCmyk = entry.State.StrokeDeviceCmyk;
+                _state.StrokeColorSource = entry.State.StrokeColorSource;
+            }
+        }
+        else if (entry != null)
+        {
+            _state.FillColor = entry.State.FillColor;
+            _state.FillColorSpace = entry.State.FillColorSpace;
+            _state.FillDeviceCmyk = entry.State.FillDeviceCmyk;
+            _state.FillColorSource = entry.State.FillColorSource;
+        }
+
+        _state.FillPatternName = null;
+        _state.StrokePatternName = null;
+        _state.FillPatternEntry = null;
+        _state.StrokePatternEntry = null;
+        _state.SavedTextParameters = null;
+        // §8.7.2 NOTE 1: a pattern used within another pattern maps to the
+        // outer pattern's space. The cell's canvas now IS that space while
+        // CurrentTransform stays at the painting CTM, so the base is that
+        // CTM: inv(CTM) x base is the identity, and an inner pattern's
+        // /Matrix lands in the cell (#2247). MuPDF and Ghostscript agree.
+        _state.ContentStreamBase = _state.CurrentTransform;
+        // The cell is a content stream: a pattern selected inside it starts from here.
+        _state.StreamEntry = CaptureStreamEntry();
+    }
+
     private bool RenderComposedTilingPatternCells(
-        byte[] content,
+        TilingCell cell,
         SKRect clip,
-        SKRect bbox,
         float xStep,
         float yStep)
     {
+        var bbox = cell.BBox;
         const float epsilon = 0.0001f;
         var cellMinX = (float)(Math.Floor(clip.Left / xStep) * xStep);
         var cellMaxX = (float)(Math.Floor((clip.Right - epsilon) / xStep) * xStep);
@@ -298,9 +414,8 @@ internal partial class RenderContext
             cellCountX * cellCountY * origins.Count <= maxDirectContentInstances)
         {
             return RenderDirectComposedTilingPatternCells(
-                content,
+                cell,
                 clip,
-                bbox,
                 xStep,
                 yStep,
                 origins,
@@ -310,13 +425,12 @@ internal partial class RenderContext
                 cellMaxY);
         }
 
-        return RenderRepeatedComposedTilingPatternCell(content, clip, bbox, cellBounds, origins);
+        return RenderRepeatedComposedTilingPatternCell(cell, clip, cellBounds, origins);
     }
 
     private bool RenderDirectComposedTilingPatternCells(
-        byte[] content,
+        TilingCell tilingCell,
         SKRect clip,
-        SKRect bbox,
         float xStep,
         float yStep,
         IReadOnlyList<SKPoint> origins,
@@ -342,7 +456,7 @@ internal partial class RenderContext
                     _canvas.ClipRect(cell, SKClipOperation.Intersect, antialias: false);
 
                     foreach (var origin in origins)
-                        RenderTilingPatternContentInstance(content, cellX + origin.X, cellY + origin.Y, bbox);
+                        RenderTilingPatternContentInstance(tilingCell, cellX + origin.X, cellY + origin.Y);
                 }
                 finally
                 {
@@ -355,9 +469,8 @@ internal partial class RenderContext
     }
 
     private bool RenderRepeatedComposedTilingPatternCell(
-        byte[] content,
+        TilingCell tilingCell,
         SKRect clip,
-        SKRect bbox,
         SKRect cellBounds,
         IReadOnlyList<SKPoint> origins)
     {
@@ -376,12 +489,13 @@ internal partial class RenderContext
 #pragma warning restore CA2000
             CopyRenderScopeTo(child);
             child._state = _state.Clone();
-            child._state.FillPatternName = null;
-            child._state.StrokePatternName = null;
+            child.RestoreTextParameters(CaptureTextParameters());
             child._tilingPatternDepth = _tilingPatternDepth;
+            // The recorded cell is walked content like any other: the render's walker brackets it.
+            child._walker = _walker;
 
             foreach (var origin in origins)
-                child.RenderTilingPatternContentInstance(content, origin.X, origin.Y, bbox);
+                child.RenderTilingPatternContentInstance(tilingCell, origin.X, origin.Y);
 
             cellCanvas.Restore();
             cellPicture = recorder.EndRecording();
@@ -428,7 +542,13 @@ internal partial class RenderContext
         child._unscopedHiddenDepth = _unscopedHiddenDepth;
     }
 
-    private void RenderTilingPatternContentInstance(byte[] content, float tx, float ty, SKRect bbox)
+    /// <summary>
+    /// Paint one cell at (<paramref name="tx"/>, <paramref name="ty"/>) in pattern space. The
+    /// cell runs as walked content (#2386 step 5): the walker enters it from the selecting
+    /// stream's start with <see cref="ContentStreamWalker.EnterTilingPatternCell"/>, as the
+    /// renderer's own state does in <see cref="EnterTilingCellState"/>.
+    /// </summary>
+    private void RenderTilingPatternContentInstance(TilingCell cell, float tx, float ty)
     {
         var savedCanvasCount = _canvas.SaveCount;
         var savedStateStack = SnapshotGraphicsStateStack();
@@ -448,8 +568,11 @@ internal partial class RenderContext
         {
             _canvas.Translate(tx, ty);
             // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
-            _canvas.ClipRect(bbox, SKClipOperation.Intersect, antialias: false);
-            ExecuteContentBytes(content);
+            _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
+            if (cell.Walked)
+                ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Pattern, cell.Stroking, tx, ty));
+            else
+                ExecuteContentBytes(cell.Content);
         }
         finally
         {
@@ -1834,6 +1957,18 @@ internal partial class RenderContext
 
     #region Color Space Operators (SC, SCN, sc, scn)
 
+    /// <summary>
+    /// The pattern name a <c>/Pattern</c> colour space starts with. §8.6.8 (Table 73): the
+    /// initial colour of a Pattern space is a pattern that paints nothing, so a fill or
+    /// stroke before any <c>scn</c>/<c>SCN</c> paints nothing, as in mutool, pdftocairo
+    /// and Ghostscript (#2428). §7.3.5 forbids the null character in a name, so no
+    /// resource can be called this and it resolves to no pattern on both sides.
+    /// </summary>
+    private const string NoPattern = "\0";
+
+    private bool IsPatternColorSpace(string name) =>
+        ResolveColorSpace(name)?.Type == PdfColorSpaceType.Pattern;
+
     private void SetStrokingColor(IReadOnlyList<PdfObject> operands)
     {
         // §8.7.3.1: a pattern can be the stroking colour as well as the fill (#2229).
@@ -1844,6 +1979,7 @@ internal partial class RenderContext
         {
             _state.StrokePatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
             _state.StrokePatternBase = _state.ContentStreamBase;
+            _state.StrokePatternEntry = _state.StreamEntry;
             _state.StrokeDeviceCmyk = null;
             var tintColor = ParsePatternTintColor(operands, _state.StrokeColorSpace);
             if (tintColor.HasValue)
@@ -1896,6 +2032,7 @@ internal partial class RenderContext
         {
             _state.FillPatternName = operands.OfType<PdfName>().FirstOrDefault()?.Value;
             _state.FillPatternBase = _state.ContentStreamBase;
+            _state.FillPatternEntry = _state.StreamEntry;
             _state.FillDeviceCmyk = null;
             var tintColor = ParsePatternTintColor(operands, _state.FillColorSpace);
             if (tintColor.HasValue)
