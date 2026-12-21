@@ -929,9 +929,10 @@
                                    FontSize="12" FontWeight="Medium"/>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" InputGesture="Ctrl+D2"/>
-                                <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" InputGesture="Ctrl+D0"/>
-                                <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" InputGesture="Ctrl+D1"/>
+                                <!-- #2403: the gestures come from the command, per platform. -->
+                                <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
+                                <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" access:CommandAccessibility.CommandId="view.zoomFitPage"/>
+                                <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" access:CommandAccessibility.CommandId="view.zoomActualSize"/>
                                 <Separator/>
                                 <MenuItem Header="50%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.5</x:Double></MenuItem.CommandParameter></MenuItem>
                                 <MenuItem Header="75%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.75</x:Double></MenuItem.CommandParameter></MenuItem>

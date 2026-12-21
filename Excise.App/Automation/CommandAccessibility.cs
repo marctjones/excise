@@ -135,6 +135,11 @@ internal static class CommandAccessibility
         AutomationProperties.SetHelpText(control, BuildHelpText(metadata));
         UpdateItemStatus(control, metadata);
 
+        // #2403: a menu item that names its command but no gesture shows the
+        // platform's chord (⌘1 on macOS, Ctrl+2 elsewhere), not a hard-coded Ctrl one.
+        if (control is MenuItem { InputGesture: null } item)
+            item.InputGesture = Services.Input.CommandShortcutPolicy.GetGesture(metadata, OperatingSystem.IsMacOS());
+
         if (!GetKeepToolTip(control))
             ToolTip.SetTip(control, GetShowToolTip(control) ? BuildTooltip(metadata, label) : null);
     }

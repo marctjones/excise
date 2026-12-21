@@ -661,21 +661,8 @@ internal static class MacNativeMenuBuilder
             return item;
         }
 
-        private static KeyGesture? GestureFor(string? commandId)
-        {
-            var shortcut = commandId is null ? null : Services.Input.CommandShortcutPolicy.GetChord(PdfCommandRegistry.Get(commandId), mac: true);
-            // A bare digit parses as its numeric Key value ("0" is Key.None): name the key, D0.
-            if (shortcut is [.., '+', >= '0' and <= '9'])
-                shortcut = shortcut.Insert(shortcut.Length - 1, "D");
-            // Brackets and the slash parse only by their key names.
-            if (shortcut is [.., '+', '/'])
-                shortcut = shortcut[..^1] + nameof(Key.OemQuestion);
-            if (shortcut is [.., '+', '['])
-                shortcut = shortcut[..^1] + nameof(Key.OemOpenBrackets);
-            else if (shortcut is [.., '+', ']'])
-                shortcut = shortcut[..^1] + nameof(Key.OemCloseBrackets);
-            return shortcut is null ? null : KeyGesture.Parse(shortcut);
-        }
+        private static KeyGesture? GestureFor(string? commandId) =>
+            commandId is null ? null : Services.Input.CommandShortcutPolicy.GetGesture(PdfCommandRegistry.Get(commandId), mac: true);
 
         private static NativeMenuItem CommandItem(string header, ICommand? command, string? commandId = null) =>
             new(header)
