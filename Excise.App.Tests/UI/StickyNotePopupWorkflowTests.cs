@@ -118,8 +118,9 @@ public class StickyNotePopupWorkflowTests
         (popupRect.Value.Top - popupRect.Value.Bottom).Should().BeApproximately(
             MainWindowViewModel.DefaultStickyNoteCardHeight, 0.01);
         popupRect.Value.Left.Should().BeApproximately(rect.Left, 0.01,
-            "the card must start exactly where the note was placed, same top-left as the anchor");
-        popupRect.Value.Top.Should().BeApproximately(rect.Top, 0.01);
+            "the card must start where the note was placed, same left edge as the anchor");
+        popupRect.Value.Top.Should().BeGreaterThanOrEqualTo(rect.Top - 0.01,
+            "the card starts at the anchor's top, or higher when it had to move up into the window (#2455)");
 
         window.Close();
         Cleanup(tempDir);
@@ -287,6 +288,11 @@ public class StickyNotePopupWorkflowTests
         Cleanup(tempDir);
     }
 
+    /// <summary>The middle of a resting note's icon (#2455: at rest a note is only its icon).</summary>
+    private static Point IconCenterInWindow(MainWindow window, PdfViewerControl viewer, MainWindowViewModel vm, PdfRectangle iconRect) =>
+        PdfPointToWindow(window, viewer, vm,
+            (X: iconRect.Left + PdfAnnotation.TextIconSize / 2, Y: iconRect.Top - PdfAnnotation.TextIconSize / 2))!.Value;
+
     [FixedAvaloniaFact]
     public async Task ShortPressRelease_OnARestingNote_EntersEditInPlace_RectUnchanged()
     {
@@ -296,60 +302,49 @@ public class StickyNotePopupWorkflowTests
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Short click fixture");
 
         var (vm, window, viewer, originalRect) = await PlaceCardThenReturnToRestAsync(sourcePath);
-
-        var restingCenter = PdfPointToWindow(
-            window, viewer, vm,
-            (X: (originalRect.Left + originalRect.Right) / 2, Y: (originalRect.Top + originalRect.Bottom) / 2))!.Value;
+        var iconRect = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
+            .Single(a => a.Subtype == PdfAnnotationSubtype.Text).Rect;
+        var iconCenter = IconCenterInWindow(window, viewer, vm, iconRect);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            window.MouseDown(restingCenter, MouseButton.Left);
-            window.MouseUp(restingCenter, MouseButton.Left);
+            window.MouseDown(iconCenter, MouseButton.Left);
+            window.MouseUp(iconCenter, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
         vm.StickyNotePopup.Should().NotBeNull(
-            "a press/release with no movement on a resting note must enter edit mode, not move it");
-        // #1797: originalRect (from PlaceCardThenReturnToRestAsync) is the
-        // CARD's rect (the linked /Popup's /Rect) — a click reopens the
-        // editor exactly where the resting card was, and must never touch
-        // the note's own /Rect (its true anchor) either.
-        vm.StickyNotePopup!.DisplayRect.Should().Be(originalRect,
-            "a click must reopen the card exactly where it was resting, no visual jump");
+            "a press/release with no movement on a resting note's icon must open it, not move it");
+        // originalRect (from PlaceCardThenReturnToRestAsync) is the CARD's rect (the linked
+        // /Popup's /Rect): a click opens the card there and changes neither rect.
+        vm.StickyNotePopup!.DisplayRect.Should().Be(originalRect, "the card opens at its /Popup /Rect");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         note.PopupRect.Should().Be(originalRect, "a click must never change the card's /Rect");
-        note.Rect.Should().Be(vm.StickyNotePopup!.Rect, "a click must never change the note's own /Rect (its anchor)");
+        note.Rect.Should().Be(iconRect, "a click must never change the note's own /Rect");
 
         window.Close();
         Cleanup(tempDir);
     }
 
     [FixedAvaloniaFact]
-    public async Task RealDragPastTheThreshold_OnARestingNote_MovesItsCard_ButNeverTheNotesOwnAnchor_QpdfIndependentlySeesBoth()
+    public async Task RealDragPastTheThreshold_OnANotesIcon_MovesTheNoteAndItsCard_QpdfIndependentlySeesBoth()
     {
-        // CLAUDE.md's no-self-oracle rule: prove the moved /Rect landed in
-        // the SAVED BYTES via qpdf's own independent parse, not just excise's
-        // in-memory PdfCoreDocument — the same shape
-        // PlaceAndSave_QpdfIndependentlySeesBothTheNoteAndItsPopup already
-        // uses for note+popup existence.
+        // CLAUDE.md's no-self-oracle rule: prove the moved rects landed in the SAVED BYTES via
+        // qpdf's own independent parse, not just excise's in-memory PdfCoreDocument.
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
 
         var (sourcePath, outputPath, tempDir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Drag fixture");
 
-        // #1797: originalRect is the CARD's rect (linked /Popup's /Rect) —
-        // what a drag actually targets and repositions.
         var (vm, window, viewer, originalRect) = await PlaceCardThenReturnToRestAsync(sourcePath);
         var originalIconRect = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text).Rect;
 
-        var dragStart = PdfPointToWindow(
-            window, viewer, vm,
-            (X: (originalRect.Left + originalRect.Right) / 2, Y: (originalRect.Top + originalRect.Bottom) / 2))!.Value;
-        // Comfortably past PdfViewerControl's 5-DIP click/drag threshold in
-        // both axes.
+        // #2455: at rest the note is its icon, so the icon is what a drag picks up.
+        var dragStart = IconCenterInWindow(window, viewer, vm, originalIconRect);
+        // Comfortably past PdfViewerControl's 5-DIP click/drag threshold in both axes.
         var dragEnd = new Point(dragStart.X + 60, dragStart.Y + 40);
 
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseDown(dragStart, MouseButton.Left));
@@ -359,22 +354,23 @@ public class StickyNotePopupWorkflowTests
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(dragEnd, MouseButton.Left));
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().BeNull("a drag must move the card, not enter edit mode");
+        vm.StickyNotePopup.Should().BeNull("a drag must move the note, not open it");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
-        note.Rect.Should().Be(originalIconRect,
-            "dragging the card must NEVER move the note's own /Rect — its true anchor location (§12.5.6.14)");
+        var movedIcon = note.Rect;
+        // Screen right+down maps to PDF right (+X) and down (-Y) — CLAUDE.md's pdfY/screenY rule.
+        movedIcon.Left.Should().BeGreaterThan(originalIconRect.Left, "dragging right on screen moves the note right");
+        movedIcon.Top.Should().BeLessThan(originalIconRect.Top, "dragging down on screen lowers the note's pdfY");
+        (movedIcon.Right - movedIcon.Left).Should().BeApproximately(originalIconRect.Right - originalIconRect.Left, 0.5,
+            "a move translates the rect; it must not resize the icon");
 
         var movedRect = note.PopupRect!.Value;
-        movedRect.Should().NotBe(originalRect, "a real drag past the threshold must move the CARD's /Rect");
-        // Screen right+down maps to PDF right (+X) and down (-Y, bottom-left
-        // origin) — CLAUDE.md's pdfY/screenY rule.
-        movedRect.Left.Should().BeGreaterThan(originalRect.Left, "dragging right on screen must move the card right in PDF space");
-        movedRect.Top.Should().BeLessThan(originalRect.Top, "dragging down on screen must lower the card's pdfY");
-        (movedRect.Right - movedRect.Left).Should().BeApproximately(originalRect.Right - originalRect.Left, 0.5,
-            "a move translates the rect — it must not resize the card");
-        (movedRect.Top - movedRect.Bottom).Should().BeApproximately(originalRect.Top - originalRect.Bottom, 0.5);
+        (movedRect.Left - originalRect.Left).Should().BeApproximately(movedIcon.Left - originalIconRect.Left, 0.5,
+            "the card moves with the note, by the same distance");
+        (movedRect.Top - originalRect.Top).Should().BeApproximately(movedIcon.Top - originalIconRect.Top, 0.5);
+        (movedRect.Top - movedRect.Bottom).Should().BeApproximately(originalRect.Top - originalRect.Bottom, 0.5,
+            "a move must not resize the card");
 
         await vm.SaveFileAsAsync(outputPath);
         window.Close();
@@ -382,15 +378,12 @@ public class StickyNotePopupWorkflowTests
         var annotations = QpdfReferenceTool.ListAnnotations(outputPath);
         annotations.Should().NotBeNull("qpdf must be able to enumerate the saved file's annotations");
         var savedNote = annotations!.Single(a => a.Subtype == "Text");
-        Math.Abs(savedNote.Left - originalIconRect.Left).Should().BeLessThan(0.5,
-            "qpdf's own independent parse of the saved bytes must see the note's /Rect UNCHANGED — " +
-            "proof a drag never touches the anchor, not just excise's own in-memory model");
-        Math.Abs(savedNote.Top - originalIconRect.Top).Should().BeLessThan(0.5);
-
+        Math.Abs(savedNote.Left - movedIcon.Left).Should().BeLessThan(0.5,
+            "qpdf's own parse of the saved bytes sees the moved note");
+        Math.Abs(savedNote.Top - movedIcon.Top).Should().BeLessThan(0.5);
         var savedPopup = annotations!.Single(a => a.Subtype == "Popup");
         Math.Abs(savedPopup.Left - movedRect.Left).Should().BeLessThan(0.5,
-            "qpdf's own independent parse of the saved bytes must see the MOVED /Popup /Rect — " +
-            "proof the card's position update reached the file");
+            "qpdf's own parse of the saved bytes sees the moved /Popup /Rect");
         Math.Abs(savedPopup.Top - movedRect.Top).Should().BeLessThan(0.5);
 
         Cleanup(tempDir);
@@ -624,10 +617,11 @@ public class StickyNotePopupWorkflowTests
             viewer.StickyNoteMoved += (_, e) =>
             {
                 moved = e;
-                // What the app's move does to the document: rewrite the linked
-                // /Popup's /Rect in place, then tell the viewer its caches are stale.
+                // What the app's move does to the document: rewrite the note's /Rect and its
+                // linked /Popup's in place, then tell the viewer its caches are stale.
                 var note = document.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
-                document.MoveTextAnnotationPopup(note, e.NewCardRect);
+                var movedNote = document.MoveTextAnnotation(1, note, e.NewIconRect);
+                document.MoveTextAnnotationPopup(movedNote, e.NewCardRect);
                 viewer.InvalidatePageCache();
             };
 
@@ -637,11 +631,12 @@ public class StickyNotePopupWorkflowTests
                 for (int i = 0; i < 4; i++) { await Task.Delay(25); window.UpdateLayout(); }
             }
 
-            var cardCenter = ToWindow((card.Left + card.Right) / 2, (card.Top + card.Bottom) / 2);
+            // #2455: at rest a note is its icon, so the icon is what hovers and drags.
+            var cardCenter = ToWindow((icon.Left + icon.Right) / 2, (icon.Top + icon.Bottom) / 2);
             var offPage = ToWindow(pageBox.Left - 20, pageBox.Top - 100); // the letterbox margin left of the page
             await MoveAsync(offPage);
             await MoveAsync(cardCenter);
-            hovered.Should().Contain(contents, "fixture: hovering the resting card reports the note (and caches the page's annotations)");
+            hovered.Should().Contain(contents, "fixture: hovering the resting icon reports the note (and caches the page's annotations)");
 
             // A real drag, far enough that the new card does not overlap the old one.
             var dragEnd = new Point(cardCenter.X + 160, cardCenter.Y + 120);
@@ -651,17 +646,17 @@ public class StickyNotePopupWorkflowTests
             await Task.Delay(50);
             await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(dragEnd, MouseButton.Left));
             for (int i = 0; i < 4; i++) { await Task.Delay(25); window.UpdateLayout(); }
-            moved.Should().NotBeNull("a drag past the threshold on a resting card in continuous view moves it");
-            var newCard = moved!.NewCardRect;
-            (newCard.Left > card.Right || newCard.Top < card.Bottom).Should().BeTrue(
-                "fixture: the moved card must not overlap the old one, or a stale hit-test could still land");
+            moved.Should().NotBeNull("a drag past the threshold on a resting icon in continuous view moves it");
+            var newIcon = moved!.NewIconRect;
+            (newIcon.Left > icon.Right || newIcon.Top < icon.Bottom).Should().BeTrue(
+                "fixture: the moved icon must not overlap the old one, or a stale hit-test could still land");
 
-            var newCenter = ToWindow((newCard.Left + newCard.Right) / 2, (newCard.Top + newCard.Bottom) / 2);
+            var newCenter = ToWindow((newIcon.Left + newIcon.Right) / 2, (newIcon.Top + newIcon.Bottom) / 2);
             await MoveAsync(offPage);
             hovered.Should().BeNull("fixture: off the page nothing is hovered");
             await MoveAsync(newCenter);
             hovered.Should().Contain(contents,
-                "after InvalidatePageCache the hover hit-test must see the card where it now is, in continuous view too");
+                "after InvalidatePageCache the hover hit-test must see the note where it now is, in continuous view too");
         }
         finally
         {
@@ -677,7 +672,7 @@ public class StickyNotePopupWorkflowTests
     /// caches through the continuous invalidation alone. <see
     /// cref="DragThenHover_InContinuousView_InvalidatePageCacheDropsTheStaleAnnotationHitTest"/>
     /// pins the other clearing path; here <c>InvalidatePageCache</c> is never called,
-    /// so only the continuous invalidation can make the moved card hover.
+    /// so only the continuous invalidation can make the moved note hover.
     /// </summary>
     [FixedAvaloniaFact]
     public async Task MovedInPlace_ThenRefreshContinuousLayout_TheNoteHoversWhereItNowIs()
@@ -688,7 +683,7 @@ public class StickyNotePopupWorkflowTests
         var icon = new PdfRectangle(pageBox.Left + 120, pageBox.Top - 330, pageBox.Left + 120 + PdfAnnotation.TextIconSize,
             pageBox.Top - 330 + PdfAnnotation.TextIconSize);
         var card = new PdfRectangle(pageBox.Left + 120, pageBox.Top - 380, pageBox.Left + 200, pageBox.Top - 330);
-        var movedCard = new PdfRectangle(card.Left + 200, card.Bottom - 100, card.Right + 200, card.Top - 100);
+        var movedIcon = new PdfRectangle(icon.Left + 200, icon.Bottom - 100, icon.Right + 200, icon.Top - 100);
         document.AddTextAnnotation(1, icon, contents, withPopup: true, popupRect: card);
 
         var viewer = new PdfViewerControl();
@@ -719,18 +714,18 @@ public class StickyNotePopupWorkflowTests
                 return hovered;
             }
 
-            (await HoverAsync(card)).Should().Contain(contents, "fixture: the resting card hovers (and is cached)");
+            (await HoverAsync(icon)).Should().Contain(contents, "fixture: the resting icon hovers (and is cached)");
 
             var note = document.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
-            document.MoveTextAnnotationPopup(note, movedCard);
+            document.MoveTextAnnotation(1, note, movedIcon);
             viewer.RefreshContinuousLayout();
             // The refresh resets the viewer's hover state without raising an event;
             // forget the last reported value too, or a stale one would pass below.
             hovered = null;
 
-            (await HoverAsync(movedCard)).Should().Contain(contents,
-                "after a structural refresh the hover hit-test must see the card where it now is");
-            (await HoverAsync(card)).Should().BeNull("and no longer where it was");
+            (await HoverAsync(movedIcon)).Should().Contain(contents,
+                "after a structural refresh the hover hit-test must see the note where it now is");
+            (await HoverAsync(icon)).Should().BeNull("and no longer where it was");
         }
         finally
         {

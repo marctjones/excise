@@ -1172,17 +1172,30 @@ internal partial class MainWindow : Window
         if (host.Child is ContentControl { Presenter.Child: Control view } &&
             view.FindControl<TextBox>("FreeTextBox") is { } textBox)
         {
-            textBox.Padding = new Thickness(FreeTextInsetPoints * scale);
+            // The appearance puts the first baseline 0.8 font sizes below the inset; the text
+            // box puts it one ascent below its top padding. Match them, so the text does not
+            // ride up to the box's edge while typing and then jump when it is saved.
+            var inset = FreeTextInsetPoints * scale;
+            var top = inset + 0.8 * editor.FontSizeDips - AscentDips(textBox, editor.FontSizeDips);
+            textBox.Padding = new Thickness(inset, Math.Max(0, top), inset, inset);
         }
+    }
+
+    /// <summary>The ascent, in DIPs, of the first font of <paramref name="textBox"/>'s family that resolves.</summary>
+    private static double AscentDips(TextBox textBox, double fontSize)
+    {
+        var typeface = new Typeface(textBox.FontFamily, textBox.FontStyle, textBox.FontWeight);
+        return FontManager.Current.TryGetGlyphTypeface(typeface, out var glyphs) && glyphs.Metrics.DesignEmHeight > 0
+            ? -glyphs.Metrics.Ascent * fontSize / glyphs.Metrics.DesignEmHeight
+            : 0.8 * fontSize;
     }
 
     /// <summary>The FreeText appearance's text inset in points: no border plus 2 pt (<c>BuildFreeTextAppearanceStream</c>).</summary>
     private const double FreeTextInsetPoints = 2;
 
     /// <summary>
-    /// Positions AND SIZES the card host exactly where/how the note's
-    /// resting-state rendering (SkiaRenderer's <c>RenderStickyNoteDefault</c>)
-    /// drew it (#1788, "no visual jump" reworked by #1794).
+    /// Positions AND SIZES the card host at the note's /Popup /Rect, where the
+    /// card opens (#1788, #1797; at rest the note is only its icon, #2455).
     /// <see cref="PdfViewerControl.GetViewerPositionForPageRect"/> is the one
     /// coordinate-conversion boundary crossed here — no independent DPI/zoom
     /// math lives in this file. Best-effort: if the viewer or the host is not
@@ -1212,9 +1225,36 @@ internal partial class MainWindow : Window
         var anchor = new Point(dips.Value.Left, dips.Value.Top);
         var inDocumentArea = _pdfViewerControl.TranslatePoint(anchor, documentArea) ?? anchor;
 
+        // #2455: a new card placed near the window's edge would open partly off-screen. Move
+        // it, once, by the overflow, in points, so the saved card is where it was typed.
+        var area = documentArea.Bounds.Size;
+        if (popup.NeedsBringIntoView && area.Width > 0 && area.Height > 0 &&
+            popup.DisplayRect.Width > 0 && popup.DisplayRect.Height > 0)
+        {
+            popup.NeedsBringIntoView = false;
+            const double edge = 8;
+            var dx = IntoView(inDocumentArea.X - edge, dips.Value.Width, area.Width - 2 * edge);
+            var dy = IntoView(inDocumentArea.Y - edge, dips.Value.Height, area.Height - 2 * edge);
+            if (dx != 0 || dy != 0)
+            {
+                var dipsPerPoint = dips.Value.Width / popup.DisplayRect.Width;
+                // Screen y grows down, PDF y up.
+                popup.MoveNewCardBy(dx / dipsPerPoint, -dy / dipsPerPoint);
+                RepositionStickyNotePopup(viewModel);
+                return;
+            }
+        }
+
         host.Margin = new Thickness(Math.Max(0, inDocumentArea.X), Math.Max(0, inDocumentArea.Y), 0, 0);
         popup.CardWidthDips = Math.Max(1, dips.Value.Width);
         popup.CardHeightDips = Math.Max(1, dips.Value.Height);
+    }
+
+    /// <summary>How far to move a span starting at <paramref name="start"/> so it lies within [0, <paramref name="limit"/>]; the start wins when it cannot fit.</summary>
+    private static double IntoView(double start, double length, double limit)
+    {
+        var shift = start + length > limit ? limit - (start + length) : 0;
+        return start + shift < 0 ? -start : shift;
     }
 
     private void OnPageChanged(object? sender, PageChangedEventArgs e)

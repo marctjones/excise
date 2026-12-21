@@ -120,7 +120,7 @@ public class StickyNoteUndoTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 90000)]
-    public async Task MovingANotesCard_CanBeUndone_AndTheSavedPopupRectIsBack()
+    public async Task MovingANote_CanBeUndone_AndTheSavedIconAndPopupRectsAreBack()
     {
         RequireQpdf();
         var (vm, window) = await OpenWithNoteAsync("MOVEME");
@@ -128,9 +128,14 @@ public class StickyNoteUndoTests : IDisposable
         var original = note.PopupRect!.Value;
         var iconRect = note.Rect;
 
+        // #2455: a drag on the icon moves the note and its card together.
+        var movedIcon = new PdfRectangle(iconRect.Left + 150, iconRect.Bottom - 100, iconRect.Right + 150, iconRect.Top - 100);
         var moved = new PdfRectangle(original.Left + 150, original.Bottom - 100, original.Right + 150, original.Top - 100);
-        await vm.MoveStickyNoteAsync(1, iconRect, moved);
+        await vm.MoveStickyNoteAsync(1, iconRect, movedIcon, moved);
         vm.UndoMenuHeader.Should().Be("_Undo Move sticky note");
+        var after = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        after.Rect.Left.Should().BeApproximately(movedIcon.Left, 0.01, "the note itself moved");
+        after.PopupRect!.Value.Left.Should().BeApproximately(moved.Left, 0.01, "its card moved with it");
 
         await vm.UndoCommand.Execute();
 
@@ -142,6 +147,10 @@ public class StickyNoteUndoTests : IDisposable
         rects[0][1].Should().BeApproximately(original.Bottom, 0.01);
         rects[0][2].Should().BeApproximately(original.Right, 0.01);
         rects[0][3].Should().BeApproximately(original.Top, 0.01);
+        using var reopened = PdfDocument.Open(saved);
+        var back = reopened.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        back.Rect.Left.Should().BeApproximately(iconRect.Left, 0.01, "undo puts the note back too");
+        back.Rect.Top.Should().BeApproximately(iconRect.Top, 0.01);
         window.Close();
     }
 

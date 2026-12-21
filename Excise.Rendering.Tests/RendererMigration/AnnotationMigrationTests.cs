@@ -391,35 +391,61 @@ public class AnnotationMigrationTests
         }
     }
 
-    // ── sticky notes (§12.5.6.4; excise draws a card, #1794) ──────────────
+    // ── sticky notes (§12.5.6.4: a fixed-size icon; the text is read in the card it opens, #2455) ──
 
     [Fact]
-    public void StickyNote_DrawsItsCardAtThePopupRect_WithItsContents()
+    public void StickyNote_DrawsAnIconAtItsRect_AndNothingAtItsPopup()
     {
         var f = new MigrationFixture();
         var popup = f.Add("<< /Type /Annot /Subtype /Popup /Rect [100 20 190 110] >>");
-        var note = f.Add($"<< /Type /Annot /Subtype /Text /F 4 /Rect [10 170 27 187] /C [1 1 0] /Popup {popup} 0 R " +
-                         "/Contents (A long sticky note whose text wraps onto several lines and must stay inside its card) >>");
+        var note = f.Add($"<< /Type /Annot /Subtype /Text /F 28 /Rect [10 170 27 187] /C [1 1 0] /Popup {popup} 0 R " +
+                         "/Contents (A long sticky note whose text is read in the card the icon opens) >>");
         using var bmp = Render(f.Build("", "", $"/Annots [{note} 0 R {popup} 0 R]"));
-        InkInside(bmp, 100, 20, 190, 110, "the card is at the popup's rect, not the icon's", 1);
-        Ink.Count(bmp, c => c.Red < 150 && c.Green < 150).Should().BeGreaterThan(50, "the contents are drawn on it in a dark ink");
+        InkInside(bmp, 10, 170, 27, 187, "the icon sits at the note's own /Rect; the popup draws nothing at rest", 1);
     }
 
     [Fact]
-    public void StickyNoteWithoutPopup_IsCappedAtTheLargestCard_AndAnEmptyNoteStillDraws()
+    public void StickyNoteIcon_IsAFixedSize_WhateverItsRect()
     {
         using var whole = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [0 0 200 200] /Contents (x) >>");
         using var tiny = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [50 150 50 150] >>");
-        Ink.Count(whole).Should().BeLessThan(40000, "a page-sized /Rect is capped");
-        InkInside(tiny, 50, 150 - 17, 50 + 17, 150, "a degenerate rect grows to the icon size", 1);
+        InkInside(whole, 0, 200 - 17, 17, 200, "a page-sized /Rect still draws one icon at its top-left", 1);
+        InkInside(tiny, 50, 150 - 17, 50 + 17, 150, "a degenerate rect draws the icon at its corner", 1);
     }
 
-    [Fact]
-    public void StickyNoteWithAVeryLongWord_TruncatesWithAnEllipsis()
+    /// <summary>
+    /// §12.5.6.4 has a /Text behave as NoRotate (§12.5.3): on a rotated page the icon stays
+    /// upright, so its folded corner is top-right on screen, as on an unrotated page.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void StickyNoteIcon_StaysUprightOnARotatedPage(int rotate)
     {
-        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [20 100 120 160] /C [0.8 0.9 1] " +
-                                     $"/Contents ({new string('W', 200)}) >>");
-        InkInside(bmp, 20, 100, 120, 160, "nothing leaves the card", 1);
+        var f = new MigrationFixture();
+        var note = f.Add("<< /Type /Annot /Subtype /Text /F 28 /Rect [80 120 97 137] /Contents (x) >>");
+        using var bmp = Render(f.Build("", "", $"/Rotate {rotate} /Annots [{note} 0 R]"),
+            new RenderOptions { Dpi = 288, BackgroundColor = SKColors.White });
+
+        int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red > 245 && c.Green > 245 && c.Blue > 245) continue;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+            }
+
+        maxX.Should().BeGreaterThan(0, "the icon draws");
+        (maxX - minX).Should().BeCloseTo(maxY - minY, 4, "the icon is square");
+        static bool Paper(SKColor c) => c.Red > 200 && c.Green > 180 && c.Blue < 160;
+        Paper(bmp.GetPixel(minX + 6, minY + 6)).Should().BeTrue("the top-left of the icon is note paper");
+        var cornerTip = bmp.GetPixel(maxX - 3, minY + 3);
+        (cornerTip.Red > 245 && cornerTip.Green > 245 && cornerTip.Blue > 245).Should().BeTrue(
+            $"the folded corner is at the top-right on screen at /Rotate {rotate}: the icon is upright");
     }
 
     // ── supplied appearances (§12.5.5) ─────────────────────────────────────

@@ -8,8 +8,7 @@ namespace Excise.Rendering.Tests.Fonts;
 
 /// <summary>
 /// #1958 — <c>RequiresComplexShaping</c> is the script gate that makes the
-/// annotation text paths fail closed (FreeText routes to the typesetter,
-/// sticky notes decline with a diagnostic). It enumerated UTF-16 chars over
+/// FreeText text path fail closed (it routes to the typesetter). It enumerated UTF-16 chars over
 /// BMP-only ranges, so a supplementary-plane Arabic-family script (a surrogate
 /// pair) could never match and was drawn unshaped, which renders plausible but
 /// WRONG text. The gate now walks Unicode scalar values.
@@ -17,7 +16,6 @@ namespace Excise.Rendering.Tests.Fonts;
 [Trait("Kind", "Unit")]
 public class ComplexShapingGateTests
 {
-    private const string StickyNoteDiagnostic = "Sticky note /Contents not drawn";
 
     [Theory]
     [InlineData(0x1E900, "Adlam first")]
@@ -61,25 +59,6 @@ public class ComplexShapingGateTests
     public void LoneSurrogate_DoesNotThrow_AndIsNotComplex()
     {
         RenderContext.RequiresComplexShaping("a\uD83Ab").Should().BeFalse();
-    }
-
-    [Fact]
-    public void StickyNote_WithAdlamContents_EmitsNotDrawnDiagnostic()
-    {
-        // U+1E900..U+1E902, a real Adlam run (a surrogate pair per letter).
-        var diagnostics = Render(StickyNotePdf("﻿" + char.ConvertFromUtf32(0x1E900) +
-            char.ConvertFromUtf32(0x1E901) + char.ConvertFromUtf32(0x1E902)));
-
-        diagnostics.Should().Contain(d => d.Contains(StickyNoteDiagnostic),
-            "Adlam needs joining shapes; the card must decline to draw it unshaped");
-    }
-
-    [Fact]
-    public void StickyNote_WithLatinContents_EmitsNoNotDrawnDiagnostic()
-    {
-        var diagnostics = Render(StickyNotePdf("﻿Hello Załącznik"));
-
-        diagnostics.Should().NotContain(d => d.Contains(StickyNoteDiagnostic));
     }
 
     private const string FreeTextDiagnostic = "FreeText /Contents not drawn";
@@ -126,9 +105,6 @@ public class ComplexShapingGateTests
     }
 
     /// <summary>/Contents as a UTF-16BE hex string (BOM included in the passed text).</summary>
-    private static byte[] StickyNotePdf(string contents) =>
-        AnnotPdf(hex => $"<< /Type /Annot /Subtype /Text /F 4 /Rect [20 20 220 170] /Contents <{hex}> /C [1 0.85 0.2] /Name /Note >>", contents);
-
     private static byte[] FreeTextPdf(string contents) =>
         AnnotPdf(hex => $"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 20 220 170] /Contents <{hex}> /DA (/Helv 10 Tf 0 g) >>", contents);
 

@@ -273,4 +273,211 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
             "qpdf's own parser sees a standard Text annotation holding the typed note");
         saved.Should().ContainSingle(a => a.Subtype == "Popup");
     }
+
+    /// <summary>
+    /// The Mac pass found a finished box drawing its text outside the box: the saved
+    /// appearance clips at the dragged rect, so text that needs more lines than the box holds
+    /// must grow the box, downward from where it was dragged.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task ATextBoxTypedPastItsHeight_GrowsDownward_AndAnotherReaderShowsEveryLine()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        var (vm, window, viewer) = await OpenAsync();
+
+        await DragTextBoxAsync(window, viewer, vm);
+        var editor = vm.FreeTextEditor!;
+        var lines = new[] { "First line", "Second line", "Third line", "Fourth line", "Fifth line", "Sixth line" };
+        editor.Text = string.Join("\n", lines);
+        await SettleAsync(window);
+
+        var frame = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FreeTextFrame");
+        frame.Bounds.Height.Should().BeGreaterThan(editor.BoxHeightDips + 1,
+            "the editor grows with its text instead of scrolling it out of the box");
+
+        await ClickAwayAsync(window);
+
+        var rect = FreeTexts(vm).Should().ContainSingle().Subject.Rect.Normalize();
+        rect.Top.Should().BeApproximately(Target.Top, 1.5, "the box keeps the top edge it was dragged to");
+        rect.Left.Should().BeApproximately(Target.Left, 1.5);
+        rect.Right.Should().BeApproximately(Target.Right, 1.5);
+        rect.Height.Should().BeGreaterThanOrEqualTo(
+            PdfAnnotationAuthoring.FreeTextHeightToFit(string.Join("\n", lines), rect.Width, AnnotationActions.DefaultFreeTextFontSize) - 0.01);
+
+        var output = Path.Combine(_dir, "tall.pdf");
+        await vm.SaveFileAsAsync(output);
+        window.Close();
+
+        var text = MutoolTextExtractor.ExtractPage(output, 1);
+        foreach (var line in lines)
+            text.Should().Contain(line, "mutool draws the saved appearance, which must not clip the text");
+    }
+
+    /// <summary>
+    /// Annotate ▸ Sticky Note and the toolbar's Note do what Add Note does when text is selected:
+    /// a card beside the selection, not a tool armed to click elsewhere.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task StickyNoteTool_WithTextSelected_OpensTheNoteBesideTheSelection()
+    {
+        var (vm, window, _) = await OpenAsync();
+        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+            1, x: 120, y: 120, width: 180, height: 30,
+            renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
+        vm.SelectedText = "Selected clause";
+        vm.HasTextSelection.Should().BeTrue("fixture sanity");
+        vm.Annotations.TryGetNewStickyNoteAnchor(out _, out var anchorX, out var anchorY).Should().BeTrue();
+
+        await vm.ToggleStickyNoteToolCommand.Execute();
+        await SettleAsync(window);
+
+        vm.IsStickyNoteToolActive.Should().BeFalse("with a selection the note goes on it, as Add Note does");
+        var popup = vm.StickyNotePopup;
+        popup.Should().NotBeNull();
+        popup!.Text.Should().BeEmpty();
+        popup.Rect.Left.Should().BeApproximately(anchorX, 0.5, "the note is anchored at the selection");
+        popup.Rect.Top.Should().BeApproximately(anchorY, 0.5);
+        await window.PressEscapeAsync();
+        await SettleAsync(window);
+
+        vm.CurrentTextSelectionPageArea = null;
+        vm.SelectedText = string.Empty;
+        await vm.ToggleStickyNoteToolCommand.Execute();
+        vm.IsStickyNoteToolActive.Should().BeTrue("without a selection it arms the click-to-place tool");
+        await vm.ToggleStickyNoteToolCommand.Execute();
+        vm.IsStickyNoteToolActive.Should().BeFalse("choosing it again turns it off");
+        window.Close();
+    }
+
+    /// <summary>The Mac pass found a note placed near the window's edge opening partly off-screen.</summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task ANewNoteNearTheWindowEdge_OpensInView_AndIsSavedWhereItWasTyped()
+    {
+        var (vm, window, viewer) = await OpenAsync();
+        vm.ZoomLevel = 3.0;
+        await SettleAsync(window);
+
+        // Click-to-place at the page's right edge, which at 300 % is far outside the window.
+        var page = vm.PdfCoreDocument!.GetPage(1);
+        var media = page.MediaBox.Normalize();
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, media.Right - 10, media.Top - 300);
+        await SettleAsync(window);
+
+        var host = window.FindControl<Border>("StickyNotePopupHost")!;
+        var area = window.FindControl<Control>("DocumentArea")!;
+        var hostInArea = host.TranslatePoint(default, area)!.Value;
+        hostInArea.X.Should().BeGreaterThanOrEqualTo(0);
+        (hostInArea.X + host.Bounds.Width).Should().BeLessThanOrEqualTo(area.Bounds.Width + 0.5,
+            "a new card opens fully inside the window");
+
+        // It is on the page where the card was drawn, so the saved card is where it was typed.
+        var displayRect = vm.StickyNotePopup!.DisplayRect;
+        var card = viewer.GetViewerPositionForPageRect(1, displayRect)!.Value;
+        var cardInArea = viewer.TranslatePoint(card.TopLeft, area)!.Value;
+        hostInArea.X.Should().BeApproximately(cardInArea.X, 3);
+        hostInArea.Y.Should().BeApproximately(cardInArea.Y, 3);
+
+        window.KeyTextInput("Edge note");
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        await window.PressEscapeAsync();
+        await SettleAsync(window);
+        var note = page.GetAnnotations().Should().ContainSingle(a => a.Subtype == PdfAnnotationSubtype.Text).Subject;
+        note.PopupRect.Should().NotBeNull();
+        note.PopupRect!.Value.Normalize().Left.Should().BeApproximately(displayRect.Normalize().Left, 0.01);
+        displayRect.Normalize().Right.Should().BeLessThan(media.Right - 10, "the card moved left, into view");
+        window.Close();
+    }
+
+    /// <summary>
+    /// A note excise saves is a spec Text annotation (ISO 32000-2 §12.5.6.4) with a linked Popup
+    /// (§12.5.6.14), read back with qpdf's own parser: closed (/Open false), the /Note icon,
+    /// NoZoom and NoRotate set, a modification date, and a /Popup whose /Parent points back and
+    /// whose /Rect is where the card opens.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task ASavedNote_IsASpecTextAnnotation_WithALinkedPopup()
+    {
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
+        var (vm, window, _) = await OpenAsync();
+        await vm.AddStickyNoteAnnotationCommand.Execute();
+        await SettleAsync(window);
+        var cardRect = vm.StickyNotePopup!.DisplayRect.Normalize();
+        window.KeyTextInput("Spec note");
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        await window.PressEscapeAsync();
+        await SettleAsync(window);
+        var output = Path.Combine(_dir, "spec-note.pdf");
+        await vm.SaveFileAsAsync(output);
+        window.Close();
+
+        var qpdf = QpdfReferenceTool.JsonKey(output, "qpdf");
+        qpdf.Should().NotBeNull("qpdf must parse the saved file");
+        var objects = qpdf!.Value[1].EnumerateObject()
+            .Where(o => o.Value.TryGetProperty("value", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Object)
+            .ToDictionary(o => o.Name.Replace("obj:", ""), o => o.Value.GetProperty("value"));
+        var text = objects.Single(o => o.Value.TryGetProperty("/Subtype", out var st) && st.GetString() == "/Text");
+        var note = text.Value;
+        note.GetProperty("/Open").GetBoolean().Should().BeFalse("a closed note is saved closed (Table 172 /Open)");
+        note.GetProperty("/Name").GetString().Should().Be("/Note", "Table 172: /Note is the icon");
+        var flags = note.GetProperty("/F").GetInt32();
+        (flags & 8).Should().Be(8, "§12.5.6.4: a Text annotation behaves as NoZoom");
+        (flags & 16).Should().Be(16, "§12.5.6.4: a Text annotation behaves as NoRotate");
+        note.TryGetProperty("/M", out _).Should().BeTrue("the annotation records when it was modified");
+        note.GetProperty("/Contents").GetString().Should().Contain("Spec note");
+
+        var popupRef = note.GetProperty("/Popup").GetString()!;
+        var popup = objects[popupRef];
+        popup.GetProperty("/Subtype").GetString().Should().Be("/Popup");
+        popup.GetProperty("/Parent").GetString().Should().Be(text.Key, "§12.5.6.14: the popup's /Parent is the note");
+        var rect = popup.GetProperty("/Rect").EnumerateArray().Select(x => x.GetDouble()).ToArray();
+        rect[0].Should().BeApproximately(cardRect.Left, 0.01, "the popup's /Rect is where the card opened");
+        rect[3].Should().BeApproximately(cardRect.Top, 0.01);
+    }
+
+    /// <summary>
+    /// Preferences: Open notes on hover (#2455, off by default). On, resting the pointer on a
+    /// note's icon opens its card for reading and leaving closes it; a card the user clicked
+    /// into stays. Off, hovering does nothing: a click opens a note, as §12.5.6.4 describes.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task OpenNotesOnHover_OpensTheCardOnTheIcon_AndClosesItOnLeave()
+    {
+        var (vm, window, _) = await OpenAsync();
+        await vm.AddStickyNoteAnnotationAsync("Hover me");
+        await SettleAsync(window);
+        var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+        var previousDelay = StickyNoteActions.HoverCloseDelay;
+        StickyNoteActions.HoverCloseDelay = TimeSpan.FromMilliseconds(20);
+        try
+        {
+            vm.OpenNotesOnHover.Should().BeFalse("off by default");
+            await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
+            vm.StickyNotePopup.Should().BeNull("with the setting off, hovering opens nothing");
+
+            vm.OpenNotesOnHover = true;
+            await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
+            await SettleAsync(window);
+            vm.StickyNotePopup.Should().NotBeNull("resting on the icon opens the card");
+            vm.StickyNotePopup!.Text.Should().Be("Hover me");
+            window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "NoteTextBox").IsFocused
+                .Should().BeFalse("a card opened by hover is for reading; it takes focus only when clicked");
+
+            await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(0, null));
+            for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(25);
+            vm.StickyNotePopup.Should().BeNull("leaving the icon closes a card opened by hover");
+            vm.CanUndo.Should().BeTrue("fixture sanity: the note's add");
+            vm.UndoMenuHeader.Should().Be("_Undo Add sticky note", "reading a note by hover is not an edit");
+
+            await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
+            vm.StickyNotePopup!.OpenedByHover = false; // what clicking into the card does
+            await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(0, null));
+            await Task.Delay(200);
+            vm.StickyNotePopup.Should().NotBeNull("a card the user clicked into stays open for editing");
+        }
+        finally
+        {
+            StickyNoteActions.HoverCloseDelay = previousDelay;
+            window.Close();
+        }
+    }
 }

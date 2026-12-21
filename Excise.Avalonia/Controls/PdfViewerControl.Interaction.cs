@@ -95,9 +95,8 @@ public partial class PdfViewerControl
         var stickyNoteHit = HitTestStickyNoteForEvent(e, out var stickyNotePageNumber);
         if (stickyNoteHit != null)
         {
-            // #1797: the CARD (linked /Popup's own /Rect) is what a drag
-            // repositions — the note's own Rect is the identity carried
-            // alongside it, unaffected by the move.
+            // A drag moves the icon and the card with it (#2455); the note's own Rect
+            // is also its identity.
             var cardRect = stickyNoteHit.PopupRect ?? stickyNoteHit.Rect;
             _stickyNoteDragCandidate = TryMapPointerToContent(e, out _, out var pressPdfX, out var pressPdfY)
                 ? new StickyNoteDragCandidate(
@@ -247,7 +246,8 @@ public partial class PdfViewerControl
                 // over a link.
                 var hoveredAnnotation = hoveredLink != null ? null : HitTestAnnotationForEvent(e);
                 UpdateLinkHoverState(hoveredLink);
-                UpdateAnnotationHoverState(hoveredAnnotation);
+                UpdateAnnotationHoverState(hoveredAnnotation,
+                    hoveredAnnotation != null && TryMapPointerToContent(e, out var hoveredPage, out _, out _) ? hoveredPage : 0);
                 UpdateHoverCursor(hoveredLink, hoveredAnnotation,
                     overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true));
             }
@@ -625,17 +625,18 @@ public partial class PdfViewerControl
             return;
         }
 
-        // #1797: translate the CARD by the drag delta — the note's own Rect
-        // (its true anchor) is carried as IconRect, untouched.
+        // #2455: at rest a note is its icon, so a drag moves the note: its own /Rect, kept on the
+        // page, and its card by the same distance, so the card still opens beside the icon.
+        var page = Document.GetPage(candidate.PageNumber);
         var dx = releasePdfX - candidate.PressPdfX;
         var dy = releasePdfY - candidate.PressPdfY;
-        var moved = new PdfRectangle(
-            candidate.CardRect.Left + dx, candidate.CardRect.Bottom + dy,
-            candidate.CardRect.Right + dx, candidate.CardRect.Top + dy);
-        var newCardRect = ClampRectToPage(moved, Document.GetPage(candidate.PageNumber));
+        var newIconRect = ClampRectToPage(Translate(candidate.IconRect, dx, dy), page);
+        dx = newIconRect.Left - candidate.IconRect.Left;
+        dy = newIconRect.Bottom - candidate.IconRect.Bottom;
+        var newCardRect = ClampRectToPage(Translate(candidate.CardRect, dx, dy), page);
 
         StickyNoteMoved?.Invoke(
-            this, new StickyNoteMovedEventArgs(candidate.PageNumber, candidate.IconRect, newCardRect));
+            this, new StickyNoteMovedEventArgs(candidate.PageNumber, candidate.IconRect, newIconRect, newCardRect));
     }
 
     /// <summary>
@@ -645,6 +646,9 @@ public partial class PdfViewerControl
     /// freshly-placed note. Not shared code: the two live on opposite sides of
     /// the ViewModel/Control boundary and each is a few lines.
     /// </summary>
+    private static PdfRectangle Translate(PdfRectangle rect, double dx, double dy) =>
+        new(rect.Left + dx, rect.Bottom + dy, rect.Right + dx, rect.Top + dy);
+
     private static PdfRectangle ClampRectToPage(PdfRectangle rect, PdfPage page)
     {
         var box = page.MediaBox.Normalize();
@@ -668,21 +672,17 @@ public partial class PdfViewerControl
     /// clamps to it, matching the renderer's own fallback (see
     /// <see cref="PdfAnnotation.TextIconSize"/> and
     /// <c>SkiaRenderer.RenderDefaultAppearance</c>).</para>
-    /// <para>#1797: a note's CARD — <see cref="PdfAnnotation.PopupRect"/>,
-    /// the linked /Popup's own /Rect — is what's actually drawn and what a
-    /// click/drag targets, not <see cref="PdfAnnotation.Rect"/> (the note's
-    /// own, never-moving anchor). A note with no linked popup (a foreign
-    /// producer's file, or one predating #1797) falls back to its own Rect,
-    /// same as before.</para>
+    /// <para>#2455: at rest a note draws only its icon, the fixed-size box at the top-left of
+    /// its /Rect (<c>SkiaRenderer.RenderStickyNoteIcon</c>), so that box is what a click or drag
+    /// targets, whatever the /Rect's size.</para>
     /// </summary>
     private static bool ContainsPoint(PdfAnnotation a, double x, double y)
     {
-        var r = a.Subtype == PdfAnnotationSubtype.Text ? a.PopupRect ?? a.Rect : a.Rect;
+        var r = a.Rect;
         double left = Math.Min(r.Left, r.Right), right = Math.Max(r.Left, r.Right);
         double bottom = Math.Min(r.Bottom, r.Top), top = Math.Max(r.Bottom, r.Top);
 
-        if (a.Subtype == PdfAnnotationSubtype.Text &&
-            (right - left < PdfAnnotation.TextIconSize || top - bottom < PdfAnnotation.TextIconSize))
+        if (a.Subtype == PdfAnnotationSubtype.Text)
         {
             right = left + PdfAnnotation.TextIconSize;
             bottom = top - PdfAnnotation.TextIconSize;
@@ -698,13 +698,20 @@ public partial class PdfViewerControl
     /// <see cref="UpdateLinkHoverState"/>'s reference-compare so it is a no-op
     /// while the pointer sits inside the same annotation.
     /// </summary>
-    private void UpdateAnnotationHoverState(PdfAnnotation? annot)
+    private void UpdateAnnotationHoverState(PdfAnnotation? annot, int pageNumber = 0)
     {
         if (ReferenceEquals(annot, _lastHoveredAnnotation)) return;
+        var previous = _lastHoveredAnnotation;
         _lastHoveredAnnotation = annot;
 
         AnnotationHovered?.Invoke(this,
             new AnnotationHoveredEventArgs(annot == null ? null : DescribeAnnotation(annot)));
+
+        // #2455: a note's icon, for a host that opens notes on hover.
+        if (annot?.Subtype == PdfAnnotationSubtype.Text && pageNumber > 0)
+            StickyNoteHovered?.Invoke(this, new StickyNoteHoveredEventArgs(pageNumber, annot.Rect));
+        else if (previous?.Subtype == PdfAnnotationSubtype.Text)
+            StickyNoteHovered?.Invoke(this, new StickyNoteHoveredEventArgs(0, null));
     }
 
     /// <summary>

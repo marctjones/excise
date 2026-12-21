@@ -38,7 +38,44 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// position the editing overlay, so reopening a note the user dragged
     /// away from its anchor opens exactly where the card now sits.
     /// </summary>
-    public PdfRectangle DisplayRect { get; }
+    public PdfRectangle DisplayRect { get; private set; }
+
+    /// <summary>
+    /// Moves a new note's card by a distance in points (#2455), so one placed at the edge of
+    /// the window opens fully in view; MainWindow measures the overflow. A note already in
+    /// the document opens where its card is; it moves only by a drag (undoable).
+    /// </summary>
+    internal void MoveNewCardBy(double dxPoints, double dyPoints)
+    {
+        if (!IsNew)
+            return;
+        var r = DisplayRect;
+        DisplayRect = new PdfRectangle(r.Left + dxPoints, r.Bottom + dyPoints, r.Right + dxPoints, r.Top + dyPoints);
+    }
+
+    /// <summary>
+    /// True while the card was opened by resting the pointer on the note's icon (#2455, the
+    /// Open notes on hover setting): it closes when the pointer leaves, and stays open once
+    /// the user clicks into it.
+    /// </summary>
+    internal bool OpenedByHover { get; set; }
+
+    /// <summary>Whether the pointer is over the card, as its view reports it (#2455).</summary>
+    internal bool IsPointerOverCard { get; private set; }
+
+    /// <summary>Called when the pointer leaves the card, for a card opened by hover (#2455).</summary>
+    internal Action? PointerLeftCard { get; set; }
+
+    /// <summary>The view's report of the pointer entering or leaving the card.</summary>
+    internal void SetPointerOverCard(bool over)
+    {
+        IsPointerOverCard = over;
+        if (!over)
+            PointerLeftCard?.Invoke();
+    }
+
+    /// <summary>Set until a new card has been brought into view once; after that it follows the page as it scrolls.</summary>
+    internal bool NeedsBringIntoView { get; set; }
 
     private double _cardWidthDips = 200;
 
@@ -46,9 +83,7 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// The card's on-screen size in DIPs (#1794) — set by MainWindow's
     /// code-behind from <c>PdfViewerControl.GetViewerPositionForPageRect</c>,
     /// the one coordinate-conversion boundary this feature crosses, so the
-    /// editing overlay lands at exactly the size/position the RESTING card
-    /// (SkiaRenderer's <c>RenderStickyNoteDefault</c>) rendered — "no visual
-    /// jump" between resting and editing. Defaulted rather than nullable so
+    /// card lands at the note's /Popup /Rect at the current zoom. Defaulted rather than nullable so
     /// the view has a sane size for the one frame before the host's first
     /// positioning pass runs.
     /// </summary>
@@ -117,7 +152,7 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
 
     /// <summary>
     /// Commits the text (create if new, update if editing an existing note)
-    /// and collapses the card back to its resting-state rendering. Click-away
+    /// and collapses the card back to the note's icon (#2455). Click-away
     /// (<c>MainWindowViewModel.CommitOpenStickyNotePopup()</c>, called by
     /// MainWindow's light-dismiss handler for a press OUTSIDE this control's
     /// visual tree) and Escape (a KeyBinding in the view — #1794, replacing
@@ -141,6 +176,7 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
         Rect = rect;
         DisplayRect = displayRect;
         IsNew = isNew;
+        NeedsBringIntoView = isNew;
         _text = initialText;
         UpdateTextDirection();
         CommitCommand = ReactiveCommand.CreateFromTask(() => onCommit(this));

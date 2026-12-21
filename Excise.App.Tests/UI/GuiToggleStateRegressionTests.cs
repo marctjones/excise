@@ -228,6 +228,58 @@ public class GuiToggleStateRegressionTests
         revealHidden.IsChecked.Should().BeTrue();
     }
 
+    /// <summary>
+    /// #2455 Mac pass: Annotate ▸ Text Box chosen a second time turned the tool off with no
+    /// checkmark ever showing it on. The annotation tools are checkmark toggles in both menus,
+    /// like the toolbar's toggle buttons; a Radio item can't show "off" after a second click.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task AnnotateToolMenus_AreCheckToggles_ThatFollowTheArmedTool()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"excise-tooltoggles-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        try
+        {
+            window.Show();
+            await PumpAsync(window);
+            await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
+            await PumpAsync(window);
+            var native = MacNativeMenuBuilder.Create(window.FindControl<Menu>("MainMenuBar")!);
+            var nativeTextBox = RequiredNative(native, "Text Box");
+            var nativeNote = RequiredNative(native, "Sticky Note");
+            var textBox = Required<MenuItem>(window, "AnnotateTextBoxMenuItem");
+
+            textBox.ToggleType.Should().Be(MenuItemToggleType.CheckBox);
+            nativeTextBox.ToggleType.Should().Be(MenuItemToggleType.CheckBox,
+                "the macOS menu mirrors the XAML item: a CheckBox item shows a checkmark there, the Radio item showed none");
+
+            Click(textBox);
+            await PumpAsync(window);
+            vm.ArmedAnnotationTool.Should().Be("Shape.FreeText");
+            textBox.IsChecked.Should().BeTrue();
+            nativeTextBox.IsChecked.Should().BeTrue();
+            nativeNote.IsChecked.Should().BeFalse();
+
+            Click(textBox);
+            await PumpAsync(window);
+            vm.ArmedAnnotationTool.Should().BeNull("choosing it again turns the tool off, as the toolbar button does");
+            textBox.IsChecked.Should().BeFalse("the item must not keep a check of its own after a second click");
+            nativeTextBox.IsChecked.Should().BeFalse();
+
+            nativeTextBox.Command!.Execute(null);
+            await PumpAsync(window);
+            textBox.IsChecked.Should().BeTrue("both menus follow the one armed tool");
+            nativeTextBox.IsChecked.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+            try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
     [FixedAvaloniaFact]
     public async Task StatusBarVisualIndicators_TrackModeOperationAndDocumentStatus()
     {

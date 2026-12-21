@@ -476,6 +476,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public event EventHandler<StickyNoteClickedEventArgs>? StickyNoteClicked;
 
+    /// <summary>The pointer moved onto or off a note's icon (#2455), in any interaction mode.</summary>
+    public event EventHandler<StickyNoteHoveredEventArgs>? StickyNoteHovered;
+
     /// <summary>
     /// Fired when <see cref="InteractionMode.StickyNote"/> is active and the
     /// user clicks a page point that is NOT an existing note's icon (#1788).

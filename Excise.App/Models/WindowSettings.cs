@@ -102,6 +102,12 @@ internal class WindowSettings
     public bool RunFormCalc { get; set; } = true;
 
     /// <summary>
+    /// Open a note's card while the pointer rests on its icon, and close it when the pointer
+    /// leaves (#2455). Off by default: a click opens it, as §12.5.6.4 describes.
+    /// </summary>
+    public bool OpenNotesOnHover { get; set; }
+
+    /// <summary>
     /// Refuse what a document's /P restrictions deny (#2409). Off by default: print, copy, export,
     /// annotations, forms and page edits work on a restricted document, and the status bar says so.
     /// </summary>

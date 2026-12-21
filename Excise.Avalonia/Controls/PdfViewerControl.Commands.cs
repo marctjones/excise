@@ -93,6 +93,16 @@ public partial class PdfViewerControl
         set => SetValue(StickyNoteClickedCommandProperty, value);
     }
 
+    public static readonly StyledProperty<ICommand?> StickyNoteHoveredCommandProperty =
+        AvaloniaProperty.Register<PdfViewerControl, ICommand?>(nameof(StickyNoteHoveredCommand));
+
+    /// <summary>Runs when the pointer moves onto or off a note's icon, with <see cref="StickyNoteHoveredEventArgs"/> as its parameter.</summary>
+    public ICommand? StickyNoteHoveredCommand
+    {
+        get => GetValue(StickyNoteHoveredCommandProperty);
+        set => SetValue(StickyNoteHoveredCommandProperty, value);
+    }
+
     public static readonly StyledProperty<ICommand?> StickyNotePlacementRequestedCommandProperty =
         AvaloniaProperty.Register<PdfViewerControl, ICommand?>(nameof(StickyNotePlacementRequestedCommand));
 
@@ -213,6 +223,7 @@ public partial class PdfViewerControl
         LinkHovered += (_, e) => ExecuteEventCommand(LinkHoveredCommand, e);
         AnnotationHovered += (_, e) => ExecuteEventCommand(AnnotationHoveredCommand, e);
         StickyNoteClicked += (_, e) => ExecuteEventCommand(StickyNoteClickedCommand, e);
+        StickyNoteHovered += (_, e) => ExecuteEventCommand(StickyNoteHoveredCommand, e);
         StickyNotePlacementRequested += (_, e) => ExecuteEventCommand(StickyNotePlacementRequestedCommand, e);
         StickyNoteMoved += (_, e) => ExecuteEventCommand(StickyNoteMovedCommand, e);
         FormFieldEdited += (_, e) => ExecuteEventCommand(FormFieldEditedCommand, e);

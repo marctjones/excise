@@ -240,60 +240,12 @@ internal partial class RenderContext
         float ry1 = (float)Math.Min(annot.Rect.Bottom, annot.Rect.Top);
         float rx2 = (float)Math.Max(annot.Rect.Left, annot.Rect.Right);
         float ry2 = (float)Math.Max(annot.Rect.Bottom, annot.Rect.Top);
-        // §12.5.6.4 says /Text is drawn at a FIXED size regardless of /Rect —
-        // true of every OTHER reader, which draws a small icon (mutool 495
-        // inked px, pdftocairo 917, Ghostscript 1388 on veraPDF
-        // 6-3-3-t01-pass-a.pdf's degenerate /Rect [50 110 50 110]). excise's
-        // OWN viewer deliberately deviates (#1794): RenderStickyNoteDefault
-        // draws a real post-it-sized card with the note's /Contents wrapped
-        // and visible on it. See issue #1795 for generating a real /AP so
-        // other readers see the post-it look too; until then they still fall
-        // back to the small icon §12.5.6.4 describes, because no /AP exists.
-        //
-        // #1797: the card is drawn at the linked /Popup's OWN /Rect when one
-        // is present, NOT annot.Rect — annot.Rect is the note's true anchor
-        // location and must never visibly move just because the card was
-        // dragged elsewhere (§12.5.6.14 gives /Popup its own independent
-        // /Rect for exactly this). A note with no popup (a foreign producer's
-        // file, or one authored before #1797) falls back to its own /Rect,
-        // unchanged from #1794's behavior.
+        // §12.5.6.4: a /Text draws its icon at a fixed size, whatever its /Rect, and never a
+        // card (#2455): the note's text is read in the card the icon opens.
         if (annot.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Text)
         {
-            if (annot.PopupRect is { } popupRect)
-            {
-                rx1 = (float)Math.Min(popupRect.Left, popupRect.Right);
-                ry1 = (float)Math.Min(popupRect.Bottom, popupRect.Top);
-                rx2 = (float)Math.Max(popupRect.Left, popupRect.Right);
-                ry2 = (float)Math.Max(popupRect.Bottom, popupRect.Top);
-            }
-
-            // A rect SMALLER than the fixed icon size — a foreign producer's
-            // genuinely degenerate/zero rect, or a pre-#1794 icon-sized note
-            // — is still normalised up to it: shrinking a post-it card that
-            // small would draw nothing legible, and the icon-size floor is
-            // what the viewer's own hit-test (PdfViewerControl.ContainsPoint)
-            // clamps to for the same reason, so the two must not drift.
-            const float noteSize = (float)Excise.Core.Document.PdfAnnotation.TextIconSize;
-            if (rx2 - rx1 < noteSize || ry2 - ry1 < noteSize)
-            {
-                rx2 = rx1 + noteSize;
-                ry1 = ry2 - noteSize;
-            }
-
-            // The other end: a note with no /Popup draws its card at its own /Rect, which for a note
-            // excise authored is at most one card (MainWindowViewModel's 200x150 and 220x90 defaults).
-            // A foreign producer's /Rect is the ICON's position and can be anything: veraPDF
-            // 6-3-3-t01-fail-a.pdf gives a /Text with no /AP the whole page, /Rect [0 0 612 792], and
-            // the card filled the page yellow where mutool, Ghostscript and pdftocairo draw nothing.
-            // Cap the fallback card at the largest card excise authors, anchored at the Rect's top-left
-            // like the icon would be. A note WITH a popup keeps the popup's own rect, as before.
-            if (annot.PopupRect is null)
-            {
-                if (rx2 - rx1 > MaxFallbackStickyNoteCardWidth)
-                    rx2 = rx1 + MaxFallbackStickyNoteCardWidth;
-                if (ry2 - ry1 > MaxFallbackStickyNoteCardHeight)
-                    ry1 = ry2 - MaxFallbackStickyNoteCardHeight;
-            }
+            RenderStickyNoteIcon(annot);
+            return;
         }
 
         if (rx2 - rx1 < 0.5f || ry2 - ry1 < 0.5f) return;
@@ -309,7 +261,7 @@ internal partial class RenderContext
                 RenderLinkDefault(annot, rect);
                 break;
             case AnnotationSynthesisKind.StickyNote:
-                RenderStickyNoteDefault(annot, rect);
+                RenderStickyNoteIcon(annot);
                 break;
             case AnnotationSynthesisKind.Square:
                 RenderShapeDefault(annot, rect, isEllipse: false);
@@ -1339,171 +1291,72 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// Sticky-note icon for a /Text annotation with no /AP (§12.5.6.4),
-    /// selected by <c>/Name</c>.
+    /// The note icon a /Text annotation with no /AP draws (§12.5.6.4): a small sheet of note
+    /// paper with a folded corner and ruled lines, in the note's /C colour (yellow when it has
+    /// none), <see cref="Excise.Core.Document.PdfAnnotation.TextIconSize"/> points square at
+    /// the top-left of its /Rect. The note's text is read in the card the icon opens (#2455,
+    /// Marc's choice; it replaced #1794's always-open card). The spec names the icon and says
+    /// nothing about its artwork, so every /Name draws this one, as before.
     /// </summary>
     /// <remarks>
-    /// All three reference renderers draw a marker, which is what made the
-    /// absence a defect rather than a matter of taste — measured at 150 dpi on
-    /// veraPDF 6-3-3-t01-pass-a.pdf: mutool 495 inked px, pdftocairo 917,
-    /// Ghostscript 1388, excise 0.
-    ///
-    /// <para>They emphatically do NOT agree on the ARTWORK: mutool draws black
-    /// strokes, pdftocairo a grey-green fill, Ghostscript grey plus black. The
-    /// spec names the icon (§12.5.6.4 Table 172) and says nothing about how it
-    /// is drawn. So these are excise's own glyphs, deliberately, and the gate
-    /// asserts they are DISTINCT from one another rather than that they match
-    /// anybody — a pixel comparison against mutool would be asserting a house
-    /// style we did not choose and do not want.</para>
-    ///
-    /// <para>#1071: every <c>/Name</c> previously drew the same two-bar glyph,
-    /// so a Help marker and an Insert marker were indistinguishable on the
-    /// page. The icon is the ONLY thing a /Text annotation draws, so that was
-    /// the whole of its visible meaning.</para>
-    ///
-    /// <para>Geometry is expressed in a 0..1 box via <c>P(u, v)</c> with v
-    /// measured from the icon's VISUAL TOP, so every glyph scales with the
-    /// 17pt marker and stays crisp at any DPI. Note the canvas here is Y-UP —
-    /// <c>rect.Top</c> is the visually LOW edge — which is why v is subtracted
-    /// from <c>rect.Bottom</c>.</para>
+    /// §12.5.6.4 has a /Text behave as NoRotate: the icon stays upright on a rotated page,
+    /// turned about the top-left corner of its /Rect (§12.5.3). The canvas here is the page's
+    /// default user space, Y up, with the page's /Rotate already applied, so turning the
+    /// canvas back by /Rotate about that corner keeps the icon upright on screen.
     /// </remarks>
-    /// <summary>Largest card a /Text note with no /Popup is drawn at, in PDF points: the biggest card the app authors (200x150, 220x90).</summary>
-    private const float MaxFallbackStickyNoteCardWidth = 220f;
-    private const float MaxFallbackStickyNoteCardHeight = 150f;
-
-    /// <summary>
-    /// A real post-it-sized card with <c>/Contents</c> wrapped and drawn
-    /// directly on it (#1794), replacing the old ~17pt icon-with-glyph
-    /// rendering (§12.5.6.4's <c>/Name</c> Table 172 no longer selects
-    /// anything here — see the removed switch this replaced in git history,
-    /// and issue #1795 for restoring per-icon meaning via a real <c>/AP</c>
-    /// other readers can show). <paramref name="rect"/> is already sized by
-    /// <see cref="RenderDefaultAppearance"/>: the annotation's actual /Rect
-    /// for a real card, or the fixed icon size only for a genuinely
-    /// degenerate/undersized one.
-    /// </summary>
-    private void RenderStickyNoteDefault(Excise.Core.Document.PdfAnnotation annot, SKRect rect)
+    private void RenderStickyNoteIcon(Excise.Core.Document.PdfAnnotation annot)
     {
-        var fill = annot.Color is { } c
-            ? RgbToColor(c.Item1, c.Item2, c.Item3)
-            : new SKColor(0xFF, 0xF5, 0x9D); // classic post-it yellow
-        var border = DarkenColor(fill, 0.80f);
-
-        // A soft drop shadow, offset down-right, so the card reads as
-        // sitting ON the page rather than painted flat onto it (#1794's
-        // "recognisably a Post-it" visual goal). This canvas is PDF space
-        // with Y UP (see RenderDefaultAppearance), so "down" is DECREASING
-        // y, not increasing it — #1916 had this backwards and the shadow
-        // fell up-right of the card instead.
-        using (var shadow = new SKPaint
-        {
-            IsAntialias = _options.AntiAlias,
-            Style = SKPaintStyle.Fill,
-            Color = new SKColor(0, 0, 0, 0x38),
-            ImageFilter = SKImageFilter.CreateBlur(
-                       Math.Max(0.5f, rect.Width * 0.03f), Math.Max(0.5f, rect.Height * 0.03f)),
-        })
-        {
-            var offset = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.03f);
-            var shadowRect = new SKRect(
-                rect.Left + offset, rect.Top - offset, rect.Right + offset, rect.Bottom - offset);
-            using var shadowRound = new SKRoundRect(shadowRect, rect.Width * 0.06f, rect.Height * 0.06f);
-            _canvas.DrawRoundRect(shadowRound, shadow);
-        }
-
-        using var round = new SKRoundRect(rect, rect.Width * 0.06f, rect.Height * 0.06f);
-        using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
-            _canvas.DrawRoundRect(round, body);
-        using (var outline = new SKPaint
-        {
-            IsAntialias = _options.AntiAlias,
-            Style = SKPaintStyle.Stroke,
-            StrokeWidth = Math.Max(1f, Math.Min(rect.Width, rect.Height) * 0.012f),
-            Color = border,
-        })
-            _canvas.DrawRoundRect(round, outline);
-
-        var contents = annot.Contents;
-        if (string.IsNullOrEmpty(contents))
-            return;
-
-        // #1363/#1381's rule applies here too: tofu is worse than an empty
-        // card. A card with no legible text still shows AS a note (the
-        // filled/bordered shape above), same failure mode as FreeText's
-        // "fail closed" — see TypesetFreeTextContents for the precedent this
-        // deliberately does NOT reuse (that path drives the full HarfBuzz
-        // typesetter through a /DA; a sticky note has no /DA to typeset
-        // against, so it declines rather than inventing one — #1795 tracks
-        // giving notes real text layout via /AP).
-        if (RequiresComplexShaping(contents))
-        {
-            AddDiagnostic(
-                "Sticky note /Contents not drawn: complex-script text needs the FreeText " +
-                "typesetter path, not yet wired for /Text (#1794/#1795).");
-            return;
-        }
-
-        DrawStickyNoteText(rect, contents, DarkenColor(fill, 0.35f));
-    }
-
-    /// <summary>
-    /// Simple greedy word-wrap for a sticky note's /Contents — no /DA, no
-    /// complex-script shaping (see the caller's fail-closed check), just
-    /// Helvetica top-aligned lines clipped to the card. Deliberately NOT the
-    /// FreeText content-stream/typesetter machinery: a /Text annotation
-    /// carries no /DA to typeset against, so there is no font/size/colour to
-    /// read from the file — Helvetica and a size proportional to the card are
-    /// excise's OWN viewer choice, same category of choice as the card's
-    /// colours (#1794's design decision, not a spec-derived value).
-    /// </summary>
-    private void DrawStickyNoteText(SKRect cardRect, string contents, SKColor textColor)
-    {
-        var typeface = ResolveRenderFont("Helvetica", null).Typeface;
-        if (typeface == null)
-            return; // fail closed — no covering font, nothing legible to draw
-
-        var padding = Math.Max(2f, Math.Min(cardRect.Width, cardRect.Height) * 0.08f);
-        var textRect = new SKRect(
-            cardRect.Left + padding, cardRect.Top + padding,
-            cardRect.Right - padding, cardRect.Bottom - padding);
-        if (textRect.Width < 2f || textRect.Height < 2f)
-            return;
-
-        var fontSize = Math.Clamp(cardRect.Height * 0.11f, 6f, 22f);
-        using var font = new SKFont(typeface, fontSize) { Subpixel = true };
-        using var paint = new SKPaint { IsAntialias = _options.AntiAlias, Color = textColor };
-
-        var lineHeight = fontSize * 1.25f;
-        var lines = WrapStickyNoteText(contents, font, paint, textRect.Width);
-        var maxLines = Math.Max(1, (int)(textRect.Height / lineHeight));
-
-        // #1797: the resting card is a flat raster — it cannot scroll. When
-        // there is more text than fits, say so rather than silently clipping
-        // mid-word; click the card to open it and read/edit the rest.
-        var truncated = lines.Count > maxLines;
-        var visibleLines = truncated ? maxLines : lines.Count;
+        var r = annot.Rect.Normalize();
+        const float size = (float)Excise.Core.Document.PdfAnnotation.TextIconSize;
+        float left = (float)r.Left, top = (float)r.Top;
 
         _canvas.Save();
         try
         {
-            _canvas.ClipRect(cardRect, SKClipOperation.Intersect, _options.AntiAlias);
+            var rotation = _page.Rotation;
+            if (rotation != 0)
+                _canvas.RotateDegrees(rotation, left, top);
 
-            // #1916: this canvas is PDF space with Y UP, same as
-            // TypesetFreeTextContents and BaselineForTopAlignedLineBox — so
-            // textRect.Bottom (the numerically LARGER edge) is the visual TOP
-            // of the card, and each later line's baseline must DECREASE to
-            // move down the card. This used to start at textRect.Top (the
-            // visual BOTTOM) and increase, and draw with a raw
-            // SKCanvas.DrawText — which itself assumes Y DOWN — so the note
-            // rendered with its lines in reverse order and every glyph upside
-            // down.
-            var baselineY = BaselineForTopAlignedLineBox(textRect, typeface, fontSize, 0f);
-            for (var i = 0; i < visibleLines; i++)
+            // Y up: the icon runs from (left, top - size) to (left + size, top).
+            var fill = annot.Color is { } c
+                ? RgbToColor(c.Item1, c.Item2, c.Item3)
+                : new SKColor(0xFF, 0xE0, 0x66);
+            var ink = DarkenColor(fill, 0.45f);
+            float fold = size * 0.3f;
+            float bottom = top - size, right = left + size;
+
+            using var sheet = new SKPath();
+            sheet.MoveTo(left, top);
+            sheet.LineTo(right - fold, top);
+            sheet.LineTo(right, top - fold);
+            sheet.LineTo(right, bottom);
+            sheet.LineTo(left, bottom);
+            sheet.Close();
+            using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
+                _canvas.DrawPath(sheet, body);
+
+            using var stroke = new SKPaint
             {
-                var isLastVisible = truncated && i == visibleLines - 1;
-                var line = isLastVisible ? TruncateWithEllipsis(lines[i], font, paint, textRect.Width) : lines[i];
-                DrawUprightTextLine(line, textRect.Left, baselineY, font, paint);
-                baselineY -= lineHeight;
+                IsAntialias = _options.AntiAlias,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = size * 0.06f,
+                Color = ink,
+                StrokeJoin = SKStrokeJoin.Round,
+            };
+            _canvas.DrawPath(sheet, stroke);
+
+            using (var corner = new SKPath())
+            {
+                corner.MoveTo(right - fold, top);
+                corner.LineTo(right - fold, top - fold);
+                corner.LineTo(right, top - fold);
+                _canvas.DrawPath(corner, stroke);
+            }
+
+            for (var i = 0; i < 3; i++)
+            {
+                var y = top - size * (0.45f + 0.17f * i);
+                _canvas.DrawLine(left + size * 0.2f, y, right - size * 0.2f, y, stroke);
             }
         }
         finally
@@ -1512,84 +1365,7 @@ internal partial class RenderContext
         }
     }
 
-    /// <summary>
-    /// Draws one line of plain (non-typeset) text upright on a Y-UP canvas.
-    /// <see cref="SKCanvas.DrawText(string, float, float, SKFont, SKPaint)"/>
-    /// itself assumes Y DOWN (ascenders extend toward negative y from the
-    /// baseline), so on this Y-up canvas it must be wrapped in the same local
-    /// flip-about-the-baseline <see cref="DrawTypesetLine"/> uses for shaped
-    /// glyph runs (#1363, #1916).
-    /// </summary>
-    private void DrawUprightTextLine(string text, float x, float baseline, SKFont font, SKPaint paint)
-    {
-        _canvas.Save();
-        try
-        {
-            _canvas.Translate(x, baseline);
-            _canvas.Scale(1f, -1f);
-            _canvas.DrawText(text, 0, 0, font, paint);
-        }
-        finally
-        {
-            _canvas.Restore();
-        }
-    }
-
-    /// <summary>
-    /// Shortens <paramref name="line"/> so <c>line + "…"</c> fits
-    /// <paramref name="maxWidth"/> — the last visible line of a card whose
-    /// text overflows it (#1797). Falls back to just appending "…" if even
-    /// one character plus the ellipsis cannot fit; a card too small to show
-    /// anything legible already returned before reaching here.
-    /// </summary>
-    private static string TruncateWithEllipsis(string line, SKFont font, SKPaint paint, float maxWidth)
-    {
-        const string ellipsis = "…";
-        if (font.MeasureText(line + ellipsis, paint) <= maxWidth) return line + ellipsis;
-
-        var end = line.Length;
-        while (end > 0 && font.MeasureText(line[..end] + ellipsis, paint) > maxWidth) end--;
-        return end > 0 ? line[..end] + ellipsis : ellipsis;
-    }
-
-    /// <summary>
-    /// Greedy word wrap to <paramref name="maxWidth"/>, honouring explicit
-    /// line breaks in the source text (§7.9.7 permits CR, LF or CRLF within a
-    /// PDF text string). A single word wider than <paramref name="maxWidth"/>
-    /// is left on its own (clipped) line rather than broken mid-word — this
-    /// is a card of short annotation text, not a paragraph layout engine.
-    /// </summary>
-    private static List<string> WrapStickyNoteText(string text, SKFont font, SKPaint paint, float maxWidth)
-    {
-        var lines = new List<string>();
-        foreach (var rawLine in text.Split('\r', '\n'))
-        {
-            if (rawLine.Length == 0)
-            {
-                lines.Add(string.Empty);
-                continue;
-            }
-
-            var current = string.Empty;
-            foreach (var word in rawLine.Split(' '))
-            {
-                var candidate = current.Length == 0 ? word : $"{current} {word}";
-                if (current.Length > 0 && font.MeasureText(candidate, paint) > maxWidth)
-                {
-                    lines.Add(current);
-                    current = word;
-                }
-                else
-                {
-                    current = candidate;
-                }
-            }
-            lines.Add(current);
-        }
-        return lines;
-    }
-
-    /// <summary>Multiply RGB by <paramref name="factor"/> (&lt; 1 darkens) — the post-it card's border/text derive from its fill this way rather than a fixed colour, so a /C-coloured note still looks coherent.</summary>
+    /// <summary>Multiply RGB by <paramref name="factor"/> (&lt; 1 darkens): the note icon's outline derives from its fill, so a /C-coloured note still looks coherent.</summary>
     private static SKColor DarkenColor(SKColor color, float factor) => new(
         (byte)Math.Clamp(color.Red * factor, 0, 255),
         (byte)Math.Clamp(color.Green * factor, 0, 255),

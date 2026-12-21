@@ -156,18 +156,8 @@ internal sealed partial class SinglePageView
         {
             var (fillColor, strokeColor) = AnnotationColors(a);
 
-            // #1797: a /Text (sticky note) annotation already gets a
-            // complete, fully-styled visual from SkiaRenderer.RenderStickyNoteDefault
-            // — baked into the page raster this ambient overlay sits ON TOP
-            // OF, not the small icon §12.5.6.4 describes. An additional
-            // translucent rect here (at either a.Rect, the note's tiny fixed
-            // anchor, or a.PopupRect, the already-opaque card) would only add
-            // visual noise over a card that already reads clearly on its own
-            // ("messed up text display" was THIS layer filling the old,
-            // unified 200x150pt /Rect with a translucent tint on top of the
-            // SAME card SkiaRenderer draws solid). Nothing else needs this
-            // ambient presence indicator the way Highlight/Underline/etc. do,
-            // so skip it entirely for Text.
+            // A /Text (sticky note) draws its own icon in the page raster
+            // (SkiaRenderer.RenderStickyNoteIcon, #2455); a tint over it adds nothing.
             if (a.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Text)
                 continue;
 

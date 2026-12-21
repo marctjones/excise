@@ -372,57 +372,57 @@
             <MenuItem Header="_Annotate">
                 <MenuItem Header="_Highlight" Command="{Binding ToggleHighlightModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight}"
                           access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"/>
                 <MenuItem Header="_Underline" Command="{Binding ToggleUnderlineModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline}"
                           access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"/>
                 <MenuItem Header="Strike_through" Command="{Binding ToggleStrikeOutModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut}"
                           access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"/>
                 <MenuItem Header="Sticky _Note" Command="{Binding ToggleStickyNoteToolCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote}"
                           access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"/>
-                <MenuItem Header="_Text Box" Command="{Binding ToggleFreeTextModeCommand}"
+                <MenuItem x:Name="AnnotateTextBoxMenuItem" Header="_Text Box" Command="{Binding ToggleFreeTextModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText}"
                           access:CommandAccessibility.CommandId="annotation.toggleFreeTextMode"/>
                 <MenuItem Header="_Draw (Ink)" Command="{Binding ToggleFreehandModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink}"
                           access:CommandAccessibility.CommandId="annotation.toggleDrawMode"/>
                 <MenuItem Header="S_quare" Command="{Binding ToggleSquareModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square}"
                           access:CommandAccessibility.CommandId="annotation.toggleSquareMode"/>
                 <MenuItem Header="C_ircle" Command="{Binding ToggleCircleModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle}"
                           access:CommandAccessibility.CommandId="annotation.toggleCircleMode"/>
                 <MenuItem Header="_Line" Command="{Binding ToggleLineModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line}"
                           access:CommandAccessibility.CommandId="annotation.toggleLineMode"/>
                 <MenuItem Header="_Arrow" Command="{Binding ToggleArrowModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow}"
                           access:CommandAccessibility.CommandId="annotation.toggleArrowMode"/>
                 <MenuItem Header="I_mage Stamp..." Command="{Binding ToggleImageStampModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="Radio" GroupName="AnnotationTool"
+                          ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp}"
                           access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"/>
                 <Separator/>
@@ -467,17 +467,17 @@
                 <MenuItem Header="More _Tools">
                     <MenuItem Header="S_quiggly" Command="{Binding ToggleSquigglyModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              ToggleType="Radio" GroupName="AnnotationTool"
+                              ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly}"
                           access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"/>
                     <MenuItem Header="Pol_ygon" Command="{Binding TogglePolygonModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              ToggleType="Radio" GroupName="AnnotationTool"
+                              ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon}"
                           access:CommandAccessibility.CommandId="annotation.togglePolygonMode"/>
                     <MenuItem Header="Poly_line" Command="{Binding TogglePolyLineModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              ToggleType="Radio" GroupName="AnnotationTool"
+                              ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine}"
                           access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"/>
                 </MenuItem>
@@ -2051,6 +2051,7 @@
                                                LinkHoveredCommand="{Binding LinkHoveredCommand}"
                                                AnnotationHoveredCommand="{Binding AnnotationHoveredCommand}"
                                                StickyNoteClickedCommand="{Binding StickyNotes.ClickedCommand}"
+                                               StickyNoteHoveredCommand="{Binding StickyNotes.HoveredCommand}"
                                                StickyNotePlacementRequestedCommand="{Binding StickyNotes.PlacementRequestedCommand}"
                                                StickyNoteMovedCommand="{Binding StickyNotes.MovedCommand}"
                                                FormFieldEditedCommand="{Binding FormFields.EditedCommand}"

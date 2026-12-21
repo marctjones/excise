@@ -119,6 +119,28 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Notes (#2455) -->
+                        <Border Classes="settings-row">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <Label Content="Open notes on hover" Target="{Binding #OpenNotesOnHoverCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="Show a note while the pointer rests on its icon." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="OpenNotesOnHoverCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding OpenNotesOnHover}"
+                                              AutomationProperties.Name="Open Notes on Hover"
+                                              AutomationProperties.HelpText="Show a note while the pointer rests on its icon."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle18" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle18.IsChecked}" Text="Off (default): click a note's icon to open it. On: the note also opens while the pointer rests on its icon and closes when the pointer leaves, unless you click into it to edit."
+                                               Classes="help"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ── Performance ─────────────────────────────────────────── -->
                         <!-- Document restrictions (#2409) -->
                         <Border Classes="settings-row">

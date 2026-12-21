@@ -24,9 +24,13 @@ internal partial class StickyNotePopupView : UserControl
     public StickyNotePopupView()
     {
         InitializeComponent();
+        AddHandler(PointerPressedEvent, OnCardPointerPressed, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
             if (DataContext == null)
+                return;
+            // #2455: a card opened by hover is for reading; it takes focus only when clicked.
+            if (DataContext is StickyNotePopupViewModel { OpenedByHover: true })
                 return;
 
             var textBox = this.FindControl<TextBox>("NoteTextBox");
@@ -41,6 +45,26 @@ internal partial class StickyNotePopupView : UserControl
                 textBox.SelectAll();
             });
         };
+    }
+
+    /// <summary>The pointer over the card keeps a card opened by hover open (#2455).</summary>
+    protected override void OnPointerEntered(PointerEventArgs e)
+    {
+        base.OnPointerEntered(e);
+        (DataContext as StickyNotePopupViewModel)?.SetPointerOverCard(true);
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        (DataContext as StickyNotePopupViewModel)?.SetPointerOverCard(false);
+    }
+
+    /// <summary>Clicking into a card opened by hover keeps it open, for editing (#2455). Tunnel: the text box handles the press itself.</summary>
+    private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is StickyNotePopupViewModel viewModel)
+            viewModel.OpenedByHover = false;
     }
 
     /// <summary>Escape commits and collapses the card (#1794) — the keyboard-only out that replaced the old "Done" button.</summary>

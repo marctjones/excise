@@ -8,8 +8,8 @@ using Xunit;
 namespace Excise.Rendering.Tests.Differential.Markup;
 
 /// <summary>
-/// A <c>/Text</c> note with no appearance stream and no <c>/Popup</c> is drawn by excise as a post-it card
-/// at its own <c>/Rect</c> (#1794). For a note excise authored that is at most one card, but a foreign
+/// A <c>/Text</c> note with no appearance stream is drawn by excise as a fixed-size icon at the top-left
+/// of its <c>/Rect</c> (§12.5.6.4, #2455). From #1794 until then it was a post-it card at the /Rect, and a foreign
 /// producer's <c>/Rect</c> is the icon's position and can be anything: veraPDF 6-3-3-t01-fail-a.pdf gives a
 /// note the whole page, <c>[0 0 612 792]</c>, and excise painted the entire page yellow where mutool,
 /// Ghostscript and pdftocairo draw nothing. That fixture flipped from PASS (0.1 mean pixel difference from
@@ -52,11 +52,11 @@ public sealed class StickyNoteForeignRectOracleTests
         using var excise = new SkiaRenderer().RenderPage(
             doc.GetPage(1), new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White });
 
-        // Largest card excise authors is 220x150 pt, 6.8% of a 612x792 page; the bug filled 100%.
+        // The icon is 17 pt square; the bug filled 100% of the page.
         NonWhiteFraction(excise).Should().BeLessThan(0.10,
             "a foreign page-sized /Rect must not become a page-sized card (the pale-yellow page of veraPDF 6-3-3-t01-fail-a)");
         var farCorner = excise.GetPixel(excise.Width - 5, excise.Height - 5);
-        farCorner.Should().Be(SKColors.White, "the far corner is outside any card anchored at the Rect's top-left");
+        farCorner.Should().Be(SKColors.White, "the far corner is outside the icon anchored at the Rect's top-left");
     }
 
     private static double NonWhiteFraction(SKBitmap bitmap)

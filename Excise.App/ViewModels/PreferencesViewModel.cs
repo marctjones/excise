@@ -74,6 +74,15 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _runFormCalc, value);
     }
 
+    private bool _openNotesOnHover;
+
+    /// <summary>Open a note's card while the pointer rests on its icon (#2455). Off by default.</summary>
+    public bool OpenNotesOnHover
+    {
+        get => _openNotesOnHover;
+        set => this.RaiseAndSetIfChanged(ref _openNotesOnHover, value);
+    }
+
     private bool _enforceDocumentRestrictions;
 
     /// <summary>Refuse what a document's /P restrictions deny (#2409). Off by default.</summary>
@@ -282,6 +291,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;
         SelectedAppearance = AppearanceMode.System;
         RunFormCalc = true;
+        OpenNotesOnHover = false;
         EnforceDocumentRestrictions = false;
     }
 
@@ -295,6 +305,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;
+        OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
         EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
     }
 
@@ -308,6 +319,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;
         mainViewModel.RunFormCalc = RunFormCalc;
+        mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
         mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
     }
 }

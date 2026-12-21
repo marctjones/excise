@@ -190,6 +190,19 @@ internal partial class MainWindowViewModel : IAnnotationHost
         Annotations.SetImageStampPathProviderForTests(provider);
 
     /// <summary>
+    /// <see cref="ToggleStickyNoteToolCommand"/>: a note on the text selection when there is one
+    /// and the tool is not already armed (the same card Add Note opens, #2455), else the tool
+    /// toggles.
+    /// </summary>
+    internal Task ToggleStickyNoteToolAsync()
+    {
+        if (!IsStickyNoteToolActive && HasTextSelection)
+            return AddStickyNoteAnnotationAsync();
+        IsStickyNoteToolActive = !IsStickyNoteToolActive;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Add Note (#2455): opens an empty card beside the text selection, or near the top of the
     /// page shown, to type the note on the page. With <paramref name="contentsOverride"/> (the
     /// automation path) the note is added at once with that text.
@@ -293,9 +306,16 @@ internal partial class MainWindowViewModel : IAnnotationHost
     /// <inheritdoc cref="StickyNoteActions.ReopenStickyNote"/>
     public void ReopenStickyNote(int pageNumber, PdfRectangle rect) => StickyNotes.ReopenStickyNote(pageNumber, rect);
 
+    /// <inheritdoc cref="StickyNoteActions.OpenOnHover"/>
+    public bool OpenNotesOnHover
+    {
+        get => StickyNotes.OpenOnHover;
+        set => StickyNotes.OpenOnHover = value;
+    }
+
     /// <inheritdoc cref="StickyNoteActions.MoveStickyNoteAsync"/>
-    public Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newPopupRect) =>
-        StickyNotes.MoveStickyNoteAsync(pageNumber, iconRect, newPopupRect);
+    public Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newIconRect, PdfRectangle newPopupRect) =>
+        StickyNotes.MoveStickyNoteAsync(pageNumber, iconRect, newIconRect, newPopupRect);
 
     /// <inheritdoc cref="StickyNoteActions.CommitOpenStickyNotePopup"/>
     public void CommitOpenStickyNotePopup() => StickyNotes.CommitOpenStickyNotePopup();

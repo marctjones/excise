@@ -731,6 +731,20 @@ public static class PdfAnnotationAuthoring
     }
 
     /// <summary>
+    /// The height in points a FreeText box <paramref name="width"/> points wide needs so that
+    /// the appearance <see cref="AddFreeTextAnnotation"/> builds shows every line of
+    /// <paramref name="text"/>: the same wrapping, padding and leading, one line at least.
+    /// The appearance clips at its /BBox, so a shorter box loses the lines that do not fit.
+    /// </summary>
+    public static double FreeTextHeightToFit(string text, double width, double fontSize = 12, double borderWidth = 0)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        double pad = borderWidth + 2;
+        var lines = WrapFreeTextLines(text, PdfFont.Helvetica(fontSize), Math.Max(1, width - 2 * pad));
+        return 2 * pad + Math.Max(1, lines.Count) * fontSize * 1.2;
+    }
+
+    /// <summary>
     /// Split text on explicit newlines, then greedily word-wrap each paragraph
     /// to <paramref name="maxWidth"/> points using real font advance widths.
     /// A single word wider than the box is hard-broken by characters.

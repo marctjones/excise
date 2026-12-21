@@ -52,25 +52,69 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             e => ReopenStickyNote(e.PageNumber, e.Rect));
         PlacementRequestedCommand = ViewerEventCommand.CreateFromTask<StickyNotePlacementRequestedEventArgs>(
             toastService, "Adding the note", e => PlaceStickyNoteAsync(e.PageNumber, e.PdfX, e.PdfY));
+        HoveredCommand = ViewerEventCommand.Create<StickyNoteHoveredEventArgs>(OnStickyNoteHovered);
         MovedCommand = ViewerEventCommand.CreateFromTask<StickyNoteMovedEventArgs>(
-            toastService, "Moving the note", e => MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewCardRect));
+            toastService, "Moving the note", e => MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewIconRect, e.NewCardRect));
     }
 
     // The viewer's sticky-note events, bound in MainWindow.axaml (#2431).
     public ReactiveCommand<StickyNoteClickedEventArgs, Unit> ClickedCommand { get; }
     public ReactiveCommand<StickyNotePlacementRequestedEventArgs, Unit> PlacementRequestedCommand { get; }
     public ReactiveCommand<StickyNoteMovedEventArgs, Unit> MovedCommand { get; }
+    public ReactiveCommand<StickyNoteHoveredEventArgs, Unit> HoveredCommand { get; }
+
+    /// <summary>
+    /// Open a note's card while the pointer rests on its icon, and close it when the pointer
+    /// leaves both the icon and the card (#2455, Preferences: Open notes on hover). Off by
+    /// default; a click opens a note either way, as §12.5.6.4 describes.
+    /// </summary>
+    public bool OpenOnHover { get; set; }
+
+    private bool _pointerOnNoteIcon;
+
+    /// <summary>How long the pointer may be off both the icon and the card before a card opened by hover closes: long enough to cross the gap between them.</summary>
+    internal static TimeSpan HoverCloseDelay { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    private void OnStickyNoteHovered(StickyNoteHoveredEventArgs e)
+    {
+        _pointerOnNoteIcon = e.IconRect != null;
+        if (!OpenOnHover)
+            return;
+
+        if (e.IconRect is not { } rect)
+        {
+            _ = CloseHoverCardLaterAsync();
+            return;
+        }
+
+        var open = StickyNotePopup;
+        if (open != null && (!open.OpenedByHover || (open.PageNumber == e.PageNumber && open.Rect.Equals(rect))))
+            return; // a card the user is working in, or this note's card, already open
+
+        if (open != null)
+            _ = CommitStickyNotePopupAsync(open);
+        ReopenStickyNote(e.PageNumber, rect);
+        if (StickyNotePopup is { } popup)
+        {
+            popup.OpenedByHover = true;
+            popup.PointerLeftCard = () => _ = CloseHoverCardLaterAsync();
+        }
+    }
+
+    private async Task CloseHoverCardLaterAsync()
+    {
+        await Task.Delay(HoverCloseDelay);
+        if (StickyNotePopup is { OpenedByHover: true, IsPointerOverCard: false } popup && !_pointerOnNoteIcon)
+            await CommitStickyNotePopupAsync(popup);
+    }
 
     /// <summary>
     /// #1797: click-to-place (<see cref="PlaceStickyNoteAsync"/>) gives the
     /// note two independent rects — <see cref="PdfAnnotation.TextIconSize"/>
     /// for the note's own /Rect (its true anchor, never moves again) and
     /// this size for the linked /Popup's /Rect (the draggable card everyone
-    /// actually reads/edits, §12.5.6.14). ~90pt tall fits roughly two
-    /// sentences of wrapped Helvetica at the card-proportional font size
-    /// <c>SkiaRenderer.DrawStickyNoteText</c> derives from it, with a "…" cue
-    /// (not literal scrolling — the resting card is a flat raster) when there
-    /// is more; click the card to read/edit the rest.
+    /// actually reads/edits, §12.5.6.14). At rest the note is only its icon
+    /// (#2455); the card opens at this rect when the icon is clicked.
     /// </summary>
     internal const double DefaultStickyNoteCardWidth = 220.0;
     internal const double DefaultStickyNoteCardHeight = 90.0;
@@ -242,20 +286,16 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     }
 
     /// <summary>
-    /// Drag-to-move (#1794, retargeted by #1797): <c>PdfViewerControl</c>
-    /// raises <c>StickyNoteMoved</c> when a press-and-drag on an existing,
-    /// NOT-currently-editing note's CARD exceeds its click/drag threshold —
-    /// see that control's <c>OnInteractionLayerPointerReleased</c> for the
-    /// disambiguation. This moves only the linked <c>/Popup</c>'s <c>/Rect</c>
-    /// — the note's own <paramref name="iconRect"/> (its true anchor
-    /// location, §12.5.6.14) never changes. Same "no separate viewer mirror
-    /// write, caller resyncs" shape as <see cref="CommitStickyNotePopupAsync"/>,
-    /// and same "not undo-tracked" precedent: a move is a light in-place
-    /// edit, not a structural add.
+    /// Drag-to-move (#1794; the icon, since #2455): <c>PdfViewerControl</c> raises
+    /// <c>StickyNoteMoved</c> when a press-and-drag on a note's icon exceeds its click/drag
+    /// threshold. The note's own /Rect moves to <paramref name="newIconRect"/> and its card
+    /// by the same distance; undo puts both back. The caller resyncs the viewer.
     /// </summary>
-    /// <param name="iconRect">The note's own /Rect — the identity used to find it, unaffected by the move.</param>
+    /// <param name="iconRect">The note's own /Rect before the move: the identity used to find it.</param>
+    /// <param name="newIconRect">The note's own /Rect after the move.</param>
     /// <param name="newPopupRect">The card's new position/size.</param>
-    public async Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newPopupRect)
+    public async Task MoveStickyNoteAsync(
+        int pageNumber, PdfRectangle iconRect, PdfRectangle newIconRect, PdfRectangle newPopupRect)
     {
         if (!_documentService.IsDocumentLoaded)
             return;
@@ -269,15 +309,13 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         try
         {
             var before = _annotationWorkflow.GetTextNoteState(pageNumber, iconRect);
-            _annotationWorkflow.MoveTextNotePopup(pageNumber, iconRect, newPopupRect);
+            _annotationWorkflow.MoveTextNote(pageNumber, iconRect, newIconRect, newPopupRect);
             _host.MarkAnnotationEdited();
-            // #1810: undo puts the CARD back where it was (the note's own /Rect never moves).
-            if (before?.PopupRect is { } oldPopupRect)
-            {
-                _history.Push("Move sticky note",
-                    () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, oldPopupRect, dirtyDelta: -1),
-                    () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, newPopupRect, dirtyDelta: +1));
-            }
+            // #1810: undo puts the note, and its card, back where they were.
+            var oldPopupRect = before?.PopupRect ?? iconRect;
+            _history.Push("Move sticky note",
+                () => ApplyStickyNoteMoveAsync(pageNumber, newIconRect, iconRect, oldPopupRect, dirtyDelta: -1),
+                () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, newIconRect, newPopupRect, dirtyDelta: +1));
             await _host.RefreshAfterDocumentMutationAsync();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -358,9 +396,10 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     }
 
     /// <summary>Undo/redo of a sticky-note card move.</summary>
-    private async Task ApplyStickyNoteMoveAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle popupRect, int dirtyDelta)
+    private async Task ApplyStickyNoteMoveAsync(
+        int pageNumber, PdfRectangle fromIconRect, PdfRectangle toIconRect, PdfRectangle popupRect, int dirtyDelta)
     {
-        _annotationWorkflow.MoveTextNotePopup(pageNumber, iconRect, popupRect);
+        _annotationWorkflow.MoveTextNote(pageNumber, fromIconRect, toIconRect, popupRect);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
     }

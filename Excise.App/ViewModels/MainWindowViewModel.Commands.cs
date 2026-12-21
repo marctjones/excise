@@ -150,9 +150,9 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> AddStickyNoteAnnotationCommand { get; private set; } = null!;
 
     /// <summary>
-    /// Arms/disarms the click-to-place sticky-note tool (#1788), alongside
-    /// (not instead of) <see cref="AddStickyNoteAnnotationCommand"/>'s modal
-    /// prompt flow. See <see cref="IsStickyNoteToolActive"/>.
+    /// Annotate ▸ Sticky Note and the toolbar's Note: with text selected, a note on the selection,
+    /// as Add Note does; otherwise arms/disarms the click-to-place sticky-note tool (#1788, #2455).
+    /// See <see cref="IsStickyNoteToolActive"/>.
     /// </summary>
     public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; private set; } = null!;
 
@@ -373,8 +373,7 @@ internal partial class MainWindowViewModel
             stampName => ToggleShapeMode(ShapeAnnotationKind.Stamp, stampName));
         ToggleImageStampModeCommand = ReactiveCommand.CreateFromTask(ToggleImageStampModeAsync);
         AddStickyNoteAnnotationCommand = ReactiveCommand.CreateFromTask(() => AddStickyNoteAnnotationAsync());
-        ToggleStickyNoteToolCommand = ReactiveCommand.Create(
-            () => { IsStickyNoteToolActive = !IsStickyNoteToolActive; });
+        ToggleStickyNoteToolCommand = ReactiveCommand.CreateFromTask(ToggleStickyNoteToolAsync);
     }
 
     private void InitializeViewAndNavigationCommands()

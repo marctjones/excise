@@ -310,10 +310,23 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             new AnnotationRectRequest(
                 AnnotationRectKind.FreeText,
                 pageNumber,
-                rect,
+                FitFreeTextRect(rect, contents.Trim()),
                 contents.Trim(),
                 FontSize: DefaultFreeTextFontSize),
             "text box");
+    }
+
+    /// <summary>
+    /// The dragged box, grown downward when the typed text needs more lines than it holds
+    /// (#2455): the saved appearance clips at the box, and the editor grows the same way while
+    /// typing. The top edge, where the text starts, stays where it was dragged.
+    /// </summary>
+    internal static PdfRectangle FitFreeTextRect(PdfRectangle rect, string text)
+    {
+        var box = rect.Normalize();
+        var needed = Excise.Core.Document.PdfAnnotationAuthoring.FreeTextHeightToFit(
+            text, box.Width, DefaultFreeTextFontSize);
+        return needed <= box.Height ? box : box with { Bottom = box.Top - needed };
     }
 
     /// <summary>
@@ -342,7 +355,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         try
         {
             var result = _annotationWorkflow.AddRect(new AnnotationRectRequest(
-                AnnotationRectKind.FreeText, editor.PageNumber, editor.Rect,
+                AnnotationRectKind.FreeText, editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
                 editor.Text.Trim(), FontSize: DefaultFreeTextFontSize));
             _host.MarkAnnotationEdited();
             _host.RecordAnnotationAdd(

@@ -20,13 +20,12 @@
         CLAUDE.md's "convert once at the boundary" rule. This view itself does
         no coordinate math.
 
-        This IS the note's on-page appearance while editing — same fill,
-        border and rounded-rect proportions as SkiaRenderer's resting-state
-        RenderStickyNoteDefault, at the SAME position/size — not a separate
-        popup dialog. No "Sticky Note" label, no "Done" button: clicking
-        elsewhere on the page (MainWindowViewModel.CommitOpenStickyNotePopup,
-        MainWindow's light-dismiss handler) or Escape (the KeyBinding below)
-        both commit and collapse back to the resting-state rendering.
+        The card opens at the note's /Popup /Rect when its icon is clicked (or
+        hovered, with Open notes on hover); at rest the note is only its icon
+        (#2455). No "Sticky Note" label, no "Done" button: clicking elsewhere
+        on the page (MainWindowViewModel.CommitOpenStickyNotePopup, MainWindow's
+        light-dismiss handler) or Escape both commit and collapse it back to
+        the icon.
     -->
     <Border Background="#FFF59D"
             BorderBrush="#E6D866"

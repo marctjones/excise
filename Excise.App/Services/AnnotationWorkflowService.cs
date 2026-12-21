@@ -139,6 +139,28 @@ internal sealed class AnnotationWorkflowService
     }
 
     /// <summary>
+    /// Drag-to-move a note by its icon (#2455): its own <c>/Rect</c> moves to
+    /// <paramref name="newIconRect"/> and its linked <c>/Popup</c>, when it has one, to
+    /// <paramref name="newPopupRect"/>, so the card still opens beside the icon.
+    /// <paramref name="iconRect"/> finds the note; afterwards it is found at
+    /// <paramref name="newIconRect"/>.
+    /// </summary>
+    internal PdfAnnotation MoveTextNote(int pageNumber, PdfRectangle iconRect, PdfRectangle newIconRect, PdfRectangle newPopupRect)
+    {
+        var saveDocument = GetLoadedDocument();
+        var saveAnnotation = FindTextAnnotationAt(saveDocument, pageNumber, iconRect)
+            ?? throw new InvalidOperationException(
+                $"No sticky note found at the given rect on page {pageNumber}.");
+
+        var moved = saveDocument.MoveTextAnnotation(pageNumber, saveAnnotation, newIconRect);
+        if (moved.PopupRect != null)
+            moved = saveDocument.MoveTextAnnotationPopup(moved, newPopupRect);
+
+        _logger.LogInformation("Moved sticky note on page {PageNumber}", pageNumber);
+        return moved;
+    }
+
+    /// <summary>
     /// Rect-match tolerance for <see cref="UpdateTextNote"/>. Values placed by
     /// this session are bit-identical, and values round-tripped through a
     /// save/reload are still exact doubles — a tiny epsilon only guards

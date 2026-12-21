@@ -140,6 +140,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<bool> ShowExtendedOptionalContentProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowFieldAndLinkAnnotationsProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteClickedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteHoveredCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNoteMovedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> StickyNotePlacementRequestedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TextSelectedCommandProperty;
@@ -194,6 +195,7 @@ namespace Excise.Avalonia.Controls
         public long SinglePageCacheByteBudget { get; set; }
         public int SinglePageCacheCapacity { get; set; }
         public System.Windows.Input.ICommand? StickyNoteClickedCommand { get; set; }
+        public System.Windows.Input.ICommand? StickyNoteHoveredCommand { get; set; }
         public System.Windows.Input.ICommand? StickyNoteMovedCommand { get; set; }
         public System.Windows.Input.ICommand? StickyNotePlacementRequestedCommand { get; set; }
         public System.Windows.Input.ICommand? TextSelectedCommand { get; set; }
@@ -218,6 +220,7 @@ namespace Excise.Avalonia.Controls
         public event System.EventHandler<Excise.Avalonia.Controls.RedactionDrawnEventArgs>? RedactionDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.ShapeAnnotationRectDrawnEventArgs>? ShapeAnnotationRectDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.StickyNoteClickedEventArgs>? StickyNoteClicked;
+        public event System.EventHandler<Excise.Avalonia.Controls.StickyNoteHoveredEventArgs>? StickyNoteHovered;
         public event System.EventHandler<Excise.Avalonia.Controls.StickyNoteMovedEventArgs>? StickyNoteMoved;
         public event System.EventHandler<Excise.Avalonia.Controls.StickyNotePlacementRequestedEventArgs>? StickyNotePlacementRequested;
         public event System.EventHandler<Excise.Avalonia.Controls.TextSelectedEventArgs>? TextSelected;
@@ -309,11 +312,19 @@ namespace Excise.Avalonia.Controls
         public int PageNumber { get; }
         public Excise.Core.Primitives.PdfRectangle Rect { get; }
     }
+    public class StickyNoteHoveredEventArgs : System.EventArgs
+    {
+        public StickyNoteHoveredEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle? iconRect) { }
+        public Excise.Core.Primitives.PdfRectangle? IconRect { get; }
+        public int PageNumber { get; }
+    }
     public class StickyNoteMovedEventArgs : System.EventArgs
     {
         public StickyNoteMovedEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle iconRect, Excise.Core.Primitives.PdfRectangle newCardRect) { }
+        public StickyNoteMovedEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle iconRect, Excise.Core.Primitives.PdfRectangle newIconRect, Excise.Core.Primitives.PdfRectangle newCardRect) { }
         public Excise.Core.Primitives.PdfRectangle IconRect { get; }
         public Excise.Core.Primitives.PdfRectangle NewCardRect { get; }
+        public Excise.Core.Primitives.PdfRectangle NewIconRect { get; }
         public int PageNumber { get; }
     }
     public class StickyNotePlacementRequestedEventArgs : System.EventArgs

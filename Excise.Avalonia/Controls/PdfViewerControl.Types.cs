@@ -103,6 +103,22 @@ public class AnnotationHoveredEventArgs : EventArgs
     public AnnotationHoveredEventArgs(string? displayText) { DisplayText = displayText; }
 }
 
+/// <summary>
+/// Payload for <c>StickyNoteHovered</c> (#2455): the pointer moved onto a note's icon
+/// (<see cref="IconRect"/> is the note's own /Rect) or off it (null), so a host can open the
+/// note on hover when the user asks for that.
+/// </summary>
+public class StickyNoteHoveredEventArgs : EventArgs
+{
+    public int PageNumber { get; }
+    public PdfRectangle? IconRect { get; }
+    public StickyNoteHoveredEventArgs(int pageNumber, PdfRectangle? iconRect)
+    {
+        PageNumber = pageNumber;
+        IconRect = iconRect;
+    }
+}
+
 public class LinkHoveredEventArgs : EventArgs
 {
     public string? DisplayText { get; }
@@ -150,7 +166,7 @@ public class StickyNotePlacementRequestedEventArgs : EventArgs
 
 /// <summary>
 /// Payload for <c>StickyNoteMoved</c> (#1794): a press-and-drag on an
-/// existing, NOT-currently-editing note past the click/drag threshold —
+/// existing note's icon, NOT currently editing, past the click/drag threshold —
 /// ambient, like <see cref="StickyNoteClickedEventArgs"/>, and fired instead
 /// of <c>StickyNoteClicked</c> for the SAME gesture when the pointer moved
 /// past the threshold before release. Both rects are PDF content-space,
@@ -163,10 +179,17 @@ public class StickyNoteMovedEventArgs : EventArgs
     public PdfRectangle IconRect { get; }
     /// <summary>The card's (linked /Popup's) new /Rect.</summary>
     public PdfRectangle NewCardRect { get; }
+    /// <summary>The note's own new /Rect: dragging the icon moves the note, and its card with it (#2455).</summary>
+    public PdfRectangle NewIconRect { get; }
     public StickyNoteMovedEventArgs(int pageNumber, PdfRectangle iconRect, PdfRectangle newCardRect)
+        : this(pageNumber, iconRect, iconRect, newCardRect)
+    {
+    }
+    public StickyNoteMovedEventArgs(int pageNumber, PdfRectangle iconRect, PdfRectangle newIconRect, PdfRectangle newCardRect)
     {
         PageNumber = pageNumber;
         IconRect = iconRect;
+        NewIconRect = newIconRect;
         NewCardRect = newCardRect;
     }
 }
