@@ -1992,7 +1992,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         // #2097: open what was validated (the parsed absolute URI), not the raw string.
-        Services.UrlOpener.Open(parsed.AbsoluteUri);
+        if (!await Services.UrlOpener.OpenAsync(parsed.AbsoluteUri))
+            _logger.LogWarning("The system did not open the link: {Uri}", shownUri);
     }
 
     /// <summary>
@@ -2125,7 +2126,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Seam for #816: the real path shells out to the OS default handler
+    /// Seam for #816: the real path hands the target to the OS default handler
     /// (via <see cref="Services.UrlOpener"/>), which is not an observable
     /// effect a headless test can assert on without actually launching a
     /// real external app/browser. Test-settable so
@@ -2133,7 +2134,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// the open request asserted without that side effect. Defaults to the
     /// real opener so production behaviour is unchanged.
     /// </summary>
-    internal Action<string> DocumentationOpener { get; set; } = Services.UrlOpener.OpenDocumentation;
+    internal Action<string> DocumentationOpener { get; set; } =
+        target => _ = Services.UrlOpener.OpenDocumentationAsync(target); // never throws; result is only "did the OS take it"
 
     private void ShowDocumentation()
     {

@@ -119,7 +119,8 @@ internal partial class AboutWindow : Window
         detail.Children.Add(box);
     }
 
-    private static void OpenUrl(string? url) => Services.UrlOpener.Open(url);
+    // The task reports whether the OS took the link; it never throws, so it need not be awaited.
+    private void OpenUrl(string? url) => _ = Services.UrlOpener.OpenAsync(url, Launcher);
 
     // Secondary text takes the shared help style (token colour, platform size)
     // instead of fading with Opacity (#2006).
