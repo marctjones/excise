@@ -895,8 +895,7 @@ internal static class RedactionFeatureStripper
     /// <remarks>
     /// No new parser: this consumes the walker's operators through
     /// <c>page.GetContentStream</c> and writes them back through
-    /// <c>SetContentStream</c>, the same shape as
-    /// <see cref="ObstructionStripper"/> (CLAUDE.md "One walk, many sinks").
+    /// <c>SetContentStream</c> (CLAUDE.md "One walk, many sinks").
     /// </remarks>
     private static (int Spans, int Groups) RemoveHiddenOptionalContent(
         PdfDocument document, HashSet<int> dropped, Dictionary<int, CarrierResult> unreadable,

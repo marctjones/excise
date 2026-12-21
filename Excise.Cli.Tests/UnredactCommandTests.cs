@@ -235,7 +235,7 @@ public class UnredactCommandTests
             {
                 new UnredactResidueFinding(
                     1, 10.5, "Helvetica", 12, "Standard14Exact",
-                    2, 1, 0.5, new[] { "ALPHA", "BRAVO" }, "ok"),
+                    2, 1, new[] { "ALPHA", "BRAVO" }, "ok"),
             });
         using var residueJson = new StringWriter();
         UnredactCommandOutput.Write(
@@ -249,7 +249,7 @@ public class UnredactCommandTests
                 .Select(property => property.Name)
                 .Should().Equal(
                     "page", "gapWidthPt", "font", "sizePt", "metricSource",
-                    "candidatesFit", "residualEntropyBits", "contextAdjustedBits",
+                    "candidatesFit", "residualEntropyBits",
                     "candidates", "status");
         }
 

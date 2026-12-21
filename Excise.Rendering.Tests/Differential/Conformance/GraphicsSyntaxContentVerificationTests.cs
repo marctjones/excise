@@ -19,12 +19,11 @@ namespace Excise.Rendering.Tests.Differential.Conformance;
 
 /// <summary>
 /// Independent-oracle evidence for registry capabilities <c>pdf.17.syntax.file</c>,
-/// <c>pdf.17.syntax.objects</c>, <c>pdf.17.syntax.filters</c> and
-/// <c>pdf.17.graphics.paths-painting</c> (mutate mode) that previously rested only
+/// <c>pdf.17.syntax.objects</c> and <c>pdf.17.syntax.filters</c> that previously rested only
 /// on excise reading back what excise itself wrote, or had no explicit contract at
 /// all. Every fact checked here is confirmed by a tool that shares no code with
 /// excise -- qpdf's own lexer/JSON dump for header/object/stream questions,
-/// mutool's own rasterizer for the paths-painting mutation question -- so a
+/// mutool's own rasterizer for the audit's colour verdicts -- so a
 /// systematic misunderstanding shared between excise's writer and excise's own
 /// reader (the #636/#608/#637 shape) cannot pass silently here the way it would
 /// if excise verified its own output.
@@ -209,48 +208,6 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
             "a reader that isn't excise, not merely self-consistent with excise's own decoder");
     }
 
-    // ── pdf.17.graphics.paths-painting (mutate): opaque fill removal, independent render ──
-
-    private static readonly PdfRectangle ObstructionBlock = new(100, 600, 300, 680);
-    private static readonly PdfRectangle KeptTextBlock = new(100, 380, 300, 420);
-
-    // The bar sets no colour, so §8.4.1 Table 52's initial black is what paints it. The second
-    // prelude sets white inside q...Q: after the Q the default is back, and the bar is still black.
-    [Theory]
-    [InlineData("")]
-    [InlineData("q 1 1 1 rg Q ")]
-    public void PathFillObstruction_IsGoneFromAnIndependentRender_TextElsewhereSurvives(string prelude)
-    {
-        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-
-        var pdf = PdfDocument.Open(ObstructedPagePdf(prelude));
-        var page = pdf.GetPage(1);
-
-        var beforePath = SaveTemp(pdf);
-        using var before = MutoolReferenceRenderer.RenderPage(beforePath, 1, dpi: 150);
-        before.Should().NotBeNull();
-        InkFractionIn(before!, ObstructionBlock, page.Height).Should().BeGreaterThan(0.5,
-            "guard: the fixture's fill rectangle must actually paint opaque ink, or the " +
-            "comparison below proves nothing");
-        InkFractionIn(before!, KeptTextBlock, page.Height).Should().BeGreaterThan(0.02,
-            "guard: the fixture's kept text must actually be visible before stripping too");
-
-        ObstructionStripper.StripObstructions(page);
-        var afterPath = SaveTemp(pdf);
-        using var after = MutoolReferenceRenderer.RenderPage(afterPath, 1, dpi: 150);
-        after.Should().NotBeNull();
-
-        InkFractionIn(after!, ObstructionBlock, page.Height).Should().BeLessThan(0.01,
-            "the opaque fill-path operation must be gone from what an INDEPENDENT renderer " +
-            "draws, not merely absent from excise's own operator list -- a fill removed from " +
-            "the model but left in the emitted bytes (or removed from the wrong region) would " +
-            "still ink here under mutool");
-        InkFractionIn(after!, KeptTextBlock, page.Height).Should().BeGreaterThan(0.02,
-            "non-obstructing content (ordinary text, drawn separately from the fill) must " +
-            "survive path-painting mutation -- a stripper that clears the whole content stream " +
-            "would pass the assertion above for the wrong reason");
-    }
-
     // ── #1830: the audit's colour verdicts agree with an independent render ──
 
     private static readonly PdfRectangle CmykBar = new(90, 590, 290, 630);
@@ -403,17 +360,6 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
             }
         return total == 0 ? 0 : (double)ink / total;
     }
-
-    /// <summary>
-    /// A page with an opaque black-filled rectangle (path construction + <c>f</c>
-    /// paint, no color operator needed -- DeviceGray fill defaults to black) plus
-    /// separate, non-overlapping visible text that must survive stripping.
-    /// </summary>
-    private static byte[] ObstructedPagePdf(string prelude)
-        => PagePdf(
-            prelude +
-            $"{ObstructionBlock.Left} {ObstructionBlock.Bottom} {ObstructionBlock.Width} {ObstructionBlock.Height} re f " +
-            $"BT /F1 24 Tf {KeptTextBlock.Left} {KeptTextBlock.Bottom} Td (KEEP TEXT VISIBLE) Tj ET");
 
     private static byte[] PagePdf(string content)
     {

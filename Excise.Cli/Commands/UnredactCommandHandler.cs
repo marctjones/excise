@@ -321,7 +321,6 @@ internal static class UnredactCommandHandler
                 recovery.Gap.MetricSource.ToString(),
                 recovery.CandidatesFit.Count,
                 Math.Round(recovery.ResidualEntropyBits, 2),
-                Math.Round(recovery.ContextAdjustedBits, 2),
                 recovery.CandidatesFit.Take(20).ToArray(),
                 recovery.Status));
 

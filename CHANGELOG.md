@@ -62,6 +62,7 @@ semantic versioning.
 ### Removed
 
 - **OCR and tesseract** (#2413). excise no longer uses tesseract, as a command or through the libtesseract binding (`Excise.Ocr.Native` is gone), so nothing asks for a separate install on macOS or Windows. Removed with it: Tools > Make Searchable, Tools > Reveal Rasterized Hidden Text, `excise ocr`, `excise make-searchable`, `excise redact --ocr-image-text` and `--flatten-ocr`, `excise audit --deep`, `excise unredact --ocr`, the scripting `FlattenOcrRedactCommand`, and the `.deb`'s tesseract recommendation. A removed flag is refused, not ignored. Text painted into an image is now never searched, and every report says so: `excise redact` adds an `IMAGE TEXT NOT CHECKED` note, `excise audit` prints that text inside images was not checked (`not_checked` in `--json`), and every `unredact` report lists the OCR channel as not checked. The redaction confidence check uses mutool only; without it the run says it was not independently verified, and `--strict` refuses. Redact a scanned or pictured area by drawing a box over it.
+- **`contextAdjustedBits` in `excise unredact --json` residue findings** (#2415). It came from the OCR context prior removed in #2413 and has equalled `residualEntropyBits` since. The unused `ObstructionStripper` and the context prior are gone from the code.
 
 ## [3.22.0] - 2026-12-19
 

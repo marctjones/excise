@@ -91,7 +91,6 @@ internal sealed record UnredactResidueFinding(
     string MetricSource,
     int CandidatesFit,
     double ResidualEntropyBits,
-    double ContextAdjustedBits,
     IReadOnlyList<string> Candidates,
     string Status);
 
