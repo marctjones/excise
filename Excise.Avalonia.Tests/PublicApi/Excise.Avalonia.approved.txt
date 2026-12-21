@@ -242,7 +242,7 @@ namespace Excise.Avalonia.Controls
         public event System.EventHandler<Avalonia.Size>? VisibleViewportChanged;
         public void AddAppliedRedaction(Excise.Core.Document.PdfPageRect area) { }
         public void AddPendingRedaction(Excise.Core.Document.PdfPageRect area) { }
-        public void AddSearchHighlight(Excise.Core.Document.PdfPageRect area) { }
+        public void AddSearchHighlight(Excise.Core.Document.PdfPageRect area, bool isCurrent = false) { }
         public void ClearAppliedRedactions() { }
         public void ClearContinuousSelectionHighlight() { }
         public void ClearPendingRedactions() { }
@@ -264,7 +264,9 @@ namespace Excise.Avalonia.Controls
         public void PreviousPage() { }
         public void RefreshAfterStructureChange() { }
         public void RefreshContinuousLayout() { }
+        public void RevealPageArea(Excise.Core.Document.PdfPageRect area) { }
         public bool SelectAllText(int pageNumber = 0) { }
+        public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, Excise.Core.Document.PdfPageRect? current) { }
         public void TrimCaches(Excise.Avalonia.Controls.PdfViewerCacheTrimLevel level) { }
         public bool TryScrollViewportBy(double deltaY) { }
         public bool TrySetViewportVerticalFraction(double fraction) { }

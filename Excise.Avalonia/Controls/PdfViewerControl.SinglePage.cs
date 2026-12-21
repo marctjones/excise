@@ -40,7 +40,26 @@ public partial class PdfViewerControl
     /// <summary>
     /// Add a search highlight rectangle at the specified coordinates.
     /// </summary>
-    public void AddSearchHighlight(PdfPageRect area) => SinglePagePart.AddSearchHighlight(area);
+    public void AddSearchHighlight(PdfPageRect area, bool isCurrent = false) => SinglePagePart.AddSearchHighlight(area, isCurrent);
+
+    /// <summary>
+    /// The search highlights of the continuous view (#2523): <paramref name="pageHighlights"/>
+    /// gives one page's match rectangles (1-based page number) and is asked only for the pages
+    /// on screen; <paramref name="current"/> is drawn stronger. The single-page view draws the
+    /// shown page's matches through <see cref="AddSearchHighlight"/>.
+    /// </summary>
+    public void SetSearchHighlights(
+        System.Func<int, System.Collections.Generic.IReadOnlyList<PdfPageRect>>? pageHighlights, PdfPageRect? current) =>
+        ContinuousPart.SetSearchHighlights(pageHighlights, current);
+
+    /// <summary>Scroll <paramref name="area"/> into view in the view on screen (#2523).</summary>
+    public void RevealPageArea(PdfPageRect area)
+    {
+        if (ViewMode == PdfViewMode.Continuous)
+            ContinuousPart.RevealAreaContinuous(area);
+        else
+            SinglePagePart.RevealArea(area);
+    }
 
     /// <summary>
     /// Clear all search highlights.

@@ -58,14 +58,15 @@ internal static class WindowShortcutResolver
     private const KeyModifiers Unmodified = Control | Shift | KeyModifiers.Alt | KeyModifiers.Meta;
 
     // Ordered legacy precedence. Required/forbidden masks intentionally allow extra modifiers:
-    // e.g. Ctrl+Alt+O opens, but Ctrl+Shift+O toggles the outline (#369).
+    // e.g. Ctrl+Shift+O toggles the outline (#369). Ctrl+Alt+O (⌥⌘O) no longer opens a file: it is
+    // AltGr+O on Windows layouts that type a letter with it, and ⌥⌘O is a different chord on macOS (#2524).
     // Bare R/T no longer change mode: letters belong to text input (#1976, #1977).
     // This is not a replacement for menu InputGesture/interaction-registry authority.
     private static readonly Binding[] Bindings =
     [
         new(Key.O, Control | Shift, 0, WindowShortcut.ToggleOutline),
         new(Key.T, Control | Shift, 0, WindowShortcut.ToggleThumbnails),
-        new(Key.O, Control, 0, WindowShortcut.OpenFile),
+        new(Key.O, Control, KeyModifiers.Alt, WindowShortcut.OpenFile),
         new(Key.S, Control, Shift, WindowShortcut.SaveFile),
         new(Key.S, Control | Shift, 0, WindowShortcut.SaveAs),
         new(Key.W, Control, 0, WindowShortcut.CloseDocument),

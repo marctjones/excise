@@ -52,6 +52,9 @@ public class WindowShortcutResolverTests
                         expected = WindowShortcut.ShowShortcuts;
                     if (key == Key.Q && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = WindowShortcut.Quit;
+                    // #2524: Ctrl+Alt+O (⌥⌘O, AltGr+O) no longer opens a file.
+                    if (key == Key.O && expected == WindowShortcut.OpenFile && (mods & KeyModifiers.Alt) != 0)
+                        expected = WindowShortcut.None;
                     // #2458: Ctrl+0 Fit Page, Ctrl+1 Actual Size, Ctrl+2 Fit Width (Acrobat Reader, SumatraPDF).
                     expected = expected switch
                     {
@@ -94,6 +97,18 @@ public class WindowShortcutResolverTests
         Assert.Equal(WindowShortcut.FocusPageBox,
             WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta | KeyModifiers.Alt, context, mac: true));
         Assert.Equal(WindowShortcut.FindNext, WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta, context, mac: true));
+    }
+
+    [Theory]
+    [InlineData(false, KeyModifiers.Control | KeyModifiers.Alt)]
+    [InlineData(true, KeyModifiers.Meta | KeyModifiers.Alt)]
+    public void OptionCommandO_DoesNotOpenAFile(bool mac, KeyModifiers modifiers)
+    {
+        // #2524: ⌥⌘O acted as ⌘O. On Windows Ctrl+Alt is AltGr, which types a letter on some layouts.
+        var context = new WindowShortcutContext(false, false, false, false, false);
+        Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(Key.O, modifiers, context, mac));
+        Assert.Equal(WindowShortcut.OpenFile,
+            WindowShortcutResolver.Resolve(Key.O, mac ? KeyModifiers.Meta : KeyModifiers.Control, context, mac));
     }
 
     [Theory]

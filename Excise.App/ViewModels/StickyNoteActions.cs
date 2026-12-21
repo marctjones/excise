@@ -248,12 +248,16 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                 return;
             }
 
-            // #1810: read what the note held before, so the edit can be undone. Clicking away
-            // without changing the text is not an edit and must not add an undo entry.
+            // #1810: read what the note held before, so the edit can be undone. #2524: opening a
+            // note and closing it again without changing the text is reading, not editing: it
+            // writes nothing, so the document stays clean and there is nothing to undo.
             var before = _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect);
+            if (before is { } unchanged && SameNoteText(unchanged.Contents, trimmed))
+                return;
+
             _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, trimmed, open: false);
             _host.MarkAnnotationEdited();
-            if (before is { } previous && !string.Equals(previous.Contents, trimmed, StringComparison.Ordinal))
+            if (before is { } previous)
             {
                 var pageNumber = popup.PageNumber;
                 var rect = popup.Rect;
@@ -271,6 +275,16 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         }
 #pragma warning restore CA1031
     }
+
+    /// <summary>
+    /// Whether the card's text is what the note already holds (#2524). The card shows the text
+    /// trimmed, and a text box may turn a file's CR or CRLF line ends into LF, so neither counts as an edit.
+    /// </summary>
+    internal static bool SameNoteText(string stored, string typed) =>
+        string.Equals(NormalizeNoteText(stored), NormalizeNoteText(typed), StringComparison.Ordinal);
+
+    private static string NormalizeNoteText(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
 
     /// <summary>Creates the note a new card was typed for, undoable as one add.</summary>
     private void AddNote(StickyNotePopupViewModel popup, string contents, bool open)
@@ -390,8 +404,13 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             }
             else
             {
+                // #2524: a card opened only to read is not an edit. Saving still records it as left
+                // open (#1788), which is part of the save the user asked for, not a new change.
+                var before = _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect);
+                var textChanged = before is not { } previous || !SameNoteText(previous.Contents, text);
                 _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, text, open: true);
-                _host.MarkAnnotationEdited();
+                if (textChanged)
+                    _host.MarkAnnotationEdited();
             }
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

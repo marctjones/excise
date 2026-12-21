@@ -502,17 +502,19 @@ internal sealed partial class SinglePageView
     /// <summary>
     /// Add a search highlight rectangle at the specified coordinates.
     /// </summary>
-    internal void AddSearchHighlight(PdfPageRect area)
+    internal void AddSearchHighlight(PdfPageRect area, bool isCurrent = false)
     {
         var searchLayer = SearchHighlightsLayer;
         if (searchLayer == null) return;
 
         var viewerArea = ToAvaloniaRect(ToViewerDips(area));
+        // Semi-transparent yellow with an orange border; the current match (#2523) is stronger,
+        // the same colours as the continuous view's ContinuousPageView.axaml.
         var highlight = new Rectangle
         {
-            Fill = new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0x00)), // Semi-transparent yellow
-            Stroke = new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0x98, 0x00)), // Orange border
-            StrokeThickness = 1,
+            Fill = new SolidColorBrush(isCurrent ? Color.FromArgb(0x90, 0xFF, 0x98, 0x00) : Color.FromArgb(0x60, 0xFF, 0xFF, 0x00)),
+            Stroke = new SolidColorBrush(isCurrent ? Color.FromArgb(0xFF, 0xE6, 0x51, 0x00) : Color.FromArgb(0xFF, 0xFF, 0x98, 0x00)),
+            StrokeThickness = isCurrent ? 2 : 1,
             Width = viewerArea.Width,
             Height = viewerArea.Height
         };
@@ -520,6 +522,32 @@ internal sealed partial class SinglePageView
         Canvas.SetLeft(highlight, viewerArea.X);
         Canvas.SetTop(highlight, viewerArea.Y);
         searchLayer.Children.Add(highlight);
+    }
+
+    /// <summary>
+    /// Scroll the page so <paramref name="area"/> (on the page shown) is on screen, about a third
+    /// of the way down, unless it already is (#2523).
+    /// </summary>
+    internal void RevealArea(PdfPageRect area)
+    {
+        var scroller = PdfScrollViewer;
+        var layer = SearchHighlightsLayer;
+        if (scroller == null || layer == null || area.PageNumber != CurrentPage) return;
+
+        var r = ToAvaloniaRect(ToViewerDips(area));
+        if (layer.TranslatePoint(new Point(r.X, r.Y), scroller) is not { } inViewport) return;
+        var viewport = scroller.Viewport;
+        if (viewport.Width <= 0 || viewport.Height <= 0) return;
+
+        var offset = scroller.Offset;
+        var x = offset.X;
+        var y = offset.Y;
+        if (inViewport.X < 0 || inViewport.X + r.Width > viewport.Width)
+            x = Math.Max(0, offset.X + inViewport.X - (viewport.Width / 3));
+        if (inViewport.Y < 0 || inViewport.Y + r.Height > viewport.Height)
+            y = Math.Max(0, offset.Y + inViewport.Y - (viewport.Height / 3));
+        if (x != offset.X || y != offset.Y)
+            scroller.Offset = new Vector(x, y);
     }
 
     /// <summary>

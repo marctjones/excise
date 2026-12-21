@@ -950,6 +950,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         AddHandler(PointerPressedEvent, OnInteractionLayerPointerPressed,
             global::Avalonia.Interactivity.RoutingStrategies.Bubble,
             handledEventsToo: true);
+        // #2524: a note's icon over a form field takes the press before the field's input does.
+        AddHandler(PointerPressedEvent, OnNoteOverFormFieldPressedTunnel,
+            global::Avalonia.Interactivity.RoutingStrategies.Tunnel,
+            handledEventsToo: true);
         // Leaving the control must clear hover feedback. The move handler
         // cannot do it — it only runs while the pointer is INSIDE — so without
         // this the status bar keeps describing something the pointer is nowhere

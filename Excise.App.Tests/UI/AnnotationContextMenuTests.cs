@@ -205,9 +205,13 @@ public class AnnotationContextMenuTests : IDisposable
 
         Item(viewer, "Edit Sticky").IsVisible.Should().BeTrue("a sticky note offers Edit");
         Item(viewer, "Edit Sticky").Command!.Execute(null);
+        // Choosing an item closes the menu in the app; executing its command here does not. Closing a
+        // card without a change no longer rewrites the page (#2524), which used to close it in passing.
+        viewer.ContextMenu!.Close();
         vm.StickyNotePopup.Should().NotBeNull("Edit reopens the note's card for typing");
         vm.CommitOpenStickyNotePopup();
         for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        await Task.Delay(200);
 
         await RightClickAsync(window, await WindowPointOfAsync(window, viewer, vm, NoteRect));
         Item(viewer, "_Delete Annotation").Command!.Execute(null);

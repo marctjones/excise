@@ -2,7 +2,7 @@ namespace Excise.App.Services;
 
 /// <summary>
 /// Writes a shortcut chord the way the platform's users read it (#1806): macOS
-/// shows modifier glyphs run together (<c>⌘⇧S</c>), Windows and Linux show
+/// shows modifier glyphs run together in Apple's order, ⌃⌥⇧⌘ (<c>⇧⌘S</c>), Windows and Linux show
 /// <c>Ctrl+Shift+S</c>. The one place that knows the glyphs; the platform is a
 /// parameter so both spellings are testable on any host.
 /// </summary>
@@ -27,11 +27,30 @@ internal static class ShortcutNotation
     internal static string Format(string chord, bool mac)
     {
         var rest = chord;
-        var text = new System.Text.StringBuilder();
+        var modifiers = new System.Collections.Generic.List<(string Name, string Mac, string Other)>();
         while (TryStripModifier(ref rest, out var modifier))
-            text.Append(mac ? modifier.Mac : modifier.Other);
+            modifiers.Add(modifier);
+
+        var text = new System.Text.StringBuilder();
+        if (mac)
+        {
+            // Apple's Human Interface Guidelines list modifiers as Control, Option, Shift, Command,
+            // whatever order the chord names them in: ⇧⌘O, not ⌘⇧O.
+            foreach (var glyph in MacOrder)
+            {
+                if (modifiers.Exists(m => m.Mac == glyph))
+                    text.Append(glyph);
+            }
+        }
+        else
+        {
+            foreach (var modifier in modifiers)
+                text.Append(modifier.Other);
+        }
         return text.Append(rest).ToString();
     }
+
+    private static readonly string[] MacOrder = ["⌃", "⌥", "⇧", "⌘"];
 
     private static bool TryStripModifier(ref string chord, out (string Name, string Mac, string Other) modifier)
     {

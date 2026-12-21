@@ -46,9 +46,9 @@ public class CommandShortcutPolicyTests
 
     [Theory]
     [InlineData("app.open", "Ctrl+O", "Cmd+O", "⌘O")]
-    [InlineData("edit.redo", "Ctrl+Y", "Cmd+Shift+Z", "⌘⇧Z")]
+    [InlineData("edit.redo", "Ctrl+Y", "Cmd+Shift+Z", "⇧⌘Z")]
     [InlineData("search.next", "F3", "Cmd+G", "⌘G")]
-    [InlineData("search.previous", "Shift+F3", "Cmd+Shift+G", "⌘⇧G")]
+    [InlineData("search.previous", "Shift+F3", "Cmd+Shift+G", "⇧⌘G")]
     // #2458: Acrobat Reader's zoom keys on Windows and Linux, Preview's on macOS.
     [InlineData("view.zoomFitPage", "Ctrl+0", "Cmd+9", "⌘9")]
     [InlineData("view.zoomActualSize", "Ctrl+1", "Cmd+0", "⌘0")]

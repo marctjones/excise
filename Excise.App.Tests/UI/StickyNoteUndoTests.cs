@@ -214,4 +214,38 @@ public class StickyNoteUndoTests : IDisposable
         entries.Should().Be(1, "the note's add; a collapse with unchanged text is not an edit");
         window.Close();
     }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task OpeningAndClosingASavedNote_LeavesTheDocumentClean()
+    {
+        // #2524: opening a note to read it marked the document Edited, with nothing to undo, and
+        // Quit asked to save "1 annotation edit".
+        var (vm, window) = await OpenWithNoteAsync("READ ME");
+        var saved = Path.Combine(_dir, "with-note.pdf");
+        await vm.SaveFileAsAsync(saved);
+        window.Close();
+
+        var reader = MainWindowViewModelTestFactory.Create();
+        var readerWindow = new MainWindow { DataContext = reader, Width = 1000, Height = 700 };
+        readerWindow.Show();
+        try
+        {
+            await reader.LoadDocumentAsync(saved);
+            reader.FileState.HasUnsavedChanges.Should().BeFalse();
+            var note = reader.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
+
+            reader.ReopenStickyNote(1, note.Rect);
+            reader.StickyNotePopup.Should().NotBeNull();
+            reader.CommitOpenStickyNotePopup();
+            for (var i = 0; i < 40 && reader.StickyNotePopup != null; i++) await Task.Delay(50);
+
+            reader.FileState.AnnotationEditsCount.Should().Be(0, "reading a note is not an edit");
+            reader.FileState.HasUnsavedChanges.Should().BeFalse("Quit must not ask to save a note that was only read");
+            reader.CanUndo.Should().BeFalse();
+        }
+        finally
+        {
+            readerWindow.Close();
+        }
+    }
 }

@@ -142,8 +142,8 @@ public class HostSeamTests
         var keys = Keys(true);
 
         keys["Save"].Should().Be("⌘S");
-        keys["Save As"].Should().Be("⌘⇧S");
-        keys["Find Previous"].Should().Be("⌘⇧G");
+        keys["Save As"].Should().Be("⇧⌘S");
+        keys["Find Previous"].Should().Be("⇧⌘G");
         keys["Zoom In"].Should().Be("⌘+");
         keys["Next / Previous Document Tab"].Should().Be("⌃Tab / ⌃⇧Tab");
         keys.Values.Should().NotContain(k => k.Contains("Ctrl") || k.Contains("Shift+"));
@@ -208,11 +208,14 @@ public class HostSeamTests
     [Theory]
     [InlineData("Primary+O", true, "⌘O")]
     [InlineData("Primary+O", false, "Ctrl+O")]
-    [InlineData("Primary+Shift+S", true, "⌘⇧S")]
+    [InlineData("Primary+Shift+S", true, "⇧⌘S")]
+    // #2524: Apple order (⌃⌥⇧⌘) whatever order the chord names the modifiers in.
+    [InlineData("Shift+Primary+O", true, "⇧⌘O")]
+    [InlineData("Primary+Ctrl+Alt+Shift+K", true, "⌃⌥⇧⌘K")]
     [InlineData("Primary+Shift+S", false, "Ctrl+Shift+S")]
     [InlineData("Ctrl+Tab", true, "⌃Tab")]
     [InlineData("Ctrl+Tab", false, "Ctrl+Tab")]
-    [InlineData("Primary+Alt+I", true, "⌘⌥I")]
+    [InlineData("Primary+Alt+I", true, "⌥⌘I")]
     [InlineData("Primary+Alt+I", false, "Ctrl+Alt+I")]
     [InlineData("Primary++", true, "⌘+")]
     [InlineData("Primary++", false, "Ctrl++")]

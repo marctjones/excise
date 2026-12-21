@@ -444,6 +444,7 @@ internal partial class MainWindow : Window
         {
             // The overlays and the toast belonged to the session shown before.
             CloseToast();
+            UpdateContinuousSearchHighlights();
             UpdateSearchHighlightsCanvas();
             UpdateRedactionOverlays();
         }
@@ -482,6 +483,17 @@ internal partial class MainWindow : Window
         var highlights = viewModel.CurrentPageSearchHighlights;
         highlights.CollectionChanged += OnSearchHighlightsChanged;
         _viewModelUnsubscribers.Add(() => highlights.CollectionChanged -= OnSearchHighlightsChanged);
+
+        // #2523: the continuous view draws every shown page's matches, and Find Next scrolls the
+        // match itself into view, not only its page.
+        var search = viewModel.Search;
+        search.SearchHighlightsChanged += OnSearchResultsChanged;
+        search.SearchMatchRevealRequested += OnSearchMatchRevealRequested;
+        _viewModelUnsubscribers.Add(() =>
+        {
+            search.SearchHighlightsChanged -= OnSearchResultsChanged;
+            search.SearchMatchRevealRequested -= OnSearchMatchRevealRequested;
+        });
 
         // Subscribe to redaction collection changes
         var pending = viewModel.RedactionWorkflow.PendingRedactions;
@@ -1062,10 +1074,37 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
+        var current = viewModel.Search.CurrentSearchMatchArea;
         foreach (var rect in viewModel.CurrentPageSearchHighlights)
         {
-            _pdfViewerControl.AddSearchHighlight(rect);
+            _pdfViewerControl.AddSearchHighlight(rect, isCurrent: current is { } c && c.Equals(rect));
         }
+    }
+
+    /// <summary>The matches or the current match changed (#2523): redraw both views' highlights.</summary>
+    private void OnSearchResultsChanged(object? sender, EventArgs e)
+    {
+        UpdateContinuousSearchHighlights();
+        UpdateSearchHighlightsCanvas();
+    }
+
+    private void UpdateContinuousSearchHighlights()
+    {
+        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
+        if (_pdfViewerControl == null || DataContext is not MainWindowViewModel viewModel)
+            return;
+        var search = viewModel.Search;
+        _pdfViewerControl.SetSearchHighlights(
+            search.SearchMatches.Count > 0 ? search.GetPageSearchHighlights : null,
+            search.CurrentSearchMatchArea);
+    }
+
+    /// <summary>
+    /// Scroll the match into view once the page change it may have caused has been laid out (#2523).
+    /// </summary>
+    private void OnSearchMatchRevealRequested(object? sender, PdfPageRect area)
+    {
+        Dispatcher.UIThread.Post(() => _pdfViewerControl?.RevealPageArea(area), DispatcherPriority.Background);
     }
 
     private void OnRedactionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -1305,7 +1344,18 @@ internal partial class MainWindow : Window
             }
         }
 
-        host.Margin = new Thickness(Math.Max(0, inDocumentArea.X), Math.Max(0, inDocumentArea.Y), 0, 0);
+        var top = Math.Max(0, inDocumentArea.Y);
+        // #2524: the notices float over the top of the page (the XFA notice stays until closed),
+        // above this card. Open the card below them rather than under them; the note keeps its place.
+        if (this.FindControl<Control>("NoticeOverlay") is { IsVisible: true } notices &&
+            notices.Bounds.Height > 0 &&
+            notices.TranslatePoint(new Point(0, notices.Bounds.Height), documentArea) is { } noticesBottom &&
+            top < noticesBottom.Y)
+        {
+            top = noticesBottom.Y + 4;
+        }
+
+        host.Margin = new Thickness(Math.Max(0, inDocumentArea.X), top, 0, 0);
         popup.CardWidthDips = Math.Max(1, dips.Value.Width);
         popup.CardHeightDips = Math.Max(1, dips.Value.Height);
     }

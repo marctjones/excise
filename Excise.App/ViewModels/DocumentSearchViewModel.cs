@@ -222,8 +222,44 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             this.RaiseAndSetIfChanged(ref _searchMatches, value);
             RebuildMatchesByPageIndex();
             this.RaisePropertyChanged(nameof(SelectedSearchMatch));
+            SearchHighlightsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>
+    /// The matches or the current match changed (#2523): the viewer redraws its highlights from
+    /// <see cref="GetPageSearchHighlights"/> and <see cref="CurrentSearchMatchArea"/>.
+    /// </summary>
+    public event EventHandler? SearchHighlightsChanged;
+
+    /// <summary>
+    /// Find Next, Find Previous or a chosen result went to a match (#2523): the viewer scrolls it
+    /// into view. Going to its page is not enough: the match may be lower on the page, or on the
+    /// page already shown.
+    /// </summary>
+    public event EventHandler<PdfPageRect>? SearchMatchRevealRequested;
+
+    /// <summary>
+    /// The highlight rectangles of one page's matches (1-based <paramref name="pageNumber"/>), for
+    /// the viewer to draw on every page it shows (#2523), not only the current one.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<PdfPageRect> GetPageSearchHighlights(int pageNumber)
+    {
+        if (!_matchesByPage.TryGetValue(pageNumber - 1, out var pageMatches) || pageMatches.Count == 0)
+            return Array.Empty<PdfPageRect>();
+        var areas = new PdfPageRect[pageMatches.Count];
+        for (var i = 0; i < areas.Length; i++)
+            areas[i] = MatchArea(pageMatches[i]);
+        return areas;
+    }
+
+    /// <summary>The current match's rectangle, drawn stronger than the others (#2523); null when there is none.</summary>
+    public PdfPageRect? CurrentSearchMatchArea => SelectedSearchMatch is { } match ? MatchArea(match) : null;
+
+    private static PdfPageRect MatchArea(SearchMatch match) =>
+        PdfPageRect.FromContentPoints(
+            match.PageIndex + 1,
+            new PdfRectangle(match.X, match.Y, match.X + match.Width, match.Y + match.Height));
 
     /// <summary>Test hook (#601 benchmark): the per-page match index.</summary>
     internal System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.List<SearchMatch>> MatchesByPageIndexForBenchmark
@@ -248,9 +284,12 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         get => _currentSearchMatchIndex;
         set
         {
+            if (_currentSearchMatchIndex == value)
+                return;
             this.RaiseAndSetIfChanged(ref _currentSearchMatchIndex, value);
             this.RaisePropertyChanged(nameof(SearchResultText));
             this.RaisePropertyChanged(nameof(SelectedSearchMatch));
+            SearchHighlightsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -618,6 +657,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
         // Update search highlights for the current page
         UpdateSearchHighlights();
+        SearchMatchRevealRequested?.Invoke(this, MatchArea(match));
 
         _logger.LogInformation("Navigated to match on page {PageIndex}: '{Text}'",
             match.PageIndex + 1, match.MatchedText);
@@ -643,15 +683,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                 return;
 
             foreach (var match in pageMatches)
-            {
-                var contentRect = new PdfRectangle(
-                    match.X,
-                    match.Y,
-                    match.X + match.Width,
-                    match.Y + match.Height);
-                _host.CurrentPageSearchHighlights.Add(
-                    PdfPageRect.FromContentPoints(_host.CurrentPageIndex + 1, contentRect));
-            }
+                _host.CurrentPageSearchHighlights.Add(MatchArea(match));
 
             _logger.LogDebug("Updated {Count} search highlights for page {Page}",
                 _host.CurrentPageSearchHighlights.Count, _host.CurrentPageIndex + 1);
@@ -666,6 +698,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         SearchMatches.Clear();
         _matchesByPage.Clear();
         CurrentSearchMatchIndex = -1;
+        SearchHighlightsChanged?.Invoke(this, EventArgs.Empty);
         UnsearchedPageCount = 0;
         ClearSearchStatus();
         this.RaisePropertyChanged(nameof(SearchResultText));

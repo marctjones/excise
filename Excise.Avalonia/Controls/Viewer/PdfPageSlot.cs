@@ -66,6 +66,18 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     internal System.Collections.ObjectModel.ObservableCollection<PdfSelectionHighlight> SelectionRects { get; } = new();
 
     /// <summary>
+    /// Search-match highlight rectangles for this page, in page-local DIPs (#2523), bound by the
+    /// continuous-view DataTemplate to a Canvas overlay like <see cref="SelectionRects"/>. Filled
+    /// while the slot is realized, from the viewer's search highlights.
+    /// </summary>
+    internal System.Collections.ObjectModel.ObservableCollection<PdfSearchHighlight> SearchRects { get; } = new();
+
+    /// <summary>The search-highlight generation and zoom <see cref="SearchRects"/> were built for; -1 = none.</summary>
+    internal int SearchRectsVersion { get; set; } = -1;
+
+    internal double SearchRectsZoom { get; set; } = double.NaN;
+
+    /// <summary>
     /// The fillable AcroForm inputs for this page, positioned in page-local DIPs
     /// (#1807). Filled only while the slot is realized and emptied when it
     /// scrolls away, so a 400-page form never holds 400 pages of text boxes.

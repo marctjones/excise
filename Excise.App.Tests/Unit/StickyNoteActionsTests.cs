@@ -238,4 +238,13 @@ public sealed class StickyNoteActionsTests : IDisposable
         TheNote(s.Document).Contents.Should().Be("Saved while typing, then more");
         TheNote(s.Document).IsOpen.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("note", "note", true)]
+    [InlineData("note\r\nline 2", "note\nline 2", true)]
+    [InlineData("note\rline 2 ", "note\nline 2", true)]
+    [InlineData("note", "note!", false)]
+    public void SameNoteText_IgnoresTrimAndLineEnds(string stored, string typed, bool same) =>
+        // #2524: a card closed without a change must not count as an edit.
+        Assert.Equal(same, StickyNoteActions.SameNoteText(stored, typed));
 }

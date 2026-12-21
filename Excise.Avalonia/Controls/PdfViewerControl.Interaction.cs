@@ -6,6 +6,7 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -36,9 +37,43 @@ public partial class PdfViewerControl
     private bool IsOwnOverlayEvent(PointerEventArgs e) =>
         SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e) || IsLockBadgeEvent(e);
 
+    /// <summary>
+    /// True while the current press is on a sticky-note icon that sits over a form-field input
+    /// (#2524). Set by <see cref="OnNoteOverFormFieldPressedTunnel"/>.
+    /// </summary>
+    private bool _pressIsNoteOverFormField;
+
+    /// <summary>
+    /// A note's icon drawn over a form field belongs to the note (#2524): the field's input is a
+    /// control above the page, so without this the press focused the field and the note never
+    /// opened. Runs on the tunnel pass, before the input sees the press, and takes the press from
+    /// it; the bubble handler then stages the note's click or drag as for any other note.
+    /// </summary>
+    private void OnNoteOverFormFieldPressedTunnel(object? sender, PointerPressedEventArgs e)
+    {
+        _pressIsNoteOverFormField = false;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !IsFormFieldInputEvent(e))
+            return;
+        if (HitTestStickyNoteForEvent(e, out _) == null)
+            return;
+        _pressIsNoteOverFormField = true;
+        e.Handled = true;
+    }
+
+    /// <summary>Whether the event comes from a form field's input, in either view.</summary>
+    private static bool IsFormFieldInputEvent(RoutedEventArgs e)
+    {
+        for (var current = e.Source as StyledElement; current != null; current = current.Parent)
+        {
+            if (current is Control { Tag: PdfField })
+                return true;
+        }
+        return false;
+    }
+
     private void OnInteractionLayerPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (IsOwnOverlayEvent(e))
+        if (IsOwnOverlayEvent(e) && !_pressIsNoteOverFormField)
             return;
 
         // Middle-button is reserved for pan (#827, handled in the dedicated pan
@@ -311,20 +346,23 @@ public partial class PdfViewerControl
 
     private void OnInteractionLayerPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (IsOwnOverlayEvent(e))
-            return;
-
         // #1794: resolve the click-vs-drag candidate staged on press. This is
         // its own gesture, independent of the mode-scoped _isDragging flow
         // below (a sticky-note press is ambient — see the press handler's
-        // comment) so it is decided and cleared BEFORE that flow's own guard.
+        // comment) so it is decided and cleared BEFORE that flow's own guard,
+        // and before the overlay check: a note over a form field (#2524) is
+        // released over the field's input.
         if (_stickyNoteDragCandidate is { } candidate)
         {
             _stickyNoteDragCandidate = null;
+            _pressIsNoteOverFormField = false;
             ResolveStickyNoteDragOrClick(candidate, e);
             e.Handled = true;
             return;
         }
+
+        if (IsOwnOverlayEvent(e))
+            return;
 
         if (_noToolClickStart is { } clickStart)
         {
