@@ -799,6 +799,12 @@ internal partial class RenderContext : IDisposable
         public int ByteCount { get; set; } = -1;
         public bool Vertical { get; set; }
 
+        /// <summary>
+        /// The walker's advances are the font's own (<see cref="ContentStreamWalker.FontFixesAdvances"/>).
+        /// When they are a guess, the renderer lays the string out by the face it draws.
+        /// </summary>
+        public bool FontFixesAdvances { get; init; }
+
         /// <summary>Each glyph's pen, in unscaled text space along the text matrix's x axis from <see cref="StartE"/>.</summary>
         public List<double> Offsets { get; } = new();
     }
@@ -829,7 +835,7 @@ internal partial class RenderContext : IDisposable
             var run = runs[_walkedRunIndex++];
             _textState.TextMatrixE = (float)run.StartE;
             _textState.TextMatrixF = (float)run.StartF;
-            return run.Vertical ? null : run.Offsets.ToArray();
+            return run.Vertical || !run.FontFixesAdvances ? null : run.Offsets.ToArray();
         }
 
         _walkedRuns = null;
@@ -844,7 +850,7 @@ internal partial class RenderContext : IDisposable
         public void OnStringBegin()
         {
             var tm = walker.Tm;
-            _current = new WalkedRun(tm.E, tm.F);
+            _current = new WalkedRun(tm.E, tm.F) { FontFixesAdvances = walker.FontFixesAdvances };
             runs.Add(_current);
         }
 

@@ -87,11 +87,11 @@ public sealed class PageTextPositionOracleTests : IDisposable
     }
 
     /// <summary>
-    /// #2386 step 4: inside a string, each glyph is drawn at the pen the walker gives it. A
-    /// non-embedded Monaco with no /Widths drew at its system substitute's own advances, so
-    /// the glyphs drifted 4 px from MuPDF's by the end of a short string; the walker prices
-    /// the font as the face MuPDF substitutes. Glyph shapes differ between the substitutes,
-    /// so compare where each glyph's ink is centred, not its edges.
+    /// #2386 step 4: inside a string, each glyph is drawn at the pen the walker gives it,
+    /// character and word spacing included. Glyph shapes differ between the Helvetica
+    /// substitutes, so compare where each glyph's ink is centred, not its edges. A font
+    /// whose advances the walker only guesses keeps the drawn face's layout instead; see
+    /// GuessedAdvanceTextLayoutTests.
     /// </summary>
     [Fact]
     public void GlyphsInsideAStringAreCentredWhereMuPdfDrawsThem()
@@ -99,8 +99,7 @@ public sealed class PageTextPositionOracleTests : IDisposable
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         var bytes = ContentStreamFixture.Build(
-            "BT /F1 30 Tf 10 30 Td (i l i W i l i W) Tj ET\n",
-            fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Monaco >>\nendobj\n",
+            "BT /F1 26 Tf 2 Tc 6 Tw 10 30 Td (i l i W i l i W) Tj ET\n",
             extraPageEntries: "/CropBox [0 0 300 100]");
         using var mutool = MutoolReferenceRenderer.RenderPage(Write(bytes), 1, Dpi);
         using var doc = PdfDocument.Open(bytes);
@@ -119,18 +118,16 @@ public sealed class PageTextPositionOracleTests : IDisposable
     /// <summary>
     /// Text inside a form XObject (#2386 step 5): the walker enters the form with its
     /// /Matrix and /Resources (§8.10.1) and lays out its strings, as it does the page's.
-    /// The form draws at half scale with a 60 pt font, so each glyph must land where
-    /// MuPDF draws the same string at 30 pt.
+    /// The form draws at half scale, so each glyph's pen, Tc included, is scaled with it.
     /// </summary>
     [Fact]
     public void GlyphsInsideAFormAreCentredWhereMuPdfDrawsThem()
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        const string formContent = "BT /F1 60 Tf 0 0 Td (i l i W i l i W) Tj ET";
+        const string formContent = "BT /F1 52 Tf 4 Tc 0 0 Td (i l i W i l i W) Tj ET";
         var bytes = ContentStreamFixture.Build(
             "/Fm Do\n",
-            fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Monaco >>\nendobj\n",
             extraObjects:
                 "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 120] /Matrix [0.5 0 0 0.5 10 30] "
                 + $"/Resources << /Font << /F1 5 0 R >> >> /Length {formContent.Length} >>\nstream\n{formContent}\nendstream\nendobj\n",

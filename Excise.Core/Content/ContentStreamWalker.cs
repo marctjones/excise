@@ -2652,6 +2652,29 @@ internal sealed class ContentStreamWalker
            || descriptor.GetOptional("FontFile2") != null
            || descriptor.GetOptional("FontFile3") != null;
 
+    /// <summary>
+    /// Whether the current font fixes its own advances: a composite font (/W, /DW), a
+    /// /Widths array, an embedded program, or one of the standard 14, whose AFM widths
+    /// the metric-compatible substitutes share. False when the font is missing from
+    /// the resources or is a non-embedded, non-standard font with no /Widths: the
+    /// walker then prices glyphs by a guessed face (or 600), which a reader drawing a
+    /// different substitute does not follow inside a string (#2386 step 4, #2417).
+    /// </summary>
+    internal bool FontFixesAdvances
+    {
+        get
+        {
+            if (_is2ByteFont) return true;
+            if (_currentFont == null) return false;
+            if (_currentFont.GetOptional("Widths") is not null and not PdfNull) return true;
+            var descriptor = _page != null
+                ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
+                : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
+            if (descriptor != null && HasFontProgram(descriptor)) return true;
+            return Fonts.SimpleFontWidths.HasStandardMetrics(_currentFont.GetNameOrNull("BaseFont"));
+        }
+    }
+
     private double GetCharWidth(int charCode)
     {
         // Type 0 / CIDFont: /W with the /DW fallback (§9.7.4.3).
