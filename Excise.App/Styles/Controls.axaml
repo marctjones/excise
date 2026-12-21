@@ -61,6 +61,32 @@
         <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
     </Style>
 
+    <!-- Toolbar buttons (#2535): no box at rest, a fill under the pointer or while on, as
+         Windows, macOS and GNOME toolbars draw them. "On" is told by the fill and by the
+         filled icon (MainWindow.axaml); the label keeps its weight, so turning a tool on
+         never moves its neighbours. -->
+    <Style Selector="Button.modern-button.toolbar-button, Button.modern-button.quiet">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style Selector="Button.modern-button.toolbar-button.toggle.active">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+    </Style>
+    <Style Selector="Button.modern-button.toolbar-button:not(.primary):pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.modern-button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.modern-button.toolbar-button.toggle.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.modern-button.toolbar-button:not(.primary):disabled /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.modern-button.quiet:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+        <!-- The button's opacity already dims it; the theme's disabled text colour would dim the label twice. -->
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+
     <!-- Primary Button (Apply Redaction) -->
     <Style Selector="Button.modern-button.primary">
         <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
@@ -380,14 +406,26 @@
     <!-- Shared vector icon affordances. Icons use local StreamGeometry resources
          so toolbars and menus do not depend on platform emoji fonts. -->
     <Style Selector="PathIcon.toolbar-icon">
-        <Setter Property="Width" Value="16"/>
-        <Setter Property="Height" Value="16"/>
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Style Selector="Button.modern-button.toggle.active PathIcon.toolbar-icon">
         <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+    </Style>
+
+    <!-- The marker's coloured tip; hidden while the filled, accent-coloured icon shows. -->
+    <Style Selector="PathIcon.toolbar-icon.highlight-tip">
+        <Setter Property="Foreground" Value="{DynamicResource HighlightTipBrush}"/>
+    </Style>
+    <Style Selector="Button.modern-button.toggle.active PathIcon.toolbar-icon.highlight-tip">
+        <Setter Property="Foreground" Value="Transparent"/>
+    </Style>
+
+    <Style Selector="PathIcon.chevron">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
     <Style Selector="Button.modern-button.primary PathIcon.toolbar-icon">

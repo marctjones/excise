@@ -67,7 +67,7 @@ public static class PdfCommandRegistry
         New(PdfCommandIds.Cut, "Cut", "Cut the focused text field's selection to the clipboard.", "Edit", "Ctrl+X"),
         // Like Cut: the focused text box or form field, with or without a PDF open.
         New(PdfCommandIds.Paste, "Paste", "Paste the clipboard's text into the focused text field.", "Edit", "Ctrl+V"),
-        Edit(PdfCommandIds.TypewriterMode, "Typewriter Mode", "Place editable text that saves as page content."),
+        Edit(PdfCommandIds.TypewriterMode, "Add Text", "Place editable text that saves as page content."),
         Annotate(PdfCommandIds.AddHighlight, "Add Highlight From Selection", "Create a PDF highlight annotation from the current text selection."),
         Annotate(PdfCommandIds.AddUnderline, "Add Underline From Selection", "Create a PDF underline annotation from the current text selection."),
         Annotate(PdfCommandIds.AddStrikeOut, "Add Strikethrough From Selection", "Create a strikethrough (PDF StrikeOut) annotation from the current text selection."),

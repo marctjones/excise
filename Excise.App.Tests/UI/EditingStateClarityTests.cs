@@ -339,7 +339,7 @@ public class EditingStateClarityTests : IDisposable
         vm.IsRedactionMode = true;
         vm.CurrentModeText.Should().Be("Redaction Mode");
         vm.IsTypewriterMode = true;
-        vm.CurrentModeText.Should().Be("✎ Type Mode");
+        vm.CurrentModeText.Should().Be("✎ Add Text Mode");
         vm.IsFormAuthoringMode = true;
         vm.CurrentModeText.Should().StartWith("Form Mode");
         await FlushAsync();

@@ -10,6 +10,7 @@ Use the left column; do not use the right.
 | Outline | Bookmarks, Table of Contents, outline / bookmarks |
 | Attachments | Embedded files (except where the PDF structure is meant) |
 | Select Text Mode | Text Selection Mode |
+| Add Text (the tool that types onto the page) | Typewriter Mode, Type |
 | Redaction Mode | Redact Mode, Enable Redaction Mode |
 | Apply Redaction (one mark), Apply All (the Pending Redactions list) | Apply (alone) |
 | Strikethrough | Strikeout, StrikeOut, Strike out |

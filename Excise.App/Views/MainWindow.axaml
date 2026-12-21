@@ -64,25 +64,25 @@
              Within one Styles collection the later style wins, so the :compact
              styles come last. -->
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button">
-            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Padding" Value="8,5"/>
         </Style>
         <!-- #2453: no wider than an icon button, so the six labelled tools still fit a
              1280 px window. -->
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button.labelled">
-            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Padding" Value="8,5"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-glyph">
             <Setter Property="FontSize" Value="16"/>
         </Style>
-        <!-- The same 16 px Controls.axaml already gives PathIcon.toolbar-icon,
+        <!-- The same 20 px Controls.axaml already gives PathIcon.toolbar-icon,
              restated here for the same reason as the padding above: the headless
              test app loads only FluentTheme, so without this the shrink ladder's
              TOP rung would be whatever Fluent happens to default a PathIcon to,
-             and 16 -> 14 -> 12 could not be asserted. Same value, so the running
+             and 20 -> 16 -> 14 could not be asserted. Same value, so the running
              app is unchanged. -->
         <Style Selector="toolbar|PriorityToolbarPanel PathIcon.toolbar-icon">
-            <Setter Property="Width" Value="16"/>
-            <Setter Property="Height" Value="16"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
         </Style>
         <!-- Stage 1: labels go. Tooltips and CommandAccessibility's automation
              names still carry them. -->
@@ -97,30 +97,81 @@
              narrower window could show more than a wider one and
              PriorityToolbarLayout's widest-first order would be a lie. Per
              icon-only button, horizontal padding + icon:
-                 :icon-only  10+10 + 16 = 36   (labelled buttons too)
-                 :dense       8+8  + 14 = 30
-                 :compact     6+6  + 12 = 24
-             (An earlier sketch used 4 px padding with a 14 px icon: 4+4+14 = 22,
-             NARROWER than :compact's 24, which inverts the order.) -->
+                 :icon-only  8+8 + 20 = 36   (labelled buttons too)
+                 :dense      7+7 + 16 = 30
+                 :compact    5+5 + 14 = 24 -->
         <Style Selector="toolbar|PriorityToolbarPanel:dense Button.toolbar-button">
-            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Padding" Value="7,5"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel:dense PathIcon.toolbar-icon">
-            <Setter Property="Width" Value="14"/>
-            <Setter Property="Height" Value="14"/>
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel:dense Button.toolbar-glyph">
             <Setter Property="FontSize" Value="14"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel:compact Button.toolbar-button">
-            <Setter Property="Padding" Value="6,6"/>
+            <Setter Property="Padding" Value="5,5"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel:compact PathIcon.toolbar-icon">
-            <Setter Property="Width" Value="12"/>
-            <Setter Property="Height" Value="12"/>
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel:compact Button.toolbar-glyph">
             <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <!-- The tools' icons, and the filled one a tool shows while it is on (#2535). Here,
+             not as local Data, because a local value would outrank the "on" style; and on the
+             window for the reason given above for the padding. -->
+        <Style Selector="PathIcon.icon-sidebar">
+            <Setter Property="Data" Value="{StaticResource IconSidebar}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-sidebar">
+            <Setter Property="Data" Value="{StaticResource IconSidebarOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-select">
+            <Setter Property="Data" Value="{StaticResource IconTextSelect}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-select">
+            <Setter Property="Data" Value="{StaticResource IconTextSelectOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-type">
+            <Setter Property="Data" Value="{StaticResource IconTypewriter}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-type">
+            <Setter Property="Data" Value="{StaticResource IconTypewriterOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-note">
+            <Setter Property="Data" Value="{StaticResource IconNote}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-note">
+            <Setter Property="Data" Value="{StaticResource IconNoteOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-annotate">
+            <Setter Property="Data" Value="{StaticResource IconAnnotate}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-annotate">
+            <Setter Property="Data" Value="{StaticResource IconAnnotateOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-redact">
+            <Setter Property="Data" Value="{StaticResource IconRedact}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-redact">
+            <Setter Property="Data" Value="{StaticResource IconRedactOn}"/>
+        </Style>
+        <Style Selector="PathIcon.icon-highlight">
+            <Setter Property="Data" Value="{StaticResource IconHighlight}"/>
+        </Style>
+        <Style Selector="Button.active PathIcon.icon-highlight">
+            <Setter Property="Data" Value="{StaticResource IconHighlightOn}"/>
+        </Style>
+        <Style Selector="PathIcon.chevron">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.toolbar-label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <!-- Stage 4, hiding by priority, is the panel's own IsVisible handling. -->
     </Window.Styles>
@@ -232,7 +283,7 @@
                 <MenuItem Header="_Select Text Mode" Command="{Binding ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsTextSelectionMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="edit.selectTextMode"/>
-                <MenuItem Header="_Typewriter Mode" Command="{Binding ToggleTypewriterModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="Add _Text" Command="{Binding ToggleTypewriterModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsTypewriterMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="edit.typewriterMode"/>
                 <!-- #1476: Form Authoring is a mode like Typewriter. -->
@@ -684,7 +735,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <toolbar:PriorityToolbarPanel x:Name="ToolbarActionsPanel"
                                               Grid.Column="0"
-                                              Spacing="4"
+                                              Spacing="2"
                                               MinHeight="32"
                                               ClipToBounds="True"
                                               Margin="0,0,8,0">
@@ -701,7 +752,7 @@
                             ToolTip.Tip="Show or hide the sidebar"
                             AutomationProperties.Name="Sidebar"
                             AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline and attachments">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSidebar}"/>
+                        <PathIcon Classes="toolbar-icon icon-sidebar"/>
                     </toolbar:ToolbarToggleButton>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
@@ -755,19 +806,23 @@
                     <Button x:Name="ToolbarUndoButton"
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
-                            Content="↶" Command="{Binding UndoCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
+                            Command="{Binding UndoCommand}"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding CanUndo}"
                             access:CommandAccessibility.CommandId="edit.undo"
-                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}"/>
+                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconUndo}"/>
+                    </Button>
                     <Button x:Name="ToolbarRedoButton"
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
-                            Content="↷" Command="{Binding RedoCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
+                            Command="{Binding RedoCommand}"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding CanRedo}"
                             access:CommandAccessibility.CommandId="edit.redo"
-                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}"/>
+                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedo}"/>
+                    </Button>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                             Width="1" Height="24" Margin="3,0"
@@ -788,8 +843,8 @@
                             ToolTip.Tip="Select Text Mode"
                             AutomationProperties.Name="Select Text Mode"
                             AutomationProperties.HelpText="Toggle text selection mode to select and copy text">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextSelect}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon icon-select"/>
                             <TextBlock Classes="toolbar-label" Text="Select"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
@@ -801,12 +856,12 @@
                             access:CommandAccessibility.IsSelected="{Binding IsTypewriterMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.typewriterMode"
-                            ToolTip.Tip="Typewriter Mode"
-                            AutomationProperties.Name="Typewriter Mode"
+                            ToolTip.Tip="Add Text: type anywhere on the page"
+                            AutomationProperties.Name="Add Text"
                             AutomationProperties.HelpText="Place editable text that saves as flat PDF page content">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTypewriter}"/>
-                            <TextBlock Classes="toolbar-label" Text="Type"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon icon-type"/>
+                            <TextBlock Classes="toolbar-label" Text="Add Text"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
                     <toolbar:ToolbarToggleButton x:Name="ToolbarHighlightButton"
@@ -820,8 +875,11 @@
                             ToolTip.Tip="Highlight tool: select text to highlight it"
                             AutomationProperties.Name="Highlight Tool"
                             AutomationProperties.HelpText="Arms highlight mode — selecting text applies a highlight the instant you release the mouse">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Panel>
+                                <PathIcon Classes="toolbar-icon icon-highlight"/>
+                                <PathIcon Classes="toolbar-icon highlight-tip" ZIndex="-1" Data="{StaticResource IconHighlightTip}"/>
+                            </Panel>
                             <TextBlock Classes="toolbar-label" Text="Highlight"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
@@ -836,8 +894,8 @@
                             ToolTip.Tip="Note tool: click the page to place a sticky note"
                             AutomationProperties.Name="Sticky Note Tool"
                             AutomationProperties.HelpText="Arms the note tool; the next click on the page places a sticky note">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon icon-note"/>
                             <TextBlock Classes="toolbar-label" Text="Note"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
@@ -851,9 +909,10 @@
                             IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
                             access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"
                             AutomationProperties.Name="Annotation Toolbar">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAnnotate}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon icon-annotate"/>
                             <TextBlock Classes="toolbar-label" Text="Annotate"/>
+                            <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
 
@@ -874,8 +933,8 @@
                             ToolTip.Tip="Redaction Mode"
                             AutomationProperties.Name="Redaction Mode"
                             AutomationProperties.HelpText="Toggle redaction mode to mark areas for removal">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Classes="toolbar-icon icon-redact"/>
                             <TextBlock Classes="toolbar-label" Text="Redact"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
@@ -886,21 +945,25 @@
 
                     <!-- Page Rotation -->
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Content="↺" Command="{Binding RotatePageLeftCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
+                            Command="{Binding RotatePageLeftCommand}"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateLeft"
                             ToolTip.Tip="Rotate Left (Ctrl+L)"
                             AutomationProperties.Name="Rotate Page Left"
-                            AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise"/>
+                            AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateLeft}"/>
+                    </Button>
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Content="↻" Command="{Binding RotatePageRightCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
+                            Command="{Binding RotatePageRightCommand}"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateRight"
                             ToolTip.Tip="Rotate Right (Ctrl+R)"
                             AutomationProperties.Name="Rotate Page Right"
-                            AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise"/>
+                            AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
+                    </Button>
 
                     <!-- Trailing group (#1988), flush right: Find and More. Find is a magnifier, as in
                          every reader, so its width goes to the tool labels (#2453). -->
@@ -924,25 +987,30 @@
                 </toolbar:PriorityToolbarPanel>
 
                 <!-- Right: Zoom Controls -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                    <Button Content="−" Command="{Binding ZoomOutCommand}"
-                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
+                    <Button Command="{Binding ZoomOutCommand}"
+                            Classes="modern-button quiet"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomOut"
                             ToolTip.Tip="Zoom Out (Ctrl+-)"
                             AutomationProperties.Name="Zoom Out"
-                            AutomationProperties.HelpText="Decrease zoom level"/>
+                            AutomationProperties.HelpText="Decrease zoom level">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconZoomOut}"/>
+                    </Button>
                     <!-- #2322: the zoom level is a menu of presets, as in every other reader. -->
                     <Button x:Name="ZoomPresetsButton"
-                            Classes="modern-button" Padding="8,6" MinWidth="64"
+                            Classes="modern-button quiet" Padding="8,6" MinWidth="64"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             ToolTip.Tip="Zoom presets"
                             AutomationProperties.Name="Zoom Level"
                             AutomationProperties.HelpText="Choose Fit Width, Fit Page, Actual Size or a zoom level">
-                        <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0} ▾'}"
-                                   VerticalAlignment="Center" TextAlignment="Center"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   FontSize="12" FontWeight="Medium"/>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
+                                       VerticalAlignment="Center" TextAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="12" FontWeight="Medium"/>
+                            <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
+                        </StackPanel>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <!-- #2403: the gestures come from the command, per platform. -->
@@ -969,13 +1037,15 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                    <Button Content="+" Command="{Binding ZoomInCommand}"
-                            Classes="modern-button" Padding="10,6" FontWeight="Bold"
+                    <Button Command="{Binding ZoomInCommand}"
+                            Classes="modern-button quiet"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomIn"
                             ToolTip.Tip="Zoom In (Ctrl++)"
                             AutomationProperties.Name="Zoom In"
-                            AutomationProperties.HelpText="Increase zoom level"/>
+                            AutomationProperties.HelpText="Increase zoom level">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconZoomIn}"/>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -1205,7 +1275,10 @@
                         access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
                         ToolTip.Tip="Highlight tool: select text to highlight it"
                         AutomationProperties.Name="Highlight Tool">
-                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
+                    <Panel>
+                        <PathIcon Classes="toolbar-icon icon-highlight"/>
+                        <PathIcon Classes="toolbar-icon highlight-tip" ZIndex="-1" Data="{StaticResource IconHighlightTip}"/>
+                    </Panel>
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarUnderlineButton"
                         toolbar:PriorityToolbarPanel.Priority="95"
@@ -1393,7 +1466,7 @@
                         access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
                         ToolTip.Tip="Sticky note tool: click the page to place a note"
                         AutomationProperties.Name="Sticky Note Tool">
-                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
+                    <PathIcon Classes="toolbar-icon icon-note"/>
                 </toolbar:ToolbarToggleButton>
             </toolbar:PriorityToolbarPanel>
         </Border>
@@ -1815,6 +1888,9 @@
                             <Style Selector="ListBox.thumbnails > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
                                 <Setter Property="Background" Value="Transparent"/>
                             </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem Border#ThumbnailBorder">
+                                <Setter Property="BorderBrush" Value="Transparent"/>
+                            </Style>
                             <Style Selector="ListBox.thumbnails > ListBoxItem:selected Border#ThumbnailBorder">
                                 <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
                                 <Setter Property="BorderThickness" Value="2"/>
@@ -1832,9 +1908,10 @@
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:PageThumbnail">
+                                    <!-- The viewer's canvas grey, not a white card, so a white page keeps
+                                         its edge (#2535). -->
                                     <Border Padding="6"
-                                            Background="{DynamicResource CardBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            Background="{DynamicResource CanvasBrush}"
                                             BorderThickness="1"
                                             CornerRadius="6"
                                             Name="ThumbnailBorder">
@@ -2580,7 +2657,7 @@
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
-                Padding="12,8">
+                Padding="12,4">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!-- Mode Indicator -->
                 <Border Grid.Column="0"
@@ -2591,7 +2668,7 @@
                     <Border.Styles>
                         <!-- Normal mode style -->
                         <Style Selector="Border">
-                            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+                            <Setter Property="Background" Value="Transparent"/>
                         </Style>
                         <!-- Redaction mode active style -->
                         <Style Selector="Border.redactionActive">
@@ -2769,12 +2846,14 @@
                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
                         </StackPanel>
                     </Button>
-                    <Button Content="◀" Command="{Binding PreviousPageCommand}"
-                            Classes="modern-button compact" Padding="8,4"
+                    <Button Command="{Binding PreviousPageCommand}"
+                            Classes="modern-button quiet" Padding="6"
                             access:CommandAccessibility.CommandId="view.previousPage"
                             access:CommandAccessibility.ShowToolTip="False"
                             AutomationProperties.Name="Previous Page"
-                            AutomationProperties.HelpText="Navigate to the previous page. Shortcut: Page Up."/>
+                            AutomationProperties.HelpText="Navigate to the previous page. Shortcut: Page Up.">
+                        <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource IconChevronLeft}"/>
+                    </Button>
                     <!-- #2315: type a page number or label (e.g. "iv") and press Enter. -->
                     <TextBlock Text="Page" VerticalAlignment="Center" FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}"
@@ -2800,12 +2879,14 @@
                                FontWeight="Medium"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                AutomationProperties.Name="Page Count"/>
-                    <Button Content="▶" Command="{Binding NextPageCommand}"
-                            Classes="modern-button compact" Padding="8,4"
+                    <Button Command="{Binding NextPageCommand}"
+                            Classes="modern-button quiet" Padding="6"
                             access:CommandAccessibility.CommandId="view.nextPage"
                             access:CommandAccessibility.ShowToolTip="False"
                             AutomationProperties.Name="Next Page"
-                            AutomationProperties.HelpText="Navigate to the next page. Shortcut: Page Down."/>
+                            AutomationProperties.HelpText="Navigate to the next page. Shortcut: Page Down.">
+                        <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource IconChevronRight}"/>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

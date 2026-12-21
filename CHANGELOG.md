@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **A cleaner toolbar with clearer icons** (#2535). Buttons have no box around them until you point at one or turn it on. Highlight, Annotate and Freehand no longer share a pencil, Undo and Rotate no longer look alike, Redact is a line of text with a word blacked out, and Type is now Add Text. A small arrow marks the buttons that open more controls. The icons are drawn the same on every computer; most come from Microsoft's Fluent System Icons (MIT, see `LICENSES.md`).
+- **Neutral grey window colours** (#2535) replace the beige in the light theme and the brown tint in the dark one.
+
 ## [3.23.0] - 2026-12-21
 
 ### Added

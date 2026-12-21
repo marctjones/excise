@@ -12,14 +12,15 @@ Excise.App/Views/StickyNotePopupView.axaml	#FFF59D	1	sticky-note annotation colo
 Excise.App/Views/StickyNotePopupView.axaml	#E6D866	1	sticky-note annotation colour
 Excise.App/Views/StickyNotePopupView.axaml	#3A2E00	1	text on the sticky-note colour
 Excise.App/Views/FreeTextEditorView.axaml	Black	1	text box ink: the colour the saved FreeText annotation draws its text in (#2455)
-Excise.App/Views/DocumentTabStrip.axaml	#EFEFE9	1	tab strip's local palette (headless tests load no app tokens), Default theme, mirrors Brushes.axaml
-Excise.App/Views/DocumentTabStrip.axaml	#DCDCD4	1	tab strip local palette, Default
-Excise.App/Views/DocumentTabStrip.axaml	#F8F8F6	1	tab strip local palette, Default
-Excise.App/Views/DocumentTabStrip.axaml	#E4E4DC	1	tab strip local palette, Default
-Excise.App/Views/DocumentTabStrip.axaml	#1C1C1C	2	tab strip local palette: Default text, Dark selected tab
-Excise.App/Views/DocumentTabStrip.axaml	#505048	1	tab strip local palette, Default
-Excise.App/Views/DocumentTabStrip.axaml	#242422	1	tab strip local palette, Dark
-Excise.App/Views/DocumentTabStrip.axaml	#3A3A36	1	tab strip local palette, Dark
-Excise.App/Views/DocumentTabStrip.axaml	#2A2A27	1	tab strip local palette, Dark
-Excise.App/Views/DocumentTabStrip.axaml	#E0E0D8	1	tab strip local palette, Dark
-Excise.App/Views/DocumentTabStrip.axaml	#A0A090	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#F3F3F3	1	tab strip's local palette (headless tests load no app tokens), Default theme, mirrors Brushes.axaml
+Excise.App/Views/DocumentTabStrip.axaml	#DEDEDE	1	tab strip local palette, Default
+Excise.App/Views/DocumentTabStrip.axaml	#FFFFFF	1	tab strip local palette, Default
+Excise.App/Views/DocumentTabStrip.axaml	#E8E8E8	1	tab strip local palette, Default
+Excise.App/Views/DocumentTabStrip.axaml	#1B1B1B	1	tab strip local palette, Default
+Excise.App/Views/DocumentTabStrip.axaml	#555555	1	tab strip local palette, Default
+Excise.App/Views/DocumentTabStrip.axaml	#252525	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#3D3D3D	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#3A3A3A	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#303030	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#F0F0F0	1	tab strip local palette, Dark
+Excise.App/Views/DocumentTabStrip.axaml	#B4B4B4	1	tab strip local palette, Dark

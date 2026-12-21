@@ -1,9 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- App chrome tokens (#1992), valued from the Skeptical Engineering design
-         system's tokens.json (#1827): paper ground, ink text levels, rule lines, one
-         system accent, rust for what destroys, ochre for caution. Brushes live in
+    <!-- App chrome tokens (#1992), neutral grey grounds, lines and text levels (Marc,
+         2026-12-21, #2535; they were the warm paper tones of #1827), one system accent,
+         rust for what destroys, ochre for caution. Brushes live in
          ThemeDictionaries so they switch with the window's ThemeVariant;
          the accent brushes follow the user's system accent colour (Marc,
          2026-12-21), through the Fluent theme's SystemAccentColor shades, so
@@ -18,34 +18,37 @@
             <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{DynamicResource SystemAccentColorDark1}"/>
             <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
             <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="{DynamicResource SystemAccentColorDark3}"/>
-            <!-- The accent used as text: a darker shade, legible on paper -->
+            <!-- The accent used as text: a darker shade, legible on the light grounds -->
             <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
 
-            <!-- Grounds: paper, paper-sunk -->
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F8F8F6"/>
-            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#EFEFE9"/>
-            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#F4F4F0"/>
-            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#EFEFE9"/>
-            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#F8F8F6"/>
-            <SolidColorBrush x:Key="CardBrush" Color="#FCFCFA"/>
+            <!-- Grounds -->
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#F9F9F9"/>
+            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#FAFAFA"/>
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#F3F3F3"/>
+            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#F9F9F9"/>
+            <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
             <!-- Behind the pages: neutral, so page edges stay visible and artwork is judged on grey -->
-            <SolidColorBrush x:Key="CanvasBrush" Color="#E4E4DE"/>
+            <SolidColorBrush x:Key="CanvasBrush" Color="#E6E6E6"/>
 
-            <!-- Lines: rule, rule-soft -->
-            <SolidColorBrush x:Key="BorderBrush" Color="#DCDCD4"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#E4E4DC"/>
+            <!-- Lines -->
+            <SolidColorBrush x:Key="BorderBrush" Color="#DEDEDE"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#E2E2E2"/>
 
-            <!-- Text: ink, ink-muted, ink-quiet (the lightest that passes 4.5:1) -->
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1C1C1C"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#505048"/>
-            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#686860"/>
+            <!-- Text: three levels; the lightest passes 4.5:1 -->
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1B1B1B"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#555555"/>
+            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#666666"/>
 
             <!-- States: selected is a light accent tint -->
             <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14"/>
             <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.22"/>
-            <SolidColorBrush x:Key="HoverBrush" Color="#EFEFE9"/>
-            <SolidColorBrush x:Key="PressedBrush" Color="#DCDCD4"/>
+            <SolidColorBrush x:Key="HoverBrush" Color="#ECECEC"/>
+            <SolidColorBrush x:Key="PressedBrush" Color="#DDDDDD"/>
             <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
+
+            <!-- The coloured tip of the toolbar's Highlight marker -->
+            <SolidColorBrush x:Key="HighlightTipBrush" Color="#F2C200"/>
 
             <!-- Destructive (Apply Redaction): rust. Distinct from moss in hue AND
                  label/icon; white on rust 6.2:1. -->
@@ -54,8 +57,8 @@
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="DisabledFillBrush" Color="#DCDCD4"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#686860"/>
+            <SolidColorBrush x:Key="DisabledFillBrush" Color="#DDDDDD"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#666666"/>
 
             <!-- Status text: moss-ink, ochre-ink, rust-ink -->
             <SolidColorBrush x:Key="SuccessTextBrush" Color="#3A5C3A"/>
@@ -69,11 +72,11 @@
                  (Marc, 2026-12-21): neutral for information and success (its
                  green check stays), yellow for warnings, red for errors, so
                  colour always means something needs attention. -->
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#DEDED6"/>
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#DEDED6"/>
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#DEDEDE"/>
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#DEDEDE"/>
             <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FBE29A"/>
             <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#F6CACD"/>
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A4A49C"/>
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A2A2A2"/>
             <BoxShadows x:Key="NoticeShadow">0 2 8 0 #33000000</BoxShadows>
         </ResourceDictionary>
 
@@ -84,34 +87,37 @@
             <!-- On the dark ground the accent text is a light shade -->
             <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
 
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1C1C1C"/>
-            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#242422"/>
-            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#20201F"/>
-            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#242422"/>
-            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#1C1C1C"/>
-            <SolidColorBrush x:Key="CardBrush" Color="#20201F"/>
-            <SolidColorBrush x:Key="CanvasBrush" Color="#2E2E2B"/>
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#202020"/>
+            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#272727"/>
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#252525"/>
+            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="CardBrush" Color="#2E2E2E"/>
+            <SolidColorBrush x:Key="CanvasBrush" Color="#1B1B1B"/>
 
-            <SolidColorBrush x:Key="BorderBrush" Color="#3A3A36"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#2E2E2B"/>
+            <SolidColorBrush x:Key="BorderBrush" Color="#3D3D3D"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#3A3A3A"/>
 
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E0E0D8"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A0A090"/>
-            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#909088"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F0F0F0"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4B4B4"/>
+            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#A6A6A6"/>
 
             <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.28"/>
             <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.38"/>
-            <SolidColorBrush x:Key="HoverBrush" Color="#2A2A27"/>
-            <SolidColorBrush x:Key="PressedBrush" Color="#3A3A36"/>
+            <SolidColorBrush x:Key="HoverBrush" Color="#383838"/>
+            <SolidColorBrush x:Key="PressedBrush" Color="#444444"/>
             <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
+
+            <!-- The coloured tip of the toolbar's Highlight marker -->
+            <SolidColorBrush x:Key="HighlightTipBrush" Color="#F2C200"/>
 
             <SolidColorBrush x:Key="DangerBrush" Color="#9A4A3A"/>
             <SolidColorBrush x:Key="DangerHoverBrush" Color="#AA5646"/>
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="DisabledFillBrush" Color="#2E2E2B"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#808078"/>
+            <SolidColorBrush x:Key="DisabledFillBrush" Color="#3A3A3A"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#A6A6A6"/>
 
             <SolidColorBrush x:Key="SuccessTextBrush" Color="#A0C0A0"/>
             <SolidColorBrush x:Key="WarningTextBrush" Color="#D8C890"/>

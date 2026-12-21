@@ -15,10 +15,10 @@ internal partial class MainWindowViewModel
     {
         get
         {
-            // #1989: the mode word names the active tool as the toolbar does ("Type",
+            // #1989: the mode word names the active tool as the toolbar does ("Add Text",
             // "Note"). Redaction says "Redaction Mode", as the Redaction menu does (#2463).
             if (IsRedactionMode) return "Redaction Mode";
-            if (IsTypewriterMode) return "✎ Type Mode";
+            if (IsTypewriterMode) return "✎ Add Text Mode";
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
             if (IsShapeAnnotationMode)

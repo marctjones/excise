@@ -52,7 +52,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Edit/Find/Find Previous|G+Shift, Meta",
         "Edit/Find/Use Selection for Find|E+Meta",
         "Edit/Select Text Mode|",
-        "Edit/Typewriter Mode|",
+        "Edit/Add Text|",
         "Edit/Form Authoring Mode|",
         "Edit/Go to Next Pending Type-over Edit|",
         "Edit/Discard Pending Type-over Edits|",

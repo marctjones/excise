@@ -105,8 +105,8 @@ public class ToolbarToolGroupTests
             await vm.ToggleTypewriterModeCommand.Execute();
             await Flush(window);
             strip.IsVisible.Should().BeTrue();
-            apply.IsVisible.Should().BeFalse("Apply belongs to Redact, not to Type");
-            hint.Text.Should().StartWith("Type:");
+            apply.IsVisible.Should().BeFalse("Apply belongs to Redact, not to Add Text");
+            hint.Text.Should().StartWith("Add Text:");
 
             await vm.ToggleHighlightModeCommand.Execute();
             await Flush(window);

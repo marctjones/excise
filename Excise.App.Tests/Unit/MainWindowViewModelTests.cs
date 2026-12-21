@@ -139,7 +139,7 @@ public class MainWindowViewModelTests
         _viewModel.IsTypewriterMode.Should().BeTrue();
         _viewModel.IsRedactionMode.Should().BeFalse();
         _viewModel.InteractionMode.Should().Be(InteractionMode.Typewriter);
-        _viewModel.CurrentModeText.Should().Contain("Type Mode", "the mode word names the tool as the toolbar does (#1989)");
+        _viewModel.CurrentModeText.Should().Contain("Add Text Mode", "the mode word names the tool as the toolbar does (#1989)");
     }
 
     [Fact]

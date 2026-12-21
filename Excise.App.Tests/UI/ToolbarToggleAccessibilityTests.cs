@@ -56,10 +56,15 @@ public class ToolbarToggleAccessibilityTests
             var annotate = window.FindControl<ToolbarToggleButton>("ToolbarAnnotateButton")!;
             ControlAutomationPeer.CreatePeerForElement(annotate).GetProvider<IToggleProvider>()!
                 .ToggleState.Should().Be(ToggleState.On, "the Annotation toolbar is showing");
+            var annotateIcon = annotate.GetVisualDescendants().OfType<PathIcon>().First();
+            var iconWhenOn = annotateIcon.Data;
+            iconWhenOn.Should().NotBeNull();
             vm.IsAnnotationToolbarVisible = false;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             ControlAutomationPeer.CreatePeerForElement(annotate).GetProvider<IToggleProvider>()!
                 .ToggleState.Should().Be(ToggleState.Off);
+            annotateIcon.Data.Should().NotBeNull().And.NotBeSameAs(iconWhenOn,
+                "#2535: the state is drawn by a filled icon too, not by colour alone");
         }
         finally
         {

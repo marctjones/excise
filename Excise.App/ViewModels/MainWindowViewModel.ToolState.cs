@@ -36,7 +36,7 @@ internal partial class MainWindowViewModel
     /// <summary>What the active tool does, at the start of the context strip.</summary>
     public string ToolContextHint => _activeTool switch
     {
-        ActiveTool.Typewriter => "Type: click the page to add a text box, or click a box to edit it.",
+        ActiveTool.Typewriter => "Add Text: click the page to add a text box, or click a box to edit it.",
         ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",
         ActiveTool.FormAuthoring => "Form: drag on the page to add a field of this type.",
         _ => string.Empty,
