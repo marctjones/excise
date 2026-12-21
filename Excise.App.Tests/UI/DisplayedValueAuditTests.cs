@@ -669,7 +669,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
     {
         if (strip.ContainerFromIndex(pageIndex) is not Control container || !container.IsEffectivelyVisible)
             return false;
-        var scroller = strip.FindAncestorOfType<ScrollViewer>();
+        var scroller = strip.FindDescendantOfType<ScrollViewer>() ?? strip.FindAncestorOfType<ScrollViewer>();
         if (scroller == null)
             return false;
         var topLeft = ((global::Avalonia.Visual)container).TranslatePoint(new global::Avalonia.Point(0, 0), scroller);

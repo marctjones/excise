@@ -51,15 +51,14 @@ internal class PageThumbnail : ReactiveObject
             if (_isInSelection == value)
                 return;
             this.RaiseAndSetIfChanged(ref _isInSelection, value);
-            this.RaisePropertyChanged(nameof(AccessibleName));
         }
     }
 
     /// <summary>
     /// What a screen reader announces for the thumbnail (#2478): "Page 2", with
-    /// ", current page" for the page on screen and ", selected" when the page
-    /// commands act on it.
+    /// ", current page" for the page on screen. Whether the page commands act on it is the
+    /// list item's selected state (#2472), which the screen reader says itself.
     /// </summary>
     public string AccessibleName =>
-        $"Page {PageNumber}{(IsSelected ? ", current page" : "")}{(IsInSelection ? ", selected" : "")}";
+        $"Page {PageNumber}{(IsSelected ? ", current page" : "")}";
 }

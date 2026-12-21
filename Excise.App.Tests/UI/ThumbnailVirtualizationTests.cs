@@ -43,16 +43,15 @@ public class ThumbnailVirtualizationTests
             AssertBoundedContainers(items);
             items.GetRealizedContainers().Should().Contain(c => ReferenceEquals(c.DataContext, first.PageThumbnails[0]));
 
-            var scroll = items.GetVisualAncestors().OfType<ScrollViewer>().First();
+            var scroll = items.GetVisualDescendants().OfType<ScrollViewer>().First();
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             await SettleAsync(window);
             AssertBoundedContainers(items);
-            var lastContainer = items.GetRealizedContainers().Single(c => ReferenceEquals(c.DataContext, last));
-            var button = lastContainer as Button ?? lastContainer.GetVisualDescendants().OfType<Button>().First();
-            button.Classes.Should().Contain("selected", "recycling must bind the final page's own selection");
+            var lastContainer = (ListBoxItem)items.GetRealizedContainers().Single(c => ReferenceEquals(c.DataContext, last));
+            lastContainer.IsSelected.Should().BeTrue("recycling must bind the final page's own selection");
             first.PageSelection.Restore([]);
             last.IsMarkedForPageOperation.Should().BeFalse();
-            button.Classes.Should().NotContain("selected");
+            lastContainer.IsSelected.Should().BeFalse();
 
             window.DataContext = second;
             await SettleAsync(window);
@@ -96,7 +95,7 @@ public class ThumbnailVirtualizationTests
             vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
 
             var items = window.FindControl<ItemsControl>("ThumbnailsItemsControl")!;
-            var scroll = items.GetVisualAncestors().OfType<ScrollViewer>().First();
+            var scroll = items.GetVisualDescendants().OfType<ScrollViewer>().First();
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             await SettleAsync(window);
             if (vm.ThumbnailPrefetchTask is { } prefetch)

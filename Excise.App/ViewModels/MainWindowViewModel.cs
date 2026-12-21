@@ -282,6 +282,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend) =>
         PageSelection.Click(pageIndex, toggle, extend, CurrentPageIndex);
 
+    /// <summary>
+    /// A click or key on a thumbnail (#2472): select by <see cref="PageSelection.Click"/>'s rules,
+    /// and go to the page when they say a plain click does.
+    /// </summary>
+    internal void ActivateThumbnail(int pageIndex, bool toggle, bool extend)
+    {
+        if (SelectThumbnail(pageIndex, toggle, extend))
+            Navigation.GoToPage(pageIndex);
+    }
+
     /// <inheritdoc cref="PageSelection.ContextClick"/>
     internal void SelectThumbnailForContextMenu(int pageIndex) => PageSelection.ContextClick(pageIndex);
 

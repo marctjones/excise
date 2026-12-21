@@ -1771,36 +1771,70 @@
                             </DockPanel>
                         </Grid>
                     </Border>
-                    <ScrollViewer Grid.Row="1">
-                    <ItemsControl x:Name="ThumbnailsItemsControl" ItemsSource="{Binding PageThumbnails}">
-                        <!-- #1911: bitmap loading is lazy, but the default StackPanel
-                             still constructed every thumbnail's controls and bindings.
-                             Realize only the sidebar viewport, including on tab switches. -->
-                        <ItemsControl.ItemsPanel>
+                    <!-- #2472: a ListBox, so the strip is one Tab stop with arrow keys and screen
+                         readers hear "Page 3, 3 of 120, selected". It virtualizes (#1911). The
+                         selection is the view model's (PageSelection, Preview's rules from
+                         #2411/#2443/#2444): items bind IsSelected one way and the list never changes
+                         it from input. Clicks, drag-to-reorder (#827) and keys are handled in
+                         code-behind and passed to the view model. -->
+                    <toolbar:ViewModelSelectionListBox x:Name="ThumbnailsItemsControl"
+                             Grid.Row="1"
+                             Classes="thumbnails"
+                             ItemsSource="{Binding PageThumbnails}"
+                             SelectionMode="Multiple"
+                             Background="Transparent"
+                             AutomationProperties.Name="Page thumbnails">
+                        <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <VirtualizingStackPanel Orientation="Vertical" />
                             </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.Styles>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem" x:DataType="models:PageThumbnail">
+                                <Setter Property="IsSelected" Value="{Binding IsInSelection, Mode=OneWay}"/>
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                                <Setter Property="Margin" Value="6"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            </Style>
+                            <!-- The card below draws hover and selection; the item's own fills stay off. -->
+                            <Style Selector="ListBox.thumbnails > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:selected Border#ThumbnailBorder">
+                                <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
+                                <Setter Property="BorderThickness" Value="2"/>
+                                <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:pointerover Border#ThumbnailBorder">
+                                <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Style>
+                            <!-- A selected page keeps its fill under the pointer: the hover
+                                 fill used to replace it, so the page just clicked looked
+                                 deselected while the header counted it. -->
+                            <Style Selector="ListBox.thumbnails > ListBoxItem:selected:pointerover Border#ThumbnailBorder">
+                                <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:PageThumbnail">
-                                    <!-- #2478: no CommandAccessibility here. It would name every
-                                         thumbnail "Go To Page" and give it that command's tooltip;
-                                         a thumbnail reads as its page ("Page 2, current page"). -->
-                                    <!-- Drag-to-reorder pointer handlers are attached in
-                                         code-behind on the ItemsControl with handledEventsToo:true.
-                                         They cannot be XAML event attributes on this Button: the
-                                         Button's own class handler marks PointerPressed/Released
-                                         Handled, so a normal (handledEventsToo:false) instance
-                                         handler here never runs and reorder silently did nothing
-                                         (#827). Click-to-navigate stays on the Button's Command. -->
-                                    <Button Margin="6" Padding="0" Background="Transparent"
-                                            BorderThickness="0"
-                                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).GoToPageCommand}"
-                                            CommandParameter="{Binding PageIndex}"
-                                            Cursor="Hand"
-                                            AutomationProperties.Name="{Binding AccessibleName}"
-                                            Classes.selected="{Binding IsInSelection}">
-                                    <Button.ContextMenu>
+                                    <Border Padding="6"
+                                            Background="{DynamicResource CardBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Name="ThumbnailBorder">
+                                    <Border.ContextMenu>
                                         <ContextMenu x:Name="ThumbnailContextMenu">
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='_Extract {0}...'}"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ExtractPagesCommand}"
@@ -1829,13 +1863,7 @@
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanRemovePages}"
                                                       access:CommandAccessibility.CommandId="document.removePages"/>
                                         </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <Border Padding="6"
-                                            Background="{DynamicResource CardBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Name="ThumbnailBorder">
+                                    </Border.ContextMenu>
                                         <StackPanel Spacing="6">
                                             <!-- #2443/#2444: no checkbox. The highlight is the selection,
                                                  as in Preview: Cmd/Ctrl-click adds or removes a page,
@@ -1857,27 +1885,9 @@
                                                    Tag="{Binding PageIndex}"/>
                                         </StackPanel>
                                     </Border>
-                                    <Button.Styles>
-                                        <Style Selector="Button.selected > Border">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
-                                            <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
-                                        </Style>
-                                        <Style Selector="Button:pointerover > Border">
-                                            <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-                                        </Style>
-                                        <!-- A selected page keeps its fill under the pointer: the hover
-                                             fill used to replace it, so the page just clicked looked
-                                             deselected while the header counted it. -->
-                                        <Style Selector="Button.selected:pointerover > Border">
-                                            <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
-                                        </Style>
-                                    </Button.Styles>
-                                </Button>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                        </ListBox.ItemTemplate>
+                    </toolbar:ViewModelSelectionListBox>
                 </Grid>
 
                 <!-- #1563: Attachments pane, offered only when the document has

@@ -126,27 +126,22 @@ internal partial class MainWindow : Window
 
         InitializeComponent();
 
-        // Thumbnail drag-to-reorder is driven from the thumbnails ItemsControl,
-        // not from per-item Button event attributes: a Button marks its
-        // PointerPressed/Released Handled, which would skip a normal instance
-        // handler. handledEventsToo:true lets these observe the events anyway
-        // so a drag actually reorders (#827). Click-to-navigate remains on the
-        // Button's Command binding.
+        // Thumbnail clicks and drag-to-reorder are driven from the thumbnails list with
+        // handledEventsToo:true, so they see every press and release whatever the item
+        // template does with them (#827). The list never changes its selection from input
+        // (ViewModelSelectionListBox, #2472); these pass the gesture to the view model.
         //
-        // Tunnel is load-bearing here (do NOT reduce to Bubble): on Tunnel the
-        // drop runs and sets e.Handled BEFORE the Button's bubble class handler
-        // raises Click, so a real drag reorders WITHOUT also navigating. On
-        // Bubble-only the Button would Click first, so every drop would both
-        // navigate and reorder. A test can't cleanly guard this — after a 0→1
-        // move RemapCurrentPageAfterSingleMove sets CurrentPageIndex to 1, the
-        // same index a stray navigate would produce — so this comment is the guard.
-        var thumbStrip = this.FindControl<ItemsControl>("ThumbnailsItemsControl");
+        // Tunnel is load-bearing (do NOT reduce to Bubble): a modified click is handled on the
+        // tunnel so nothing below it acts on it, and a drop is decided before anything else
+        // sees the release.
+        var thumbStrip = this.FindControl<ListBox>("ThumbnailsItemsControl");
         if (thumbStrip != null)
         {
             thumbStrip.AddHandler(PointerPressedEvent, OnThumbnailPointerPressed,
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
             thumbStrip.AddHandler(PointerReleasedEvent, OnThumbnailPointerReleased,
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
         }
 
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
@@ -882,7 +877,7 @@ internal partial class MainWindow : Window
     /// </summary>
     private void KeepCurrentThumbnailInView(int pageIndex)
     {
-        var strip = this.FindControl<ItemsControl>("ThumbnailsItemsControl");
+        var strip = this.FindControl<ListBox>("ThumbnailsItemsControl");
         if (strip is not { IsEffectivelyVisible: true } || pageIndex < 0)
             return;
         Dispatcher.UIThread.Post(() =>
@@ -894,42 +889,38 @@ internal partial class MainWindow : Window
 
     private void OnThumbnailPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // #2411: Preview-style selection. The view model decides; this only passes the
-        // modifiers. A Ctrl/Cmd- or Shift-click is handled here, on the tunnel, so the
-        // Button never clicks and the view does not move.
-        if (e.Route == RoutingStrategies.Tunnel
-            && DataContext is MainWindowViewModel viewModel
-            && ThumbnailUnderPointer(e) is { } pressed)
-        {
-            var properties = e.GetCurrentPoint(this).Properties;
-            if (properties.IsRightButtonPressed)
-            {
-                viewModel.SelectThumbnailForContextMenu(pressed.PageIndex);
-            }
-            else if (properties.IsLeftButtonPressed)
-            {
-                var toggle = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-                var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-                if (!viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
-                {
-                    e.Handled = true;
-                    return;
-                }
-            }
-        }
-
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (e.Route != RoutingStrategies.Tunnel)
+            return;
+        _draggedThumbnailPageIndex = null;
+        if (DataContext is not MainWindowViewModel viewModel || ThumbnailUnderPointer(e) is not { } pressed)
             return;
 
-        // sender is the thumbnails ItemsControl (handlers are attached there,
-        // see the constructor), so resolve the pressed thumbnail from the
-        // pointer position rather than from sender's DataContext.
-        _draggedThumbnailPageIndex = ThumbnailUnderPointer(e)?.PageIndex;
+        // #2411: Preview-style selection. The view model decides; this only passes the
+        // modifiers. A Ctrl/Cmd- or Shift-click changes the selection and nothing else.
+        var properties = e.GetCurrentPoint(this).Properties;
+        if (properties.IsRightButtonPressed)
+        {
+            viewModel.SelectThumbnailForContextMenu(pressed.PageIndex);
+            return;
+        }
+        if (!properties.IsLeftButtonPressed)
+            return;
+
+        var toggle = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+        if (!viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        // A plain press: the release goes to this page, or drops it on another (#827).
+        _draggedThumbnailPageIndex = pressed.PageIndex;
     }
 
     private void OnThumbnailPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_draggedThumbnailPageIndex is not int fromIndex)
+        if (e.Route != RoutingStrategies.Tunnel || _draggedThumbnailPageIndex is not int fromIndex)
             return;
 
         _draggedThumbnailPageIndex = null;
@@ -937,22 +928,76 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm)
             return;
 
-        // Resolve the DROP target from where the pointer actually came up, not
-        // from `sender`: a Button captures the pointer on PointerPressed, so the
-        // PointerReleased is routed back to the SOURCE thumbnail's Button. Using
-        // `sender` therefore made toIndex == fromIndex on every real drag, so
-        // drag-to-reorder silently did nothing. Hit-test the release position
-        // instead. See #827.
+        // Resolve the drop target from where the pointer came up: the item pressed holds the
+        // pointer capture, so the release is routed to it wherever it lands (#827).
         var dropThumbnail = ThumbnailUnderPointer(e);
         if (dropThumbnail is null)
             return;
 
+        e.Handled = true;
         var toIndex = dropThumbnail.PageIndex;
         if (fromIndex == toIndex)
+            vm.GoToPageCommand.Execute(toIndex).Subscribe();
+        else
+            _ = vm.MovePageAsync(fromIndex, toIndex);
+    }
+
+    /// <summary>
+    /// Keys in the thumbnail list (#2472), as in Preview's sidebar: Up/Down, Page Up/Down, Home
+    /// and End go to that page (Shift extends the selection to it, Ctrl/Cmd only moves the
+    /// focus), Space adds or removes the focused page, Enter goes to it.
+    /// </summary>
+    private void OnThumbnailKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not ListBox list || DataContext is not MainWindowViewModel vm || list.ItemCount == 0)
             return;
 
-        e.Handled = true;
-        _ = vm.MovePageAsync(fromIndex, toIndex);
+        var focusedPage = (FocusManager?.GetFocusedElement() as Control)
+            ?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is PageThumbnail focused
+            ? focused.PageIndex
+            : vm.CurrentPageIndex;
+        var shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+        var focusOnly = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        var pageStep = Math.Max(1, list.GetRealizedContainers().Count() - 2);
+
+        int? target = e.Key switch
+        {
+            Key.Up => focusedPage - 1,
+            Key.Down => focusedPage + 1,
+            Key.PageUp => focusedPage - pageStep,
+            Key.PageDown => focusedPage + pageStep,
+            Key.Home => 0,
+            Key.End => list.ItemCount - 1,
+            _ => null,
+        };
+
+        if (target is int page)
+        {
+            page = Math.Clamp(page, 0, list.ItemCount - 1);
+            if (shift)
+                vm.ActivateThumbnail(page, toggle: false, extend: true);
+            else if (!focusOnly)
+                vm.ActivateThumbnail(page, toggle: false, extend: false);
+            FocusThumbnail(list, page);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
+        {
+            vm.ActivateThumbnail(focusedPage, toggle: true, extend: false);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+        {
+            vm.GoToPageCommand.Execute(focusedPage).Subscribe();
+            e.Handled = true;
+        }
+    }
+
+    private static void FocusThumbnail(ListBox list, int pageIndex)
+    {
+        list.ScrollIntoView(pageIndex);
+        list.UpdateLayout();
+        list.ContainerFromIndex(pageIndex)?.Focus(NavigationMethod.Directional);
     }
 
     /// <summary>

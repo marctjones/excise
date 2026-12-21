@@ -815,9 +815,9 @@ public class PointerInteractionTests : IDisposable
             await CtrlClick(thumbs[0]);
             vm.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, true, false, false]);
-            thumbs[0].Classes.Should().Contain("selected");
+            thumbs[0].IsSelected.Should().BeTrue("the list item reports the view model's selection (#2472)");
             thumbs[0].Classes.Should().Contain(":pointerover", "the pointer is still on the thumbnail just clicked");
-            var fill = (thumbs[0].Content as Border)!.Background;
+            var fill = thumbs[0].GetVisualDescendants().OfType<Border>().First(b => b.Name == "ThumbnailBorder").Background;
             fill.Should().BeSameAs(selectedFill,
                 "a selected page keeps its selected fill under the pointer, not the hover fill");
             vm.CurrentPageIndex.Should().Be(0, "a Ctrl-click selects without moving the view");
@@ -825,7 +825,7 @@ public class PointerInteractionTests : IDisposable
             await CtrlClick(thumbs[0]);
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, false, false, false],
                 "a second Ctrl-click takes the page out of the selection");
-            thumbs[0].Classes.Should().NotContain("selected");
+            thumbs[0].IsSelected.Should().BeFalse();
         }
         finally { TryDelete(path); }
     }
@@ -964,11 +964,11 @@ public class PointerInteractionTests : IDisposable
     /// scroll viewport only shows a couple of thumbnails at once, so callers
     /// must request adjacent indices that fit together (e.g. 0 and 1).
     /// </summary>
-    private async Task<Button[]> SettleThumbs(Window window, MainWindowViewModel vm, params int[] pageIndices)
+    private async Task<ListBoxItem[]> SettleThumbs(Window window, MainWindowViewModel vm, params int[] pageIndices)
     {
         vm.IsThumbnailsSidebarVisible.Should().BeTrue("thumbnails sidebar is visible by default");
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        Button?[] found = new Button?[pageIndices.Length];
+        ListBoxItem?[] found = new ListBoxItem?[pageIndices.Length];
         while (DateTime.UtcNow < deadline)
         {
             await Task.Delay(120);
@@ -983,17 +983,17 @@ public class PointerInteractionTests : IDisposable
     }
 
     /// <summary>
-    /// The realised, on-screen thumbnail <see cref="Button"/> for a page index.
-    /// The visual tree can hold several Button instances per thumbnail (template
+    /// The realised, on-screen thumbnail list item for a page index (#2472).
+    /// The visual tree can hold several item instances per thumbnail (template
     /// / realisation churn); only the one whose centre actually hit-tests back
     /// to its own <c>PageThumbnail</c> can receive a real pointer gesture — the
     /// others give a valid TranslatePoint but a click there lands on the
     /// scroll presenter. Pick by hit-test, never by list position.
     /// </summary>
-    private static Button? PickHitTestableThumb(Window window, int pageIndex)
+    private static ListBoxItem? PickHitTestableThumb(Window window, int pageIndex)
     {
         foreach (var b in window.GetVisualDescendants()
-                     .OfType<Button>()
+                     .OfType<ListBoxItem>()
                      .Where(x => x.DataContext is Excise.App.Models.PageThumbnail t && t.PageIndex == pageIndex
                                  && x.Bounds != default(Rect)))
         {
@@ -1033,7 +1033,7 @@ public class PointerInteractionTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
     }
 
-    private static async Task DragThumbnail(Window window, Button from, Button to)
+    private static async Task DragThumbnail(Window window, Control from, Control to)
     {
         // No BringIntoView here: the callers have already confirmed both
         // thumbnails are laid out and hit-testable at the resting scroll
