@@ -72,6 +72,8 @@ dotnet_diagnostic.CA2241.severity = warning
 dotnet_diagnostic.CA1510.severity = warning
 dotnet_diagnostic.CA1512.severity = warning
 dotnet_diagnostic.CA1513.severity = warning
+# CA1854: TryGetValue instead of ContainsKey followed by the indexer.
+dotnet_diagnostic.CA1854.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
 [{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
@@ -102,9 +104,11 @@ dotnet_diagnostic.CA1031.severity = none
 dotnet_diagnostic.CA1510.severity = none
 dotnet_diagnostic.CA1512.severity = none
 dotnet_diagnostic.CA1513.severity = none
+dotnet_diagnostic.CA1854.severity = none
 
 # #2429: Excise.Rendering is being rewritten by the #2386 migration; it takes these rules after.
 [Excise.Rendering/**.cs]
 dotnet_diagnostic.CA1510.severity = none
 dotnet_diagnostic.CA1512.severity = none
 dotnet_diagnostic.CA1513.severity = none
+dotnet_diagnostic.CA1854.severity = none

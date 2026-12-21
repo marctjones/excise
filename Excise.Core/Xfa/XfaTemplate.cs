@@ -151,7 +151,7 @@ internal sealed class XfaTemplate
             }
         }
 
-        if (!_byId.ContainsKey(id))
+        if (!_byId.TryGetValue(id, out XElement? value))
         {
             _report.Note("prototype reference to a missing id ignored");
             return null;
@@ -170,7 +170,7 @@ internal sealed class XfaTemplate
 
         try
         {
-            var resolved = Resolve(_byId[id], 0);
+            var resolved = Resolve(value, 0);
             _resolvedProtos[id] = resolved;
             return resolved;
         }

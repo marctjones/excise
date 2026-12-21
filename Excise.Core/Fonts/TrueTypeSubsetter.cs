@@ -32,22 +32,20 @@ internal static class TrueTypeSubsetter
     private static byte[] SubsetCore(byte[] data, IReadOnlySet<int> usedGids)
     {
         var tables = ReadTableDirectory(data, out _);
-        if (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") ||
-            !tables.ContainsKey("head") || !tables.ContainsKey("maxp"))
+        if (!tables.TryGetValue("glyf", out var glyfTable) || !tables.TryGetValue("loca", out var loca) ||
+            !tables.TryGetValue("head", out var head) || !tables.TryGetValue("maxp", out var maxp))
             return data;
 
-        var head = tables["head"];
         short indexToLocFormat = S16(data, head.off + 50);
-        int numGlyphs = U16(data, tables["maxp"].off + 4);
+        int numGlyphs = U16(data, maxp.off + 4);
 
         // Read the original loca table → glyph data offsets within glyf.
-        var loca = tables["loca"];
         int[] locaOffsets = new int[numGlyphs + 1];
         for (int i = 0; i <= numGlyphs; i++)
             locaOffsets[i] = indexToLocFormat == 0 ? U16(data, loca.off + i * 2) * 2
                                                    : (int)U32(data, loca.off + i * 4);
 
-        int glyfBase = tables["glyf"].off;
+        int glyfBase = glyfTable.off;
 
         // Closure: include used gids + glyph 0 + every component of a composite.
         var keep = new HashSet<int> { 0 };

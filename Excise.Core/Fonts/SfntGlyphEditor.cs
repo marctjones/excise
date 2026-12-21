@@ -80,14 +80,14 @@ internal static class SfntGlyphEditor
             refusal = $"its font program has a '{tag.TrimEnd()}' table the editor does not know";
             return null;
         }
-        if (!tables.ContainsKey("maxp") || (!isCff && (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.ContainsKey("head"))) ||
+        if (!tables.TryGetValue("maxp", out var maxp) || (!isCff && (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.ContainsKey("head"))) ||
             (isCff && !tables.ContainsKey("CFF ")))
         {
             refusal = "its font program lacks the tables that hold its outlines";
             return null;
         }
 
-        var numGlyphs = U16(font, tables["maxp"].Offset + 4);
+        var numGlyphs = U16(font, maxp.Offset + 4);
         var output = tables.ToDictionary(kv => kv.Key, kv => Slice(font, kv.Value), StringComparer.Ordinal);
         IReadOnlySet<int> blanked;
 
@@ -111,9 +111,9 @@ internal static class SfntGlyphEditor
         if (blanked.Count == 0)
             return new Result(font, blanked);
 
-        if (output.ContainsKey("cmap"))
+        if (output.TryGetValue("cmap", out var originalCmap))
         {
-            var cmap = EditCmap(output["cmap"], blanked, drawnGids, out refusal);
+            var cmap = EditCmap(originalCmap, blanked, drawnGids, out refusal);
             if (cmap == null) return null;
             output["cmap"] = cmap;
         }
@@ -125,10 +125,10 @@ internal static class SfntGlyphEditor
             output["post"] = edited;
         }
 
-        if (output.ContainsKey("hmtx") && output.ContainsKey("hhea"))
-            output["hmtx"] = EditMetrics(output["hmtx"], U16(output["hhea"], 34), numGlyphs, blanked, drawnGids);
-        if (output.ContainsKey("vmtx") && output.ContainsKey("vhea"))
-            output["vmtx"] = EditMetrics(output["vmtx"], U16(output["vhea"], 34), numGlyphs, blanked, drawnGids);
+        if (output.TryGetValue("hmtx", out var hmtx) && output.TryGetValue("hhea", out var hhea))
+            output["hmtx"] = EditMetrics(hmtx, U16(hhea, 34), numGlyphs, blanked, drawnGids);
+        if (output.TryGetValue("vmtx", out var vmtx) && output.TryGetValue("vhea", out var vhea))
+            output["vmtx"] = EditMetrics(vmtx, U16(vhea, 34), numGlyphs, blanked, drawnGids);
         if (output.TryGetValue("VORG", out var vorg))
             output["VORG"] = EditVorg(vorg, blanked);
         output.Remove("Zapf");
@@ -163,9 +163,9 @@ internal static class SfntGlyphEditor
             var tables = ReadTables(font);
             if (version == 0x4F54544F)
                 return tables.TryGetValue("CFF ", out var cff) ? CffGlyphEditor.OutlineGids(Slice(font, cff)) : null;
-            if (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.ContainsKey("maxp") || !tables.ContainsKey("head"))
+            if (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.TryGetValue("maxp", out var maxp) || !tables.ContainsKey("head"))
                 return null;
-            var numGlyphs = U16(font, tables["maxp"].Offset + 4);
+            var numGlyphs = U16(font, maxp.Offset + 4);
             var loca = ReadLoca(font, tables, numGlyphs, out _);
             var set = new HashSet<int>();
             for (var g = 0; g < numGlyphs; g++)
