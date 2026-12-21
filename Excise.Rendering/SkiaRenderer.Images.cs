@@ -95,12 +95,12 @@ internal partial class RenderContext
             // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning
             using var paint = new SKPaint
             {
-                BlendMode = _state.BlendMode,
+                BlendMode = CurrentBlendMode,
                 IsAntialias = _options.AntiAlias
             };
-            if (_state.FillAlpha < 1.0f)
+            if (CurrentFillAlpha < 1.0f)
             {
-                paint.Color = paint.Color.WithAlpha((byte)(_state.FillAlpha * 255));
+                paint.Color = paint.Color.WithAlpha((byte)(CurrentFillAlpha * 255));
             }
 
             // §11.6.4.3: the graphics state's soft mask applies to images as it
@@ -986,7 +986,7 @@ internal partial class RenderContext
             ? EstimateImageDecodeSize(width, height)
             : EstimateDeviceTargetSize(width, height);
         var fillAlpha = isImageMask
-            ? (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255)
+            ? (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255)
             : (byte)0;
         var dctColorTransform = IsTerminalDctFilter(filters)
             ? DctImageDecoder.ResolveColorTransform(
@@ -1690,7 +1690,7 @@ internal partial class RenderContext
 
             try
             {
-                child.RenderFormXObject(maskStream);
+                child.RenderFormXObjectAsGroup(maskStream);
             }
             finally
             {
@@ -2664,7 +2664,7 @@ internal partial class RenderContext
 
         // Premultiplied fill colour scaled by each pixel's coverage alpha.
         var fill = CurrentFillColor;
-        var fillAlpha = Math.Clamp(_state.FillAlpha, 0, 1);
+        var fillAlpha = Math.Clamp(CurrentFillAlpha, 0, 1);
         var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(coverage);
         for (var i = 0; i + 3 < pixels.Length; i += 4)
         {
@@ -2689,7 +2689,7 @@ internal partial class RenderContext
             return null;
 
         var pixels = new byte[width * height * 4];
-        var fillAlpha = (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255);
+        var fillAlpha = (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255);
         var paintBits = ResolveImageMaskPaintBits(stream);
         var rowBytes = (width + 7) / 8;
         var dst = 0;
@@ -2739,7 +2739,7 @@ internal partial class RenderContext
                     ? (data[byteIndex] >> (7 - (x & 7))) & 1
                     : 0;
                 var paint = paintBits.Paints(bit);
-                var alpha = paint ? (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255) : (byte)0;
+                var alpha = paint ? (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255) : (byte)0;
 
                 pixels[dst++] = 255;
                 pixels[dst++] = 255;

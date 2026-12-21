@@ -560,6 +560,19 @@ internal sealed class ContentStreamWalker
     /// </summary>
     public bool ColorOperatorsIgnored => _state.ColorLocked;
 
+    /// <summary>Constant alpha, <c>/ca</c> (§11.6.4.4), clamped to 0..1.</summary>
+    internal double FillAlpha => Math.Clamp(_state.FillAlpha, 0, 1);
+
+    /// <summary>Constant alpha, <c>/CA</c>, clamped to 0..1.</summary>
+    internal double StrokeAlpha => Math.Clamp(_state.StrokeAlpha, 0, 1);
+
+    /// <summary>The §11.3.5 blend mode name, <c>Normal</c> initially.</summary>
+    internal string BlendMode => _state.BlendMode;
+
+    internal bool FillOverprint => _state.FillOverprint;
+    internal bool StrokeOverprint => _state.StrokeOverprint;
+    internal int OverprintMode => _state.OverprintMode;
+
     /// <summary>The non-stroking colour as the stream set it (#2386 step 6e).</summary>
     internal ColorSetting FillColor => _state.FillColor;
 
@@ -784,6 +797,22 @@ internal sealed class ContentStreamWalker
     }
 
     /// <summary>
+    /// <see cref="EnterNested(PdfDictionary?, double[], bool)"/> for a transparency group
+    /// XObject (§11.6.6): its content starts at blend mode Normal, alpha constants 1.0 and no
+    /// soft mask; the invocation's values apply once, to the finished group.
+    /// </summary>
+    public NestedFrame EnterTransparencyGroup(PdfDictionary? resources, double[]? matrix)
+    {
+        var state = _state.Clone();
+        if (matrix is { Length: >= 6 })
+            state.MultiplyCtm(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
+        state.FillAlpha = state.StrokeAlpha = 1;
+        state.BlendMode = "Normal";
+        state.HasSoftMask = false;
+        return Enter(resources, state, entryText: null);
+    }
+
+    /// <summary>
     /// Walk a Type 3 glyph procedure (§9.6.5) for the glyph the walker is
     /// showing. Call it from <see cref="IContentStreamSink.OnGlyph"/>, before
     /// the pen advances: the procedure runs with
@@ -922,6 +951,21 @@ internal sealed class ContentStreamWalker
         }
         state.FillPatternName = state.StrokePatternName = null;
         state.FillPatternEntry = state.StrokePatternEntry = null;
+
+        // Compositing stays as it was at the paint (#2386 step 6f, as the renderer has drawn
+        // it). The painted side's alpha applies to everything the cell paints; a stroke's
+        // soft mask is applied once, to the finished stroke, not inside its cell.
+        var paintedAlpha = stroking ? _state.StrokeAlpha : _state.FillAlpha;
+        state.FillAlpha = stroking || uncoloured ? paintedAlpha : _state.FillAlpha;
+        state.StrokeAlpha = stroking || uncoloured ? paintedAlpha : _state.StrokeAlpha;
+        state.BlendMode = _state.BlendMode;
+        state.HasSoftMask = !stroking && _state.HasSoftMask;
+        state.AlphaIsShape = _state.AlphaIsShape;
+        state.StrokeAdjustment = _state.StrokeAdjustment;
+        state.RenderingIntent = _state.RenderingIntent;
+        state.FillOverprint = _state.FillOverprint;
+        state.StrokeOverprint = _state.StrokeOverprint;
+        state.OverprintMode = _state.OverprintMode;
         return Enter(resources, state, entry.Text);
     }
 
@@ -2302,6 +2346,15 @@ internal sealed class ContentStreamWalker
             _state.HasSoftMask = !(smaskObj is PdfName smaskName && smaskName.Value == "None");
         }
         if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.GetBool("AIS", _state.AlphaIsShape);
+        // Table 58: /OP sets both flags when the same dictionary has no /op; /OPM persists.
+        if (gsDict.ContainsKey("OP"))
+        {
+            _state.StrokeOverprint = gsDict.GetBool("OP");
+            if (!gsDict.ContainsKey("op"))
+                _state.FillOverprint = _state.StrokeOverprint;
+        }
+        if (gsDict.ContainsKey("op")) _state.FillOverprint = gsDict.GetBool("op");
+        if (gsDict.ContainsKey("OPM")) _state.OverprintMode = (int)gsDict.GetNumber("OPM", 0);
         if (gsDict.ContainsKey("SA")) _state.StrokeAdjustment = gsDict.GetBool("SA", _state.StrokeAdjustment);
         // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
         if (gsDict.GetOptional("RI") is PdfName ri)
@@ -3385,6 +3438,11 @@ internal sealed class ContentStreamWalker
         public string BlendMode = "Normal";
         public bool HasSoftMask;
         public bool AlphaIsShape;
+
+        // Overprint (§8.6.7, Table 58 /OP /op /OPM).
+        public bool StrokeOverprint;
+        public bool FillOverprint;
+        public int OverprintMode;
         public bool StrokeAdjustment;
 
         // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
@@ -3451,6 +3509,9 @@ internal sealed class ContentStreamWalker
             BlendMode = BlendMode,
             HasSoftMask = HasSoftMask,
             AlphaIsShape = AlphaIsShape,
+            StrokeOverprint = StrokeOverprint,
+            FillOverprint = FillOverprint,
+            OverprintMode = OverprintMode,
             StrokeAdjustment = StrokeAdjustment,
             RenderingIntent = RenderingIntent,
             FillColor = FillColor,

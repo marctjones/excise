@@ -200,8 +200,8 @@ internal partial class RenderContext
         var intoGroupBitmap = _imageOverprintReadsRootBitmap && _formXObjectDepth == _imageOverprintGroupDepth;
         if (!(intoCmykBackdrop || intoGroupBitmap) ||
             _rootBitmap == null ||
-            !_state.FillOverprint ||
-            _state.BlendMode != SKBlendMode.SrcOver ||
+            !CurrentFillOverprint ||
+            CurrentBlendMode != SKBlendMode.SrcOver ||
             _state.SoftMask != null ||
             imageStream.GetBool("ImageMask") ||
             imageStream.GetOptional("SMask") != null ||
@@ -255,7 +255,7 @@ internal partial class RenderContext
         var rootRowBytes = _rootBitmap.RowBytes;
         var outPixels = WritablePixels(resampled);
         var outRowBytes = resampled.RowBytes;
-        var fillAlpha = Math.Clamp(_state.FillAlpha, 0f, 1f);
+        var fillAlpha = Math.Clamp(CurrentFillAlpha, 0f, 1f);
         Span<double> components = stackalloc double[4];
         for (var y = top; y < bottom; y++)
         {

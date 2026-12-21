@@ -84,7 +84,7 @@ internal partial class RenderContext
         var rendered = false;
         using var layerSource = new SKPaint
         {
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
         // Same layer contract as `sh` (#2172): the pattern's draws carry /CA and /BM
@@ -103,7 +103,7 @@ internal partial class RenderContext
             _state.ClearSoftMask();
             _state.FillPatternName = _state.StrokePatternName;
             _state.FillColor = _state.StrokeColor;
-            _state.FillAlpha = _state.StrokeAlpha;
+            _state.FillAlpha = CurrentStrokeAlpha;
             _state.FillPatternBase = _state.StrokePatternBase;
             try
             {
@@ -1086,8 +1086,8 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Shader = shader,
-            BlendMode = _state.BlendMode,
-            Color = SKColors.White.WithAlpha((byte)Math.Clamp(_state.FillAlpha * 255, 0, 255)),
+            BlendMode = CurrentBlendMode,
+            Color = SKColors.White.WithAlpha((byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255)),
             IsAntialias = _options.AntiAlias
         };
 
@@ -1320,7 +1320,7 @@ internal partial class RenderContext
         // as paths: the shading draws carry /ca and /BM themselves.
         using var layerSource = new SKPaint
         {
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
         RenderWithCurrentSoftMask(() => PaintShading(shading, shadingType), layerSource);
@@ -1677,11 +1677,11 @@ internal partial class RenderContext
         if (clipBounds.Width <= 0 || clipBounds.Height <= 0)
             return false;
 
-        var alpha = (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255);
+        var alpha = (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255);
         using var paint = new SKPaint
         {
             Shader = shader,
-            BlendMode = alpha == 255 ? _state.BlendMode : SKBlendMode.SrcOver,
+            BlendMode = alpha == 255 ? CurrentBlendMode : SKBlendMode.SrcOver,
             IsAntialias = _options.AntiAlias
         };
 
@@ -1694,7 +1694,7 @@ internal partial class RenderContext
         using var layerPaint = new SKPaint
         {
             Color = SKColors.White.WithAlpha(alpha),
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
         _canvas.SaveLayer(clipBounds, layerPaint);
@@ -1756,7 +1756,7 @@ internal partial class RenderContext
         var xMax = Math.Max(domain[0], domain[1]);
         var yMin = Math.Min(domain[2], domain[3]);
         var yMax = Math.Max(domain[2], domain[3]);
-        var alpha = (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255);
+        var alpha = (byte)Math.Clamp(CurrentFillAlpha * 255, 0, 255);
 
         // #2358: span stores instead of a SetPixel P/Invoke per pixel, as #1386
         // did for meshes. This grid is sized in device pixels, so it is
@@ -1787,7 +1787,7 @@ internal partial class RenderContext
         using var image = ShareAsImage(bitmap);
         using var paint = new SKPaint
         {
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
         _canvas.DrawImage(image, bounds, paint);
@@ -2077,7 +2077,7 @@ internal partial class RenderContext
 
         if (cs != null && cs.Type != PdfColorSpaceType.Pattern)
         {
-            var (r, g, b) = cs.WithRenderingIntent(_state.RenderingIntent).ToRgb(values);
+            var (r, g, b) = cs.WithRenderingIntent(CurrentRenderingIntent).ToRgb(values);
             return RgbToColor(r, g, b);
         }
 
@@ -2166,7 +2166,7 @@ internal partial class RenderContext
         if (baseColorSpace == null || baseColorSpace.Type == PdfColorSpaceType.Pattern)
             return null;
 
-        var (r, g, b) = baseColorSpace.WithRenderingIntent(_state.RenderingIntent).ToRgb(values);
+        var (r, g, b) = baseColorSpace.WithRenderingIntent(CurrentRenderingIntent).ToRgb(values);
         return RgbToColor(r, g, b);
     }
 

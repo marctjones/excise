@@ -122,7 +122,7 @@ internal partial class RenderContext
         if (_rootBitmap == null ||
             _rootBitmap.ColorType != SKColorType.Rgba8888 ||
             _state.SoftMask != null ||
-            _state.BlendMode != SKBlendMode.SrcOver ||
+            CurrentBlendMode != SKBlendMode.SrcOver ||
             _deviceCmyk.IsInTransparencyGroup ||
             _deviceCmyk.IsInKnockoutGroup ||
             !PageMayOverprint())
@@ -136,8 +136,8 @@ internal partial class RenderContext
         if (patternName != null)
             return null;
 
-        var alpha = isStroke ? _state.StrokeAlpha : _state.FillAlpha;
-        var overprint = isStroke ? _state.StrokeOverprint : _state.FillOverprint;
+        var alpha = isStroke ? CurrentStrokeAlpha : CurrentFillAlpha;
+        var overprint = isStroke ? CurrentStrokeOverprint : CurrentFillOverprint;
         var deviceCmyk = isStroke ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk;
 
         var source = DescribeSpotOverprintSource(colorSpaceName, deviceCmyk, isStroke);
@@ -476,7 +476,7 @@ internal partial class RenderContext
                     AllProcessColourants);
             case PdfColorSpaceType.DeviceCMYK when deviceCmyk is { } cmyk:
                 // /OPM 1 narrows DeviceCMYK to its nonzero components; /OPM 0 marks all four.
-                var marked = _state.OverprintMode == 1
+                var marked = CurrentOverprintMode == 1
                     ? new[] { cmyk.C != 0, cmyk.M != 0, cmyk.Y != 0, cmyk.K != 0 }
                     : AllProcessColourants;
                 return new SpotSource(SourceKind.Process, cmyk, default, marked);

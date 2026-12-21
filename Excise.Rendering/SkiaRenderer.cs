@@ -1057,7 +1057,7 @@ internal partial class RenderContext : IDisposable
         child._walker = _walker;
         try
         {
-            child.RenderFormXObject(formStream);
+            child.RenderFormXObjectAsGroup(formStream);
         }
         finally
         {

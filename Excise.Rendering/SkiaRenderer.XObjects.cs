@@ -255,7 +255,7 @@ internal partial class RenderContext
                 _state.StrokeAlpha = 1;
                 _state.ClearSoftMask();
 
-                RenderFormXObject(formStream);
+                RenderFormXObjectAsGroup(formStream);
             }
             finally
             {
@@ -1654,7 +1654,11 @@ internal partial class RenderContext
                 ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i))]
                 : null;
             _state.StreamEntry = CaptureStreamEntry();
-            ExecuteWalkedNested(formContent, walker => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false));
+            var entry = _walkedFormEntry;
+            _walkedFormEntry = WalkedFormEntry.Form;
+            ExecuteWalkedNested(formContent, walker => entry == WalkedFormEntry.TransparencyGroup
+                ? walker.EnterTransparencyGroup(formResources, formMatrix)
+                : walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false));
         }
         finally
         {

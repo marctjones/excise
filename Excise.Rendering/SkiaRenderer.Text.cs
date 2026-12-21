@@ -1952,8 +1952,8 @@ internal partial class RenderContext
         // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
         // both arguments rather than a paint that wraps a font.
         using var font = CreateTextFont(currentFont.Typeface!, effectiveSize);
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, _state.FillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, _state.StrokeAlpha);
+        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, CurrentFillAlpha);
+        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, CurrentStrokeAlpha);
         using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
         using var strokeDash = CreateDashEffect();
         if (strokeDash != null)
@@ -2437,7 +2437,7 @@ internal partial class RenderContext
         {
             Style = style,
             Color = color.WithAlpha((byte)Math.Clamp(alpha * 255, 0, 255)),
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
 
@@ -3203,8 +3203,8 @@ internal partial class RenderContext
         // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
         // SKTextBlob (built below) embeds glyph IDs natively, so DrawText
         // doesn't need a paint-side encoding hint anymore.
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, _state.FillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, _state.StrokeAlpha);
+        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, CurrentFillAlpha);
+        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, CurrentStrokeAlpha);
         using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
         using var strokeDash = CreateDashEffect();
         if (strokeDash != null)

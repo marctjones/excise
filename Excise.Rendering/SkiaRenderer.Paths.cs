@@ -344,7 +344,7 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
+            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
             StrokeCap = CurrentLineCap switch
             {
@@ -359,7 +359,7 @@ internal partial class RenderContext
                 _ => SKStrokeJoin.Miter
             },
             StrokeMiter = CurrentMiterLimit,
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
 
@@ -380,7 +380,7 @@ internal partial class RenderContext
             TryPaintDeviceCmykBlendPath(
                 _currentPath,
                 CurrentStrokeDeviceCmyk,
-                _state.StrokeAlpha,
+                CurrentStrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
                 CurrentLineCap,
@@ -396,7 +396,7 @@ internal partial class RenderContext
         if (TryPaintDeviceCmykOverprintPath(
                 _currentPath,
                 CurrentStrokeDeviceCmyk,
-                _state.StrokeAlpha,
+                CurrentStrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
                 CurrentLineCap,
@@ -444,8 +444,8 @@ internal partial class RenderContext
         var spotPaint = BeginSpotOverprintPaint(
             _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
 
-        if (TryPaintDeviceCmykBlendPath(_currentPath, CurrentFillDeviceCmyk, _state.FillAlpha) ||
-            TryPaintDeviceCmykOverprintPath(_currentPath, CurrentFillDeviceCmyk, _state.FillAlpha))
+        if (TryPaintDeviceCmykBlendPath(_currentPath, CurrentFillDeviceCmyk, CurrentFillAlpha) ||
+            TryPaintDeviceCmykOverprintPath(_currentPath, CurrentFillDeviceCmyk, CurrentFillAlpha))
         {
             EndSpotOverprintPaint(_currentPath, spotPaint);
             _currentPath.Dispose();
@@ -456,8 +456,8 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Fill,
-            Color = CurrentFillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
-            BlendMode = _state.BlendMode,
+            Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * 255)),
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
 
@@ -499,18 +499,18 @@ internal partial class RenderContext
                     TryPaintDeviceCmykBlendPath(
                         _currentPath,
                         CurrentFillDeviceCmyk,
-                        _state.FillAlpha) ||
+                        CurrentFillAlpha) ||
                     TryPaintDeviceCmykOverprintPath(
                         _currentPath,
                         CurrentFillDeviceCmyk,
-                        _state.FillAlpha);
+                        CurrentFillAlpha);
                 if (!filledWithDeviceCmykBlend)
                 {
                     using var fillPaint = new SKPaint
                     {
                         Style = SKPaintStyle.Fill,
-                        Color = CurrentFillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
-                        BlendMode = _state.BlendMode,
+                        Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * 255)),
+                        BlendMode = CurrentBlendMode,
                         IsAntialias = _options.AntiAlias
                     };
                     RenderWithCurrentSoftMask(
@@ -533,7 +533,7 @@ internal partial class RenderContext
         using (var strokePaint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
+            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
             StrokeCap = CurrentLineCap switch
             {
@@ -548,7 +548,7 @@ internal partial class RenderContext
                 _ => SKStrokeJoin.Miter
             },
             StrokeMiter = CurrentMiterLimit,
-            BlendMode = _state.BlendMode,
+            BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         })
         using (var dash = CreateDashEffect())
@@ -567,7 +567,7 @@ internal partial class RenderContext
             if (!TryPaintDeviceCmykOverprintPath(
                     _currentPath,
                     CurrentStrokeDeviceCmyk,
-                    _state.StrokeAlpha,
+                    CurrentStrokeAlpha,
                     SKPaintStyle.Stroke,
                     ResolvePathStrokeWidth(),
                     CurrentLineCap,
@@ -617,9 +617,9 @@ internal partial class RenderContext
             return false;
         }
 
-        var isNormalBlend = _state.BlendMode == SKBlendMode.SrcOver;
+        var isNormalBlend = CurrentBlendMode == SKBlendMode.SrcOver;
         PdfSeparableBlendMode blend = default;
-        if (!isNormalBlend && !TryMapSkiaBlendToPdfBlend(_state.BlendMode, out blend))
+        if (!isNormalBlend && !TryMapSkiaBlendToPdfBlend(CurrentBlendMode, out blend))
             return false;
 
         // #634: overprint against the group's true CMYK backdrop — zero source
@@ -878,9 +878,9 @@ internal partial class RenderContext
     /// </summary>
     private bool IsOverprintActive(SKPaintStyle style)
     {
-        if (!(style == SKPaintStyle.Stroke ? _state.StrokeOverprint : _state.FillOverprint))
+        if (!(style == SKPaintStyle.Stroke ? CurrentStrokeOverprint : CurrentFillOverprint))
             return false;
-        if (_state.BlendMode != SKBlendMode.SrcOver)
+        if (CurrentBlendMode != SKBlendMode.SrcOver)
             return false;
 
         var colorSpaceName = style == SKPaintStyle.Stroke
@@ -890,7 +890,7 @@ internal partial class RenderContext
         // it stays DeviceCMYK for overprint purposes even when a /DefaultCMYK
         // preview remap is installed.
         if (string.Equals(colorSpaceName, "DeviceCMYK", StringComparison.Ordinal))
-            return _state.OverprintMode == 1;
+            return CurrentOverprintMode == 1;
 
         // Resource names are resolved so a named colour space participates
         // under the rule for its underlying family.
@@ -900,10 +900,10 @@ internal partial class RenderContext
         // are populated as FillDeviceCmyk/StrokeDeviceCmyk by
         // TryParseDeviceCmykOperands). Preview-grade only, no ICC CMM.
         if (cs?.Type == PdfColorSpaceType.ICCBased && cs.Components == 4)
-            return _state.OverprintMode == 1;
+            return CurrentOverprintMode == 1;
         return cs?.Type switch
         {
-            PdfColorSpaceType.DeviceCMYK => _state.OverprintMode == 1,
+            PdfColorSpaceType.DeviceCMYK => CurrentOverprintMode == 1,
             PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN => true,
             _ => false,
         };

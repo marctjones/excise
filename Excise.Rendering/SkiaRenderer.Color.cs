@@ -60,7 +60,7 @@ internal partial class RenderContext
         if (ReferenceEquals(setting, ColorSetting.Initial))
             return InitialColor;
 
-        var intent = _state.RenderingIntent;
+        var intent = CurrentRenderingIntent;
         if (setting.Derived is DerivedColor cached && cached.Intent == intent)
             return cached;
 
