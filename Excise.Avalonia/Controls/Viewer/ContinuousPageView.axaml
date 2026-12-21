@@ -70,43 +70,12 @@
                                                Canvas.Left="{Binding TileDisplayX}"
                                                Canvas.Top="{Binding TileDisplayY}" />
                                     </Canvas>
-                                    <!-- Search-match highlights (#2523): yellow with an orange
-                                         edge like the single-page view's, the current match
-                                         stronger. Same Canvas positioning as the selection
-                                         overlay below; hit-test-transparent. -->
-                                    <ItemsControl ItemsSource="{Binding SearchRects}"
-                                                  IsHitTestVisible="False">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <Canvas />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.Styles>
-                                            <Style Selector="ItemsControl > ContentPresenter"
-                                                   x:DataType="controls:PdfSearchHighlight">
-                                                <Setter Property="Canvas.Left" Value="{Binding X}" />
-                                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
-                                            </Style>
-                                            <Style Selector="Rectangle.search-match">
-                                                <Setter Property="Fill" Value="#60FFFF00" />
-                                                <Setter Property="Stroke" Value="#FFFF9800" />
-                                                <Setter Property="StrokeThickness" Value="1" />
-                                            </Style>
-                                            <Style Selector="Rectangle.search-match.current">
-                                                <Setter Property="Fill" Value="#90FF9800" />
-                                                <Setter Property="Stroke" Value="#FFE65100" />
-                                                <Setter Property="StrokeThickness" Value="2" />
-                                            </Style>
-                                        </ItemsControl.Styles>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="controls:PdfSearchHighlight">
-                                                <Rectangle Classes="search-match"
-                                                           Classes.current="{Binding IsCurrent}"
-                                                           Width="{Binding Width}"
-                                                           Height="{Binding Height}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <!-- Search-match highlights (#2523), drawn in one pass
+                                         (#2516): yellow with an orange edge like the single-page
+                                         view's, the current match stronger; hit-test-transparent. -->
+                                    <controls:SearchHighlightLayer Highlights="{Binding SearchRects}"
+                                                                   Width="{Binding DisplayWidth}"
+                                                                   Height="{Binding DisplayHeight}" />
                                     <!-- Text-selection highlight overlay (#815): one
                                          semi-transparent blue rect per selected glyph,
                                          positioned in page-local DIPs on a Canvas

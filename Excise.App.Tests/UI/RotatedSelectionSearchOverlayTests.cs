@@ -334,14 +334,14 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
             await WaitAsync(() =>
             {
                 window.UpdateLayout();
-                return layer.Children.OfType<Rectangle>().Count() == expected.Count &&
-                       layer.Children.OfType<Rectangle>().All(r => MatchesAny(ToVisual(r, img, oracle), expected));
+                return layer.Highlights.Count == expected.Count &&
+                       layer.Highlights.All(r => MatchesAny(ToVisual(layer, r, img, oracle), expected));
             }, $"search highlights to settle {when}", seconds: 5);
         }
         catch (TimeoutException) { /* the assertions below report what is wrong */ }
 
-        var rects = layer.Children.OfType<Rectangle>().ToList();
-        var drawn = rects.Select(r => ToVisual(r, img, oracle)).ToList();
+        var rects = layer.Highlights.ToList();
+        var drawn = rects.Select(r => ToVisual(layer, r, img, oracle)).ToList();
         _out.WriteLine($"search {when}: drawn {string.Join(" ", drawn)} expected {string.Join(" ", expected)}");
         drawn.Should().HaveCount(expected.Count, $"one search highlight per MuPDF occurrence of '{term}' {when}");
         foreach (var d in drawn)
@@ -363,6 +363,15 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
                  ?? throw new InvalidOperationException("highlight is not in the page's visual tree");
         double sx = oracle.Width / page.Bounds.Width, sy = oracle.Height / page.Bounds.Height;
         return new VisualRegion(tl.X * sx, tl.Y * sy, (tl.X + r.Bounds.Width) * sx, (tl.Y + r.Bounds.Height) * sy);
+    }
+
+    /// <summary>A drawn search highlight (#2516: one layer draws them all) in displayed page points.</summary>
+    private static VisualRegion ToVisual(Visual layer, PdfSearchHighlight h, Visual page, MutoolStextGeometry.StextPage oracle)
+    {
+        var tl = layer.TranslatePoint(new Point(h.X, h.Y), page)
+                 ?? throw new InvalidOperationException("the highlight layer is not in the page's visual tree");
+        double sx = oracle.Width / page.Bounds.Width, sy = oracle.Height / page.Bounds.Height;
+        return new VisualRegion(tl.X * sx, tl.Y * sy, (tl.X + h.Width) * sx, (tl.Y + h.Height) * sy);
     }
 
     private async Task SinglePageSelectAsync(Window window, PdfViewerControl viewer, MainWindowViewModel vm,

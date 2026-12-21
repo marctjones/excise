@@ -20,8 +20,8 @@ namespace Excise.App.Tests.UI;
 /// <summary>
 /// Headless-GUI test that drives MainWindow + PdfViewerControl through
 /// a real Find workflow: load a PDF, set SearchText, wait, then
-/// verify Rectangle children are actually present on the
-/// SearchHighlightsLayer Canvas. This is the test that would have
+/// verify highlights are actually present on the
+/// SearchHighlightsLayer (one drawn layer since #2516). This is the test that would have
 /// caught the user's "search doesn't find anything visible" report;
 /// the unit/integration tests pass against the service and VM in
 /// isolation but didn't exercise the View glue that draws the
@@ -67,11 +67,11 @@ public class SearchHighlightOverlayTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         var layer = viewer.SinglePagePart.SearchHighlightsLayer!;
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (DateTime.UtcNow < deadline && layer.Children.OfType<Rectangle>().Count() != 2)
+        while (DateTime.UtcNow < deadline && layer.Highlights.Count() != 2)
             await Task.Delay(50);
-        layer.Children.OfType<Rectangle>().Should().HaveCount(2);
-        var original = layer.Children.OfType<Rectangle>()
-            .Select(r => new global::Avalonia.Rect(Canvas.GetLeft(r), Canvas.GetTop(r), r.Width, r.Height))
+        layer.Highlights.Should().HaveCount(2);
+        var original = layer.Highlights
+            .Select(r => new global::Avalonia.Rect(r.X, r.Y, r.Width, r.Height))
             .ToArray();
         var pageHeight = vm.PdfCoreDocument!.GetPage(1).MediaBox.Height * DipsPerPoint;
 
@@ -79,14 +79,14 @@ public class SearchHighlightOverlayTests : IDisposable
         await Task.Delay(300);
         window.UpdateLayout();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90);
-        var rotated = layer.Children.OfType<Rectangle>().ToArray();
+        var rotated = layer.Highlights.ToArray();
         rotated.Should().HaveCount(2);
         foreach (var before in original)
         {
             // Clockwise rotation in top-left display space: (x,y) -> (H-y,x).
             rotated.Should().Contain(r =>
-                Math.Abs(Canvas.GetLeft(r) - (pageHeight - before.Bottom)) < 1 &&
-                Math.Abs(Canvas.GetTop(r) - before.Left) < 1 &&
+                Math.Abs(r.X - (pageHeight - before.Bottom)) < 1 &&
+                Math.Abs(r.Y - before.Left) < 1 &&
                 Math.Abs(r.Width - before.Height) < 1 &&
                 Math.Abs(r.Height - before.Width) < 1,
                 "a search highlight must turn with the page rather than keep its old rectangle");
@@ -116,28 +116,28 @@ public class SearchHighlightOverlayTests : IDisposable
         // highlight-overlay update that follows it:
         //   VM.UpdateSearchHighlights → CurrentPageSearchHighlights.Add →
         //   MainWindow.OnSearchHighlightsChanged →
-        //   PdfViewerControl.AddSearchHighlight → Rectangle in Canvas.
+        //   PdfViewerControl.SetCurrentPageSearchHighlights → SearchHighlightLayer.Highlights.
         // A timeout is not swallowed: the assertions below fail on whatever is missing.
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         viewer.Should().NotBeNull("MainWindow exposes PdfViewerControl by name");
         var searchLayer = viewer!.SinglePagePart.SearchHighlightsLayer;
-        searchLayer.Should().NotBeNull("SearchHighlightsLayer Canvas must exist in PdfViewerControl");
+        searchLayer.Should().NotBeNull("SearchHighlightsLayer must exist in PdfViewerControl");
 
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline &&
-               (vm.SearchMatches.Count < 8 || searchLayer!.Children.OfType<Rectangle>().Count() < 2))
+               (vm.SearchMatches.Count < 8 || searchLayer!.Highlights.Count() < 2))
             await Task.Delay(50);
 
         vm.SearchMatches.Should().HaveCount(8, "'Page' occurs twice on each of the 4 pages");
         vm.CurrentPageSearchHighlights.Should().HaveCount(2,
             "the VM computes highlights for the current page only: 'Page 1 Content' and 'Secret on Page 1'");
 
-        var rectangleChildren = searchLayer!.Children.OfType<Rectangle>().ToList();
-        _out.WriteLine($"SearchHighlightsLayer has {rectangleChildren.Count} Rectangle children");
+        var rectangleChildren = searchLayer!.Highlights.ToList();
+        _out.WriteLine($"SearchHighlightsLayer has {rectangleChildren.Count} highlights");
         rectangleChildren.Should().HaveCount(vm.CurrentPageSearchHighlights.Count,
-            "every VM highlight should map to one Rectangle in the layer — " +
+            "every VM highlight should map to one highlight in the layer — " +
             "if the VM has highlights but the Canvas is empty, the View glue " +
-            "(MainWindow.OnSearchHighlightsChanged → AddSearchHighlight) is broken");
+            "(MainWindow.OnSearchHighlightsChanged → SetCurrentPageSearchHighlights) is broken");
 
         // Position: the bitmap area bound (pre-fix, at DPI 150, highlights were ~25%
         // outside the bitmap on the right) AND the place the words were drawn. Both
@@ -149,12 +149,12 @@ public class SearchHighlightOverlayTests : IDisposable
             page,
             PdfPageRect.VisualPoints(page.PageNumber, 0, 0, page.VisualWidth, page.VisualHeight),
             120);
-        var ordered = rectangleChildren.OrderBy(Canvas.GetTop).ToList();
+        var ordered = rectangleChildren.OrderBy(r => r.Y).ToList();
         for (int i = 0; i < ordered.Count; i++)
         {
             var r = ordered[i];
-            double left = Canvas.GetLeft(r);
-            double top = Canvas.GetTop(r);
+            double left = r.X;
+            double top = r.Y;
             _out.WriteLine($"rectangle: ({left:F1},{top:F1}) {r.Width:F1}×{r.Height:F1}");
             (left + r.Width).Should().BeLessThanOrEqualTo(viewerPage.Width + 1,
                 "highlight must fit inside the bitmap horizontally");
@@ -202,12 +202,12 @@ public class SearchHighlightOverlayTests : IDisposable
             var searchLayer = viewer.SinglePagePart.SearchHighlightsLayer!;
             var continuousScroller = viewer.ContinuousPart.ContinuousScrollViewer!;
             int continuousRectangles = continuousScroller.GetVisualDescendants().OfType<Rectangle>().Count();
-            int layerRectangles = searchLayer.Children.OfType<Rectangle>().Count();
+            int layerRectangles = searchLayer.Highlights.Count;
 
             viewer.AddSearchHighlight(PdfPageRect.FromContentPoints(1, new PdfRectangle(100, 600, 200, 620)));
             window.UpdateLayout();
 
-            searchLayer.Children.OfType<Rectangle>().Count().Should().Be(layerRectangles + 1,
+            searchLayer.Highlights.Count.Should().Be(layerRectangles + 1,
                 "the call still adds its rectangle to the single-page search layer");
             searchLayer.IsEffectivelyVisible.Should().BeFalse(
                 "that layer is inside the hidden single-page scroller in continuous view");

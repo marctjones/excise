@@ -59,9 +59,9 @@ public class ContinuousSearchAndNoteOverFieldTests
             slot.SearchRects.Count(r => r.IsCurrent).Should().Be(1);
             slot.SearchRects.Single(r => r.IsCurrent).Y.Should().BeLessThan(slot.DisplayHeight / 2,
                 "the first match, near the top, is the current one");
-            viewer.GetVisualDescendants().OfType<Rectangle>()
-                .Count(r => r.Classes.Contains("search-match") && r.IsEffectivelyVisible)
-                .Should().Be(2, "each match is a Rectangle on the page");
+            viewer.GetVisualDescendants().OfType<SearchHighlightLayer>()
+                .Where(l => l.IsEffectivelyVisible).Sum(l => l.Highlights.Count)
+                .Should().Be(2, "the page's highlight layer draws both matches (#2516)");
 
             var before = scroller.Offset.Y;
             await vm.FindNextCommand!.Execute();

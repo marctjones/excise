@@ -820,8 +820,20 @@ internal partial class MainWindow : Window
 
     private void OnSearchHighlightsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        UpdateSearchHighlightsCanvas();
+        // The view model fills the collection one match at a time; redrawing on each change
+        // rebuilt the page's highlights once per match, quadratic in the hits (#2516). Redraw
+        // once, after the batch that changed it.
+        if (_searchHighlightsCanvasPending)
+            return;
+        _searchHighlightsCanvasPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _searchHighlightsCanvasPending = false;
+            UpdateSearchHighlightsCanvas();
+        });
     }
+
+    private bool _searchHighlightsCanvasPending;
 
     /// <summary>
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
@@ -1074,16 +1086,15 @@ internal partial class MainWindow : Window
         if (_pdfViewerControl == null)
             return;
 
-        _pdfViewerControl.ClearSearchHighlights();
-
         if (DataContext is not MainWindowViewModel viewModel)
-            return;
-
-        var current = viewModel.Search.CurrentSearchMatchArea;
-        foreach (var rect in viewModel.CurrentPageSearchHighlights)
         {
-            _pdfViewerControl.AddSearchHighlight(rect, isCurrent: current is { } c && c.Equals(rect));
+            _pdfViewerControl.ClearSearchHighlights();
+            return;
         }
+
+        // One pass over the page's matches (#2516): the layer draws them all in one render.
+        _pdfViewerControl.SetCurrentPageSearchHighlights(
+            viewModel.CurrentPageSearchHighlights, viewModel.Search.CurrentSearchMatchArea);
     }
 
     /// <summary>The matches or the current match changed (#2523): redraw both views' highlights.</summary>

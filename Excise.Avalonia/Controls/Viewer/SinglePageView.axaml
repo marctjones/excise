@@ -66,7 +66,7 @@
                                         Background="Transparent"
                                         IsHitTestVisible="True">
                                     <Canvas x:Name="AnnotationsLayer" />
-                                    <Canvas x:Name="SearchHighlightsLayer" />
+                                    <controls:SearchHighlightLayer x:Name="SearchHighlightsLayer" />
                                     <Canvas x:Name="AppliedRedactionsLayer" />
                                     <Canvas x:Name="PendingRedactionsLayer" />
                                     <Canvas x:Name="TextSelectionLayer" />

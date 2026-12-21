@@ -36,7 +36,7 @@ internal sealed partial class ContinuousPageView
         foreach (var slot in _continuousSlots)
         {
             if (slot.SearchRects.Count > 0)
-                slot.SearchRects.Clear();
+                slot.SearchRects = Array.Empty<PdfSearchHighlight>();
             slot.SearchRectsVersion = -1;
         }
         foreach (var slot in RealizedSlots())
@@ -50,7 +50,7 @@ internal sealed partial class ContinuousPageView
             return;
 
         if (slot.SearchRects.Count > 0)
-            slot.SearchRects.Clear();
+            slot.SearchRects = Array.Empty<PdfSearchHighlight>();
         slot.SearchRectsVersion = _searchHighlightsVersion;
         slot.SearchRectsZoom = ZoomLevel;
 
@@ -72,12 +72,17 @@ internal sealed partial class ContinuousPageView
             return;
         }
 
-        foreach (var area in areas)
+        // Built whole and published once (#2516): adding to a bound collection one match at a
+        // time laid out one control per match.
+        var rects = new PdfSearchHighlight[areas.Count];
+        for (var i = 0; i < rects.Length; i++)
         {
+            var area = areas[i];
             var r = PageRectToSlot(page, area);
-            slot.SearchRects.Add(new PdfSearchHighlight(
-                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight is { } current && current.Equals(area)));
+            rects[i] = new PdfSearchHighlight(
+                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight is { } current && current.Equals(area));
         }
+        slot.SearchRects = rects;
     }
 
     /// <summary>

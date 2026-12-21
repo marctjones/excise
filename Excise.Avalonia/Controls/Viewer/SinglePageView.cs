@@ -45,7 +45,7 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(PdfImage), typeof(Image), IsRequired = true)]
 [TemplatePart(nameof(OverlayCanvas), typeof(Canvas), IsRequired = true)]
 [TemplatePart(nameof(AnnotationsLayer), typeof(Canvas), IsRequired = true)]
-[TemplatePart(nameof(SearchHighlightsLayer), typeof(Canvas), IsRequired = true)]
+[TemplatePart(nameof(SearchHighlightsLayer), typeof(SearchHighlightLayer), IsRequired = true)]
 [TemplatePart(nameof(AppliedRedactionsLayer), typeof(Canvas), IsRequired = true)]
 [TemplatePart(nameof(PendingRedactionsLayer), typeof(Canvas), IsRequired = true)]
 [TemplatePart(nameof(TextSelectionLayer), typeof(Canvas), IsRequired = true)]
@@ -77,7 +77,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal Image PdfImage { get; private set; } = null!;
     internal Canvas OverlayCanvas { get; private set; } = null!;
     internal Canvas AnnotationsLayer { get; private set; } = null!;
-    internal Canvas SearchHighlightsLayer { get; private set; } = null!;
+    internal SearchHighlightLayer SearchHighlightsLayer { get; private set; } = null!;
     internal Canvas AppliedRedactionsLayer { get; private set; } = null!;
     internal Canvas PendingRedactionsLayer { get; private set; } = null!;
     internal Canvas TextSelectionLayer { get; private set; } = null!;
@@ -111,7 +111,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         PdfImage = e.NameScope.Get<Image>(nameof(PdfImage));
         OverlayCanvas = e.NameScope.Get<Canvas>(nameof(OverlayCanvas));
         AnnotationsLayer = e.NameScope.Get<Canvas>(nameof(AnnotationsLayer));
-        SearchHighlightsLayer = e.NameScope.Get<Canvas>(nameof(SearchHighlightsLayer));
+        SearchHighlightsLayer = e.NameScope.Get<SearchHighlightLayer>(nameof(SearchHighlightsLayer));
         AppliedRedactionsLayer = e.NameScope.Get<Canvas>(nameof(AppliedRedactionsLayer));
         PendingRedactionsLayer = e.NameScope.Get<Canvas>(nameof(PendingRedactionsLayer));
         TextSelectionLayer = e.NameScope.Get<Canvas>(nameof(TextSelectionLayer));

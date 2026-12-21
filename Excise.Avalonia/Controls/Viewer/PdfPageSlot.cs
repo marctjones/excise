@@ -41,6 +41,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     private double _tileDisplayWidth;
     private double _tileDisplayHeight;
     private WriteableBitmap? _bitmap;
+    private IReadOnlyList<PdfSearchHighlight> _searchRects = Array.Empty<PdfSearchHighlight>();
 
     internal PdfPageSlot(int pageNumber, double widthPt, double heightPt, double zoom)
     {
@@ -67,10 +68,14 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
 
     /// <summary>
     /// Search-match highlight rectangles for this page, in page-local DIPs (#2523), bound by the
-    /// continuous-view DataTemplate to a Canvas overlay like <see cref="SelectionRects"/>. Filled
-    /// while the slot is realized, from the viewer's search highlights.
+    /// continuous-view DataTemplate to one <see cref="SearchHighlightLayer"/> (#2516). Set whole,
+    /// once per change, while the slot is realized, from the viewer's search highlights.
     /// </summary>
-    internal System.Collections.ObjectModel.ObservableCollection<PdfSearchHighlight> SearchRects { get; } = new();
+    public IReadOnlyList<PdfSearchHighlight> SearchRects
+    {
+        get => _searchRects;
+        internal set => Set(ref _searchRects, value);
+    }
 
     /// <summary>The search-highlight generation and zoom <see cref="SearchRects"/> were built for; -1 = none.</summary>
     internal int SearchRectsVersion { get; set; } = -1;

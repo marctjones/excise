@@ -500,28 +500,46 @@ internal sealed partial class SinglePageView
     }
 
     /// <summary>
-    /// Add a search highlight rectangle at the specified coordinates.
+    /// Add one search highlight. Use <see cref="SetSearchHighlights"/> for a page's matches:
+    /// each call here republishes the layer.
     /// </summary>
     internal void AddSearchHighlight(PdfPageRect area, bool isCurrent = false)
     {
         var searchLayer = SearchHighlightsLayer;
         if (searchLayer == null) return;
 
-        var viewerArea = ToAvaloniaRect(ToViewerDips(area));
-        // Semi-transparent yellow with an orange border; the current match (#2523) is stronger,
-        // the same colours as the continuous view's ContinuousPageView.axaml.
-        var highlight = new Rectangle
-        {
-            Fill = new SolidColorBrush(isCurrent ? Color.FromArgb(0x90, 0xFF, 0x98, 0x00) : Color.FromArgb(0x60, 0xFF, 0xFF, 0x00)),
-            Stroke = new SolidColorBrush(isCurrent ? Color.FromArgb(0xFF, 0xE6, 0x51, 0x00) : Color.FromArgb(0xFF, 0xFF, 0x98, 0x00)),
-            StrokeThickness = isCurrent ? 2 : 1,
-            Width = viewerArea.Width,
-            Height = viewerArea.Height
-        };
+        var existing = searchLayer.Highlights;
+        var rects = new PdfSearchHighlight[existing.Count + 1];
+        for (var i = 0; i < existing.Count; i++)
+            rects[i] = existing[i];
+        rects[^1] = ToSearchHighlight(area, isCurrent);
+        searchLayer.Highlights = rects;
+    }
 
-        Canvas.SetLeft(highlight, viewerArea.X);
-        Canvas.SetTop(highlight, viewerArea.Y);
-        searchLayer.Children.Add(highlight);
+    /// <summary>
+    /// Replace the shown page's search highlights in one pass (#2516); <paramref name="current"/>
+    /// is drawn stronger (#2523).
+    /// </summary>
+    internal void SetSearchHighlights(IReadOnlyList<PdfPageRect> areas, PdfPageRect? current)
+    {
+        var searchLayer = SearchHighlightsLayer;
+        if (searchLayer == null) return;
+        if (areas.Count == 0)
+        {
+            searchLayer.Highlights = Array.Empty<PdfSearchHighlight>();
+            return;
+        }
+
+        var rects = new PdfSearchHighlight[areas.Count];
+        for (var i = 0; i < rects.Length; i++)
+            rects[i] = ToSearchHighlight(areas[i], current is { } c && c.Equals(areas[i]));
+        searchLayer.Highlights = rects;
+    }
+
+    private PdfSearchHighlight ToSearchHighlight(PdfPageRect area, bool isCurrent)
+    {
+        var r = ToAvaloniaRect(ToViewerDips(area));
+        return new PdfSearchHighlight(r.X, r.Y, r.Width, r.Height, isCurrent);
     }
 
     /// <summary>
@@ -555,8 +573,8 @@ internal sealed partial class SinglePageView
     /// </summary>
     internal void ClearSearchHighlights()
     {
-        var searchLayer = SearchHighlightsLayer;
-        searchLayer?.Children.Clear();
+        if (SearchHighlightsLayer is { } searchLayer)
+            searchLayer.Highlights = Array.Empty<PdfSearchHighlight>();
     }
 
     /// <summary>
