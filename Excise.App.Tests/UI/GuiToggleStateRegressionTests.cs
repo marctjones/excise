@@ -243,8 +243,8 @@ public class GuiToggleStateRegressionTests
         var documentStatus = Required<TextBlock>(window, "StatusBarTextBlock");
         var continuous = Required<MenuItem>(window, "ViewContinuousMenuItem");
 
-        modeStatus.Text.Should().Be("Continuous Scroll");
-        AutomationProperties.GetItemStatus(modeStatus).Should().Be("Continuous Scroll");
+        modeStatus.Text.Should().Be("Continuous");
+        AutomationProperties.GetItemStatus(modeStatus).Should().Be("Continuous");
         continuous.IsChecked.Should().BeTrue();
         operationStatus.IsVisible.Should().BeFalse();
         documentStatus.IsVisible.Should().BeTrue();

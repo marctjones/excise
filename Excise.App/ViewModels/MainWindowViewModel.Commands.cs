@@ -48,11 +48,25 @@ internal partial class MainWindowViewModel
                 };
             }
             // #831: text selection is the resting default, not a special mode, so
-            // it is no longer announced here — the view mode is more informative.
-            if (IsContinuousView) return "Continuous Scroll";
-            return "View Mode";
+            // it is no longer announced here; the view mode is. It names the mode, and
+            // clicking it switches continuous scrolling, as View > Continuous Scroll does.
+            if (!IsContinuousView) return "Single Page";
+            return IsTwoPageView ? "Two Pages" : "Continuous";
         }
     }
+
+    /// <summary>
+    /// The status bar's mode word names the view mode, not a tool, so a click on it switches
+    /// continuous scrolling.
+    /// </summary>
+    public bool IsViewModeShown =>
+        !(IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
+          || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
+
+    /// <summary>Tooltip of the status bar's view-mode button.</summary>
+    public string ViewModeToolTip => IsContinuousView
+        ? "Continuous scrolling is on. Click to show one page at a time (View > Continuous Scroll)."
+        : "One page at a time. Click to scroll through all pages (View > Continuous Scroll).";
 
     /// <summary>
     /// Key of the armed annotation tool ("Markup.Highlight", "Path.Line", "Shape.Square",

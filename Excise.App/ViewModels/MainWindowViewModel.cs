@@ -956,6 +956,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // loaded, and kept the file-state word "Original" for the whole session.
         if (e.PropertyName is nameof(IsDocumentLoaded))
             this.RaisePropertyChanged(nameof(StatusBarText));
+        if (e.PropertyName is nameof(CurrentModeText))
+        {
+            this.RaisePropertyChanged(nameof(IsViewModeShown));
+            this.RaisePropertyChanged(nameof(ViewModeToolTip));
+        }
+        if (e.PropertyName is nameof(IsTwoPageView))
+            this.RaisePropertyChanged(nameof(CurrentModeText));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
         {
             this.RaisePropertyChanged(nameof(CanMovePagesEarlier));

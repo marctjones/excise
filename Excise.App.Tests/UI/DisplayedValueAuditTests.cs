@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -402,6 +403,67 @@ public sealed class DisplayedValueAuditTests : IDisposable
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The status bar names the view mode ("Single Page", "Continuous", "Two Pages"), never the
+    /// vague "View Mode", and a click on it switches continuous scrolling like View > Continuous
+    /// Scroll. While a tool is armed it names the tool and takes no clicks.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task StatusBarViewMode_NamesTheMode_AndAClickSwitchesIt()
+    {
+        var pdf = TestPdfGenerator.CreateMultiPagePdf(Path.Combine(_dir, "modes.pdf"), pageCount: 3);
+        var (vm, window, viewer) = await OpenAsync(pdf);
+        try
+        {
+            var text = window.FindControl<TextBlock>("CurrentModeStatusText")!;
+            var button = window.FindControl<Button>("ViewModeStatusButton")!;
+            var menu = window.FindControl<MenuItem>("ViewContinuousMenuItem")!;
+
+            async Task ExpectAsync(string label, bool continuous)
+            {
+                await SettleAsync(window);
+                text.Text.Should().Be(label);
+                vm.IsContinuousView.Should().Be(continuous, label);
+                viewer.ViewMode.Should().Be(continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage, label);
+                menu.IsChecked.Should().Be(continuous, $"{label}: View > Continuous Scroll agrees");
+            }
+
+            vm.ApplyContinuousScrollPreference(true);
+            await ExpectAsync("Continuous", continuous: true);
+
+            await ClickAsync(window, button);
+            await ExpectAsync("Single Page", continuous: false);
+
+            await ClickAsync(window, button);
+            await ExpectAsync("Continuous", continuous: true);
+
+            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            await ExpectAsync("Two Pages", continuous: true);
+            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            await ExpectAsync("Continuous", continuous: true);
+
+            vm.IsRedactionMode = true;
+            await SettleAsync(window);
+            text.Text.Should().Be("Redaction Mode");
+            button.IsHitTestVisible.Should().BeFalse("a tool's name is not a switch");
+            vm.IsRedactionMode = false;
+            await SettleAsync(window);
+            button.IsHitTestVisible.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task ClickAsync(Window window, Control control)
+    {
+        var p = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window) ?? default;
+        window.MouseDown(p, global::Avalonia.Input.MouseButton.Left);
+        window.MouseUp(p, global::Avalonia.Input.MouseButton.Left);
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+    }
 
     /// <summary>#2448: Save Flattened Form Copy is offered for a document with a form, and only then.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]

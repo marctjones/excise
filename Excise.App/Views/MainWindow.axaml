@@ -2522,26 +2522,39 @@
                             <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
                         </Style>
                     </Border.Styles>
-                    <TextBlock x:Name="CurrentModeStatusText"
-                               Text="{Binding CurrentModeText}"
-                               VerticalAlignment="Center"
-                               FontSize="11"
-                               FontWeight="Medium"
-                               AutomationProperties.Name="Current Interaction Mode"
-                               AutomationProperties.ItemStatus="{Binding CurrentModeText}"
-                               AutomationProperties.LiveSetting="Polite"
-                               Classes.redactionActive="{Binding IsRedactionMode}">
-                        <TextBlock.Styles>
-                            <!-- Normal mode text color -->
-                            <Style Selector="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                            </Style>
-                            <!-- Redaction mode text color (white for contrast) -->
-                            <Style Selector="TextBlock.redactionActive">
-                                <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-                            </Style>
-                        </TextBlock.Styles>
-                    </TextBlock>
+                    <!-- The view mode, named; a click switches continuous scrolling, as
+                         View > Continuous Scroll does. While a tool is armed it names the
+                         tool and takes no clicks. -->
+                    <Button x:Name="ViewModeStatusButton"
+                            Classes="status-mode"
+                            Padding="0" Background="Transparent" BorderThickness="0"
+                            Command="{Binding ToggleContinuousViewCommand}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
+                            IsHitTestVisible="{Binding IsViewModeShown}"
+                            Focusable="{Binding IsViewModeShown}"
+                            ToolTip.Tip="{Binding ViewModeToolTip}"
+                            access:CommandAccessibility.CommandId="view.toggleContinuous">
+                        <TextBlock x:Name="CurrentModeStatusText"
+                                   Text="{Binding CurrentModeText}"
+                                   VerticalAlignment="Center"
+                                   FontSize="11"
+                                   FontWeight="Medium"
+                                   AutomationProperties.Name="Current Interaction Mode"
+                                   AutomationProperties.ItemStatus="{Binding CurrentModeText}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Classes.redactionActive="{Binding IsRedactionMode}">
+                            <TextBlock.Styles>
+                                <!-- Normal mode text color -->
+                                <Style Selector="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                </Style>
+                                <!-- Redaction mode text color (white for contrast) -->
+                                <Style Selector="TextBlock.redactionActive">
+                                    <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
+                                </Style>
+                            </TextBlock.Styles>
+                        </TextBlock>
+                    </Button>
                 </Border>
 
                 <!-- #1989: the editing-state indicators. Each state is told by its words and its
