@@ -213,7 +213,8 @@ public sealed class PdfField
             var da = NearestDefaultAppearance();
             if (da == null)
                 return (0, 0, 0);
-            FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var colorOps);
+            // A DA with no colour operator leaves colorOps at "0 g": black, the initial fill colour of the graphics state.
+            _ = FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var colorOps);
             var tokens = colorOps.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var v = tokens[..^1].Select(t => Math.Clamp(double.Parse(t, System.Globalization.CultureInfo.InvariantCulture), 0, 1)).ToArray();
             return tokens[^1] switch
