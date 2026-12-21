@@ -343,6 +343,19 @@ def one_run(app_id, app, doc, repeat, out, cfg, excise_app, probe_on=True, extra
         log["events"].append({"kind": "revisit", "tick": post_key(115)})
         gap(3.0, "after-revisit")
 
+        # A document whose first pages are blank (business: a cover image, then a white
+        # page) starts its scroll at `scrollFromPage` (bench.json). The probe counts a
+        # frame only when the pixels change, so scrolling across a white page read as
+        # one long gap while the reader kept scrolling at frame rate (#2534).
+        start = doc.get("scrollFromPage", 1)
+        if start > 1:
+            # A marker ends the revisit's analysis window before these turns.
+            log["events"].append({"kind": "marker", "what": "to-scroll-start", "tick": mach_now()})
+            for i in range(min(start, doc["pages"]) - 1):
+                post_key(nk["keyCode"], nk["modifiers"])
+                time.sleep(TURN_GAP_S)
+            gap(3.0, "before-scroll")
+
         # Steady scroll over the middle of the page area.
         wx, wy = cfg["window"]["x"], cfg["window"]["y"]
         x0, y0, x1, y1 = PAGE_REGION[app_id]
