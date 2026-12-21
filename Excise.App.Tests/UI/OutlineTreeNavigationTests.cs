@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -138,6 +139,9 @@ public class OutlineTreeNavigationTests : IDisposable
         // makes. The two tests above prove the binding works once a row is
         // SELECTED; this one proves a real click on a realised row selects it.
         var (vm, window) = await OpenAsync();
+        // #2511: since the one sidebar (#2452) the Outline pane shows only when it is chosen in the
+        // pane switcher (or the file asks for it with /PageMode UseOutlines); this fixture does not.
+        await vm.SelectSidebarPaneCommand.Execute(SidebarPane.Outline);
         for (int i = 0; i < 10; i++) { await Task.Delay(50); window.UpdateLayout(); }
 
         var tree = FindNamedDescendant<TreeView>(window, "OutlineTree");

@@ -510,8 +510,11 @@ public class MouseInputTests : IDisposable
                 new(vm.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
             .Should().Be(Excise.App.Services.Input.WindowShortcut.CopyText);
 
-        // #2387: a click on blank page clears the selection.
-        var blank = ToWindowPoint(new PdfRectangle(300, 300, 300, 300), page, overlay, window);
+        // #2387: a click on blank page clears the selection. #2510: the blank point sits between
+        // the page's two lines, right of them, so it is on screen at any zoom the viewer opens at;
+        // (300, 300) fell below the window at fit width and the click never reached the page.
+        var blank = ToWindowPoint(new PdfRectangle(400, page.Height - 150, 400, page.Height - 150), page, overlay, window);
+        window.Bounds.Contains(blank).Should().BeTrue("the blank click must land in the window");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             window.MouseDown(blank, MouseButton.Left);
