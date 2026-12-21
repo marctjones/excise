@@ -28,4 +28,22 @@ internal class FilenameSuggestionService
         var suggestedFilename = $"{name}_REDACTED{ext}";
         return string.IsNullOrEmpty(dir) ? suggestedFilename : Path.Combine(dir, suggestedFilename);
     }
+
+    /// <summary>
+    /// The bare file name Save As proposes (#2497): "contract copy.pdf", as Finder and Preview name a
+    /// duplicate, so one click never lands on the original; "contract copy 2.pdf" and on when a copy
+    /// already sits beside it.
+    /// </summary>
+    public string SuggestCopyFilename(string? originalPath)
+    {
+        if (string.IsNullOrWhiteSpace(originalPath))
+            return "document.pdf";
+
+        var dir = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        var stem = Path.GetFileNameWithoutExtension(originalPath);
+        var name = $"{stem} copy.pdf";
+        for (var n = 2; File.Exists(Path.Combine(dir, name)); n++)
+            name = $"{stem} copy {n}.pdf";
+        return name;
+    }
 }

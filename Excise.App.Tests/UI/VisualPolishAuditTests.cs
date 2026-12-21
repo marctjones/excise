@@ -279,7 +279,7 @@ public class VisualPolishAuditTests
             };
             shortcuts.Show();
             await WaitForUi();
-            await CaptureWindow(shortcuts, output, "26-shortcuts.png", "26-shortcuts.png");
+            await CaptureWindow(shortcuts, output, "29-shortcuts.png", "29-shortcuts.png");
             shortcuts.Close();
         }
         finally

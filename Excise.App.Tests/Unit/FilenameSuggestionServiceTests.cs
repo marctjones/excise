@@ -76,4 +76,27 @@ public class FilenameSuggestionServiceTests
         Action actNull = () => _service.SuggestRedactedFilename(null!);
         actNull.Should().Throw<ArgumentException>();
     }
+
+    /// <summary>#2497: Save As never proposes the original's own name in its own folder.</summary>
+    [Fact]
+    public void SuggestCopyFilename_ProposesADistinctName_BesideTheOriginal()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"excise-2497-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var original = Path.Combine(dir, "contract.pdf");
+            File.WriteAllText(original, "x");
+            var service = new FilenameSuggestionService();
+
+            service.SuggestCopyFilename(original).Should().Be("contract copy.pdf");
+            File.WriteAllText(Path.Combine(dir, "contract copy.pdf"), "x");
+            service.SuggestCopyFilename(original).Should().Be("contract copy 2.pdf");
+            service.SuggestCopyFilename(null).Should().Be("document.pdf");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
 }

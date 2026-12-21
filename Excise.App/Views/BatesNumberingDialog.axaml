@@ -78,10 +78,14 @@
                     <OnPlatform x:TypeArguments="x:String" Default="Font size" Windows="_Font size"/>
                 </Label.Content>
             </Label>
-            <NumericUpDown x:Name="FontSizeBox" Grid.Row="5" Grid.Column="1" Margin="0,4"
-                           Minimum="4" Maximum="72" Increment="1" FormatString="0"
-                           Value="{Binding FontSize}"
-                           AutomationProperties.Name="Bates font size"/>
+            <!-- #2491: the unit beside the number, as in a word processor's size box. -->
+            <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,4" Orientation="Horizontal" Spacing="8">
+                <NumericUpDown x:Name="FontSizeBox" Width="120"
+                               Minimum="4" Maximum="72" Increment="1" FormatString="0"
+                               Value="{Binding FontSize}"
+                               AutomationProperties.Name="Bates font size in points"/>
+                <TextBlock Text="pt" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
 
             <TextBlock Grid.Row="6" Grid.Column="0" Text="First page reads" Classes="form-label" Margin="0,10,0,4"/>
             <TextBlock x:Name="PreviewText" Grid.Row="6" Grid.Column="1" Margin="0,10,0,4"

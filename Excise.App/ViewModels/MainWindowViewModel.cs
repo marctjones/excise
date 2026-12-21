@@ -1532,9 +1532,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // null there, so the command returned having written nothing. Every GUI
         // test that wanted to save therefore called SaveFileAsAsync(path)
         // directly, which cannot catch the command being mis-wired.
-        var filePath = await PickSavePdfPathAsync(
-            "Save PDF As",
-            string.IsNullOrWhiteSpace(DocumentName) ? "document.pdf" : DocumentName);
+        var filePath = await PickSavePdfPathAsync("Save PDF As", _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
 
         if (string.IsNullOrWhiteSpace(filePath))
         {

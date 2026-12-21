@@ -142,12 +142,13 @@ settings; the combined PDF keeps the first source's user password.
 
 **Document → Security…** writes a protected copy; the open document is not changed.
 
-- **Passwords.** The user password is needed to open the copy; the owner password unlocks its
-  permissions. A document that already has an open password asks for it first.
+- **Passwords.** The *password to open the copy* (the PDF user password) is needed to open it;
+  the *password to change permissions* (the owner password) unlocks its permissions. A document
+  that already has an open password asks for it first.
 - **Permissions.** The check boxes (print, high-quality print, copy, change, comment, fill in forms,
   rearrange pages) start at what the open document allows. Apply keeps exactly those until you
-  change a box. Readers that honour permissions apply them to anyone who opens the copy without
-  the owner password.
+  change a box. Most PDF readers enforce these limits for anyone who opens the copy without the
+  password to change permissions.
 - **Remove Protection** saves an unprotected copy and needs the open password. On a document that
   opens without a password, the button is **Remove Restrictions…** instead.
 

@@ -49,40 +49,40 @@
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewUserPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="New user password (required to open)" Windows="New _user password (required to open)"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="Password to open the copy" Windows="Password to _open the copy"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="NewUserPasswordBox"
                              Text="{Binding NewUserPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Leave blank for no open password"
-                             AutomationProperties.Name="New User Password"
+                             PlaceholderText="Leave blank so anyone can open it"
+                             AutomationProperties.Name="Password to Open"
                              AutomationProperties.HelpText="Password required to open the document. Leave blank for none."/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #ConfirmNewUserPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="Confirm new user password" Windows="Co_nfirm new user password"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="Confirm the password to open" Windows="Co_nfirm the password to open"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="ConfirmNewUserPasswordBox"
                              Text="{Binding ConfirmNewUserPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Type the new user password again"
-                             AutomationProperties.Name="Confirm New User Password"
-                             access:FieldAccessibility.HelpText="The new user password again. Apply stays disabled until both entries match."/>
+                             PlaceholderText="Type the password to open again"
+                             AutomationProperties.Name="Confirm Password to Open"
+                             access:FieldAccessibility.HelpText="The password to open again. Apply stays disabled until both entries match."/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewOwnerPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="New owner password (permissions)" Windows="New _owner password (permissions)"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="Password to change permissions" Windows="Password to change _permissions"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="NewOwnerPasswordBox"
                              Text="{Binding NewOwnerPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Leave blank for no owner password"
-                             AutomationProperties.Name="New Owner Password"
+                             PlaceholderText="Leave blank for none"
+                             AutomationProperties.Name="Password to Change Permissions"
                              AutomationProperties.HelpText="Password required to change permissions. Leave blank for none."/>
                 </StackPanel>
                 <CheckBox x:Name="RevealPasswordsCheckBox"
@@ -139,7 +139,7 @@
                                   AutomationProperties.Name="Allow Rearranging Pages"
                                   AutomationProperties.HelpText="Let readers insert, rotate and delete pages."/>
                     </Grid>
-                    <TextBlock Text="Readers that honour permissions apply them to anyone who opens the copy without the owner password."
+                    <TextBlock Text="Most PDF readers enforce these limits for anyone who opens the copy without the password to change permissions."
                                Classes="help" TextWrapping="Wrap"/>
                 </StackPanel>
             </StackPanel>

@@ -327,7 +327,7 @@
                 </Border>
 
                 <!-- Always visible, never behind Details: a data-leak warning. -->
-                <TextBlock Text="⚠ Leave it and report it leaves the redacted text in the document. The redaction report will say so — act on it before sharing the file."
+                <TextBlock Text="⚠ If you choose “Leave it and report it”, the redacted text stays in the document. The redaction report lists where; deal with those places before you share the file."
                            Classes="warning"/>
 
                 <!-- ── Printing (#1545) ────────────────────────────────────── -->

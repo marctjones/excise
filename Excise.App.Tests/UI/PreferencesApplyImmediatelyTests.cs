@@ -184,7 +184,7 @@ public class PreferencesApplyImmediatelyTests
         try
         {
             var warning = h.Window.GetLogicalDescendants().OfType<TextBlock>()
-                .Single(t => t.Text?.Contains("leaves the redacted text in the document") == true);
+                .Single(t => t.Text?.Contains("the redacted text stays in the document") == true);
             warning.GetLogicalAncestors().OfType<Expander>().Should().BeEmpty(
                 "a data-leak warning must not hide behind a collapsed Details expander");
             warning.IsEffectivelyVisible.Should().BeTrue();
