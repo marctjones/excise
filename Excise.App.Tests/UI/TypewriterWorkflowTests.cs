@@ -488,6 +488,7 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(fixturePath!);
+        vm.EnforceDocumentRestrictions = true; // #2409: off by default
 
         vm.OnTypewriterTextCreated(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
 

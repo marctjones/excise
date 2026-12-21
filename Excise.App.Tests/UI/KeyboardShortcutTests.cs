@@ -21,7 +21,7 @@ namespace Excise.App.Tests.UI;
 /// - Edit/Search: Ctrl+F, F3, Shift+F3, Escape (close search), Ctrl+C
 /// - Navigation: PageUp, PageDown, Home, End, Up/Down arrows
 /// - Page ops: Ctrl+L (rotate left), Ctrl+R (rotate right), Ctrl+E (export), Ctrl+P (print)
-/// - Zoom: Ctrl+=, Ctrl+-, Ctrl+0 (fit page), Ctrl+1 (actual size), Ctrl+2 (fit width), #2458
+/// - Zoom: Ctrl+=, Ctrl+-, Ctrl+0 (fit page), Ctrl+1 (actual size), Ctrl+2 (fit width); on macOS ⌘9, ⌘0, ⌘1 (#2458)
 /// - Mode buttons remain accessible; bare R/T must not change mode (#1976, #1977)
 /// - Other: F1 (help), Ctrl+/ (shortcuts), Ctrl+, (preferences), Enter (apply redaction)
 /// </summary>
@@ -43,6 +43,12 @@ public class KeyboardShortcutTests : IDisposable
         _tempDir = Path.Combine(Path.GetTempPath(), "Excise.AppKeyboardTests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_tempDir);
     }
+
+    /// <summary>The platform's zoom key: Ctrl+<paramref name="windows"/>, or ⌘<paramref name="mac"/> on macOS (#2458).</summary>
+    private static Task PressZoomKeyAsync(MainWindow window, Key windows, Key mac) =>
+        OperatingSystem.IsMacOS()
+            ? window.PressKeyAsync(mac, RawInputModifiers.Meta)
+            : window.PressKeyAsync(windows, RawInputModifiers.Control);
 
     private string CreateTestPdf(string nameHint = "test.pdf")
         => Path.Combine(_tempDir, nameHint);
@@ -377,10 +383,10 @@ public class KeyboardShortcutTests : IDisposable
     }
 
     /// <summary>
-    /// Ctrl+1: Actual size (100%).
+    /// Actual size (100%): Ctrl+1 on Windows and Linux, ⌘0 on macOS as in Preview (#2458).
     /// </summary>
     [FixedAvaloniaFact(Timeout = 15000)]
-    public async Task Ctrl1_ResetsZoomToActualSize()
+    public async Task ActualSizeShortcut_ResetsZoomToActualSize()
     {
         // Arrange
         var pdfPath = CreateTestPdf("zoom_actual.pdf");
@@ -397,18 +403,18 @@ public class KeyboardShortcutTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
-        await window.PressKeyAsync(Key.D1, RawInputModifiers.Control);
+        await PressZoomKeyAsync(window, windows: Key.D1, mac: Key.D0);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert: Should be close to 1.0 (actual size)
-        vm.ZoomLevel.Should().BeApproximately(1.0, 0.1, "Ctrl+1 should reset zoom to actual size (100%)");
+        vm.ZoomLevel.Should().BeApproximately(1.0, 0.1, "the Actual Size shortcut should reset zoom to 100%");
     }
 
     /// <summary>
-    /// Ctrl+2: Fit width.
+    /// Fit width: Ctrl+2 on Windows and Linux, ⌘1 on macOS (#2458).
     /// </summary>
     [FixedAvaloniaFact(Timeout = 15000)]
-    public async Task Ctrl2_FitsPageWidth()
+    public async Task FitWidthShortcut_FitsPageWidth()
     {
         // Arrange
         var pdfPath = CreateTestPdf("zoom_fit_width.pdf");
@@ -421,7 +427,7 @@ public class KeyboardShortcutTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
-        await window.PressKeyAsync(Key.D2, RawInputModifiers.Control);
+        await PressZoomKeyAsync(window, windows: Key.D2, mac: Key.D1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var fitWidthZoom = vm.ZoomLevel;
 
@@ -432,24 +438,24 @@ public class KeyboardShortcutTests : IDisposable
         // genuinely fit-WIDTH by contrasting with fit-page on this non-square
         // (portrait page / landscape viewport) combination. The exact ratio math
         // is covered by AnnotateAndDialogCommandTests.ZoomFitPageCommand_*.
-        fitWidthZoom.Should().BeGreaterThan(0, "Ctrl+2 should fit page to width");
+        fitWidthZoom.Should().BeGreaterThan(0, "the Fit Width shortcut should fit page to width");
 
         vm.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         vm.ZoomLevel.Should().BeApproximately(fitWidthZoom, 0.01,
-            "Ctrl+2 must produce the same zoom as the fit-width command");
+            "the Fit Width shortcut must produce the same zoom as the fit-width command");
 
         vm.ZoomFitPageCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         Math.Abs(fitWidthZoom - vm.ZoomLevel).Should().BeGreaterThan(0.01,
-            "Ctrl+2 must route to fit-WIDTH, distinct from fit-page on this non-square page — not merely leave ZoomLevel > 0");
+            "the Fit Width shortcut must route to fit-WIDTH, distinct from fit-page on this non-square page — not merely leave ZoomLevel > 0");
     }
 
     /// <summary>
-    /// Ctrl+0: Fit page.
+    /// Fit page: Ctrl+0 on Windows and Linux, ⌘9 on macOS as in Preview (#2458).
     /// </summary>
     [FixedAvaloniaFact(Timeout = 15000)]
-    public async Task Ctrl0_FitsEntirePage()
+    public async Task FitPageShortcut_FitsEntirePage()
     {
         // Arrange
         var pdfPath = CreateTestPdf("zoom_fit_page.pdf");
@@ -462,7 +468,7 @@ public class KeyboardShortcutTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Act
-        await window.PressKeyAsync(Key.D0, RawInputModifiers.Control);
+        await PressZoomKeyAsync(window, windows: Key.D0, mac: Key.D9);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var fitPageZoom = vm.ZoomLevel;
 
@@ -477,14 +483,14 @@ public class KeyboardShortcutTests : IDisposable
         // comparison, not a hard-coded geometry recomputation (the exact
         // ratio math is covered independently by
         // AnnotateAndDialogCommandTests.ZoomFitPageCommand_ComputesTheFitPageRatio_DistinctFromFitWidth).
-        fitPageZoom.Should().BeGreaterThan(0, "Ctrl+0 should fit entire page");
+        fitPageZoom.Should().BeGreaterThan(0, "the Fit Page shortcut should fit entire page");
 
         vm.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var fitWidthZoom = vm.ZoomLevel;
 
         Math.Abs(fitPageZoom - fitWidthZoom).Should().BeGreaterThan(0.01,
-            "Ctrl+0 must route to the fit-PAGE ratio, which is distinct from fit-width on this non-square page — " +
+            "the Fit Page shortcut must route to the fit-PAGE ratio, which is distinct from fit-width on this non-square page — " +
             "not merely leave ZoomLevel at some positive value");
     }
 

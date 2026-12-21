@@ -61,7 +61,7 @@ internal static class QaFixturePdf
 
         objects[1] = "<< /Type /Catalog /Pages 2 0 R /Outlines 3 0 R /PageMode /UseOutlines"
             + " /PageLabels << /Nums [ 0 << /S /r >> 2 << /S /D >> 5 << /S /A /P (App-) >> ] >>"
-            + " /Names << /EmbeddedFiles << /Names [ (notes.txt) 20 0 R (data.csv) 22 0 R ] >> >>"
+            + " /Names << /EmbeddedFiles << /Names [ (data.csv) 22 0 R (notes.txt) 20 0 R ] >> >>"
             + " /AcroForm << /Fields [ 30 0 R 31 0 R ] /DR << /Font << /Helv 5 0 R >> >> /DA (/Helv 0 Tf 0 g) >> >>";
         objects[2] = "<< /Type /Pages /Kids [ 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R ] /Count 6 >>";
         objects[5] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";

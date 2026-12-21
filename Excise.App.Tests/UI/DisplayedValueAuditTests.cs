@@ -148,10 +148,16 @@ public sealed class DisplayedValueAuditTests : IDisposable
                     scroller.Offset = new global::Avalonia.Vector(scroller.Offset.X, y);
                     await SettleAsync(window, passes: 3);
 
-                    var expected = PageFillingTheViewport(viewer.ContinuousPart.ContinuousSlots!, scroller.Offset.Y, scroller.Viewport.Height);
+                    // A page cut off by one to two dips is a tie by one reckoning and not by the
+                    // other (the rule allows a dip; a sample can land on the boundary), so either
+                    // page is right there.
+                    var slots = viewer.ContinuousPart.ContinuousSlots!;
+                    var expected = PageFillingTheViewport(slots, scroller.Offset.Y, scroller.Viewport.Height, tieDips: 2);
+                    var alsoRight = PageFillingTheViewport(slots, scroller.Offset.Y, scroller.Viewport.Height, tieDips: 1);
                     var shown = vm.Navigation.PageBoxText;
-                    if (shown != expected.ToString(CultureInfo.InvariantCulture)
-                        || vm.CommandTargetPageIndex != expected - 1
+                    var shownPage = int.TryParse(shown, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : -1;
+                    if ((shownPage != expected && shownPage != alsoRight)
+                        || vm.CommandTargetPageIndex != shownPage - 1
                         || vm.Navigation.PageCountText != "of 12")
                     {
                         mismatches.Add($"y={scroller.Offset.Y:F0}: box {shown} {vm.Navigation.PageCountText}, " +
@@ -564,7 +570,8 @@ public sealed class DisplayedValueAuditTests : IDisposable
     /// <summary>Check with qpdf that the fixture carries the pages, labels, outline and attachments the test expects.</summary>
     private static void AssertFixtureIsWhatTheTestExpects(string pdf)
     {
-        QpdfReferenceTool.Check(pdf)!.Value.Success.Should().BeTrue("qpdf accepts the fixture");
+        var check = QpdfReferenceTool.Check(pdf)!.Value;
+        check.Success.Should().BeTrue($"qpdf accepts the fixture: {check.Output}");
         QpdfReferenceTool.PageCount(pdf).Should().Be(QaFixturePdf.PageCount);
 
         var ranges = QpdfReferenceTool.JsonKey(pdf, "pagelabels")!.Value.EnumerateArray()
@@ -644,10 +651,10 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
     /// <summary>
     /// The page a reader would say they are on, worked out here from the slot geometry alone, the
-    /// way pdf.js decides it: the page with the largest share of itself on screen, ties (within a
-    /// couple of dips) to the upper page.
+    /// way pdf.js decides it: the page with the largest share of itself on screen, ties (within
+    /// <paramref name="tieDips"/> dips) to the upper page.
     /// </summary>
-    private static int PageFillingTheViewport(IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight)
+    private static int PageFillingTheViewport(IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight, double tieDips)
     {
         var best = 0;
         var bestShare = double.NegativeInfinity;
@@ -656,7 +663,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             var height = slots[i].RowHeightDip;
             var visible = Math.Min(slots[i].TopDip + height, offsetY + viewportHeight) - Math.Max(slots[i].TopDip, offsetY);
             var share = Math.Max(0, visible) / height;
-            if (share > bestShare + (2 / height))
+            if (share > bestShare + (tieDips / height))
             {
                 bestShare = share;
                 best = i;
