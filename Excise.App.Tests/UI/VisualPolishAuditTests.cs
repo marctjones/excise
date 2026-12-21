@@ -172,6 +172,11 @@ public class VisualPolishAuditTests
             {
                 DataContext = new SplitDocumentDialogViewModel("report.pdf", pageCount: 23, hasOutline: false) { PagesPerFile = 5 },
             }, "30-split.png", "Split Document: how to split, and how many files it makes.");
+            // #2492: Apply Redactions with the uncommon matching options folded away.
+            await CaptureDialog(captures, output, new ApplyRedactionsDialog
+            {
+                DataContext = new ApplyRedactionsDialogViewModel(new Excise.App.Models.RedactionPreferences(), pendingCount: 3),
+            }, "31-apply-redactions.png", "Apply Redactions: common choices up front.");
             await CaptureDialog(captures, output, new CombineDocumentsDialog
             {
                 DataContext = new CombineDocumentsDialogViewModel(

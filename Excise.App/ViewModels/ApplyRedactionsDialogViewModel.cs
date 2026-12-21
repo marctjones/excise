@@ -57,13 +57,21 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
     public bool MatchHyphenAsSpace
     {
         get => _matchHyphenAsSpace;
-        set => this.RaiseAndSetIfChanged(ref _matchHyphenAsSpace, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _matchHyphenAsSpace, value);
+            this.RaisePropertyChanged(nameof(MoreMatchingHeader));
+        }
     }
 
     public bool MatchClosedCompounds
     {
         get => _matchClosedCompounds;
-        set => this.RaiseAndSetIfChanged(ref _matchClosedCompounds, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _matchClosedCompounds, value);
+            this.RaisePropertyChanged(nameof(MoreMatchingHeader));
+        }
     }
 
     public bool IgnoreAccents
@@ -75,7 +83,24 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
     public bool MatchWordForms
     {
         get => _matchWordForms;
-        set => this.RaiseAndSetIfChanged(ref _matchWordForms, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _matchWordForms, value);
+            this.RaisePropertyChanged(nameof(MoreMatchingHeader));
+        }
+    }
+
+    /// <summary>
+    /// #2492: the header of the folded-away matching options. It says how many are on, so a choice
+    /// that changes what is removed never sits out of sight unannounced.
+    /// </summary>
+    public string MoreMatchingHeader
+    {
+        get
+        {
+            var on = (MatchHyphenAsSpace ? 1 : 0) + (MatchClosedCompounds ? 1 : 0) + (MatchWordForms ? 1 : 0);
+            return on == 0 ? "More ways to match" : $"More ways to match ({on} on)";
+        }
     }
 
     public bool KeepAttachments

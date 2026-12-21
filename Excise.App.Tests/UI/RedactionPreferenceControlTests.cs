@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -91,6 +92,16 @@ public class RedactionPreferenceControlTests
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var box = dialog.FindControl<CheckBox>(name)!;
+            // #2492: the less common options sit in "More ways to match"; open it as a user would.
+            var more = dialog.FindControl<Expander>("ApplyRedactionsMoreMatchingExpander")!;
+            if (box.FindLogicalAncestorOfType<Expander>() == more)
+            {
+                await ClickAsync(more, dialog);
+                more.IsExpanded.Should().BeTrue("a click on its header opens More ways to match");
+                // The expander animates open and the window grows to fit; click once it has settled.
+                await Task.Delay(500);
+                await KeyboardTestHelpers.FlushDispatcherAsync();
+            }
             var before = box.IsChecked;
 
             await ClickAsync(box, dialog);
@@ -104,6 +115,26 @@ public class RedactionPreferenceControlTests
         {
             dialog.Close();
         }
+    }
+
+    /// <summary>
+    /// #2492: the folded-away matching options never change what is removed out of sight: the
+    /// expander's header counts the ones that are on.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public void TheFoldedAwayMatchingOptions_AreCountedInTheirHeader()
+    {
+        var vm = new ApplyRedactionsDialogViewModel(new Excise.App.Models.RedactionPreferences(), pendingCount: 1)
+        {
+            MatchHyphenAsSpace = false,
+            MatchClosedCompounds = false,
+            MatchWordForms = false,
+        };
+        vm.MoreMatchingHeader.Should().Be("More ways to match");
+
+        vm.MatchHyphenAsSpace = true;
+        vm.MatchWordForms = true;
+        vm.MoreMatchingHeader.Should().Be("More ways to match (2 on)");
     }
 
     [FixedAvaloniaTheory(Timeout = 30000)]

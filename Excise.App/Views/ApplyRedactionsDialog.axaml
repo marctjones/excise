@@ -12,11 +12,6 @@
 
     <!-- #2464: the redaction-matching choices live where a redaction is applied,
          not in Settings. Each starts at the value the user last chose here. -->
-    <Window.Styles>
-        <Style Selector="TextBlock.help.option-help">
-            <Setter Property="Margin" Value="28,0,0,8"/>
-        </Style>
-    </Window.Styles>
 
     <Grid RowDefinitions="*,Auto">
       <StackPanel Margin="24,20,24,16" Spacing="0">
@@ -29,57 +24,53 @@
                    Classes="help"
                    Text="Your original file is not changed. The marked text is also removed where the file repeats it, such as its properties, outline and links."/>
 
+        <!-- #2492: the common choices up front; the rest folded away, their header counting
+             those that are on. Each option's explanation is its tooltip and help text. -->
         <TextBlock Text="Match the marked text" Classes="field-label" Margin="0,0,0,6"/>
-
         <CheckBox x:Name="ApplyRedactionsWholeWordCheckBox"
                   AutomationProperties.Name="Whole Words Only"
                   Content="Whole words only"
                   IsChecked="{Binding WholeWord}"
+                  ToolTip.Tip="Off: 'Lee' also removes part of 'Sleeman'. On: the text must stand alone."
                   AutomationProperties.HelpText="The text must stand alone: 'Lee' does not remove part of 'Sleeman'."/>
-        <TextBlock Classes="help option-help"
-                   Text="Off: 'Lee' also removes part of 'Sleeman'. On: the text must stand alone."/>
-
-        <CheckBox x:Name="ApplyRedactionsHyphenAsSpaceCheckBox"
-                  AutomationProperties.Name="Hyphens Match Spaces"
-                  Content="Hyphens match spaces"
-                  IsChecked="{Binding MatchHyphenAsSpace}"
-                  AutomationProperties.HelpText="'open source' also removes open-source, and the reverse."/>
-        <TextBlock Classes="help option-help"
-                   Text="'open source' also removes open-source and open–source, and the reverse."/>
-
-        <CheckBox x:Name="ApplyRedactionsClosedCompoundsCheckBox"
-                  AutomationProperties.Name="Match Without Spaces"
-                  Content="Match without spaces"
-                  IsChecked="{Binding MatchClosedCompounds}"
-                  AutomationProperties.HelpText="'open source' also removes opensource. Can match across words."/>
-        <TextBlock Classes="help option-help"
-                   Text="'open source' also removes opensource. Can match across words, as 'pen nest' in 'pennest'."/>
-
         <CheckBox x:Name="ApplyRedactionsIgnoreAccentsCheckBox"
                   AutomationProperties.Name="Ignore Accents"
                   Content="Ignore accents"
                   IsChecked="{Binding IgnoreAccents}"
+                  ToolTip.Tip="'cafe' also removes café and CAFÉ, and the reverse."
                   AutomationProperties.HelpText="'cafe' also removes café, and the reverse."/>
-        <TextBlock Classes="help option-help"
-                   Text="'cafe' also removes café and CAFÉ, and the reverse."/>
+        <Expander x:Name="ApplyRedactionsMoreMatchingExpander" Margin="0,6,0,0"
+                  HorizontalAlignment="Stretch"
+                  Header="{Binding MoreMatchingHeader}"
+                  AutomationProperties.Name="More ways to match">
+          <StackPanel>
+            <CheckBox x:Name="ApplyRedactionsHyphenAsSpaceCheckBox"
+                      AutomationProperties.Name="Hyphens Match Spaces"
+                      Content="Hyphens match spaces"
+                      IsChecked="{Binding MatchHyphenAsSpace}"
+                      ToolTip.Tip="'open source' also removes open-source and open–source, and the reverse."
+                      AutomationProperties.HelpText="'open source' also removes open-source, and the reverse."/>
+            <CheckBox x:Name="ApplyRedactionsClosedCompoundsCheckBox"
+                      AutomationProperties.Name="Match Without Spaces"
+                      Content="Match without spaces"
+                      IsChecked="{Binding MatchClosedCompounds}"
+                      ToolTip.Tip="'open source' also removes opensource. Can match across words, as 'pen nest' in 'pennest'."
+                      AutomationProperties.HelpText="'open source' also removes opensource. Can match across words."/>
+            <CheckBox x:Name="ApplyRedactionsWordFormsCheckBox"
+                      AutomationProperties.Name="Also Match Word Forms"
+                      Content="Also match word forms"
+                      IsChecked="{Binding MatchWordForms}"
+                      ToolTip.Tip="'burn' also removes burnt and burning. English only, and it can over-match ('numb' removes 'number')."
+                      AutomationProperties.HelpText="A one-word English term also removes its other forms. Can over-match."/>
+          </StackPanel>
+        </Expander>
 
-        <CheckBox x:Name="ApplyRedactionsWordFormsCheckBox"
-                  AutomationProperties.Name="Also Match Word Forms"
-                  Content="Also match word forms"
-                  IsChecked="{Binding MatchWordForms}"
-                  AutomationProperties.HelpText="A one-word English term also removes its other forms. Can over-match."/>
-        <TextBlock Classes="help option-help"
-                   Text="'burn' also removes burnt and burning. English only, and it can over-match ('numb' removes 'number')."/>
-
-        <TextBlock Text="Attachments" Classes="field-label" Margin="0,8,0,6"/>
-
-        <CheckBox x:Name="ApplyRedactionsKeepAttachmentsCheckBox"
+        <CheckBox x:Name="ApplyRedactionsKeepAttachmentsCheckBox" Margin="0,12,0,0"
                   AutomationProperties.Name="Keep Attachments In The Redacted Copy"
                   Content="Keep attachments in the redacted copy"
                   IsChecked="{Binding KeepAttachments}"
+                  ToolTip.Tip="Off: the copy has no attached files. On: text and PDF attachments are redacted too, and any other attachment is reported as not checked."
                   AutomationProperties.HelpText="Off: the copy has no attached files. On: text and PDF attachments are redacted too; others are reported as not checked."/>
-        <TextBlock Classes="help option-help"
-                   Text="Off: the copy has no attached files. On: text and PDF attachments are redacted too, and any other attachment is reported as not checked."/>
       </StackPanel>
 
       <Border Grid.Row="1" Classes="dialog-footer">
