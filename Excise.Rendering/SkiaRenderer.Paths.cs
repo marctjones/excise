@@ -334,7 +334,7 @@ internal partial class RenderContext
             return;
         }
 
-        if (_state.StrokePatternName != null && RenderStrokePattern(_currentPath))
+        if (CurrentStrokePatternName != null && RenderStrokePattern(_currentPath))
         {
             _currentPath.Dispose();
             _currentPath = null;
@@ -344,7 +344,7 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = _state.StrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
+            Color = CurrentStrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
             StrokeCap = CurrentLineCap switch
             {
@@ -379,7 +379,7 @@ internal partial class RenderContext
         if (!_deviceCmyk.IsInKnockoutGroup &&
             TryPaintDeviceCmykBlendPath(
                 _currentPath,
-                _state.StrokeDeviceCmyk,
+                CurrentStrokeDeviceCmyk,
                 _state.StrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
@@ -395,7 +395,7 @@ internal partial class RenderContext
 
         if (TryPaintDeviceCmykOverprintPath(
                 _currentPath,
-                _state.StrokeDeviceCmyk,
+                CurrentStrokeDeviceCmyk,
                 _state.StrokeAlpha,
                 SKPaintStyle.Stroke,
                 ResolvePathStrokeWidth(),
@@ -432,7 +432,7 @@ internal partial class RenderContext
             return;
         }
 
-        if (_state.FillPatternName != null)
+        if (CurrentFillPatternName != null)
         {
             RenderFillPattern(_currentPath);
             _currentPath.Dispose();
@@ -444,8 +444,8 @@ internal partial class RenderContext
         var spotPaint = BeginSpotOverprintPaint(
             _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
 
-        if (TryPaintDeviceCmykBlendPath(_currentPath, _state.FillDeviceCmyk, _state.FillAlpha) ||
-            TryPaintDeviceCmykOverprintPath(_currentPath, _state.FillDeviceCmyk, _state.FillAlpha))
+        if (TryPaintDeviceCmykBlendPath(_currentPath, CurrentFillDeviceCmyk, _state.FillAlpha) ||
+            TryPaintDeviceCmykOverprintPath(_currentPath, CurrentFillDeviceCmyk, _state.FillAlpha))
         {
             EndSpotOverprintPaint(_currentPath, spotPaint);
             _currentPath.Dispose();
@@ -456,7 +456,7 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Fill,
-            Color = _state.FillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
+            Color = CurrentFillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
             BlendMode = _state.BlendMode,
             IsAntialias = _options.AntiAlias
         };
@@ -489,27 +489,27 @@ internal partial class RenderContext
         }
 
         // Fill first
-        if (_state.FillPatternName == null || !RenderFillPattern(_currentPath))
+        if (CurrentFillPatternName == null || !RenderFillPattern(_currentPath))
         {
-            if (_state.FillPatternName == null)
+            if (CurrentFillPatternName == null)
             {
                 var spotFill = BeginSpotOverprintPaint(
                     _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
                 var filledWithDeviceCmykBlend =
                     TryPaintDeviceCmykBlendPath(
                         _currentPath,
-                        _state.FillDeviceCmyk,
+                        CurrentFillDeviceCmyk,
                         _state.FillAlpha) ||
                     TryPaintDeviceCmykOverprintPath(
                         _currentPath,
-                        _state.FillDeviceCmyk,
+                        CurrentFillDeviceCmyk,
                         _state.FillAlpha);
                 if (!filledWithDeviceCmykBlend)
                 {
                     using var fillPaint = new SKPaint
                     {
                         Style = SKPaintStyle.Fill,
-                        Color = _state.FillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
+                        Color = CurrentFillColor.WithAlpha((byte)(_state.FillAlpha * 255)),
                         BlendMode = _state.BlendMode,
                         IsAntialias = _options.AntiAlias
                     };
@@ -523,7 +523,7 @@ internal partial class RenderContext
         }
 
         // Then stroke
-        if (_state.StrokePatternName != null && RenderStrokePattern(_currentPath))
+        if (CurrentStrokePatternName != null && RenderStrokePattern(_currentPath))
         {
             _currentPath.Dispose();
             _currentPath = null;
@@ -533,7 +533,7 @@ internal partial class RenderContext
         using (var strokePaint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = _state.StrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
+            Color = CurrentStrokeColor.WithAlpha((byte)(_state.StrokeAlpha * 255)),
             StrokeWidth = ResolvePathStrokeWidth(),
             StrokeCap = CurrentLineCap switch
             {
@@ -554,7 +554,7 @@ internal partial class RenderContext
         using (var dash = CreateDashEffect())
         {
             if (dash != null) strokePaint.PathEffect = dash;
-            var spotStroke = _state.StrokePatternName == null
+            var spotStroke = CurrentStrokePatternName == null
                 ? BeginSpotOverprintPaint(
                     _currentPath,
                     SKPaintStyle.Stroke,
@@ -566,7 +566,7 @@ internal partial class RenderContext
                 : null;
             if (!TryPaintDeviceCmykOverprintPath(
                     _currentPath,
-                    _state.StrokeDeviceCmyk,
+                    CurrentStrokeDeviceCmyk,
                     _state.StrokeAlpha,
                     SKPaintStyle.Stroke,
                     ResolvePathStrokeWidth(),
@@ -884,8 +884,8 @@ internal partial class RenderContext
             return false;
 
         var colorSpaceName = style == SKPaintStyle.Stroke
-            ? _state.StrokeColorSpace
-            : _state.FillColorSpace;
+            ? CurrentStrokeColorSpace
+            : CurrentFillColorSpace;
         // "DeviceCMYK" is what the k/K operators and `/DeviceCMYK cs` store;
         // it stays DeviceCMYK for overprint purposes even when a /DefaultCMYK
         // preview remap is installed.

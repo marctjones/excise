@@ -14,10 +14,10 @@ internal partial class RenderContext
 
     private bool RenderFillPattern(SKPath path)
     {
-        if (_state.FillPatternName == null)
+        if (CurrentFillPatternName == null)
             return false;
 
-        var pattern = ResolvePatternFromActiveResources(_state.FillPatternName);
+        var pattern = ResolvePatternFromActiveResources(CurrentFillPatternName);
         if (pattern == null)
             return false;
 
@@ -68,13 +68,13 @@ internal partial class RenderContext
     /// </summary>
     private bool RenderStrokePattern(SKPath path)
     {
-        if (_state.StrokePatternName == null)
+        if (CurrentStrokePatternName == null)
             return false;
 
         // A name that resolves to no pattern paints nothing, as the fill side does and as
         // mutool, pdftocairo and Ghostscript do (#2421). Only a pattern that exists but
         // cannot be painted falls back to the plain stroke.
-        if (ResolvePatternFromActiveResources(_state.StrokePatternName) == null)
+        if (ResolvePatternFromActiveResources(CurrentStrokePatternName) == null)
             return true;
 
         using var outline = CreateStrokeOutline(path);

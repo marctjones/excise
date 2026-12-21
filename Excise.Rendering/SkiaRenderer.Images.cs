@@ -40,7 +40,7 @@ internal partial class RenderContext
         _resourceScope.NoteImageSampleRead(imageStream);
 
         if (imageStream.GetBool("ImageMask") &&
-            _state.FillPatternName != null &&
+            CurrentFillPatternName != null &&
             TryDrawImageMaskWithPattern(imageStream, width, height))
         {
             return;
@@ -255,12 +255,12 @@ internal partial class RenderContext
         int width,
         int height)
     {
-        if (_state.FillPatternName == null)
+        if (CurrentFillPatternName == null)
             return false;
 
         // A name that resolves to no pattern (an unknown name, or a Pattern space before
         // any scn, #2428) paints nothing, as a path fill does.
-        if (ResolvePatternFromActiveResources(_state.FillPatternName) == null)
+        if (ResolvePatternFromActiveResources(CurrentFillPatternName) == null)
             return true;
 
         SKBitmap? stencil = null;
@@ -1003,9 +1003,9 @@ internal partial class RenderContext
             targetWidth,
             targetHeight,
             isImageMask,
-            isImageMask ? _state.FillColor.Red : (byte)0,
-            isImageMask ? _state.FillColor.Green : (byte)0,
-            isImageMask ? _state.FillColor.Blue : (byte)0,
+            isImageMask ? CurrentFillColor.Red : (byte)0,
+            isImageMask ? CurrentFillColor.Green : (byte)0,
+            isImageMask ? CurrentFillColor.Blue : (byte)0,
             fillAlpha,
             dctColorTransform);
     }
@@ -2663,7 +2663,7 @@ internal partial class RenderContext
             return null;
 
         // Premultiplied fill colour scaled by each pixel's coverage alpha.
-        var fill = _state.FillColor;
+        var fill = CurrentFillColor;
         var fillAlpha = Math.Clamp(_state.FillAlpha, 0, 1);
         var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(coverage);
         for (var i = 0; i + 3 < pixels.Length; i += 4)
@@ -2705,9 +2705,9 @@ internal partial class RenderContext
                     : 0;
                 var paint = paintBits.Paints(bit);
 
-                pixels[dst++] = paint ? _state.FillColor.Red : (byte)0;
-                pixels[dst++] = paint ? _state.FillColor.Green : (byte)0;
-                pixels[dst++] = paint ? _state.FillColor.Blue : (byte)0;
+                pixels[dst++] = paint ? CurrentFillColor.Red : (byte)0;
+                pixels[dst++] = paint ? CurrentFillColor.Green : (byte)0;
+                pixels[dst++] = paint ? CurrentFillColor.Blue : (byte)0;
                 pixels[dst++] = paint ? fillAlpha : (byte)0;
             }
         }

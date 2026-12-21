@@ -1939,21 +1939,21 @@ internal partial class RenderContext
         var fillText = TextRenderModeFills(mode);
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
-        var fillWithPattern = fillText && _state.FillPatternName != null;
+        var fillWithPattern = fillText && CurrentFillPatternName != null;
 #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
 #pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
 #pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
+        SKPath? localStrokePatternPath = strokeText && CurrentStrokePatternName != null ? new SKPath() : null;
 #pragma warning restore CA2000
 
         // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
         // both arguments rather than a paint that wraps a font.
         using var font = CreateTextFont(currentFont.Typeface!, effectiveSize);
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, _state.FillColor, _state.FillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, _state.StrokeColor, _state.StrokeAlpha);
+        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, _state.FillAlpha);
+        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, _state.StrokeAlpha);
         using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
         using var strokeDash = CreateDashEffect();
         if (strokeDash != null)
@@ -2464,7 +2464,7 @@ internal partial class RenderContext
 
     private void RenderTextPatternFill(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
     {
-        if (localTextPath == null || localTextPath.IsEmpty || _state.FillPatternName == null)
+        if (localTextPath == null || localTextPath.IsEmpty || CurrentFillPatternName == null)
             return;
 
         using var textPath = new SKPath();
@@ -2480,7 +2480,7 @@ internal partial class RenderContext
     /// </summary>
     private void RenderTextPatternStroke(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
     {
-        if (localTextPath == null || localTextPath.IsEmpty || _state.StrokePatternName == null)
+        if (localTextPath == null || localTextPath.IsEmpty || CurrentStrokePatternName == null)
             return;
 
         using var textPath = new SKPath();
@@ -3190,21 +3190,21 @@ internal partial class RenderContext
         var fillText = TextRenderModeFills(mode);
         var strokeText = TextRenderModeStrokes(mode);
         var clipText = TextRenderModeAddsClip(mode);
-        var fillWithPattern = fillText && _state.FillPatternName != null;
+        var fillWithPattern = fillText && CurrentFillPatternName != null;
 #pragma warning disable CA2000 // #2363: disposed at the end of the run
         SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
 #pragma warning restore CA2000
         // #2229: a pattern stroke collects the glyph outlines and strokes them
         // through the pattern after the run, as a pattern fill does.
 #pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && _state.StrokePatternName != null ? new SKPath() : null;
+        SKPath? localStrokePatternPath = strokeText && CurrentStrokePatternName != null ? new SKPath() : null;
 #pragma warning restore CA2000
 
         // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
         // SKTextBlob (built below) embeds glyph IDs natively, so DrawText
         // doesn't need a paint-side encoding hint anymore.
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, _state.FillColor, _state.FillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, _state.StrokeColor, _state.StrokeAlpha);
+        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, _state.FillAlpha);
+        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, _state.StrokeAlpha);
         using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
         using var strokeDash = CreateDashEffect();
         if (strokeDash != null)

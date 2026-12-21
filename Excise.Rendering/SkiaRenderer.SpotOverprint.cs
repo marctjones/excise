@@ -131,14 +131,14 @@ internal partial class RenderContext
         }
 
         var isStroke = style == SKPaintStyle.Stroke;
-        var colorSpaceName = isStroke ? _state.StrokeColorSpace : _state.FillColorSpace;
-        var patternName = isStroke ? _state.StrokePatternName : _state.FillPatternName;
+        var colorSpaceName = isStroke ? CurrentStrokeColorSpace : CurrentFillColorSpace;
+        var patternName = isStroke ? CurrentStrokePatternName : CurrentFillPatternName;
         if (patternName != null)
             return null;
 
         var alpha = isStroke ? _state.StrokeAlpha : _state.FillAlpha;
         var overprint = isStroke ? _state.StrokeOverprint : _state.FillOverprint;
-        var deviceCmyk = isStroke ? _state.StrokeDeviceCmyk : _state.FillDeviceCmyk;
+        var deviceCmyk = isStroke ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk;
 
         var source = DescribeSpotOverprintSource(colorSpaceName, deviceCmyk, isStroke);
         if (source.Kind == SourceKind.Other)
@@ -161,7 +161,7 @@ internal partial class RenderContext
 
         if (source.Kind == SourceKind.SpotShares)
         {
-            var color = isStroke ? _state.StrokeColor : _state.FillColor;
+            var color = isStroke ? CurrentStrokeColor : CurrentFillColor;
             return new SpotPaint
             {
                 Kind = SpotPaintKind.Record,
@@ -425,8 +425,8 @@ internal partial class RenderContext
         // with every spot input at 0; its spot share is the transform with every
         // process input at 0. For the usual multiplicative transform the two combine
         // back to the full colour (CombineInks).
-        var operandSource = isStroke ? _state.StrokeColorSource : _state.FillColorSource;
-        var produced = isStroke ? _state.StrokeColor : _state.FillColor;
+        var operandSource = isStroke ? CurrentStrokeColorSource : CurrentFillColorSource;
+        var produced = isStroke ? CurrentStrokeColor : CurrentFillColor;
         if (operandSource == null ||
             operandSource.ColorSpace != colorSpaceName ||
             operandSource.Produced != produced)
@@ -468,7 +468,7 @@ internal partial class RenderContext
             case PdfColorSpaceType.DeviceGray:
                 // A gray paint marks all four process colourants: K = 1 - gray, C = M = Y = 0
                 // (ISO 32000-2 §10.4.2.3 with no black generation for gray).
-                var color = isStroke ? _state.StrokeColor : _state.FillColor;
+                var color = isStroke ? CurrentStrokeColor : CurrentFillColor;
                 return new SpotSource(
                     SourceKind.Process,
                     new DeviceCmykColor(0, 0, 0, 1 - (color.Red / 255.0)),

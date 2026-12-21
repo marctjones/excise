@@ -748,6 +748,15 @@ internal partial class RenderContext : IDisposable
                     _walkedRuns = null;
                 }
             }
+            else if (ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Color)
+            {
+                // Colour is the walker's (step 6e): convert what it set while the resources it
+                // was set under are in scope. _state keeps its copy for the content still run
+                // without a walker, which starts from it (path-only cells; step 6h).
+                walker.Execute(op, ref sink);
+                DeriveWalkedColors();
+                ExecuteContentOperator(op);
+            }
             else
             {
                 ExecuteContentOperator(op);

@@ -560,6 +560,12 @@ internal sealed class ContentStreamWalker
     /// </summary>
     public bool ColorOperatorsIgnored => _state.ColorLocked;
 
+    /// <summary>The non-stroking colour as the stream set it (#2386 step 6e).</summary>
+    internal ColorSetting FillColor => _state.FillColor;
+
+    /// <summary>The stroking twin of <see cref="FillColor"/>.</summary>
+    internal ColorSetting StrokeColor => _state.StrokeColor;
+
     /// <summary>True while a Type 3 glyph procedure is being walked (<see cref="RunType3Glyph"/>).</summary>
     public bool InType3Glyph => _state.InType3Glyph;
 
@@ -892,9 +898,30 @@ internal sealed class ContentStreamWalker
         // A cell drawn inside a glyph procedure or an uncoloured cell keeps
         // that context's colour lock; its own PaintType 2 adds one.
         state.InType3Glyph = _state.InType3Glyph;
-        state.ColorLocked = _state.ColorLocked
-            || (Resolve(pattern.GetOptional("PaintType")) is { } paintType
-                && paintType.TryGetNumber(out var pt) && pt == 2);
+        var uncoloured = Resolve(pattern.GetOptional("PaintType")) is { } paintType
+            && paintType.TryGetNumber(out var pt) && pt == 2;
+        state.ColorLocked = _state.ColorLocked || uncoloured;
+
+        // The colours a cell starts with (#2386 step 6e, as the renderer has drawn them): an
+        // uncoloured cell paints both sides with the selection's tint (§8.7.3.3); a coloured
+        // cell takes the painted side from the selecting stream's start and keeps the other
+        // side as it was at the paint.
+        var painted = stroking ? _state.StrokeColor : _state.FillColor;
+        if (uncoloured)
+        {
+            state.FillColor = state.StrokeColor =
+                new ColorSetting(ColorSettingKind.Tint, painted.Space, painted.Operands, painted, painted.Resources);
+        }
+        else if (stroking)
+        {
+            state.FillColor = _state.FillColor;
+        }
+        else
+        {
+            state.StrokeColor = _state.StrokeColor;
+        }
+        state.FillPatternName = state.StrokePatternName = null;
+        state.FillPatternEntry = state.StrokePatternEntry = null;
         return Enter(resources, state, entry.Text);
     }
 
@@ -1604,18 +1631,18 @@ internal sealed class ContentStreamWalker
         }
     }
 
-    private bool ExecuteColorOperator(string name, OperandView operands)
+    private void ExecuteColorOperator(string name, OperandView operands)
     {
         if (name is "d1")
         {
             // §9.6.5: d1 declares an uncoloured glyph; its colour comes from
             // the show, and colour operators in the procedure are ignored.
             if (_state.InType3Glyph) _state.ColorLocked = true;
-            return true;
+            return;
         }
 
-        if (_state.ColorLocked && IsColorOperator(name))
-            return true;
+        if (!IsColorOperator(name) || _state.ColorLocked)
+            return;
 
         // Any colour operator replaces a pattern selection; scn/SCN with a
         // name operand makes one (§8.7.3.1), remembering the stream it was
@@ -1632,7 +1659,7 @@ internal sealed class ContentStreamWalker
                 {
                     ClearFillPattern();
                 }
-                return true;
+                break;
             case "SCN":
                 if (operands.Count >= 1 && operands[operands.Count - 1] is PdfName strokePattern)
                 {
@@ -1643,7 +1670,7 @@ internal sealed class ContentStreamWalker
                 {
                     ClearStrokePattern();
                 }
-                return true;
+                break;
             case "cs" or "sc" or "g" or "rg" or "k":
                 ClearFillPattern();
                 break;
@@ -1652,46 +1679,38 @@ internal sealed class ContentStreamWalker
                 break;
         }
 
-        switch (name)
+        var stroking = name is "CS" or "SC" or "SCN" or "G" or "RG" or "K";
+        var current = stroking ? _state.StrokeColor : _state.FillColor;
+        var next = name switch
         {
-            case "CS":
-                if (operands.Count >= 1 && operands[0] is PdfName csNameStroke)
-                    _state.StrokeColorSpace = csNameStroke.Value;
-                return true;
+            "CS" or "cs" => operands.Count >= 1 && operands[0] is PdfName space
+                ? new ColorSetting(ColorSettingKind.Space, space.Value, null, current, CurrentResources)
+                : null,
+            "G" or "g" => DeviceColor("DeviceGray", 1),
+            "RG" or "rg" => DeviceColor("DeviceRGB", 3),
+            "K" or "k" => DeviceColor("DeviceCMYK", 4),
+            _ => new ColorSetting(ColorSettingKind.Components, current.Space, CopyOperands(operands), current, CurrentResources),
+        };
+        if (next == null)
+            return;
+        if (stroking) _state.StrokeColor = next;
+        else _state.FillColor = next;
 
-            case "cs":
-                if (operands.Count >= 1 && operands[0] is PdfName csNameFill)
-                    _state.FillColorSpace = csNameFill.Value;
-                return true;
-
-            case "G":
-                _state.StrokeColorSpace = "DeviceGray";
-                return true;
-
-            case "g":
-                _state.FillColorSpace = "DeviceGray";
-                return true;
-
-            case "RG":
-                _state.StrokeColorSpace = "DeviceRGB";
-                return true;
-
-            case "rg":
-                _state.FillColorSpace = "DeviceRGB";
-                return true;
-
-            case "K":
-                _state.StrokeColorSpace = "DeviceCMYK";
-                return true;
-
-            case "k":
-                _state.FillColorSpace = "DeviceCMYK";
-                return true;
-
-            default:
-                return false;
-        }
+        // §8.6.8: too few operands leave the colour as it was.
+        ColorSetting? DeviceColor(string space, int components) => operands.Count >= components
+            ? new ColorSetting(ColorSettingKind.Device, space, CopyOperands(operands), null, null)
+            : null;
     }
+
+    private static PdfObject[] CopyOperands(OperandView operands)
+    {
+        var copy = new PdfObject[operands.Count];
+        for (var i = 0; i < copy.Length; i++)
+            copy[i] = operands[i];
+        return copy;
+    }
+
+    private PdfDictionary? CurrentResources => _resourcesStack.Count > 0 ? _resourcesStack.Peek() : null;
 
     private void ClearFillPattern()
     {
@@ -3371,9 +3390,9 @@ internal sealed class ContentStreamWalker
         // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
         public ColorSpaces.PdfRenderingIntent RenderingIntent;
 
-        // Color state — name only; fully resolving colors requires the resource dict.
-        public string FillColorSpace = "DeviceGray";
-        public string StrokeColorSpace = "DeviceGray";
+        // Colour as the stream set it (#2386 step 6e); converting it is the consumer's job.
+        public ColorSetting FillColor = ColorSetting.Initial;
+        public ColorSetting StrokeColor = ColorSetting.Initial;
 
         // Pending clipping operator queued by W / W*; consumed at the next path-painting op.
         public string? PendingClip;
@@ -3434,8 +3453,8 @@ internal sealed class ContentStreamWalker
             AlphaIsShape = AlphaIsShape,
             StrokeAdjustment = StrokeAdjustment,
             RenderingIntent = RenderingIntent,
-            FillColorSpace = FillColorSpace,
-            StrokeColorSpace = StrokeColorSpace,
+            FillColor = FillColor,
+            StrokeColor = StrokeColor,
             PendingClip = PendingClip,
             Entry = Entry,
             FillPatternName = FillPatternName,
