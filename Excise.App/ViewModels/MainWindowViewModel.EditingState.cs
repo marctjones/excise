@@ -6,100 +6,45 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// #1989: the status bar's two editing-state indicators. What the user sees must match
-/// what is in memory and on disk, and above all a user must never believe a document is
-/// redacted while its redactions are only marked, or applied but not saved.
+/// #1989: the status bar's editing-state indicators live in <see cref="EditingStateIndicators"/>
+/// (#2381). These members forward to it under their original names, so bindings and tests are
+/// unchanged; the window decides when the counts it reads have moved.
 /// </summary>
-/// <remarks>
-/// <para>The indicators are separate from <see cref="StatusBarText"/> on purpose: that
-/// line gives way to a hovered link or note and hides while an operation runs, and the
-/// redaction state must do neither.</para>
-/// <para>The redaction count is read from <see cref="RedactionWorkflow"/>, the list the
-/// Apply step works from, not from the <see cref="DocumentStateManager"/> counter, which
-/// some paths (a plain save) used to reset while the marks stayed pending.</para>
-/// </remarks>
 internal partial class MainWindowViewModel
 {
-    private SavedOutputRecord? _lastOutput;
-    private string? _saveFailure;
-    private string? _saveFailureDetails;
+    /// <summary>The indicators and the last-output / save-failure record they read.</summary>
+    internal EditingStateIndicators EditingState { get; }
 
-    /// <summary>The file the last save or redaction wrote, while it is the open document.</summary>
-    internal SavedOutputRecord? LastOutput => _lastOutput;
+    /// <inheritdoc cref="EditingStateIndicators.LastOutput"/>
+    internal SavedOutputRecord? LastOutput => EditingState.LastOutput;
 
-    public RedactionIndicatorState RedactionIndicator => EditingStateText.RedactionState(
-        RedactionWorkflow.PendingCount, FileState.AppliedRedactionsCount, _lastOutput);
+    public RedactionIndicatorState RedactionIndicator => EditingState.RedactionIndicator;
+    public string RedactionIndicatorText => EditingState.RedactionIndicatorText;
+    public bool IsRedactionIndicatorVisible => EditingState.IsRedactionIndicatorVisible;
+    public bool IsRedactionNotYetInFile => EditingState.IsRedactionNotYetInFile;
+    public bool IsRedactionInFile => EditingState.IsRedactionInFile;
+    public bool CanApplyMarkedRedactions => EditingState.CanApplyMarkedRedactions;
+    public ChangesIndicatorState ChangesIndicator => EditingState.ChangesIndicator;
+    public string ChangesIndicatorText => EditingState.ChangesIndicatorText;
+    public bool IsChangesIndicatorVisible => EditingState.IsChangesIndicatorVisible;
+    public bool IsChangesUnsaved => EditingState.IsChangesUnsaved;
+    public bool IsChangesSavedCopy => EditingState.IsChangesSavedCopy;
+    public bool IsSaveFailed => EditingState.IsSaveFailed;
+    public string SaveFailureDetails => EditingState.SaveFailureDetails;
 
-    public string RedactionIndicatorText => EditingStateText.RedactionText(
-        RedactionIndicator, RedactionWorkflow.PendingCount, FileState.AppliedRedactionsCount, _lastOutput);
+    private void RecordSavedOutput(string outputPath, string sourcePath, bool isRedactedCopy) =>
+        EditingState.RecordSavedOutput(outputPath, sourcePath, isRedactedCopy);
 
-    public bool IsRedactionIndicatorVisible => IsDocumentLoaded && RedactionIndicator != RedactionIndicatorState.None;
+    private void ClearSaveFailure() => EditingState.ClearSaveFailure();
 
-    /// <summary>Marked or applied-not-saved: the redaction is not in any file yet (dashed outline glyph).</summary>
-    public bool IsRedactionNotYetInFile => RedactionIndicator is RedactionIndicatorState.Marked or RedactionIndicatorState.AppliedNotSaved;
-
-    /// <summary>The redacted copy is on disk (solid glyph, like an applied box).</summary>
-    public bool IsRedactionInFile => RedactionIndicator == RedactionIndicatorState.RedactedCopySaved;
-
-    /// <summary>Marks are pending: the status bar offers Apply Redactions next to the indicator.</summary>
-    public bool CanApplyMarkedRedactions => RedactionIndicator == RedactionIndicatorState.Marked;
-
-    public ChangesIndicatorState ChangesIndicator => EditingStateText.ChangesState(
-        FileState.UnsavedEditCount, _saveFailure, _lastOutput);
-
-    public string ChangesIndicatorText => EditingStateText.ChangesText(
-        ChangesIndicator, FileState.UnsavedEditCount, _saveFailure, _lastOutput);
-
-    public bool IsChangesIndicatorVisible => IsDocumentLoaded && ChangesIndicator != ChangesIndicatorState.None;
-
-    public bool IsChangesUnsaved => ChangesIndicator == ChangesIndicatorState.Unsaved;
-
-    public bool IsChangesSavedCopy => ChangesIndicator == ChangesIndicatorState.SavedCopy;
-
-    public bool IsSaveFailed => ChangesIndicator == ChangesIndicatorState.SaveFailed;
-
-    /// <summary>The failed save's exception, behind the indicator's Details button.</summary>
-    public string SaveFailureDetails => _saveFailureDetails ?? string.Empty;
-
-    /// <summary>Record the file a save or a redaction just wrote (after any reload, which resets state).</summary>
-    private void RecordSavedOutput(string outputPath, string sourcePath, bool isRedactedCopy)
-    {
-        _lastOutput = new SavedOutputRecord(outputPath, sourcePath, isRedactedCopy);
-        _saveFailure = null;
-        _saveFailureDetails = null;
-        RaiseEditingState();
-    }
-
-    /// <summary>A save succeeded: any earlier failure no longer describes the document.</summary>
-    private void ClearSaveFailure()
-    {
-        if (_saveFailure == null)
-            return;
-        _saveFailure = null;
-        _saveFailureDetails = null;
-        RaiseEditingState();
-    }
-
-    /// <summary>
-    /// A save failed. The edits stay in memory and stay counted; the indicator says why
-    /// in plain words and what to do, with the exception behind Details.
-    /// </summary>
+    /// <inheritdoc cref="EditingStateIndicators.RecordSaveFailure"/>
     private void RecordSaveFailure(string targetPath, Exception exception)
     {
-        _saveFailure = SaveFailureReason.Describe(targetPath, exception);
-        _saveFailureDetails = SaveFailureReason.Details(exception);
-        RaiseEditingState();
-        _toastService.ShowError(_saveFailure, _saveFailureDetails);
+        EditingState.RecordSaveFailure(targetPath, exception);
+        _toastService.ShowError(EditingState.SaveFailure!, EditingState.SaveFailureDetails);
     }
 
-    /// <summary>A different document is open: its output and failure are not this one's.</summary>
-    private void ResetEditingStateForNewDocument()
-    {
-        _lastOutput = null;
-        _saveFailure = null;
-        _saveFailureDetails = null;
-        RaiseEditingState();
-    }
+    private void ResetEditingStateForNewDocument() => EditingState.Reset();
 
     /// <summary>
     /// After <see cref="DocumentStateManager.MarkSaved"/>: a plain save or Save As writes
@@ -120,22 +65,11 @@ internal partial class MainWindowViewModel
         }
     }
 
-    private void RaiseEditingState()
-    {
-        this.RaisePropertyChanged(nameof(RedactionIndicator));
-        this.RaisePropertyChanged(nameof(RedactionIndicatorText));
-        this.RaisePropertyChanged(nameof(IsRedactionIndicatorVisible));
-        this.RaisePropertyChanged(nameof(IsRedactionNotYetInFile));
-        this.RaisePropertyChanged(nameof(IsRedactionInFile));
-        this.RaisePropertyChanged(nameof(CanApplyMarkedRedactions));
-        this.RaisePropertyChanged(nameof(ChangesIndicator));
-        this.RaisePropertyChanged(nameof(ChangesIndicatorText));
-        this.RaisePropertyChanged(nameof(IsChangesIndicatorVisible));
-        this.RaisePropertyChanged(nameof(IsChangesUnsaved));
-        this.RaisePropertyChanged(nameof(IsChangesSavedCopy));
-        this.RaisePropertyChanged(nameof(IsSaveFailed));
-        this.RaisePropertyChanged(nameof(SaveFailureDetails));
-    }
+    private void RaiseEditingState() => EditingState.Raise();
+
+    /// <summary>Re-raises the indicators' property changes under the same names.</summary>
+    private void OnEditingStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
+        => this.RaisePropertyChanged(e.PropertyName);
 
     /// <summary>
     /// Every dirty-state change raises <see cref="SaveButtonText"/> or

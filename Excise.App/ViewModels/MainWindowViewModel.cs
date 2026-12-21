@@ -180,6 +180,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _imageExportWorkflow = imageExportWorkflow;
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
+        PageSelection = new PageSelection(_thumbnailSession.Items);
+        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded);
+        EditingState.PropertyChanged += OnEditingStatePropertyChanged;
+        PageSelection.Changed += (_, _) => RaiseSelectedPagePropertiesChanged();
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
         _printWorkflow = printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow));
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
@@ -244,33 +248,20 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     // Properties
     public ObservableCollection<PageThumbnail> PageThumbnails => _thumbnailSession.Items;
 
-    public int SelectedPageCount => GetSelectedPageIndices().Count;
+    /// <summary>The thumbnails marked for a page command, and the one showing the current page.</summary>
+    internal PageSelection PageSelection { get; }
+
+    public int SelectedPageCount => PageSelection.Count;
     public bool HasSelectedPages => SelectedPageCount > 0;
     public bool CanRemoveSelectedPages => HasSelectedPages && SelectedPageCount < TotalPages;
-    public bool CanMoveSelectedPagesEarlier => GetSelectedPageIndices().Any(i => i > 0);
-    public bool CanMoveSelectedPagesLater => GetSelectedPageIndices().Any(i => i < TotalPages - 1);
-    public string PageSelectionSummary =>
-        SelectedPageCount == 0
-            ? "No pages selected"
-            : $"{SelectedPageCount} selected";
+    public bool CanMoveSelectedPagesEarlier => PageSelection.Indices.Any(i => i > 0);
+    public bool CanMoveSelectedPagesLater => PageSelection.Indices.Any(i => i < TotalPages - 1);
 
-    /// <summary>
-    /// What a page command acts on, for its menu label (#2411): "Page" with no selection
-    /// (the current page), "Page 3" for one selected page, "4 Pages" for several.
-    /// </summary>
-    public string PageCommandTarget
-    {
-        get
-        {
-            var selected = GetSelectedPageIndices();
-            return selected.Count switch
-            {
-                0 => "Page",
-                1 => $"Page {selected[0] + 1}",
-                _ => $"{selected.Count} Pages",
-            };
-        }
-    }
+    /// <inheritdoc cref="PageSelection.Summary"/>
+    public string PageSelectionSummary => PageSelection.Summary;
+
+    /// <inheritdoc cref="PageSelection.CommandTarget"/>
+    public string PageCommandTarget => PageSelection.CommandTarget;
 
     /// <summary>Remove Pages is enabled while at least one page would remain (#2411).</summary>
     public bool CanRemovePages => IsDocumentLoaded && (HasSelectedPages ? CanRemoveSelectedPages : TotalPages > 1);
@@ -281,50 +272,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>Move Pages Later: a selected page can move, or (no selection) a document is open.</summary>
     public bool CanMovePagesLater => IsDocumentLoaded && (!HasSelectedPages || CanMoveSelectedPagesLater);
 
-    /// <summary>
-    /// A click on a thumbnail (#2411, Preview style). A plain click clears the page selection, so
-    /// the page commands act on the page it shows; <paramref name="toggle"/> (Ctrl, Cmd on macOS)
-    /// adds or removes the page, starting from the current page; <paramref name="extend"/> (Shift)
-    /// selects the run from the current page to this one. Returns whether the click should also
-    /// go to the page: only a plain click does.
-    /// </summary>
-    internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend)
-    {
-        if (pageIndex < 0 || pageIndex >= PageThumbnails.Count)
-            return false;
+    /// <inheritdoc cref="PageSelection.Click"/>
+    internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend) =>
+        PageSelection.Click(pageIndex, toggle, extend, CurrentPageIndex);
 
-        if (extend)
-        {
-            var anchor = GetSelectedPageIndices() is { Count: > 0 } current ? current[0] : CurrentPageIndex;
-            var (from, to) = anchor <= pageIndex ? (anchor, pageIndex) : (pageIndex, anchor);
-            RestoreSelectedPages(Enumerable.Range(from, to - from + 1));
-            return false;
-        }
-
-        if (toggle)
-        {
-            if (!HasSelectedPages && CurrentPageIndex != pageIndex)
-                MarkPageForOperation(CurrentPageIndex, true);
-            MarkPageForOperation(pageIndex, !PageThumbnails[pageIndex].IsMarkedForPageOperation);
-            return false;
-        }
-
-        if (HasSelectedPages)
-            ClearSelectedPages();
-        return true;
-    }
-
-    /// <summary>
-    /// A right-click on a thumbnail (#2411): a page outside the selection becomes the selection,
-    /// so the context menu's commands act on the page that was clicked.
-    /// </summary>
-    internal void SelectThumbnailForContextMenu(int pageIndex)
-    {
-        if (pageIndex < 0 || pageIndex >= PageThumbnails.Count)
-            return;
-        if (!PageThumbnails[pageIndex].IsMarkedForPageOperation)
-            RestoreSelectedPages([pageIndex]);
-    }
+    /// <inheritdoc cref="PageSelection.ContextClick"/>
+    internal void SelectThumbnailForContextMenu(int pageIndex) => PageSelection.ContextClick(pageIndex);
 
     /// <summary>
     /// Top-level outline nodes (PDF table of contents). Empty when the
@@ -1604,54 +1557,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void RequestPreserveReadingPosition() =>
         PreserveReadingPositionRequested?.Invoke(this, EventArgs.Empty);
 
-    private void UpdateThumbnailSelection()
-    {
-        foreach (var thumbnail in PageThumbnails)
-        {
-            thumbnail.IsSelected = (thumbnail.PageIndex == CurrentPageIndex);
-        }
-    }
+    private void UpdateThumbnailSelection() => PageSelection.ShowCurrentPage(CurrentPageIndex);
 
-    public void MarkPageForOperation(int pageIndex, bool isSelected)
-    {
-        if (pageIndex < 0 || pageIndex >= PageThumbnails.Count)
-            return;
+    public void MarkPageForOperation(int pageIndex, bool isSelected) => PageSelection.Mark(pageIndex, isSelected);
 
-        PageThumbnails[pageIndex].IsMarkedForPageOperation = isSelected;
-    }
+    private IReadOnlyList<int> GetSelectedPageIndices() => PageSelection.Indices;
 
-    private IReadOnlyList<int> GetSelectedPageIndices() =>
-        PageThumbnails
-            .Where(t => t.IsMarkedForPageOperation)
-            .Select(t => t.PageIndex)
-            .OrderBy(i => i)
-            .ToList();
+    private void ClearSelectedPages() => PageSelection.Clear();
 
-    private void ClearSelectedPages()
-    {
-        foreach (var thumbnail in PageThumbnails)
-            thumbnail.IsMarkedForPageOperation = false;
-
-        RaiseSelectedPagePropertiesChanged();
-    }
-
-    private void RestoreSelectedPages(IEnumerable<int> pageIndices)
-    {
-        var selected = pageIndices.ToHashSet();
-        foreach (var thumbnail in PageThumbnails)
-            thumbnail.IsMarkedForPageOperation = selected.Contains(thumbnail.PageIndex);
-
-        RaiseSelectedPagePropertiesChanged();
-    }
-
-    private void AttachPageSelectionTracking(PageThumbnail thumbnail)
-    {
-        thumbnail.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(PageThumbnail.IsMarkedForPageOperation))
-                RaiseSelectedPagePropertiesChanged();
-        };
-    }
+    private void RestoreSelectedPages(IEnumerable<int> pageIndices) => PageSelection.Restore(pageIndices);
 
     private void RaiseSelectedPagePropertiesChanged()
     {

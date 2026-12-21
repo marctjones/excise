@@ -67,7 +67,7 @@ internal partial class MainWindowViewModel
             filePath,
             document,
             document.PageCount,
-            AttachPageSelectionTracking,
+            PageSelection.Track,
             cacheSalt);
         UpdateThumbnailSelection();
         RaiseSelectedPagePropertiesChanged();
