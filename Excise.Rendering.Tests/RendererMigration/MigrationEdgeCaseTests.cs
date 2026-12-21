@@ -116,7 +116,7 @@ public class MigrationEdgeCaseTests
         Ink.RunStarts(bmp, 105).Should().Equal(50);
     }
 
-    [Fact(Skip = "#2424: the Type 3 clip ignores the glyph's even-odd fill")]
+    [Fact]
     public void Type3GlyphsInClipMode_ClipToTheirPaintedMarks()
     {
         // A glyph that paints a ring: the Tr 7 clip is the ring, not its box.

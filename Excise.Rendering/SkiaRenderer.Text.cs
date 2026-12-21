@@ -2989,7 +2989,7 @@ internal partial class RenderContext
             _canvas.Translate(cursorTextUnits, 0);
             _canvas.Concat(in fontMatrix);
 
-            ExecuteContentBytes(charProc.DecodedData);
+            ExecuteType3CharProc(charProc.DecodedData, cursorTextUnits * _textState.FontSize * horizontalScale);
         }
         finally
         {
@@ -3016,6 +3016,48 @@ internal partial class RenderContext
                 AppendType3ClipContribution(ownClipCollector);
                 ownClipCollector.Dispose();
             }
+        }
+    }
+
+    /// <summary>
+    /// Run a glyph procedure as walked content (#2386 step 5): the walker enters it with
+    /// <see cref="ContentStreamWalker.EnterType3Glyph"/> at the pen the renderer draws the
+    /// glyph at, <paramref name="penTextX"/> text space units along the text matrix's x axis
+    /// from its origin. The walker laid out the whole string before the renderer draws, so
+    /// its text matrix stands past the last glyph: an outer frame keeps that state while
+    /// <c>Tm</c> puts the walker back at this glyph's pen, and restores it afterwards.
+    /// A glyph runs in the middle of its show operator, which a form never does, so the
+    /// show's place in its walked runs is kept across text the glyph procedure shows.
+    /// </summary>
+    private void ExecuteType3CharProc(byte[] charProc, float penTextX)
+    {
+        var walker = _walker;
+        if (walker == null)
+        {
+            ExecuteContentBytes(charProc);
+            return;
+        }
+
+        var showRunIndex = _walkedRunIndex;
+        var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false);
+        try
+        {
+            var a = _textState.TextMatrixA;
+            var b = _textState.TextMatrixB;
+            var sink = new PositionOnlySink();
+            walker.Execute(new ContentOperator("Tm",
+            [
+                new PdfReal(a), new PdfReal(b),
+                new PdfReal(_textState.TextMatrixC), new PdfReal(_textState.TextMatrixD),
+                new PdfReal(_textState.TextMatrixE + penTextX * a),
+                new PdfReal(_textState.TextMatrixF + penTextX * b),
+            ]), ref sink);
+            ExecuteWalkedNested(charProc, w => w.EnterType3Glyph());
+        }
+        finally
+        {
+            walker.ExitNested(afterString);
+            _walkedRunIndex = showRunIndex;
         }
     }
 

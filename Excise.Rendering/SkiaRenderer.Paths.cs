@@ -179,11 +179,7 @@ internal partial class RenderContext
 
             // Painting inside the CharProc is bounded by the clip in effect
             // there — most importantly the d1 bbox clip — so the glyph's clip
-            // contribution must be bounded the same way. Intersecting via Op
-            // also resolves even-odd fill semantics into plain contours: the
-            // collector holds shapes from many operations under a single
-            // winding fill (matching ApplyPendingTextClipPath), where raw
-            // even-odd contours would have their holes fill back in.
+            // contribution must be bounded the same way.
             var clipBounds = _canvas.DeviceClipBounds;
             using var clipRectPath = new SKPath();
             clipRectPath.AddRect(SKRect.Create(
@@ -192,18 +188,30 @@ internal partial class RenderContext
             if (bounded != null)
             {
                 if (!bounded.IsEmpty)
-                    _type3ClipCollector.AddPath(bounded, SKPathAddMode.Append);
+                    AppendAsWinding(_type3ClipCollector, bounded);
                 return;
             }
 
             // Op failed (degenerate geometry): keep the unbounded shape —
             // over-inclusive clip coverage is the safe fallback.
-            _type3ClipCollector.AddPath(deviceSpace, SKPathAddMode.Append);
+            AppendAsWinding(_type3ClipCollector, deviceSpace);
         }
         finally
         {
             outline?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// The collector holds shapes from many operations under one nonzero fill
+    /// (ApplyPendingTextClipPath clips with it), so each shape goes in as contours
+    /// that cover the same area under nonzero. Appended as they are, an even-odd
+    /// shape's hole would fill back in (#2424). Op's results are always even-odd.
+    /// </summary>
+    private static void AppendAsWinding(SKPath collector, SKPath shape)
+    {
+        using var winding = shape.ToWinding();
+        collector.AddPath(winding ?? shape, SKPathAddMode.Append);
     }
 
     /// <summary>

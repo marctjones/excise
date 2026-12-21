@@ -264,6 +264,28 @@ public class TextPositioningMigrationTests
     }
 
     [Fact]
+    public void Type3GlyphFilledWithAPattern_AnchorsTheCellAtEachGlyphsOwnPen()
+    {
+        // §8.7.2: a pattern selected in a glyph procedure maps onto that glyph's
+        // space, so every glyph starts its own cell. The cell's 300-unit red
+        // corner sits at each pen (20 and 35); the 3000-unit step puts the next
+        // cell beyond the glyph. Mutool, pdftocairo and Ghostscript agree. The
+        // walker lays out the whole string before the renderer draws, so this
+        // also pins that each glyph enters the walker at its own pen (#2386).
+        var f = new MigrationFixture();
+        var pattern = f.AddStream("<< /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 3000 3000] " +
+                                  "/XStep 3000 /YStep 3000 /Resources << >> >>", "1 0 0 rg 0 0 300 300 re f");
+        var font = f.AddType3Font(new[] { "1500 0 d0 /Pattern cs /P scn 0 0 1000 1000 re f" }, new[] { 1500.0 },
+            extra: $"/Resources << /Pattern << /P {pattern} 0 R >> >>");
+        using var bmp = Render(f.Build($"/Font << /F1 {font} 0 R >>", "BT /F1 10 Tf 20 100 Td (AA) Tj ET"));
+        foreach (var pen in new[] { 20.0, 35.0 })
+        {
+            Ink.IsRed(Ink.At(bmp, pen + 1.5, 101.5)).Should().BeTrue($"the cell's corner at the pen x={pen}");
+            Ink.IsInk(Ink.At(bmp, pen + 6, 106)).Should().BeFalse($"the rest of the cell at x={pen} is empty");
+        }
+    }
+
+    [Fact]
     public void Type3GlyphThatShowsItsOwnFont_DoesNotRecurseForever()
     {
         // A CharProc that shows text in its own font: the nested glyph is the
