@@ -19,13 +19,14 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.TestSupport;
 using Xunit;
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #1204 — construction-known, mouse-driven viewer tests proving a real drag
 /// (the same Avalonia.Headless <see cref="MainWindow"/> pipeline
 /// <c>TextSelectionDragTests</c> exercises) reaches
-/// <see cref="MainWindowViewModel.ClipboardHistory"/> correctly for horizontal
+/// the clipboard correctly for horizontal
 /// CJK (a real embedded-font fixture) and PDF Identity-V vertical writing (a
 /// synthetic fixture, following <c>VerticalWritingMetricsTests</c>'s pattern).
 ///
@@ -50,6 +51,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class CjkMouseSelectionClipboardTests : IDisposable
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private const string CjkFixtureRelative = "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf";
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
@@ -57,7 +61,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
     public void Dispose() => _windows.Dispose();
 
     [FixedAvaloniaFact]
-    public async Task RealCjkFixture_DragOverSimplifiedChineseLine_CopiesExactKnownTextToClipboardHistory()
+    public async Task RealCjkFixture_DragOverSimplifiedChineseLine_CopiesExactKnownTextToTheClipboard()
     {
         var fixturePath = TestRepoLayout.FindFile(CjkFixtureRelative);
         Assert.SkipWhen(fixturePath == null,
@@ -82,7 +86,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
             "including fullwidth punctuation, with no internal line break");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expected);
+        _clipboard.Text.Should().Be(expected);
     }
 
     [FixedAvaloniaFact]
@@ -112,7 +116,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
             "a drag spanning a real wrapped CJK line must reproduce the producer's own line break");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expectedWithBreak);
+        _clipboard.Text.Should().Be(expectedWithBreak);
     }
 
     [FixedAvaloniaFact]
@@ -130,7 +134,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
             new RawPdfFixtures.VerticalColumn(columnA, 300, 700),
             new RawPdfFixtures.VerticalColumn(columnB, 200, 700));
 
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
@@ -163,7 +167,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
             "a vertical two-column drag must copy each column as one line, in column-major order");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expectedText);
+        _clipboard.Text.Should().Be(expectedText);
 
         File.Delete(path);
     }
@@ -172,7 +176,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
 
     private async Task<(MainWindowViewModel Vm, MainWindow Window, PdfPage Page)> OpenFixtureAsync(string path)
     {
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
@@ -203,14 +207,14 @@ public class CjkMouseSelectionClipboardTests : IDisposable
         for (var i = 0; i < 30; i++) { await Task.Delay(100); window.UpdateLayout(); }
     }
 
-    private static async Task CopyAsync(MainWindowViewModel vm)
+    private async Task CopyAsync(MainWindowViewModel vm)
     {
-        var before = vm.ClipboardHistory.Count;
+        var before = _clipboard.SetCount;
         vm.CopyTextCommand.Execute().Subscribe();
-        for (int i = 0; i < 50 && vm.ClipboardHistory.Count == before; i++)
+        for (int i = 0; i < 50 && _clipboard.SetCount == before; i++)
             await Task.Delay(100);
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(before,
-            "an explicit Copy of a CJK selection must add a clipboard-history entry");
+        _clipboard.SetCount.Should().BeGreaterThan(before,
+            "an explicit Copy of a CJK selection must reach the clipboard");
     }
 
     private static int FindSubsequence(System.Collections.Generic.IReadOnlyList<Letter> letters, string target)

@@ -21,6 +21,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
 
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
@@ -28,7 +29,7 @@ namespace Excise.App.Tests.UI;
 /// ordinary user does to "check" a redaction is open the document, select over
 /// where the secret was, and Ctrl+C. This drives that with REAL synthetic
 /// pointer + keyboard input and pins that the redacted term cannot come back
-/// through <see cref="MainWindowViewModel.ClipboardHistory"/>.
+/// to the clipboard.
 ///
 /// <para>The test is two-phase so it cannot pass vacuously: FIRST it drags over
 /// the secret in the UNREDACTED document and asserts the copy path DOES recover
@@ -41,6 +42,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class RedactionCopyRecoveryTests
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private const string Secret = "TOPSECRET";
     private const double RenderDpi = 120.0;
 
@@ -53,7 +57,7 @@ public class RedactionCopyRecoveryTests
         var redactedPath = Path.Combine(dir, "redacted.pdf");
         CreateSecretPdf(originalPath);
 
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = new MainWindow { DataContext = vm, Width = 1400, Height = 1000 };
         window.Show();
 
@@ -78,8 +82,8 @@ public class RedactionCopyRecoveryTests
 
             vm.SelectedText.Should().Contain(Secret,
                 "precondition: a real drag over the secret in the unredacted document must select it");
-            vm.ClipboardHistory.Should().Contain(e => e.Text.Contains(Secret),
-                "precondition: Ctrl+C over the selected secret must place it in clipboard history — " +
+            _clipboard.Text.Should().Contain(Secret,
+                "precondition: Ctrl+C over the selected secret must place it on the clipboard — " +
                 "otherwise phase 2 proves nothing");
 
             // ── Redact the term and save a fresh redacted file ──
@@ -98,7 +102,7 @@ public class RedactionCopyRecoveryTests
             vm.IsTextSelectionMode = true;
             await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
 
-            vm.ClipboardHistory.Clear();
+            var copiesBefore = _clipboard.SetCount;
             vm.SelectedText = string.Empty;
 
             // Same screen region the secret occupied — same window, same page
@@ -108,7 +112,8 @@ public class RedactionCopyRecoveryTests
 
             vm.SelectedText.Should().NotContain(Secret,
                 "a drag over the redacted region must not select the removed term — there are no glyphs left");
-            vm.ClipboardHistory.Should().NotContain(e => e.Text.Contains(Secret),
+            if (_clipboard.SetCount > copiesBefore)
+                _clipboard.Text.Should().NotContain(Secret,
                 "the copy path must not be able to recover a redacted term from the saved document");
         }
         finally

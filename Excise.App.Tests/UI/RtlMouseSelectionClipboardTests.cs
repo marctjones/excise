@@ -20,13 +20,14 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #1203 — construction-known, mouse-driven viewer tests proving a real drag
 /// (Avalonia.Headless input simulation through <see cref="MainWindow"/>, the
 /// same pipeline <c>TextSelectionDragTests</c> exercises) reaches
-/// <see cref="MainWindowViewModel.ClipboardHistory"/> in LOGICAL order for
+/// the clipboard in LOGICAL order for
 /// Arabic and Hebrew: RTL-only word/phrase, mixed Latin+RTL lines, and a
 /// column-local drag on an RTL two-column page.
 ///
@@ -45,6 +46,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class RtlMouseSelectionClipboardTests : IDisposable
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
 
@@ -56,7 +60,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
     private const string HebrewWord2 = "עולם";        // "olam" — world
 
     [FixedAvaloniaFact]
-    public async Task ArabicWordOnly_DragAcrossWord_CopiesLogicalWordToClipboardHistory()
+    public async Task ArabicWordOnly_DragAcrossWord_CopiesLogicalWordToTheClipboard()
     {
         var (vm, window, page) = await OpenFixtureAsync(
             new RawPdfFixtures.Line(ArabicWord, 100, 700, Rtl: true));
@@ -70,8 +74,8 @@ public class RtlMouseSelectionClipboardTests : IDisposable
             "a drag across a single RTL word must copy it in logical (reading) order");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(ArabicWord,
-            "the clipboard-history entry must retain logical order for an RTL word");
+        _clipboard.Text.Should().Be(ArabicWord,
+            "the copied text must retain logical order for an RTL word");
 
         // Highlight rectangles: one per glyph, each landing on a real glyph —
         // reusing the PdfViewerSelectionTests oracle (page-image-fraction),
@@ -93,7 +97,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
             "a drag across an RTL phrase must copy both words in logical order with the word space preserved");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(phrase);
+        _clipboard.Text.Should().Be(phrase);
     }
 
     [FixedAvaloniaFact]
@@ -114,7 +118,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
             "Latin text followed by a single RTL run must copy Latin-then-Arabic in logical order (#632/#766)");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expected);
+        _clipboard.Text.Should().Be(expected);
     }
 
     [FixedAvaloniaFact]
@@ -131,7 +135,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
             "Latin text followed by a single RTL run must copy Latin-then-Hebrew in logical order");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expected);
+        _clipboard.Text.Should().Be(expected);
     }
 
     [FixedAvaloniaFact]
@@ -159,7 +163,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
             "(the RTL run's own mirrored width), not a real one");
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expected);
+        _clipboard.Text.Should().Be(expected);
     }
 
     [FixedAvaloniaFact]
@@ -198,7 +202,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         vm.SelectedText.Should().NotContain(right0).And.NotContain(right1);
 
         await CopyAsync(vm);
-        vm.ClipboardHistory[0].Text.Should().Be(expected);
+        _clipboard.Text.Should().Be(expected);
 
         AssertHighlightsLandOnGlyphs(window, page, expectedCount: leftColumn.Count);
         // No highlight rect should sit in the right column's X range.
@@ -222,7 +226,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-rtl-gui-{Guid.NewGuid():N}.pdf");
         RawPdfFixtures.WriteSimpleFontPdf(path, lines);
 
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
@@ -253,14 +257,14 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         for (var i = 0; i < 30; i++) { await Task.Delay(100); window.UpdateLayout(); }
     }
 
-    private static async Task CopyAsync(MainWindowViewModel vm)
+    private async Task CopyAsync(MainWindowViewModel vm)
     {
-        var before = vm.ClipboardHistory.Count;
+        var before = _clipboard.SetCount;
         vm.CopyTextCommand.Execute().Subscribe();
-        for (int i = 0; i < 50 && vm.ClipboardHistory.Count == before; i++)
+        for (int i = 0; i < 50 && _clipboard.SetCount == before; i++)
             await Task.Delay(100);
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(before,
-            "an explicit Copy of an RTL selection must add a clipboard-history entry");
+        _clipboard.SetCount.Should().BeGreaterThan(before,
+            "an explicit Copy of an RTL selection must reach the clipboard");
     }
 
     private static void AssertHighlightsLandOnGlyphs(MainWindow window, PdfPage page, int expectedCount)

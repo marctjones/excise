@@ -45,8 +45,7 @@ internal sealed class FakeTextClipboard : ITextClipboard
 {
     /// <summary>
     /// Whether the clipboard reports itself available. False models the
-    /// headless "no clipboard" case the view model logs as "text recorded in
-    /// history only".
+    /// headless "no clipboard" case.
     /// </summary>
     internal bool IsAvailable { get; set; } = true;
 

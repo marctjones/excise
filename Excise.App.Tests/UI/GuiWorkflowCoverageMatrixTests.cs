@@ -223,7 +223,7 @@ public class GuiWorkflowCoverageMatrixTests
             [
                 Capability.Covered("mouse-drag text selection", typeof(TextSelectionDragTests), nameof(TextSelectionDragTests.DragOverFirstLine_SelectsExpectedReadingOrderText)),
                 Capability.Covered("copy selection via Ctrl+C", typeof(TextSelectionDragTests), nameof(TextSelectionDragTests.CtrlC_AfterPhraseSelection_CopiesExactlyTheSelectedPhrase)),
-                Capability.Covered("selection populates clipboard history", typeof(TextSelectionDragTests), nameof(TextSelectionDragTests.AfterSelection_ClipboardHistoryGetsTheSelectedText)),
+                Capability.Covered("Copy puts the selection on the clipboard", typeof(TextSelectionDragTests), nameof(TextSelectionDragTests.AfterSelection_CopyPutsTheSelectedTextOnTheClipboard)),
                 Capability.Covered("search via Find command", typeof(RedactionAndSearchCommandTests), nameof(RedactionAndSearchCommandTests.FindCommand_PopulatesMatches)),
             ]),
         new("Search workflow and highlight overlays",

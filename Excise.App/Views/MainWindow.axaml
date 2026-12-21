@@ -1523,17 +1523,17 @@
                 <CheckBox IsChecked="{Binding SearchHyphenAsSpace}"
                           Content="Hyphens match spaces"
                           Margin="0,0,8,0"
-                          AutomationProperties.Name="Treat Hyphens And Spaces As The Same"
-                          AutomationProperties.HelpText="Treat hyphens and spaces as the same: 'open source' also finds open-source, open–source, open—source and a hyphenated line break, and the reverse. Not applied to a regular expression."
-                          ToolTip.Tip="Treat hyphens and spaces as the same: 'open source' also finds open-source, open–source, open—source and a word hyphenated across a line break (and the reverse). Not applied to Regex."/>
+                          AutomationProperties.Name="Hyphens Match Spaces"
+                          AutomationProperties.HelpText="Hyphens match spaces: 'open source' also finds open-source, open–source, open—source and a hyphenated line break, and the reverse. Not applied to a regular expression."
+                          ToolTip.Tip="Hyphens match spaces: 'open source' also finds open-source, open–source, open—source and a word hyphenated across a line break (and the reverse). Not applied to Regex."/>
 
                 <!-- Closed compounds: opt-in, it can match across a word boundary. -->
                 <CheckBox IsChecked="{Binding SearchMatchClosedCompounds}"
                           Content="Match without spaces"
                           Margin="0,0,8,0"
-                          AutomationProperties.Name="Also Match With No Space"
-                          AutomationProperties.HelpText="Also match with no space: 'open source' also finds opensource. Off by default because it can match across words, such as 'pen nest' in 'pennest'. Not applied to a regular expression."
-                          ToolTip.Tip="Also match with no space (opensource): 'open source' and 'open-source' also find 'opensource'. Off by default: it can match across words ('pen nest' in 'pennest'). Not applied to Regex."/>
+                          AutomationProperties.Name="Match Without Spaces"
+                          AutomationProperties.HelpText="Match without spaces: 'open source' also finds opensource. Off by default because it can match across words, such as 'pen nest' in 'pennest'. Not applied to a regular expression."
+                          ToolTip.Tip="Match without spaces (opensource): 'open source' and 'open-source' also find 'opensource'. Off by default: it can match across words ('pen nest' in 'pennest'). Not applied to Regex."/>
 
                 <!-- Accents ignored: the same rule term redaction uses by default. -->
                 <CheckBox IsChecked="{Binding SearchIgnoreAccents}"

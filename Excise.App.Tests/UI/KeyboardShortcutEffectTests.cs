@@ -24,6 +24,7 @@ using Excise.App.Views;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
@@ -45,6 +46,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class KeyboardShortcutEffectTests
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private readonly string _tempDir;
 
     public KeyboardShortcutEffectTests()
@@ -309,16 +313,16 @@ public class KeyboardShortcutEffectTests
     }
 
     // ==============================================================
-    // Copy — Ctrl+C copies the live selection into clipboard history
+    // Copy — Ctrl+C copies the live selection to the clipboard
     // ==============================================================
 
     [FixedAvaloniaFact(Timeout = 20000)]
-    public async Task CtrlC_CopiesSelectionIntoClipboardHistory()
+    public async Task CtrlC_CopiesSelectionToTheClipboard()
     {
         var path = Temp("copy_effect.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 1);
 
-        var vm = MainWindowViewModelTestFactory.Create();
+        var vm = MainWindowViewModelTestFactory.Create(clipboard: _clipboard);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
@@ -332,11 +336,11 @@ public class KeyboardShortcutEffectTests
 
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        for (int i = 0; i < 20 && vm.ClipboardHistory.Count == 0; i++)
+        for (int i = 0; i < 20 && _clipboard.SetCount == 0; i++)
             await Task.Delay(50);
 
-        vm.ClipboardHistory.Should().Contain(e => e.Text == "Page 1 Content",
-            "Ctrl+C in text-selection mode must copy the live selection into clipboard history");
+        _clipboard.Text.Should().Be("Page 1 Content",
+            "Ctrl+C in text-selection mode must copy the live selection to the clipboard");
 
         window.Close();
     }

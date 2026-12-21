@@ -21,6 +21,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
@@ -46,6 +47,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class TextSelectionDragTests : IDisposable
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private readonly ITestOutputHelper _out;
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
@@ -64,7 +68,7 @@ public class TextSelectionDragTests : IDisposable
         var path = NewTempPath();
         CreateTwoColumnPdf(path);
 
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
@@ -86,7 +90,7 @@ public class TextSelectionDragTests : IDisposable
         var overlay = viewer.SinglePagePart.OverlayCanvas!;
         var start = ToWindowPoint(ordered[0], page, overlay, window);
         var end = ToWindowPoint(ordered[^1], page, overlay, window);
-        var historyBefore = vm.ClipboardHistory.Count;
+        var historyBefore = _clipboard.SetCount;
 
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseDown(start, MouseButton.Left));
         await Task.Delay(50);
@@ -102,16 +106,16 @@ public class TextSelectionDragTests : IDisposable
         // belongs to the selection, so it is asserted there first.
         vm.SelectedText.Should().Be(expected,
             "a mouse selection must retain column order and line breaks, not PDF paint order");
-        vm.ClipboardHistory.Count.Should().Be(historyBefore,
+        _clipboard.SetCount.Should().Be(historyBefore,
             "#1645: selecting must not copy");
 
         await vm.CopyTextCommand.Execute().ToTask();
-        for (var i = 0; i < 30 && vm.ClipboardHistory.Count == historyBefore; i++)
+        for (var i = 0; i < 30 && _clipboard.SetCount == historyBefore; i++)
             await Task.Delay(100);
 
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(historyBefore,
-            "an explicit Copy reaches the clipboard-history path");
-        vm.ClipboardHistory[0].Text.Should().Be(expected,
+        _clipboard.SetCount.Should().BeGreaterThan(historyBefore,
+            "an explicit Copy reaches the clipboard");
+        _clipboard.Text.Should().Be(expected,
             "paste-ready text must retain column order and line breaks, not PDF paint order");
     }
 
@@ -176,10 +180,10 @@ public class TextSelectionDragTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task AfterSelection_ClipboardHistoryGetsTheSelectedText()
+    public async Task AfterSelection_CopyPutsTheSelectedTextOnTheClipboard()
     {
         // The "select then copy" flow: a mouse drag publishes SelectedText,
-        // and an explicit Copy adds a ClipboardHistory entry for it. #1645
+        // and an explicit Copy puts it on the clipboard. #1645
         // removed the earlier auto-copy-on-select (MainWindow.axaml.cs:1440 —
         // it put every one-character click on the OS clipboard, which for a
         // redaction tool leaked document fragments with no user action), so
@@ -193,7 +197,7 @@ public class TextSelectionDragTests : IDisposable
         await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
-        var initialHistoryCount = vm.ClipboardHistory.Count;
+        var initialHistoryCount = _clipboard.SetCount;
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         var overlay = viewer!.SinglePagePart.OverlayCanvas!;
@@ -210,21 +214,20 @@ public class TextSelectionDragTests : IDisposable
         vm.SelectedText.Should().Be(expected, "the drag must select the run before it can be copied");
 
         // The explicit Copy step (#1645: selection alone does not reach the
-        // clipboard). CopyTextAsync runs async — wait for the history to
-        // grow or time out.
+        // clipboard). CopyTextAsync runs async — wait for the clipboard to
+        // change or time out.
         vm.CopyTextCommand.Execute().Subscribe();
-        for (int i = 0; i < 30 && vm.ClipboardHistory.Count == initialHistoryCount; i++)
+        for (int i = 0; i < 30 && _clipboard.SetCount == initialHistoryCount; i++)
             await Task.Delay(100);
 
-        _out.WriteLine($"history count {initialHistoryCount} → {vm.ClipboardHistory.Count}");
-        if (vm.ClipboardHistory.Count > initialHistoryCount)
-            _out.WriteLine($"newest entry: \"{vm.ClipboardHistory[0].Text}\"");
+        _out.WriteLine($"clipboard writes {initialHistoryCount} → {_clipboard.SetCount}");
+        if (_clipboard.SetCount > initialHistoryCount)
+            _out.WriteLine($"copied: \"{_clipboard.Text}\"");
 
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(initialHistoryCount,
-            "an explicit Copy of a selection must add a clipboard-history entry");
-        vm.ClipboardHistory[0].Text.Should().Be(expected,
-            "the newest clipboard-history entry must contain the same text the viewer selected");
-        vm.ClipboardHistory[0].PageNumber.Should().Be(1);
+        _clipboard.SetCount.Should().BeGreaterThan(initialHistoryCount,
+            "an explicit Copy of a selection must reach the clipboard");
+        _clipboard.Text.Should().Be(expected,
+            "the clipboard must contain the same text the viewer selected");
     }
 
     [FixedAvaloniaFact]
@@ -273,9 +276,9 @@ public class TextSelectionDragTests : IDisposable
         // re-extracts text from CurrentTextSelectionPageArea instead of
         // using SelectedText, so SelectedText would be overwritten with
         // a wider bbox extraction. After the fix, Ctrl+C uses
-        // SelectedText directly, leaving it intact, and adds the same
-        // text to ClipboardHistory.
-        var historyCountBeforeCopy = vm.ClipboardHistory.Count;
+        // SelectedText directly, leaving it intact, and puts the same
+        // text on the clipboard.
+        var historyCountBeforeCopy = _clipboard.SetCount;
         // Fire the command (non-blocking) and poll for the side-effect.
         // Awaiting Execute().ToTask() deadlocks here: the command body
         // awaits Dispatcher.UIThread.InvokeAsync, but we're holding the
@@ -283,21 +286,21 @@ public class TextSelectionDragTests : IDisposable
         // and the await on ToTask() prevents the dispatcher from
         // pumping the InvokeAsync continuation.
         vm.CopyTextCommand.Execute().Subscribe();
-        for (int i = 0; i < 50 && vm.ClipboardHistory.Count == historyCountBeforeCopy; i++)
+        for (int i = 0; i < 50 && _clipboard.SetCount == historyCountBeforeCopy; i++)
             await Task.Delay(100);
 
         _out.WriteLine($"Ctrl+C: vm.SelectedText after copy = \"{vm.SelectedText}\"");
-        _out.WriteLine($"Ctrl+C: history grew {historyCountBeforeCopy} → {vm.ClipboardHistory.Count}");
-        if (vm.ClipboardHistory.Count > 0)
-            _out.WriteLine($"  newest history entry: \"{vm.ClipboardHistory[0].Text}\"");
+        _out.WriteLine($"Ctrl+C: clipboard writes {historyCountBeforeCopy} → {_clipboard.SetCount}");
+        if (_clipboard.SetCount > 0)
+            _out.WriteLine($"  copied: \"{_clipboard.Text}\"");
 
         vm.SelectedText.Should().Be(targetPhrase,
             "Ctrl+C must copy exactly the letter-run the user selected — not re-extract " +
             "from the run's bounding box, which can include extra glyphs the user didn't pick");
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(historyCountBeforeCopy,
-            "Ctrl+C must add the copied text to ClipboardHistory regardless of OS clipboard availability");
-        vm.ClipboardHistory[0].Text.Should().Be(targetPhrase,
-            "the newest clipboard-history entry must contain the same letter-run the user selected");
+        _clipboard.SetCount.Should().BeGreaterThan(historyCountBeforeCopy,
+            "Ctrl+C must put the copied text on the clipboard");
+        _clipboard.Text.Should().Be(targetPhrase,
+            "the clipboard must contain the same letter-run the user selected");
     }
 
     private async Task<(MainWindowViewModel Vm, MainWindow Window, PdfPage Page, System.Collections.Generic.IReadOnlyList<Letter> Ordered)> OpenTwoColumnDocAsync()
@@ -305,7 +308,7 @@ public class TextSelectionDragTests : IDisposable
         var path = NewTempPath();
         CreateTwoColumnPdf(path);
 
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);

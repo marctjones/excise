@@ -307,7 +307,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (value != null) JumpToOutline(value);
         }
     }
-    public ObservableCollection<ClipboardEntry> ClipboardHistory { get; } = new();
 
     public PdfCoreDocument? PdfCoreDocument
     {
@@ -986,7 +985,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        await PublishToClipboardAndHistoryAsync(text);
+        await PublishToClipboardAsync(text);
     }
 
     public string OperationStatus
@@ -1363,7 +1362,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             }
 
             SelectedText = textToCopy;
-            await PublishToClipboardAndHistoryAsync(textToCopy);
+            await PublishToClipboardAsync(textToCopy);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -1375,28 +1374,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Copy the given text to the OS clipboard (best effort) AND record
-    /// it in <see cref="ClipboardHistory"/>. Splitting these concerns
-    /// keeps the in-app history correct even when the OS clipboard isn't
-    /// reachable (headless tests, transient lifecycle states).
+    /// Copy the given text to the OS clipboard. Excise keeps no record of what was
+    /// copied: the text lives only on the system clipboard (#2469).
     /// </summary>
-    private async Task PublishToClipboardAndHistoryAsync(string text)
+    private async Task PublishToClipboardAsync(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
-
-        var entry = new ClipboardEntry
-        {
-            Text = text,
-            Timestamp = DateTime.Now,
-            PageNumber = CurrentPageIndex + 1,
-        };
-
-        await _uiThread.InvokeAsync(() =>
-        {
-            ClipboardHistory.Insert(0, entry);
-            while (ClipboardHistory.Count > 20)
-                ClipboardHistory.RemoveAt(ClipboardHistory.Count - 1);
-        });
 
         try
         {
@@ -1406,7 +1389,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             }
             else
             {
-                _logger.LogWarning("OS clipboard unavailable; text recorded in history only");
+                _logger.LogWarning("OS clipboard unavailable; text was not copied");
             }
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -1694,7 +1677,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         ClearCurrentTextSelection();
         // Each feature clears what it keeps about the closed document (#2381).
         Lifecycle.RaiseClosing();
-        ClipboardHistory.Clear();
 
         SearchText = string.Empty;
         // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match

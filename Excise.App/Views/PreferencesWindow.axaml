@@ -254,7 +254,7 @@
                                 <ToggleButton x:Name="DetailsToggle6" Content="Details" Classes="details-toggle"
                                               AutomationProperties.Name="Details"
                                               AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="Standard removes scripts, risky actions, hidden content and metadata, and cuts the redacted text out of bookmarks, links, field names and alternate text. Maximum also drops those items whole, flattens forms, annotations and signatures and closes the removed text's width (unless Covering box width says otherwise), so the result is no longer accessible to a screen reader or interactive."
+                                <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="Standard removes scripts, risky actions, hidden content and metadata, and cuts the redacted text out of outline entries, links, field names and alternate text. Maximum also drops those items whole, flattens forms, annotations and signatures and closes the removed text's width (unless Covering box width says otherwise), so the result is no longer accessible to a screen reader or interactive."
                                                Classes="help"/>
                             </StackPanel>
                         </Border>

@@ -105,13 +105,11 @@ public class DocumentOpenResetTests
         vm.RedactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 700, 200, 720)), "SECRET");
         vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        vm.ClipboardHistory.Add(new ClipboardEntry { Text = "copied", PageNumber = 1 });
         vm.IsRedactionMode = true;
 
         vm.RedactionWorkflow.HasPendingRedactions.Should().BeTrue("the setup must leave a pending mark");
         vm.TypewriterTextOperations.Should().NotBeEmpty("the setup must leave a typewriter box");
         vm.CanUndo.Should().BeTrue("the setup must leave an undo step");
-        vm.ClipboardHistory.Should().NotBeEmpty();
         vm.IsRedactionMode.Should().BeTrue();
     }
 
@@ -123,7 +121,6 @@ public class DocumentOpenResetTests
         vm.HasPendingTypewriterEdits.Should().BeFalse();
         vm.CanUndo.Should().BeFalse("undo would replay an edit of the previous file");
         vm.CanRedo.Should().BeFalse();
-        vm.ClipboardHistory.Should().BeEmpty();
         vm.IsRedactionMode.Should().BeFalse();
         vm.IsTypewriterMode.Should().BeFalse();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();

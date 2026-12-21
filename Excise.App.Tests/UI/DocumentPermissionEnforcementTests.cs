@@ -19,6 +19,7 @@ using Excise.ReferenceTools;
 using Excise.TestSupport;
 using Xunit;
 
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
@@ -34,6 +35,9 @@ namespace Excise.App.Tests.UI;
 /// </summary>
 public class DocumentPermissionEnforcementTests : IDisposable
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     private const string RestrictedFixtureRelativePath =
         "test-pdfs/poppler/unittestcases/Gday garçon - owner.pdf";
 
@@ -113,13 +117,13 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.CopyTextCommand.Execute();
 
-        vm.ClipboardHistory.Should().BeEmpty(
-            "a copy-forbidden document's text must not reach the clipboard or its history");
+        _clipboard.SetCount.Should().Be(0,
+            "a copy-forbidden document's text must not reach the clipboard");
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"),
             "a blocked copy must give visible feedback, not silently no-op");
     }
 
-    private static (MainWindowViewModel vm, List<ToastService.ToastEventArgs> toasts) CreateViewModel()
+    private (MainWindowViewModel vm, List<ToastService.ToastEventArgs> toasts) CreateViewModel()
     {
         var loggerFactory = NullLoggerFactory.Instance;
         var toastService = new ToastService();
@@ -134,13 +138,14 @@ public class DocumentPermissionEnforcementTests : IDisposable
             new PdfSearchService(NullLogger<PdfSearchService>.Instance),
             new SignatureVerificationService(null),
             new FilenameSuggestionService(),
-            toastService);
+            toastService,
+            clipboard: _clipboard);
         // #2409: restrictions are not enforced by default; these tests pin enforcement when it is on.
         vm.EnforceDocumentRestrictions = true;
         return (vm, toasts);
     }
 
-    private static async Task<(MainWindowViewModel vm, List<ToastService.ToastEventArgs> toasts)>
+    private async Task<(MainWindowViewModel vm, List<ToastService.ToastEventArgs> toasts)>
         CreateViewModelWithRestrictedFixtureAsync(string fixturePath)
     {
         var (vm, toasts) = CreateViewModel();
@@ -200,8 +205,8 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.CopyTextCommand.Execute();
 
-        vm.ClipboardHistory.Should().BeEmpty(
-            "a copy-forbidden document's text must not reach the clipboard or its history");
+        _clipboard.SetCount.Should().Be(0,
+            "a copy-forbidden document's text must not reach the clipboard");
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"),
             "a blocked copy must give visible feedback, not silently no-op");
     }
@@ -218,7 +223,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         vm.SelectedText.Should().Be("G'day garçon",
             "the in-app selection stays available (it powers highlights and search)");
-        vm.ClipboardHistory.Should().BeEmpty();
+        _clipboard.SetCount.Should().Be(0);
         toasts.Should().Contain(t => t.Message.Contains("Blocked by document permissions"));
     }
 
@@ -237,7 +242,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.SetSelectedTextAndCopyAsync("hello");
 
-        vm.ClipboardHistory.Should().ContainSingle(e => e.Text == "hello",
+        _clipboard.Text.Should().Be("hello",
             "permission enforcement must not affect unrestricted documents");
         toasts.Should().NotContain(t => t.Message.Contains("Blocked by document permissions"));
     }
@@ -253,7 +258,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.SetSelectedTextAndCopyAsync("garçon");
 
-        vm.ClipboardHistory.Should().ContainSingle(e => e.Text == "garçon",
+        _clipboard.Text.Should().Be("garçon",
             "IgnoreDocumentPermissions is the scripting counterpart of --ignore-permissions");
         toasts.Should().BeEmpty();
     }

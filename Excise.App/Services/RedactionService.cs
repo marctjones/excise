@@ -42,8 +42,7 @@ internal class RedactionService
     // the box, so remove the carriers rather than guess at their contents.
     //
     // Nothing in production read the list — it had test references only, which
-    // is how a corrupting path survived this long. The clipboard history the app
-    // shows is a separate mechanism (MainWindowViewModel.ClipboardHistory).
+    // is how a corrupting path survived this long.
 
     /// <summary>
     /// Redact a rectangular area on <paramref name="page"/>.

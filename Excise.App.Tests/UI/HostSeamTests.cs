@@ -102,15 +102,13 @@ public class HostSeamTests
         await vm.CopyTextCommand.Execute();
 
         clipboard.SetCount.Should().Be(0);
-        vm.ClipboardHistory.Should().BeEmpty();
     }
 
     [FixedAvaloniaFact]
-    public async Task SetSelectedTextAndCopy_RecordsHistory_EvenWhenTheOsClipboardIsUnavailable()
+    public async Task SetSelectedTextAndCopy_KeepsNoRecord_WhenTheOsClipboardIsUnavailable()
     {
-        // The "recorded in history only" branch. Before ITextClipboard this could
-        // only be reached by having no desktop lifetime at all, so the two
-        // branches were indistinguishable from a test.
+        // #2469: Excise keeps no copy history, so an unavailable clipboard means
+        // nothing was copied; the selection itself stays.
         var clipboard = new FakeTextClipboard { IsAvailable = false };
         var vm = MainWindowViewModelTestFactory.Create(clipboard: clipboard);
 
@@ -118,8 +116,7 @@ public class HostSeamTests
 
         clipboard.SetCount.Should().Be(1, "the copy was attempted");
         clipboard.Text.Should().BeNull("...and reported unavailable");
-        vm.ClipboardHistory.Should().ContainSingle()
-            .Which.Text.Should().Be("hello", "history is independent of the OS clipboard");
+        vm.SelectedText.Should().Be("hello");
     }
 
     [FixedAvaloniaFact]

@@ -25,6 +25,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.TestSupport;
 using Xunit;
+using Excise.App.Tests.Utilities.Fakes;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
@@ -35,6 +36,9 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class MouseInputTests : IDisposable
 {
+    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    private readonly FakeTextClipboard _clipboard = new();
+
     /// <summary>
     /// Every window this class shows is closed after the test, including
     /// when it fails (#706). These tests previously showed windows and never
@@ -83,14 +87,14 @@ public class MouseInputTests : IDisposable
     private static string PragmaticBookAbsenceReason() =>
         TestRepoLayout.AbsenceReason("Pragmatic book (local-real-world corpus)", PragmaticBookRelativePath);
 
-    private static MainWindowViewModel CreateViewModel()
+    private MainWindowViewModel CreateViewModel()
     {
         // #861: this class repeatedly opens a 455-page local-real-world book.
         // Thumbnail prewarm is production behavior, but it is not the mouse
         // input surface under test here; leaving it on starts background
         // full-book thumbnail work that survives long enough to inflate the
         // serial class peak by GiB.
-        return MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        return MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);
     }
 
     /// <summary>
@@ -1000,10 +1004,10 @@ public class MouseInputTests : IDisposable
     #region Compound Workflows
 
     [FixedAvaloniaFact]
-    public async Task OpenDocument_SelectText_VerifyClipboardEntry()
+    public async Task OpenDocument_SelectText_VerifyCopiedText()
     {
         // End-to-end workflow: open PDF → switch to text-selection mode →
-        // drag to select text → verify clipboard history has the selected text.
+        // drag to select text → verify the clipboard gets the selected text.
         Assert.SkipWhen(PragmaticBook == null, PragmaticBookAbsenceReason());
 
         var vm = CreateViewModel();
@@ -1037,7 +1041,7 @@ public class MouseInputTests : IDisposable
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         viewer?.InteractionMode.Should().Be(Excise.Avalonia.Controls.InteractionMode.TextSelection);
 
-        var initialHistoryCount = vm.ClipboardHistory.Count;
+        var initialHistoryCount = _clipboard.SetCount;
 
         // Step 4: Drag to select text
         var anchor = ordered[0];
@@ -1058,7 +1062,7 @@ public class MouseInputTests : IDisposable
             window.MouseUp(focusWindow, MouseButton.Left));
 
         // Step 5: the selection is live — and NOTHING has been copied.
-        // #1645: this used to assert clipboard history grew from the drag
+        // #1645: this used to assert the clipboard grew from the drag
         // alone. Selecting no longer copies: an ordinary click is a
         // one-character selection, and auto-copying it overwrote the user's
         // clipboard and pushed document fragments to every app that can read
@@ -1068,17 +1072,17 @@ public class MouseInputTests : IDisposable
             await Task.Delay(100);
 
         vm.SelectedText.Should().Be(expectedText, "the drag selects the text");
-        vm.ClipboardHistory.Count.Should().Be(initialHistoryCount,
+        _clipboard.SetCount.Should().Be(initialHistoryCount,
             "#1645: selecting must not copy — only an explicit Copy does");
 
         // Step 6: an explicit Copy puts exactly that text on the clipboard.
         await vm.CopyTextCommand.Execute().ToTask();
-        for (int i = 0; i < 30 && vm.ClipboardHistory.Count == initialHistoryCount; i++)
+        for (int i = 0; i < 30 && _clipboard.SetCount == initialHistoryCount; i++)
             await Task.Delay(100);
 
-        vm.ClipboardHistory.Count.Should().BeGreaterThan(initialHistoryCount,
+        _clipboard.SetCount.Should().BeGreaterThan(initialHistoryCount,
             "Edit > Copy copies the live selection");
-        vm.ClipboardHistory[0].Text.Should().Be(expectedText);
+        _clipboard.Text.Should().Be(expectedText);
         _out.WriteLine($"Workflow complete: selected '{expectedText}', copied only on request");
     }
 

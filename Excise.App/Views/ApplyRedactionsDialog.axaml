@@ -26,7 +26,7 @@
 
         <TextBlock Margin="0,6,0,16"
                    Classes="help"
-                   Text="Your original file is not changed. The marked text is also removed where the file repeats it, such as its properties, bookmarks and links."/>
+                   Text="Your original file is not changed. The marked text is also removed where the file repeats it, such as its properties, outline and links."/>
 
         <TextBlock Text="Match the marked text" Classes="field-label" Margin="0,0,0,6"/>
 
@@ -39,16 +39,16 @@
                    Text="Off: 'Lee' also removes part of 'Sleeman'. On: the text must stand alone."/>
 
         <CheckBox x:Name="ApplyRedactionsHyphenAsSpaceCheckBox"
-                  AutomationProperties.Name="Treat Hyphens And Spaces As The Same"
-                  Content="Treat hyphens and spaces as the same"
+                  AutomationProperties.Name="Hyphens Match Spaces"
+                  Content="Hyphens match spaces"
                   IsChecked="{Binding MatchHyphenAsSpace}"
                   AutomationProperties.HelpText="'open source' also removes open-source, and the reverse."/>
         <TextBlock Classes="help option-help"
                    Text="'open source' also removes open-source and open–source, and the reverse."/>
 
         <CheckBox x:Name="ApplyRedactionsClosedCompoundsCheckBox"
-                  AutomationProperties.Name="Also Match With No Space"
-                  Content="Also match with no space"
+                  AutomationProperties.Name="Match Without Spaces"
+                  Content="Match without spaces"
                   IsChecked="{Binding MatchClosedCompounds}"
                   AutomationProperties.HelpText="'open source' also removes opensource. Can match across words."/>
         <TextBlock Classes="help option-help"

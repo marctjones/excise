@@ -114,7 +114,6 @@ internal partial class MainWindowViewModel
         // Each feature clears what it keeps about the previous document: pending redaction
         // marks, undo history, typewriter boxes, attachments, the XFA notice (#2381).
         Lifecycle.RaiseClosing();
-        ClipboardHistory.Clear();
 
         ResetThumbnailSession();
         OutlineNodes.Clear();
