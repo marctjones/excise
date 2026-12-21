@@ -49,7 +49,12 @@ internal static class UrlOpener
     /// Open an http, https or mailto link; anything else is refused. True when the OS accepted
     /// the request.
     /// </summary>
-    public static Task<bool> OpenAsync(string? url, ILauncher? launcher = null)
+    public static Task<bool> OpenAsync(string? url) => OpenAsync(url, null);
+
+    /// <inheritdoc cref="OpenAsync(string?)"/>
+    /// <param name="url">The link.</param>
+    /// <param name="launcher">The launcher of the window the link was clicked in; null for the main window's.</param>
+    public static Task<bool> OpenAsync(string? url, ILauncher? launcher)
     {
         var target = ToOpenableTarget(url);
         return target == null
@@ -61,7 +66,12 @@ internal static class UrlOpener
     /// Open a documentation target: an existing absolute file path (the README shipped next to
     /// the app) or an http(s) URL. Not for anything a document supplied.
     /// </summary>
-    public static Task<bool> OpenDocumentationAsync(string? target, ILauncher? launcher = null)
+    public static Task<bool> OpenDocumentationAsync(string? target) => OpenDocumentationAsync(target, null);
+
+    /// <inheritdoc cref="OpenDocumentationAsync(string?)"/>
+    /// <param name="target">The README path or a URL.</param>
+    /// <param name="launcher">The launcher to use; null for the main window's.</param>
+    public static Task<bool> OpenDocumentationAsync(string? target, ILauncher? launcher)
     {
         if (!string.IsNullOrEmpty(target) && Path.IsPathFullyQualified(target) && File.Exists(target))
             return LaunchAsync(launcher, l => l.LaunchFileInfoAsync(new FileInfo(target)));
