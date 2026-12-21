@@ -278,7 +278,6 @@ internal partial class MainWindowViewModel
         ObserveRecentFiles(null);
         _thumbnailSession.Dispose();
         PerformanceSettingsApplied = null;
-        ViewerTileCacheResidentBytesProvider = null;
         _logger.LogInformation("Document session released");
     }
 }

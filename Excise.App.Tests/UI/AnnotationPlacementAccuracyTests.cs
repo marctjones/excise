@@ -27,7 +27,7 @@ namespace Excise.App.Tests.UI;
 /// the page.
 /// </summary>
 /// <remarks>
-/// Each case clicks the palette's Square button with real input, drags around
+/// Each case clicks the annotation toolbar's Square button with real input, drags around
 /// ink found in the published raster (never a DPI formula shared with the app),
 /// and checks both ends of the pipeline against the drag:
 /// the saved /Rect (input side: pointer -> PDF points) and the pixels that
@@ -48,7 +48,7 @@ public class AnnotationPlacementAccuracyTests
     [InlineData(2.0, 1, null)]
     [InlineData(2.0, 2, null)]
     [InlineData(2.0, 2, 1.5)]
-    public async Task PaletteSquare_RealDragAroundTarget_LandsOnTheTarget(
+    public async Task ToolbarSquare_RealDragAroundTarget_LandsOnTheTarget(
         double renderScaling, int pageNumber, double? manualZoom)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"excise-annot-place-{Guid.NewGuid():N}");
@@ -73,17 +73,19 @@ public class AnnotationPlacementAccuracyTests
             if (manualZoom is { } z) vm.ZoomLevel = z;
             await WaitForIdleLayout(window);
 
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
+            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await WaitForIdleLayout(window);
-            var palette = window.AnnotationPalette!;
-            var squareButton = palette.FindControl<Button>("PaletteSquareButton")!;
+            var squareButton = window.FindControl<Button>("AnnotationToolbarSquareButton")!;
             var buttonCenter = squareButton.TranslatePoint(
-                new Point(squareButton.Bounds.Width / 2, squareButton.Bounds.Height / 2), palette)!.Value;
-            palette.MouseDown(buttonCenter, MouseButton.Left);
-            palette.MouseUp(buttonCenter, MouseButton.Left);
+                new Point(squareButton.Bounds.Width / 2, squareButton.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(buttonCenter, MouseButton.Left);
+            window.MouseUp(buttonCenter, MouseButton.Left);
+            // Off the button, or its tooltip opens over the top of the page between the
+            // before and after captures and reads as a change there.
+            window.MouseMove(new Point(2, 2));
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.IsShapeAnnotationMode.Should().BeTrue("a real click on the palette's Square button arms the tool");
+            vm.IsShapeAnnotationMode.Should().BeTrue("a real click on the annotation toolbar's Square button arms the tool");
             await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
             await WaitForIdleLayout(window);
             await WaitForFinalSinglePageRender(window, viewer);

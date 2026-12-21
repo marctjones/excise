@@ -96,8 +96,9 @@ public class ToolbarWidthTests
             panel.GetVisualAncestors().TakeWhile(ancestor => !ReferenceEquals(ancestor, toolbar))
                 .OfType<ScrollViewer>().Should().BeEmpty("#1476: the toolbar actions must not be in a scroll viewer");
 
-            var fitWidth = window.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Fit Width");
+            // #2410 dropped the toolbar Fit button: Zoom In is now the zoom group's right edge.
+            var zoomIn = window.GetVisualDescendants().OfType<Button>()
+                .Single(button => AutomationProperties.GetName(button) == "Zoom In");
 
             var problems = new List<string>();
             double? fullIconWidth = null;
@@ -299,9 +300,9 @@ public class ToolbarWidthTests
 
                     // 6. Zoom stays on screen (#589), and 1280 px hides nothing in the
                     //    two everyday modes.
-                    var fitRight = fitWidth.TranslatePoint(new Point(fitWidth.Bounds.Width, 0), window)!.Value.X;
-                    if (fitRight > window.Bounds.Width + 0.5 || !fitWidth.IsEffectivelyVisible)
-                        problems.Add($"{label}: zoom Fit is not fully on the {window.Bounds.Width:F0}px window (#589)");
+                    var zoomRight = zoomIn.TranslatePoint(new Point(zoomIn.Bounds.Width, 0), window)!.Value.X;
+                    if (zoomRight > window.Bounds.Width + 0.5 || !zoomIn.IsEffectivelyVisible)
+                        problems.Add($"{label}: zoom is not fully on the {window.Bounds.Width:F0}px window (#589)");
                     if (width >= 1280 && mode is "default" or "redaction" && hidden.Count > 0)
                         problems.Add($"{label}: {hidden.Count} item(s) hidden at 1280 px or wider");
 

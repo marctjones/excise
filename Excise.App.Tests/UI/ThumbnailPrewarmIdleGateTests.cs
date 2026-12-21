@@ -171,7 +171,7 @@ public class ThumbnailPrewarmIdleGateTests
         }
         finally
         {
-            vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.LowMemory);
+            vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
             TestPdfGenerator.CleanupTestFile(path);
         }
     }
@@ -189,9 +189,9 @@ public class ThumbnailPrewarmIdleGateTests
         vm.ThumbnailPrewarmIdleDelay.Should().Be(
             TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Balanced.IdleTrimSeconds));
 
-        vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.LowMemory);
+        vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
         vm.ThumbnailPrewarmIdleDelay.Should().Be(
-            TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.LowMemory.IdleTrimSeconds),
+            TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Lean.IdleTrimSeconds),
             "lowering the idle delay makes thumbnails warm sooner, as Preferences says");
 
         vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced with
@@ -259,8 +259,8 @@ public class ThumbnailPrewarmIdleGateTests
         new Excise.App.Models.WindowSettings().ThumbnailPrewarm.Should().BeFalse(
             "a fresh install must not pre-render 126 pages");
         Excise.App.Models.PerformanceSettings.Balanced.ThumbnailPrewarm.Should().BeFalse();
-        Excise.App.Models.PerformanceSettings.LowMemory.ThumbnailPrewarm.Should().BeFalse();
-        Excise.App.Models.PerformanceSettings.Fast.ThumbnailPrewarm.Should().BeTrue(
+        Excise.App.Models.PerformanceSettings.Lean.ThumbnailPrewarm.Should().BeFalse();
+        Excise.App.Models.PerformanceSettings.Responsive.ThumbnailPrewarm.Should().BeTrue(
             "that preset is the explicit opt-in to spend memory for speed");
 
         using var session = new ThumbnailSidebarSession(NullLogger.Instance);

@@ -17,25 +17,14 @@ internal class PreferencesViewModel : ViewModelBase
     private Excise.App.Services.Printing.PrintScalingMode _printScaling =
         Excise.App.Services.Printing.PrintScalingMode.ShrinkOversized;
 
-    // Performance (Balanced until loaded).
+    // Performance (Balanced until loaded). #2412: one choice; the values stay internal.
     private PerformancePreset _performancePreset = PerformancePreset.Balanced;
-    private int _tileCacheBudgetMb;
-    private int _singlePageCachedPages;
-    private bool _thumbnailPrewarm;
-    private int _thumbnailKeepMargin;
-    private bool _softCacheTrims;
-    private int _idleTrimSeconds;
-    private int _renderThreads;
-    private bool _syncingPerformance;
-    private string _workingSetText = "—";
-    private string _managedHeapText = "—";
-    private string _tileCacheText = "—";
+    private PerformanceSettings _loadedPerformance = PerformanceSettings.Balanced;
 
     public PreferencesViewModel()
     {
         CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
         ResetToDefaultsCommand = ReactiveCommand.CreateFromTask(ResetToDefaultsConfirmedAsync);
-        SetPerformanceFields(PerformanceSettings.Balanced);
     }
 
     // ── Documents (#1463) ────────────────────────────────────────────────────
@@ -96,153 +85,46 @@ internal class PreferencesViewModel : ViewModelBase
 
     // ── Performance ──────────────────────────────────────────────────────────
 
-    /// <summary>AOT-safe preset list; see the note on <see cref="ReadingOrderStrategyOptions"/>.</summary>
-    public PerformancePreset[] PerformancePresetOptions { get; } = Enum.GetValues<PerformancePreset>();
+    /// <summary>The three choices, Lean to Responsive; Custom is never offered (#2412).</summary>
+    public PerformancePreset[] PerformancePresetOptions { get; } = PerformanceSettings.NamedPresets;
 
     /// <summary>
-    /// The preset shown. Choosing a named preset overwrites every Advanced
-    /// field; choosing Custom changes nothing. Editing a field re-derives it,
-    /// so it reads Custom unless the values still equal a named preset.
+    /// The resource-use choice shown. Values set by hand in the settings file show as their
+    /// nearest choice and are kept until the user picks another one.
     /// </summary>
     public PerformancePreset SelectedPerformancePreset
     {
         get => _performancePreset;
         set
         {
+            if (value == PerformancePreset.Custom)
+                return;
             this.RaiseAndSetIfChanged(ref _performancePreset, value);
-            if (!_syncingPerformance && value != PerformancePreset.Custom)
-                SetPerformanceFields(PerformanceSettings.For(value));
+            this.RaisePropertyChanged(nameof(PerformancePresetDescription));
         }
     }
 
-    public int TileCacheBudgetMb
+    /// <summary>What the user notices with the selected choice, in one sentence.</summary>
+    public string PerformancePresetDescription => DescribePreset(_performancePreset);
+
+    internal static string DescribePreset(PerformancePreset preset) => preset switch
     {
-        get => _tileCacheBudgetMb;
-        set => SetPerformanceField(ref _tileCacheBudgetMb, value);
-    }
+        PerformancePreset.Lean => "Uses the least memory and CPU. On large documents, pages you go back to and thumbnails take a moment to reappear.",
+        PerformancePreset.Responsive => "Pages and thumbnails you go back to reappear at once, and thumbnails are prepared in the background. Uses more memory and CPU.",
+        _ => "Quick page turns with moderate memory use. Recommended for most people.",
+    };
 
-    public int SinglePageCachedPages
-    {
-        get => _singlePageCachedPages;
-        set => SetPerformanceField(ref _singlePageCachedPages, value);
-    }
-
-    public bool ThumbnailPrewarm
-    {
-        get => _thumbnailPrewarm;
-        set => SetPerformanceField(ref _thumbnailPrewarm, value);
-    }
-
-    public int ThumbnailKeepMargin
-    {
-        get => _thumbnailKeepMargin;
-        set => SetPerformanceField(ref _thumbnailKeepMargin, value);
-    }
-
-    public bool SoftCacheTrims
-    {
-        get => _softCacheTrims;
-        set => SetPerformanceField(ref _softCacheTrims, value);
-    }
-
-    public int IdleTrimSeconds
-    {
-        get => _idleTrimSeconds;
-        set => SetPerformanceField(ref _idleTrimSeconds, value);
-    }
-
-    public int RenderThreads
-    {
-        get => _renderThreads;
-        set => SetPerformanceField(ref _renderThreads, value);
-    }
-
-    /// <summary>Upper bound for <see cref="RenderThreads"/> on this machine.</summary>
-    public int MaxRenderThreads => PerformanceSettings.MaxRenderThreads;
-
-    /// <summary>The dialog's performance values, clamped to their ranges.</summary>
-    public PerformanceSettings BuildPerformanceSettings() => new PerformanceSettings(
-        TileCacheBudgetMb, SinglePageCachedPages, ThumbnailPrewarm, ThumbnailKeepMargin,
-        SoftCacheTrims, IdleTrimSeconds, RenderThreads).Clamped();
-
-    public string WorkingSetText
-    {
-        get => _workingSetText;
-        private set => this.RaiseAndSetIfChanged(ref _workingSetText, value);
-    }
-
-    public string ManagedHeapText
-    {
-        get => _managedHeapText;
-        private set => this.RaiseAndSetIfChanged(ref _managedHeapText, value);
-    }
-
-    public string TileCacheText
-    {
-        get => _tileCacheText;
-        private set => this.RaiseAndSetIfChanged(ref _tileCacheText, value);
-    }
-
-    /// <summary>Where the viewer's tile-cache bytes come from; null when no viewer is attached.</summary>
-    internal Func<long?>? TileCacheBytesSource { get; set; }
-
-    /// <summary>
-    /// Sample the live memory readout once. The Preferences window calls this
-    /// from a timer that exists only while the dialog is open.
-    /// </summary>
-    public void RefreshMemoryReadout()
-    {
-        using (var process = System.Diagnostics.Process.GetCurrentProcess())
-            WorkingSetText = FormatMegabytes(process.WorkingSet64);
-        ManagedHeapText = FormatMegabytes(GC.GetTotalMemory(forceFullCollection: false));
-        var tiles = TileCacheBytesSource?.Invoke();
-        TileCacheText = tiles is { } bytes ? FormatMegabytes(bytes) : "no viewer";
-    }
-
-    private static string FormatMegabytes(long bytes) =>
-        string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024.0):N0} MB");
-
-    private void SetPerformanceField<T>(
-        ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
-    {
-        if (System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value))
-            return;
-        // Forward the caller's name: RaiseAndSetIfChanged's own [CallerMemberName]
-        // would otherwise name this helper, and no binding would ever update.
-        this.RaiseAndSetIfChanged(ref field, value, propertyName);
-        if (_syncingPerformance)
-            return;
-        _syncingPerformance = true;
-        try
-        {
-            SelectedPerformancePreset = new PerformanceSettings(
-                TileCacheBudgetMb, SinglePageCachedPages, ThumbnailPrewarm, ThumbnailKeepMargin,
-                SoftCacheTrims, IdleTrimSeconds, RenderThreads).DetectPreset();
-        }
-        finally
-        {
-            _syncingPerformance = false;
-        }
-    }
+    /// <summary>The performance values to apply: the chosen preset's, or the loaded hand-set ones while it is unchanged.</summary>
+    public PerformanceSettings BuildPerformanceSettings() =>
+        _loadedPerformance.DetectPreset() == PerformancePreset.Custom
+        && _loadedPerformance.NearestPreset() == _performancePreset
+            ? _loadedPerformance
+            : PerformanceSettings.For(_performancePreset);
 
     private void SetPerformanceFields(PerformanceSettings settings)
     {
-        _syncingPerformance = true;
-        try
-        {
-            TileCacheBudgetMb = settings.TileCacheBudgetMb;
-            SinglePageCachedPages = settings.SinglePageCachedPages;
-            ThumbnailPrewarm = settings.ThumbnailPrewarm;
-            ThumbnailKeepMargin = settings.ThumbnailKeepMargin;
-            SoftCacheTrims = settings.SoftCacheTrims;
-            IdleTrimSeconds = settings.IdleTrimSeconds;
-            RenderThreads = settings.RenderThreads;
-            SelectedPerformancePreset = settings.DetectPreset();
-        }
-        finally
-        {
-            _syncingPerformance = false;
-        }
+        _loadedPerformance = settings;
+        SelectedPerformancePreset = settings.NearestPreset();
     }
 
     // Text-selection reading-order strategy (#774).
@@ -412,7 +294,7 @@ internal class PreferencesViewModel : ViewModelBase
 
     /// <summary>Properties that report state rather than hold a preference; changing them applies nothing.</summary>
     internal static bool IsReadout(string? propertyName) =>
-        propertyName is nameof(WorkingSetText) or nameof(ManagedHeapText) or nameof(TileCacheText) or nameof(MaxRenderThreads);
+        propertyName is nameof(PerformancePresetDescription);
 
     private async Task ResetToDefaultsConfirmedAsync()
     {
@@ -441,7 +323,6 @@ internal class PreferencesViewModel : ViewModelBase
         RedactionPreferences = mainViewModel.RedactionPreferences with { };
         SelectedPrintScaling = mainViewModel.PrintScaling;
         SetPerformanceFields(mainViewModel.PerformanceSettings);
-        TileCacheBytesSource = mainViewModel.ViewerTileCacheResidentBytesProvider;
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;

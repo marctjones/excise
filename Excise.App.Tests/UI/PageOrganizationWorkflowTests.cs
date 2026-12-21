@@ -97,16 +97,12 @@ public class PageOrganizationWorkflowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.InsertPagesBeforeCurrentCommand.Should().NotBeNull();
-        vm.InsertPagesAfterCurrentCommand.Should().NotBeNull();
-        vm.ExtractCurrentPageCommand.Should().NotBeNull();
-        vm.ExtractSelectedPagesCommand.Should().NotBeNull();
-        vm.RemoveSelectedPagesCommand.Should().NotBeNull();
-        vm.MoveSelectedPagesEarlierCommand.Should().NotBeNull();
-        vm.MoveSelectedPagesLaterCommand.Should().NotBeNull();
+        vm.InsertPagesCommand.Should().NotBeNull();
+        vm.ExtractPagesCommand.Should().NotBeNull();
+        vm.RemovePagesCommand.Should().NotBeNull();
+        vm.MovePagesEarlierCommand.Should().NotBeNull();
+        vm.MovePagesLaterCommand.Should().NotBeNull();
         vm.ClearSelectedPagesCommand.Should().NotBeNull();
-        vm.MoveCurrentPageEarlierCommand.Should().NotBeNull();
-        vm.MoveCurrentPageLaterCommand.Should().NotBeNull();
     }
 
     public void Dispose()

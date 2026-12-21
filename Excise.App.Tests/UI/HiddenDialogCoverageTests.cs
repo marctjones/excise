@@ -46,10 +46,7 @@ public class HiddenDialogCoverageTests
                 // Preferences → Forms (#1570)
                 "RunFormCalcCheckBox",
                 // Preferences → Performance
-                "PerformancePresetComboBox", "PerformanceAdvancedExpander",
-                "TileCacheBudgetNumericUpDown", "SinglePageCachedPagesNumericUpDown",
-                "ThumbnailPrewarmCheckBox", "ThumbnailKeepMarginNumericUpDown",
-                "SoftCacheTrimsCheckBox", "IdleTrimSecondsNumericUpDown", "RenderThreadsNumericUpDown",
+                "PerformancePresetComboBox",
             });
     }
 

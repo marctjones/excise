@@ -100,29 +100,13 @@ public class PreferencesRoundTripTests
             if (PersistThenReload(p => p.RunFormCalc = v).RunFormCalc != v)
                 failures.Add($"RunFormCalc {v}");
 
-        foreach (var preset in new[] { PerformancePreset.LowMemory, PerformancePreset.Balanced, PerformancePreset.Fast })
+        foreach (var preset in new[] { PerformancePreset.Lean, PerformancePreset.Balanced, PerformancePreset.Responsive })
         {
             var expected = PerformanceSettings.For(preset);
             var reloaded = PersistThenReload(p => p.SelectedPerformancePreset = preset);
             if (reloaded.PerformanceSettings != expected)
                 failures.Add($"Performance preset {preset}: wrote {expected}, a new launch has {reloaded.PerformanceSettings}");
         }
-
-        var custom = new PerformanceSettings(
-            TileCacheBudgetMb: 321, SinglePageCachedPages: 9, ThumbnailPrewarm: true, ThumbnailKeepMargin: 17,
-            SoftCacheTrims: false, IdleTrimSeconds: 45, RenderThreads: 2).Clamped();
-        var customReloaded = PersistThenReload(p =>
-        {
-            p.TileCacheBudgetMb = custom.TileCacheBudgetMb;
-            p.SinglePageCachedPages = custom.SinglePageCachedPages;
-            p.ThumbnailPrewarm = custom.ThumbnailPrewarm;
-            p.ThumbnailKeepMargin = custom.ThumbnailKeepMargin;
-            p.SoftCacheTrims = custom.SoftCacheTrims;
-            p.IdleTrimSeconds = custom.IdleTrimSeconds;
-            p.RenderThreads = custom.RenderThreads;
-        });
-        if (customReloaded.PerformanceSettings != custom)
-            failures.Add($"Custom performance: wrote {custom}, a new launch has {customReloaded.PerformanceSettings}");
 
         failures.Should().BeEmpty();
     }
@@ -136,9 +120,9 @@ public class PreferencesRoundTripTests
 
         var settings = new List<(string Name, PerformanceSettings Value)>
         {
-            ("LowMemory", PerformanceSettings.LowMemory),
+            ("Lean", PerformanceSettings.Lean),
             ("Balanced", PerformanceSettings.Balanced),
-            ("Fast", PerformanceSettings.Fast),
+            ("Responsive", PerformanceSettings.Responsive),
             ("smallest values", new PerformanceSettings(TileCacheBudgetMb: 1, SinglePageCachedPages: 1, ThumbnailPrewarm: false,
                 ThumbnailKeepMargin: 0, SoftCacheTrims: true, IdleTrimSeconds: 1, RenderThreads: 1).Clamped()),
             ("largest values", new PerformanceSettings(TileCacheBudgetMb: 100_000, SinglePageCachedPages: 1_000, ThumbnailPrewarm: true,
@@ -186,7 +170,7 @@ public class PreferencesRoundTripTests
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
             p.RunFormCalc = false;
-            p.SelectedPerformancePreset = PerformancePreset.LowMemory;
+            p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
 

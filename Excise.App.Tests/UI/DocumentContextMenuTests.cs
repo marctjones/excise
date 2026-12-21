@@ -72,7 +72,7 @@ public class DocumentContextMenuTests : IDisposable
         viewer.ContextMenu.Should().NotBeNull();
         viewer.ContextMenu!.IsOpen.Should().BeTrue("a real right-click on the page must open the menu");
         Item(viewer, "Rotate _Right").IsVisible.Should().BeTrue();
-        Item(viewer, "Remove This").IsVisible.Should().BeTrue();
+        Item(viewer, "Re_move ").IsVisible.Should().BeTrue();
         Item(viewer, "_Highlight").IsVisible.Should().BeFalse(
             "selection actions are meaningless with nothing selected");
         Item(viewer, "_Copy").IsVisible.Should().BeFalse();

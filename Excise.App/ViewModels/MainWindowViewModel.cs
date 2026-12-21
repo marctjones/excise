@@ -220,6 +220,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 : null;
         PropertyChanged += RaiseCanPrintWithDocumentState;
         PropertyChanged += RaiseCanCopyTextWithItsInputs; // #2320
+        PropertyChanged += RaisePageCommandStateWithItsInputs; // #2411
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
@@ -248,6 +249,78 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         SelectedPageCount == 0
             ? "No pages selected"
             : $"{SelectedPageCount} selected";
+
+    /// <summary>
+    /// What a page command acts on, for its menu label (#2411): "Page" with no selection
+    /// (the current page), "Page 3" for one selected page, "4 Pages" for several.
+    /// </summary>
+    public string PageCommandTarget
+    {
+        get
+        {
+            var selected = GetSelectedPageIndices();
+            return selected.Count switch
+            {
+                0 => "Page",
+                1 => $"Page {selected[0] + 1}",
+                _ => $"{selected.Count} Pages",
+            };
+        }
+    }
+
+    /// <summary>Remove Pages is enabled while at least one page would remain (#2411).</summary>
+    public bool CanRemovePages => IsDocumentLoaded && (HasSelectedPages ? CanRemoveSelectedPages : TotalPages > 1);
+
+    /// <summary>Move Pages Earlier: a selected page can move, or (no selection) a document is open.</summary>
+    public bool CanMovePagesEarlier => IsDocumentLoaded && (!HasSelectedPages || CanMoveSelectedPagesEarlier);
+
+    /// <summary>Move Pages Later: a selected page can move, or (no selection) a document is open.</summary>
+    public bool CanMovePagesLater => IsDocumentLoaded && (!HasSelectedPages || CanMoveSelectedPagesLater);
+
+    /// <summary>
+    /// A click on a thumbnail (#2411, Preview style). A plain click clears the page selection, so
+    /// the page commands act on the page it shows; <paramref name="toggle"/> (Ctrl, Cmd on macOS)
+    /// adds or removes the page, starting from the current page; <paramref name="extend"/> (Shift)
+    /// selects the run from the current page to this one. Returns whether the click should also
+    /// go to the page: only a plain click does.
+    /// </summary>
+    internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend)
+    {
+        if (pageIndex < 0 || pageIndex >= PageThumbnails.Count)
+            return false;
+
+        if (extend)
+        {
+            var anchor = GetSelectedPageIndices() is { Count: > 0 } current ? current[0] : CurrentPageIndex;
+            var (from, to) = anchor <= pageIndex ? (anchor, pageIndex) : (pageIndex, anchor);
+            RestoreSelectedPages(Enumerable.Range(from, to - from + 1));
+            return false;
+        }
+
+        if (toggle)
+        {
+            if (!HasSelectedPages && CurrentPageIndex != pageIndex)
+                MarkPageForOperation(CurrentPageIndex, true);
+            MarkPageForOperation(pageIndex, !PageThumbnails[pageIndex].IsMarkedForPageOperation);
+            return false;
+        }
+
+        if (HasSelectedPages)
+            ClearSelectedPages();
+        return true;
+    }
+
+    /// <summary>
+    /// A right-click on a thumbnail (#2411): a page outside the selection becomes the selection,
+    /// so the context menu's commands act on the page that was clicked.
+    /// </summary>
+    internal void SelectThumbnailForContextMenu(int pageIndex)
+    {
+        if (pageIndex < 0 || pageIndex >= PageThumbnails.Count)
+            return;
+        if (!PageThumbnails[pageIndex].IsMarkedForPageOperation)
+            RestoreSelectedPages([pageIndex]);
+    }
 
     /// <summary>
     /// Top-level outline nodes (PDF table of contents). Empty when the
@@ -993,6 +1066,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// </summary>
     public bool CanCopyText => IsDocumentLoaded && (IsTextSelectionMode || HasTextSelection);
 
+    private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages))
+        {
+            this.RaisePropertyChanged(nameof(CanRemovePages));
+            this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
+            this.RaisePropertyChanged(nameof(CanMovePagesLater));
+        }
+    }
+
     private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode) or nameof(HasTextSelection))
@@ -1574,6 +1657,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         this.RaisePropertyChanged(nameof(CanMoveSelectedPagesEarlier));
         this.RaisePropertyChanged(nameof(CanMoveSelectedPagesLater));
         this.RaisePropertyChanged(nameof(PageSelectionSummary));
+        this.RaisePropertyChanged(nameof(PageCommandTarget));
+        this.RaisePropertyChanged(nameof(CanRemovePages));
+        this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
+        this.RaisePropertyChanged(nameof(CanMovePagesLater));
     }
 
     // File Menu Commands
@@ -2161,6 +2248,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoToPage)} - Go to Page\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoBack)} - Go Back\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.GoForward)} - Go Forward\n\n" +
+            "Pages:\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.RotateLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateRight)} - Rotate Left / Right\n" +
+            $"  {K("Primary+Click")} / {K("Shift+Click")} a thumbnail - Add to / Extend Page Selection\n" +
+            "  Delete (in Thumbnails) - Remove Selected Pages, or the Current Page\n" +
+            "  Escape (in Thumbnails) - Clear Page Selection\n" +
+            "  Page commands act on the selected pages, or the current page when none are selected.\n\n" +
             "Tabs:\n" +
             $"  {K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")} - Next/Previous Document Tab\n" +
             $"  {K("Ctrl+PgDn")} / {K("Ctrl+PgUp")} - Next/Previous Document Tab";

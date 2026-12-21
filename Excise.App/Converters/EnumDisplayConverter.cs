@@ -50,9 +50,9 @@ internal sealed class EnumDisplayConverter : IValueConverter
         },
         PerformancePreset v => v switch
         {
-            PerformancePreset.LowMemory => "Low memory",
+            PerformancePreset.Lean => "Lean",
             PerformancePreset.Balanced => "Balanced (default)",
-            PerformancePreset.Fast => "Fast",
+            PerformancePreset.Responsive => "Responsive",
             PerformancePreset.Custom => "Custom",
             _ => null,
         },

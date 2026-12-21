@@ -30,7 +30,7 @@ public class GuiToggleStateRegressionTests
         var thumbnails = Required<MenuItem>(window, "ViewThumbnailsMenuItem");
         var attachments = Required<MenuItem>(window, "ViewAttachmentsMenuItem");
         var viewClipboard = Required<MenuItem>(window, "ViewClipboardMenuItem");
-        var redactionClipboard = Required<MenuItem>(window, "RedactionClipboardMenuItem");
+        window.FindControl<MenuItem>("RedactionClipboardMenuItem").Should().BeNull("#2410: one Clipboard History entry, in View");
 
         var outlineButton = Required<Button>(window, "ToolbarOutlineButton");
         var thumbnailsButton = Required<Button>(window, "ToolbarThumbnailsButton");
@@ -41,7 +41,7 @@ public class GuiToggleStateRegressionTests
         var attachmentsPanel = Required<Grid>(window, "AttachmentsPanel");
         var clipboardSidebar = Required<Border>(window, "ClipboardSidebarHost");
 
-        foreach (var item in new[] { continuous, outline, thumbnails, attachments, viewClipboard, redactionClipboard })
+        foreach (var item in new[] { continuous, outline, thumbnails, attachments, viewClipboard })
         {
             item.ToggleType.Should().Be(MenuItemToggleType.CheckBox,
                 "toggle menu items must keep ToggleType so screen readers get the UIA Toggle pattern; " +
@@ -59,7 +59,6 @@ public class GuiToggleStateRegressionTests
         // point of this test: an IsChecked that disagrees with the view model
         // is what left these menus permanently checked and dead on click.
         viewClipboard.IsChecked.Should().BeFalse("#1654: off by default");
-        redactionClipboard.IsChecked.Should().BeFalse("#1654: and both entries agree");
         continuous.IsChecked.Should().BeTrue();
         outlineButton.Classes.Should().Contain("active");
         thumbnailsButton.Classes.Should().Contain("active");
@@ -112,14 +111,12 @@ public class GuiToggleStateRegressionTests
         await PumpAsync(window);
         vm.IsClipboardSidebarVisible.Should().BeTrue();
         viewClipboard.IsChecked.Should().BeTrue();
-        redactionClipboard.IsChecked.Should().BeTrue("duplicate clipboard menu entries must share one VM state");
         clipboardSidebar.IsVisible.Should().BeTrue();
 
         Click(viewClipboard);
         await PumpAsync(window);
         vm.IsClipboardSidebarVisible.Should().BeFalse("a second click toggles back");
         viewClipboard.IsChecked.Should().BeFalse();
-        redactionClipboard.IsChecked.Should().BeFalse();
 
         Click(continuous);
         await PumpAsync(window);
@@ -140,20 +137,20 @@ public class GuiToggleStateRegressionTests
         var thumbnails = RequiredNative(menu, "Show Thumbnails");
         var attachments = RequiredNative(menu, "Show Attachments");
         var continuous = RequiredNative(menu, "Continuous Scroll");
-        var clipboardItems = NativeItems(menu, "Show Clipboard History").ToList();
+        var clipboard = RequiredNative(menu, "Show Clipboard History"); // #2410: one entry, in View
         var revealHidden = RequiredNative(menu, "Reveal Hidden Text");
-        // #1789: the in-window View menu is hidden on macOS (MainWindowViewModel
+        // #1789/#2410: the in-window View menu is hidden on macOS (MainWindowViewModel
         // has no say in that — MainWindow.axaml.cs hides MainMenuBar outright),
-        // so these two must exist here too or they are unreachable on the
+        // so the View > Toolbars rows must exist here too or they are unreachable on the
         // primary platform, exactly like Attachments above (#1563).
-        var annotationToolbar = RequiredNative(menu, "Annotation Toolbar");
-        var annotationPalette = RequiredNative(menu, "Floating Annotation Palette");
+        var annotationToolbar = RequiredNative(menu, "Annotation");
+        var formsToolbar = RequiredNative(menu, "Forms");
 
         foreach (var item in new[]
                  {
                      outline, thumbnails, attachments, continuous, revealHidden,
-                     annotationToolbar, annotationPalette,
-                 }.Concat(clipboardItems))
+                     annotationToolbar, formsToolbar, clipboard,
+                 })
         {
             item.ToggleType.Should().Be(MenuItemToggleType.CheckBox);
             item.Command.Should().NotBeNull($"{item.Header} should execute a VM toggle command");
@@ -162,12 +159,12 @@ public class GuiToggleStateRegressionTests
         outline.IsChecked.Should().BeTrue();
         thumbnails.IsChecked.Should().BeTrue();
         attachments.IsChecked.Should().BeTrue();
-        clipboardItems.Should().OnlyContain(item => !item.IsChecked,
+        clipboard.IsChecked.Should().BeFalse(
             "#1654: Clipboard History is off by default, and the native menu must agree");
         continuous.IsChecked.Should().BeTrue();
         revealHidden.IsChecked.Should().BeFalse();
         annotationToolbar.IsChecked.Should().BeFalse("#1789: opt-in, off by default");
-        annotationPalette.IsChecked.Should().BeFalse("#1789: opt-in, off by default");
+        formsToolbar.IsChecked.Should().BeFalse("#2410: opt-in, off by default");
 
         outline.Command!.Execute(null);
         vm.IsOutlineSidebarVisible.Should().BeFalse();
@@ -185,18 +182,17 @@ public class GuiToggleStateRegressionTests
         vm.IsAnnotationToolbarVisible.Should().BeTrue();
         annotationToolbar.IsChecked.Should().BeTrue();
 
-        annotationPalette.Command!.Execute(null);
-        vm.IsAnnotationPaletteVisible.Should().BeTrue();
-        annotationPalette.IsChecked.Should().BeTrue();
+        formsToolbar.Command!.Execute(null);
+        vm.IsFormsToolbarVisible.Should().BeTrue();
+        formsToolbar.IsChecked.Should().BeTrue();
 
-        clipboardItems[0].Command!.Execute(null);
+        clipboard.Command!.Execute(null);
         vm.IsClipboardSidebarVisible.Should().BeTrue("#1654: off by default, so the command turns it on");
-        clipboardItems.Should().OnlyContain(item => item.IsChecked,
-            "both native entries share one view-model flag");
+        clipboard.IsChecked.Should().BeTrue();
 
-        clipboardItems[0].Command!.Execute(null);
+        clipboard.Command!.Execute(null);
         vm.IsClipboardSidebarVisible.Should().BeFalse("and back");
-        clipboardItems.Should().OnlyContain(item => !item.IsChecked);
+        clipboard.IsChecked.Should().BeFalse();
 
         continuous.Command!.Execute(null);
         vm.IsContinuousView.Should().BeFalse();

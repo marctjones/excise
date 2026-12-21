@@ -180,7 +180,7 @@ public class UndoRedoWorkflowTests
         vm.TotalPages.Should().Be(4);
         FirstPageText(vm).Should().Contain("Page 1 Content");
 
-        await vm.RemoveCurrentPageCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(3);
         FirstPageText(vm).Should().Contain("Page 2 Content", "page 1 is gone; page 2 is now first");
         vm.CanUndo.Should().BeTrue();
@@ -216,7 +216,7 @@ public class UndoRedoWorkflowTests
 
         await vm.LoadDocumentAsync(sourcePath);
         vm.ContextMenuPageNumber = 2; // remove page 2, as the right-click menu does (#1817)
-        await vm.RemoveCurrentPageCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed");
 
@@ -257,7 +257,7 @@ public class UndoRedoWorkflowTests
 
         // Removed again (the save cleared the history): the saved copy must not carry it.
         vm.ContextMenuPageNumber = 2;
-        await vm.RemoveCurrentPageCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain(RemovedPageFixtures.KeptOne, "page 2 was the one removed again");
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed again");

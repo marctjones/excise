@@ -73,16 +73,36 @@ three times per letter; text redaction removes every copy.
 ## The toolbar
 
 The toolbar groups the document actions (Open, Save, Print, Flatten Form), then the Tools
-group (Select Text, Type, Highlight, Note, Redact), then forms and rotation; Find, Undo, Redo
+group (Select Text, Type, Highlight, Note, Redact), then rotation; Find, Undo, Redo
 and Zoom sit at the right. One tool is active at a time: its button is filled and outlined,
 keeps its label, and screen readers announce it as selected. A tool with settings of its own
 (Type, Redact, Form) shows them in a strip under the toolbar while it is active; switching
 tools never applies or discards pending edits. Undo and Redo name the operation they would
 undo or redo in their tooltip and accessible name.
 
+Two more toolbars are off until you turn them on from **View → Toolbars**: **Annotation**
+(every annotation tool) and **Forms** (Form Authoring and Auto-detect Fields). Excise
+remembers which ones you showed. Every tool is also in the **Annotate** menu: common tools
+first, the stamps in **Stamp** (rarer ones in **More Stamps**), and Squiggly, Polygon and
+PolyLine in **More Tools**.
+
 The toolbar never scrolls or wraps. As the window narrows it drops labels, then shrinks the
 icons, then moves the lowest-priority commands into a **More** menu at the right; More
 appears only when something no longer fits.
+
+## Pages
+
+The page commands in the **Document** menu, the page's right-click menu and the
+thumbnails' right-click menu act on the selected thumbnails, or on the current page when
+none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
+
+- **Select pages** in Thumbnails: click a thumbnail to go to it, `Ctrl+click` (`⌘`-click on
+  macOS) to add or remove one, `Shift+click` to select a run. Right-clicking an unselected
+  thumbnail selects just that page. Click a thumbnail or press `Escape` to clear the selection.
+- **Extract Pages…**, **Move Pages Earlier / Later**, **Rotate Left / Right / 180°** and
+  **Remove Pages** (`Delete` in Thumbnails) each work on that selection.
+- **Insert Pages…** asks for a PDF, then where its pages go: before or after the current
+  page, or at the end.
 
 ## Typewriter text on flat PDFs
 
@@ -141,10 +161,10 @@ document is already open.
 
 ## Form authoring (create new fields)
 
-1. Click **📋 Add Field** in the toolbar (or call `doc.AddTextField(...)` etc. from code).
+1. Choose **Edit → Form Authoring Mode**, or turn on **View → Toolbars → Forms** and click **Form Authoring** (or call `doc.AddTextField(...)` etc. from code).
 2. Pick a field type from the combo (Text / Checkbox / Choice / Signature).
 3. Drag a rect on the page — the new field appears immediately and is editable.
-4. **🪄 Auto-detect** scans the current document for likely field positions — long horizontal strokes (text-field underlines) and small square outlines (checkboxes) — and creates them in one click.
+4. **Auto-detect Fields** (Tools menu or the Forms toolbar) scans the current document for likely field positions — long horizontal strokes (text-field underlines) and small square outlines (checkboxes) — and creates them in one click.
 
 ## Authoring PDFs from scratch (high-level)
 
@@ -180,7 +200,7 @@ alignment); page size/margins via `PageSize` and `PageMargins`. See issue #383.
 
 ## Reveal Hidden Text
 
-`Tools → Reveal Hidden Text` finds text that's been visually hidden by overlays:
+`Tools → Audit → Reveal Hidden Text` finds text that's been visually hidden by overlays:
 
 - **Yellow boxes** — structural detections from `Excise.Core.Redaction.HiddenTextDetector` (text covered by later filled rectangles, the classic bad-redaction pattern)
 
@@ -195,7 +215,7 @@ PDF viewers disagree on one malformed construct: a form XObject that leaves a la
 the PDF standard (ISO 32000-2 §14.6), as Poppler and PDFium do. MuPDF and Ghostscript
 read the same file differently and can show text that excise hides.
 
-`View → Show Extended Layer Content` also shows anything those viewers show. Text
+`Tools → Audit → Show Extended Layer Content` also shows anything those viewers show. Text
 that every reading hides stays hidden: this does not switch on every layer.
 
 **While you mark or review redactions the view is always extended**, whatever the
@@ -216,4 +236,5 @@ Press **F1** to view all in-app.
 | Navigation | Next/Previous/First/Last Page | `Page Down/Up`, `Home`, `End` |
 | Modes | Redaction / Text Selection / Apply | `R` / `T` / `Enter` |
 | Pages | Rotate Left / Right | `Ctrl+L` / `Ctrl+R` |
+| Pages | Remove selected pages / Clear page selection (in Thumbnails) | `Delete` / `Escape` |
 | Tabs | Next / Previous document tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` (or `Ctrl+PgDn` / `Ctrl+PgUp`; on macOS also Window ▸ Show Next/Previous Tab) |

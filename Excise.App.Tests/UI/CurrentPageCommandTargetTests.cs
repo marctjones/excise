@@ -70,7 +70,7 @@ public sealed class CurrentPageCommandTargetTests
             viewer.MostVisiblePage.Should().Be(2,
                 "page 2 fills the viewport; page 1 has 2 dip of it");
 
-            await vm.RemoveCurrentPageCommand.Execute().ToTask();
+            await vm.RemovePagesCommand.Execute().ToTask();
             await PumpUntilAsync(window, () => vm.TotalPages == 2);
 
             // Page 2 is the one that must be gone. Read the surviving text from

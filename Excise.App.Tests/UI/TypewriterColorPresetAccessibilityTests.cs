@@ -123,69 +123,6 @@ public class TypewriterColorPresetAccessibilityTests
         }
     }
 
-    [FixedAvaloniaFact]
-    public async Task TheWindowMenuEntries_KeepTheirShortHeaders_AndGainDistinctAccessibleNames()
-    {
-        var (_, window, pdf) = await OpenAsync();
-        try
-        {
-            var names = new List<string>();
-            foreach (var (name, hex, commandId) in Presets)
-            {
-                var item = MenuItems(window).SingleOrDefault(
-                    m => CommandAccessibility.GetCommandId(m) == commandId);
-                item.Should().NotBeNull($"Edit > Typewriter Text Color must carry an entry for {commandId}");
-
-                item!.Header.Should().Be(name,
-                    "the VISIBLE menu text stays the short colour name; only the accessible name is verbose");
-                item.CommandParameter.Should().Be(hex);
-                var accessibleName = AutomationProperties.GetName(item)!;
-                accessibleName.Should().Be(PdfCommandRegistry.Get(commandId).Label);
-                names.Add(accessibleName);
-            }
-
-            names.Should().OnlyHaveUniqueItems(
-                "before #1476's follow-up all eight read as 'Set Typewriter Color'");
-
-            // The generic id must stay reachable from the GUI: the registry gate
-            // (scripts/check-gui-interaction-registry.sh) reports any declared
-            // command id that no control carries as unreachable by a human.
-            MenuItems(window).Should().Contain(
-                m => CommandAccessibility.GetCommandId(m) == PdfCommandIds.TypewriterSetColor,
-                "typewriter.setColor names the submenu that hosts the presets");
-        }
-        finally
-        {
-            Close(window, pdf);
-        }
-    }
-
-    [FixedAvaloniaFact]
-    public async Task TheMacNativeMenu_OffersTheSameEightPresets_WithDistinctTitles()
-    {
-        var (vm, window, pdf) = await OpenAsync();
-        try
-        {
-            MacNativeMenuBuilder.TypewriterColorPresets.Should().Equal(Presets,
-                "the native preset table is the list the other two surfaces are checked against");
-
-            var native = ToolbarOverflowMenuEntriesTests.NativeLeaves(MacNativeMenuBuilder.Create(vm))
-                .Where(n => ReferenceEquals(n.Command, vm.SetTypewriterColorCommand))
-                .ToList();
-
-            native.Should().HaveCount(8);
-            native.Select(n => n.Header!).Should().Equal(Presets.Select(p => p.Name),
-                "on macOS the item title IS the accessible name, so the titles must stay distinct");
-            native.Select(n => (string)n.CommandParameter!).Should().Equal(Presets.Select(p => p.Hex));
-            native.Should().OnlyContain(n => n.IsEnabled,
-                "the in-window menu bar is hidden on macOS, so these are the only menu entries there");
-        }
-        finally
-        {
-            Close(window, pdf);
-        }
-    }
-
     /// <summary>
     /// The swatches still work where they now live. A real pointer event, so
     /// this also claims the swatch's row in the GUI interaction-coverage gate
@@ -238,9 +175,6 @@ public class TypewriterColorPresetAccessibilityTests
                 "typewriter.setColor.", StringComparison.Ordinal) == true)
             .ToList();
     }
-
-    private static IEnumerable<MenuItem> MenuItems(MainWindow window) =>
-        window.FindControl<Menu>("MainMenuBar")!.GetLogicalDescendants().OfType<MenuItem>();
 
     private static void PressAndRelease(Control target, Visual root)
     {

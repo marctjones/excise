@@ -26,8 +26,9 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #1476: the toolbar may now hide any action with a command, so every such
-/// action needs a menu entry. Three had none: Form Authoring Mode, Auto-detect
-/// Form Fields and the typewriter colour swatches. (The issue also listed
+/// action needs a menu entry. Two had none: Form Authoring Mode and Auto-detect
+/// Form Fields. (The typewriter colour swatches are in the Type tool's strip, which never
+/// overflows, and since #2410 only there.) (The issue also listed
 /// <c>FindCommand</c>; that is the search bar's Find button, not a toolbar item.
 /// The toolbar's Find opens the search bar and was already Edit &gt; Find….)
 ///
@@ -81,68 +82,32 @@ public class ToolbarOverflowMenuEntriesTests
         }
     }
 
-    [FixedAvaloniaFact]
-    public async Task TypewriterColorMenuEntry_IsPointerReachable_AndRecoloursTheActiveBox()
-    {
-        var (vm, window, pdf) = await OpenAsync();
-        try
-        {
-            vm.IsTypewriterMode = true;
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-
-            // Per-preset command id since #1476's follow-up; the shared
-            // typewriter.setColor now names the submenu that hosts them.
-            var red = MenuItemFor(window, "typewriter.setColor.red", "#D0021B");
-            await ClickAsync(red, window);
-
-            vm.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
-            var op = vm.TypewriterTextOperations.Single();
-            op.Style.Color.R.Should().BeApproximately(0xD0 / 255.0, 0.01,
-                "Edit > Typewriter Text Color > Red must restyle the active box, as the toolbar swatch does");
-            AssertRecorded(nameof(MainWindowViewModel.SetTypewriterColorCommand));
-        }
-        finally
-        {
-            Close(window, pdf);
-        }
-    }
-
     /// <summary>
-    /// The three preset lists must stay equal. Since #1476's follow-up the
-    /// swatches live in the typewriter STYLE flyout (there is no separate colour
-    /// button any more) and each carries its own command id, so they are
-    /// collected by the command they run rather than by a shared id.
-    /// <see cref="TypewriterColorPresetAccessibilityTests"/> owns the per-preset
-    /// naming; this test owns "the same eight colours in all three places".
+    /// #2410: the typewriter colours live only in the Type tool's style flyout, which sits in the
+    /// tool strip and never overflows. Neither menu repeats them.
+    /// <see cref="TypewriterColorPresetAccessibilityTests"/> owns the per-preset naming.
     /// </summary>
     [FixedAvaloniaFact]
-    public async Task TypewriterColorPresets_AreTheSameInTheFlyoutTheWindowMenuAndTheMacMenu()
+    public async Task TypewriterColorPresets_LiveOnlyInTheStyleFlyout()
     {
         var (vm, window, pdf) = await OpenAsync();
         try
         {
             var flyout = window.FindControl<Button>("TypewriterStyleFlyoutButton")!.Flyout as Flyout;
-            flyout.Should().NotBeNull("the colour presets moved into the typewriter style flyout");
+            flyout.Should().NotBeNull("the colour presets live in the typewriter style flyout");
             var flyoutPresets = ((Control)flyout!.Content!).GetLogicalDescendants().OfType<Button>()
                 .Where(b => b.CommandParameter is string)
                 .Select(b => (string)b.CommandParameter!)
                 .ToList();
-
-            var menuPresets = MenuItems(window)
-                .Where(m => CommandAccessibility.GetCommandId(m)?.StartsWith("typewriter.setColor.", StringComparison.Ordinal) == true
-                            && m.CommandParameter is string)
-                .Select(m => (string)m.CommandParameter!)
-                .ToList();
-
-            var nativePresets = NativeLeaves(MacNativeMenuBuilder.Create(vm))
-                .Where(n => ReferenceEquals(n.Command, vm.SetTypewriterColorCommand))
-                .Select(n => (string)n.CommandParameter!)
-                .ToList();
-
             flyoutPresets.Should().HaveCount(8);
-            menuPresets.Should().Equal(flyoutPresets, "Edit > Typewriter Text Color must offer the toolbar's swatches");
-            nativePresets.Should().Equal(flyoutPresets, "the macOS menu must offer the toolbar's swatches");
+
+            MenuItems(window)
+                .Select(m => CommandAccessibility.GetCommandId(m) ?? string.Empty)
+                .Should().NotContain(id => id.StartsWith("typewriter.setColor", StringComparison.Ordinal),
+                    "#2410: the Edit menu no longer repeats the colours");
+            NativeLeaves(MacNativeMenuBuilder.Create(vm))
+                .Should().NotContain(n => ReferenceEquals(n.Command, vm.SetTypewriterColorCommand),
+                    "#2410: nor does the macOS menu");
         }
         finally
         {
@@ -160,7 +125,7 @@ public class ToolbarOverflowMenuEntriesTests
             var leaves = NativeLeaves(menu).ToList();
 
             foreach (ICommand command in new ICommand[]
-                     { vm.ToggleFormAuthoringModeCommand, vm.AutoDetectFieldsCommand, vm.SetTypewriterColorCommand })
+                     { vm.ToggleFormAuthoringModeCommand, vm.AutoDetectFieldsCommand })
             {
                 leaves.Should().Contain(n => ReferenceEquals(n.Command, command) && n.IsEnabled,
                     "on macOS the in-window menu bar is hidden, so the native menu is the only menu");

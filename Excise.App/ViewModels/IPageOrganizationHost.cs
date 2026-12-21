@@ -60,6 +60,9 @@ internal interface IPageOrganizationHost
 
     Task<string?> PickFolderAsync(string title);
 
+    /// <summary>Where Insert Pages puts the pages (#2410): the chosen option's index, or null if cancelled.</summary>
+    Task<int?> ChooseInsertPositionAsync(string message, IReadOnlyList<string> options, int defaultIndex);
+
     /// <summary>The 0-based indices of the pages selected in the thumbnails, ascending.</summary>
     IReadOnlyList<int> GetSelectedPageIndices();
 

@@ -22,6 +22,16 @@ internal interface IUserDialogService
         Task.FromResult(false);
 
     /// <summary>
+    /// Ask the user to pick one of <paramref name="options"/> (#2410: where Insert Pages puts
+    /// the pages). Returns the chosen index, or null when the user cancels. The default
+    /// implementation cancels, so a context that cannot ask changes nothing.
+    /// </summary>
+    Task<int?> ChooseAsync(
+        string title, string message, System.Collections.Generic.IReadOnlyList<string> options,
+        int defaultIndex, string actionText) =>
+        Task.FromResult<int?>(null);
+
+    /// <summary>
     /// Ask what to do about unsaved document changes before a close, quit, or
     /// document replacement (#1233).
     /// </summary>

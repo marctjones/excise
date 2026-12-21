@@ -26,12 +26,6 @@ internal partial class MainWindowViewModel
     internal event EventHandler<PerformanceSettings>? PerformanceSettingsApplied;
 
     /// <summary>
-    /// Supplies the viewer's current tile-cache bytes to the Preferences
-    /// readout. Set by the main window, which owns the viewer; null elsewhere.
-    /// </summary>
-    internal Func<long?>? ViewerTileCacheResidentBytesProvider { get; set; }
-
-    /// <summary>
     /// #1650: the page a "current page" COMMAND acts on — the page with the
     /// greatest visible area in the viewport, supplied by the viewer.
     /// </summary>
@@ -160,6 +154,7 @@ internal partial class MainWindowViewModel
         RunFormCalc = settings.RunFormCalc;
         EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions; // #2409
         ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
+        IsFormsToolbarVisible = settings.FormsToolbarVisible;
     }
 
     /// <summary>
@@ -175,10 +170,9 @@ internal partial class MainWindowViewModel
 
     /// <summary>
     /// What a closing window writes for the session it shows: the view modes and panes it
-    /// restores next launch, and every preference. <paramref name="annotationPaletteWasVisible"/>
-    /// is read by the window before it closes the palette.
+    /// restores next launch, and every preference.
     /// </summary>
-    internal void WriteWindowStateTo(WindowSettings settings, bool annotationPaletteWasVisible)
+    internal void WriteWindowStateTo(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         settings.ContinuousScrollEnabled = ContinuousScrollPreference;
@@ -186,7 +180,7 @@ internal partial class MainWindowViewModel
         settings.CoverPageAlone = ShowCoverPageAlone;
         settings.AttachmentsSidebarVisible = IsAttachmentsSidebarVisible;
         settings.AnnotationToolbarVisible = IsAnnotationToolbarVisible;
-        settings.AnnotationPaletteVisible = annotationPaletteWasVisible;
+        settings.FormsToolbarVisible = IsFormsToolbarVisible;
         WritePreferencesTo(settings);
     }
 

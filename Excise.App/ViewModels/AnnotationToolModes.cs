@@ -300,30 +300,6 @@ internal sealed class AnnotationToolModes : ViewModelBase
     public void ApplyAnnotationToolbarPreference(bool visible) =>
         IsAnnotationToolbarVisible = visible;
 
-    private bool _isAnnotationPaletteVisible;
-
-    /// <summary>
-    /// View ▸ Floating Annotation Palette. Shows a movable, owned (non-modal)
-    /// window with icon buttons for every annotation command — a separate
-    /// surface from <see cref="IsAnnotationToolbarVisible"/>; either, both or
-    /// neither may be on. The window itself is view mechanics owned by
-    /// MainWindow's code-behind (like <c>AttachmentsPaneFocusRequested</c>);
-    /// this flag is the one thing the View menu's checked-state binds to.
-    /// </summary>
-    public bool IsAnnotationPaletteVisible
-    {
-        get => _isAnnotationPaletteVisible;
-        set => this.RaiseAndSetIfChanged(ref _isAnnotationPaletteVisible, value);
-    }
-
-    /// <summary>View ▸ Floating Annotation Palette.</summary>
-    public void ToggleAnnotationPalette() =>
-        IsAnnotationPaletteVisible = !IsAnnotationPaletteVisible;
-
-    /// <summary>Restore the persisted palette preference (called by the main window at startup).</summary>
-    public void ApplyAnnotationPalettePreference(bool visible) =>
-        IsAnnotationPaletteVisible = visible;
-
     /// <summary>
     /// Disarm markup because another tool became active, raising only
     /// <see cref="IsMarkupAnnotationMode"/>: the window's tool switch raises the mode text and

@@ -66,14 +66,14 @@ public class PageOrganizationCommandTests
 
     // ── Move current page ─────────────────────────────────────────────────────
     [FixedAvaloniaFact]
-    public async Task MoveCurrentPageEarlierCommand_MovesCurrentPageToPriorIndex()
+    public async Task MovePagesEarlierCommand_MovesCurrentPageToPriorIndex()
     {
         var (dir, src) = NewDir("move-cur-earlier");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 2; // Page 3
 
-        await vm.MoveCurrentPageEarlierCommand.Execute();
+        await vm.MovePagesEarlierCommand.Execute();
 
         // [P1, P2, P3] → move P3 earlier ⇒ [P1, P3, P2]
         PageText(vm, 2).Should().Contain("Page 3 Content");
@@ -83,14 +83,14 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task MoveCurrentPageLaterCommand_MovesCurrentPageToNextIndex()
+    public async Task MovePagesLaterCommand_MovesCurrentPageToNextIndex()
     {
         var (dir, src) = NewDir("move-cur-later");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // Page 2
 
-        await vm.MoveCurrentPageLaterCommand.Execute();
+        await vm.MovePagesLaterCommand.Execute();
 
         // [P1, P2, P3] → move P2 later ⇒ [P1, P3, P2]
         PageText(vm, 3).Should().Contain("Page 2 Content");
@@ -101,14 +101,14 @@ public class PageOrganizationCommandTests
 
     // ── Selected-page operations ─────────────────────────────────────────────
     [FixedAvaloniaFact]
-    public async Task RemoveSelectedPagesCommand_RemovesTheMarkedPages()
+    public async Task RemovePagesCommand_RemovesTheMarkedPages()
     {
         var (dir, src) = NewDir("remove-selected");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2
 
-        await vm.RemoveSelectedPagesCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
 
         vm.TotalPages.Should().Be(3);
         // [P1, P2, P3, P4] − P2 ⇒ [P1, P3, P4]
@@ -119,14 +119,14 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task MoveSelectedPagesEarlierCommand_MovesMarkedPageEarlier()
+    public async Task MovePagesEarlierCommand_MovesMarkedPageEarlier()
     {
         var (dir, src) = NewDir("move-selected-earlier");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
         var (vm, window) = await OpenAsync(src);
         Select(vm, 2); // mark Page 3 (index 2)
 
-        await vm.MoveSelectedPagesEarlierCommand.Execute();
+        await vm.MovePagesEarlierCommand.Execute();
 
         // Page 3 moves from index 2 → index 1 ⇒ 1-based page 2 is now Page 3
         PageText(vm, 2).Should().Contain("Page 3 Content");
@@ -135,19 +135,92 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task MoveSelectedPagesLaterCommand_MovesMarkedPageLater()
+    public async Task MovePagesLaterCommand_MovesMarkedPageLater()
     {
         var (dir, src) = NewDir("move-selected-later");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2 (index 1)
 
-        await vm.MoveSelectedPagesLaterCommand.Execute();
+        await vm.MovePagesLaterCommand.Execute();
 
         // Page 2 moves from index 1 → index 2 ⇒ 1-based page 3 is now Page 2
         PageText(vm, 3).Should().Contain("Page 2 Content");
 
         Close(window, dir);
+    }
+
+    // ── #2411: one command, selection first, current page otherwise ──────────
+    [FixedAvaloniaFact]
+    public async Task RotatePageRightCommand_WithMarkedPages_RotatesThemAll_AsOneUndoStep()
+    {
+        var (dir, src) = NewDir("rotate-selected");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
+        var (vm, window) = await OpenAsync(src);
+        vm.CurrentPageIndex = 0;
+        Select(vm, 1);
+        Select(vm, 3);
+
+        await vm.RotatePageRightCommand.Execute();
+
+        Enumerable.Range(1, 4).Select(n => vm.PdfCoreDocument!.GetPage(n).Rotation)
+            .Should().Equal(0, 90, 0, 90);
+        await vm.UndoCommand.Execute();
+        Enumerable.Range(1, 4).Select(n => vm.PdfCoreDocument!.GetPage(n).Rotation)
+            .Should().Equal(0, 0, 0, 0);
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task PageCommandTarget_NamesWhatThePageCommandsActOn()
+    {
+        var (dir, src) = NewDir("page-target-label");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
+        var (vm, window) = await OpenAsync(src);
+
+        vm.PageCommandTarget.Should().Be("Page");
+        vm.CanRemovePages.Should().BeTrue();
+        Select(vm, 2);
+        vm.PageCommandTarget.Should().Be("Page 3");
+        Select(vm, 0);
+        vm.PageCommandTarget.Should().Be("2 Pages");
+        for (var i = 0; i < 4; i++)
+            vm.MarkPageForOperation(i, true);
+        vm.CanRemovePages.Should().BeFalse("removing every page would leave an empty document");
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task SelectThumbnail_PlainClickClears_ToggleAddsFromCurrent_ShiftSelectsARun()
+    {
+        var (dir, src) = NewDir("thumbnail-select");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 5);
+        var (vm, window) = await OpenAsync(src);
+        vm.CurrentPageIndex = 1;
+
+        vm.SelectThumbnail(3, toggle: true, extend: false).Should().BeFalse("a Ctrl/Cmd-click selects without moving");
+        Marked(vm).Should().Equal(1, 3);
+        vm.SelectThumbnail(3, toggle: true, extend: false);
+        Marked(vm).Should().Equal(1);
+
+        vm.SelectThumbnail(4, toggle: false, extend: true).Should().BeFalse();
+        Marked(vm).Should().Equal(1, 2, 3, 4);
+
+        vm.SelectThumbnail(0, toggle: false, extend: false).Should().BeTrue("a plain click goes to the page");
+        Marked(vm).Should().BeEmpty("and clears the selection, so the commands act on that page");
+
+        vm.MarkPageForOperation(2, true);
+        vm.SelectThumbnailForContextMenu(2);
+        Marked(vm).Should().Equal(2);
+        vm.SelectThumbnailForContextMenu(4);
+        Marked(vm).Should().Equal(4);
+
+        Close(window, dir);
+
+        static int[] Marked(MainWindowViewModel vm) =>
+            vm.PageThumbnails.Where(t => t.IsMarkedForPageOperation).Select(t => t.PageIndex).ToArray();
     }
 
     [FixedAvaloniaFact]
@@ -170,7 +243,7 @@ public class PageOrganizationCommandTests
 
     // ── Add / Insert (picker-driven, seam-injected source path) ──────────────
     [FixedAvaloniaFact]
-    public async Task AddPagesCommand_AppendsInsertedPageAtEnd()
+    public async Task InsertPagesCommand_AtTheEnd_AppendsInsertedPage()
     {
         var (dir, src) = NewDir("add-pages");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -178,17 +251,20 @@ public class PageOrganizationCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
         var (vm, window) = await OpenAsync(src);
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        IReadOnlyList<string>? offered = null;
+        vm.ChooseInsertPositionOverride = options => { offered = options; return Task.FromResult<int?>(2); };
 
-        await vm.AddPagesCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
 
+        offered.Should().Equal("Before page 1", "After page 1", "At the end");
         vm.TotalPages.Should().Be(4);
-        PageText(vm, 4).Should().Contain("INSERTED_MARKER", "AddPages appends at the end");
+        PageText(vm, 4).Should().Contain("INSERTED_MARKER", "\"At the end\" appends");
 
         Close(window, dir);
     }
 
     [FixedAvaloniaFact]
-    public async Task InsertPagesBeforeCurrentCommand_InsertsAtCurrentIndex()
+    public async Task InsertPagesCommand_BeforeCurrent_InsertsAtCurrentIndex()
     {
         var (dir, src) = NewDir("insert-before");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -197,8 +273,9 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // before Page 2 ⇒ new index 1
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(0);
 
-        await vm.InsertPagesBeforeCurrentCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(4);
         // [P1, INSERTED, P2, P3]
@@ -209,7 +286,7 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task InsertPagesAfterCurrentCommand_InsertsAfterCurrentIndex()
+    public async Task InsertPagesCommand_AfterCurrent_InsertsAfterCurrentIndex()
     {
         var (dir, src) = NewDir("insert-after");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -218,8 +295,9 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // after Page 2 ⇒ new index 2
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(1);
 
-        await vm.InsertPagesAfterCurrentCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(4);
         // [P1, P2, INSERTED, P3]
@@ -229,9 +307,28 @@ public class PageOrganizationCommandTests
         Close(window, dir);
     }
 
+    [FixedAvaloniaFact]
+    public async Task InsertPagesCommand_CancelledPositionChoice_ChangesNothing()
+    {
+        var (dir, src) = NewDir("insert-cancel");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
+        var insertPath = Path.Combine(dir, "insert.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
+        var (vm, window) = await OpenAsync(src);
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(null);
+
+        await vm.InsertPagesCommand.Execute();
+
+        vm.TotalPages.Should().Be(3, "cancelling the position choice inserts nothing");
+        vm.CanUndo.Should().BeFalse();
+
+        Close(window, dir);
+    }
+
     // ── Extract ──────────────────────────────────────────────────────────────
     [FixedAvaloniaFact]
-    public async Task ExtractCurrentPageCommand_WritesOnlyTheCurrentPage()
+    public async Task ExtractPagesCommand_WritesOnlyTheCurrentPage()
     {
         var (dir, src) = NewDir("extract-current");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -240,7 +337,7 @@ public class PageOrganizationCommandTests
         vm.CurrentPageIndex = 1; // Page 2
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractCurrentPageCommand.Execute();
+        await vm.ExtractPagesCommand.Execute();
 
         File.Exists(outPath).Should().BeTrue();
         using var extracted = PdfDocument.Open(outPath);
@@ -252,7 +349,7 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task ExtractSelectedPagesCommand_WritesExactlyTheMarkedPages()
+    public async Task ExtractPagesCommand_WritesExactlyTheMarkedPages()
     {
         var (dir, src) = NewDir("extract-selected");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
@@ -262,7 +359,7 @@ public class PageOrganizationCommandTests
         Select(vm, 2); // Page 3
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractSelectedPagesCommand.Execute();
+        await vm.ExtractPagesCommand.Execute();
 
         File.Exists(outPath).Should().BeTrue();
         using var extracted = PdfDocument.Open(outPath);
@@ -362,7 +459,7 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task ExtractCurrentPageCommand_WrittenFile_IsVerifiedByIndependentTools()
+    public async Task ExtractPagesCommand_CurrentPage_WrittenFile_IsVerifiedByIndependentTools()
     {
         RequireOracles();
         var (dir, src) = NewDir("extract-current-oracle");
@@ -372,7 +469,7 @@ public class PageOrganizationCommandTests
         vm.CurrentPageIndex = 1; // Page 2
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractCurrentPageCommand.Execute();
+        await vm.ExtractPagesCommand.Execute();
 
         QpdfReferenceTool.PageCount(outPath).Should().Be(1,
             "an independent parser must agree the extract is a one-page document");
@@ -385,7 +482,7 @@ public class PageOrganizationCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task ExtractSelectedPagesCommand_WrittenFile_IsVerifiedByIndependentTools()
+    public async Task ExtractPagesCommand_MarkedPages_WrittenFile_IsVerifiedByIndependentTools()
     {
         RequireOracles();
         var (dir, src) = NewDir("extract-selected-oracle");
@@ -396,7 +493,7 @@ public class PageOrganizationCommandTests
         Select(vm, 2); // Page 3
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractSelectedPagesCommand.Execute();
+        await vm.ExtractPagesCommand.Execute();
 
         QpdfReferenceTool.PageCount(outPath).Should().Be(2);
         // Order matters: marked pages must land in document order, not selection order.

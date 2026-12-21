@@ -158,6 +158,13 @@
                               access:CommandAccessibility.CommandId="document.exportAllPages"/>
                 </MenuItem>
                 <Separator/>
+                <!-- #2410: Print sits in File, where every platform keeps it. -->
+                <MenuItem Header="_Print..." Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
+                          IsEnabled="{Binding CanPrint}"
+                          ToolTip.Tip="{Binding PrintDisabledReason}"
+                          access:CommandAccessibility.KeepToolTip="True"
+                          access:CommandAccessibility.CommandId="document.print"/>
+                <Separator/>
                 <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}">
                     <!-- Placeholder shown when menu has no items (ensures submenu arrow appears) -->
                     <MenuItem.Styles>
@@ -172,7 +179,7 @@
                 <MenuItem Header="E_xit" Command="{Binding ExitCommand}" access:CommandAccessibility.CommandId="app.exit" InputGesture="Alt+F4"/>
             </MenuItem>
 
-            <!-- EDIT MENU -->
+            <!-- EDIT MENU (#2410: platform order, Undo / clipboard / Find, then the modes) -->
             <MenuItem Header="_Edit">
                 <MenuItem Header="{Binding UndoMenuHeader}" Command="{Binding UndoCommand}" access:CommandAccessibility.CommandId="edit.undo" InputGesture="Ctrl+Z"
                           IsEnabled="{Binding CanUndo}"
@@ -180,6 +187,20 @@
                 <MenuItem Header="{Binding RedoMenuHeader}" Command="{Binding RedoCommand}" access:CommandAccessibility.CommandId="edit.redo" InputGesture="Ctrl+Y"
                           IsEnabled="{Binding CanRedo}"
                           AutomationProperties.Name="Redo"/>
+                <Separator/>
+                <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
+                          IsEnabled="{Binding CanCutFocusedText}"
+                          access:CommandAccessibility.CommandId="edit.cut"/>
+                <MenuItem Header="_Copy Selected Text" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
+                          access:CommandAccessibility.CommandId="edit.copyText">
+                    <MenuItem.IsEnabled>
+                        <!-- #2048: as the macOS menu. #2320: a selection, whichever tool made it. -->
+                        <Binding Path="CanCopyText"/>
+                    </MenuItem.IsEnabled>
+                </MenuItem>
+                <MenuItem Header="Select _All Text" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <Separator/>
                 <MenuItem Header="_Find..." Command="{Binding ToggleSearchCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+F"
                           access:CommandAccessibility.CommandId="search.open">
@@ -190,6 +211,7 @@
                 <MenuItem Header="Find _Previous" Command="{Binding FindPreviousCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Shift+F3"
                           access:CommandAccessibility.CommandId="search.previous"/>
                 <Separator/>
+                <!-- #2410: the typewriter colours live only in the Type tool's style strip. -->
                 <MenuItem Header="_Select Text Mode" Command="{Binding ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectTextMode">
                     <MenuItem.Icon>
@@ -202,41 +224,7 @@
                         <TextBlock Text="✓" IsVisible="{Binding IsTypewriterMode}"/>
                     </MenuItem.Icon>
                 </MenuItem>
-                <!-- #1476: the toolbar's colour swatches can be hidden on a narrow
-                     window, so the same eight presets live here. Setting a colour
-                     with no active box sets the colour of the next box drawn. -->
-                <!-- Each preset carries its OWN command id, so the accessible
-                     name CommandAccessibility derives from the registry says
-                     WHICH colour. Sharing typewriter.setColor across all eight
-                     made a screen reader announce eight identical items over a
-                     visible affordance (a colour) it cannot read at all.
-                     The submenu keeps the generic id: it is still the scripting
-                     entry point for an arbitrary hex, and the registry gate
-                     requires every declared id to be GUI-reachable. Its tooltip
-                     is suppressed — a submenu header does not want one. -->
-                <MenuItem Header="Typewriter Text Co_lor"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="typewriter.setColor"
-                          access:CommandAccessibility.ShowToolTip="False">
-                    <MenuItem Header="Black" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#000000"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.black"/>
-                    <MenuItem Header="Gray" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#555555"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.gray"/>
-                    <MenuItem Header="Red" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#D0021B"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.red"/>
-                    <MenuItem Header="Orange" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#F5A623"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.orange"/>
-                    <MenuItem Header="Green" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#2E7D32"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.green"/>
-                    <MenuItem Header="Blue" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#1565C0"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.blue"/>
-                    <MenuItem Header="Purple" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#6A1B9A"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.purple"/>
-                    <MenuItem Header="White" Command="{Binding SetTypewriterColorCommand}" CommandParameter="#FFFFFF"
-                              access:CommandAccessibility.CommandId="typewriter.setColor.white"/>
-                </MenuItem>
-                <!-- #1476: Form Authoring is a mode like Typewriter; the toolbar
-                     toggle is among the first actions a narrow window hides. -->
+                <!-- #1476: Form Authoring is a mode like Typewriter. -->
                 <MenuItem Header="Form _Authoring Mode" Command="{Binding ToggleFormAuthoringModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.toggleAuthoring">
@@ -255,152 +243,112 @@
                           Command="{Binding DiscardPendingTypewriterEditsCommand}" access:CommandAccessibility.CommandId="typewriter.discardPendingEdits"
                           IsEnabled="{Binding HasPendingTypewriterEdits}"
                           AutomationProperties.Name="Discard pending type-over edits"/>
-                <MenuItem Header="Select _All Text" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="edit.selectAll"/>
-                <MenuItem Header="_Copy Selected Text" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
-                          access:CommandAccessibility.CommandId="edit.copyText">
-                    <MenuItem.IsEnabled>
-                        <!-- #2048: as the macOS menu. #2320: a selection, whichever tool made it. -->
-                        <Binding Path="CanCopyText"/>
-                    </MenuItem.IsEnabled>
-                </MenuItem>
-                <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
-                          IsEnabled="{Binding CanCutFocusedText}"
-                          access:CommandAccessibility.CommandId="edit.cut"/>
             </MenuItem>
 
-            <!-- ANNOTATE MENU -->
+            <!-- ANNOTATE MENU (#2410): the everyday tools first; every other annotation type
+                 and stamp ISO 32000-2 defines stays, lower down in submenus. -->
             <MenuItem Header="_Annotate">
-                <MenuItem Header="_Highlight Tool" Command="{Binding ToggleHighlightModeCommand}"
+                <MenuItem Header="_Highlight" Command="{Binding ToggleHighlightModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"/>
-                <MenuItem Header="_Underline Tool" Command="{Binding ToggleUnderlineModeCommand}"
+                <MenuItem Header="_Underline" Command="{Binding ToggleUnderlineModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"/>
-                <MenuItem Header="Strike_out Tool" Command="{Binding ToggleStrikeOutModeCommand}"
+                <MenuItem Header="Strike_out" Command="{Binding ToggleStrikeOutModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"/>
-                <MenuItem Header="S_quiggly Tool" Command="{Binding ToggleSquigglyModeCommand}"
+                <MenuItem Header="Sticky _Note" Command="{Binding ToggleStickyNoteToolCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"/>
-                <Separator/>
-                <MenuItem Header="Draw S_quare" Command="{Binding ToggleSquareModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleSquareMode"/>
-                <MenuItem Header="Draw C_ircle" Command="{Binding ToggleCircleModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleCircleMode"/>
-                <MenuItem Header="Draw _Text Box..." Command="{Binding ToggleFreeTextModeCommand}"
+                          access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"/>
+                <MenuItem Header="_Text Box" Command="{Binding ToggleFreeTextModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleFreeTextMode"/>
-                <MenuItem Header="Draw Stam_p"
+                <MenuItem Header="_Draw (Ink)" Command="{Binding ToggleFreehandModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleDrawMode"/>
+                <MenuItem Header="S_quare" Command="{Binding ToggleSquareModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleSquareMode"/>
+                <MenuItem Header="C_ircle" Command="{Binding ToggleCircleModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleCircleMode"/>
+                <MenuItem Header="_Line" Command="{Binding ToggleLineModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleLineMode"/>
+                <MenuItem Header="_Arrow" Command="{Binding ToggleArrowModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleArrowMode"/>
+                <MenuItem Header="I_mage Stamp..." Command="{Binding ToggleImageStampModeCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"/>
+                <Separator/>
+                <MenuItem Header="Stam_p"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleStampMode">
                     <MenuItem Header="Approved" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Approved"/>
-                    <MenuItem Header="Experimental" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="Experimental"/>
-                    <MenuItem Header="Not Approved" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="NotApproved"/>
-                    <MenuItem Header="As Is" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="AsIs"/>
-                    <MenuItem Header="Expired" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="Expired"/>
-                    <MenuItem Header="Not For Public Release" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="NotForPublicRelease"/>
-                    <MenuItem Header="Confidential" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="Confidential"/>
-                    <MenuItem Header="Sold" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="Sold"/>
-                    <MenuItem Header="Departmental" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="Departmental"/>
-                    <MenuItem Header="Top Secret" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="TopSecret"/>
                     <MenuItem Header="Draft" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Draft"/>
-                    <MenuItem Header="For Comment" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="ForComment"/>
+                    <MenuItem Header="Confidential" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                              CommandParameter="Confidential"/>
                     <MenuItem Header="Final" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Final"/>
-                    <MenuItem Header="For Public Release" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="ForPublicRelease"/>
-                    <MenuItem Header="Information Only" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
-                              CommandParameter="InformationOnly"/>
+                    <Separator/>
+                    <MenuItem Header="_More Stamps">
+                        <MenuItem Header="Experimental" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="Experimental"/>
+                        <MenuItem Header="Not Approved" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="NotApproved"/>
+                        <MenuItem Header="As Is" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="AsIs"/>
+                        <MenuItem Header="Expired" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="Expired"/>
+                        <MenuItem Header="Not For Public Release" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="NotForPublicRelease"/>
+                        <MenuItem Header="Sold" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="Sold"/>
+                        <MenuItem Header="Departmental" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="Departmental"/>
+                        <MenuItem Header="Top Secret" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="TopSecret"/>
+                        <MenuItem Header="For Comment" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="ForComment"/>
+                        <MenuItem Header="For Public Release" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="ForPublicRelease"/>
+                        <MenuItem Header="Information Only" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                                  CommandParameter="InformationOnly"/>
+                    </MenuItem>
                 </MenuItem>
-                <MenuItem Header="Draw I_mage Stamp..." Command="{Binding ToggleImageStampModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"/>
-                <MenuItem Header="_Draw (Ink)" Command="{Binding ToggleFreehandModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleDrawMode"/>
-                <MenuItem Header="Draw _Line" Command="{Binding ToggleLineModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleLineMode"/>
-                <MenuItem Header="Draw _Arrow" Command="{Binding ToggleArrowModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleArrowMode"/>
-                <MenuItem Header="Draw Pol_ygon" Command="{Binding TogglePolygonModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.togglePolygonMode"/>
-                <MenuItem Header="Draw Poly_Line" Command="{Binding TogglePolyLineModeCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"/>
-
                 <Separator/>
-                <MenuItem Header="Add _Sticky Note..." Command="{Binding AddStickyNoteAnnotationCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.addStickyNote"/>
-                <MenuItem Header="_Place Sticky Note (click page)" Command="{Binding ToggleStickyNoteToolCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"/>
+                <MenuItem Header="More _Tools">
+                    <MenuItem Header="S_quiggly" Command="{Binding ToggleSquigglyModeCommand}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"/>
+                    <MenuItem Header="Pol_ygon" Command="{Binding TogglePolygonModeCommand}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="annotation.togglePolygonMode"/>
+                    <MenuItem Header="Poly_Line" Command="{Binding TogglePolyLineModeCommand}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"/>
+                </MenuItem>
             </MenuItem>
 
-            <!-- DOCUMENT MENU -->
+            <!-- DOCUMENT MENU. #2411: every page command acts on the pages selected in the
+                 thumbnails, or on the current page when none are; the label says which. -->
             <MenuItem Header="_Document">
-                <MenuItem Header="_Add Pages..." Command="{Binding AddPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.addPages">
+                <MenuItem Header="_Insert Pages..." Command="{Binding InsertPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="document.insertPages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconAdd}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="Insert Pages _Before Current..." Command="{Binding InsertPagesBeforeCurrentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.insertPagesBefore"/>
-                <MenuItem Header="Insert Pages _After Current..." Command="{Binding InsertPagesAfterCurrentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.insertPagesAfter"/>
-                <MenuItem Header="_Extract Current Page..." Command="{Binding ExtractCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.extractCurrentPage"/>
-                <MenuItem Header="Extract _Selected Pages..." Command="{Binding ExtractSelectedPagesCommand}"
-                          IsEnabled="{Binding HasSelectedPages}"
-                          access:CommandAccessibility.CommandId="document.extractSelectedPages"/>
+                <MenuItem Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="document.extractPages"/>
                 <Separator/>
-                <MenuItem Header="_Combine Documents..." Command="{Binding CombineDocumentsCommand}"
-                          access:CommandAccessibility.CommandId="document.combine"/>
-                <MenuItem Header="S_plit Document..." Command="{Binding SplitDocumentCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.split"/>
-                <Separator/>
-                <MenuItem Header="Move Page _Earlier" Command="{Binding MoveCurrentPageEarlierCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.moveCurrentPageEarlier"/>
-                <MenuItem Header="Move Page _Later" Command="{Binding MoveCurrentPageLaterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.moveCurrentPageLater"/>
-                <MenuItem Header="Move Selected Pages E_arlier" Command="{Binding MoveSelectedPagesEarlierCommand}"
-                          IsEnabled="{Binding CanMoveSelectedPagesEarlier}"
-                          access:CommandAccessibility.CommandId="document.moveSelectedPagesEarlier"/>
-                <MenuItem Header="Move Selected Pages L_ater" Command="{Binding MoveSelectedPagesLaterCommand}"
-                          IsEnabled="{Binding CanMoveSelectedPagesLater}"
-                          access:CommandAccessibility.CommandId="document.moveSelectedPagesLater"/>
-                <Separator/>
-                <MenuItem Header="_Remove Current Page" Command="{Binding RemoveCurrentPageCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="document.removeCurrentPage">
-                    <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconDelete}"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Remove Selected Pages" Command="{Binding RemoveSelectedPagesCommand}"
-                          IsEnabled="{Binding CanRemoveSelectedPages}"
-                          access:CommandAccessibility.CommandId="document.removeSelectedPages"/>
-                <MenuItem Header="Clear Page Selection" Command="{Binding ClearSelectedPagesCommand}"
-                          IsEnabled="{Binding HasSelectedPages}"
-                          access:CommandAccessibility.CommandId="document.clearPageSelection"/>
-                <Separator/>
+                <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _Earlier'}" Command="{Binding MovePagesEarlierCommand}"
+                          IsEnabled="{Binding CanMovePagesEarlier}"
+                          access:CommandAccessibility.CommandId="document.movePagesEarlier"/>
+                <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _Later'}" Command="{Binding MovePagesLaterCommand}"
+                          IsEnabled="{Binding CanMovePagesLater}"
+                          access:CommandAccessibility.CommandId="document.movePagesLater"/>
                 <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
                 <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
@@ -408,11 +356,17 @@
                 <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
                 <Separator/>
-                <MenuItem Header="_Print..." Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
-                          IsEnabled="{Binding CanPrint}"
-                          ToolTip.Tip="{Binding PrintDisabledReason}"
-                          access:CommandAccessibility.KeepToolTip="True"
-                          access:CommandAccessibility.CommandId="document.print"/>
+                <MenuItem Header="{Binding PageCommandTarget, StringFormat='Re_move {0}'}" Command="{Binding RemovePagesCommand}"
+                          IsEnabled="{Binding CanRemovePages}"
+                          access:CommandAccessibility.CommandId="document.removePages">
+                    <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconDelete}"/></MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="_Combine Documents..." Command="{Binding CombineDocumentsCommand}"
+                          access:CommandAccessibility.CommandId="document.combine"/>
+                <MenuItem Header="S_plit Document..." Command="{Binding SplitDocumentCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="document.split"/>
                 <Separator/>
                 <MenuItem Header="_Security..." Command="{Binding SecurityCommand}"
                           ToolTip.Tip="Set, change, or remove password protection on this document."
@@ -431,7 +385,7 @@
                           IsChecked="{Binding EnforceDocumentRestrictions, Mode=OneWay}"
                           Command="{Binding ToggleEnforceDocumentRestrictionsCommand}"
                           access:CommandAccessibility.CommandId="document.enforceRestrictions"/>
-                <MenuItem Header="_Attachments" Command="{Binding AttachmentsCommand}"
+                <MenuItem Header="Att_achments" Command="{Binding AttachmentsCommand}"
                           ToolTip.Tip="Show the Attachments pane: files embedded in this document."
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.attachments"/>
@@ -445,7 +399,7 @@
                           access:CommandAccessibility.CommandId="document.reduceFileSize"/>
             </MenuItem>
 
-            <!-- REDACTION MENU -->
+            <!-- REDACTION MENU (#2410: Clipboard History is in the View menu only) -->
             <MenuItem Header="_Redaction">
                 <MenuItem Header="_Enable Redaction Mode" Command="{Binding ToggleRedactionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="redaction.toggleMode">
@@ -464,19 +418,6 @@
                     </MenuItem.IsEnabled>
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconRedact}" Foreground="{DynamicResource DangerBrush}"/></MenuItem.Icon>
                 </MenuItem>
-                <Separator/>
-                <!-- Toggle items bind IsChecked ONE-WAY and mutate state only via
-                     their Command. A TwoWay IsChecked binding with no Command is
-                     what desynced these menus before: MenuItem does not toggle
-                     itself, so the click did nothing and the check never moved.
-                     ToggleType is kept so screen readers still get the UIA Toggle
-                     pattern (AutomationProperties alone cannot express it). -->
-                <MenuItem x:Name="RedactionClipboardMenuItem"
-                          Header="_View Clipboard History"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsClipboardSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleClipboardSidebarCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleClipboardHistory"/>
             </MenuItem>
 
             <!-- TOOLS MENU -->
@@ -486,21 +427,39 @@
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem x:Name="RevealHiddenTextMenuItem"
-                          Header="Reveal _Hidden Text (audit overlay)"
-                          ToolTip.Tip="Surface text that is present in the PDF but visually covered by an opaque overlay — the classic 'black-box redaction' failure mode. Text inside images is not checked."
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding RevealHiddenText, Mode=OneWay}"
-                          Command="{Binding ToggleRevealHiddenTextCommand}"
-                          access:CommandAccessibility.CommandId="tools.revealHiddenText"/>
-                <Separator/>
-                <!-- #1476: the toolbar's auto-detect button is the second action a
-                     narrow window hides, so it needs a menu home. -->
+                <!-- #1476: the auto-detect button sits on the optional Forms toolbar, so it needs a menu home. -->
                 <MenuItem Header="Auto-detect Form _Fields" Command="{Binding AutoDetectFieldsCommand}"
                           ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares."
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.autoDetectFields"/>
+                <Separator/>
+                <!-- #2410: the forensic views live together, at the bottom. Toggle items bind
+                     IsChecked ONE-WAY and change state only through their Command. -->
+                <MenuItem Header="A_udit">
+                    <MenuItem x:Name="RevealHiddenTextMenuItem"
+                              Header="Reveal _Hidden Text (audit overlay)"
+                              ToolTip.Tip="Surface text that is present in the PDF but visually covered by an opaque overlay — the classic 'black-box redaction' failure mode."
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding RevealHiddenText, Mode=OneWay}"
+                              Command="{Binding ToggleRevealHiddenTextCommand}"
+                              access:CommandAccessibility.CommandId="tools.revealHiddenText"/>
+                    <MenuItem x:Name="ViewAnnotationAuditMenuItem"
+                              Header="Reveal Hi_dden Annotations"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsAnnotationAuditModeEnabled, Mode=OneWay}"
+                              Command="{Binding ToggleAnnotationAuditModeCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
+                    <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
+                         what MuPDF and Ghostscript paint. Redaction mode and pending marks force it on. -->
+                    <MenuItem x:Name="ViewExtendedContentMenuItem"
+                              Header="Show E_xtended Layer Content"
+                              ToolTip.Tip="Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Always on in Redaction Mode and while a redaction mark is pending."
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsExtendedContentViewEnabled, Mode=OneWay}"
+                              Command="{Binding ToggleExtendedContentViewCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
+                </MenuItem>
                 <Separator/>
                 <MenuItem Header="_Preferences..." Command="{Binding ShowPreferencesCommand}" InputGesture="Ctrl+,"
                           access:CommandAccessibility.CommandId="app.preferences">
@@ -516,7 +475,6 @@
                           access:CommandAccessibility.CommandId="view.zoomOut"/>
                 <MenuItem Header="_Actual Size" Command="{Binding ZoomActualSizeCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D0"
                           access:CommandAccessibility.CommandId="view.zoomActualSize"/>
-                <Separator/>
                 <MenuItem Header="Fit _Width" Command="{Binding ZoomFitWidthCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D1"
                           access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
                 <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D2"
@@ -569,67 +527,56 @@
                           IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                           Command="{Binding ToggleAttachmentsCommand}"
                           access:CommandAccessibility.CommandId="view.toggleAttachments"/>
+                <MenuItem x:Name="ViewClipboardMenuItem"
+                          Header="Show C_lipboard History"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsClipboardSidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleClipboardSidebarCommand}"
+                          access:CommandAccessibility.CommandId="view.toggleClipboardHistory"/>
+                <Separator/>
                 <MenuItem x:Name="ViewAnnotationsMenuItem"
                           Header="Show _Annotations"
                           ToggleType="CheckBox"
                           IsChecked="{Binding AreAnnotationsVisible, Mode=OneWay}"
                           Command="{Binding ToggleAnnotationsCommand}"
                           access:CommandAccessibility.CommandId="view.toggleAnnotations"/>
-                <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
-                          Header="Show C_omments"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding AreCommentAnnotationsVisible, Mode=OneWay}"
-                          Command="{Binding ToggleCommentAnnotationsCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
-                <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
-                          Header="Show Form _Fields and Links"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
-                          Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
                 <MenuItem x:Name="ViewHighlightFormFieldsMenuItem"
                           Header="_Highlight Form Fields"
                           ToggleType="CheckBox"
                           IsChecked="{Binding AreFormFieldsHighlighted, Mode=OneWay}"
                           Command="{Binding ToggleFormFieldHighlightingCommand}"
                           access:CommandAccessibility.CommandId="view.toggleFormFieldHighlighting"/>
-                <MenuItem x:Name="ViewAnnotationAuditMenuItem"
-                          Header="Reveal Hi_dden Annotations (Audit)"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsAnnotationAuditModeEnabled, Mode=OneWay}"
-                          Command="{Binding ToggleAnnotationAuditModeCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
-                <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
-                     what MuPDF and Ghostscript paint. Redaction mode and pending marks force it on. -->
-                <MenuItem x:Name="ViewExtendedContentMenuItem"
-                          Header="Show E_xtended Layer Content"
-                          ToolTip.Tip="Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Always on in Redaction Mode and while a redaction mark is pending."
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsExtendedContentViewEnabled, Mode=OneWay}"
-                          Command="{Binding ToggleExtendedContentViewCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
-                <MenuItem x:Name="ViewClipboardMenuItem"
-                          Header="Show _Clipboard History"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsClipboardSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleClipboardSidebarCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleClipboardHistory"/>
+                <!-- #2410: the finer annotation filters, one level down. -->
+                <MenuItem Header="Annotation T_ypes">
+                    <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
+                              Header="Show C_omments"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreCommentAnnotationsVisible, Mode=OneWay}"
+                              Command="{Binding ToggleCommentAnnotationsCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
+                    <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
+                              Header="Show Form _Fields and Links"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
+                              Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
+                </MenuItem>
                 <Separator/>
-                <!-- #1789: two optional, independently-toggleable surfaces for the
-                     same annotation commands the Annotate menu already exposes —
-                     off by default, either/both/neither may be on. -->
-                <MenuItem x:Name="ViewAnnotationToolbarMenuItem"
-                          Header="Annotation _Toolbar"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleAnnotationToolbarCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"/>
-                <MenuItem x:Name="ViewAnnotationPaletteMenuItem"
-                          Header="_Floating Annotation Palette"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsAnnotationPaletteVisible, Mode=OneWay}"
-                          Command="{Binding ToggleAnnotationPaletteCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleAnnotationPalette"/>
+                <!-- #2410: purpose-specific toolbar rows, each off by default. -->
+                <MenuItem Header="Tool_bars">
+                    <MenuItem x:Name="ViewAnnotationToolbarMenuItem"
+                              Header="_Annotation"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleAnnotationToolbarCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"/>
+                    <MenuItem x:Name="ViewFormsToolbarMenuItem"
+                              Header="_Forms"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsFormsToolbarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleFormsToolbarCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleFormsToolbar"/>
+                </MenuItem>
             </MenuItem>
 
             <!-- WINDOW MENU (#1553): every open document; the view model builds
@@ -658,7 +605,7 @@
              hiding only decides what stays one click away. ToolbarWidthTests
              pins all of this.
 
-             #1988 groups, left to right: view | document | tools | forms | rotate, then a
+             #1988 groups, left to right: view | document | tools | rotate, then a
              trailing group flush right: Find, Undo, Redo and More. More appears only
              while something does not fit and offers exactly the hidden items.
              The tool-specific controls (typewriter style, Apply, form field type) are
@@ -673,11 +620,11 @@
                55  continuous scroll
                50  Highlight, Note
                25  Flatten Form
-               20  Form Authoring
-               15  Auto-detect Fields
                10  rotate left/right            (Document menu, Ctrl+L / Ctrl+R)
              Zoom keeps its own Auto column, so #589's guarantee holds by
-             construction and zoom is never hidden.
+             construction and zoom is never hidden. Fit Width and Fit Page are in
+             the zoom box's menu (#2410). Form Authoring and Auto-detect Fields are
+             on the Forms toolbar (View > Toolbars > Forms, #2410).
 
              Direct children of the panel must not bind IsVisible: the panel
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
@@ -894,32 +841,6 @@
                             Width="1" Height="24" Margin="3,0"
                             Background="{DynamicResource DividerBrush}"/>
 
-                    <!-- Forms -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="20"
-                            Command="{Binding ToggleFormAuthoringModeCommand}"
-                            Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsFormAuthoringMode}"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="form.toggleAuthoring"
-                            ToolTip.Tip="Form Authoring Mode — drag to define a new field"
-                            AutomationProperties.Name="Form Authoring Mode">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
-                    </Button>
-
-                    <Button toolbar:PriorityToolbarPanel.Priority="15"
-                            Command="{Binding AutoDetectFieldsCommand}"
-                            Classes="modern-button toolbar-button"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="form.autoDetectFields"
-                            ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares"
-                            AutomationProperties.Name="Auto-detect Form Fields">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
-                    </Button>
-
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="3,0"
-                            Background="{DynamicResource DividerBrush}"/>
-
                     <!-- Page Rotation -->
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
                             Content="↺" Command="{Binding RotatePageLeftCommand}"
@@ -1024,13 +945,6 @@
                             ToolTip.Tip="Zoom In (Ctrl++)"
                             AutomationProperties.Name="Zoom In"
                             AutomationProperties.HelpText="Increase zoom level"/>
-                    <Button Content="Fit" Command="{Binding ZoomFitWidthCommand}"
-                            Classes="modern-button" Padding="10,6" FontSize="11"
-                            IsEnabled="{Binding IsDocumentLoaded}"
-                            access:CommandAccessibility.CommandId="view.zoomFitWidth"
-                            ToolTip.Tip="Fit Width (Ctrl+1)"
-                            AutomationProperties.Name="Fit Width"
-                            AutomationProperties.HelpText="Fit the page to the window width. Shortcut: Ctrl+1."/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -1456,6 +1370,45 @@
                 </Button>
             </toolbar:PriorityToolbarPanel>
         </Border>
+
+        <!-- #2410: the Forms toolbar row (View > Toolbars > Forms), off by default. Form
+             Authoring and Auto-detect Fields left the main toolbar for it; both are also in
+             the Edit and Tools menus. -->
+        <Border x:Name="FormsToolbarBorder"
+                IsVisible="{Binding IsFormsToolbarVisible}"
+                Background="{DynamicResource SecondaryBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,6"
+                AutomationProperties.Name="Forms toolbar">
+            <StackPanel Orientation="Horizontal" Spacing="4" MinHeight="32">
+                <Button x:Name="FormsToolbarAuthoringButton"
+                        Command="{Binding ToggleFormAuthoringModeCommand}"
+                        Classes="modern-button toggle toolbar-button labelled"
+                        Classes.active="{Binding IsFormAuthoringMode}"
+                        IsEnabled="{Binding IsDocumentLoaded}"
+                        access:CommandAccessibility.CommandId="form.toggleAuthoring"
+                        ToolTip.Tip="Form Authoring Mode — drag to define a new field"
+                        AutomationProperties.Name="Form Authoring Mode">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
+                        <TextBlock Classes="toolbar-label" Text="Form Authoring"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FormsToolbarAutoDetectButton"
+                        Command="{Binding AutoDetectFieldsCommand}"
+                        Classes="modern-button toolbar-button labelled"
+                        IsEnabled="{Binding IsDocumentLoaded}"
+                        access:CommandAccessibility.CommandId="form.autoDetectFields"
+                        ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares"
+                        AutomationProperties.Name="Auto-detect Form Fields">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
+                        <TextBlock Classes="toolbar-label" Text="Auto-detect Fields"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
         </StackPanel>
 
         <!-- Search Bar -->
@@ -1718,15 +1671,23 @@
                               IsVisible="{Binding IsSidebarSplitterVisible}"/>
 
                 <!-- Thumbnails -->
+                <!-- #2411: the page commands act on the pages selected here (Ctrl/Cmd-click,
+                     Shift-click or the check boxes), or the current page when none are. Delete
+                     removes them, Escape clears the selection, right-click offers the rest. -->
                 <Grid x:Name="ThumbnailsPanel"
                       Grid.Row="2" RowDefinitions="Auto,*"
                       IsVisible="{Binding IsThumbnailsSidebarVisible}">
+                    <Grid.KeyBindings>
+                        <KeyBinding Gesture="Delete" Command="{Binding RemovePagesCommand}"/>
+                        <KeyBinding Gesture="Back" Command="{Binding RemovePagesCommand}"/>
+                        <KeyBinding Gesture="Escape" Command="{Binding ClearSelectedPagesCommand}"/>
+                    </Grid.KeyBindings>
                     <Border Grid.Row="0"
                             Background="{DynamicResource SecondaryBackgroundBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,0,0,1"
                             Padding="10,6">
-                        <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+                        <Grid RowDefinitions="Auto">
                             <DockPanel Grid.Row="0">
                                 <TextBlock Text="Thumbnails"
                                            FontWeight="SemiBold" FontSize="12"
@@ -1734,43 +1695,6 @@
                                 <TextBlock Classes="caption" Text="{Binding PageSelectionSummary}"
                                            HorizontalAlignment="Right"/>
                             </DockPanel>
-                            <WrapPanel Grid.Row="1" Orientation="Horizontal">
-                                <Button Content="↑" Command="{Binding MoveSelectedPagesEarlierCommand}"
-                                        Classes="modern-button"
-                                        Margin="0,0,4,4"
-                                        IsEnabled="{Binding CanMoveSelectedPagesEarlier}"
-                                        access:CommandAccessibility.CommandId="document.moveSelectedPagesEarlier"
-                                        ToolTip.Tip="Move selected pages earlier"
-                                        AutomationProperties.Name="Move Selected Pages Earlier"/>
-                                <Button Content="↓" Command="{Binding MoveSelectedPagesLaterCommand}"
-                                        Classes="modern-button"
-                                        Margin="0,0,4,4"
-                                        IsEnabled="{Binding CanMoveSelectedPagesLater}"
-                                        access:CommandAccessibility.CommandId="document.moveSelectedPagesLater"
-                                        ToolTip.Tip="Move selected pages later"
-                                        AutomationProperties.Name="Move Selected Pages Later"/>
-                                <Button Content="Extract" Command="{Binding ExtractSelectedPagesCommand}"
-                                        Classes="modern-button"
-                                        Margin="0,0,4,4"
-                                        IsEnabled="{Binding HasSelectedPages}"
-                                        access:CommandAccessibility.CommandId="document.extractSelectedPages"
-                                        ToolTip.Tip="Extract selected pages"
-                                        AutomationProperties.Name="Extract Selected Pages"/>
-                                <Button Content="Remove" Command="{Binding RemoveSelectedPagesCommand}"
-                                        Classes="modern-button"
-                                        Margin="0,0,4,4"
-                                        IsEnabled="{Binding CanRemoveSelectedPages}"
-                                        access:CommandAccessibility.CommandId="document.removeSelectedPages"
-                                        ToolTip.Tip="Remove selected pages"
-                                        AutomationProperties.Name="Remove Selected Pages"/>
-                                <Button Content="Clear" Command="{Binding ClearSelectedPagesCommand}"
-                                        Classes="modern-button"
-                                        Margin="0,0,4,4"
-                                        IsEnabled="{Binding HasSelectedPages}"
-                                        access:CommandAccessibility.CommandId="document.clearPageSelection"
-                                        ToolTip.Tip="Clear page selection"
-                                        AutomationProperties.Name="Clear Page Selection"/>
-                            </WrapPanel>
                         </Grid>
                     </Border>
                     <ScrollViewer Grid.Row="1">
@@ -1799,6 +1723,36 @@
                                             access:CommandAccessibility.CommandId="view.goToPage"
                                             Cursor="Hand"
                                             Classes.selected="{Binding IsSelected}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu x:Name="ThumbnailContextMenu">
+                                            <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='_Extract {0}...'}"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ExtractPagesCommand}"
+                                                      access:CommandAccessibility.CommandId="document.extractPages"/>
+                                            <Separator/>
+                                            <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Move {0} _Earlier'}"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesEarlierCommand}"
+                                                      IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesEarlier}"
+                                                      access:CommandAccessibility.CommandId="document.movePagesEarlier"/>
+                                            <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Move {0} _Later'}"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesLaterCommand}"
+                                                      IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesLater}"
+                                                      access:CommandAccessibility.CommandId="document.movePagesLater"/>
+                                            <MenuItem Header="Rotate _Left 90°" InputGesture="Ctrl+L"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
+                                                      access:CommandAccessibility.CommandId="document.rotateLeft"/>
+                                            <MenuItem Header="Rotate _Right 90°" InputGesture="Ctrl+R"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
+                                                      access:CommandAccessibility.CommandId="document.rotateRight"/>
+                                            <MenuItem Header="Rotate _180°"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
+                                                      access:CommandAccessibility.CommandId="document.rotate180"/>
+                                            <Separator/>
+                                            <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Re_move {0}'}" InputGesture="Delete"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePagesCommand}"
+                                                      IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanRemovePages}"
+                                                      access:CommandAccessibility.CommandId="document.removePages"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
                                     <Border Padding="6"
                                             Background="{DynamicResource CardBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
@@ -2006,16 +1960,17 @@
                                           Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateRight"
                                           Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}"/>
-                                <MenuItem access:CommandAccessibility.CommandId="document.extractCurrentPage"
-                                          Header="_Extract This Page..." Command="{Binding ExtractCurrentPageCommand}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="document.extractPages"
+                                          Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"
                                           Header="E_xport This Page..." Command="{Binding ExportCurrentPageCommand}"
                                           IsEnabled="{Binding CanCopyContent}"
                                           ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <Separator/>
-                                <MenuItem access:CommandAccessibility.CommandId="document.removeCurrentPage"
-                                          Header="Remove This _Page" Command="{Binding RemoveCurrentPageCommand}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="document.removePages"
+                                          Header="{Binding PageCommandTarget, StringFormat='Re_move {0}'}" Command="{Binding RemovePagesCommand}"
+                                          IsEnabled="{Binding CanRemovePages}"/>
                             </ContextMenu>
                         </controls:PdfViewerControl.ContextMenu>
                     </controls:PdfViewerControl>

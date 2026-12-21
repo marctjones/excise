@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
@@ -22,7 +23,7 @@ public class PerformancePreferencesTests
     {
         int cpu = Environment.ProcessorCount;
 
-        PerformanceSettings.LowMemory.Should().Be(new PerformanceSettings(
+        PerformanceSettings.Lean.Should().Be(new PerformanceSettings(
             TileCacheBudgetMb: 64, SinglePageCachedPages: 2, ThumbnailPrewarm: false, ThumbnailKeepMargin: 16,
             SoftCacheTrims: true, IdleTrimSeconds: 15, RenderThreads: 2));
         // #1565: ThumbnailPrewarm went false in Balanced (Marc, 2026-09-17) —
@@ -31,7 +32,7 @@ public class PerformancePreferencesTests
         PerformanceSettings.Balanced.Should().Be(new PerformanceSettings(
             TileCacheBudgetMb: 200, SinglePageCachedPages: 6, ThumbnailPrewarm: false, ThumbnailKeepMargin: 48,
             SoftCacheTrims: true, IdleTrimSeconds: 30, RenderThreads: Math.Clamp(cpu - 1, 2, 6)));
-        PerformanceSettings.Fast.Should().Be(new PerformanceSettings(
+        PerformanceSettings.Responsive.Should().Be(new PerformanceSettings(
             TileCacheBudgetMb: 400, SinglePageCachedPages: 12, ThumbnailPrewarm: true, ThumbnailKeepMargin: 48,
             SoftCacheTrims: false, IdleTrimSeconds: 30, RenderThreads: Math.Max(1, Math.Min(cpu - 1, 8))));
     }
@@ -62,14 +63,14 @@ public class PerformancePreferencesTests
     }
 
     [Fact]
-    public void ASavedSoftTriggersFalse_WithNoPresetName_IsKept_AndReadsAsCustom()
+    public void ASavedSoftTriggersFalse_WithNoPresetName_MigratesToTheNearestPreset()
     {
         File.WriteAllText(AppPaths.WindowSettingsPath, """{ "CacheTrimSoftTriggers": false }""");
 
         var settings = PerformanceSettings.FromWindowSettings(WindowSettings.Load());
 
-        settings.SoftCacheTrims.Should().BeFalse("an explicit saved choice from before the Performance card outranks the preset");
-        settings.DetectPreset().Should().Be(PerformancePreset.Custom);
+        settings.Should().Be(PerformanceSettings.Balanced,
+            "#2412: values tuned before the one-choice setting migrate to the nearest preset");
     }
 
     [Fact]
@@ -77,15 +78,15 @@ public class PerformancePreferencesTests
     {
         var file = new WindowSettings { PerformancePreset = "Fast", RenderThreads = 999, TileCacheBudgetMb = 1 };
 
-        PerformanceSettings.FromWindowSettings(file).Should().Be(PerformanceSettings.Fast);
+        PerformanceSettings.FromWindowSettings(file).Should().Be(PerformanceSettings.Responsive);
     }
 
     [Fact]
-    public void CustomValues_AreClampedToTheirRanges()
+    public void ManualValues_AreClampedToTheirRanges()
     {
         var low = new WindowSettings
         {
-            PerformancePreset = "Custom",
+            PerformancePreset = PerformanceSettings.ManualPresetName,
             TileCacheBudgetMb = 5,
             SinglePageCachedPages = 0,
             ThumbnailKeepMargin = 0,
@@ -94,7 +95,7 @@ public class PerformancePreferencesTests
         };
         var high = new WindowSettings
         {
-            PerformancePreset = "Custom",
+            PerformancePreset = PerformanceSettings.ManualPresetName,
             TileCacheBudgetMb = 99_999,
             SinglePageCachedPages = 100,
             ThumbnailKeepMargin = 99_999,
@@ -120,41 +121,39 @@ public class PerformancePreferencesTests
     [Fact]
     public void DetectPreset_NamesEachPreset_CustomOtherwise_AndIgnoresTheIdleDelayWhileTrimsAreOff()
     {
-        PerformanceSettings.LowMemory.DetectPreset().Should().Be(PerformancePreset.LowMemory);
+        PerformanceSettings.Lean.DetectPreset().Should().Be(PerformancePreset.Lean);
         PerformanceSettings.Balanced.DetectPreset().Should().Be(PerformancePreset.Balanced);
-        PerformanceSettings.Fast.DetectPreset().Should().Be(PerformancePreset.Fast);
+        PerformanceSettings.Responsive.DetectPreset().Should().Be(PerformancePreset.Responsive);
 
         (PerformanceSettings.Balanced with { SinglePageCachedPages = 7 }).DetectPreset().Should().Be(PerformancePreset.Custom);
-        (PerformanceSettings.LowMemory with { ThumbnailPrewarm = true }).DetectPreset().Should().Be(PerformancePreset.Custom);
+        (PerformanceSettings.Lean with { ThumbnailPrewarm = true }).DetectPreset().Should().Be(PerformancePreset.Custom);
         (PerformanceSettings.Balanced with { IdleTrimSeconds = 31 }).DetectPreset().Should().Be(PerformancePreset.Custom,
             "with soft trims on the idle delay is a real difference");
-        (PerformanceSettings.Fast with { IdleTrimSeconds = 99 }).DetectPreset().Should().Be(PerformancePreset.Fast,
+        (PerformanceSettings.Responsive with { IdleTrimSeconds = 99 }).DetectPreset().Should().Be(PerformancePreset.Responsive,
             "with soft trims off the idle delay does nothing");
     }
 
     [Fact]
-    public void Dialog_ChoosingAPresetOverwritesTheFields_EditingAFieldSwitchesToCustom()
+    public void Dialog_OffersExactlyLeanBalancedResponsive_EachWithASentence()
     {
         var prefs = new PreferencesViewModel();
+        prefs.PerformancePresetOptions.Should().Equal(
+            PerformancePreset.Lean, PerformancePreset.Balanced, PerformancePreset.Responsive);
         prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Balanced);
-        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.Balanced);
+        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.Balanced,
+            "#2412: Balanced is today's behaviour");
 
-        prefs.SelectedPerformancePreset = PerformancePreset.LowMemory;
-        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.LowMemory);
+        var sentences = prefs.PerformancePresetOptions.Select(PreferencesViewModel.DescribePreset).ToList();
+        sentences.Should().OnlyHaveUniqueItems();
+        sentences.Should().OnlyContain(t => !t.Contains("MB") && !t.Contains("thread"),
+            "each choice says what the user notices, not cache sizes");
 
-        prefs.TileCacheBudgetMb = 128;
-        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Custom);
-        prefs.SinglePageCachedPages.Should().Be(2, "switching the display to Custom keeps the other values");
-
-        prefs.TileCacheBudgetMb = 64;
-        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.LowMemory,
-            "values equal to a preset read as that preset");
+        prefs.SelectedPerformancePreset = PerformancePreset.Lean;
+        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.Lean);
+        prefs.PerformancePresetDescription.Should().Be(PreferencesViewModel.DescribePreset(PerformancePreset.Lean));
 
         prefs.SelectedPerformancePreset = PerformancePreset.Custom;
-        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.LowMemory, "choosing Custom changes no value");
-
-        prefs.SoftCacheTrims = false;
-        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Custom);
+        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Lean, "Custom is never a choice");
 
         prefs.ResetToDefaultsCommand.Execute().Subscribe();
         prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Balanced);
@@ -162,31 +161,69 @@ public class PerformancePreferencesTests
     }
 
     [Fact]
-    public void Dialog_BuildClampsOutOfRangeEntries()
+    public void Dialog_HandSetValues_ShowAsTheNearestChoice_AndAreKeptUntilAnotherIsPicked()
     {
-        var prefs = new PreferencesViewModel { TileCacheBudgetMb = 4, RenderThreads = 0, IdleTrimSeconds = 100_000 };
+        var manual = PerformanceSettings.Lean with { TileCacheBudgetMb = 72 };
+        var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        main.ApplyPerformanceSettings(manual);
 
-        var built = prefs.BuildPerformanceSettings();
+        var prefs = new PreferencesViewModel();
+        prefs.LoadFromMainViewModel(main);
+        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Lean);
+        prefs.BuildPerformanceSettings().Should().Be(manual, "opening Preferences must not undo a benchmark's values");
 
-        built.TileCacheBudgetMb.Should().Be(PerformanceSettings.MinTileCacheBudgetMb);
-        built.RenderThreads.Should().Be(PerformanceSettings.MinRenderThreads);
-        built.IdleTrimSeconds.Should().Be(PerformanceSettings.MaxIdleTrimSeconds);
+        prefs.SelectedPerformancePreset = PerformancePreset.Responsive;
+        prefs.BuildPerformanceSettings().Should().Be(PerformanceSettings.Responsive);
+    }
+
+    [Theory]
+    [InlineData("LowMemory", "Lean")]
+    [InlineData("Fast", "Responsive")]
+    [InlineData("Lean", "Lean")]
+    [InlineData("Responsive", "Responsive")]
+    [InlineData("Balanced", "Balanced")]
+    public void Load_ReadsTheOldAndNewPresetNames(string stored, string expected)
+    {
+        var settings = new WindowSettings { PerformancePreset = stored, TileCacheBudgetMb = 999 };
+        PerformanceSettings.FromWindowSettings(settings).Should().Be(
+            PerformanceSettings.For(Enum.Parse<PerformancePreset>(expected)));
+    }
+
+    [Fact]
+    public void Load_OldCustomValues_MigrateToTheNearestPreset_ManualValuesAreKept()
+    {
+        var nearLean = new WindowSettings();
+        (PerformanceSettings.Lean with { TileCacheBudgetMb = 80, SinglePageCachedPages = 3 }).WriteTo(nearLean);
+        nearLean.PerformancePreset = "Custom";
+        PerformanceSettings.FromWindowSettings(nearLean).Should().Be(PerformanceSettings.Lean);
+
+        var nearResponsive = new WindowSettings();
+        (PerformanceSettings.Responsive with { TileCacheBudgetMb = 600 }).WriteTo(nearResponsive);
+        nearResponsive.PerformancePreset = "Custom";
+        PerformanceSettings.FromWindowSettings(nearResponsive).Should().Be(PerformanceSettings.Responsive);
+
+        var manual = PerformanceSettings.Balanced with { TileCacheBudgetMb = 96 };
+        var file = new WindowSettings();
+        manual.WriteTo(file);
+        file.PerformancePreset.Should().Be(PerformanceSettings.ManualPresetName);
+        PerformanceSettings.FromWindowSettings(file).Should().Be(manual,
+            "tests and benchmarks set exact values in the settings file (#2412)");
     }
 
     [Fact]
     public void Dialog_RoundTripsThroughTheMainViewModel()
     {
         var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        main.ApplyPerformanceSettings(PerformanceSettings.Fast);
+        main.ApplyPerformanceSettings(PerformanceSettings.Responsive);
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
-        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Fast);
+        prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Responsive);
 
-        prefs.SelectedPerformancePreset = PerformancePreset.LowMemory;
+        prefs.SelectedPerformancePreset = PerformancePreset.Lean;
         prefs.SaveToMainViewModel(main);
 
-        main.PerformanceSettings.Should().Be(PerformanceSettings.LowMemory);
+        main.PerformanceSettings.Should().Be(PerformanceSettings.Lean);
         main.ThumbnailPrewarmEnabled.Should().BeFalse();
     }
 
@@ -197,19 +234,19 @@ public class PerformancePreferencesTests
         var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
-        prefs.SelectedPerformancePreset = PerformancePreset.LowMemory;
+        prefs.SelectedPerformancePreset = PerformancePreset.Lean;
 
         main.ApplySavedPreferences(prefs);
 
         var onDisk = WindowSettings.Load();
-        onDisk.PerformancePreset.Should().Be("LowMemory");
+        onDisk.PerformancePreset.Should().Be("Lean");
         onDisk.TileCacheBudgetMb.Should().Be(64);
         onDisk.SinglePageCachedPages.Should().Be(2);
         onDisk.ThumbnailPrewarm.Should().BeFalse();
         onDisk.ThumbnailKeepMargin.Should().Be(16);
         onDisk.CacheTrimSoftTriggers.Should().BeTrue();
         onDisk.CacheTrimIdleSeconds.Should().Be(15);
-        PerformanceSettings.FromWindowSettings(onDisk).Should().Be(PerformanceSettings.LowMemory);
+        PerformanceSettings.FromWindowSettings(onDisk).Should().Be(PerformanceSettings.Lean);
     }
 
     [Fact]
@@ -226,13 +263,13 @@ public class PerformancePreferencesTests
             var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
             var prefs = new PreferencesViewModel();
             prefs.LoadFromMainViewModel(main);
-            prefs.SelectedPerformancePreset = PerformancePreset.Fast;
+            prefs.SelectedPerformancePreset = PerformancePreset.Responsive;
             main.ApplySavedPreferences(prefs);
 
             WindowSettings.Update(s => s.UpdateDocumentState(doc, zoomLevel: 1.5, pageIndex: 3));
 
             var afterBoth = WindowSettings.Load();
-            afterBoth.PerformancePreset.Should().Be("Fast", "the document-state write must keep the Preferences save");
+            afterBoth.PerformancePreset.Should().Be("Responsive", "the document-state write must keep the Preferences save");
             afterBoth.DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3);
 
             main.ApplySavedPreferences(prefs);

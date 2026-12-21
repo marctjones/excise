@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Excise.Core.Encryption;
@@ -57,6 +58,14 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
         PickSavePdfPathAsync(title, suggestedName);
 
     Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => PickFolderAsync(title);
+
+    /// <summary>Test seam for Insert Pages' position choice (#2410), like <see cref="PickPdfFilesOverride"/>.</summary>
+    internal Func<IReadOnlyList<string>, Task<int?>>? ChooseInsertPositionOverride { get; set; }
+
+    Task<int?> IPageOrganizationHost.ChooseInsertPositionAsync(string message, IReadOnlyList<string> options, int defaultIndex) =>
+        ChooseInsertPositionOverride != null
+            ? ChooseInsertPositionOverride(options)
+            : _dialogService.ChooseAsync("Insert Pages", message, options, defaultIndex, "Insert");
 
     IReadOnlyList<int> IPageOrganizationHost.GetSelectedPageIndices() => GetSelectedPageIndices();
 

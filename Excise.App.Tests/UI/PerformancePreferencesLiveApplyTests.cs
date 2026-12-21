@@ -258,20 +258,20 @@ public class PerformancePreferencesLiveApplyTests
             prewarm.Should().NotBeNull("fixture: pre-render starts with the document");
             prewarm!.IsCompleted.Should().BeFalse("fixture: 120 paced pages cannot be done yet");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.LowMemory);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
 
             vm.ThumbnailPrewarmEnabled.Should().BeFalse();
             vm.ThumbnailPrewarmTask.Should().BeNull();
             await prewarm.WaitAsync(TimeSpan.FromSeconds(5));   // cancelled, not left to run 120 pages
 
             // #1565: Balanced no longer turns it on, so use the preset that does.
-            vm.ApplyPerformanceSettings(PerformanceSettings.Fast);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Responsive);
             vm.ThumbnailPrewarmTask.Should().NotBeNull("turning it back on restarts it for the open document");
-            vm.ApplyPerformanceSettings(PerformanceSettings.LowMemory);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
         }
         finally
         {
-            vm.ApplyPerformanceSettings(PerformanceSettings.LowMemory);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
             TestPdfGenerator.CleanupTestFile(path);
         }
     }
@@ -297,10 +297,10 @@ public class PerformancePreferencesLiveApplyTests
             await PumpForAsync(TimeSpan.FromMilliseconds(50));
             vm.PageThumbnails.Should().OnlyContain(t => t.ThumbnailImage != null, "fixture: the default keep margin (48) covers all 40");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.LowMemory with { ThumbnailPrewarm = false });
+            vm.ApplyPerformanceSettings(PerformanceSettings.Lean with { ThumbnailPrewarm = false });
             await PumpForAsync(TimeSpan.FromMilliseconds(200));
 
-            int keepTo = lastVisible + PerformanceSettings.LowMemory.ThumbnailKeepMargin;
+            int keepTo = lastVisible + PerformanceSettings.Lean.ThumbnailKeepMargin;
             for (int i = 0; i < pageCount; i++)
             {
                 if (i <= keepTo)
@@ -366,14 +366,14 @@ public class PerformancePreferencesLiveApplyTests
             coordinator.OnActivity();
             coordinator.IdleTimerArmed.Should().BeTrue("fixture: Balanced has soft triggers on");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.Fast);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Responsive);
             viewer.ContinuousTileCacheByteBudget.Should().Be(400 * MiB);
             viewer.SinglePageCacheCapacity.Should().Be(12);
-            viewer.ContinuousRenderConcurrency.Should().Be(PerformanceSettings.Fast.RenderThreads);
-            coordinator.IdleTimerArmed.Should().BeFalse("Fast turns soft triggers off in the live coordinator");
+            viewer.ContinuousRenderConcurrency.Should().Be(PerformanceSettings.Responsive.RenderThreads);
+            coordinator.IdleTimerArmed.Should().BeFalse("Responsive turns soft triggers off in the live coordinator");
             window.CacheTrimTarget().Policy.SoftTriggers.Should().BeFalse();
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.LowMemory);
+            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
             viewer.SinglePageCacheCapacity.Should().Be(2);
             viewer.ContinuousRenderConcurrency.Should().Be(2);
@@ -407,11 +407,9 @@ public class PerformancePreferencesLiveApplyTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             var dialog = window.OwnedWindows.OfType<PreferencesWindow>().Single();
-            dialog.HasMemoryReadoutTimer.Should().BeTrue();
             var prefs = (PreferencesViewModel)dialog.DataContext!;
-            prefs.TileCacheText.Should().EndWith("MB", "the readout reads the main window's viewer");
 
-            prefs.SelectedPerformancePreset = PerformancePreset.LowMemory;
+            prefs.SelectedPerformancePreset = PerformancePreset.Lean;
             // #2000: no Save button; closing applies what the window shows.
             await prefs.CloseCommand.Execute();
             await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -420,18 +418,17 @@ public class PerformancePreferencesLiveApplyTests
             applyThreads.Should().Equal(new[] { uiThread }, "closing applies once, on the UI thread, where the viewer's setters may run");
             dispatcherErrors.Should().BeEmpty();
             window.OwnedWindows.OfType<PreferencesWindow>().Should().BeEmpty("Save closes the dialog");
-            dialog.HasMemoryReadoutTimer.Should().BeFalse();
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
             viewer.SinglePageCacheCapacity.Should().Be(2);
 
-            WindowSettings.Load().PerformancePreset.Should().Be("LowMemory", "Save persists immediately");
+            WindowSettings.Load().PerformancePreset.Should().Be("Lean", "Save persists immediately");
 
             window.Close();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var afterClose = WindowSettings.Load();
-            afterClose.PerformancePreset.Should().Be("LowMemory", "the window-close writer must not revert a Preferences save");
+            afterClose.PerformancePreset.Should().Be("Lean", "the window-close writer must not revert a Preferences save");
             afterClose.TileCacheBudgetMb.Should().Be(64);
         }
         finally
@@ -442,71 +439,27 @@ public class PerformancePreferencesLiveApplyTests
     }
 
     [FixedAvaloniaFact]
-    public async Task MemoryReadoutTimer_ExistsOnlyWhileTheDialogIsOpen()
-    {
-        long tileBytes = 42 * MiB;
-        var prefs = new PreferencesViewModel { TileCacheBytesSource = () => tileBytes };
-        var dialog = new PreferencesWindow { DataContext = prefs };
-        dialog.HasMemoryReadoutTimer.Should().BeFalse("nothing runs before the dialog opens");
-
-        dialog.Show();
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-        dialog.HasMemoryReadoutTimer.Should().BeTrue();
-        prefs.TileCacheText.Should().Be(FormatMb(42));
-        prefs.WorkingSetText.Should().EndWith("MB");
-        prefs.ManagedHeapText.Should().EndWith("MB");
-
-        tileBytes = 7 * MiB;
-        await PumpUntilAsync(() => prefs.TileCacheText == FormatMb(7), TimeSpan.FromSeconds(10));
-
-        dialog.Close();
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-        dialog.HasMemoryReadoutTimer.Should().BeFalse("the timer is stopped and dropped on close (#1462)");
-
-        tileBytes = 9 * MiB;
-        await PumpForAsync(PreferencesWindow.MemoryReadoutInterval * 2.5);
-        prefs.TileCacheText.Should().Be(FormatMb(7), "no readout tick runs after the dialog closed");
-    }
-
-    [FixedAvaloniaFact]
-    public void PerformanceControls_HaveAccessibleNamesAndHelp_AndTheNumericFieldsBindBothWays()
+    public void PerformanceChoice_HasAnAccessibleNameAndHelp_AndShowsWhatTheUserWillNotice()
     {
         var prefs = new PreferencesViewModel();
         var dialog = new PreferencesWindow { DataContext = prefs };
         dialog.Show();
         try
         {
-            var expander = Find<Expander>(dialog, "PerformanceAdvancedExpander");
-            expander.IsExpanded = true;
-            dialog.UpdateLayout();
+            var combo = Find<ComboBox>(dialog, "PerformancePresetComboBox");
+            AutomationProperties.GetName(combo).Should().Be("Resource Use");
+            AutomationProperties.GetHelpText(combo).Should().NotBeNullOrWhiteSpace();
+            combo.ItemCount.Should().Be(3, "#2412: Lean, Balanced and Responsive, nothing else");
 
-            foreach (var name in new[]
-                     {
-                         "PerformancePresetComboBox", "MemoryReadoutPanel", "PerformanceAdvancedExpander",
-                         "TileCacheBudgetNumericUpDown", "SinglePageCachedPagesNumericUpDown", "ThumbnailPrewarmCheckBox",
-                         "ThumbnailKeepMarginNumericUpDown", "SoftCacheTrimsCheckBox", "IdleTrimSecondsNumericUpDown",
-                         "RenderThreadsNumericUpDown",
-                     })
-            {
-                var control = Find<Control>(dialog, name);
-                AutomationProperties.GetName(control).Should().NotBeNullOrWhiteSpace($"{name} needs an accessible name");
-                AutomationProperties.GetHelpText(control).Should().NotBeNullOrWhiteSpace($"{name} needs help text");
-            }
+            foreach (var gone in new[] { "MemoryReadoutPanel", "PerformanceAdvancedExpander", "TileCacheBudgetNumericUpDown", "RenderThreadsNumericUpDown" })
+                dialog.FindControl<Control>(gone).Should().BeNull($"#2412 removed {gone} from Preferences");
 
-            var tiles = Find<NumericUpDown>(dialog, "TileCacheBudgetNumericUpDown");
-            tiles.Value.Should().Be(200m);
-            // SetCurrentValue is how the control's own spinner and text entry
-            // change Value; a plain local set would replace the binding.
-            tiles.SetCurrentValue(NumericUpDown.ValueProperty, 96m);
-            prefs.TileCacheBudgetMb.Should().Be(96);
-            prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Custom);
-
-            prefs.SelectedPerformancePreset = PerformancePreset.Fast;
+            var description = Find<TextBlock>(dialog, "PerformancePresetDescriptionText");
+            description.Text.Should().Be(PreferencesViewModel.DescribePreset(PerformancePreset.Balanced));
+            combo.SelectedItem = PerformancePreset.Responsive;
             Dispatcher.UIThread.RunJobs();
-            Find<NumericUpDown>(dialog, "SinglePageCachedPagesNumericUpDown").Value.Should().Be(12m,
-                "a field the user did not touch follows the preset");
-            tiles.Value.Should().Be(400m, "choosing a preset rewrites the Advanced fields");
-            Find<NumericUpDown>(dialog, "RenderThreadsNumericUpDown").Maximum.Should().Be(PerformanceSettings.MaxRenderThreads);
+            prefs.SelectedPerformancePreset.Should().Be(PerformancePreset.Responsive);
+            description.Text.Should().Be(PreferencesViewModel.DescribePreset(PerformancePreset.Responsive));
         }
         finally
         {
@@ -516,16 +469,16 @@ public class PerformancePreferencesLiveApplyTests
 
     /// <summary>
     /// Report-only: tile-cache bytes and managed heap after paging a document
-    /// under Low memory and Fast. Asserts only that Low stays within its budget.
+    /// under Lean and Responsive. Asserts only that Lean stays within its budget.
     /// </summary>
     [FixedAvaloniaFact(Timeout = 170_000)]
-    public async Task Measure_LowMemoryVsFast_AfterPagingADocument()
+    public async Task Measure_LeanVsResponsive_AfterPagingADocument()
     {
         const int pages = 24;
         const int steps = 20;
         var bytes = MultiPagePdfBytes(pages);
         var results = new Dictionary<PerformancePreset, (long Tiles, int Count, long Heap)>();
-        foreach (var preset in new[] { PerformancePreset.LowMemory, PerformancePreset.Fast })
+        foreach (var preset in new[] { PerformancePreset.Lean, PerformancePreset.Responsive })
         {
             var settings = PerformanceSettings.For(preset);
             var (window, viewer, items) = ContinuousTileEvictionCompositeTests.ShowContinuousViewer(bytes);
@@ -555,13 +508,10 @@ public class PerformancePreferencesLiveApplyTests
             }
         }
 
-        results[PerformancePreset.LowMemory].Tiles.Should().BeLessThanOrEqualTo(64 * MiB);
+        results[PerformancePreset.Lean].Tiles.Should().BeLessThanOrEqualTo(64 * MiB);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────
-
-    private static string FormatMb(long mb) =>
-        string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{(double)mb:N0} MB");
 
     private static T Find<T>(Window window, string name) where T : Control =>
         window.GetLogicalDescendants().OfType<T>().SingleOrDefault(c => c.Name == name)

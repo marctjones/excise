@@ -988,11 +988,11 @@ Depends on: `PageOrganizationWorkflowService`, `PdfDocumentService`,
 `IUserDialogService`, `ToastService`.
 
 ```csharp
-RC<Unit> RemoveCurrentPageCommand, RemoveSelectedPagesCommand, AddPagesCommand,
+RC<Unit> RemovePagesCommand, RemovePagesCommand, AddPagesCommand,
          InsertPagesBeforeCurrentCommand, InsertPagesAfterCurrentCommand, CombineDocumentsCommand,
-         SplitDocumentCommand, ExtractCurrentPageCommand, ExtractSelectedPagesCommand,
-         MoveCurrentPageEarlierCommand, MoveCurrentPageLaterCommand, MoveSelectedPagesEarlierCommand,
-         MoveSelectedPagesLaterCommand, ClearSelectedPagesCommand,
+         SplitDocumentCommand, ExtractPagesCommand, ExtractPagesCommand,
+         MovePagesEarlierCommand, MovePagesLaterCommand, MovePagesEarlierCommand,
+         MovePagesLaterCommand, ClearSelectedPagesCommand,
          RotatePageLeftCommand, RotatePageRightCommand, RotatePage180Command;
 Task AddPagesFromFileAsync(string sourcePdfPath);
 Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex);

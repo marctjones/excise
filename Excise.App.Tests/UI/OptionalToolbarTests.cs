@@ -19,19 +19,16 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// #1789 — two optional, independently-toggleable, OFF-by-default surfaces
-/// for the same 15 annotation commands the Annotate menu already exposes: a
-/// second toolbar row (<c>AnnotationToolbarBorder</c>, an in-window region
-/// bound to <c>IsAnnotationToolbarVisible</c>) and a floating owned palette
-/// window (<see cref="AnnotationPaletteWindow"/>, opened/closed by
-/// <c>MainWindow.SetAnnotationPaletteVisibility</c>). Neither replaces the
-/// Annotate menu, which this file does not touch.
+/// #1789/#2410 — the optional, OFF-by-default toolbar rows the View ▸ Toolbars submenu
+/// turns on: the annotation toolbar (<c>AnnotationToolbarBorder</c>, every annotation
+/// tool the Annotate menu has) and the forms toolbar (<c>FormsToolbarBorder</c>, Form
+/// Authoring and Auto-detect Fields). The floating palette they replaced is gone (#2410).
 /// </summary>
 [Collection("AvaloniaTests")]
-public class AnnotationToolbarAndPaletteTests
+public class OptionalToolbarTests
 {
     [FixedAvaloniaFact]
-    public async Task BothSurfaces_AreOffByDefault()
+    public async Task BothToolbars_AreOffByDefault()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
@@ -41,9 +38,9 @@ public class AnnotationToolbarAndPaletteTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             vm.IsAnnotationToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
-            vm.IsAnnotationPaletteVisible.Should().BeFalse("opt-in convenience, not a default surface");
+            vm.IsFormsToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
             window.FindControl<Control>("AnnotationToolbarBorder")!.IsVisible.Should().BeFalse();
-            window.AnnotationPalette.Should().BeNull("the palette window must not exist until toggled on");
+            window.FindControl<Control>("FormsToolbarBorder")!.IsVisible.Should().BeFalse();
         }
         finally
         {
@@ -52,7 +49,7 @@ public class AnnotationToolbarAndPaletteTests
     }
 
     [FixedAvaloniaFact]
-    public async Task ToggleAnnotationToolbarCommand_FlipsOnlyTheToolbarRow_NotThePalette()
+    public async Task EachToolbarToggle_FlipsOnlyItsOwnRow()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
@@ -60,93 +57,24 @@ public class AnnotationToolbarAndPaletteTests
         try
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            var border = window.FindControl<Control>("AnnotationToolbarBorder")!;
+            var annotations = window.FindControl<Control>("AnnotationToolbarBorder")!;
+            var forms = window.FindControl<Control>("FormsToolbarBorder")!;
 
             vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.IsAnnotationToolbarVisible.Should().BeTrue();
-            border.IsVisible.Should().BeTrue();
-            window.AnnotationPalette.Should().BeNull("the toolbar toggle must not open the separate palette window");
+            annotations.IsVisible.Should().BeTrue();
+            forms.IsVisible.Should().BeFalse("the annotation toggle leaves the forms row alone");
+
+            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            annotations.IsVisible.Should().BeTrue("both may be on at once");
+            forms.IsVisible.Should().BeTrue();
 
             vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.IsAnnotationToolbarVisible.Should().BeFalse();
-            border.IsVisible.Should().BeFalse();
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [FixedAvaloniaFact]
-    public async Task ToggleAnnotationPaletteCommand_OpensAndClosesAnOwnedNonModalWindow_WithoutTouchingTheToolbar()
-    {
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
-        window.Show();
-        try
-        {
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var toolbarBorder = window.FindControl<Control>("AnnotationToolbarBorder")!;
-
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-
-            vm.IsAnnotationPaletteVisible.Should().BeTrue();
-            window.AnnotationPalette.Should().NotBeNull("the toggle must create the palette window");
-            window.AnnotationPalette!.Owner.Should().Be(window,
-                "the palette must be OWNED by the main window (#1789) — not an independent top-level window");
-            window.AnnotationPalette!.ShowInTaskbar.Should().BeFalse();
-            toolbarBorder.IsVisible.Should().BeFalse("the palette toggle is independent of the toolbar row");
-
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.IsAnnotationPaletteVisible.Should().BeFalse();
-            window.AnnotationPalette.Should().BeNull("toggling off must close the window, not just hide it");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [FixedAvaloniaFact]
-    public async Task ArmedTool_ShowsActiveOnBothSurfaces_AndOnlyOnThatTool()
-    {
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
-        window.Show();
-        try
-        {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var buttons = new[]
-            {
-                window.FindControl<Button>("AnnotationToolbarSquareButton")!,
-                window.AnnotationPalette!.FindControl<Button>("PaletteSquareButton")!,
-                window.FindControl<Button>("AnnotationToolbarArrowButton")!,
-                window.AnnotationPalette!.FindControl<Button>("PaletteArrowButton")!,
-            };
-            buttons.Should().OnlyContain(b => !b.Classes.Contains("active"), "no tool is armed yet");
-
-            vm.ToggleSquareModeCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            buttons[0].Classes.Should().Contain("active");
-            buttons[1].Classes.Should().Contain("active");
-            buttons[2].Classes.Should().NotContain("active");
-            buttons[3].Classes.Should().NotContain("active");
-
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            buttons[0].Classes.Should().NotContain("active", "arming another tool disarms Square");
-            buttons[2].Classes.Should().Contain("active");
-            buttons[3].Classes.Should().Contain("active");
-
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            buttons.Should().OnlyContain(b => !b.Classes.Contains("active"), "toggling the armed tool off disarms it");
+            annotations.IsVisible.Should().BeFalse();
+            forms.IsVisible.Should().BeFalse();
         }
         finally
         {
@@ -155,12 +83,36 @@ public class AnnotationToolbarAndPaletteTests
     }
 
     /// <summary>
-    /// #1797: every tool button on both surfaces must light up for its own tool and no other,
-    /// so a mistyped key in one binding (or a tool arming a different kind than its button
-    /// names) shows here rather than as a silent unlit button.
+    /// #2410: Form Authoring and Auto-detect Fields left the main toolbar for the forms row,
+    /// where a real click still reaches them.
     /// </summary>
     [FixedAvaloniaFact]
-    public async Task EveryTool_LightsExactlyItsOwnButtonOnBothSurfaces()
+    public async Task FormsToolbar_RealClick_TogglesFormAuthoring()
+    {
+        var (vm, window, pdf) = await OpenWithDocumentAsync();
+        try
+        {
+            window.FindControl<Control>("ToolbarActionsPanel")!.GetLogicalDescendants().OfType<Button>()
+                .Should().NotContain(b => b.Command == vm.ToggleFormAuthoringModeCommand || b.Command == vm.AutoDetectFieldsCommand,
+                    "the form tools live on the Forms toolbar now, not the main toolbar");
+
+            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            window.UpdateLayout();
+
+            await ClickAsync(window.FindControl<Button>("FormsToolbarAuthoringButton")!, window);
+            vm.IsFormAuthoringMode.Should().BeTrue("a real click on the forms toolbar's Form Authoring button enters the mode");
+            window.FindControl<Button>("FormsToolbarAutoDetectButton")!.Command.Should().Be(vm.AutoDetectFieldsCommand);
+        }
+        finally
+        {
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ArmedTool_ShowsActive_AndOnlyOnThatTool()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
@@ -168,7 +120,46 @@ public class AnnotationToolbarAndPaletteTests
         try
         {
             vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            var square = window.FindControl<Button>("AnnotationToolbarSquareButton")!;
+            var arrow = window.FindControl<Button>("AnnotationToolbarArrowButton")!;
+            square.Classes.Should().NotContain("active", "no tool is armed yet");
+            arrow.Classes.Should().NotContain("active", "no tool is armed yet");
+
+            vm.ToggleSquareModeCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            square.Classes.Should().Contain("active");
+            arrow.Classes.Should().NotContain("active");
+
+            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            square.Classes.Should().NotContain("active", "arming another tool disarms Square");
+            arrow.Classes.Should().Contain("active");
+
+            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            arrow.Classes.Should().NotContain("active", "toggling the armed tool off disarms it");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// #1797: every tool button must light up for its own tool and no other, so a mistyped
+    /// key in one binding (or a tool arming a different kind than its button names) shows
+    /// here rather than as a silent unlit button.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task EveryTool_LightsExactlyItsOwnButton()
+    {
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
+        window.Show();
+        try
+        {
+            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             var tools = new (string Tool, string Key, Action Arm)[]
@@ -190,7 +181,6 @@ public class AnnotationToolbarAndPaletteTests
                 ("StickyNote", "StickyNote", () => vm.ToggleStickyNoteToolCommand.Execute().Subscribe()),
             };
             var toolbar = tools.ToDictionary(t => t.Tool, t => window.FindControl<Button>($"AnnotationToolbar{t.Tool}Button")!);
-            var palette = tools.ToDictionary(t => t.Tool, t => window.AnnotationPalette!.FindControl<Button>($"Palette{t.Tool}Button")!);
 
             foreach (var (tool, key, arm) in tools)
             {
@@ -201,7 +191,6 @@ public class AnnotationToolbarAndPaletteTests
                 {
                     var expected = other.Tool == tool;
                     toolbar[other.Tool].Classes.Contains("active").Should().Be(expected, $"toolbar {other.Tool} while {tool} is armed");
-                    palette[other.Tool].Classes.Contains("active").Should().Be(expected, $"palette {other.Tool} while {tool} is armed");
                 }
                 arm(); // toggle off so the next tool starts from a clean state
                 await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -214,70 +203,8 @@ public class AnnotationToolbarAndPaletteTests
         }
     }
 
-    [FixedAvaloniaFact]
-    public async Task BothSurfaces_CanBeOnTogetherOrEitherAlone()
-    {
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
-        window.Show();
-        try
-        {
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var border = window.FindControl<Control>("AnnotationToolbarBorder")!;
-
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-
-            border.IsVisible.Should().BeTrue();
-            window.AnnotationPalette.Should().NotBeNull("both may be on at once");
-
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-
-            border.IsVisible.Should().BeFalse();
-            window.AnnotationPalette.Should().NotBeNull("turning the toolbar off must leave the palette alone");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// The palette's own title-bar close (the user closing the tool window
-    /// directly rather than going through the View menu) must clear the VM
-    /// flag too, so the menu's checked state does not lie.
-    /// </summary>
-    [FixedAvaloniaFact]
-    public async Task ClosingThePaletteWindowDirectly_ClearsTheViewModelFlag()
-    {
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
-        window.Show();
-        try
-        {
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var palette = window.AnnotationPalette;
-            palette.Should().NotBeNull();
-
-            palette!.Close();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-
-            vm.IsAnnotationPaletteVisible.Should().BeFalse(
-                "the window's own close must flip the flag back, or the View menu checkbox would stay checked");
-            window.AnnotationPalette.Should().BeNull();
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task Preferences_PersistBothTogglesAndThePalettePosition_AcrossSessions()
+    public async Task Preferences_PersistBothToolbarToggles_AcrossSessions()
     {
         var store = new InMemorySettingsStore();
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, settingsStore: store);
@@ -286,18 +213,13 @@ public class AnnotationToolbarAndPaletteTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-        vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
+        vm.ToggleFormsToolbarCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        window.AnnotationPalette!.Position = new PixelPoint(321, 87);
 
         window.Close();
 
         store.Current.AnnotationToolbarVisible.Should().BeTrue("closing the window writes the current choice");
-        store.Current.AnnotationPaletteVisible.Should().BeTrue(
-            "the palette was open at close time — its own Closing handler flips the VM flag, " +
-            "but PersistWindowStateOnClose must persist the pre-close value, not 'closed'");
-        store.Current.AnnotationPaletteX.Should().Be(321);
-        store.Current.AnnotationPaletteY.Should().Be(87);
+        store.Current.FormsToolbarVisible.Should().BeTrue("closing the window writes the current choice");
 
         var reopened = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, settingsStore: store);
         var second = new MainWindow(store) { DataContext = reopened, Width = 1200, Height = 900 };
@@ -307,10 +229,7 @@ public class AnnotationToolbarAndPaletteTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             reopened.IsAnnotationToolbarVisible.Should().BeTrue("restored from window.json");
-            reopened.IsAnnotationPaletteVisible.Should().BeTrue("restored from window.json");
-            second.AnnotationPalette.Should().NotBeNull("a persisted-open palette reopens at startup");
-            second.AnnotationPalette!.Position.X.Should().Be(321, "the saved position is restored, not re-defaulted");
-            second.AnnotationPalette!.Position.Y.Should().Be(87);
+            reopened.IsFormsToolbarVisible.Should().BeTrue("restored from window.json");
         }
         finally
         {
@@ -319,13 +238,11 @@ public class AnnotationToolbarAndPaletteTests
     }
 
     [FixedAvaloniaFact]
-    public void NewWindowSettings_LeaveBothSurfacesOff()
+    public void NewWindowSettings_LeaveBothToolbarsOff()
     {
         var settings = new WindowSettings();
         settings.AnnotationToolbarVisible.Should().BeFalse();
-        settings.AnnotationPaletteVisible.Should().BeFalse();
-        settings.AnnotationPaletteX.Should().BeNull();
-        settings.AnnotationPaletteY.Should().BeNull();
+        settings.FormsToolbarVisible.Should().BeFalse();
     }
 
     // ── Real-input coverage ──────────────────────────────────────────────────
@@ -336,7 +253,7 @@ public class AnnotationToolbarAndPaletteTests
     // PointerPressed directly on the target leaves IsPointerOver false, and
     // Button/ToggleButton's own release handler then ignores the "click"
     // because its hit test at the release point never finds itself. Driving
-    // every plain button on both new surfaces with this REAL synthetic input
+    // every plain button on the toolbar row with this REAL synthetic input
     // (not Command.Execute) is what scripts/check-gui-interaction-coverage.sh
     // counts, and it is what the task asked for: at least one command firing
     // correctly from each surface. The five path-mode toggles are used for the
@@ -364,40 +281,6 @@ public class AnnotationToolbarAndPaletteTests
             button.Should().NotBeNull($"MainWindow.axaml must declare {buttonName} on the annotation toolbar row");
 
             await ClickAsync(button!, window);
-
-            vm.IsPathAnnotationMode.Should().BeTrue($"a real click on {buttonName} must enter path-annotation mode");
-            vm.PathAnnotationKind.Should().Be(kind);
-        }
-        finally
-        {
-            window.Close();
-            TestPdfGenerator.CleanupTestFile(pdf);
-        }
-    }
-
-    [FixedAvaloniaTheory]
-    [InlineData("PaletteInkButton", PathAnnotationKind.Ink)]
-    [InlineData("PaletteLineButton", PathAnnotationKind.Line)]
-    [InlineData("PaletteArrowButton", PathAnnotationKind.Arrow)]
-    [InlineData("PalettePolygonButton", PathAnnotationKind.Polygon)]
-    [InlineData("PalettePolyLineButton", PathAnnotationKind.PolyLine)]
-    internal async Task RealPointerClick_OnPaletteButton_TogglesThePathAnnotationMode(
-        string buttonName, PathAnnotationKind kind)
-    {
-        var (vm, window, pdf) = await OpenWithDocumentAsync();
-        try
-        {
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var palette = window.AnnotationPalette;
-            palette.Should().NotBeNull();
-            palette!.UpdateLayout();
-
-            var button = palette.GetLogicalDescendants().OfType<Button>()
-                .FirstOrDefault(b => b.Name == buttonName);
-            button.Should().NotBeNull($"AnnotationPaletteWindow.axaml must declare {buttonName}");
-
-            await ClickAsync(button!, palette);
 
             vm.IsPathAnnotationMode.Should().BeTrue($"a real click on {buttonName} must enter path-annotation mode");
             vm.PathAnnotationKind.Should().Be(kind);
@@ -505,42 +388,6 @@ public class AnnotationToolbarAndPaletteTests
         }
     }
 
-    [FixedAvaloniaTheory]
-    [InlineData("PaletteHighlightButton")]
-    [InlineData("PaletteUnderlineButton")]
-    [InlineData("PaletteStrikeOutButton")]
-    [InlineData("PaletteSquigglyButton")]
-    [InlineData("PaletteSquareButton")]
-    [InlineData("PaletteCircleButton")]
-    [InlineData("PaletteFreeTextButton")]
-    [InlineData("PaletteStampButton")]
-    [InlineData("PaletteImageStampButton")]
-    [InlineData("PaletteStickyNoteButton")]
-    public async Task RealPointerClick_OnRemainingPaletteButtons_DoesNotThrow(string buttonName)
-    {
-        var (vm, window, pdf) = await OpenWithDocumentAsync();
-        try
-        {
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-            await KeyboardTestHelpers.FlushDispatcherAsync();
-            var palette = window.AnnotationPalette;
-            palette.Should().NotBeNull();
-            palette!.UpdateLayout();
-
-            var button = palette.GetLogicalDescendants().OfType<Button>()
-                .FirstOrDefault(b => b.Name == buttonName);
-            button.Should().NotBeNull();
-
-            var act = async () => await ClickAsync(button!, palette);
-            await act.Should().NotThrowAsync();
-        }
-        finally
-        {
-            window.Close();
-            TestPdfGenerator.CleanupTestFile(pdf);
-        }
-    }
-
     /// <summary>
     /// #1792 follow-up: the four markup buttons (Highlight/Underline/
     /// StrikeOut/Squiggly) no longer apply directly to a pre-staged
@@ -553,41 +400,24 @@ public class AnnotationToolbarAndPaletteTests
     /// annotation appears" proof is <see cref="RealToolbarClick_ArmsHighlightMode_AndARealTextSelection_AppliesIt"/>.
     /// </summary>
     [FixedAvaloniaTheory]
-    [InlineData(true, "AnnotationToolbarHighlightButton", MarkupAnnotationKind.Highlight)]
-    [InlineData(true, "AnnotationToolbarUnderlineButton", MarkupAnnotationKind.Underline)]
-    [InlineData(true, "AnnotationToolbarStrikeOutButton", MarkupAnnotationKind.StrikeOut)]
-    [InlineData(true, "AnnotationToolbarSquigglyButton", MarkupAnnotationKind.Squiggly)]
-    [InlineData(false, "PaletteHighlightButton", MarkupAnnotationKind.Highlight)]
-    [InlineData(false, "PaletteUnderlineButton", MarkupAnnotationKind.Underline)]
-    [InlineData(false, "PaletteStrikeOutButton", MarkupAnnotationKind.StrikeOut)]
-    [InlineData(false, "PaletteSquigglyButton", MarkupAnnotationKind.Squiggly)]
+    [InlineData("AnnotationToolbarHighlightButton", MarkupAnnotationKind.Highlight)]
+    [InlineData("AnnotationToolbarUnderlineButton", MarkupAnnotationKind.Underline)]
+    [InlineData("AnnotationToolbarStrikeOutButton", MarkupAnnotationKind.StrikeOut)]
+    [InlineData("AnnotationToolbarSquigglyButton", MarkupAnnotationKind.Squiggly)]
     internal async Task RealPointerClick_OnMarkupButtons_ArmsMarkupModeWithNoSelectionNeeded(
-        bool onToolbar, string buttonName, MarkupAnnotationKind expectedKind)
+        string buttonName, MarkupAnnotationKind expectedKind)
     {
         var (vm, window, pdf) = await OpenWithDocumentAsync();
         try
         {
-            Window host;
-            if (onToolbar)
-            {
-                vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-                await KeyboardTestHelpers.FlushDispatcherAsync();
-                window.UpdateLayout();
-                host = window;
-            }
-            else
-            {
-                vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
-                await KeyboardTestHelpers.FlushDispatcherAsync();
-                var palette = window.AnnotationPalette;
-                palette.Should().NotBeNull();
-                palette!.UpdateLayout();
-                host = palette;
-            }
+            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            window.UpdateLayout();
+            Window host = window;
 
             var button = host.GetLogicalDescendants().OfType<Button>()
                 .FirstOrDefault(b => b.Name == buttonName);
-            button.Should().NotBeNull($"{(onToolbar ? "MainWindow.axaml" : "AnnotationPaletteWindow.axaml")} must declare {buttonName}");
+            button.Should().NotBeNull($"MainWindow.axaml must declare {buttonName}");
             button!.Command!.CanExecute(null).Should().BeTrue(
                 $"{buttonName} must be enabled with a document loaded and NO selection — arming needs no precondition");
 

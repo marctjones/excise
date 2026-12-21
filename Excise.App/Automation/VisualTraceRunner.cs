@@ -153,8 +153,8 @@ internal static class VisualTraceRunner
             "rotate-left" => vm.RotatePageLeftCommand,
             "rotate-right" => vm.RotatePageRightCommand,
             "rotate-180" => vm.RotatePage180Command,
-            "remove-page" => vm.RemoveCurrentPageCommand,
-            "move-later" => vm.MoveCurrentPageLaterCommand,
+            "remove-page" => vm.RemovePagesCommand,
+            "move-later" => vm.MovePagesLaterCommand,
             "zoom-in" => vm.ZoomInCommand,
             _ => vm.RotatePageRightCommand,
         };

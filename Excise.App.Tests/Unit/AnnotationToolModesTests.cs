@@ -12,7 +12,7 @@ namespace Excise.App.Tests.Unit;
 /// <see cref="AnnotationToolModes"/> against a fake host (#2150): the /P gate guards arming but
 /// not disarming, picking another kind re-selects rather than leaving the tool, and the armed
 /// kind and the window's mode text are raised in the order the old partial raised them. Arming
-/// through the real window is pinned by <c>AnnotationToolbarAndPaletteTests</c> and the tool
+/// through the real window is pinned by <c>OptionalToolbarTests</c> and the tool
 /// placement tests.
 /// </summary>
 [Collection("AvaloniaTests")]

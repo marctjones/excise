@@ -103,18 +103,12 @@ internal static class PdfCommandIds
     /// icon at that point and opens its popup for typing (#1788).</summary>
     public const string ToggleStickyNoteTool = "annotation.toggleStickyNoteTool";
 
-    public const string AddPages = "document.addPages";
-    public const string InsertPagesBefore = "document.insertPagesBefore";
-    public const string InsertPagesAfter = "document.insertPagesAfter";
-    public const string ExtractCurrentPage = "document.extractCurrentPage";
-    public const string ExtractSelectedPages = "document.extractSelectedPages";
-    public const string MoveCurrentPageEarlier = "document.moveCurrentPageEarlier";
-    public const string MoveCurrentPageLater = "document.moveCurrentPageLater";
-    public const string MoveSelectedPagesEarlier = "document.moveSelectedPagesEarlier";
-    public const string MoveSelectedPagesLater = "document.moveSelectedPagesLater";
-    public const string RemoveCurrentPage = "document.removeCurrentPage";
-    public const string RemoveSelectedPages = "document.removeSelectedPages";
-    public const string ClearPageSelection = "document.clearPageSelection";
+    // #2411: one command per page operation; each acts on the selected pages, or the current page.
+    public const string InsertPages = "document.insertPages";
+    public const string ExtractPages = "document.extractPages";
+    public const string MovePagesEarlier = "document.movePagesEarlier";
+    public const string MovePagesLater = "document.movePagesLater";
+    public const string RemovePages = "document.removePages";
     public const string RotateLeft = "document.rotateLeft";
     public const string RotateRight = "document.rotateRight";
     public const string Rotate180 = "document.rotate180";
@@ -181,8 +175,8 @@ internal static class PdfCommandIds
     /// <summary>Show or hide the optional second annotation-tools toolbar row (#1789).</summary>
     public const string ToggleAnnotationToolbar = "view.toggleAnnotationToolbar";
 
-    /// <summary>Show or hide the floating annotation tool palette window (#1789).</summary>
-    public const string ToggleAnnotationPalette = "view.toggleAnnotationPalette";
+    /// <summary>Show or hide the forms toolbar row (#2410).</summary>
+    public const string ToggleFormsToolbar = "view.toggleFormsToolbar";
 
     public const string ToggleRedactionMode = "redaction.toggleMode";
     public const string ApplyRedaction = "redaction.apply";

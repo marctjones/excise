@@ -46,7 +46,7 @@ public class ViewToggleMenuInteractionTests
     [InlineData("ViewClipboardMenuItem", "ToggleClipboardSidebarCommand", "IsClipboardSidebarVisible")]
     [InlineData("ViewAttachmentsMenuItem", "ToggleAttachmentsCommand", "IsAttachmentsSidebarVisible")]
     [InlineData("ViewAnnotationToolbarMenuItem", "ToggleAnnotationToolbarCommand", "IsAnnotationToolbarVisible")]
-    [InlineData("ViewAnnotationPaletteMenuItem", "ToggleAnnotationPaletteCommand", "IsAnnotationPaletteVisible")]
+    [InlineData("ViewFormsToolbarMenuItem", "ToggleFormsToolbarCommand", "IsFormsToolbarVisible")]
     [FixedAvaloniaTheory]
     public async Task PointerAndClick_OnToggleMenuItem_FlipsBoundViewModelState(
         string menuItemName, string commandProperty, string stateProperty)

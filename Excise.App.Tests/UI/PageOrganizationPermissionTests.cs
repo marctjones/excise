@@ -22,11 +22,11 @@ public class PageOrganizationPermissionTests : IDisposable
     {
         string[] operations =
         [
-            "RemoveCurrentPageCommand", "RemoveSelectedPagesCommand",
-            "AddPagesCommand", "InsertPagesBeforeCurrentCommand", "InsertPagesAfterCurrentCommand",
+            // #2411: pages 2 and 3 are selected, so the page commands act on them.
+            "RemovePagesCommand",
+            "InsertPagesCommand:Before", "InsertPagesCommand:After", "InsertPagesCommand:End",
             "AddPagesFromFileAsync", "InsertPagesFromFileAsync",
-            "MoveCurrentPageEarlierCommand", "MoveCurrentPageLaterCommand",
-            "MoveSelectedPagesEarlierCommand", "MoveSelectedPagesLaterCommand",
+            "MovePagesEarlierCommand", "MovePagesLaterCommand",
             "MovePageAsync", "MoveCurrentPageAsync", "MoveSelectedPagesAsync",
             "RotatePageLeftCommand", "RotatePageRightCommand", "RotatePage180Command",
         ];
@@ -82,6 +82,12 @@ public class PageOrganizationPermissionTests : IDisposable
                 pickerCalls++;
                 return Task.FromResult<IReadOnlyList<string>>([insertSource]);
             };
+            vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(operation switch
+            {
+                "InsertPagesCommand:Before" => 0,
+                "InsertPagesCommand:After" => 1,
+                _ => 2,
+            });
             var preserveRequests = 0;
             vm.PreserveReadingPositionRequested += (_, _) => preserveRequests++;
             toasts.Clear();
@@ -126,17 +132,13 @@ public class PageOrganizationPermissionTests : IDisposable
     {
         switch (operation)
         {
-            case "RemoveCurrentPageCommand": await vm.RemoveCurrentPageCommand.Execute(); break;
-            case "RemoveSelectedPagesCommand": await vm.RemoveSelectedPagesCommand.Execute(); break;
-            case "AddPagesCommand": await vm.AddPagesCommand.Execute(); break;
-            case "InsertPagesBeforeCurrentCommand": await vm.InsertPagesBeforeCurrentCommand.Execute(); break;
-            case "InsertPagesAfterCurrentCommand": await vm.InsertPagesAfterCurrentCommand.Execute(); break;
+            case "RemovePagesCommand": await vm.RemovePagesCommand.Execute(); break;
+            case "InsertPagesCommand:Before" or "InsertPagesCommand:After" or "InsertPagesCommand:End":
+                await vm.InsertPagesCommand.Execute(); break;
             case "AddPagesFromFileAsync": await vm.AddPagesFromFileAsync(insertSource); break;
             case "InsertPagesFromFileAsync": await vm.InsertPagesFromFileAsync(insertSource, 1); break;
-            case "MoveCurrentPageEarlierCommand": await vm.MoveCurrentPageEarlierCommand.Execute(); break;
-            case "MoveCurrentPageLaterCommand": await vm.MoveCurrentPageLaterCommand.Execute(); break;
-            case "MoveSelectedPagesEarlierCommand": await vm.MoveSelectedPagesEarlierCommand.Execute(); break;
-            case "MoveSelectedPagesLaterCommand": await vm.MoveSelectedPagesLaterCommand.Execute(); break;
+            case "MovePagesEarlierCommand": await vm.MovePagesEarlierCommand.Execute(); break;
+            case "MovePagesLaterCommand": await vm.MovePagesLaterCommand.Execute(); break;
             case "MovePageAsync": await vm.MovePageAsync(0, 3); break;
             case "MoveCurrentPageAsync": await vm.MoveCurrentPageAsync(3); break;
             case "MoveSelectedPagesAsync": await vm.MoveSelectedPagesAsync(-1); break;
@@ -157,20 +159,17 @@ public class PageOrganizationPermissionTests : IDisposable
         const string inserted = "INSERTED_MARKER @0";
         return operation switch
         {
-            "RemoveCurrentPageCommand" => [Page(1), Page(3), Page(4)],
-            "RemoveSelectedPagesCommand" => [Page(1), Page(4)],
-            "AddPagesCommand" or "AddPagesFromFileAsync" => [Page(1), Page(2), Page(3), Page(4), inserted],
-            "InsertPagesBeforeCurrentCommand" or "InsertPagesFromFileAsync" => [Page(1), inserted, Page(2), Page(3), Page(4)],
-            "InsertPagesAfterCurrentCommand" => [Page(1), Page(2), inserted, Page(3), Page(4)],
-            "MoveCurrentPageEarlierCommand" => [Page(2), Page(1), Page(3), Page(4)],
-            "MoveCurrentPageLaterCommand" => [Page(1), Page(3), Page(2), Page(4)],
-            "MoveSelectedPagesEarlierCommand" or "MoveSelectedPagesAsync" => [Page(2), Page(3), Page(1), Page(4)],
-            "MoveSelectedPagesLaterCommand" => [Page(1), Page(4), Page(2), Page(3)],
+            "RemovePagesCommand" => [Page(1), Page(4)],
+            "InsertPagesCommand:End" or "AddPagesFromFileAsync" => [Page(1), Page(2), Page(3), Page(4), inserted],
+            "InsertPagesCommand:Before" or "InsertPagesFromFileAsync" => [Page(1), inserted, Page(2), Page(3), Page(4)],
+            "InsertPagesCommand:After" => [Page(1), Page(2), inserted, Page(3), Page(4)],
+            "MovePagesEarlierCommand" or "MoveSelectedPagesAsync" => [Page(2), Page(3), Page(1), Page(4)],
+            "MovePagesLaterCommand" => [Page(1), Page(4), Page(2), Page(3)],
             "MovePageAsync" => [Page(2), Page(3), Page(4), Page(1)],
             "MoveCurrentPageAsync" => [Page(1), Page(3), Page(4), Page(2)],
-            "RotatePageLeftCommand" => [Page(1), Page(2, 270), Page(3), Page(4)],
-            "RotatePageRightCommand" => [Page(1), Page(2, 90), Page(3), Page(4)],
-            "RotatePage180Command" => [Page(1), Page(2, 180), Page(3), Page(4)],
+            "RotatePageLeftCommand" => [Page(1), Page(2, 270), Page(3, 270), Page(4)],
+            "RotatePageRightCommand" => [Page(1), Page(2, 90), Page(3, 90), Page(4)],
+            "RotatePage180Command" => [Page(1), Page(2, 180), Page(3, 180), Page(4)],
             _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
         };
     }

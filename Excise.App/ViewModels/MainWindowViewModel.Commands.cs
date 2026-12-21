@@ -59,20 +59,17 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> TogglePolyLineModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> OpenFileCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveFileCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> RemoveCurrentPageCommand => PageOrganization.RemoveCurrentPageCommand;
-    public ReactiveCommand<Unit, Unit> AddPagesCommand => PageOrganization.AddPagesCommand;
-    public ReactiveCommand<Unit, Unit> InsertPagesBeforeCurrentCommand => PageOrganization.InsertPagesBeforeCurrentCommand;
-    public ReactiveCommand<Unit, Unit> InsertPagesAfterCurrentCommand => PageOrganization.InsertPagesAfterCurrentCommand;
-    public ReactiveCommand<Unit, Unit> ExtractCurrentPageCommand => PageOrganization.ExtractCurrentPageCommand;
-    public ReactiveCommand<Unit, Unit> ExtractSelectedPagesCommand => PageOrganization.ExtractSelectedPagesCommand;
+    // #2411: each page command acts on the pages selected in the thumbnails, or on the
+    // current page when none are selected.
+    public ReactiveCommand<Unit, Unit> RemovePagesCommand => PageOrganization.RemovePagesCommand;
+    public ReactiveCommand<Unit, Unit> InsertPagesCommand => PageOrganization.InsertPagesCommand;
+    public ReactiveCommand<Unit, Unit> ExtractPagesCommand => PageOrganization.ExtractPagesCommand;
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
-    public ReactiveCommand<Unit, Unit> RemoveSelectedPagesCommand => PageOrganization.RemoveSelectedPagesCommand;
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesEarlierCommand => PageOrganization.MoveSelectedPagesEarlierCommand;
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesLaterCommand => PageOrganization.MoveSelectedPagesLaterCommand;
+    public ReactiveCommand<Unit, Unit> MovePagesEarlierCommand => PageOrganization.MovePagesEarlierCommand;
+    public ReactiveCommand<Unit, Unit> MovePagesLaterCommand => PageOrganization.MovePagesLaterCommand;
+    /// <summary>Escape in the thumbnails clears the page selection (#2411).</summary>
     public ReactiveCommand<Unit, Unit> ClearSelectedPagesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageEarlierCommand => PageOrganization.MoveCurrentPageEarlierCommand;
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageLaterCommand => PageOrganization.MoveCurrentPageLaterCommand;
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
     public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
@@ -147,8 +144,8 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleClipboardSidebarCommand { get; private set; } = null!;
     /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; private set; } = null!;
-    /// <summary>#1789 — View ▸ Floating Annotation Palette (an optional, movable tool window).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleAnnotationPaletteCommand { get; private set; } = null!;
+    /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleContinuousViewCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
@@ -325,7 +322,7 @@ internal partial class MainWindowViewModel
         ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
         ToggleClipboardSidebarCommand = ReactiveCommand.Create(ToggleClipboardSidebar);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
-        ToggleAnnotationPaletteCommand = ReactiveCommand.Create(ToggleAnnotationPalette);
+        ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
         ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);
         ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
         ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);

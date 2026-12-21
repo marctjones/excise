@@ -9,19 +9,12 @@ namespace Excise.App.Views;
 
 internal partial class PreferencesWindow : Window
 {
-    /// <summary>Memory readout refresh period.</summary>
-    internal static readonly TimeSpan MemoryReadoutInterval = TimeSpan.FromSeconds(1);
-
-    // Exists only between Opened and Closed. A timer that outlived the dialog
-    // would wake an idle app every second, undoing #1462.
-    private DispatcherTimer? _memoryReadoutTimer;
-
     /// <summary>How long a change settles before it applies (#2000).</summary>
     internal static readonly TimeSpan ApplyDelay = TimeSpan.FromMilliseconds(300);
 
     // #2000: changes apply as they are made. A burst (typing a number, stepping a
     // spinner) applies once, after it settles; closing applies whatever is pending
-    // so the last change is never lost. Stopped on close like the readout timer.
+    // so the last change is never lost. Stopped on close, so it never wakes an idle app (#1462).
     private DispatcherTimer? _applyTimer;
     private PreferencesViewModel? _subscribed;
 
@@ -33,9 +26,7 @@ internal partial class PreferencesWindow : Window
 
         // Wire up commands to close the window when DataContext is set
         DataContextChanged += OnDataContextChanged;
-        Opened += (_, _) => StartMemoryReadout();
         Closing += (_, _) => FlushAndStopApplying();
-        Closed += (_, _) => StopMemoryReadout();
     }
 
     /// <summary>
@@ -92,31 +83,6 @@ internal partial class PreferencesWindow : Window
             _subscribed = null;
         }
     }
-
-    /// <summary>True while the memory readout timer exists (tests).</summary>
-    internal bool HasMemoryReadoutTimer => _memoryReadoutTimer != null;
-
-    private void StartMemoryReadout()
-    {
-        if (_memoryReadoutTimer != null)
-            return;
-        (DataContext as PreferencesViewModel)?.RefreshMemoryReadout();
-        _memoryReadoutTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = MemoryReadoutInterval };
-        _memoryReadoutTimer.Tick += OnMemoryReadoutTick;
-        _memoryReadoutTimer.Start();
-    }
-
-    private void StopMemoryReadout()
-    {
-        if (_memoryReadoutTimer == null)
-            return;
-        _memoryReadoutTimer.Stop();
-        _memoryReadoutTimer.Tick -= OnMemoryReadoutTick;
-        _memoryReadoutTimer = null;
-    }
-
-    private void OnMemoryReadoutTick(object? sender, EventArgs e) =>
-        (DataContext as PreferencesViewModel)?.RefreshMemoryReadout();
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {

@@ -1,17 +1,18 @@
 using System;
+using System.Linq;
 
 namespace Excise.App.Models;
 
 /// <summary>
-/// A named set of <see cref="PerformanceSettings"/>. <see cref="Custom"/> is
-/// what the Preferences dialog shows once any individual value differs from
-/// every named preset.
+/// The one performance choice Preferences offers (#2412): how far excise cuts memory and CPU
+/// use, at the cost of responsiveness. <see cref="Custom"/> is never offered: it names values
+/// set by hand in the settings file for tests and benchmarks.
 /// </summary>
 internal enum PerformancePreset
 {
-    LowMemory,
+    Lean,
     Balanced,
-    Fast,
+    Responsive,
     Custom,
 }
 
@@ -76,7 +77,7 @@ internal sealed record PerformanceSettings(
     /// measured idle window instead, taking idle CPU from 0.10% to 5.18% and
     /// the 30 s-idle footprint from 671 MB to 775 MB. Sidebar scrolling is
     /// already covered by demand loads plus the 12-page prefetch margin.
-    /// <see cref="Fast"/> keeps it on: that preset means "spend memory for
+    /// <see cref="Responsive"/> keeps it on: that preset means "spend memory for
     /// speed", and a user choosing it has asked for exactly this trade.
     /// </remarks>
     public static PerformanceSettings Balanced => new(
@@ -88,7 +89,7 @@ internal sealed record PerformanceSettings(
         IdleTrimSeconds: 30,
         RenderThreads: Math.Clamp(Environment.ProcessorCount - 1, 2, 6));
 
-    public static PerformanceSettings LowMemory => new(
+    public static PerformanceSettings Lean => new(
         TileCacheBudgetMb: 64,
         SinglePageCachedPages: 2,
         ThumbnailPrewarm: false,
@@ -97,7 +98,7 @@ internal sealed record PerformanceSettings(
         IdleTrimSeconds: 15,
         RenderThreads: 2);
 
-    public static PerformanceSettings Fast => new(
+    public static PerformanceSettings Responsive => new(
         TileCacheBudgetMb: 400,
         SinglePageCachedPages: 12,
         ThumbnailPrewarm: true,
@@ -109,9 +110,9 @@ internal sealed record PerformanceSettings(
     /// <summary>The values of a named preset; <see cref="PerformancePreset.Custom"/> has none.</summary>
     public static PerformanceSettings For(PerformancePreset preset) => preset switch
     {
-        PerformancePreset.LowMemory => LowMemory,
+        PerformancePreset.Lean => Lean,
         PerformancePreset.Balanced => Balanced,
-        PerformancePreset.Fast => Fast,
+        PerformancePreset.Responsive => Responsive,
         _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, "Custom has no fixed values"),
     };
 
@@ -125,18 +126,48 @@ internal sealed record PerformanceSettings(
         Math.Clamp(IdleTrimSeconds, MinIdleTrimSeconds, MaxIdleTrimSeconds),
         Math.Clamp(RenderThreads, MinRenderThreads, MaxRenderThreads));
 
+    /// <summary>The choices Preferences offers, in order.</summary>
+    public static PerformancePreset[] NamedPresets { get; } =
+        [PerformancePreset.Lean, PerformancePreset.Balanced, PerformancePreset.Responsive];
+
     /// <summary>
     /// The named preset these values equal, or <see cref="PerformancePreset.Custom"/>.
     /// The idle delay is ignored while soft trims are off: it has no effect then.
     /// </summary>
     public PerformancePreset DetectPreset()
     {
-        foreach (var preset in new[] { PerformancePreset.Balanced, PerformancePreset.LowMemory, PerformancePreset.Fast })
+        foreach (var preset in new[] { PerformancePreset.Balanced, PerformancePreset.Lean, PerformancePreset.Responsive })
         {
             if (EquivalentTo(For(preset)))
                 return preset;
         }
         return PerformancePreset.Custom;
+    }
+
+    /// <summary>
+    /// The named preset closest to these values: each number compared across its range, each
+    /// switch counted as half a range. A tie goes to Balanced. Used to migrate the hand-tuned
+    /// values the old Advanced controls could set (#2412).
+    /// </summary>
+    public PerformancePreset NearestPreset()
+    {
+        var exact = DetectPreset();
+        if (exact != PerformancePreset.Custom)
+            return exact;
+        return new[] { PerformancePreset.Balanced, PerformancePreset.Lean, PerformancePreset.Responsive }
+            .OrderBy(p => DistanceTo(For(p)))
+            .First();
+    }
+
+    private double DistanceTo(PerformanceSettings other)
+    {
+        static double Span(int a, int b, int min, int max) => Math.Abs(a - b) / (double)(max - min);
+        return Span(TileCacheBudgetMb, other.TileCacheBudgetMb, MinTileCacheBudgetMb, MaxTileCacheBudgetMb)
+            + Span(SinglePageCachedPages, other.SinglePageCachedPages, MinSinglePageCachedPages, MaxSinglePageCachedPages)
+            + Span(ThumbnailKeepMargin, other.ThumbnailKeepMargin, MinThumbnailKeepMargin, MaxThumbnailKeepMargin)
+            + Span(RenderThreads, other.RenderThreads, MinRenderThreads, Math.Max(MinRenderThreads + 1, MaxRenderThreads))
+            + (ThumbnailPrewarm == other.ThumbnailPrewarm ? 0 : 0.5)
+            + (SoftCacheTrims == other.SoftCacheTrims ? 0 : 0.5);
     }
 
     private bool EquivalentTo(PerformanceSettings other) =>
@@ -149,21 +180,17 @@ internal sealed record PerformanceSettings(
         && RenderThreads == other.RenderThreads;
 
     /// <summary>
-    /// Read the persisted values. A named preset in the file reproduces that
-    /// preset on THIS machine (its render-thread count follows the CPU count);
-    /// otherwise the stored values are used, clamped. A file written before
-    /// these settings existed holds only defaults and so reads as Balanced.
+    /// Read the persisted values (#2412). A named preset in the file reproduces that preset on
+    /// THIS machine (its render-thread count follows the CPU count); the names older builds
+    /// wrote (LowMemory, Fast) read as Lean and Responsive. "Custom", which older builds wrote
+    /// for values tuned in the removed Advanced controls, migrates to the nearest preset.
+    /// "Manual" keeps the stored values, clamped: that is how tests and benchmarks set them.
+    /// A file written before these settings existed holds only defaults and so reads as Balanced.
     /// </summary>
     public static PerformanceSettings FromWindowSettings(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (Enum.TryParse<PerformancePreset>(settings.PerformancePreset, out var preset)
-            && preset != PerformancePreset.Custom)
-        {
-            return For(preset);
-        }
-
-        return new PerformanceSettings(
+        var stored = new PerformanceSettings(
             settings.TileCacheBudgetMb,
             settings.SinglePageCachedPages,
             settings.ThumbnailPrewarm,
@@ -171,13 +198,33 @@ internal sealed record PerformanceSettings(
             settings.CacheTrimSoftTriggers,
             settings.CacheTrimIdleSeconds,
             settings.RenderThreads).Clamped();
+
+        switch (settings.PerformancePreset)
+        {
+            case "LowMemory":
+                return Lean;
+            case "Fast":
+                return Responsive;
+            case ManualPresetName:
+                return stored;
+        }
+        if (Enum.TryParse<PerformancePreset>(settings.PerformancePreset, out var preset)
+            && preset != PerformancePreset.Custom)
+        {
+            return For(preset);
+        }
+        return For(stored.NearestPreset());
     }
+
+    /// <summary>The settings-file preset name that keeps hand-set values (tests, benchmarks).</summary>
+    public const string ManualPresetName = "Manual";
 
     /// <summary>Write these values, and the preset they match, into <paramref name="settings"/>.</summary>
     public void WriteTo(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        settings.PerformancePreset = DetectPreset().ToString();
+        var preset = DetectPreset();
+        settings.PerformancePreset = preset == PerformancePreset.Custom ? ManualPresetName : preset.ToString();
         settings.TileCacheBudgetMb = TileCacheBudgetMb;
         settings.SinglePageCachedPages = SinglePageCachedPages;
         settings.ThumbnailPrewarm = ThumbnailPrewarm;

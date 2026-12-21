@@ -70,7 +70,7 @@ public class GuiExpectedEffectTests
     private readonly ITestOutputHelper _out;
     public GuiExpectedEffectTests(ITestOutputHelper o) { _out = o; }
 
-    private enum Panel { Outline, Thumbnails, Clipboard, Search, Attachments, AnnotationToolbar }
+    private enum Panel { Outline, Thumbnails, Clipboard, Search, Attachments, AnnotationToolbar, FormsToolbar }
 
     /// <summary>A command and the one panel it is expected to toggle (null = pure
     /// page-surface command that must leave every panel alone).</summary>
@@ -101,12 +101,13 @@ public class GuiExpectedEffectTests
         new("RotatePageLeftCommand", null),
         new("RotatePageRightCommand", null),
         new("RotatePage180Command", null),
-        // RemoveCurrentPage / MoveCurrentPageEarlier / MoveCurrentPageLater are
+        // RemovePages / MovePagesEarlier / MovePagesLater (#2411) are
         // NOT in THIS registry: it loads a ONE-page fixture (BuildDensePdf) and
         // shares that single Document instance across every entry executed in
         // sequence, so a command that actually changed page COUNT would leave a
         // corrupted/empty document for every later entry in the same run. Their
-        // own guards (RemoveCurrentPageAsync / MoveCurrentPage{Earlier,Later}Async)
+        // own guards (RemoveCurrentPageAsync / MoveCurrentPage{Earlier,Later}Async, which they
+        // use with no pages selected)
         // make them no-ops on a 1-page document, so an entry here would pass
         // VACUOUSLY — CanExecute true, command runs, guard turns it into a
         // no-op before anything a broken repaint could be measured against.
@@ -147,11 +148,8 @@ public class GuiExpectedEffectTests
         new("OpenFileCommand", null),
         new("SaveFileCommand", null),
         new("SaveAsCommand", null),
-        new("AddPagesCommand", null),
-        new("InsertPagesBeforeCurrentCommand", null),
-        new("InsertPagesAfterCurrentCommand", null),
-        new("ExtractCurrentPageCommand", null),
-        new("ExtractSelectedPagesCommand", null),
+        new("InsertPagesCommand", null),
+        new("ExtractPagesCommand", null),
         new("CombineDocumentsCommand", null),
         new("SplitDocumentCommand", null),
         new("ExportCurrentPageCommand", null),
@@ -173,9 +171,6 @@ public class GuiExpectedEffectTests
         // no-ops on a freshly loaded document with an empty selection/pending
         // list — included so a command that stopped being a safe no-op (started
         // touching a panel, or blanking the page) would be caught here.
-        new("RemoveSelectedPagesCommand", null),
-        new("MoveSelectedPagesEarlierCommand", null),
-        new("MoveSelectedPagesLaterCommand", null),
         new("ClearSelectedPagesCommand", null),
         new("ApplyRedactionCommand", null),
         new("ClearAllRedactionsCommand", null),
@@ -213,12 +208,9 @@ public class GuiExpectedEffectTests
         // exactly like the panels above (a Border whose IsVisible is the VM
         // flag), so it fits this registry's model directly.
         new("ToggleAnnotationToolbarCommand", Panel.AnnotationToolbar),
+        new("ToggleFormsToolbarCommand", Panel.FormsToolbar),
 
         // NOT in this registry, with a live reason each:
-        //  - ToggleAnnotationPaletteCommand (#1789): its effect is a separate
-        //    OWNED WINDOW, not an in-window region this registry's page/panel
-        //    model can express — no Control in MainWindow's tree to track.
-        //    Covered directly in AnnotationToolbarAndPaletteTests instead.
         //  - RemovePendingRedactionCommand (Guid), SetTypewriterColorCommand
         //    (string), AddStampAnnotationFromDragCommand (string), GoToPageCommand
         //    (int), JumpToOutlineCommand (OutlineNode), LoadRecentFileCommand
@@ -273,6 +265,7 @@ public class GuiExpectedEffectTests
                 [Panel.Search] = window.FindControl<Control>("SearchTextBox")!,
                 [Panel.Attachments] = window.FindControl<Control>("AttachmentsPanel")!,
                 [Panel.AnnotationToolbar] = window.FindControl<Control>("AnnotationToolbarBorder")!,
+                [Panel.FormsToolbar] = window.FindControl<Control>("FormsToolbarBorder")!,
             };
             panels.Values.Should().OnlyContain(c => c != null, "every tracked region control must exist by name");
 
@@ -390,6 +383,7 @@ public class GuiExpectedEffectTests
                 [Panel.Search] = window.FindControl<Control>("SearchTextBox")!,
                 [Panel.Attachments] = window.FindControl<Control>("AttachmentsPanel")!,
                 [Panel.AnnotationToolbar] = window.FindControl<Control>("AnnotationToolbarBorder")!,
+                [Panel.FormsToolbar] = window.FindControl<Control>("FormsToolbarBorder")!,
             };
 
             var nameToCommand = BuildCommandMap(vm);
@@ -409,9 +403,9 @@ public class GuiExpectedEffectTests
             // first boundary (Earlier runs), and 3 > 1 (Remove runs).
             var steps = new (string Command, string Mutation)[]
             {
-                ("MoveCurrentPageLaterCommand", "order"),
-                ("MoveCurrentPageEarlierCommand", "order"),
-                ("RemoveCurrentPageCommand", "count"),
+                ("MovePagesLaterCommand", "order"),
+                ("MovePagesEarlierCommand", "order"),
+                ("RemovePagesCommand", "count"),
             };
 
             foreach (var (commandName, mutation) in steps)

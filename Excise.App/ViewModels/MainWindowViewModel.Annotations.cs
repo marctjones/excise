@@ -101,19 +101,21 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal void ApplyAnnotationToolbarPreference(bool visible) =>
         AnnotationTools.ApplyAnnotationToolbarPreference(visible);
 
-    /// <inheritdoc cref="AnnotationToolModes.IsAnnotationPaletteVisible"/>
-    public bool IsAnnotationPaletteVisible
+    private bool _isFormsToolbarVisible;
+
+    /// <summary>
+    /// View ▸ Toolbars ▸ Forms (#2410): a toolbar row with Form Authoring and Auto-detect Fields,
+    /// which left the main toolbar. Off by default; persisted in <c>window.json</c>.
+    /// </summary>
+    public bool IsFormsToolbarVisible
     {
-        get => AnnotationTools.IsAnnotationPaletteVisible;
-        set => AnnotationTools.IsAnnotationPaletteVisible = value;
+        get => _isFormsToolbarVisible;
+        set => this.RaiseAndSetIfChanged(ref _isFormsToolbarVisible, value);
     }
 
-    /// <inheritdoc cref="AnnotationToolModes.ToggleAnnotationPalette"/>
-    public void ToggleAnnotationPalette() => AnnotationTools.ToggleAnnotationPalette();
+    /// <summary>View ▸ Toolbars ▸ Forms.</summary>
+    public void ToggleFormsToolbar() => IsFormsToolbarVisible = !IsFormsToolbarVisible;
 
-    /// <inheritdoc cref="AnnotationToolModes.ApplyAnnotationPalettePreference"/>
-    internal void ApplyAnnotationPalettePreference(bool visible) =>
-        AnnotationTools.ApplyAnnotationPalettePreference(visible);
 
     /// <summary>Re-raises the annotation tools' property changes under the same names.</summary>
     private void OnAnnotationToolsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

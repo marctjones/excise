@@ -34,7 +34,7 @@ public sealed class MenuDocumentGateTests
         "view.toggleOutline", "view.toggleThumbnails", "view.toggleAttachments", "view.toggleAnnotations",
         "view.toggleCommentAnnotations", "view.toggleFieldAndLinkAnnotations", "view.toggleFormFieldHighlighting",
         "view.toggleAnnotationAuditMode", "view.toggleExtendedContent", "view.toggleClipboardHistory", "view.toggleAnnotationToolbar",
-        "view.toggleAnnotationPalette",
+        "view.toggleFormsToolbar",
     ];
 
     /// <summary>
@@ -46,8 +46,8 @@ public sealed class MenuDocumentGateTests
     [
         "edit.undo", "edit.redo", "edit.cut", "edit.copyText",
         "typewriter.goToNextPendingEdit", "typewriter.discardPendingEdits",
-        "document.extractSelectedPages", "document.moveSelectedPagesEarlier", "document.moveSelectedPagesLater",
-        "document.removeSelectedPages", "document.clearPageSelection",
+        // #2411: the fixture has one page, which cannot be moved or removed.
+        "document.movePagesEarlier", "document.movePagesLater", "document.removePages",
         "redaction.apply", "document.print", "document.removeRestrictions",
         "view.goBack", "view.goForward", // #2314: need a jump to return from
     ];

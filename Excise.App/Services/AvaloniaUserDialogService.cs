@@ -307,6 +307,80 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     }
 
     /// <summary>
+    /// A choice among a few options, shown as radio buttons with the action and Cancel in a
+    /// platform-ordered footer (#2410). Enter takes the action with the highlighted option;
+    /// Escape or closing the window cancels.
+    /// </summary>
+    public async Task<int?> ChooseAsync(
+        string title, string message, System.Collections.Generic.IReadOnlyList<string> options,
+        int defaultIndex, string actionText)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show choice dialog: Main window not found. Message was: {Message}", message);
+            return null;
+        }
+
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 420,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false
+        };
+
+        var choices = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
+        var group = $"choice-{Guid.NewGuid():N}";
+        var radios = new System.Collections.Generic.List<RadioButton>();
+        for (var i = 0; i < options.Count; i++)
+        {
+            var radio = new RadioButton { Content = options[i], GroupName = group, IsChecked = i == defaultIndex };
+            AutomationProperties.SetName(radio, options[i]);
+            radios.Add(radio);
+            choices.Children.Add(radio);
+        }
+
+        var messageText = new TextBlock
+        {
+            Text = message,
+            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
+            MaxWidth = 370
+        };
+        AutomationProperties.SetName(messageText, title);
+
+        var actionButton = new Button { Content = actionText, IsDefault = true, Padding = new Thickness(24, 5) };
+        AutomationProperties.SetName(actionButton, $"{actionText} - {title}");
+        Excise.App.Controls.DialogButtonPanel.SetRole(actionButton, Excise.App.Controls.DialogButtonRole.Primary);
+        var cancelButton = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(24, 5) };
+        AutomationProperties.SetName(cancelButton, $"Cancel - {title}");
+        Excise.App.Controls.DialogButtonPanel.SetRole(cancelButton, Excise.App.Controls.DialogButtonRole.Cancel);
+
+        actionButton.Click += (_, _) =>
+            dialog.Close(radios.FindIndex(r => r.IsChecked == true) is var chosen and >= 0 ? chosen : (int?)null);
+        cancelButton.Click += (_, _) => dialog.Close(null);
+
+        SetScrollingContent(
+            dialog,
+            new StackPanel { Children = { messageText, choices } },
+            new Excise.App.Controls.DialogButtonPanel
+            {
+                Margin = new Thickness(0, 12, 0, 0),
+                Spacing = 8,
+                Children = { actionButton, cancelButton }
+            },
+            ChoiceContentFloor);
+        dialog.Opened += (_, _) =>
+        {
+            if (defaultIndex >= 0 && defaultIndex < radios.Count)
+                radios[defaultIndex].Focus();
+        };
+
+        return await dialog.ShowDialog<int?>(mainWindow);
+    }
+
+    /// <summary>
     /// Three-way Save / Discard / Cancel prompt for unsaved document changes
     /// (#1233).
     /// </summary>
@@ -428,6 +502,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     private const double PasswordContentFloor = 180;
     private const double ConfirmContentFloor = 180;
     private const double UnsavedChangesContentFloor = 200;
+    private const double ChoiceContentFloor = 140;
 
     /// <summary>
     /// #1622: lay a dialog out so a LONG message cannot push the buttons off

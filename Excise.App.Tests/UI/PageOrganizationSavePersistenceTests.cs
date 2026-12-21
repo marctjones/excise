@@ -55,7 +55,7 @@ public class PageOrganizationSavePersistenceTests
     // ── add / insert ─────────────────────────────────────────────────────────
 
     [FixedAvaloniaFact]
-    public async Task AddPagesCommand_ThenSaveAs_AppendedPageSurvivesReopen()
+    public async Task InsertPagesAtEnd_ThenSaveAs_AppendedPageSurvivesReopen()
     {
         var (dir, src) = NewDir("add-persist");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -63,8 +63,9 @@ public class PageOrganizationSavePersistenceTests
         TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
         var (vm, window) = await OpenAsync(src);
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(2);
 
-        await vm.AddPagesCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "added.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -76,7 +77,7 @@ public class PageOrganizationSavePersistenceTests
     }
 
     [FixedAvaloniaFact]
-    public async Task InsertPagesBeforeCurrentCommand_ThenSaveAs_InsertedPageSurvivesReopenAtItsIndex()
+    public async Task InsertPagesBeforeCurrent_ThenSaveAs_InsertedPageSurvivesReopenAtItsIndex()
     {
         var (dir, src) = NewDir("insert-persist");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
@@ -85,8 +86,9 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1;
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(0);
 
-        await vm.InsertPagesBeforeCurrentCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "inserted.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -103,14 +105,14 @@ public class PageOrganizationSavePersistenceTests
     // ── remove ───────────────────────────────────────────────────────────────
 
     [FixedAvaloniaFact]
-    public async Task RemoveSelectedPagesCommand_ThenSaveAs_RemovedPageIsGoneOnReopen()
+    public async Task RemovePagesCommand_ThenSaveAs_RemovedPageIsGoneOnReopen()
     {
         var (dir, src) = NewDir("remove-persist");
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2
 
-        await vm.RemoveSelectedPagesCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "removed.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -123,7 +125,7 @@ public class PageOrganizationSavePersistenceTests
     }
 
     [FixedAvaloniaFact]
-    public async Task RemoveSelectedPagesCommand_ThenSaveAs_RemovedPageIsGoneAccordingToAnIndependentExtractor()
+    public async Task RemovePagesCommand_ThenSaveAs_RemovedPageIsGoneAccordingToAnIndependentExtractor()
     {
         // Both tools, because this test uses both: qpdf for the page count and
         // mutool for the text. The guard must match the allowlist's
@@ -136,7 +138,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1);
 
-        await vm.RemoveSelectedPagesCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "removed-oracle.pdf");
 
         // excise confirming excise removed the page proves only that its bugs
@@ -160,7 +162,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1);
 
-        await vm.RemoveSelectedPagesCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         vm.CanUndo.Should().BeTrue("a page removal must be undoable");
         await vm.UndoCommand.Execute();
 
@@ -289,7 +291,7 @@ public class PageOrganizationSavePersistenceTests
         vm.PdfCoreDocument!.GetAcroForm().Should().NotBeNull("fixture precondition: this document has an AcroForm");
 
         Select(vm, 1);
-        await vm.RemoveSelectedPagesCommand.Execute();
+        await vm.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "realworld-removed.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));

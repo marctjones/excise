@@ -46,44 +46,40 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         _history = history;
         _host = host;
 
-        RemoveCurrentPageCommand = ReactiveCommand.CreateFromTask(RemoveCurrentPageAsync);
-        AddPagesCommand = ReactiveCommand.CreateFromTask(AddPagesAsync);
-        InsertPagesBeforeCurrentCommand = ReactiveCommand.CreateFromTask(InsertPagesBeforeCurrentAsync);
-        InsertPagesAfterCurrentCommand = ReactiveCommand.CreateFromTask(InsertPagesAfterCurrentAsync);
-        ExtractCurrentPageCommand = ReactiveCommand.CreateFromTask(ExtractCurrentPageAsync);
-        ExtractSelectedPagesCommand = ReactiveCommand.CreateFromTask(ExtractSelectedPagesAsync);
+        // #2411: one command per page operation, Preview style. Each acts on the pages selected
+        // in the thumbnails, or on the current page when none are selected.
+        RemovePagesCommand = ReactiveCommand.CreateFromTask(
+            () => HasSelection ? RemoveSelectedPagesAsync() : RemoveCurrentPageAsync());
+        InsertPagesCommand = ReactiveCommand.CreateFromTask(InsertPagesAsync);
+        ExtractPagesCommand = ReactiveCommand.CreateFromTask(
+            () => HasSelection ? ExtractSelectedPagesAsync() : ExtractCurrentPageAsync());
         CombineDocumentsCommand = ReactiveCommand.CreateFromTask(CombineDocumentsAsync);
         SplitDocumentCommand = ReactiveCommand.CreateFromTask(SplitDocumentAsync);
         CombineDocumentsCommand.ThrownExceptions.Subscribe(ex =>
             _logger.LogError(ex, "CombineDocumentsCommand threw exception"));
         SplitDocumentCommand.ThrownExceptions.Subscribe(ex =>
             _logger.LogError(ex, "SplitDocumentCommand threw exception"));
-        RemoveSelectedPagesCommand = ReactiveCommand.CreateFromTask(RemoveSelectedPagesAsync);
-        MoveSelectedPagesEarlierCommand = ReactiveCommand.CreateFromTask(() => MoveSelectedPagesAsync(-1));
-        MoveSelectedPagesLaterCommand = ReactiveCommand.CreateFromTask(() => MoveSelectedPagesAsync(1));
-        MoveCurrentPageEarlierCommand = ReactiveCommand.CreateFromTask(MoveCurrentPageEarlierAsync);
-        MoveCurrentPageLaterCommand = ReactiveCommand.CreateFromTask(MoveCurrentPageLaterAsync);
-        RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(270, "Rotate page left"));
-        RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(90, "Rotate page right"));
-        RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateCommandTargetPageAsync(180, "Rotate page 180°"));
+        MovePagesEarlierCommand = ReactiveCommand.CreateFromTask(
+            () => HasSelection ? MoveSelectedPagesAsync(-1) : MoveCurrentPageEarlierAsync());
+        MovePagesLaterCommand = ReactiveCommand.CreateFromTask(
+            () => HasSelection ? MoveSelectedPagesAsync(1) : MoveCurrentPageLaterAsync());
+        RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(270, "Rotate page left"));
+        RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(90, "Rotate page right"));
+        RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(180, "Rotate page 180°"));
     }
 
-    public ReactiveCommand<Unit, Unit> RemoveCurrentPageCommand { get; }
-    public ReactiveCommand<Unit, Unit> AddPagesCommand { get; }
-    public ReactiveCommand<Unit, Unit> InsertPagesBeforeCurrentCommand { get; }
-    public ReactiveCommand<Unit, Unit> InsertPagesAfterCurrentCommand { get; }
-    public ReactiveCommand<Unit, Unit> ExtractCurrentPageCommand { get; }
-    public ReactiveCommand<Unit, Unit> ExtractSelectedPagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> RemovePagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> InsertPagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> ExtractPagesCommand { get; }
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand { get; }
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand { get; }
-    public ReactiveCommand<Unit, Unit> RemoveSelectedPagesCommand { get; }
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesEarlierCommand { get; }
-    public ReactiveCommand<Unit, Unit> MoveSelectedPagesLaterCommand { get; }
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageEarlierCommand { get; }
-    public ReactiveCommand<Unit, Unit> MoveCurrentPageLaterCommand { get; }
+    public ReactiveCommand<Unit, Unit> MovePagesEarlierCommand { get; }
+    public ReactiveCommand<Unit, Unit> MovePagesLaterCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePageLeftCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePageRightCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePage180Command { get; }
+
+    private bool HasSelection => _host.GetSelectedPageIndices().Count > 0;
 
     private async Task RemoveCurrentPageAsync()
     {
@@ -134,55 +130,44 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 #pragma warning restore CA1031
     }
 
-    private async Task AddPagesAsync()
+    /// <summary>
+    /// Insert Pages… (#2410): one command that picks a PDF, then asks where its pages go:
+    /// before or after the current page, or at the end. It replaced Add Pages and the two
+    /// Insert Before/After Current commands.
+    /// </summary>
+    private async Task InsertPagesAsync()
     {
-        _logger.LogInformation("Add pages command triggered");
-
         if (!_documentService.IsDocumentLoaded)
-        {
-            _logger.LogWarning("Cannot add pages: No document loaded");
             return;
-        }
-
         if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
             return;
 
-        var files = await _host.PickPdfFilesAsync("Select PDF to Add Pages From", allowMultiple: false);
-        if (files.Count == 0)
+        var path = await PickPdfForPageInsertionAsync("Select PDF to Insert Pages From");
+        if (string.IsNullOrWhiteSpace(path))
         {
-            _logger.LogInformation("Add pages dialog cancelled");
+            _logger.LogInformation("Insert pages dialog cancelled");
             return;
         }
 
-        await AddPagesFromFileAsync(files[0]);
+        var target = _host.CommandTargetPageIndex; // #1650
+        var pageNumber = target + 1;
+        var choice = await _host.ChooseInsertPositionAsync(
+            $"Where should the pages from {Path.GetFileName(path)} go?",
+            [$"Before page {pageNumber}", $"After page {pageNumber}", "At the end"],
+            defaultIndex: 1);
+        int? insertAt = choice switch
+        {
+            0 => target,
+            1 => target + 1,
+            2 => _host.TotalPages,
+            _ => null,
+        };
+        if (insertAt is int index)
+            await InsertPagesFromFileAsync(path, index);
     }
 
     public async Task AddPagesFromFileAsync(string sourcePdfPath)
         => await InsertPagesFromFileAsync(sourcePdfPath, _host.TotalPages);
-
-    private async Task InsertPagesBeforeCurrentAsync()
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
-            return;
-
-        var path = await PickPdfForPageInsertionAsync("Select PDF to Insert Before Current Page");
-        if (!string.IsNullOrWhiteSpace(path))
-            await InsertPagesFromFileAsync(path, _host.CommandTargetPageIndex); // #1650
-    }
-
-    private async Task InsertPagesAfterCurrentAsync()
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
-            return;
-
-        var path = await PickPdfForPageInsertionAsync("Select PDF to Insert After Current Page");
-        if (!string.IsNullOrWhiteSpace(path))
-            await InsertPagesFromFileAsync(path, _host.CommandTargetPageIndex + 1); // #1650
-    }
 
     public async Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex)
     {
@@ -319,7 +304,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             ? $"page-{_host.DisplayPageNumber}.pdf"
             : $"{Path.GetFileNameWithoutExtension(_host.DocumentName)}_page{_host.DisplayPageNumber}.pdf";
 
-        var path = await _host.PickSavePdfPathAsync("Extract Current Page", suggestedName);
+        var path = await _host.PickSavePdfPathAsync("Extract Page", suggestedName);
         if (!string.IsNullOrWhiteSpace(path))
             await ExtractPagesToFileAsync(path, new[] { _host.CommandTargetPageIndex }); // #1650
     }
@@ -332,7 +317,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         try
         {
             await _pageOrganizationWorkflow.ExtractPagesToFileAsync(outputPath, pageIndices, _host.IgnoreDocumentPermissions);
-            _toastService.ShowSuccess("Page extracted");
+            _toastService.ShowSuccess(pageIndices.Count() == 1 ? "Page extracted" : "Pages extracted");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -353,7 +338,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             ? "selected-pages.pdf"
             : $"{Path.GetFileNameWithoutExtension(_host.DocumentName)}_selected_pages.pdf";
 
-        var path = await _host.PickSavePdfPathAsync("Extract Selected Pages", suggestedName);
+        var path = await _host.PickSavePdfPathAsync("Extract Pages", suggestedName);
         if (!string.IsNullOrWhiteSpace(path))
             await ExtractPagesToFileAsync(path, selected);
     }
@@ -514,8 +499,11 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         return files.Count == 0 ? null : files[0];
     }
 
-    /// <summary>Rotate the command-target page clockwise by <paramref name="degrees"/>, as one undo step.</summary>
-    private async Task RotateCommandTargetPageAsync(int degrees, string historyLabel)
+    /// <summary>
+    /// Rotate the selected pages, or the command-target page when none are selected (#2411),
+    /// clockwise by <paramref name="degrees"/>, as one undo step.
+    /// </summary>
+    private async Task RotateTargetPagesAsync(int degrees, string historyLabel)
     {
         if (!_documentService.IsDocumentLoaded)
         {
@@ -528,14 +516,20 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         try
         {
-            var rotatedIndex = _host.CommandTargetPageIndex; // #1650
-            _host.FreezePendingMarksBeforeRotation(rotatedIndex);
-            _documentService.RotatePage(rotatedIndex, degrees, _host.IgnoreDocumentPermissions);
+            var selected = _host.GetSelectedPageIndices();
+            IReadOnlyList<int> rotated = selected.Count > 0
+                ? selected.ToArray()
+                : [_host.CommandTargetPageIndex]; // #1650
+            foreach (var pageIndex in rotated)
+            {
+                _host.FreezePendingMarksBeforeRotation(pageIndex);
+                _documentService.RotatePage(pageIndex, degrees, _host.IgnoreDocumentPermissions);
+            }
             _host.MarkPageOrganizationChanged();
-            _history.Push(historyLabel,
-                () => ApplyPageRotationAsync(rotatedIndex, 360 - degrees),
-                () => ApplyPageRotationAsync(rotatedIndex, degrees));
-            _logger.LogInformation("Page {PageIndex} rotated by {Degrees} degrees", rotatedIndex, degrees);
+            _history.Push(rotated.Count == 1 ? historyLabel : historyLabel.Replace("page", "pages", StringComparison.Ordinal),
+                () => ApplyPageRotationAsync(rotated, 360 - degrees),
+                () => ApplyPageRotationAsync(rotated, degrees));
+            _logger.LogInformation("{PageCount} page(s) rotated by {Degrees} degrees", rotated.Count, degrees);
 
             _host.RequestPreserveReadingPosition();
             await _host.RefreshAfterDocumentMutationAsync();
@@ -556,10 +550,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     // Replay passes ignorePermissions: the /P assemble gate already admitted
     // the recorded operation (#1850).
 
-    private async Task ApplyPageRotationAsync(int pageIndex, int degrees)
+    private async Task ApplyPageRotationAsync(IReadOnlyList<int> pageIndices, int degrees)
     {
-        _host.FreezePendingMarksBeforeRotation(pageIndex);
-        _documentService.RotatePage(pageIndex, degrees, ignorePermissions: true);
+        foreach (var pageIndex in pageIndices)
+        {
+            _host.FreezePendingMarksBeforeRotation(pageIndex);
+            _documentService.RotatePage(pageIndex, degrees, ignorePermissions: true);
+        }
         _host.MarkPageOrganizationChanged();
         await _host.RefreshAfterDocumentMutationAsync();
     }

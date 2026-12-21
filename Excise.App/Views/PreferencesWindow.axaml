@@ -140,121 +140,30 @@
                 </Border>
 
                 <TextBlock x:Name="SectionPerformance" Text="Performance" Classes="settings-section"/>
-                <TextBlock Text="Trade memory and CPU against how quickly pages you have already seen come back. Changes apply as you make them."
+                <TextBlock Text="How hard excise works to keep memory and CPU use down. Changes apply as you make them."
                            Classes="help"/>
 
+                <!-- #2412: one plain choice. The cache sizes, thread counts and trim timings each
+                     preset sets are internal; tests and benchmarks set them in the settings file. -->
                 <Border Classes="settings-row">
                     <StackPanel Spacing="4">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <Label Content="Preset" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
-                                <TextBlock Text="Changing an advanced value below switches this to Custom." Classes="help"/>
+                                <Label Content="Resource use" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
+                                <TextBlock x:Name="PerformancePresetDescriptionText"
+                                           Text="{Binding PerformancePresetDescription}"
+                                           TextWrapping="Wrap"
+                                           Classes="help"/>
                             </StackPanel>
                             <ComboBox x:Name="PerformancePresetComboBox" Grid.Column="1"
                                       Classes="enum-labels"
+                                      VerticalAlignment="Center"
                                       ItemsSource="{Binding PerformancePresetOptions}"
                                       SelectedItem="{Binding SelectedPerformancePreset}"
-                                      AutomationProperties.Name="Performance Preset"
-                                      AutomationProperties.HelpText="Choose how much memory and CPU the viewer may use. Changing an advanced value switches this to Custom."/>
+                                      AutomationProperties.Name="Resource Use"
+                                      AutomationProperties.HelpText="Lean uses the least memory and CPU, Responsive the most; Balanced is the default."/>
                         </Grid>
-                        <ToggleButton x:Name="DetailsToggle3" Content="Details" Classes="details-toggle"
-                                      AutomationProperties.Name="Details"
-                                      AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                        <TextBlock IsVisible="{Binding #DetailsToggle3.IsChecked}" Text="Low memory: small caches, no background thumbnail rendering, trims after 15 s idle. Balanced: today's behaviour. Fast: large caches, more render threads, no background trims."
-                                       Classes="help"/>
                     </StackPanel>
-                </Border>
-
-                <Border Classes="settings-row">
-                    <StackPanel x:Name="MemoryReadoutPanel"
-                                Spacing="2"
-                                AutomationProperties.Name="Memory Use"
-                                AutomationProperties.HelpText="Live memory use of excise, refreshed every second while Preferences is open.">
-                        <TextBlock Text="Memory use (live)" Classes="field-label"/>
-                        <TextBlock Classes="help">
-                            <Run Text="App working set: "/><Run Text="{Binding WorkingSetText}"/>
-                        </TextBlock>
-                        <TextBlock Classes="help">
-                            <Run Text="Managed heap: "/><Run Text="{Binding ManagedHeapText}"/>
-                        </TextBlock>
-                        <TextBlock Classes="help">
-                            <Run Text="Page tile cache: "/><Run Text="{Binding TileCacheText}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
-
-                <Border Classes="settings-row">
-                    <Expander x:Name="PerformanceAdvancedExpander"
-                              Header="Advanced"
-                              Classes="settings-details"
-                              AutomationProperties.Name="Advanced Performance Settings"
-                              AutomationProperties.HelpText="Individual cache, thumbnail, trim and render-thread limits.">
-                        <StackPanel Spacing="12" Margin="0,8,0,0">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Page tile cache (MB)" Target="{Binding #TileCacheBudgetNumericUpDown}" Classes="field-label" VerticalAlignment="Center"/>
-                                <NumericUpDown x:Name="TileCacheBudgetNumericUpDown" Grid.Column="1"
-                                               Value="{Binding TileCacheBudgetMb}"
-                                               Minimum="32" Maximum="1024" Increment="16" FormatString="0"
-                                               AutomationProperties.Name="Page Tile Cache Budget"
-                                               AutomationProperties.HelpText="Megabytes of rendered continuous-view tiles kept for scrolling back, 32 to 1024."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Cached pages (single-page view)" Target="{Binding #SinglePageCachedPagesNumericUpDown}" Classes="field-label" VerticalAlignment="Center"/>
-                                <NumericUpDown x:Name="SinglePageCachedPagesNumericUpDown" Grid.Column="1"
-                                               Value="{Binding SinglePageCachedPages}"
-                                               Minimum="1" Maximum="24" Increment="1" FormatString="0"
-                                               AutomationProperties.Name="Cached Single Pages"
-                                               AutomationProperties.HelpText="Rendered pages kept for instant back-navigation in single-page view, 1 to 24."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Render thumbnails in the background" Target="{Binding #ThumbnailPrewarmCheckBox}" Classes="field-label" VerticalAlignment="Center"/>
-                                <CheckBox x:Name="ThumbnailPrewarmCheckBox" Grid.Column="1"
-                                          IsChecked="{Binding ThumbnailPrewarm}"
-                                          AutomationProperties.Name="Thumbnail Background Rendering"
-                                          AutomationProperties.HelpText="Pre-render every page thumbnail once the document has been idle for the idle delay below."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Thumbnails kept around the visible ones" Target="{Binding #ThumbnailKeepMarginNumericUpDown}" Classes="field-label" VerticalAlignment="Center"/>
-                                <NumericUpDown x:Name="ThumbnailKeepMarginNumericUpDown" Grid.Column="1"
-                                               Value="{Binding ThumbnailKeepMargin}"
-                                               Minimum="12" Maximum="500" Increment="4" FormatString="0"
-                                               AutomationProperties.Name="Thumbnail Keep Margin"
-                                               AutomationProperties.HelpText="Thumbnails held in memory on each side of the visible ones, 12 to 500."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Release caches when excise is in the background or idle" Target="{Binding #SoftCacheTrimsCheckBox}" Classes="field-label" VerticalAlignment="Center"/>
-                                <CheckBox x:Name="SoftCacheTrimsCheckBox" Grid.Column="1"
-                                          IsChecked="{Binding SoftCacheTrims}"
-                                          AutomationProperties.Name="Background Cache Trims"
-                                          AutomationProperties.HelpText="Drop scroll-back caches when the window is deactivated, minimized, or idle."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Idle delay (seconds)" Target="{Binding #IdleTrimSecondsNumericUpDown}" Classes="field-label" VerticalAlignment="Center"/>
-                                <!-- #1565: this is now the app's one idle delay. It gates the
-                                     background thumbnail pre-render as well as the cache trim,
-                                     so it stays editable when soft trims are off. -->
-                                <NumericUpDown x:Name="IdleTrimSecondsNumericUpDown" Grid.Column="1"
-                                               Value="{Binding IdleTrimSeconds}"
-                                               Minimum="10" Maximum="600" Increment="5" FormatString="0"
-                                               AutomationProperties.Name="Idle Delay"
-                                               AutomationProperties.HelpText="Seconds without activity before scroll-back caches are released and background thumbnail rendering starts, 10 to 600. Lowering it warms thumbnails sooner."/>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <Label Content="Render threads" Target="{Binding #RenderThreadsNumericUpDown}" Classes="field-label" VerticalAlignment="Center"/>
-                                <NumericUpDown x:Name="RenderThreadsNumericUpDown" Grid.Column="1"
-                                               Value="{Binding RenderThreads}"
-                                               Minimum="1" Maximum="{Binding MaxRenderThreads}" Increment="1" FormatString="0"
-                                               AutomationProperties.Name="Render Threads"
-                                               AutomationProperties.HelpText="Continuous-view page renders that may run at once, 1 to the CPU count."/>
-                            </Grid>
-                        </StackPanel>
-                    </Expander>
                 </Border>
 
                 <!-- ── Text (#774) ─────────────────────────────────────────── -->

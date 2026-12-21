@@ -109,13 +109,14 @@ public class PreferencesApplyImmediatelyTests
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task NothingApplies_AfterTheWindowCloses_OrFromTheMemoryReadout()
+    public async Task NothingApplies_AfterTheWindowCloses_OrFromTheChoiceDescription()
     {
         var h = await OpenAsync();
-        h.Prefs.RefreshMemoryReadout();
+        PreferencesViewModel.IsReadout(nameof(PreferencesViewModel.PerformancePresetDescription)).Should().BeTrue(
+            "the choice's description follows the choice; it is not a preference of its own");
         await Task.Delay(PreferencesWindow.ApplyDelay * 2);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        h.Applies.Should().Be(0, "the live memory readout reports state; it is not a preference");
+        h.Applies.Should().Be(0, "opening the window applies nothing");
 
         h.Window.Close();
         await KeyboardTestHelpers.FlushDispatcherAsync();

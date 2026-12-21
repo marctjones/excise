@@ -14,31 +14,6 @@ namespace Excise.App.Views;
 
 internal static class MacNativeMenuBuilder
 {
-    /// <summary>
-    /// #1476: the typewriter colour presets, in the order the toolbar's style
-    /// flyout and Edit &gt; Typewriter Text Color list them in MainWindow.axaml.
-    ///
-    /// <para><c>CommandId</c> is the per-preset semantic id (#1476 follow-up).
-    /// A <see cref="NativeMenuItem"/> has nowhere to attach
-    /// <c>CommandAccessibility</c> — on macOS the item's TITLE is what
-    /// VoiceOver reads, and the titles here are already distinct — so the id
-    /// travels with the preset instead, and
-    /// <c>TypewriterColorPresetAccessibilityTests</c> uses it to hold this
-    /// list, the window menu and the flyout swatches to the same eight
-    /// presets with the same eight registry labels.</para>
-    /// </summary>
-    internal static readonly (string Name, string Hex, string CommandId)[] TypewriterColorPresets =
-    [
-        ("Black", "#000000", PdfCommandIds.TypewriterSetColorBlack),
-        ("Gray", "#555555", PdfCommandIds.TypewriterSetColorGray),
-        ("Red", "#D0021B", PdfCommandIds.TypewriterSetColorRed),
-        ("Orange", "#F5A623", PdfCommandIds.TypewriterSetColorOrange),
-        ("Green", "#2E7D32", PdfCommandIds.TypewriterSetColorGreen),
-        ("Blue", "#1565C0", PdfCommandIds.TypewriterSetColorBlue),
-        ("Purple", "#6A1B9A", PdfCommandIds.TypewriterSetColorPurple),
-        ("White", "#FFFFFF", PdfCommandIds.TypewriterSetColorWhite),
-    ];
-
     public static NativeMenu Create(MainWindowViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
@@ -81,25 +56,19 @@ internal static class MacNativeMenuBuilder
     {
         private readonly MainWindowViewModel _viewModel;
         private readonly List<NativeMenuItem> _documentItems = new();
-        private readonly List<NativeMenuItem> _selectedPageItems = new();
-        private readonly List<NativeMenuItem> _selectedPageRemoveItems = new();
-        private readonly List<NativeMenuItem> _selectedPageMoveEarlierItems = new();
-        private readonly List<NativeMenuItem> _selectedPageMoveLaterItems = new();
         private readonly List<NativeMenuItem> _textSelectionItems = new();
-        private readonly List<NativeMenuItem> _annotationSelectionItems = new();
         private readonly List<NativeMenuItem> _redactionItems = new();
         private readonly NativeMenuItem _saveItem;
         private readonly NativeMenuItem _undoItem;
         private readonly NativeMenuItem _redoItem;
         private readonly NativeMenuItem _recentFilesItem;
-        private readonly NativeMenuItem _selectTextItem;
         private readonly NativeMenuItem _cutItem;
+        private readonly NativeMenuItem _selectTextItem;
         private readonly NativeMenuItem _typewriterItem;
         private readonly NativeMenuItem _typewriterNextEditItem;
         private readonly NativeMenuItem _typewriterDiscardItem;
         private readonly NativeMenuItem _redactionModeItem;
         private readonly NativeMenuItem _viewClipboardItem;
-        private readonly NativeMenuItem _redactionClipboardItem;
         private readonly NativeMenuItem _continuousScrollItem;
         private readonly NativeMenuItem _twoPagesItem;
         private readonly NativeMenuItem _coverPageItem;
@@ -107,7 +76,16 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _thumbnailsItem;
         private readonly NativeMenuItem _attachmentsItem;
         private readonly NativeMenuItem _annotationToolbarItem;
-        private readonly NativeMenuItem _annotationPaletteItem;
+        private readonly NativeMenuItem _formsToolbarItem;
+        private readonly NativeMenuItem _annotationsItem;
+        private readonly NativeMenuItem _commentAnnotationsItem;
+        private readonly NativeMenuItem _fieldAndLinkAnnotationsItem;
+        private readonly NativeMenuItem _highlightFormFieldsItem;
+        private readonly NativeMenuItem _annotationAuditItem;
+        private readonly NativeMenuItem _extractPagesItem;
+        private readonly NativeMenuItem _movePagesEarlierItem;
+        private readonly NativeMenuItem _movePagesLaterItem;
+        private readonly NativeMenuItem _removePagesItem;
         private readonly NativeMenuItem _revealHiddenTextItem;
         private readonly NativeMenuItem _extendedContentItem;
         private readonly NativeMenuItem _formAuthoringItem;
@@ -129,10 +107,10 @@ internal static class MacNativeMenuBuilder
             _undoItem = CommandItem("Undo", _viewModel.UndoCommand, PdfCommandIds.Undo);
             _redoItem = CommandItem("Redo", _viewModel.RedoCommand, PdfCommandIds.Redo);
             _recentFilesItem = Submenu("Open Recent");
-            _selectTextItem = CommandItem("Select Text Mode", _viewModel.ToggleTextSelectionModeCommand, PdfCommandIds.SelectTextMode);
             // #1888: Cut belongs to the focused text box only; IsEnabled tracks
             // CanCutFocusedText the same way the in-window Edit menu does.
             _cutItem = CommandItem("Cut", _viewModel.CutFocusedTextCommand, PdfCommandIds.Cut);
+            _selectTextItem = CommandItem("Select Text Mode", _viewModel.ToggleTextSelectionModeCommand, PdfCommandIds.SelectTextMode);
             _typewriterItem = CommandItem("Typewriter Mode", _viewModel.ToggleTypewriterModeCommand);
             // #780: keep the discard / next-pending-edit affordances reachable on
             // macOS's native menu, not just the in-window AXAML menu.
@@ -140,7 +118,6 @@ internal static class MacNativeMenuBuilder
             _typewriterDiscardItem = CommandItem("Discard Pending Type-over Edits", _viewModel.DiscardPendingTypewriterEditsCommand);
             _redactionModeItem = CommandItem("Redaction Mode", _viewModel.ToggleRedactionModeCommand, PdfCommandIds.ToggleRedactionMode);
             _viewClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
-            _redactionClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
             _continuousScrollItem = CommandItem("Continuous Scroll", _viewModel.ToggleContinuousViewCommand, PdfCommandIds.ToggleContinuousView);
             _twoPagesItem = CommandItem("Two Pages", _viewModel.ToggleTwoPageViewCommand, PdfCommandIds.ToggleTwoPages);
             _coverPageItem = CommandItem("Show Cover Page Alone", _viewModel.ToggleCoverPageCommand, PdfCommandIds.ToggleCoverPage);
@@ -149,10 +126,19 @@ internal static class MacNativeMenuBuilder
             // #1563: the in-window menu is hidden on macOS, so the pane toggle
             // must exist here too or it is unreachable on the primary platform.
             _attachmentsItem = ToggleItem("Show Attachments", _viewModel.ToggleAttachmentsCommand);
-            // #1789: same reason — the optional annotation toolbar row and
-            // floating palette have no other entry point on macOS.
-            _annotationToolbarItem = ToggleItem("Annotation Toolbar", _viewModel.ToggleAnnotationToolbarCommand);
-            _annotationPaletteItem = ToggleItem("Floating Annotation Palette", _viewModel.ToggleAnnotationPaletteCommand);
+            // #1789/#2410: same reason — the optional toolbar rows have no other entry point on macOS.
+            _annotationToolbarItem = ToggleItem("Annotation", _viewModel.ToggleAnnotationToolbarCommand);
+            _formsToolbarItem = ToggleItem("Forms", _viewModel.ToggleFormsToolbarCommand);
+            _annotationsItem = ToggleItem("Show Annotations", _viewModel.ToggleAnnotationsCommand);
+            _commentAnnotationsItem = ToggleItem("Show Comments", _viewModel.ToggleCommentAnnotationsCommand);
+            _fieldAndLinkAnnotationsItem = ToggleItem("Show Form Fields and Links", _viewModel.ToggleFieldAndLinkAnnotationsCommand);
+            _highlightFormFieldsItem = ToggleItem("Highlight Form Fields", _viewModel.ToggleFormFieldHighlightingCommand);
+            _annotationAuditItem = ToggleItem("Reveal Hidden Annotations", _viewModel.ToggleAnnotationAuditModeCommand);
+            // #2411: one item per page command; Refresh names what it acts on and enables it.
+            _extractPagesItem = CommandItem("Extract Page...", _viewModel.ExtractPagesCommand);
+            _movePagesEarlierItem = CommandItem("Move Page Earlier", _viewModel.MovePagesEarlierCommand);
+            _movePagesLaterItem = CommandItem("Move Page Later", _viewModel.MovePagesLaterCommand);
+            _removePagesItem = CommandItem("Remove Page", _viewModel.RemovePagesCommand);
             _revealHiddenTextItem = ToggleItem("Reveal Hidden Text", _viewModel.ToggleRevealHiddenTextCommand);
             // #2088: the in-window menu is hidden on macOS, so the extended view needs its own item.
             _extendedContentItem = ToggleItem("Show Extended Layer Content", _viewModel.ToggleExtendedContentViewCommand, PdfCommandIds.ToggleExtendedContent);
@@ -224,6 +210,9 @@ internal static class MacNativeMenuBuilder
                         TrackDocumentItem(CommandItem("Current Page as Image...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
                         TrackDocumentItem(CommandItem("All Pages as Images...", _viewModel.ExportPagesCommand)))),
                     Separator(),
+                    // #2410: Print in File, as on every platform.
+                    _printItem,
+                    Separator(),
                     TrackDocumentItem(CommandItem("Close Document", _viewModel.CloseDocumentCommand, PdfCommandIds.CloseDocument))));
 
             Add(menu,
@@ -231,33 +220,48 @@ internal static class MacNativeMenuBuilder
                     _undoItem,
                     _redoItem,
                     Separator(),
+                    _cutItem,
+                    TrackTextSelectionItem(CommandItem("Copy Selected Text", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
+                    TrackDocumentItem(CommandItem("Select All Text", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
+                    Separator(),
                     TrackDocumentItem(CommandItem("Find...", _viewModel.ToggleSearchCommand, PdfCommandIds.SearchOpen)),
                     TrackDocumentItem(CommandItem("Find Next", _viewModel.FindNextCommand, PdfCommandIds.SearchNext)),
                     TrackDocumentItem(CommandItem("Find Previous", _viewModel.FindPreviousCommand, PdfCommandIds.SearchPrevious)),
                     Separator(),
                     TrackDocumentItem(_selectTextItem),
                     TrackDocumentItem(_typewriterItem),
-                    TrackDocumentItem(TypewriterColorSubmenu()),
                     TrackDocumentItem(_formAuthoringItem),
                     _typewriterNextEditItem,
-                    _typewriterDiscardItem,
-                    TrackDocumentItem(CommandItem("Select All Text", _viewModel.SelectAllTextCommand, PdfCommandIds.SelectAll)),
-                    TrackTextSelectionItem(CommandItem("Copy Selected Text", _viewModel.CopyTextCommand, PdfCommandIds.CopyText)),
-                    _cutItem));
+                    _typewriterDiscardItem));
 
+            // #2410: the same order as MainWindow.axaml's Annotate menu: the everyday tools,
+            // then Stamp (common four, then More Stamps), then More Tools.
             Add(menu,
                 Submenu("Annotate",
-                    TrackDocumentItem(CommandItem("Highlight Tool", _viewModel.ToggleHighlightModeCommand)),
-                    TrackAnnotationSelectionItem(CommandItem("Add Highlight From Selection", _viewModel.AddHighlightAnnotationFromSelectionCommand)),
-                    TrackDocumentItem(CommandItem("Add Sticky Note...", _viewModel.AddStickyNoteAnnotationCommand)),
-                    TrackDocumentItem(CommandItem("Place Sticky Note (Click Page)", _viewModel.ToggleStickyNoteToolCommand))));
+                    TrackDocumentItem(CommandItem("Highlight", _viewModel.ToggleHighlightModeCommand)),
+                    TrackDocumentItem(CommandItem("Underline", _viewModel.ToggleUnderlineModeCommand)),
+                    TrackDocumentItem(CommandItem("Strikeout", _viewModel.ToggleStrikeOutModeCommand)),
+                    TrackDocumentItem(CommandItem("Sticky Note", _viewModel.ToggleStickyNoteToolCommand)),
+                    TrackDocumentItem(CommandItem("Text Box", _viewModel.ToggleFreeTextModeCommand)),
+                    TrackDocumentItem(CommandItem("Draw (Ink)", _viewModel.ToggleFreehandModeCommand)),
+                    TrackDocumentItem(CommandItem("Square", _viewModel.ToggleSquareModeCommand)),
+                    TrackDocumentItem(CommandItem("Circle", _viewModel.ToggleCircleModeCommand)),
+                    TrackDocumentItem(CommandItem("Line", _viewModel.ToggleLineModeCommand)),
+                    TrackDocumentItem(CommandItem("Arrow", _viewModel.ToggleArrowModeCommand)),
+                    TrackDocumentItem(CommandItem("Image Stamp...", _viewModel.ToggleImageStampModeCommand)),
+                    Separator(),
+                    TrackDocumentItem(StampSubmenu()),
+                    Separator(),
+                    TrackDocumentItem(Submenu("More Tools",
+                        TrackDocumentItem(CommandItem("Squiggly", _viewModel.ToggleSquigglyModeCommand)),
+                        TrackDocumentItem(CommandItem("Polygon", _viewModel.TogglePolygonModeCommand)),
+                        TrackDocumentItem(CommandItem("PolyLine", _viewModel.TogglePolyLineModeCommand))))));
 
             Add(menu,
                 Submenu("View",
                     TrackDocumentItem(CommandItem("Zoom In", _viewModel.ZoomInCommand, PdfCommandIds.ZoomIn)),
                     TrackDocumentItem(CommandItem("Zoom Out", _viewModel.ZoomOutCommand, PdfCommandIds.ZoomOut)),
                     TrackDocumentItem(CommandItem("Actual Size", _viewModel.ZoomActualSizeCommand, PdfCommandIds.ZoomActualSize)),
-                    Separator(),
                     TrackDocumentItem(CommandItem("Fit Width", _viewModel.ZoomFitWidthCommand, PdfCommandIds.ZoomFitWidth)),
                     TrackDocumentItem(CommandItem("Fit Page", _viewModel.ZoomFitPageCommand, PdfCommandIds.ZoomFitPage)),
                     Separator(),
@@ -274,66 +278,61 @@ internal static class MacNativeMenuBuilder
                     _attachmentsItem,
                     _viewClipboardItem,
                     Separator(),
-                    _extendedContentItem,
+                    _annotationsItem,
+                    _highlightFormFieldsItem,
+                    Submenu("Annotation Types",
+                        _commentAnnotationsItem,
+                        _fieldAndLinkAnnotationsItem),
                     Separator(),
-                    _annotationToolbarItem,
-                    _annotationPaletteItem));
+                    Submenu("Toolbars",
+                        _annotationToolbarItem,
+                        _formsToolbarItem)));
 
             Add(menu,
                 Submenu("Document",
-                    TrackDocumentItem(CommandItem("Add Pages...", _viewModel.AddPagesCommand)),
-                    TrackDocumentItem(CommandItem("Insert Pages Before Current...", _viewModel.InsertPagesBeforeCurrentCommand)),
-                    TrackDocumentItem(CommandItem("Insert Pages After Current...", _viewModel.InsertPagesAfterCurrentCommand)),
-                    TrackDocumentItem(CommandItem("Extract Current Page...", _viewModel.ExtractCurrentPageCommand)),
-                    TrackSelectedPageItem(CommandItem("Extract Selected Pages...", _viewModel.ExtractSelectedPagesCommand)),
+                    TrackDocumentItem(CommandItem("Insert Pages...", _viewModel.InsertPagesCommand)),
+                    _extractPagesItem,
                     Separator(),
-                    TrackDocumentItem(CommandItem("Move Page Earlier", _viewModel.MoveCurrentPageEarlierCommand)),
-                    TrackDocumentItem(CommandItem("Move Page Later", _viewModel.MoveCurrentPageLaterCommand)),
-                    TrackSelectedPageMoveEarlierItem(CommandItem("Move Selected Pages Earlier", _viewModel.MoveSelectedPagesEarlierCommand)),
-                    TrackSelectedPageMoveLaterItem(CommandItem("Move Selected Pages Later", _viewModel.MoveSelectedPagesLaterCommand)),
-                    Separator(),
-                    TrackDocumentItem(CommandItem("Remove Current Page", _viewModel.RemoveCurrentPageCommand)),
-                    TrackSelectedPageRemoveItem(CommandItem("Remove Selected Pages", _viewModel.RemoveSelectedPagesCommand)),
-                    TrackSelectedPageItem(CommandItem("Clear Page Selection", _viewModel.ClearSelectedPagesCommand)),
-                    Separator(),
+                    _movePagesEarlierItem,
+                    _movePagesLaterItem,
                     TrackDocumentItem(CommandItem("Rotate Left 90 degrees", _viewModel.RotatePageLeftCommand, PdfCommandIds.RotateLeft)),
                     TrackDocumentItem(CommandItem("Rotate Right 90 degrees", _viewModel.RotatePageRightCommand, PdfCommandIds.RotateRight)),
                     TrackDocumentItem(CommandItem("Rotate 180 degrees", _viewModel.RotatePage180Command)),
                     Separator(),
-                    _printItem,
+                    _removePagesItem,
+                    Separator(),
+                    CommandItem("Combine Documents...", _viewModel.CombineDocumentsCommand),
+                    TrackDocumentItem(CommandItem("Split Document...", _viewModel.SplitDocumentCommand)),
                     Separator(),
                     // #1448. Listed here deliberately, same reasoning as #1414
-                    // above: on macOS the in-window menu bar is hidden
+                    // below: on macOS the in-window menu bar is hidden
                     // (MainWindow.axaml.cs), so a command that exists only in
                     // MainWindow.axaml is unreachable on this project's
-                    // primary platform. Without this, setting/changing/
-                    // removing a document password is unreachable on macOS.
+                    // primary platform.
                     TrackDocumentItem(CommandItem("Security...", _viewModel.SecurityCommand)),
                     _removeRestrictionsItem,
                     _enforceRestrictionsItem,
-                    // #1550. Same reasoning: the in-window menu is hidden on macOS.
+                    // #1414 / #1550. Same reasoning: the in-window menu is hidden on macOS.
+                    TrackDocumentItem(CommandItem("Attachments", _viewModel.AttachmentsCommand)),
+                    TrackDocumentItem(CommandItem("Bates Numbering...", _viewModel.BatesNumberingCommand)),
                     TrackDocumentItem(CommandItem("Reduce File Size...", _viewModel.ReduceFileSizeCommand))));
 
             Add(menu,
                 Submenu("Redaction",
                     TrackDocumentItem(_redactionModeItem),
-                    TrackRedactionItem(CommandItem("Apply Redaction", _viewModel.ApplyRedactionCommand, PdfCommandIds.ApplyRedaction)),
-                    Separator(),
-                    _redactionClipboardItem));
+                    TrackRedactionItem(CommandItem("Apply Redaction", _viewModel.ApplyRedactionCommand, PdfCommandIds.ApplyRedaction))));
 
             Add(menu,
                 Submenu("Tools",
                     TrackDocumentItem(CommandItem("Verify Digital Signatures...", _viewModel.VerifySignaturesCommand)),
-                    // #1414. Listed here deliberately: on macOS the in-window
-                    // menu bar is hidden (MainWindow.axaml.cs), so an item that
-                    // exists only in MainWindow.axaml is unreachable on this
-                    // project's primary platform — which is exactly the
-                    // "wired to nothing" failure this work is about.
-                    TrackDocumentItem(CommandItem("Attachments", _viewModel.AttachmentsCommand)),
-                    TrackDocumentItem(CommandItem("Bates Numbering...", _viewModel.BatesNumberingCommand)),
-                    TrackDocumentItem(_revealHiddenTextItem),
-                    // #1476: hidden early on a narrow toolbar.
-                    TrackDocumentItem(CommandItem("Auto-detect Form Fields", _viewModel.AutoDetectFieldsCommand))));
+                    // #1476: the Forms toolbar is optional, so the menu is its fallback.
+                    TrackDocumentItem(CommandItem("Auto-detect Form Fields", _viewModel.AutoDetectFieldsCommand)),
+                    Separator(),
+                    // #2410: the forensic views together, at the bottom.
+                    Submenu("Audit",
+                        TrackDocumentItem(_revealHiddenTextItem),
+                        _annotationAuditItem,
+                        _extendedContentItem)));
 
             Add(menu, _windowItem);
 
@@ -377,13 +376,13 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.IsDocumentLoaded)
             or nameof(MainWindowViewModel.CanPrint)
             or nameof(MainWindowViewModel.CanRemoveRestrictions)
-            or nameof(MainWindowViewModel.HasSelectedPages)
-            or nameof(MainWindowViewModel.CanRemoveSelectedPages)
-            or nameof(MainWindowViewModel.CanMoveSelectedPagesEarlier)
-            or nameof(MainWindowViewModel.CanMoveSelectedPagesLater)
-            or nameof(MainWindowViewModel.IsTextSelectionMode)
+            or nameof(MainWindowViewModel.PageCommandTarget)
+            or nameof(MainWindowViewModel.CanRemovePages)
+            or nameof(MainWindowViewModel.CanMovePagesEarlier)
+            or nameof(MainWindowViewModel.CanMovePagesLater)
             or nameof(MainWindowViewModel.CanCutFocusedText)
             or nameof(MainWindowViewModel.IsTypewriterMode)
+            or nameof(MainWindowViewModel.IsTextSelectionMode)
             or nameof(MainWindowViewModel.IsFormAuthoringMode)
             or nameof(MainWindowViewModel.HasPendingTypewriterEdits)
             or nameof(MainWindowViewModel.HasTextSelection)
@@ -395,7 +394,12 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.IsThumbnailsSidebarVisible)
             or nameof(MainWindowViewModel.IsAttachmentsSidebarVisible)
             or nameof(MainWindowViewModel.IsAnnotationToolbarVisible)
-            or nameof(MainWindowViewModel.IsAnnotationPaletteVisible)
+            or nameof(MainWindowViewModel.IsFormsToolbarVisible)
+            or nameof(MainWindowViewModel.AreAnnotationsVisible)
+            or nameof(MainWindowViewModel.AreCommentAnnotationsVisible)
+            or nameof(MainWindowViewModel.AreFieldAndLinkAnnotationsVisible)
+            or nameof(MainWindowViewModel.AreFormFieldsHighlighted)
+            or nameof(MainWindowViewModel.IsAnnotationAuditModeEnabled)
             or nameof(MainWindowViewModel.IsClipboardSidebarVisible)
             or nameof(MainWindowViewModel.RevealHiddenText)
             or nameof(MainWindowViewModel.EnforceDocumentRestrictions)
@@ -418,19 +422,18 @@ internal static class MacNativeMenuBuilder
             _printItem.IsEnabled = _viewModel.CanPrint;
             _printItem.ToolTip = _viewModel.PrintDisabledReason;
             _removeRestrictionsItem.IsEnabled = _viewModel.CanRemoveRestrictions;
-            foreach (var item in _selectedPageItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.HasSelectedPages;
-            foreach (var item in _selectedPageRemoveItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.CanRemoveSelectedPages;
-            foreach (var item in _selectedPageMoveEarlierItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.CanMoveSelectedPagesEarlier;
-            foreach (var item in _selectedPageMoveLaterItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.CanMoveSelectedPagesLater;
+            var target = _viewModel.PageCommandTarget;
+            _extractPagesItem.Header = $"Extract {target}...";
+            _extractPagesItem.IsEnabled = isDocumentLoaded;
+            _movePagesEarlierItem.Header = $"Move {target} Earlier";
+            _movePagesEarlierItem.IsEnabled = _viewModel.CanMovePagesEarlier;
+            _movePagesLaterItem.Header = $"Move {target} Later";
+            _movePagesLaterItem.IsEnabled = _viewModel.CanMovePagesLater;
+            _removePagesItem.Header = $"Remove {target}";
+            _removePagesItem.IsEnabled = _viewModel.CanRemovePages;
             foreach (var item in _textSelectionItems)
                 item.IsEnabled = _viewModel.CanCopyText;
             _cutItem.IsEnabled = _viewModel.CanCutFocusedText;
-            foreach (var item in _annotationSelectionItems)
-                item.IsEnabled = isDocumentLoaded && _viewModel.HasTextSelection;
             foreach (var item in _redactionItems)
                 item.IsEnabled = isDocumentLoaded && _viewModel.IsRedactionMode;
             _selectTextItem.ToggleType = MenuItemToggleType.CheckBox;
@@ -453,9 +456,13 @@ internal static class MacNativeMenuBuilder
             _thumbnailsItem.IsChecked = _viewModel.IsThumbnailsSidebarVisible;
             _attachmentsItem.IsChecked = _viewModel.IsAttachmentsSidebarVisible;
             _annotationToolbarItem.IsChecked = _viewModel.IsAnnotationToolbarVisible;
-            _annotationPaletteItem.IsChecked = _viewModel.IsAnnotationPaletteVisible;
+            _formsToolbarItem.IsChecked = _viewModel.IsFormsToolbarVisible;
+            _annotationsItem.IsChecked = _viewModel.AreAnnotationsVisible;
+            _commentAnnotationsItem.IsChecked = _viewModel.AreCommentAnnotationsVisible;
+            _fieldAndLinkAnnotationsItem.IsChecked = _viewModel.AreFieldAndLinkAnnotationsVisible;
+            _highlightFormFieldsItem.IsChecked = _viewModel.AreFormFieldsHighlighted;
+            _annotationAuditItem.IsChecked = _viewModel.IsAnnotationAuditModeEnabled;
             _viewClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
-            _redactionClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
             _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
             _enforceRestrictionsItem.IsChecked = _viewModel.EnforceDocumentRestrictions;
             _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;
@@ -604,39 +611,9 @@ internal static class MacNativeMenuBuilder
             return item;
         }
 
-        private NativeMenuItem TrackSelectedPageItem(NativeMenuItem item)
-        {
-            _selectedPageItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem TrackSelectedPageRemoveItem(NativeMenuItem item)
-        {
-            _selectedPageRemoveItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem TrackSelectedPageMoveEarlierItem(NativeMenuItem item)
-        {
-            _selectedPageMoveEarlierItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem TrackSelectedPageMoveLaterItem(NativeMenuItem item)
-        {
-            _selectedPageMoveLaterItems.Add(item);
-            return item;
-        }
-
         private NativeMenuItem TrackTextSelectionItem(NativeMenuItem item)
         {
             _textSelectionItems.Add(item);
-            return item;
-        }
-
-        private NativeMenuItem TrackAnnotationSelectionItem(NativeMenuItem item)
-        {
-            _annotationSelectionItems.Add(item);
             return item;
         }
 
@@ -669,16 +646,33 @@ internal static class MacNativeMenuBuilder
             };
 
         /// <summary>
-        /// #1476: Edit &gt; Typewriter Text Color. Each preset is tracked as a
-        /// document item, matching MainWindow.axaml's IsDocumentLoaded gate; with
-        /// no active box the colour applies to the next box drawn.
+        /// #2410: Annotate &gt; Stamp. The four stamps office documents use most, then every
+        /// other standard stamp ISO 32000-2 names under More Stamps, as in MainWindow.axaml.
         /// </summary>
-        private NativeMenuItem TypewriterColorSubmenu() =>
-            Submenu("Typewriter Text Color",
-                MacNativeMenuBuilder.TypewriterColorPresets
-                    .Select(preset => TrackDocumentItem(
-                        ParameterItem(preset.Name, _viewModel.SetTypewriterColorCommand, preset.Hex)))
-                    .ToArray());
+        private NativeMenuItem StampSubmenu()
+        {
+            NativeMenuItem Stamp(string header, string name) =>
+                TrackDocumentItem(ParameterItem(header, _viewModel.ToggleStampModeCommand, name));
+
+            return Submenu("Stamp",
+                Stamp("Approved", "Approved"),
+                Stamp("Draft", "Draft"),
+                Stamp("Confidential", "Confidential"),
+                Stamp("Final", "Final"),
+                Separator(),
+                Submenu("More Stamps",
+                    Stamp("Experimental", "Experimental"),
+                    Stamp("Not Approved", "NotApproved"),
+                    Stamp("As Is", "AsIs"),
+                    Stamp("Expired", "Expired"),
+                    Stamp("Not For Public Release", "NotForPublicRelease"),
+                    Stamp("Sold", "Sold"),
+                    Stamp("Departmental", "Departmental"),
+                    Stamp("Top Secret", "TopSecret"),
+                    Stamp("For Comment", "ForComment"),
+                    Stamp("For Public Release", "ForPublicRelease"),
+                    Stamp("Information Only", "InformationOnly")));
+        }
 
         private static NativeMenuItem ParameterItem(string header, ICommand? command, object parameter) =>
             new(header)

@@ -20,8 +20,8 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// Every tool on the floating annotation palette, driven the way a user drives
-/// it: a real click on the palette button, then the tool's real gesture on the
+/// Every tool on the annotation toolbar row, driven the way a user drives
+/// it: a real click on the toolbar button, then the tool's real gesture on the
 /// page (drag, freehand stroke, vertex clicks, text selection, or a click), and
 /// a check that the annotation landed where the gesture was made (#1796).
 /// </summary>
@@ -49,28 +49,28 @@ public class AnnotationToolPlacementSweepTests
 
     public static TheoryData<string, double> Tools() => new()
     {
-        { "PaletteHighlightButton", 1.5 },
-        { "PaletteUnderlineButton", 1.5 },
-        { "PaletteStrikeOutButton", 1.5 },
-        { "PaletteSquigglyButton", 1.5 },
-        { "PaletteSquareButton", 1.5 },
-        { "PaletteCircleButton", 1.5 },
-        { "PaletteFreeTextButton", 1.5 },
-        { "PaletteStampButton", 1.5 },
-        { "PaletteImageStampButton", 1.5 },
-        { "PaletteInkButton", 1.5 },
-        { "PaletteLineButton", 1.5 },
-        { "PaletteArrowButton", 1.5 },
-        { "PalettePolygonButton", 1.5 },
-        { "PalettePolyLineButton", 1.5 },
-        { "PaletteStickyNoteButton", 1.5 },
+        { "AnnotationToolbarHighlightButton", 1.5 },
+        { "AnnotationToolbarUnderlineButton", 1.5 },
+        { "AnnotationToolbarStrikeOutButton", 1.5 },
+        { "AnnotationToolbarSquigglyButton", 1.5 },
+        { "AnnotationToolbarSquareButton", 1.5 },
+        { "AnnotationToolbarCircleButton", 1.5 },
+        { "AnnotationToolbarFreeTextButton", 1.5 },
+        { "AnnotationToolbarStampButton", 1.5 },
+        { "AnnotationToolbarImageStampButton", 1.5 },
+        { "AnnotationToolbarInkButton", 1.5 },
+        { "AnnotationToolbarLineButton", 1.5 },
+        { "AnnotationToolbarArrowButton", 1.5 },
+        { "AnnotationToolbarPolygonButton", 1.5 },
+        { "AnnotationToolbarPolyLineButton", 1.5 },
+        { "AnnotationToolbarStickyNoteButton", 1.5 },
         // Fit zoom (auto, near 1) — the app's default, for the text path.
-        { "PaletteHighlightButton", 0 },
+        { "AnnotationToolbarHighlightButton", 0 },
     };
 
     [FixedAvaloniaTheory(Timeout = 120000)]
     [MemberData(nameof(Tools))]
-    public async Task PaletteTool_RealGesture_LandsWhereTheUserPointed(string buttonName, double zoom)
+    public async Task AnnotationToolbarTool_RealGesture_LandsWhereTheUserPointed(string buttonName, double zoom)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"excise-tool-sweep-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
@@ -95,15 +95,24 @@ public class AnnotationToolPlacementSweepTests
             if (zoom > 0) vm.ZoomLevel = zoom;
             await Settle(window, viewer);
 
-            // ---- Arm the tool with a real click on the palette. ----
-            vm.ToggleAnnotationPaletteCommand.Execute().Subscribe();
+            // ---- Arm the tool with a real click on the annotation toolbar. ----
+            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await AnnotationPlacementAccuracyTests.WaitForIdleLayout(window);
-            var palette = window.AnnotationPalette!;
-            var button = palette.FindControl<Button>(buttonName)!;
-            button.Should().NotBeNull($"the palette must have {buttonName}");
-            var bc = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), palette)!.Value;
-            palette.MouseDown(bc, MouseButton.Left);
-            palette.MouseUp(bc, MouseButton.Left);
+            var button = window.FindControl<Button>(buttonName)!;
+            button.Should().NotBeNull($"the annotation toolbar must have {buttonName}");
+            var bc = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(bc, MouseButton.Left);
+            window.MouseUp(bc, MouseButton.Left);
+            // Off the button, or its tooltip opens over the top of the page between the
+            // before and after captures and reads as a change there.
+            ParkPointer(window);
+            if (buttonName == "AnnotationToolbarStampButton")
+            {
+                // The toolbar's Stamp button opens a menu of the standard stamps; picking one
+                // through that menu is RealPointerClick_OnToolbarStampButton_OpensTheFlyoutAndClicksAChoice.
+                button.Flyout?.Hide();
+                vm.ToggleStampModeCommand.Execute("Approved").Subscribe();
+            }
             await Settle(window, viewer);
 
             vm.PdfCoreDocument!.GetPage(TargetPage).GetAnnotations().Should().BeEmpty(
@@ -131,8 +140,8 @@ public class AnnotationToolPlacementSweepTests
             Action<PdfAnnotation> assertGeometry;
             switch (buttonName)
             {
-                case "PaletteHighlightButton" or "PaletteUnderlineButton"
-                    or "PaletteStrikeOutButton" or "PaletteSquigglyButton":
+                case "AnnotationToolbarHighlightButton" or "AnnotationToolbarUnderlineButton"
+                    or "AnnotationToolbarStrikeOutButton" or "AnnotationToolbarSquigglyButton":
                     {
                         var y = word.Center.Y;
                         await Drag(window, W(new Point(word.Left + 1, y)), W(new Point(word.Right - 1, y)));
@@ -151,13 +160,13 @@ public class AnnotationToolPlacementSweepTests
                         };
                         break;
                     }
-                case "PaletteSquareButton" or "PaletteCircleButton" or "PaletteFreeTextButton"
-                    or "PaletteStampButton" or "PaletteImageStampButton":
+                case "AnnotationToolbarSquareButton" or "AnnotationToolbarCircleButton" or "AnnotationToolbarFreeTextButton"
+                    or "AnnotationToolbarStampButton" or "AnnotationToolbarImageStampButton":
                     {
                         await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
                         var exp = map.ToPdf(dragRect);
                         expectedScreen = dragRect;
-                        var edges = buttonName != "PaletteStampButton";
+                        var edges = buttonName != "AnnotationToolbarStampButton";
                         assertGeometry = a =>
                         {
                             var r = a.Rect.Normalize();
@@ -172,7 +181,7 @@ public class AnnotationToolPlacementSweepTests
                         };
                         break;
                     }
-                case "PaletteInkButton":
+                case "AnnotationToolbarInkButton":
                     {
                         var a0 = dragRect.TopLeft;
                         var a1 = new Point(dragRect.Right, dragRect.Center.Y);
@@ -194,12 +203,12 @@ public class AnnotationToolPlacementSweepTests
                         };
                         break;
                     }
-                case "PaletteLineButton" or "PaletteArrowButton":
+                case "AnnotationToolbarLineButton" or "AnnotationToolbarArrowButton":
                     {
                         await Drag(window, W(dragRect.TopLeft), W(dragRect.BottomRight));
                         // An arrow's /Rect is padded by the 6 pt head on every side
                         // (AddLineOrArrowAnnotation), and the viewer frames the /Rect.
-                        expectedScreen = buttonName == "PaletteArrowButton" ? dragRect.Inflate(6 / k) : dragRect;
+                        expectedScreen = buttonName == "AnnotationToolbarArrowButton" ? dragRect.Inflate(6 / k) : dragRect;
                         assertGeometry = a =>
                         {
                             var l = a.LineEndpoints!.Value;
@@ -210,7 +219,7 @@ public class AnnotationToolPlacementSweepTests
                         };
                         break;
                     }
-                case "PalettePolygonButton" or "PalettePolyLineButton":
+                case "AnnotationToolbarPolygonButton" or "AnnotationToolbarPolyLineButton":
                     {
                         var v = new[] { dragRect.TopLeft, dragRect.TopRight, dragRect.BottomRight };
                         foreach (var p in v)
@@ -235,7 +244,7 @@ public class AnnotationToolPlacementSweepTests
                         };
                         break;
                     }
-                case "PaletteStickyNoteButton":
+                case "AnnotationToolbarStickyNoteButton":
                     {
                         var click = box.Center;
                         window.MouseMove(W(click));
@@ -276,7 +285,7 @@ public class AnnotationToolPlacementSweepTests
             // ---- Output side: what changed on screen is where the user pointed. ----
             var sctx = $"{state}: gesture at {Fmt(expectedScreen)} viewer DIPs, pixels changed at {Fmt(changed)}";
             changed.Width.Should().BeGreaterThan(0, sctx);
-            if (buttonName == "PaletteStickyNoteButton")
+            if (buttonName == "AnnotationToolbarStickyNoteButton")
                 changed.Inflate(6).Contains(expectedScreen.TopLeft).Should().BeTrue(sctx);
             else
                 expectedScreen.Inflate(8).Contains(changed).Should().BeTrue(sctx);
