@@ -57,7 +57,7 @@ public class ContinuousFormFillTests
     internal static Task<T> WaitForFieldOnPageAsync<T>(
         MainWindow window, PdfViewerControl viewer, string fieldName) where T : Control =>
         WaitForFieldInputAsync<T>(window, viewer, fieldName,
-            t => ToolTip.GetTip(t) is string tip && tip.Contains(fieldName, StringComparison.Ordinal));
+            t => (t.Tag as Excise.Core.Document.PdfField)?.FullName is { } name && name.Contains(fieldName, StringComparison.Ordinal));
 
     private static async Task<T> WaitForFieldInputAsync<T>(
         MainWindow window, PdfViewerControl viewer, string what, Func<T, bool> match) where T : Control
@@ -168,7 +168,7 @@ public class ContinuousFormFillTests
                 "inputs belong to realized pages only, so a long form does not keep a text " +
                 "box for every page it was ever scrolled past");
             ContinuousFieldInputs<TextBox>(viewer)
-                .Select(t => ToolTip.GetTip(t) as string ?? string.Empty)
+                .Select(t => (t.Tag as Excise.Core.Document.PdfField)?.FullName ?? string.Empty)
                 .Should().NotContain(tip => tip.EndsWith("name1", StringComparison.Ordinal),
                     "page 1 scrolled out of the realized window and must have released its input");
         }

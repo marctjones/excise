@@ -711,9 +711,14 @@ public partial class PdfViewerControl
     /// One line: author, then the note. Truncated, because /Contents has no
     /// length limit and a status bar does.
     /// </summary>
-    internal static string DescribeAnnotation(PdfAnnotation annot)
+    internal static string? DescribeAnnotation(PdfAnnotation annot)
     {
         const int maxContents = 200;
+
+        // #2478: a form field's /T is its internal name, not an author, and the
+        // field's own tooltip already describes it; say nothing in the status bar.
+        if (annot.Subtype == PdfAnnotationSubtype.Widget)
+            return null;
 
         // Collapse newlines: a multi-line note must not break the status line.
         var contents = (annot.Contents ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();

@@ -66,7 +66,7 @@ public class FormOverlayFitTests
         var off = 0; var inflated = 0; var matched = 0;
         foreach (var input in inputs)
         {
-            var tip = ToolTip.GetTip(input) as string ?? "";
+            var tip = (input.Tag as Excise.Core.Document.PdfField)?.FullName ?? "";
             var hit = expectedFields.Where(f => tip.Contains(f.Name, StringComparison.Ordinal))
                 .OrderByDescending(f => f.Name.Length).FirstOrDefault();
             if (hit.Name == null) continue;

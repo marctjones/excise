@@ -30,7 +30,8 @@ public class FormFieldAccessibleNameTests
         AutomationProperties.GetIsRequiredForForm(input).Should().BeFalse();
         AutomationProperties.GetHelpText(input).Should().BeNull();
         var tip = (string)ToolTip.GetTip(input)!;
-        tip.Split('\n').Should().Equal("Name (as shown on your income tax return)", "f1_01");
+        tip.Should().Be("Name (as shown on your income tax return)",
+            "#2478: the tooltip is the field's description, never its internal name");
     }
 
     [FixedAvaloniaFact]
@@ -45,7 +46,7 @@ public class FormFieldAccessibleNameTests
         var input = Build(field);
 
         PeerName(input).Should().Be("f1_02");
-        ((string)ToolTip.GetTip(input)!).Should().Be(field.FullName, "with no label the tooltip is the name alone, as before");
+        ToolTip.GetTip(input).Should().BeNull("#2478: with no /TU there is nothing to say; the internal name is not shown");
     }
 
     [FixedAvaloniaFact]

@@ -448,9 +448,9 @@ internal static partial class FormFieldInputFactory
         // over the fields around it, so the overlay must be exactly the field's rectangle.
         input.MinWidth = 0;
         input.MinHeight = 0;
-        // #1205: the field's fully-qualified NAME is an identifier the document
-        // supplies and the tooltip is where the user reads it. Display only —
-        // an edit is written to the field itself, never looked up by name (#1865).
+        // #2478: the tooltip is the field's own description (/TU) and any XFA
+        // notes, never its internal name (topmostSubform[0].Page1[0].f1_07[0]);
+        // a field with neither has no tooltip. Display only (#1205, #1865).
         ToolTip.SetTip(input, FieldTooltip(field, xfa));
         // #2405: what a screen reader announces. Without a name it said only "edit" or "check box".
         AutomationProperties.SetName(input, AccessibleName(field));
@@ -581,14 +581,13 @@ internal static partial class FormFieldInputFactory
     /// The tooltip: the field's label (<c>/TU</c>) when the document gives one, then its
     /// fully-qualified name, then for a dynamic XFA field why it is read-only and what the form asks.
     /// </summary>
-    internal static string FieldTooltip(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    internal static string? FieldTooltip(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
         var lines = new List<string>();
         if (Label(field) is { } label)
             lines.Add(label);
-        lines.Add(UnicodeTextSafety.EscapeForDisplay(field.FullName));
         lines.AddRange(XfaNotes(xfa));
-        return string.Join("\n", lines);
+        return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
     /// <summary>
