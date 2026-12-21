@@ -448,16 +448,18 @@ internal static class DctImageDecoder
             }
 
             // #2307: a one-component JPEG's samples need no colour transform,
-            // so libjpeg-turbo (through Skia) decodes them at 1/d with its
-            // scaled IDCT, natively, instead of LibJpeg.NET running the
-            // full-size IDCT in managed code (its own scaled IDCT returns
-            // zeros, #2222). The tints are still averaged before the tint
-            // transform. Anything Skia cannot decode to grey takes the
-            // libjpeg path below.
-            var gray = denominator > 1 && !reducedForCeiling && components == 1 &&
+            // so libjpeg-turbo (through Skia) decodes them natively instead of
+            // LibJpeg.NET running the IDCT in managed code: at 1/d with its
+            // scaled IDCT (LibJpeg.NET's own returns zeros, #2222), and at full
+            // size too (#2517), where both run the same integer IDCT and give
+            // the same bytes, about four times faster. The tints are still
+            // averaged before the tint transform. An Indexed image is only ever
+            // read at full size here: an index cannot be averaged. Anything
+            // Skia cannot decode to grey takes the libjpeg path below.
+            var gray = !reducedForCeiling && components == 1 &&
                        decompressor.Num_components == 1 &&
-                       colorSpace.Type != PdfColorSpaceType.Indexed
-                ? EncodedImageDecoder.DecodeGraySamplesReducedScale(
+                       (denominator == 1 || colorSpace.Type != PdfColorSpaceType.Indexed)
+                ? EncodedImageDecoder.DecodeGraySamplesAtScale(
                     request.Bytes, request.SourceWidth, request.SourceHeight, denominator)
                 : null;
 
@@ -514,7 +516,8 @@ internal static class DctImageDecoder
                 request.ColorKeyMask,
                 request.CancellationToken,
                 reducedForCeiling ? Math.Min(width, request.TargetWidth) : request.TargetWidth,
-                reducedForCeiling ? Math.Min(height, request.TargetHeight) : request.TargetHeight));
+                reducedForCeiling ? Math.Min(height, request.TargetHeight) : request.TargetHeight,
+                reducedForCeiling ? null : request.TargetWindow));
             if (bitmap != null)
                 failure = DctDecodeFailure.None;
             return bitmap;
@@ -1295,4 +1298,8 @@ internal readonly record struct DctColorantDecodeRequest(
     double[]? DecodeArray,
     int[]? ColorKeyMask,
     CancellationToken CancellationToken,
-    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes);
+    long MaxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes,
+    // #2517: as RawSampleImageDecodeRequest.TargetWindow, in the Target grid: a band
+    // render fills only the pixels its clip can show. Dropped when the ceiling reduces
+    // the decode, whose grid is another one.
+    SKRectI? TargetWindow = null);

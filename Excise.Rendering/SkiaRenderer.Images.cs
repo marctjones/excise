@@ -623,12 +623,14 @@ internal partial class RenderContext
     /// band render on the page bitmap, and only where the decoded bitmap is drawn as it
     /// is: no /SMask, /Mask or graphics-state soft mask (those resample or composite the
     /// bitmap through another grid) and no direct DeviceCMYK backdrop write (which reads
-    /// the whole bitmap). A DCT or JPX codec decodes whole images, so their cache key
-    /// stays window-free.
+    /// the whole bitmap). A JPX codec and a DCT codec drawing its own colours decode whole
+    /// images, so their cache key stays window-free. A DCT image in an Indexed, Separation
+    /// or DeviceN space is read as samples and reduced by <see cref="RawSampleImageDecoder"/>
+    /// like a Flate image (#2517): that reduction fills only the window.
     /// </summary>
     private bool MayDecodeOnlyBandPixels(Excise.Core.Primitives.PdfStream imageStream)
         => _options.ClipRect.HasValue
-            && !IsTerminalDctFilter(imageStream.Filters)
+            && (!IsTerminalDctFilter(imageStream.Filters) || TryResolveColorantSampleColorSpace(imageStream) != null)
             && !imageStream.Filters.Contains("JPXDecode")
             && DrawsOnPageBitmap
             && _type3ClipCollector == null
@@ -756,7 +758,8 @@ internal partial class RenderContext
                         decodeParametersColorTransform,
                         GetImageDecodeArray(imageStream),
                         TryGetColorKeyMask(imageStream, colorantColorSpace.Components),
-                        _cancellationToken),
+                        _cancellationToken,
+                        TargetWindow: bandWindow),
                         out var colorantFailure,
                         out var colorantReducedForCeiling);
                     if (colorantFailure == DctImageDecoder.DctDecodeFailure.ComponentCountContradictsColorSpace)

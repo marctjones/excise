@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
+using BitMiracle.LibJpeg.Classic;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -117,6 +118,124 @@ public class BandDecodeWindowTests
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// #2517: a DCT image in a Separation or Indexed space is read as samples and
+    /// reduced like a Flate image, so a band fills only its window there too. A band
+    /// is still the crop of the full-page render: drawn inside the page, and drawn
+    /// past the page's edges as a bleed (the IRS 1040 cover), kept and released,
+    /// through a level and below 2:1.
+    /// </summary>
+    [Theory]
+    [InlineData("Separation", 600, "100 0 0 100 50 50", false)]
+    [InlineData("Separation", 600, "100 0 0 100 50 50", true)]
+    [InlineData("Separation", 330, "260 0 0 180 -30 -20", false)]
+    [InlineData("Separation", 330, "260 0 0 180 -30 -20", true)]
+    [InlineData("Separation", 150, "100 0 0 100 50 50", false)]
+    [InlineData("Indexed", 330, "260 0 0 180 -30 -20", false)]
+    [InlineData("Indexed", 600, "100 0 0 100 50 50", true)]
+    public void ABandRender_OfAColorantJpeg_IsTheCropOfTheFullPageRender(
+        string space, int side, string matrix, bool release)
+    {
+        var bytes = JpegDocument(space, side, matrix);
+        using var fullDocument = PdfDocument.Open(bytes);
+        using var full = Render(fullDocument, release, clip: null);
+
+        foreach (var clip in new[]
+                 {
+                     new SKRect(0, 0, 200, 87), new SKRect(0, 113, 200, 200),
+                     new SKRect(0, 0, 71, 200), new SKRect(90, 60, 130, 140),
+                 })
+        {
+            using var document = PdfDocument.Open(bytes);
+            using var band = Render(document, release, clip);
+
+            var deviceLeft = (int)clip.Left;
+            var deviceTop = 200 - (int)clip.Bottom;
+            (band.Width, band.Height).Should().Be(((int)clip.Width, (int)clip.Height));
+            for (var y = 0; y < band.Height; y++)
+            {
+                for (var x = 0; x < band.Width; x++)
+                {
+                    band.GetPixel(x, y).Should().Be(
+                        full.GetPixel(deviceLeft + x, deviceTop + y), $"band {clip} pixel ({x}, {y})");
+                }
+            }
+        }
+    }
+
+    /// <summary>A side x side one-component JPEG in <paramref name="space"/>, drawn by <paramref name="matrix"/> on a 200 pt page.</summary>
+    private static byte[] JpegDocument(string space, int side, string matrix)
+    {
+        using var doc = PdfDocument.CreateNew();
+        var dict = new PdfDictionary();
+        dict.SetName("Type", "XObject");
+        dict.SetName("Subtype", "Image");
+        dict.SetInt("Width", side);
+        dict.SetInt("Height", side);
+        dict.SetInt("BitsPerComponent", 8);
+        if (space == "Indexed")
+        {
+            var lookup = new byte[256 * 3];
+            for (var i = 0; i < 256; i++)
+            {
+                lookup[i * 3] = (byte)((i * 37) % 256);
+                lookup[(i * 3) + 1] = (byte)(((i * 91) + 13) % 256);
+                lookup[(i * 3) + 2] = (byte)(255 - ((i * 53) % 256));
+            }
+
+            dict["ColorSpace"] = new PdfArray(
+                new PdfName("Indexed"), new PdfName("DeviceRGB"), new PdfInteger(255), new PdfString(lookup, isHex: true));
+        }
+        else
+        {
+            var function = new PdfStream(new PdfDictionary
+            {
+                ["FunctionType"] = new PdfInteger(4),
+                ["Domain"] = new PdfArray(new PdfInteger(0), new PdfInteger(1)),
+                ["Range"] = new PdfArray(new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1)),
+            }, Encoding.ASCII.GetBytes("{ dup dup mul exch 0.5 mul 1 exch sub }"));
+            dict["ColorSpace"] = new PdfArray(
+                new PdfName("Separation"), new PdfName("Spot"), new PdfName("DeviceRGB"), doc.AddIndirectObject(function));
+        }
+
+        dict.SetName("Filter", "DCTDecode");
+        var noise = Random(side * side, seed: side);
+        var imageRef = doc.AddIndirectObject(new PdfStream(dict, GrayJpeg(side, (x, y) => (byte)((noise[(y * side) + x] / 3) + ((x + y) % 170)))));
+
+        var page = doc.Pages.AddBlank(200, 200);
+        var xobjects = new PdfDictionary();
+        xobjects["Im0"] = imageRef;
+        var resources = new PdfDictionary();
+        resources["XObject"] = xobjects;
+        page.Dictionary["Resources"] = resources;
+        page.SetContentStreamBytes(Encoding.ASCII.GetBytes($"q {matrix} cm /Im0 Do Q"));
+        return doc.SaveToBytes();
+    }
+
+    private static byte[] GrayJpeg(int side, Func<int, int, byte> sample)
+    {
+        var compressor = new jpeg_compress_struct();
+        using var output = new MemoryStream();
+        compressor.jpeg_stdio_dest(output);
+        compressor.Image_width = side;
+        compressor.Image_height = side;
+        compressor.Input_components = 1;
+        compressor.In_color_space = J_COLOR_SPACE.JCS_GRAYSCALE;
+        compressor.jpeg_set_defaults();
+        compressor.jpeg_set_quality(85, true);
+        compressor.jpeg_start_compress(true);
+        var row = new[] { new byte[side] };
+        for (var y = 0; y < side; y++)
+        {
+            for (var x = 0; x < side; x++)
+                row[0][x] = sample(x, y);
+            compressor.jpeg_write_scanlines(row, 1);
+        }
+
+        compressor.jpeg_finish_compress();
+        return output.ToArray();
     }
 
     private static SKBitmap Render(PdfDocument document, bool release, SKRect? clip)

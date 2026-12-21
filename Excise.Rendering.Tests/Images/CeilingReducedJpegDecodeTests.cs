@@ -406,14 +406,88 @@ public class CeilingReducedJpegDecodeTests
     public void GraySamplesReducedScale_OnlyForAMatchingGreyscaleJpeg()
     {
         var gray = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
-        var decoded = EncodedImageDecoder.DecodeGraySamplesReducedScale(gray, Size, Size, 4);
+        var decoded = EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size, 4);
         decoded.Should().NotBeNull();
         (decoded!.Value.Width, decoded.Value.Height).Should().Be((Size / 4, Size / 4));
         decoded.Value.Samples.Average(b => (double)b).Should().BeApproximately(120, 3);
 
-        EncodedImageDecoder.DecodeGraySamplesReducedScale(gray, Size, Size + 1, 4).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size + 1, 4).Should().BeNull();
         var rgb = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false);
-        EncodedImageDecoder.DecodeGraySamplesReducedScale(rgb, Size, Size, 4).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(rgb, Size, Size, 4).Should().BeNull();
+    }
+
+    /// <summary>
+    /// #2517: a one-component JPEG read at full size goes through libjpeg-turbo too,
+    /// and gives the same bytes LibJpeg.NET's full-size decode does (both run the
+    /// integer IDCT), baseline and progressive, at a quality that exercises it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GraySamplesAtFullScale_MatchLibJpegByteForByte(bool progressive)
+    {
+        var noise = new Random(2517);
+        var values = new byte[Size * Size];
+        noise.NextBytes(values);
+        var jpeg = EncodeGray((x, y) => (byte)((values[(y * Size) + x] / 4) + (x * 3 % 128) + (y % 64)), quality: 75, progressive);
+
+        var native = EncodedImageDecoder.DecodeGraySamplesAtScale(jpeg, Size, Size, 1);
+
+        native.Should().NotBeNull();
+        (native!.Value.Width, native.Value.Height).Should().Be((Size, Size));
+        native.Value.Samples.Should().Equal(DecodeWithLibJpeg(jpeg));
+    }
+
+    /// <summary>
+    /// #2517: a Separation JPEG drawn at its own size reads its tints natively; with
+    /// the identity tint transform into DeviceGray the drawn grey is the tint
+    /// LibJpeg.NET decodes, sample for sample.
+    /// </summary>
+    [Fact]
+    public void SeparationJpegAtFullSize_DrawsTheTintsLibJpegDecodes()
+    {
+        var jpeg = EncodeGray((x, y) => (byte)((x * 7) ^ (y * 13)), quality: 80);
+        using var document = Excise.Core.Document.PdfDocument.CreateNew();
+        var function = new PdfStream(new PdfDictionary
+        {
+            ["FunctionType"] = new PdfInteger(4),
+            ["Domain"] = Arr(new PdfInteger(0), new PdfInteger(1)),
+            ["Range"] = Arr(new PdfInteger(0), new PdfInteger(1)),
+        }, System.Text.Encoding.ASCII.GetBytes("{ 1 exch sub }"));
+        var separation = PdfColorSpace.Parse(
+            Arr(new PdfName("Separation"), new PdfName("Spot"), new PdfName("DeviceGray"), document.AddIndirectObject(function)),
+            document);
+
+        using var bitmap = DctImageDecoder.DecodeColorantSamples(
+            new DctColorantDecodeRequest(jpeg, Size, Size, Size, Size, separation, null, null, null,
+                CancellationToken.None),
+            out var failure, out var reduced);
+
+        failure.Should().Be(DctImageDecoder.DctDecodeFailure.None);
+        reduced.Should().BeFalse();
+        bitmap.Should().NotBeNull();
+        var tints = DecodeWithLibJpeg(jpeg);
+        foreach (var (x, y) in new[] { (0, 0), (5, 9), (Size / 2, Size / 3), (Size - 1, Size - 1), (77, 201) })
+            ((int)bitmap!.GetPixel(x, y).Red).Should().BeCloseTo(255 - tints[(y * Size) + x], 1, $"tint at ({x},{y})");
+    }
+
+    private static byte[] DecodeWithLibJpeg(byte[] jpeg)
+    {
+        var decompressor = new jpeg_decompress_struct();
+        using var input = new MemoryStream(jpeg);
+        decompressor.jpeg_stdio_src(input);
+        decompressor.jpeg_read_header(true);
+        decompressor.jpeg_start_decompress();
+        var samples = new byte[Size * Size];
+        var row = new[] { new byte[Size] };
+        for (var y = 0; y < Size; y++)
+        {
+            decompressor.jpeg_read_scanlines(row, 1);
+            Buffer.BlockCopy(row[0], 0, samples, y * Size, Size);
+        }
+        decompressor.jpeg_finish_decompress();
+        decompressor.jpeg_destroy();
+        return samples;
     }
 
     /// <summary>DeviceN [/A /B /C] into DeviceRGB through <c>{3 1 roll}</c>: (a, b, c) -> (c, a, b).</summary>
@@ -453,7 +527,7 @@ public class CeilingReducedJpegDecodeTests
         => Arr(new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1), new PdfInteger(0), new PdfInteger(1));
 
     /// <summary>A <see cref="Size"/>-square greyscale baseline JPEG, sample by sample.</summary>
-    private static byte[] EncodeGray(Func<int, int, byte> sample)
+    private static byte[] EncodeGray(Func<int, int, byte> sample, int quality = 100, bool progressive = false)
     {
         var compressor = new jpeg_compress_struct();
         using var output = new MemoryStream();
@@ -463,7 +537,9 @@ public class CeilingReducedJpegDecodeTests
         compressor.Input_components = 1;
         compressor.In_color_space = J_COLOR_SPACE.JCS_GRAYSCALE;
         compressor.jpeg_set_defaults();
-        compressor.jpeg_set_quality(100, true);
+        compressor.jpeg_set_quality(quality, true);
+        if (progressive)
+            compressor.jpeg_simple_progression();
         compressor.jpeg_start_compress(true);
         var row = new[] { new byte[Size] };
         for (var y = 0; y < Size; y++)

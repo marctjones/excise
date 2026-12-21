@@ -107,11 +107,11 @@ internal static class EncodedImageDecoder
 
     /// <summary>
     /// #2307: the samples of a one-component JPEG decoded at 1/<paramref name="denominator"/>
-    /// with libjpeg-turbo's scaled IDCT, one byte per pixel. Null unless the codec's own
+    /// with libjpeg-turbo's scaled IDCT, one byte per pixel; 1 is the full-size decode (#2517). Null unless the codec's own
     /// geometry is <paramref name="sourceWidth"/> x <paramref name="sourceHeight"/>, its
     /// output is greyscale, and the scaled size is the libjpeg one, ceil(size / denominator).
     /// </summary>
-    internal static (byte[] Samples, int Width, int Height)? DecodeGraySamplesReducedScale(
+    internal static (byte[] Samples, int Width, int Height)? DecodeGraySamplesAtScale(
         byte[] bytes, int sourceWidth, int sourceHeight, int denominator)
     {
         using var stream = new SKMemoryStream(bytes);
