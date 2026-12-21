@@ -1718,7 +1718,8 @@
                                             CommandParameter="{Binding PageIndex}"
                                             access:CommandAccessibility.CommandId="view.goToPage"
                                             Cursor="Hand"
-                                            Classes.selected="{Binding IsSelected}">
+                                            AutomationProperties.Name="{Binding AccessibleName}"
+                                            Classes.selected="{Binding IsInSelection}">
                                     <Button.ContextMenu>
                                         <ContextMenu x:Name="ThumbnailContextMenu">
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='_Extract {0}...'}"
@@ -1756,16 +1757,13 @@
                                             CornerRadius="6"
                                             Name="ThumbnailBorder">
                                         <StackPanel Spacing="6">
-                                            <Grid ColumnDefinitions="Auto,*">
-                                                <CheckBox IsChecked="{Binding IsMarkedForPageOperation, Mode=TwoWay}"
-                                                          VerticalAlignment="Center"
-                                                          ToolTip.Tip="Select page for batch operations"
-                                                          AutomationProperties.Name="{Binding PageNumber, StringFormat='Select Page {0}'}"/>
-                                                <TextBlock Classes="caption" Grid.Column="1"
-                                                           Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                           HorizontalAlignment="Center"
-                                                           FontWeight="Medium"/>
-                                            </Grid>
+                                            <!-- #2443/#2444: no checkbox. The highlight is the selection,
+                                                 as in Preview: Cmd/Ctrl-click adds or removes a page,
+                                                 Shift-click selects a run. -->
+                                            <TextBlock Classes="caption"
+                                                       Text="{Binding PageNumber, StringFormat='Page {0}'}"
+                                                       HorizontalAlignment="Center"
+                                                       FontWeight="Medium"/>
                                             <!-- EffectiveViewportChanged fires whenever this Image's
                                                  visible area changes. We use it to lazy-load the
                                                  thumbnail bitmap only for pages the user actually

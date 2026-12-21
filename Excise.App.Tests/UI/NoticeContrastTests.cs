@@ -44,6 +44,9 @@ public sealed class NoticeContrastTests
             };
         }
 
+        Resolve("InfoBarSuccessSeverityBackgroundBrush").Should().Be(Resolve("InfoBarInformationalSeverityBackgroundBrush"),
+            "three grounds (Marc, 2026-12-21): success shares the neutral ground; only warnings and errors are coloured");
+
         foreach (var severity in Severities)
         {
             var ground = Resolve($"InfoBar{severity}SeverityBackgroundBrush");

@@ -223,6 +223,45 @@ public class PageOrganizationCommandTests
             vm.PageThumbnails.Where(t => t.IsMarkedForPageOperation).Select(t => t.PageIndex).ToArray();
     }
 
+    /// <summary>
+    /// #2444: every selected page, the page on screen included, can be deselected, and the
+    /// highlight always shows the selection.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task SelectThumbnail_EverySelectedPage_CanBeDeselected()
+    {
+        var (dir, src) = NewDir("thumbnail-deselect");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
+        var (vm, window) = await OpenAsync(src);
+        vm.CurrentPageIndex = 1;
+        Highlighted(vm).Should().Equal(1);
+
+        vm.SelectThumbnail(1, toggle: true, extend: false).Should().BeFalse();
+        Highlighted(vm).Should().BeEmpty("Ctrl/Cmd-click on the page on screen deselects it");
+        vm.SelectThumbnail(1, toggle: true, extend: false);
+        Highlighted(vm).Should().Equal([1], "and a second one selects it again");
+
+        vm.SelectThumbnail(1, toggle: true, extend: false);
+        vm.SelectThumbnail(3, toggle: true, extend: false);
+        Highlighted(vm).Should().Equal([3], "a deselected page on screen is not added back with the next page");
+
+        vm.CurrentPageIndex = 3;
+        vm.SelectThumbnail(3, toggle: false, extend: false).Should().BeFalse("a click on the one selected page deselects it");
+        vm.HasSelectedPages.Should().BeFalse();
+        Highlighted(vm).Should().Equal([3], "the page on screen is the selection again");
+
+        vm.MarkPageForOperation(0, true);
+        vm.MarkPageForOperation(2, true);
+        Highlighted(vm).Should().Equal(0, 2);
+        vm.SelectThumbnail(2, toggle: true, extend: false);
+        Highlighted(vm).Should().Equal(0);
+
+        Close(window, dir);
+
+        static int[] Highlighted(MainWindowViewModel vm) =>
+            vm.PageThumbnails.Where(t => t.IsInSelection).Select(t => t.PageIndex).ToArray();
+    }
+
     [FixedAvaloniaFact]
     public async Task ClearSelectedPagesCommand_UnmarksAllSelections()
     {

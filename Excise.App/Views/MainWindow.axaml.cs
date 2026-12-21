@@ -863,11 +863,6 @@ internal partial class MainWindow : Window
 
     private void OnThumbnailPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // The batch-select CheckBox lives inside the thumbnail — a press there
-        // toggles selection and must not start a page drag.
-        if (e.Source is CheckBox)
-            return;
-
         // #2411: Preview-style selection. The view model decides; this only passes the
         // modifiers. A Ctrl/Cmd- or Shift-click is handled here, on the tunnel, so the
         // Button never clicks and the view does not move.

@@ -23,6 +23,12 @@ internal sealed class PageSelection
     /// <summary>Raised whenever a page is marked or unmarked, and after a clear or restore.</summary>
     public event EventHandler? Changed;
 
+    private int _currentPageIndex = -1;
+
+    // #2444: Cmd/Ctrl-click on the page on screen, when nothing is marked, takes the highlight
+    // off it, as in Preview. The page commands still act on the page on screen.
+    private bool _currentPageDeselected;
+
     /// <summary>The marked pages' 0-based indices, ascending.</summary>
     public IReadOnlyList<int> Indices =>
         _thumbnails
@@ -59,8 +65,14 @@ internal sealed class PageSelection
         thumbnail.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(PageThumbnail.IsMarkedForPageOperation))
+            {
+                if (thumbnail.IsMarkedForPageOperation)
+                    _currentPageDeselected = false;
+                ShowSelection();
                 Changed?.Invoke(this, EventArgs.Empty);
+            }
         };
+        thumbnail.IsInSelection = InSelection(thumbnail, Count);
     }
 
     /// <summary>
@@ -85,9 +97,26 @@ internal sealed class PageSelection
 
         if (toggle)
         {
-            if (Count == 0 && currentPageIndex != pageIndex)
+            if (Count == 0 && currentPageIndex == pageIndex)
+            {
+                // #2444: the page on screen is shown selected with nothing marked; this click
+                // takes it out of the selection, and the next one puts it back.
+                _currentPageDeselected = !_currentPageDeselected;
+                ShowSelection();
+                return false;
+            }
+
+            if (Count == 0 && !_currentPageDeselected && currentPageIndex != pageIndex)
                 Mark(currentPageIndex, true);
             Mark(pageIndex, !_thumbnails[pageIndex].IsMarkedForPageOperation);
+            return false;
+        }
+
+        // #2444: a click on the one selected page deselects it; the page on screen is the
+        // selection again.
+        if (Indices is [var only] && only == pageIndex && pageIndex == currentPageIndex)
+        {
+            Clear();
             return false;
         }
 
@@ -121,6 +150,8 @@ internal sealed class PageSelection
         foreach (var thumbnail in _thumbnails)
             thumbnail.IsMarkedForPageOperation = false;
 
+        _currentPageDeselected = false;
+        ShowSelection();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -130,13 +161,31 @@ internal sealed class PageSelection
         foreach (var thumbnail in _thumbnails)
             thumbnail.IsMarkedForPageOperation = selected.Contains(thumbnail.PageIndex);
 
+        _currentPageDeselected = false;
+        ShowSelection();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Highlight the thumbnail of the page on screen.</summary>
     public void ShowCurrentPage(int currentPageIndex)
     {
+        if (currentPageIndex != _currentPageIndex)
+            _currentPageDeselected = false;
+        _currentPageIndex = currentPageIndex;
         foreach (var thumbnail in _thumbnails)
             thumbnail.IsSelected = thumbnail.PageIndex == currentPageIndex;
+        ShowSelection();
     }
+
+    private void ShowSelection()
+    {
+        var count = Count;
+        foreach (var thumbnail in _thumbnails)
+            thumbnail.IsInSelection = InSelection(thumbnail, count);
+    }
+
+    private bool InSelection(PageThumbnail thumbnail, int markedCount) =>
+        markedCount > 0
+            ? thumbnail.IsMarkedForPageOperation
+            : !_currentPageDeselected && thumbnail.PageIndex == _currentPageIndex;
 }

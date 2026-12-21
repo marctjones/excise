@@ -65,8 +65,12 @@
             <!-- Notices (#2442): they float over the page (#1646), so every
                  ground is opaque. Fluent's informational ground is 50% grey,
                  which let page text show through the notice's own text; the
-                 border keeps a notice apart from a white page. -->
+                 border keeps a notice apart from a white page. Three grounds
+                 (Marc, 2026-12-21): neutral for information and success (its
+                 green check stays), yellow for warnings, red for errors, so
+                 colour always means something needs attention. -->
             <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#EFEFE9"/>
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#EFEFE9"/>
             <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#C8C8C0"/>
         </ResourceDictionary>
 
@@ -113,6 +117,7 @@
             <!-- Notices (#2442): Fluent's dark informational ground is 3% white,
                  so white text over a white page could not be read at all. -->
             <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#2E2E2B"/>
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#2E2E2B"/>
             <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#4A4A45"/>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>

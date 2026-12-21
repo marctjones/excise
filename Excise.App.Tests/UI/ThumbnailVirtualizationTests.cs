@@ -22,7 +22,7 @@ public class ThumbnailVirtualizationTests
         for (var index = 0; index < 20_000; index++)
             first.PageThumbnails.Add(new PageThumbnail { PageNumber = index + 1, PageIndex = index });
         var last = first.PageThumbnails[^1];
-        last.IsMarkedForPageOperation = true;
+        first.PageSelection.Restore([last.PageIndex]);
 
         var second = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         second.PageThumbnails.Add(new PageThumbnail { PageNumber = 1, PageIndex = 0 });
@@ -40,10 +40,11 @@ public class ThumbnailVirtualizationTests
             await SettleAsync(window);
             AssertBoundedContainers(items);
             var lastContainer = items.GetRealizedContainers().Single(c => ReferenceEquals(c.DataContext, last));
-            var checkbox = lastContainer.GetVisualDescendants().OfType<CheckBox>().Single();
-            checkbox.IsChecked.Should().BeTrue("recycling must bind the final page's own selection");
-            checkbox.IsChecked = false;
+            var button = lastContainer as Button ?? lastContainer.GetVisualDescendants().OfType<Button>().First();
+            button.Classes.Should().Contain("selected", "recycling must bind the final page's own selection");
+            first.PageSelection.Restore([]);
             last.IsMarkedForPageOperation.Should().BeFalse();
+            button.Classes.Should().NotContain("selected");
 
             window.DataContext = second;
             await SettleAsync(window);

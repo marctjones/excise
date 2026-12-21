@@ -776,8 +776,13 @@ public class PointerInteractionTests : IDisposable
         finally { TryDelete(path); }
     }
 
+    /// <summary>
+    /// #2443/#2444: Preview-style thumbnail selection with real clicks. Ctrl-click adds a page
+    /// (and the page on screen) to the selection, a second Ctrl-click takes it out again, and the
+    /// highlight is the selection: there is no checkbox.
+    /// </summary>
     [FixedAvaloniaFact]
-    public async Task ThumbnailBatchCheckbox_RealClick_AddsPageToSelectionSet()
+    public async Task ThumbnailCtrlClick_RealClick_AddsAndRemovesThePage()
     {
         var path = TestPdfGenerator.CreateMultiPagePdf(
             Path.Combine(Path.GetTempPath(), $"excise-thumbs-{Guid.NewGuid():N}.pdf"), 4);
@@ -790,16 +795,29 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             var thumbs = await SettleThumbs(window, vm, 1);
+            thumbs[0].GetVisualDescendants().OfType<CheckBox>().Should().BeEmpty("the highlight replaced the checkbox");
+            vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, false, false, false],
+                "with nothing marked, the page on screen is the selection");
 
-            var checkBox = thumbs[0].GetVisualDescendants().OfType<CheckBox>().First();
-            checkBox.IsChecked.Should().NotBe(true);
-            vm.PageThumbnails[1].IsMarkedForPageOperation.Should().BeFalse();
+            async Task CtrlClick(Control c)
+            {
+                var p = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), window) ?? default;
+                window.MouseDown(p, MouseButton.Left, RawInputModifiers.Control);
+                window.MouseUp(p, MouseButton.Left, RawInputModifiers.Control);
+                await KeyboardTestHelpers.FlushDispatcherAsync();
+                await KeyboardTestHelpers.FlushDispatcherAsync();
+            }
 
-            await ClickControlCentre(window, checkBox);
+            await CtrlClick(thumbs[0]);
+            vm.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
+            vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, true, false, false]);
+            thumbs[0].Classes.Should().Contain("selected");
+            vm.CurrentPageIndex.Should().Be(0, "a Ctrl-click selects without moving the view");
 
-            checkBox.IsChecked.Should().BeTrue();
-            vm.PageThumbnails[1].IsMarkedForPageOperation.Should().BeTrue(
-                "checking a thumbnail's batch checkbox must add its page to the batch-operation selection set");
+            await CtrlClick(thumbs[0]);
+            vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, false, false, false],
+                "a second Ctrl-click takes the page out of the selection");
+            thumbs[0].Classes.Should().NotContain("selected");
         }
         finally { TryDelete(path); }
     }
