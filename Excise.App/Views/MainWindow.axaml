@@ -1961,6 +1961,7 @@
             <!-- PDF Viewer -->
             <Border x:Name="DocumentArea"
                     Grid.Column="1"
+                    ClipToBounds="True"
                     Background="{DynamicResource CanvasBrush}">
                 <Grid>
                     <!-- Empty State (shown when no document is loaded) -->
@@ -2155,6 +2156,22 @@
                             <ContentControl.ContentTemplate>
                                 <DataTemplate>
                                     <views:StickyNotePopupView/>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Border>
+
+                    <!-- #2455: a text box being typed on the page. Same overlay shape, light
+                         dismiss and "no child while null" ContentControl as the note card above. -->
+                    <Border x:Name="FreeTextEditorHost"
+                            IsVisible="{Binding FreeTextEditor, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            ZIndex="30">
+                        <ContentControl Content="{Binding FreeTextEditor}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate>
+                                    <views:FreeTextEditorView/>
                                 </DataTemplate>
                             </ContentControl.ContentTemplate>
                         </ContentControl>

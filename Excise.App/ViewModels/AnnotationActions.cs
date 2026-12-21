@@ -9,13 +9,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
 /// The annotation commands that add or delete an annotation: markup from a text selection,
-/// shapes, text boxes and stamps from a dragged rectangle, paths from a drawn stroke, the
-/// modal-prompt sticky note, and deleting an annotation, each undoable.
+/// shapes, text boxes (typed on the page, #2455) and stamps from a dragged rectangle, paths from
+/// a drawn stroke, a note on the text selection, and deleting an annotation, each undoable.
 /// </summary>
 /// <remarks>
 /// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
@@ -23,7 +24,7 @@ namespace Excise.App.ViewModels;
 /// class reaches the window only through <see cref="IAnnotationHost"/>. Which kind a gesture
 /// becomes is the armed tool's (<see cref="AnnotationToolModes"/>); the window passes it in.
 /// </remarks>
-internal sealed class AnnotationActions : ViewModelBase
+internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipant
 {
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
@@ -221,16 +222,31 @@ internal sealed class AnnotationActions : ViewModelBase
     public Task AddCircleAnnotationFromDragAsync() =>
         AddShapeFromDragAsync("Circle", AnnotationRectKind.Circle);
 
+    /// <summary>The font size, in points, of a text box typed on the page.</summary>
+    internal const double DefaultFreeTextFontSize = 12;
+
+    private FreeTextEditorViewModel? _freeTextEditor;
+
     /// <summary>
-    /// FreeText from the drag rectangle plus a text prompt (#934 row A).
-    ///
-    /// The cheapest of the remaining subtypes: the rect gesture already exists
-    /// (Square/Circle use it), <c>AddFreeText</c> already exists on the workflow
-    /// service, and the prompt pattern is the one AddStickyNoteAnnotationAsync
-    /// already uses. Unlike a sticky note — which is an ICON at a point and
-    /// falls back to a default rect — a FreeText box IS the dragged region, so
-    /// it requires the drag rather than defaulting.
+    /// The text box being typed on the page, or null (#2455). Bound by MainWindow's
+    /// <c>FreeTextEditorHost</c>, which collapses while this is null.
     /// </summary>
+    public FreeTextEditorViewModel? FreeTextEditor
+    {
+        get => _freeTextEditor;
+        private set => this.RaiseAndSetIfChanged(ref _freeTextEditor, value);
+    }
+
+    /// <summary>
+    /// A FreeText annotation from the dragged rectangle (#934 row A), typed on the page (#2455).
+    /// </summary>
+    /// <remarks>
+    /// The drag opens an editor over the box with a caret in it, the way Preview, Acrobat Reader
+    /// and Okular do; the annotation is written when the user clicks away or presses Escape
+    /// (<see cref="FreeTextEditorViewModel.CommitCommand"/>), and a box left empty is discarded.
+    /// <paramref name="contentsOverride"/> writes the annotation at once: the automation path,
+    /// which has no one to type.
+    /// </remarks>
     public async Task AddFreeTextAnnotationFromDragAsync(string? contentsOverride = null)
     {
         if (!_documentService.IsDocumentLoaded)
@@ -250,22 +266,97 @@ internal sealed class AnnotationActions : ViewModelBase
             return;
         }
 
-        var contents = contentsOverride
-            ?? await _dialogService.PromptTextAsync("Add Text Box", "Enter text:", string.Empty);
+        if (contentsOverride != null)
+        {
+            await CommitFreeTextAsync(pageNumber, contentRect, contentsOverride);
+            return;
+        }
 
-        // A FreeText box with no text is not a useful annotation, and an empty
-        // string is how a cancelled prompt arrives.
+        // One box is typed at a time: a box still open is finished first.
+        await CommitOpenFreeTextEditorAsync();
+
+        FreeTextEditorViewModel? editor = null;
+        editor = new FreeTextEditorViewModel(
+            pageNumber, contentRect, DefaultFreeTextFontSize,
+            text => CommitFreeTextEditorAsync(editor!, text));
+        FreeTextEditor = editor;
+    }
+
+    /// <summary>
+    /// Ends editing of the open text box, if any: writes it, or discards it when empty.
+    /// MainWindow's light-dismiss handler calls this for a press outside the editor.
+    /// </summary>
+    public Task CommitOpenFreeTextEditorAsync() =>
+        FreeTextEditor is { } editor ? CommitFreeTextEditorAsync(editor, editor.Text) : Task.CompletedTask;
+
+    private async Task CommitFreeTextEditorAsync(FreeTextEditorViewModel editor, string text)
+    {
+        // Escape and the click-away that follows it both arrive; only the first one writes.
+        if (!ReferenceEquals(FreeTextEditor, editor))
+            return;
+
+        FreeTextEditor = null;
+        await CommitFreeTextAsync(editor.PageNumber, editor.Rect, text);
+    }
+
+    private async Task CommitFreeTextAsync(int pageNumber, PdfRectangle rect, string contents)
+    {
+        // A FreeText box with no text is not a useful annotation: an empty box is one the user
+        // backed out of.
         if (string.IsNullOrWhiteSpace(contents))
             return;
 
-        var text = contents.Trim();
         await CommitRectAnnotationAsync(
             new AnnotationRectRequest(
                 AnnotationRectKind.FreeText,
                 pageNumber,
-                contentRect,
-                text),
+                rect,
+                contents.Trim(),
+                FontSize: DefaultFreeTextFontSize),
             "text box");
+    }
+
+    /// <summary>
+    /// A save writes the text box being typed (#2455), so pressing Save without clicking away
+    /// keeps the text. The editor closes: the box is now an ordinary annotation.
+    /// </summary>
+    bool Services.ISaveParticipant.PrepareForSave(PdfDocument document) => FlushOpenFreeTextEditor();
+
+    void Services.ISaveParticipant.SaveCommitted() { }
+
+    /// <summary>The written box is an ordinary annotation edit: it stays in the document, unsaved.</summary>
+    bool Services.ISaveParticipant.SaveFailed() => false;
+
+    /// <summary>Synchronous <see cref="CommitOpenFreeTextEditorAsync"/> for the save path.</summary>
+    /// <returns>Whether a box was written, so the document differs from the pages drawn.</returns>
+    public bool FlushOpenFreeTextEditor()
+    {
+        var editor = FreeTextEditor;
+        if (editor == null)
+            return false;
+
+        FreeTextEditor = null;
+        if (string.IsNullOrWhiteSpace(editor.Text))
+            return false;
+
+        try
+        {
+            var result = _annotationWorkflow.AddRect(new AnnotationRectRequest(
+                AnnotationRectKind.FreeText, editor.PageNumber, editor.Rect,
+                editor.Text.Trim(), FontSize: DefaultFreeTextFontSize));
+            _host.MarkAnnotationEdited();
+            _host.RecordAnnotationAdd(
+                result.HistoryDescription,
+                result.Request.PageNumber,
+                result.Annotation,
+                () => _annotationWorkflow.ReplayRect(result.Request));
+            return true;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogError(ex, "Error writing the open text box before save");
+            return false;
+        }
     }
 
     /// <summary>
@@ -480,7 +571,12 @@ internal sealed class AnnotationActions : ViewModelBase
         return files.Count == 0 ? null : files[0];
     }
 
-    public async Task AddStickyNoteAnnotationAsync(string? contentsOverride = null)
+    /// <summary>
+    /// Adds a sticky note holding <paramref name="contents"/> at once: the automation path, and
+    /// tests. The Add Note command opens an empty card instead (#2455), anchored by
+    /// <see cref="TryGetNewStickyNoteAnchor"/>.
+    /// </summary>
+    public async Task AddStickyNoteAnnotationAsync(string contents)
     {
         if (!_documentService.IsDocumentLoaded)
             return;
@@ -489,19 +585,6 @@ internal sealed class AnnotationActions : ViewModelBase
         if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
         {
             return;
-        }
-
-        var contents = contentsOverride;
-        if (contents == null)
-        {
-            var defaultText = string.IsNullOrWhiteSpace(_host.SelectedText)
-                ? StickyNoteActions.DefaultStickyNoteText
-                : _host.SelectedText.Trim();
-
-            contents = await _dialogService.PromptTextAsync(
-                "Add Sticky Note",
-                "Enter note text:",
-                defaultText);
         }
 
         if (string.IsNullOrWhiteSpace(contents))
@@ -517,15 +600,12 @@ internal sealed class AnnotationActions : ViewModelBase
             if (selectionPageNumber > 0)
                 pageNumber = selectionPageNumber;
 
-            var trimmedContents = contents.Trim();
-            var notePageNumber = pageNumber;
-            var noteRect = contentRect;
             await CommitRectAnnotationAsync(
                 new AnnotationRectRequest(
                     AnnotationRectKind.TextNote,
-                    notePageNumber,
-                    noteRect,
-                    trimmedContents),
+                    pageNumber,
+                    contentRect,
+                    contents.Trim()),
                 "sticky note");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -535,6 +615,38 @@ internal sealed class AnnotationActions : ViewModelBase
             _toastService.ShowError("Failed to add sticky note", ex.Message);
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>
+    /// Where the Add Note command puts a new note (#2455): at the top-right corner of the text
+    /// selection, so the card sits beside the words it is about, or near the top-left of the
+    /// page shown when nothing is selected. In PDF content points.
+    /// </summary>
+    public bool TryGetNewStickyNoteAnchor(out int pageNumber, out double pdfX, out double pdfY)
+    {
+        pageNumber = 0;
+        pdfX = 0;
+        pdfY = 0;
+        if (!_documentService.IsDocumentLoaded)
+            return false;
+
+        if (TryGetCurrentTextSelectionContentRect(out var selectionPageNumber, out var selectionRect))
+        {
+            pageNumber = selectionPageNumber;
+            pdfX = selectionRect.Right;
+            pdfY = selectionRect.Top;
+            return true;
+        }
+
+        var document = _documentService.GetCurrentDocument();
+        pageNumber = _host.CurrentPageIndex + 1;
+        if (document == null || pageNumber < 1 || pageNumber > document.PageCount)
+            return false;
+
+        var rect = GetDefaultStickyNoteRect(pageNumber);
+        pdfX = rect.Left;
+        pdfY = rect.Top;
+        return true;
     }
 
     /// <summary>

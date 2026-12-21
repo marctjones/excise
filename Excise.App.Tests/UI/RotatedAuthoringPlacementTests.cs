@@ -169,10 +169,17 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
             await WaitAsync(() => vm.TypewriterTextOperations.Count == ops + 1, "the typewriter box");
             vm.OnTypewriterTextEdited(vm.TypewriterTextOperations[^1].Id, word, 1);
         }
+        else if (tool == "StickyNote")
+        {
+            // #2455: the click opens an empty card; the note is written when it closes with text.
+            await WaitAsync(() => vm.StickyNotePopup != null, "the note card");
+            vm.StickyNotePopup!.Text = word;
+            vm.CommitOpenStickyNotePopup();
+            await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count > annots, $"the {tool}");
+        }
         else
         {
             await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count > annots, $"the {tool}");
-            if (tool == "StickyNote") vm.CommitOpenStickyNotePopup();
         }
         return new Placement(region, word, before);
     }

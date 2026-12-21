@@ -78,15 +78,17 @@ public class AnnotateAndDialogCommandTests
         await vm.LoadDocumentAsync(source);
 
         // No override parameter — this is exactly what the toolbar button and
-        // menu item invoke. The default (null) dialog service's PromptTextAsync
-        // returns the passed-through default text, so the command must still
-        // create a sticky note end to end.
+        // menu item invoke. #2455: it opens an empty card on the page, no dialog;
+        // the note is written when the card closes with text in it.
         await vm.AddStickyNoteAnnotationCommand.Execute();
+        vm.StickyNotePopup.Should().NotBeNull("Add Note opens the card to type in");
+        vm.StickyNotePopup!.Text.Should().BeEmpty();
+        vm.StickyNotePopup!.Text = "Typed on the page";
 
         await vm.SaveFileAsAsync(output);
         using var saved = PdfDocument.Open(output);
         saved.GetPage(1).GetAnnotations().Should().Contain(a =>
-            a.Subtype == PdfAnnotationSubtype.Text && a.Contents == MainWindowViewModel.DefaultStickyNoteText,
+            a.Subtype == PdfAnnotationSubtype.Text && a.Contents == "Typed on the page",
             "executing the real toolbar command (no override) must create a real Text annotation on the page");
 
         window.Close();

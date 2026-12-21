@@ -84,13 +84,14 @@ public class UnsavedChangesOnCloseTests : IDisposable
     }
 
     /// <summary>
-    /// Make the document genuinely dirty through a real user command, not by
-    /// poking the counter — so the test breaks if the command stops marking
-    /// the document modified.
+    /// Make the document genuinely dirty through a real annotation add, not by
+    /// poking the counter — so the test breaks if adding a note stops marking
+    /// the document modified. (Since #2455 the Add Note command opens an empty
+    /// card and writes nothing until text is typed.)
     /// </summary>
     private static async Task MakeDirtyAsync(MainWindowViewModel vm)
     {
-        await vm.AddStickyNoteAnnotationCommand.Execute();
+        await vm.AddStickyNoteAnnotationAsync("Unsaved note");
         vm.HasUnsavedDocumentChanges.Should().BeTrue(
             "the fixture must actually be dirty or the test proves nothing");
     }

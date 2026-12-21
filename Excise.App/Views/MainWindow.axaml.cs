@@ -554,9 +554,19 @@ internal partial class MainWindow : Window
             // closing the popup does.
             if (args.PropertyName is null
                 or nameof(viewModel.StickyNotePopup)
-                or nameof(viewModel.ZoomLevel))
+                or nameof(viewModel.ZoomLevel)
+                or nameof(viewModel.ViewMode))
             {
                 RepositionStickyNotePopup(viewModel);
+            }
+
+            // #2455: the text box being typed tracks its page rect the same way.
+            if (args.PropertyName is null
+                or nameof(viewModel.FreeTextEditor)
+                or nameof(viewModel.ZoomLevel)
+                or nameof(viewModel.ViewMode))
+            {
+                RepositionFreeTextEditor(viewModel);
             }
         };
         viewModel.PropertyChanged += pageChanged;
@@ -572,6 +582,16 @@ internal partial class MainWindow : Window
             };
             viewer.VisibleViewportChanged += viewportChanged;
             _viewModelUnsubscribers.Add(() => viewer.VisibleViewportChanged -= viewportChanged);
+
+            // #2455: in Continuous view a scroll moves the page under an open text box or
+            // note card, so they follow it.
+            EventHandler<ScrollChangedEventArgs> scrolled = (_, _) =>
+            {
+                RepositionStickyNotePopup(viewModel);
+                RepositionFreeTextEditor(viewModel);
+            };
+            viewer.AddHandler(ScrollViewer.ScrollChangedEvent, scrolled);
+            _viewModelUnsubscribers.Add(() => viewer.RemoveHandler(ScrollViewer.ScrollChangedEvent, scrolled));
         }
 
     }
@@ -1085,18 +1105,69 @@ internal partial class MainWindow : Window
     /// </summary>
     private void OnDocumentAreaPointerPressedTunnel(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel viewModel || viewModel.StickyNotePopup == null)
+        if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        var host = this.FindControl<Border>("StickyNotePopupHost");
-        if (host != null && e.Source is Visual sourceVisual &&
-            sourceVisual.GetVisualAncestors().Contains(host))
-        {
-            return;
-        }
+        // #2455: the text box being typed ends the same way, on a press outside it.
+        if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
+            _ = viewModel.CommitOpenFreeTextEditorAsync();
 
-        viewModel.CommitOpenStickyNotePopup();
+        if (viewModel.StickyNotePopup != null && !PressedInside("StickyNotePopupHost", e))
+            viewModel.CommitOpenStickyNotePopup();
     }
+
+    private bool PressedInside(string hostName, PointerPressedEventArgs e)
+    {
+        var host = this.FindControl<Border>(hostName);
+        return host != null && e.Source is Visual sourceVisual &&
+            (ReferenceEquals(sourceVisual, host) || sourceVisual.GetVisualAncestors().Contains(host));
+    }
+
+    /// <summary>
+    /// Lays the text-box editor (#2455) over the box's on-screen rect, with the font size and
+    /// 2 pt inset the saved FreeText appearance uses (<c>PdfAnnotationAuthoring</c>), scaled to
+    /// the zoom, so the text does not move when it becomes an annotation.
+    /// <see cref="PdfViewerControl.GetViewerPositionForPageRect"/> is the one coordinate
+    /// conversion; the scale is the ratio of the rect it returns to the rect in points.
+    /// </summary>
+    private void RepositionFreeTextEditor(MainWindowViewModel viewModel)
+    {
+        var editor = viewModel.FreeTextEditor;
+        if (editor == null)
+            return;
+
+        var host = this.FindControl<Border>("FreeTextEditorHost");
+        var documentArea = this.FindControl<Control>("DocumentArea");
+        if (host == null || documentArea == null || _pdfViewerControl == null)
+            return;
+
+        var dips = _pdfViewerControl.GetViewerPositionForPageRect(editor.PageNumber, editor.Rect);
+        if (dips == null)
+            return;
+
+        var anchor = new Point(dips.Value.Left, dips.Value.Top);
+        var inDocumentArea = _pdfViewerControl.TranslatePoint(anchor, documentArea) ?? anchor;
+        // Not clamped to the area: a box scrolled half out of view stays on its page.
+        host.Margin = new Thickness(inDocumentArea.X, inDocumentArea.Y, 0, 0);
+
+        // The viewer only ever enlarges a rect it maps (to a minimum editing size), so the smaller
+        // of the two ratios is the zoom.
+        var points = editor.Rect.Normalize();
+        var scale = points.Width > 0 && points.Height > 0
+            ? Math.Min(dips.Value.Width / points.Width, dips.Value.Height / points.Height)
+            : 1;
+        editor.BoxWidthDips = Math.Max(1, dips.Value.Width);
+        editor.BoxHeightDips = Math.Max(1, dips.Value.Height);
+        editor.FontSizeDips = Math.Max(1, editor.FontSizePoints * scale);
+        if (host.Child is ContentControl { Presenter.Child: Control view } &&
+            view.FindControl<TextBox>("FreeTextBox") is { } textBox)
+        {
+            textBox.Padding = new Thickness(FreeTextInsetPoints * scale);
+        }
+    }
+
+    /// <summary>The FreeText appearance's text inset in points: no border plus 2 pt (<c>BuildFreeTextAppearanceStream</c>).</summary>
+    private const double FreeTextInsetPoints = 2;
 
     /// <summary>
     /// Positions AND SIZES the card host exactly where/how the note's

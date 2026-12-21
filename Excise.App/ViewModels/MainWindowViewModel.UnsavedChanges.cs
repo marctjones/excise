@@ -60,8 +60,15 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     }
 
     /// <inheritdoc cref="UnsavedChangesGuard.ConfirmDiscardUnsavedChangesAsync"/>
-    public Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription) =>
-        UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
+    /// <remarks>
+    /// A text box or note still being typed is written first (#2455), so it counts as unsaved
+    /// work rather than vanishing with the window.
+    /// </remarks>
+    public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
+    {
+        await CommitOpenOnPageEditorsAsync();
+        return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
+    }
 
     Task IUnsavedChangesHost.SaveFileAsync() => SaveFileAsync();
 }

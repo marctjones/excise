@@ -23,11 +23,9 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #1788 — the interactive sticky-note card: click-to-place, and
-/// click-to-reopen an existing note for editing, replacing the modal
-/// <c>PromptTextAsync</c> dialog for THIS gesture only.
-/// <c>AddStickyNoteAnnotationCommand</c>'s existing modal-prompt flow is
-/// untouched and stays covered by <c>AnnotateAndDialogCommandTests</c> and
-/// <c>AnnotationAuthoringWorkflowTests</c>.
+/// click-to-reopen an existing note for editing. Since #2455 the Add Note
+/// command opens the same card, and a new card starts empty and leaves no
+/// note when closed empty.
 ///
 /// <para>#1794 reworked the card itself into a real post-it-sized visual
 /// (rendered by <c>SkiaRenderer.RenderStickyNoteDefault</c> at rest, and by
@@ -80,11 +78,27 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
+        vm.StickyNotePopup.Should().NotBeNull(
+            "placing a note must open it in edit mode immediately for typing, not just drop a resting card");
+        vm.StickyNotePopup!.Text.Should().BeEmpty("#2455: a new note starts empty, with no placeholder text");
+        vm.StickyNotePopup!.CardWidthDips.Should().BeGreaterThan(0,
+            "the editing overlay must be sized from the note's actual rect (#1794) — a zero/default " +
+            "size would mean RepositionStickyNotePopup never ran");
+        vm.StickyNotePopup!.CardHeightDips.Should().BeGreaterThan(0);
+        vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
+            .Should().NotContain(a => a.Subtype == PdfAnnotationSubtype.Text,
+                "#2455: nothing is written until the card closes with text in it");
+
+        for (var i = 0; i < 5; i++) { await Task.Delay(50); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
+        window.KeyTextInput("Placed");
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        await window.PressEscapeAsync();
+        for (var i = 0; i < 5; i++) { await Task.Delay(50); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
+
         var notes = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Where(a => a.Subtype == PdfAnnotationSubtype.Text).ToList();
         notes.Should().HaveCount(1,
-            "a plain click (no drag) in sticky-note mode must place exactly one note, " +
-            "like the real toolbar/menu gesture would");
+            "a plain click (no drag) in sticky-note mode, then typing, must place exactly one note");
 
         // #1797: the note's own /Rect is its TRUE ANCHOR — icon-sized, per
         // §12.5.6.4 — and never moves again after this. The real post-it-sized
@@ -106,14 +120,6 @@ public class StickyNotePopupWorkflowTests
         popupRect.Value.Left.Should().BeApproximately(rect.Left, 0.01,
             "the card must start exactly where the note was placed, same top-left as the anchor");
         popupRect.Value.Top.Should().BeApproximately(rect.Top, 0.01);
-
-        vm.StickyNotePopup.Should().NotBeNull(
-            "placing a note must open it in edit mode immediately for typing, not just drop a resting card");
-        vm.StickyNotePopup!.Text.Should().Be(MainWindowViewModel.DefaultStickyNoteText);
-        vm.StickyNotePopup!.CardWidthDips.Should().BeGreaterThan(0,
-            "the editing overlay must be sized from the note's actual rect (#1794) — a zero/default " +
-            "size would mean RepositionStickyNotePopup never ran");
-        vm.StickyNotePopup!.CardHeightDips.Should().BeGreaterThan(0);
 
         window.Close();
         Cleanup(tempDir);
@@ -238,10 +244,9 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        // Create the note through the EXISTING, frozen, modal-prompt entry
-        // point — this test's own subject is reopening a note that already
-        // exists, not how it got there.
-        await vm.AddStickyNoteAnnotationCommand.Execute();
+        // Create the note directly — this test's own subject is reopening a
+        // note that already exists, not how it got there.
+        await vm.AddStickyNoteAnnotationAsync("Existing note text");
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Count(a => a.Subtype == PdfAnnotationSubtype.Text).Should().Be(1, "precondition");
 
@@ -273,7 +278,7 @@ public class StickyNotePopupWorkflowTests
         vm.StickyNotePopup.Should().NotBeNull(
             "a real plain click (no drag) on an EXISTING note's card must reopen it for " +
             "editing in place — ambient, regardless of which tool is currently active");
-        vm.StickyNotePopup!.Text.Should().Be(MainWindowViewModel.DefaultStickyNoteText,
+        vm.StickyNotePopup!.Text.Should().Be("Existing note text",
             "the reopened card must be pre-filled with the note's CURRENT text");
         vm.StickyNotePopup!.Rect.Should().Be(noteAnnotation.Rect,
             "editing in place means the SAME rect — no visual jump to a different position/size");
@@ -766,6 +771,8 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
         vm.StickyNotePopup.Should().NotBeNull("precondition: placing opens the card in edit mode");
+        // #2455: a new card closed empty leaves no note, so give it text.
+        vm.StickyNotePopup!.Text = "Resting note";
 
         var away = AwayFromCenter(window, viewer);
         await Dispatcher.UIThread.InvokeAsync(() =>

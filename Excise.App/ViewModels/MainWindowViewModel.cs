@@ -197,9 +197,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
         _saver = new DocumentSaver(_documentService, _logger);
         _saver.Register(StickyNotes);
-        _saver.Register(Typewriter);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
+        Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
+        // #2455: a text box still being typed is written before the typed text is flattened.
+        _saver.Register(Annotations);
+        _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
@@ -1153,8 +1156,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             case SaveRoute.RedactedCopy:
                 _logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
-                // #1788: an open note's typed text belongs in the redacted copy too.
+                // #1788: an open note's typed text belongs in the redacted copy too, and so does
+                // a text box still being typed (#2455).
                 StickyNotes.FlushOpenStickyNotePopupBeforeSave();
+                Annotations.FlushOpenFreeTextEditor();
                 await ApplyAllRedactionsAsync();
                 return;
             case SaveRoute.SaveAsCopy:

@@ -269,6 +269,15 @@ public class AnnotationToolPlacementSweepTests
                     throw new ArgumentOutOfRangeException(nameof(buttonName), buttonName, null);
             }
 
+            // #2455: a text box or a note is typed on the page, and written when typing ends.
+            if (buttonName is "AnnotationToolbarFreeTextButton" or "AnnotationToolbarStickyNoteButton")
+            {
+                await Settle(window, viewer);
+                window.KeyTextInput("Note");
+                await KeyboardTestHelpers.FlushDispatcherAsync();
+                await window.PressEscapeAsync();
+            }
+
             await Settle(window, viewer);
 
             // What changed on screen is read BEFORE the save: a save reloads the
@@ -405,7 +414,7 @@ public class AnnotationToolPlacementSweepTests
         File.WriteAllBytes(path, data.ToArray());
     }
 
-    /// <summary>Answers every text prompt, so FreeText gets its text.</summary>
+    /// <summary>Answers every text prompt.</summary>
     private sealed class AnsweringDialogService : Excise.App.Services.IUserDialogService
     {
         public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;

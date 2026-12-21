@@ -11,8 +11,6 @@ namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel : IAnnotationHost
 {
-    internal const string DefaultStickyNoteText = StickyNoteActions.DefaultStickyNoteText;
-
     /// <inheritdoc cref="StickyNoteActions.DefaultStickyNoteCardWidth"/>
     internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
     internal const double DefaultStickyNoteCardHeight = StickyNoteActions.DefaultStickyNoteCardHeight;
@@ -160,9 +158,40 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal void SetImageStampPathProviderForTests(Func<Task<string?>>? provider) =>
         Annotations.SetImageStampPathProviderForTests(provider);
 
-    /// <inheritdoc cref="AnnotationActions.AddStickyNoteAnnotationAsync"/>
-    public Task AddStickyNoteAnnotationAsync(string? contentsOverride = null) =>
-        Annotations.AddStickyNoteAnnotationAsync(contentsOverride);
+    /// <summary>
+    /// Add Note (#2455): opens an empty card beside the text selection, or near the top of the
+    /// page shown, to type the note on the page. With <paramref name="contentsOverride"/> (the
+    /// automation path) the note is added at once with that text.
+    /// </summary>
+    public Task AddStickyNoteAnnotationAsync(string? contentsOverride = null)
+    {
+        if (contentsOverride != null)
+            return Annotations.AddStickyNoteAnnotationAsync(contentsOverride);
+
+        return Annotations.TryGetNewStickyNoteAnchor(out var pageNumber, out var pdfX, out var pdfY)
+            ? StickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY)
+            : Task.CompletedTask;
+    }
+
+    /// <inheritdoc cref="AnnotationActions.FreeTextEditor"/>
+    public FreeTextEditorViewModel? FreeTextEditor => Annotations.FreeTextEditor;
+
+    /// <inheritdoc cref="AnnotationActions.CommitOpenFreeTextEditorAsync"/>
+    public Task CommitOpenFreeTextEditorAsync() => Annotations.CommitOpenFreeTextEditorAsync();
+
+    /// <summary>
+    /// Finish whatever is being typed on the page — a text box or a note card — so it is in the
+    /// document before something that would otherwise lose it (#2455).
+    /// </summary>
+    internal async Task CommitOpenOnPageEditorsAsync()
+    {
+        await Annotations.CommitOpenFreeTextEditorAsync();
+        await StickyNotes.CommitOpenStickyNotePopupAsync();
+    }
+
+    /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
+    private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        => this.RaisePropertyChanged(e.PropertyName);
 
     /// <inheritdoc cref="AnnotationActions.StandardStampNames"/>
     public static IReadOnlyList<string> StandardStampNames => AnnotationActions.StandardStampNames;

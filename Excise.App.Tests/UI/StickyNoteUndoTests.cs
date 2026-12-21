@@ -93,7 +93,8 @@ public class StickyNoteUndoTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenWithNoteAsync("FIRSTTEXT");
-        vm.UndoMenuHeader.Should().Be("_Undo Edit sticky note");
+        // #2455: a new card writes its note once, with the typed text: one add, no separate edit.
+        vm.UndoMenuHeader.Should().Be("_Undo Add sticky note");
 
         await vm.UndoCommand.Execute();
 
@@ -147,7 +148,7 @@ public class StickyNoteUndoTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task ClickingAwayWithoutChangingTheText_AddsNoUndoEntry()
     {
-        var (vm, window) = await OpenWithNoteAsync("UNCHANGED");   // history: add note, edit text
+        var (vm, window) = await OpenWithNoteAsync("UNCHANGED");   // history: add note (#2455: with its text)
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
 
         vm.ReopenStickyNote(1, note.Rect);
@@ -163,7 +164,7 @@ public class StickyNoteUndoTests : IDisposable
             await vm.UndoCommand.Execute();
             entries++;
         }
-        entries.Should().Be(2, "add note + one real text edit; a collapse with unchanged text is not an edit");
+        entries.Should().Be(1, "the note's add; a collapse with unchanged text is not an edit");
         window.Close();
     }
 }

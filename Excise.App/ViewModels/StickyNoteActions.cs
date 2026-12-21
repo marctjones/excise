@@ -20,9 +20,9 @@ namespace Excise.App.ViewModels;
 /// <remarks>
 /// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
 /// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the window only through <see cref="IAnnotationHost"/>. The modal-prompt sticky
-/// note (<c>AddStickyNoteAnnotationAsync</c>) is an ordinary rect annotation and lives with the
-/// other authoring commands in <c>AnnotationActions</c>.
+/// class reaches the window only through <see cref="IAnnotationHost"/>. A note on the text
+/// selection opens the same card (#2455); only the automation path, which passes its text,
+/// adds a note directly (<c>AnnotationActions.AddStickyNoteAnnotationAsync</c>).
 /// </remarks>
 internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipant
 {
@@ -61,8 +61,6 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     public ReactiveCommand<StickyNotePlacementRequestedEventArgs, Unit> PlacementRequestedCommand { get; }
     public ReactiveCommand<StickyNoteMovedEventArgs, Unit> MovedCommand { get; }
 
-    internal const string DefaultStickyNoteText = "Review note";
-
     /// <summary>
     /// #1797: click-to-place (<see cref="PlaceStickyNoteAsync"/>) gives the
     /// note two independent rects — <see cref="PdfAnnotation.TextIconSize"/>
@@ -79,11 +77,10 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
 
     // ── Interactive sticky-note popup (#1788) ───────────────────────────────
     //
-    // Click-to-place / click-to-reopen, alongside (not instead of)
-    // the modal-prompt AddStickyNoteAnnotationAsync. See
-    // Excise.App/Views/StickyNotePopupView.axaml for the bound UI and
-    // Excise.Avalonia/Controls/PdfViewerControl.Interaction.cs for the
-    // canvas-click wiring that reaches these methods.
+    // Click-to-place, a note on the text selection, and click-to-reopen all type into the same
+    // card. See Excise.App/Views/StickyNotePopupView.axaml for the bound UI and
+    // Excise.Avalonia/Controls/PdfViewerControl.Interaction.cs for the canvas-click wiring that
+    // reaches these methods.
 
     private StickyNotePopupViewModel? _stickyNotePopup;
 
@@ -99,28 +96,24 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     }
 
     /// <summary>
-    /// Click-to-place (#1788): the sticky-note tool places an icon exactly at
-    /// the clicked point — reached from <c>PdfViewerControl.StickyNotePlacementRequested</c>,
-    /// which only fires while the sticky-note tool is armed. Creates a
-    /// REAL annotation immediately (with <see cref="DefaultStickyNoteText"/>,
-    /// selected-for-overwrite by the view) rather than deferring creation
-    /// until the popup commits — Core rejects an empty /Contents outright, so
-    /// there is no "pending, not yet a real annotation" state to model.  This
-    /// is undo-tracked exactly like the modal-prompt path; the popup's
-    /// own later edits are not (see CommitStickyNotePopupAsync).
+    /// Opens an empty card for a new note anchored at a point (#1788, #2455): the sticky-note
+    /// tool's click, reached from <c>PdfViewerControl.StickyNotePlacementRequested</c>, and a
+    /// note on the text selection. Nothing is written yet: the note is created when the card
+    /// closes with text in it (<see cref="CommitStickyNotePopupAsync"/>), and a card closed
+    /// empty leaves no note behind, as in Preview and Acrobat Reader.
     /// </summary>
-    public async Task PlaceStickyNoteAsync(int pageNumber, double pdfX, double pdfY)
+    public Task PlaceStickyNoteAsync(int pageNumber, double pdfX, double pdfY)
     {
         if (!_documentService.IsDocumentLoaded)
-            return;
+            return Task.CompletedTask;
 
         // #642: /P bit 6 gates adding/modifying annotations. The sticky-note tool
         // already checked this on entry, but the flag could arm before a
         // document loaded or permissions could be re-evaluated; re-check here
-        // for the same reason every other Add* method in this file does.
+        // for the same reason every other Add* method does.
         if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
         {
-            return;
+            return Task.CompletedTask;
         }
 
         // #1797: the click sets TWO independent rects — a small icon-sized
@@ -143,36 +136,16 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             pdfX, pdfY - DefaultStickyNoteCardHeight, pdfX + DefaultStickyNoteCardWidth, pdfY);
         var cardRect = page != null ? ClampRectToPage(rawCardRect, page) : rawCardRect;
 
-        try
-        {
-            var request = new AnnotationRectRequest(
-                AnnotationRectKind.TextNote, pageNumber, iconRect, DefaultStickyNoteText,
-                Open: true, PopupRect: cardRect);
-            var result = _annotationWorkflow.AddRect(request);
-            _host.MarkAnnotationEdited();
-            _toastService.ShowSuccess(result.SuccessMessage);
-            _host.RecordAnnotationAdd(
-                result.HistoryDescription,
-                result.Request.PageNumber,
-                result.Annotation,
-                () => _annotationWorkflow.ReplayRect(result.Request));
-
-            OpenStickyNotePopup(
-                pageNumber, result.Annotation.Rect, result.Annotation.PopupRect ?? cardRect,
-                result.Annotation.Contents ?? DefaultStickyNoteText);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error placing sticky-note annotation");
-            _toastService.ShowError("Failed to add sticky note", ex.Message);
-        }
-#pragma warning restore CA1031
+        // A card already open is finished first: one note is typed at a time.
+        CommitOpenStickyNotePopup();
+        StickyNotePopup = new StickyNotePopupViewModel(
+            pageNumber, iconRect, cardRect, string.Empty, CommitStickyNotePopupAsync, isNew: true);
 
         // One-shot placement: a reasonable default matching how the shape/path
         // tools do NOT auto-disarm, but a note is placed once per click and
         // immediately wants typing, not a second placement.
         _host.DisarmStickyNoteTool();
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -198,46 +171,47 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         // #1797: reopen at wherever the CARD currently is (its /Popup /Rect —
         // which may have been dragged away from the anchor), not back at the
         // tiny icon rect.
-        OpenStickyNotePopup(
-            pageNumber, annotation.Rect, annotation.PopupRect ?? annotation.Rect,
-            annotation.Contents ?? string.Empty);
-    }
-
-    /// <param name="rect">The note's own /Rect — its identity for <see cref="CommitStickyNotePopupAsync"/>'s rect-match. Never displayed directly.</param>
-    /// <param name="displayRect">
-    /// Where/how big the editing card appears on screen (#1797) — the linked
-    /// /Popup's own /Rect, independent of <paramref name="rect"/>.
-    /// </param>
-    private void OpenStickyNotePopup(int pageNumber, PdfRectangle rect, PdfRectangle displayRect, string initialText)
-    {
         StickyNotePopup = new StickyNotePopupViewModel(
-            pageNumber, rect, displayRect, initialText,
-            onCommit: text => CommitStickyNotePopupAsync(pageNumber, rect, text));
+            pageNumber, annotation.Rect, annotation.PopupRect ?? annotation.Rect,
+            annotation.Contents ?? string.Empty, CommitStickyNotePopupAsync, isNew: false);
     }
 
     /// <summary>
-    /// The only mutation an open popup ever causes: ONE update on collapse
-    /// (click-away), never per keystroke. Blank text falls back to
-    /// <see cref="DefaultStickyNoteText"/> rather than leaving an empty
-    /// /Contents, which Core rejects outright — a reasonable default so
-    /// clearing the box and clicking away cannot throw.
+    /// The only mutation an open card ever causes: ONE write on collapse (click-away or Escape),
+    /// never per keystroke. A new note is created here, or discarded when nothing was typed.
+    /// An existing note cleared to nothing keeps the text it had: Core rejects an empty
+    /// /Contents, and deleting a note is the Delete command's job, not a side effect of typing.
     /// </summary>
-    private async Task CommitStickyNotePopupAsync(int pageNumber, PdfRectangle rect, string text)
+    private async Task CommitStickyNotePopupAsync(StickyNotePopupViewModel popup)
     {
+        // Escape and the click-away after it both arrive; only the first one writes.
+        if (!ReferenceEquals(StickyNotePopup, popup))
+            return;
         StickyNotePopup = null;
-        var trimmed = string.IsNullOrWhiteSpace(text) ? DefaultStickyNoteText : text.Trim();
+
+        if (string.IsNullOrWhiteSpace(popup.Text))
+            return;
+        var trimmed = popup.Text.Trim();
 
         try
         {
+            if (popup.IsNew)
+            {
+                AddNote(popup, trimmed, open: false);
+                return;
+            }
+
             // #1810: read what the note held before, so the edit can be undone. Clicking away
             // without changing the text is not an edit and must not add an undo entry.
-            var before = _annotationWorkflow.GetTextNoteState(pageNumber, rect);
-            _annotationWorkflow.UpdateTextNote(pageNumber, rect, trimmed, open: false);
+            var before = _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect);
+            _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, trimmed, open: false);
             _host.MarkAnnotationEdited();
-            if (before is { } prior && !string.Equals(prior.Contents, trimmed, StringComparison.Ordinal))
+            if (before is { } previous && !string.Equals(previous.Contents, trimmed, StringComparison.Ordinal))
             {
+                var pageNumber = popup.PageNumber;
+                var rect = popup.Rect;
                 _history.Push("Edit sticky note",
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, prior.Contents, prior.Open, dirtyDelta: -1),
+                    () => ApplyStickyNoteTextAsync(pageNumber, rect, previous.Contents, previous.Open, dirtyDelta: -1),
                     () => ApplyStickyNoteTextAsync(pageNumber, rect, trimmed, false, dirtyDelta: +1));
             }
             await _host.RefreshAfterDocumentMutationAsync();
@@ -245,10 +219,26 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error updating sticky-note annotation");
-            _toastService.ShowError("Failed to update sticky note", ex.Message);
+            _logger.LogError(ex, "Error writing sticky-note annotation");
+            _toastService.ShowError(popup.IsNew ? "Failed to add sticky note" : "Failed to update sticky note", ex.Message);
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>Creates the note a new card was typed for, undoable as one add.</summary>
+    private void AddNote(StickyNotePopupViewModel popup, string contents, bool open)
+    {
+        var request = new AnnotationRectRequest(
+            AnnotationRectKind.TextNote, popup.PageNumber, popup.Rect, contents,
+            Open: open, PopupRect: popup.DisplayRect);
+        var result = _annotationWorkflow.AddRect(request);
+        _host.MarkAnnotationEdited();
+        _toastService.ShowSuccess(result.SuccessMessage);
+        _host.RecordAnnotationAdd(
+            result.HistoryDescription,
+            result.Request.PageNumber,
+            result.Annotation,
+            () => _annotationWorkflow.ReplayRect(result.Request));
     }
 
     /// <summary>
@@ -308,11 +298,12 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     /// </summary>
     public void CommitOpenStickyNotePopup()
     {
-        var popup = StickyNotePopup;
-        if (popup == null)
-            return;
-        _ = CommitStickyNotePopupAsync(popup.PageNumber, popup.Rect, popup.Text);
+        _ = CommitOpenStickyNotePopupAsync();
     }
+
+    /// <summary>Closes the open card, writing what was typed (#2455); nothing when no card is open.</summary>
+    public Task CommitOpenStickyNotePopupAsync() =>
+        StickyNotePopup is { } popup ? CommitStickyNotePopupAsync(popup) : Task.CompletedTask;
 
     /// <summary>
     /// Flush a still-open popup's typed text into the SAVE document before
@@ -333,14 +324,23 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     public bool FlushOpenStickyNotePopupBeforeSave()
     {
         var popup = StickyNotePopup;
-        if (popup == null)
+        if (popup == null || string.IsNullOrWhiteSpace(popup.Text))
             return false;
 
         try
         {
-            var text = string.IsNullOrWhiteSpace(popup.Text) ? DefaultStickyNoteText : popup.Text.Trim();
-            _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, text, open: true);
-            _host.MarkAnnotationEdited();
+            var text = popup.Text.Trim();
+            if (popup.IsNew)
+            {
+                // The card stays open on the note it now belongs to: typing on updates it.
+                AddNote(popup, text, open: true);
+                popup.IsNew = false;
+            }
+            else
+            {
+                _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, text, open: true);
+                _host.MarkAnnotationEdited();
+            }
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {

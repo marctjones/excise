@@ -226,6 +226,31 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     }
 
     /// <summary>
+    /// The inverse of <see cref="TryMapPointToPage"/> for a whole rect (#2455): where a
+    /// page-space rect lands in the viewer's own coordinates, through the same slot geometry,
+    /// so a host can lay its own editor over it. Null when the page has no slot yet.
+    /// </summary>
+    internal Rect? PdfRectToViewerDips(Excise.Core.Primitives.PdfRectangle rect, int pageNumber)
+    {
+        var items = ContinuousItems;
+        var slots = _continuousSlots;
+        if (Document is not { } doc || items == null || slots == null) return null;
+        if (pageNumber < 1 || pageNumber > doc.PageCount || pageNumber > slots.Count) return null;
+        var zoom = ZoomLevel;
+        if (zoom <= 0) return null;
+
+        var slot = slots[pageNumber - 1];
+        if (slot.PageNumber != pageNumber) return null;
+
+        var dips = PdfCoordinateMapper.ToContinuousDips(
+            doc.GetPage(pageNumber), PdfPageRect.FromContentPoints(pageNumber, rect), PointsToDip * zoom);
+        var xOffset = Math.Max(0, (items.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
+        var itemsPoint = new Point(dips.X + xOffset, dips.Y + slot.TopDip);
+        var inViewer = items.TranslatePoint(itemsPoint, _viewer);
+        return inViewer is { } origin ? new Rect(origin, new Size(dips.Width, dips.Height)) : null;
+    }
+
+    /// <summary>
     /// Select every glyph on <paramref name="page"/> (#1814), draw it and report it as a
     /// finished selection. 0 means the page filling the viewport. False when the page is
     /// out of range or has no text.

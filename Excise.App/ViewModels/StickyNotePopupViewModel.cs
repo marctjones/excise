@@ -10,7 +10,7 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// The interactive post-it card (#1788, reworked to a real post-it look by
 /// #1794) — bound by <c>Views/StickyNotePopupView.axaml</c>. One instance
-/// exists while a note is being placed or edited in place; <see cref="MainWindowViewModel.StickyNotePopup"/>
+/// exists while a note is being typed (new, #2455) or edited in place; <see cref="MainWindowViewModel.StickyNotePopup"/>
 /// is null the rest of the time and the view collapses to nothing.
 ///
 /// <para>Deliberately holds no reference to <see cref="MainWindowViewModel"/>
@@ -126,15 +126,23 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// </summary>
     public ReactiveCommand<Unit, Unit> CommitCommand { get; }
 
+    /// <summary>
+    /// True while the card is for a note not yet in the document (#2455): closing it with text
+    /// creates the note, closing it empty leaves nothing behind. Cleared once the note exists.
+    /// </summary>
+    internal bool IsNew { get; set; }
+
     public StickyNotePopupViewModel(
-        int pageNumber, PdfRectangle rect, PdfRectangle displayRect, string initialText, Func<string, Task> onCommit)
+        int pageNumber, PdfRectangle rect, PdfRectangle displayRect, string initialText,
+        Func<StickyNotePopupViewModel, Task> onCommit, bool isNew = false)
     {
         ArgumentNullException.ThrowIfNull(onCommit);
         PageNumber = pageNumber;
         Rect = rect;
         DisplayRect = displayRect;
+        IsNew = isNew;
         _text = initialText;
         UpdateTextDirection();
-        CommitCommand = ReactiveCommand.CreateFromTask(() => onCommit(Text));
+        CommitCommand = ReactiveCommand.CreateFromTask(() => onCommit(this));
     }
 }

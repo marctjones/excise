@@ -552,7 +552,7 @@ public partial class PdfViewerControl
     /// <summary>
     /// Where a page-space rect currently lands in this control's own
     /// coordinate space (#1788) — for a host positioning its own overlay UI
-    /// (the sticky-note popup) next to a note's icon. Public because the
+    /// (the sticky-note popup, a text box being typed) over a page rect, in either view. Public because the
     /// coordinate conversion belongs to the ONE boundary crossing
     /// (<c>PdfCoordinateMapper</c>), per CLAUDE.md's "convert once at the
     /// boundary" rule — a host re-deriving this from render DPI and zoom
@@ -563,7 +563,21 @@ public partial class PdfViewerControl
     {
         if (Document == null || pageNumber < 1 || pageNumber > Document.PageCount)
             return null;
-        return SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
+        // #2455: in Continuous view the page sits in its scrolled slot, not where the
+        // single-page part would draw it.
+        if (ViewMode == PdfViewMode.Continuous)
+            return ContinuousPart.PdfRectToViewerDips(rect, pageNumber);
+
+        // The single-page part maps into its typewriter layer, which sits inside the zoom
+        // transform: carry both corners out through it, or the rect is off by the zoom
+        // (#2455; the note card was mis-sized at any zoom but 100 %).
+        var layer = SinglePagePart.TypewriterLayer;
+        var local = SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
+        if (layer == null)
+            return local;
+        var topLeft = layer.TranslatePoint(local.TopLeft, this);
+        var bottomRight = layer.TranslatePoint(local.BottomRight, this);
+        return topLeft is { } a && bottomRight is { } b ? new Rect(a, b) : null;
     }
 
     /// <summary>

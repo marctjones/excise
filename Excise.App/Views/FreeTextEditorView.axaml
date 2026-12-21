@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             x:Class="Excise.App.Views.FreeTextEditorView"
+             x:DataType="vm:FreeTextEditorViewModel"
+             Focusable="False">
+
+    <UserControl.Resources>
+        <!-- The box's ink: black, the colour the saved FreeText annotation draws its text in. -->
+        <SolidColorBrush x:Key="FreeTextInkBrush" Color="Black"/>
+        <SolidColorBrush x:Key="FreeTextOutlineBrush" Color="{DynamicResource SystemAccentColor}"/>
+    </UserControl.Resources>
+
+    <!--
+        A text box being typed on the page (#2455). Hosted by MainWindow as an overlay over
+        PdfViewerControl, positioned and sized in code-behind from
+        PdfViewerControl.GetViewerPositionForPageRect, the one coordinate boundary it crosses;
+        this view does no coordinate math. The text sits where the saved annotation will draw it:
+        Helvetica-metric font at the annotation's size, 2 pt in from the edge (MainWindow sets the
+        padding at the current zoom). The dashed outline marks the box only while it is edited.
+        Clicking away or Escape ends editing.
+    -->
+    <Border x:Name="FreeTextFrame"
+            Background="Transparent"
+            BorderBrush="{DynamicResource FreeTextOutlineBrush}"
+            BorderThickness="1"
+            Width="{Binding BoxWidthDips}"
+            Height="{Binding BoxHeightDips}">
+        <TextBox x:Name="FreeTextBox"
+                 Text="{Binding Text, Mode=TwoWay}"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="0"
+                 MinHeight="0"
+                 MinWidth="0"
+                 VerticalContentAlignment="Top"
+                 Foreground="{StaticResource FreeTextInkBrush}"
+                 CaretBrush="{StaticResource FreeTextInkBrush}"
+                 FontFamily="Helvetica, Arial, Liberation Sans, sans-serif"
+                 FontSize="{Binding FontSizeDips}"
+                 KeyDown="OnFreeTextBoxKeyDown"
+                 AutomationProperties.Name="Text box text"
+                 AutomationProperties.HelpText="Type the text box's text. Clicking away, or Escape, finishes it.">
+            <!-- The box is on the PAGE, so its editor keeps page colours in either app theme
+                 (the same reason as the sticky-note card, #2274). -->
+            <TextBox.Resources>
+                <StaticResource x:Key="TextControlForeground" ResourceKey="FreeTextInkBrush"/>
+                <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="FreeTextInkBrush"/>
+                <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="FreeTextInkBrush"/>
+                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent"/>
+            </TextBox.Resources>
+        </TextBox>
+    </Border>
+</UserControl>

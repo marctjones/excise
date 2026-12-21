@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -109,7 +110,7 @@ public sealed class StickyNoteActionsTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task Placing_AddsARecordedNote_OpensItsCardOnThePage_AndDisarmsTheTool()
+    public async Task Placing_OpensAnEmptyCardOnThePage_AndDisarmsTheTool_ButWritesNothingYet()
     {
         var s = CreateWithDocument();
         var raised = new List<string?>();
@@ -119,17 +120,52 @@ public sealed class StickyNoteActionsTests : IDisposable
         // A click near the right edge: the card would hang off the page unless clamped.
         await s.Notes.PlaceStickyNoteAsync(1, mediaBox.Right - 10, 700);
 
-        var note = TheNote(s.Document);
-        note.Contents.Should().Be(StickyNoteActions.DefaultStickyNoteText);
-        s.Host.Edits.Should().Be(1);
-        s.Host.RecordedAdds.Should().HaveCount(1);
+        s.Document.GetPage(1).GetAnnotations().Should().BeEmpty("#2455: the note is written when typing ends");
+        s.Host.Edits.Should().Be(0);
         s.Host.Disarms.Should().Be(1);
         raised.Should().Equal(nameof(StickyNoteActions.StickyNotePopup));
 
         var popup = s.Notes.StickyNotePopup!;
-        popup.Rect.Should().Be(note.Rect);
+        popup.Text.Should().BeEmpty("#2455: a new note starts empty, not with placeholder text");
+        popup.IsNew.Should().BeTrue();
         popup.DisplayRect.Right.Should().BeLessThanOrEqualTo(mediaBox.Right);
         (popup.DisplayRect.Right - popup.DisplayRect.Left).Should().Be(StickyNoteActions.DefaultStickyNoteCardWidth);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ANewCardClosedEmpty_LeavesNoNote()
+    {
+        var s = CreateWithDocument();
+        await s.Notes.PlaceStickyNoteAsync(1, 100, 700);
+        s.Notes.StickyNotePopup!.Text = "   ";
+
+        await s.Notes.CommitOpenStickyNotePopupAsync();
+
+        s.Notes.StickyNotePopup.Should().BeNull();
+        s.Document.GetPage(1).GetAnnotations().Should().BeEmpty();
+        s.Host.Edits.Should().Be(0);
+        s.History.CanUndo.Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ANewCardClosedWithText_AddsOneRecordedNote_AtTheClickWithItsCard()
+    {
+        var s = CreateWithDocument();
+        await s.Notes.PlaceStickyNoteAsync(1, 100, 700);
+        var popup = s.Notes.StickyNotePopup!;
+        popup.Text = "  Call the client  ";
+
+        await s.Notes.CommitOpenStickyNotePopupAsync();
+        // The click-away that follows an Escape must not write a second note.
+        await popup.CommitCommand.Execute();
+
+        var note = TheNote(s.Document);
+        note.Contents.Should().Be("Call the client");
+        note.Rect.Should().Be(popup.Rect);
+        note.PopupRect.Should().Be(popup.DisplayRect);
+        note.IsOpen.Should().BeFalse();
+        s.Host.Edits.Should().Be(1);
+        s.Host.RecordedAdds.Should().Equal("Add sticky note");
     }
 
     [FixedAvaloniaFact]
@@ -137,34 +173,41 @@ public sealed class StickyNoteActionsTests : IDisposable
     {
         var s = CreateWithDocument();
         await s.Notes.PlaceStickyNoteAsync(1, 100, 700);
+        s.Notes.StickyNotePopup!.Text = "First";
+        await s.Notes.CommitOpenStickyNotePopupAsync();
 
-        s.Notes.CommitOpenStickyNotePopup();
-        s.Notes.StickyNotePopup.Should().BeNull();
+        s.Notes.ReopenStickyNote(1, TheNote(s.Document).Rect);
+        s.Notes.StickyNotePopup!.IsNew.Should().BeFalse();
+        await s.Notes.CommitOpenStickyNotePopupAsync();
         s.History.CanUndo.Should().BeFalse("clicking away without typing is not an edit");
 
         s.Notes.ReopenStickyNote(1, TheNote(s.Document).Rect);
         s.Notes.StickyNotePopup!.Text = "  Call the client  ";
-        s.Notes.CommitOpenStickyNotePopup();
+        await s.Notes.CommitOpenStickyNotePopupAsync();
 
         TheNote(s.Document).Contents.Should().Be("Call the client");
         s.History.UndoDescription.Should().Be("Edit sticky note");
 
         await s.History.UndoAsync();
 
-        TheNote(s.Document).Contents.Should().Be(StickyNoteActions.DefaultStickyNoteText);
+        TheNote(s.Document).Contents.Should().Be("First");
         s.Host.Adjustments.Should().Equal(-1);
     }
 
     [FixedAvaloniaFact]
-    public async Task ABlankCard_CommitsTheDefaultText_AndAnOpenCardIsFlushedOpenBeforeASave()
+    public async Task AnExistingNoteCleared_KeepsItsText_AndAnOpenCardIsFlushedOpenBeforeASave()
     {
         var s = CreateWithDocument();
         s.Notes.FlushOpenStickyNotePopupBeforeSave().Should().BeFalse("no card is open");
 
         await s.Notes.PlaceStickyNoteAsync(1, 100, 700);
+        s.Notes.StickyNotePopup!.Text = "Keep me";
+        await s.Notes.CommitOpenStickyNotePopupAsync();
+
+        s.Notes.ReopenStickyNote(1, TheNote(s.Document).Rect);
         s.Notes.StickyNotePopup!.Text = "   ";
-        s.Notes.CommitOpenStickyNotePopup();
-        TheNote(s.Document).Contents.Should().Be(StickyNoteActions.DefaultStickyNoteText);
+        await s.Notes.CommitOpenStickyNotePopupAsync();
+        TheNote(s.Document).Contents.Should().Be("Keep me", "clearing a note is not deleting it");
 
         s.Notes.ReopenStickyNote(1, TheNote(s.Document).Rect);
         s.Notes.StickyNotePopup!.Text = "Typed, not clicked away";
@@ -174,5 +217,25 @@ public sealed class StickyNoteActionsTests : IDisposable
         var note = TheNote(s.Document);
         note.Contents.Should().Be("Typed, not clicked away");
         note.IsOpen.Should().BeTrue("a note left open persists as open (#1788)");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ANewCardFlushedBeforeASave_BecomesTheNote_AndClosingItLaterAddsNoSecond()
+    {
+        var s = CreateWithDocument();
+        await s.Notes.PlaceStickyNoteAsync(1, 100, 700);
+        s.Notes.StickyNotePopup!.Text = "Saved while typing";
+
+        s.Notes.FlushOpenStickyNotePopupBeforeSave().Should().BeTrue();
+
+        TheNote(s.Document).Contents.Should().Be("Saved while typing");
+        TheNote(s.Document).IsOpen.Should().BeTrue();
+        s.Notes.StickyNotePopup!.IsNew.Should().BeFalse();
+
+        s.Notes.StickyNotePopup!.Text = "Saved while typing, then more";
+        await s.Notes.CommitOpenStickyNotePopupAsync();
+
+        TheNote(s.Document).Contents.Should().Be("Saved while typing, then more");
+        TheNote(s.Document).IsOpen.Should().BeFalse();
     }
 }
