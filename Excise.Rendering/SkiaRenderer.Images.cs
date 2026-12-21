@@ -1061,9 +1061,12 @@ internal partial class RenderContext
         if (maskData == null || maskData.Data.Length == 0)
             return false;
 
-        using var maskedBitmap = CreateSoftMaskedImageBitmap(bitmap, maskData, ResolveSoftMaskMatte(imageStream, maskStream));
+        var maskedBitmap = AcquireSoftMaskedImageBitmap(
+            bitmap, maskData, ResolveSoftMaskMatte(imageStream, maskStream), out var ownsMaskedBitmap);
         if (maskedBitmap == null)
             return false;
+
+        using var ownedMaskedBitmap = ownsMaskedBitmap ? maskedBitmap : null;
 
         var dest = new SKRect(0, 0, width, height);
         if ((maskedBitmap.Width != bitmap.Width || maskedBitmap.Height != bitmap.Height) &&
@@ -1248,6 +1251,15 @@ internal partial class RenderContext
             var dst = 0;
             var sourceInfo = source.Info;
             var sourceRowBytes = source.RowBytes;
+            // #2357: the column maps are the same for every row.
+            var sourceColumns = CreateTargetToSourceMap(width, sourceInfo.Width);
+            var maskColumns = CreateTargetToSourceMap(width, mask.Width);
+            if (matte == null && TryComposeStraightRgbaWithSoftMask(
+                    sourceInfo, sourcePixels, sourceRowBytes, sourceColumns, maskColumns, mask, width, height, pixels))
+            {
+                return result;
+            }
+
             for (int y = 0; y < height; y++)
             {
                 var sourceY = MapTargetToSource(y, height, sourceInfo.Height);
@@ -1255,9 +1267,9 @@ internal partial class RenderContext
                 var maskRow = MapTargetToSource(y, height, mask.Height) * mask.Width;
                 for (int x = 0; x < width; x++)
                 {
-                    var sourceX = MapTargetToSource(x, width, sourceInfo.Width);
+                    var sourceX = sourceColumns[x];
                     var sourceColor = ReadStraightImagePixel(source, sourceInfo, sourcePixels, sourceRow, sourceX, sourceY);
-                    var maskIndex = maskRow + MapTargetToSource(x, width, mask.Width);
+                    var maskIndex = maskRow + maskColumns[x];
                     var maskAlpha = maskIndex < mask.Data.Length ? mask.Data[maskIndex] : (byte)0;
                     var alpha = (byte)((sourceColor.Alpha * maskAlpha + 127) / 255);
                     if (matte is { } m && maskAlpha is > 0 and < 255)
@@ -1284,6 +1296,55 @@ internal partial class RenderContext
             result.Dispose();
             return null;
         }
+    }
+
+    /// <summary>
+    /// #2357: <see cref="CreateSoftMaskedImageBitmap"/>'s loop for the codec formats that need
+    /// no conversion (RGBA or BGRA, opaque or unpremultiplied) and no <c>/Matte</c>: the same
+    /// bytes, without a <see cref="SKColor"/> per pixel. Premultiplied sources take the general
+    /// loop, which un-premultiplies.
+    /// </summary>
+    private static bool TryComposeStraightRgbaWithSoftMask(
+        SKImageInfo sourceInfo,
+        ReadOnlySpan<byte> sourcePixels,
+        int sourceRowBytes,
+        int[] sourceColumns,
+        int[] maskColumns,
+        SoftMaskAlpha mask,
+        int width,
+        int height,
+        Span<byte> pixels)
+    {
+        if (sourceInfo.ColorType is not (SKColorType.Rgba8888 or SKColorType.Bgra8888) ||
+            sourceInfo.AlphaType is not (SKAlphaType.Opaque or SKAlphaType.Unpremul))
+        {
+            return false;
+        }
+
+        var redOffset = sourceInfo.ColorType == SKColorType.Rgba8888 ? 0 : 2;
+        var blueOffset = 2 - redOffset;
+        var opaque = sourceInfo.AlphaType == SKAlphaType.Opaque;
+        var maskData = mask.Data;
+        var dst = 0;
+        for (var y = 0; y < height; y++)
+        {
+            var sourceRow = MapTargetToSource(y, height, sourceInfo.Height) * sourceRowBytes;
+            var maskRow = MapTargetToSource(y, height, mask.Height) * mask.Width;
+            for (var x = 0; x < width; x++)
+            {
+                var offset = sourceRow + (sourceColumns[x] * 4);
+                var maskIndex = maskRow + maskColumns[x];
+                var maskAlpha = maskIndex < maskData.Length ? maskData[maskIndex] : 0;
+                var sourceAlpha = opaque ? 255 : sourcePixels[offset + 3];
+                pixels[dst] = sourcePixels[offset + redOffset];
+                pixels[dst + 1] = sourcePixels[offset + 1];
+                pixels[dst + 2] = sourcePixels[offset + blueOffset];
+                pixels[dst + 3] = (byte)(((sourceAlpha * maskAlpha) + 127) / 255);
+                dst += 4;
+            }
+        }
+
+        return true;
     }
 
     // #2268: c = m + (c' - m) / alpha, rounded and clamped to a byte.
@@ -2155,6 +2216,8 @@ internal partial class RenderContext
         if (bitsPerComponent == 1)
         {
             var data = maskStream.DecodedData;
+            var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent);
+            var columns = CreateTargetToSourceMap(targetWidth, width);
             var alpha = new byte[targetWidth * targetHeight];
             var dst = 0;
             for (int y = 0; y < targetHeight; y++)
@@ -2162,11 +2225,7 @@ internal partial class RenderContext
                 var sourceY = MapTargetToSource(y, targetHeight, height);
                 for (int x = 0; x < targetWidth; x++)
                 {
-                    var sourceX = MapTargetToSource(x, targetWidth, width);
-                    alpha[dst++] = DecodeSoftMaskSample(
-                        maskStream,
-                        ReadOneBitImageSample(data, width, sourceX, sourceY),
-                        bitsPerComponent);
+                    alpha[dst++] = decodeTable[ReadOneBitImageSample(data, width, columns[x], sourceY)];
                 }
             }
             return new SoftMaskAlpha(alpha, targetWidth, targetHeight);
@@ -2269,6 +2328,7 @@ internal partial class RenderContext
 
         var info = maskBitmap.Info;
         var rowBytes = maskBitmap.RowBytes;
+        var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent: 8);
         for (int y = 0; y < height; y++)
         {
             var sourceY = Math.Clamp((int)((long)y * info.Height / height), 0, info.Height - 1);
@@ -2281,7 +2341,7 @@ internal partial class RenderContext
                     (0.299 * pixel.Red) + (0.587 * pixel.Green) + (0.114 * pixel.Blue),
                     0,
                     255);
-                alpha[y * width + x] = DecodeSoftMaskSample(maskStream, luma, 8);
+                alpha[y * width + x] = decodeTable[luma];
             }
         }
 

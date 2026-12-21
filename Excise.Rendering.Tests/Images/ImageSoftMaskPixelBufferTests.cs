@@ -48,6 +48,57 @@ public class ImageSoftMaskPixelBufferTests
         result.GetPixel(1, 1).Should().Be(SKColors.Blue);
     }
 
+    /// <summary>
+    /// #2357: the straight-RGBA loop and the general loop give the same bytes. Each grid
+    /// is resampled independently (§8.9.5), so the mask is finer on one axis and the image
+    /// on the other, and the expected value is worked per pixel from the nearest-sample rule.
+    /// </summary>
+    [Theory]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Opaque)]
+    [InlineData(SKColorType.Bgra8888, SKAlphaType.Opaque)]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Unpremul)]
+    [InlineData(SKColorType.Bgra8888, SKAlphaType.Unpremul)]
+    [InlineData(SKColorType.Rgba8888, SKAlphaType.Premul)]
+    public void Composition_ResamplesBothGridsToTheFinerOne(SKColorType type, SKAlphaType alphaType)
+    {
+        const int sourceWidth = 7, sourceHeight = 3, maskWidth = 3, maskHeight = 5;
+        var random = new Random(2357);
+        using var source = new SKBitmap(sourceWidth, sourceHeight, type, alphaType);
+        var colors = new SKColor[sourceWidth, sourceHeight];
+        for (var y = 0; y < sourceHeight; y++)
+        {
+            for (var x = 0; x < sourceWidth; x++)
+            {
+                var alpha = alphaType == SKAlphaType.Unpremul ? (byte)random.Next(256) : (byte)255;
+                colors[x, y] = new SKColor((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), alpha);
+                source.SetPixel(x, y, colors[x, y]);
+            }
+        }
+
+        var maskData = new byte[maskWidth * maskHeight];
+        random.NextBytes(maskData);
+
+        using var result = RenderContext.CreateSoftMaskedImageBitmap(
+            source, new SoftMaskAlpha(maskData, maskWidth, maskHeight));
+
+        result.Should().NotBeNull();
+        result!.Width.Should().Be(sourceWidth);
+        result.Height.Should().Be(maskHeight);
+        for (var y = 0; y < maskHeight; y++)
+        {
+            for (var x = 0; x < sourceWidth; x++)
+            {
+                var color = colors[Nearest(x, sourceWidth, sourceWidth), Nearest(y, maskHeight, sourceHeight)];
+                var maskAlpha = maskData[(Nearest(y, maskHeight, maskHeight) * maskWidth) + Nearest(x, sourceWidth, maskWidth)];
+                var expected = color.WithAlpha((byte)(((color.Alpha * maskAlpha) + 127) / 255));
+                result.GetPixel(x, y).Should().Be(expected, $"pixel ({x}, {y})");
+            }
+        }
+
+        static int Nearest(int target, int targetSize, int sourceSize)
+            => Math.Clamp((int)((target + 0.5) * sourceSize / targetSize), 0, sourceSize - 1);
+    }
+
     [Fact]
     public void ThumbnailComposition_DoesNotAllocateAWholeSourcePixelArray()
     {

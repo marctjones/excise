@@ -1725,13 +1725,26 @@ internal partial class RenderContext : IDisposable
         }
 
         var (maskWidth, maskHeight) = EstimateSoftMaskBitmapSize(maskBounds);
-        using var maskBitmap = DecodeSoftMaskBitmap(
-            maskLookupObject,
+        var maskKey = new SoftMaskBitmapKey(
+            CurrentSoftMask,
             maskStream,
+            maskDictionary,
             maskWidth,
             maskHeight,
             maskBounds,
-            maskDictionary);
+            _canvas.TotalMatrix,
+            CurrentSoftMaskSpace());
+        var maskBitmap = AcquireSoftMaskBitmap(
+            maskKey,
+            () => DecodeSoftMaskBitmap(
+                maskLookupObject,
+                maskStream,
+                maskWidth,
+                maskHeight,
+                maskBounds,
+                maskDictionary),
+            out var ownsMaskBitmap);
+        using var ownedMaskBitmap = ownsMaskBitmap ? maskBitmap : null;
 
         if (maskBitmap == null)
         {
@@ -1960,32 +1973,38 @@ internal partial class RenderContext : IDisposable
             });
 
             using var differencePaint = new SKPaint { Blender = GroupBackdropRemoval.Difference };
-            var differenceSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec
-            {
-                Paint = differencePaint,
-                Flags = SKCanvasSaveLayerRecFlags.InitializeWithPrevious,
-            });
-            try
-            {
-                drawAction();
-            }
-            finally
-            {
-                _canvas.RestoreToCount(differenceSaveCount);
-            }
-
             using var alphaPaint = new SKPaint { Blender = GroupBackdropRemoval.GroupAlpha };
-            var alphaSaveCount = _canvas.SaveLayer(alphaPaint);
-            _groupAlphaPassDepth++;
-            try
-            {
-                drawAction();
-            }
-            finally
-            {
-                _groupAlphaPassDepth--;
-                _canvas.RestoreToCount(alphaSaveCount);
-            }
+            RunPassesReusingSoftMasks(
+                firstPass: () =>
+                {
+                    var differenceSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec
+                    {
+                        Paint = differencePaint,
+                        Flags = SKCanvasSaveLayerRecFlags.InitializeWithPrevious,
+                    });
+                    try
+                    {
+                        drawAction();
+                    }
+                    finally
+                    {
+                        _canvas.RestoreToCount(differenceSaveCount);
+                    }
+                },
+                secondPass: () =>
+                {
+                    var alphaSaveCount = _canvas.SaveLayer(alphaPaint);
+                    _groupAlphaPassDepth++;
+                    try
+                    {
+                        drawAction();
+                    }
+                    finally
+                    {
+                        _groupAlphaPassDepth--;
+                        _canvas.RestoreToCount(alphaSaveCount);
+                    }
+                });
 
             // Y onto X.
             _canvas.Restore();
