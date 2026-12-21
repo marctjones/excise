@@ -1678,6 +1678,42 @@ internal partial class RenderContext
     private static Dictionary<string, string>? _installedFamilies;
 
     /// <summary>
+    /// #2522: builds the installed-family table on a background thread, so the
+    /// first page that names a non-embedded font does not enumerate the system's
+    /// fonts inside its render. The app calls this once at start-up; a render
+    /// that needs the table before it is ready builds it, or waits for this one
+    /// under the same lock, as it did before. Reads local font files only.
+    /// </summary>
+    internal static void WarmInstalledFontFamiliesInBackground()
+        => ThreadPool.UnsafeQueueUserWorkItem(
+            static _ =>
+            {
+                try
+                {
+                    lock (_typefaceLoadLock)
+                        LoadInstalledFamiliesLocked();
+                }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                {
+                    // The render builds the table itself on first use.
+                }
+            },
+            state: null);
+
+    /// <summary>The installed-family table; the caller holds <c>_typefaceLoadLock</c>.</summary>
+    private static Dictionary<string, string> LoadInstalledFamiliesLocked()
+    {
+        if (_installedFamilies != null)
+            return _installedFamilies;
+
+        var families = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var family in SKFontManager.Default.GetFontFamilies())
+            families.TryAdd(NormalizeFamilyName(family), family);
+        _installedFamilies = families;
+        return families;
+    }
+
+    /// <summary>
     /// #2241: the installed face of the family a non-embedded font names
     /// (<c>Verdana,Bold</c> → Verdana Bold), matched on the family part of the
     /// base name with spaces and case ignored, in the requested weight and slant.
@@ -1695,15 +1731,7 @@ internal partial class RenderContext
         SKTypeface? typeface;
         lock (_typefaceLoadLock)
         {
-            if (_installedFamilies == null)
-            {
-                var families = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (var family in SKFontManager.Default.GetFontFamilies())
-                    families.TryAdd(NormalizeFamilyName(family), family);
-                _installedFamilies = families;
-            }
-
-            if (!_installedFamilies.TryGetValue(wanted, out var installedName))
+            if (!LoadInstalledFamiliesLocked().TryGetValue(wanted, out var installedName))
                 return null;
 
             // A rejected face is not disposed: SkiaSharp may hand back a cached wrapper.

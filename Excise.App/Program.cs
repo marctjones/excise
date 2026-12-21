@@ -16,6 +16,10 @@ class Program
         if (Excise.App.Workspace.SingleInstanceChannel.TryForwardStartupDocuments(args))
             return;
 
+        // #2522: list the installed fonts while Avalonia starts, ahead of the
+        // first render that names a non-embedded font.
+        Excise.Rendering.SkiaRenderer.WarmInstalledFontFamiliesInBackground();
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

@@ -21,6 +21,14 @@ namespace Excise.Rendering;
 public class SkiaRenderer
 {
     /// <summary>
+    /// #2522: list the installed font families on a background thread, so the
+    /// first page with a non-embedded font does not do it inside its render.
+    /// Call once at start-up; safe to skip.
+    /// </summary>
+    public static void WarmInstalledFontFamiliesInBackground()
+        => RenderContext.WarmInstalledFontFamiliesInBackground();
+
+    /// <summary>
     /// Render a PDF page to a bitmap with default options (150 DPI).
     /// </summary>
     public SKBitmap RenderPage(PdfPage page)
