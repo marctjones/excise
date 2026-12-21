@@ -423,7 +423,7 @@ internal partial class MainWindowViewModel
 
         ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(ExportCurrentPageAsync);
         ExportPagesCommand = ReactiveCommand.CreateFromTask(ExportPagesAsync);
-        PrintCommand = ReactiveCommand.CreateFromTask(PrintAsync);
+        PrintCommand = ReactiveCommand.CreateFromTask(Printing.PrintAsync);
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(ShowDangerousLinkRefusalAsync);
         VerifySignaturesCommand = ReactiveCommand.CreateFromTask(VerifySignaturesAsync);

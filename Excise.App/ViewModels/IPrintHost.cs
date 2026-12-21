@@ -1,0 +1,25 @@
+using System.Collections.Generic;
+using Excise.Core.Editing;
+using Excise.Core.Redaction;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// What <see cref="PrintActions"/> needs from the window's view-model: the edits the printed
+/// copy carries and the name the print job takes.
+/// </summary>
+internal interface IPrintHost
+{
+    bool IsDocumentLoaded { get; }
+
+    string DocumentName { get; }
+
+    /// <summary>Unsaved type-over text, printed as part of the page.</summary>
+    IEnumerable<PdfTypewriterTextOperation> TypewriterTextOperations { get; }
+
+    /// <summary>The redaction options pending marks are applied with on the printed copy.</summary>
+    RedactionOptions PrintRedactionOptions { get; }
+
+    /// <summary>Bring the pending marks' page numbers up to date before they are read.</summary>
+    void SyncPendingRedactionPages();
+}

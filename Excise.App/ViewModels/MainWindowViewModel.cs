@@ -207,6 +207,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
+        Printing = new PrintActions(
+            _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
+            Permissions, RedactionWorkflow, this);
+        Printing.PropertyChanged += OnPrintingPropertyChanged;
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
