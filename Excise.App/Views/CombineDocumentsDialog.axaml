@@ -1,0 +1,79 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.CombineDocumentsDialog"
+        x:DataType="vm:CombineDocumentsDialogViewModel"
+        Title="Combine Documents"
+        Width="520" Height="420" MinWidth="420" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <!-- #2489: see and order the files before the combined copy is saved. -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Alt+Up" Command="{Binding MoveUpCommand}"/>
+        <KeyBinding Gesture="Alt+Down" Command="{Binding MoveDownCommand}"/>
+    </Window.KeyBindings>
+
+    <Grid RowDefinitions="*,Auto">
+      <Grid Margin="24,20,24,16" RowDefinitions="*,Auto" ColumnDefinitions="*,Auto">
+
+        <ListBox x:Name="CombineDocumentsList" Grid.Row="0" Grid.Column="0"
+                 ItemsSource="{Binding Files}"
+                 SelectedItem="{Binding SelectedFile}"
+                 AutomationProperties.Name="Files to combine, in order">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CombineDocumentsFile">
+              <StackPanel Spacing="1" AutomationProperties.Name="{Binding Name}">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="help" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="0" Grid.Column="1" Margin="12,0,0,0" Spacing="6">
+          <Button x:Name="CombineDocumentsAddButton" Content="Add Files..."
+                  Classes="modern-button dialog-button" HorizontalAlignment="Stretch"
+                  Command="{Binding AddFilesCommand}"
+                  AutomationProperties.Name="Add Files"/>
+          <Button x:Name="CombineDocumentsAddOpenButton" Content="{Binding AddOpenDocumentLabel}"
+                  Classes="modern-button dialog-button" HorizontalAlignment="Stretch"
+                  IsVisible="{Binding ShowAddOpenDocument}"
+                  Command="{Binding AddOpenDocumentCommand}"
+                  AutomationProperties.Name="Add the open document"/>
+          <Button x:Name="CombineDocumentsRemoveButton" Content="Remove"
+                  Classes="modern-button dialog-button" HorizontalAlignment="Stretch"
+                  Command="{Binding RemoveCommand}"
+                  AutomationProperties.Name="Remove the selected file"/>
+          <Button x:Name="CombineDocumentsUpButton" Content="Move Up"
+                  Classes="modern-button dialog-button" HorizontalAlignment="Stretch" Margin="0,12,0,0"
+                  Command="{Binding MoveUpCommand}"
+                  ToolTip.Tip="Alt+Up"
+                  AutomationProperties.Name="Move the selected file up"/>
+          <Button x:Name="CombineDocumentsDownButton" Content="Move Down"
+                  Classes="modern-button dialog-button" HorizontalAlignment="Stretch"
+                  Command="{Binding MoveDownCommand}"
+                  ToolTip.Tip="Alt+Down"
+                  AutomationProperties.Name="Move the selected file down"/>
+        </StackPanel>
+
+        <TextBlock x:Name="CombineDocumentsSummary" Grid.Row="1" Grid.ColumnSpan="2"
+                   Classes="help" Margin="0,8,0,0"
+                   Text="{Binding Summary}"/>
+      </Grid>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CombineDocumentsCancelButton" Content="Cancel"
+                      Classes="modern-button dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Combine Documents"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CombineDocumentsConfirmButton" Content="Combine..."
+                      Classes="modern-button dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Combine and choose where to save"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

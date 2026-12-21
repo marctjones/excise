@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.InsertPagesDialog"
+        x:DataType="vm:InsertPagesDialogViewModel"
+        Title="Insert Pages"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <!-- #2488: which pages of the source come in, and where they go. -->
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Margin="24,20,24,16" Spacing="0">
+
+        <TextBlock x:Name="InsertPagesSourceSummary"
+                   Classes="help" Margin="0,0,0,14"
+                   Text="{Binding SourceSummary}"/>
+
+        <TextBlock Text="Pages" Classes="field-label" Margin="0,0,0,6"/>
+        <RadioButton x:Name="InsertPagesAllRadio" GroupName="InsertPagesWhich"
+                     Content="{Binding AllPagesLabel}"
+                     IsChecked="{Binding AllPages}"
+                     AutomationProperties.Name="All pages"/>
+        <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
+          <RadioButton x:Name="InsertPagesSomeRadio" GroupName="InsertPagesWhich"
+                       Content="Only:" VerticalAlignment="Center"
+                       IsChecked="{Binding SomePages}"
+                       AutomationProperties.Name="Only these pages"/>
+          <TextBox Grid.Column="1" x:Name="InsertPagesRangeBox"
+                   Margin="8,0,0,0"
+                   PlaceholderText="1-3, 7"
+                   Text="{Binding PageRangeText}"
+                   AutomationProperties.Name="Pages to insert"
+                   AutomationProperties.HelpText="Page numbers and ranges, such as 1-3, 7"/>
+        </Grid>
+        <TextBlock x:Name="InsertPagesRangeError"
+                   Classes="error" Margin="0,4,0,0"
+                   IsVisible="{Binding HasPageRangeError}"
+                   Text="{Binding PageRangeError}"/>
+
+        <TextBlock Text="Insert" Classes="field-label" Margin="0,14,0,6"/>
+        <RadioButton x:Name="InsertPagesBeforeRadio" GroupName="InsertPagesWhere"
+                     Content="{Binding BeforeCurrentLabel}"
+                     IsChecked="{Binding InsertBeforeCurrent}"
+                     AutomationProperties.Name="{Binding BeforeCurrentLabel}"/>
+        <RadioButton x:Name="InsertPagesAfterRadio" GroupName="InsertPagesWhere"
+                     Content="{Binding AfterCurrentLabel}"
+                     IsChecked="{Binding InsertAfterCurrent}"
+                     AutomationProperties.Name="{Binding AfterCurrentLabel}"/>
+        <RadioButton x:Name="InsertPagesEndRadio" GroupName="InsertPagesWhere"
+                     Content="At the end"
+                     IsChecked="{Binding InsertAtEnd}"
+                     AutomationProperties.Name="At the end"/>
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="InsertPagesCancelButton" Content="Cancel"
+                      Classes="modern-button dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Insert Pages"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="InsertPagesConfirmButton" Content="Insert"
+                      Classes="modern-button dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Insert the pages"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

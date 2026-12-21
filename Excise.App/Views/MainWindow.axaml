@@ -155,6 +155,8 @@
                               access:CommandAccessibility.CommandId="document.exportAllPages"/>
                 </MenuItem>
                 <Separator/>
+                <MenuItem Header="Document Propert_ies..." Command="{Binding DocumentPropertiesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="document.properties"/>
                 <!-- #2410: Print sits in File, where every platform keeps it. -->
                 <MenuItem Header="_Print..." Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
                           IsEnabled="{Binding CanPrint}"

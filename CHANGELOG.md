@@ -8,6 +8,9 @@ semantic versioning.
 
 ### Added
 
+- **Document Properties** (#2498). File > Document Properties… shows the title, author, subject and keywords, which can be edited, and the creating application, PDF producer, created and modified dates, PDF version, page count, page size (named when it is Letter, Legal or A3 to A5), file size, security and restrictions. An edit is one undo step and is written by the next save.
+- **Combine Documents shows the files before saving** (#2489). After the files are picked, a list shows them in the order they will be combined, with Move Up and Move Down (Alt+Up, Alt+Down), Remove, Add Files, and a button that adds the open document. Combine needs two files.
+- **Insert Pages can bring in some pages** (#2488). The Insert Pages dialog asks which pages of the source to insert, all of them or a list such as `1-3, 7` (inserted in the order typed), as well as where they go.
 - **Zoom presets in the toolbar** (#2322). The zoom percentage is now a menu: Fit Width, Fit Page, Actual Size, and 50% to 400%.
 - **A page box you can type in, with page labels** (#2315). The status bar shows the current page in a box with the page count. Type a page number or a page label, such as `iv` in a book's front matter, and press Enter; Escape puts the current page back. Documents with page labels (ISO 32000-2 §12.4.2) show the label and the position, for example `iv (4 of 220)`. View > Go to Page (Ctrl+G; Cmd+Option+G on macOS, where Cmd+G is Find Next) puts the caret in the box.
 - **Go Back and Go Forward** (#2314). After following a link, an outline entry or a typed page, View > Go Back (Alt+Left; Cmd+[ on macOS) returns to the page you left, and Go Forward (Alt+Right; Cmd+]) undoes it. Paging and scrolling are not recorded. The history is cleared when the document or its page count changes.

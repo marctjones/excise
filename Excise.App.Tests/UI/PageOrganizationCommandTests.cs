@@ -290,12 +290,12 @@ public class PageOrganizationCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
         var (vm, window) = await OpenAsync(src);
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        IReadOnlyList<string>? offered = null;
-        vm.ChooseInsertPositionOverride = options => { offered = options; return Task.FromResult<int?>(2); };
+        InsertPagesDialogViewModel? offered = null;
+        vm.AnswerInsertPages(InsertPagesPosition.AtEnd, shown: d => offered = d);
 
         await vm.InsertPagesCommand.Execute();
 
-        offered.Should().Equal("Before page 1", "After page 1", "At the end");
+        new[] { offered!.BeforeCurrentLabel, offered.AfterCurrentLabel }.Should().Equal("Before page 1", "After page 1");
         vm.TotalPages.Should().Be(4);
         PageText(vm, 4).Should().Contain("INSERTED_MARKER", "\"At the end\" appends");
 
@@ -312,7 +312,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // before Page 2 ⇒ new index 1
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(0);
+        vm.AnswerInsertPages(InsertPagesPosition.BeforeCurrent);
 
         await vm.InsertPagesCommand.Execute();
 
@@ -334,7 +334,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // after Page 2 ⇒ new index 2
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(1);
+        vm.AnswerInsertPages(InsertPagesPosition.AfterCurrent);
 
         await vm.InsertPagesCommand.Execute();
 
@@ -355,12 +355,38 @@ public class PageOrganizationCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
         var (vm, window) = await OpenAsync(src);
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(null);
+        vm.AnswerInsertPages(position: null);
 
         await vm.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(3, "cancelling the position choice inserts nothing");
         vm.CanUndo.Should().BeFalse();
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task InsertPagesCommand_TypedPages_InsertsOnlyThoseInTheOrderTyped()
+    {
+        // #2488: "3, 1" brings in source page 3 then source page 1, and nothing else.
+        var (dir, src) = NewDir("insert-some");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
+        var insertPath = Path.Combine(dir, "insert.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(insertPath, pageCount: 3);
+        var (vm, window) = await OpenAsync(src);
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
+        InsertPagesDialogViewModel? offered = null;
+        vm.AnswerInsertPages(InsertPagesPosition.AtEnd, pages: "3, 1", shown: d => offered = d);
+
+        await vm.InsertPagesCommand.Execute();
+
+        offered!.SourcePageCount.Should().Be(3, "the dialog is told how many pages the source has");
+        vm.TotalPages.Should().Be(4);
+        PageText(vm, 3).Should().Contain("Page 3 Content");
+        PageText(vm, 4).Should().Contain("Page 1 Content");
+
+        await vm.UndoCommand.Execute();
+        vm.TotalPages.Should().Be(2, "undo removes exactly the inserted pages");
 
         Close(window, dir);
     }
@@ -436,6 +462,65 @@ public class PageOrganizationCommandTests
         var text = combined.GetPage(1).Text + "|" + combined.GetPage(2).Text;
         text.Should().Contain("ALPHA_DOC");
         text.Should().Contain("BRAVO_DOC");
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task CombineDocumentsCommand_UsesTheOrderChosenInTheReviewDialog()
+    {
+        // #2489: the files are shown before saving; moving one changes the combined order.
+        var (dir, src) = NewDir("combine-order");
+        var a = Path.Combine(dir, "a.pdf");
+        var b = Path.Combine(dir, "b.pdf");
+        TestPdfGenerator.CreateTextOnlyPdf(a, "ALPHA_DOC");
+        TestPdfGenerator.CreateTextOnlyPdf(b, "BRAVO_DOC");
+        var outPath = Path.Combine(dir, "combined.pdf");
+
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { a, b });
+        vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
+        vm.AnswerDialog<CombineDocumentsDialogViewModel>(async dialog =>
+        {
+            dialog.Files.Select(f => f.Name).Should().Equal("a.pdf", "b.pdf");
+            dialog.SelectedFile = dialog.Files[1];
+            await dialog.MoveUpCommand.Execute();
+            await dialog.ConfirmCommand.Execute();
+        });
+
+        await vm.CombineDocumentsCommand.Execute();
+
+        using var combined = PdfDocument.Open(outPath);
+        combined.GetPage(1).Text.Should().Contain("BRAVO_DOC", "b.pdf was moved to the top");
+        combined.GetPage(2).Text.Should().Contain("ALPHA_DOC");
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task CombineDocumentsCommand_CancelledReview_WritesNothing()
+    {
+        var (dir, src) = NewDir("combine-cancel");
+        var a = Path.Combine(dir, "a.pdf");
+        var b = Path.Combine(dir, "b.pdf");
+        TestPdfGenerator.CreateTextOnlyPdf(a, "ALPHA_DOC");
+        TestPdfGenerator.CreateTextOnlyPdf(b, "BRAVO_DOC");
+        var outPath = Path.Combine(dir, "combined.pdf");
+
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { a, b });
+        var savePickerCalls = 0;
+        vm.PickSavePdfPathOverride = () => { savePickerCalls++; return Task.FromResult<string?>(outPath); };
+        vm.AnswerDialog<CombineDocumentsDialogViewModel>(async dialog => await dialog.CancelCommand.Execute());
+
+        await vm.CombineDocumentsCommand.Execute();
+
+        savePickerCalls.Should().Be(0, "cancelling the review ends Combine before the save picker");
+        File.Exists(outPath).Should().BeFalse();
 
         Close(window, dir);
     }

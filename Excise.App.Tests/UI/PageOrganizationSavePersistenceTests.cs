@@ -63,7 +63,7 @@ public class PageOrganizationSavePersistenceTests
         TestPdfGenerator.CreateSimpleTextPdf(insertPath, "INSERTED_MARKER");
         var (vm, window) = await OpenAsync(src);
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(2);
+        vm.AnswerInsertPages(InsertPagesPosition.AtEnd);
 
         await vm.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "added.pdf");
@@ -86,7 +86,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1;
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
-        vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(0);
+        vm.AnswerInsertPages(InsertPagesPosition.BeforeCurrent);
 
         await vm.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "inserted.pdf");

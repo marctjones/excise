@@ -63,16 +63,23 @@ internal sealed class PageOrganizationWorkflowService
     }
 
     public async Task<PageOrganizationResult> InsertPagesFromFileAsync(
-        string sourcePdfPath, int insertAtIndex, bool ignorePermissions)
+        string sourcePdfPath, int insertAtIndex, bool ignorePermissions, IReadOnlyList<int>? sourcePageIndices = null)
     {
         if (!_documentService.IsDocumentLoaded)
             return PageOrganizationResult.NoChange();
 
-        _documentService.InsertPagesFromPdf(sourcePdfPath, insertAtIndex, ignorePermissions: ignorePermissions);
+        _documentService.InsertPagesFromPdf(sourcePdfPath, insertAtIndex, sourcePageIndices, ignorePermissions);
 
         _logger.LogInformation("Inserted pages from {SourcePdfPath} at {InsertAtIndex}", sourcePdfPath, insertAtIndex);
         return PageOrganizationResult.Changed();
     }
+
+    /// <summary>The number of pages in the PDF at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
+    public Task<int> CountPagesAsync(string path) => Task.Run(() =>
+    {
+        using var document = PdfDocument.Open(path);
+        return document.PageCount;
+    });
 
     public async Task ExtractPagesToFileAsync(string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions)
     {

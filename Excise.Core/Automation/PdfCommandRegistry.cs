@@ -95,7 +95,7 @@ public static class PdfCommandRegistry
         Annotate(PdfCommandIds.ToggleStickyNoteTool, "Place Sticky Note",
             "Toggle click-to-place sticky-note mode: click the page to plant a note there and start typing."),
 
-        Document(PdfCommandIds.InsertPages, "Insert Pages", "Insert pages from another PDF before or after the current page, or at the end."),
+        Document(PdfCommandIds.InsertPages, "Insert Pages", "Insert all or some pages of another PDF before or after the current page, or at the end."),
         Document(PdfCommandIds.ExtractPages, "Extract Pages", "Save the selected pages, or the current page, as a new PDF."),
         Document(PdfCommandIds.MovePagesEarlier, "Move Pages Earlier", "Move the selected pages, or the current page, one position earlier."),
         Document(PdfCommandIds.MovePagesLater, "Move Pages Later", "Move the selected pages, or the current page, one position later."),
@@ -105,6 +105,7 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.Rotate180, "Rotate Page 180 Degrees", "Rotate the selected pages, or the current page, 180 degrees."),
         Document(PdfCommandIds.ExportCurrentPage, "Export Current Page", "Export the current page as an image."),
         Document(PdfCommandIds.ExportAllPages, "Export All Pages as Images", "Export every page as images."),
+        Document(PdfCommandIds.DocumentProperties, "Document Properties", "Show the title, author, PDF version, page size, security and other properties; edit the title, author, subject and keywords."),
         Document(PdfCommandIds.Print, "Print", "Print the current document.", "Ctrl+P"),
         Document(PdfCommandIds.EnforceRestrictions, "Enforce Document Restrictions", "Refuse printing, copying and editing that the document's author restricted, for this session. Off by default; Preferences sets the default."),
         Document(PdfCommandIds.Security, "Document Security", "Set, change, or remove password protection on the document (AES-256 or AES-128)."),

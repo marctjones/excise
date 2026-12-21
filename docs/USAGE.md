@@ -106,8 +106,15 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
   thumbnail selects just that page. Click a thumbnail or press `Escape` to clear the selection.
 - **Extract Pages…**, **Move Pages Earlier / Later**, **Rotate Left / Right / 180°** and
   **Remove Pages** (`Delete` in Thumbnails) each work on that selection.
-- **Insert Pages…** asks for a PDF, then where its pages go: before or after the current
-  page, or at the end.
+- **Insert Pages…** asks for a PDF, then which of its pages to bring in (all of them, or a
+  list such as `1-3, 7`, inserted in the order typed) and where they go: before or after the
+  current page, or at the end.
+
+## Document properties
+
+**File → Document Properties…** shows the title, author, subject and keywords, which you can
+edit, and the creating application, PDF producer, dates, PDF version, page count, page size,
+file size and security. An edit is one undo step; save to keep it.
 
 ## Typewriter text on flat PDFs
 
@@ -122,7 +129,10 @@ Undo/Redo reverses pending edits; saving commits the text and clears edit histor
 
 ## Combine documents
 
-Choose **Document → Combine Documents…**, select the source PDFs, and choose an output file.
+Choose **Document → Combine Documents…** and select the source PDFs. A list shows them in
+the order they will be combined: select one and use **Move Up** / **Move Down** (`Alt+↑` /
+`Alt+↓`), **Remove** it, **Add Files…**, or add the open document by name (its saved file;
+unsaved changes are not included). **Combine…** then asks for the output file.
 If a source needs a user password, enter it in the password dialog naming that file.
 Cancelling the prompt or entering an incorrect password leaves the existing output and
 your open document's edits intact. Encrypted sources must have compatible protection

@@ -175,7 +175,7 @@ internal partial class MainWindowViewModel
         return text.ToString().TrimEnd();
     }
 
-    private static string FormatFileSize(long bytes) => bytes switch
+    internal static string FormatFileSize(long bytes) => bytes switch
     {
         >= 1024 * 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0.0} MB", bytes / (1024.0 * 1024.0)),
         >= 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0} KB", bytes / 1024.0),

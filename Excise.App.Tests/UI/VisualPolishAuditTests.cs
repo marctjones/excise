@@ -161,6 +161,37 @@ public class VisualPolishAuditTests
                 DataContext = new LinuxPrintDialogViewModel([new CupsPrintQueue("Office", "idle", true)], pageCount: 4),
             }, "12-linux-print.png", "Linux printer chooser.");
             await CaptureDialog(captures, output, new AboutWindow(), "13-about.png", "About.");
+            // #2488, #2489, #2498: the Mac dialog-walk features.
+            await CaptureDialog(captures, output, new InsertPagesDialog
+            {
+                DataContext = new InsertPagesDialogViewModel("exhibits.pdf", sourcePageCount: 12, currentPageNumber: 3)
+                { PageRangeText = "2-4, 9" },
+            }, "26-insert-pages.png", "Insert Pages: which source pages, and where they go.");
+            await CaptureDialog(captures, output, new CombineDocumentsDialog
+            {
+                DataContext = new CombineDocumentsDialogViewModel(
+                    [Path.Combine(output, "Engagement letter.pdf"), Path.Combine(output, "Invoice March.pdf"), Path.Combine(output, "Receipts.pdf")],
+                    () => Task.FromResult<IReadOnlyList<string>>([]),
+                    Path.Combine(output, "contract.pdf"),
+                    openDocumentHasUnsavedChanges: false),
+            }, "27-combine.png", "Combine Documents: the files in order, before saving.");
+            await CaptureDialog(captures, output, new DocumentPropertiesDialog
+            {
+                DataContext = new DocumentPropertiesDialogViewModel(
+                    new DocumentDescription("Settlement Agreement", "J. Smith", "Smith v. Jones", "settlement, draft"),
+                    [
+                        new DocumentPropertyRow("Application", "Microsoft Word"),
+                        new DocumentPropertyRow("PDF producer", "macOS Quartz PDFContext"),
+                        new DocumentPropertyRow("Created", "3/14/2026 9:12 AM"),
+                        new DocumentPropertyRow("Modified", "3/15/2026 4:40 PM"),
+                        new DocumentPropertyRow("PDF version", "1.7"),
+                        new DocumentPropertyRow("Pages", "14"),
+                        new DocumentPropertyRow("Page size", "8.5 × 11 in (Letter)"),
+                        new DocumentPropertyRow("File size", "412 KB"),
+                        new DocumentPropertyRow("Security", "None"),
+                    ],
+                    canEdit: true),
+            }, "28-document-properties.png", "Document Properties.");
             var darkPreferences = new PreferencesWindow
             {
                 DataContext = new PreferencesViewModel(),

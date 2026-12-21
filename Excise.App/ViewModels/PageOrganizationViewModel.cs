@@ -131,9 +131,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Insert Pages… (#2410): one command that picks a PDF, then asks where its pages go:
-    /// before or after the current page, or at the end. It replaced Add Pages and the two
-    /// Insert Before/After Current commands.
+    /// Insert Pages… (#2410, #2488): one command that picks a PDF, then asks which of its pages
+    /// come in and where they go: before or after the current page, or at the end.
     /// </summary>
     private async Task InsertPagesAsync()
     {
@@ -149,27 +148,33 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        var target = _host.CommandTargetPageIndex; // #1650
-        var pageNumber = target + 1;
-        var choice = await _host.ChooseInsertPositionAsync(
-            $"Where should the pages from {Path.GetFileName(path)} go?",
-            [$"Before page {pageNumber}", $"After page {pageNumber}", "At the end"],
-            defaultIndex: 1);
-        int? insertAt = choice switch
+        int sourcePageCount;
+        try
         {
-            0 => target,
-            1 => target + 1,
-            2 => _host.TotalPages,
-            _ => null,
-        };
-        if (insertAt is int index)
-            await InsertPagesFromFileAsync(path, index);
+            sourcePageCount = await _pageOrganizationWorkflow.CountPagesAsync(path);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not read {Path} for Insert Pages", path);
+            _toastService.ShowError("Failed to insert pages", ex.Message);
+            return;
+        }
+#pragma warning restore CA1031
+
+        var target = _host.CommandTargetPageIndex; // #1650
+        var dialog = new InsertPagesDialogViewModel(Path.GetFileName(path), sourcePageCount, target + 1);
+        if (!await _host.ShowDialogAsync(dialog) || !dialog.Confirmed)
+            return;
+
+        await InsertPagesFromFileAsync(path, dialog.InsertIndex(target, _host.TotalPages), dialog.SelectedPageIndices);
     }
 
     public async Task AddPagesFromFileAsync(string sourcePdfPath)
         => await InsertPagesFromFileAsync(sourcePdfPath, _host.TotalPages);
 
-    public async Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex)
+    public async Task InsertPagesFromFileAsync(
+        string sourcePdfPath, int insertAtIndex, IReadOnlyList<int>? sourcePageIndices = null)
     {
         if (!_documentService.IsDocumentLoaded)
             return;
@@ -180,7 +185,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         {
             var pagesBefore = _documentService.PageCount;
             var result = await _pageOrganizationWorkflow.InsertPagesFromFileAsync(
-                sourcePdfPath, insertAtIndex, _host.IgnoreDocumentPermissions);
+                sourcePdfPath, insertAtIndex, _host.IgnoreDocumentPermissions, sourcePageIndices);
             if (!result.DidChange)
                 return;
 
@@ -215,11 +220,27 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         _logger.LogInformation("Combine documents command triggered");
 
-        var sourcePaths = await _host.PickPdfFilesAsync("Select PDFs to Combine", allowMultiple: true);
+        IReadOnlyList<string> sourcePaths = await _host.PickPdfFilesAsync("Select PDFs to Combine", allowMultiple: true);
         if (sourcePaths.Count == 0)
         {
             _logger.LogInformation("Combine Documents dialog cancelled");
             return;
+        }
+
+        // #2489: see and order the files, and add the open document, before choosing where to save.
+        var review = new CombineDocumentsDialogViewModel(
+            sourcePaths,
+            () => _host.PickPdfFilesAsync("Add PDFs to Combine", allowMultiple: true),
+            _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
+            _host.HasUnsavedChanges);
+        if (await _host.ShowDialogAsync(review))
+        {
+            if (!review.Confirmed)
+            {
+                _logger.LogInformation("Combine Documents review cancelled");
+                return;
+            }
+            sourcePaths = review.Paths;
         }
 
         var outputPath = await _host.PickSavePdfPathAsync("Save Combined PDF", "combined.pdf");

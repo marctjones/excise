@@ -31,6 +31,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File/Export|",
         "File/Export/Current Page as Image...|",
         "File/Export/All Pages as Images...|",
+        "File/Document Properties...|",
         // #2410: Print moved from Document to File, keeping its key equivalent.
         "File/Print...|P+Meta",
         "File/Close Document|W+Meta",

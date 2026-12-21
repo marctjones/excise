@@ -220,6 +220,7 @@ internal static class MacNativeMenuBuilder
                         TrackDocumentItem(CommandItem("Current Page as Image...", _viewModel.ExportCurrentPageCommand, PdfCommandIds.ExportCurrentPage)),
                         TrackDocumentItem(CommandItem("All Pages as Images...", _viewModel.ExportPagesCommand)))),
                     Separator(),
+                    TrackDocumentItem(CommandItem("Document Properties...", _viewModel.DocumentPropertiesCommand, PdfCommandIds.DocumentProperties)),
                     // #2410: Print in File, as on every platform.
                     _printItem,
                     Separator(),

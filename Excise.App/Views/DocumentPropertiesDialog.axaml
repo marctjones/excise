@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.DocumentPropertiesDialog"
+        x:DataType="vm:DocumentPropertiesDialogViewModel"
+        Title="Document Properties"
+        Width="500" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <!-- #2498: what the file says about itself. The four description fields are editable. -->
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Margin="24,20,24,16" Grid.IsSharedSizeScope="True">
+          <Grid Margin="0,3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="PropertyLabel"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Label Grid.Column="0" Margin="0,0,16,0" Target="{Binding #DocumentPropertiesTitleBox}" Classes="form-label">
+              <Label.Content>
+                <OnPlatform x:TypeArguments="x:String" Default="Title" Windows="T_itle"/>
+              </Label.Content>
+            </Label>
+            <TextBox x:Name="DocumentPropertiesTitleBox" Grid.Column="1"
+                     Text="{Binding Title}" IsReadOnly="{Binding IsReadOnly}"
+                     AutomationProperties.Name="Title"/>
+          </Grid>
+          <Grid Margin="0,3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="PropertyLabel"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Label Grid.Column="0" Margin="0,0,16,0" Target="{Binding #DocumentPropertiesAuthorBox}" Classes="form-label">
+              <Label.Content>
+                <OnPlatform x:TypeArguments="x:String" Default="Author" Windows="_Author"/>
+              </Label.Content>
+            </Label>
+            <TextBox x:Name="DocumentPropertiesAuthorBox" Grid.Column="1"
+                     Text="{Binding Author}" IsReadOnly="{Binding IsReadOnly}"
+                     AutomationProperties.Name="Author"/>
+          </Grid>
+          <Grid Margin="0,3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="PropertyLabel"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Label Grid.Column="0" Margin="0,0,16,0" Target="{Binding #DocumentPropertiesSubjectBox}" Classes="form-label">
+              <Label.Content>
+                <OnPlatform x:TypeArguments="x:String" Default="Subject" Windows="_Subject"/>
+              </Label.Content>
+            </Label>
+            <TextBox x:Name="DocumentPropertiesSubjectBox" Grid.Column="1"
+                     Text="{Binding Subject}" IsReadOnly="{Binding IsReadOnly}"
+                     AutomationProperties.Name="Subject"/>
+          </Grid>
+          <Grid Margin="0,3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="PropertyLabel"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Label Grid.Column="0" Margin="0,0,16,0" Target="{Binding #DocumentPropertiesKeywordsBox}" Classes="form-label">
+              <Label.Content>
+                <OnPlatform x:TypeArguments="x:String" Default="Keywords" Windows="_Keywords"/>
+              </Label.Content>
+            </Label>
+            <TextBox x:Name="DocumentPropertiesKeywordsBox" Grid.Column="1"
+                     Text="{Binding Keywords}" IsReadOnly="{Binding IsReadOnly}"
+                     AutomationProperties.Name="Keywords"/>
+          </Grid>
+
+        <Separator Margin="0,12"/>
+
+        <ItemsControl x:Name="DocumentPropertiesDetails" ItemsSource="{Binding Details}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DocumentPropertyRow">
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="PropertyLabel"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Margin="0,0,16,0" Classes="form-label" VerticalAlignment="Top"
+                           Text="{Binding Label}"/>
+                <SelectableTextBlock Grid.Column="1" TextWrapping="Wrap"
+                                     Text="{Binding Value}"
+                                     AutomationProperties.Name="{Binding Label}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="DocumentPropertiesCancelButton" Content="Cancel"
+                      Classes="modern-button dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Document Properties"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="DocumentPropertiesOkButton" Content="OK"
+                      Classes="modern-button dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Keep these properties"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

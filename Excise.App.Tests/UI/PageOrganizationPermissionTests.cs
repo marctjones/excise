@@ -82,11 +82,11 @@ public class PageOrganizationPermissionTests : IDisposable
                 pickerCalls++;
                 return Task.FromResult<IReadOnlyList<string>>([insertSource]);
             };
-            vm.ChooseInsertPositionOverride = _ => Task.FromResult<int?>(operation switch
+            vm.AnswerInsertPages(operation switch
             {
-                "InsertPagesCommand:Before" => 0,
-                "InsertPagesCommand:After" => 1,
-                _ => 2,
+                "InsertPagesCommand:Before" => InsertPagesPosition.BeforeCurrent,
+                "InsertPagesCommand:After" => InsertPagesPosition.AfterCurrent,
+                _ => InsertPagesPosition.AtEnd,
             });
             var preserveRequests = 0;
             vm.PreserveReadingPositionRequested += (_, _) => preserveRequests++;

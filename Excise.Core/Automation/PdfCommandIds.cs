@@ -108,6 +108,9 @@ internal static class PdfCommandIds
 
     // #2411: one command per page operation; each acts on the selected pages, or the current page.
     public const string InsertPages = "document.insertPages";
+
+    /// <summary>Show the document's title, author and other properties; the description can be edited (#2498).</summary>
+    public const string DocumentProperties = "document.properties";
     public const string ExtractPages = "document.extractPages";
     public const string MovePagesEarlier = "document.movePagesEarlier";
     public const string MovePagesLater = "document.movePagesLater";

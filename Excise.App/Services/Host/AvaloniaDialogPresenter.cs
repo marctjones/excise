@@ -44,6 +44,9 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             ReduceFileSizeDialogViewModel => new ReduceFileSizeDialog(),
             ApplyRedactionsDialogViewModel => new ApplyRedactionsDialog(),
             BatesNumberingDialogViewModel => new BatesNumberingDialog(),
+            InsertPagesDialogViewModel => new InsertPagesDialog(),
+            CombineDocumentsDialogViewModel => new CombineDocumentsDialog(),
+            DocumentPropertiesDialogViewModel => new DocumentPropertiesDialog(),
             PreferencesViewModel => new PreferencesWindow(),
             _ => throw new ArgumentException(
                 $"No dialog view for {dialogViewModel.GetType().Name}", nameof(dialogViewModel)),

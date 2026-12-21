@@ -64,8 +64,17 @@ internal interface IPageOrganizationHost
 
     Task<string?> PickFolderAsync(string title);
 
-    /// <summary>Where Insert Pages puts the pages (#2410): the chosen option's index, or null if cancelled.</summary>
-    Task<int?> ChooseInsertPositionAsync(string message, IReadOnlyList<string> options, int defaultIndex);
+    /// <summary>
+    /// Show a dialog view-model (Insert Pages, Combine Documents) modally and wait for it to close.
+    /// False when there is no window to show it over, so the dialog was not shown.
+    /// </summary>
+    Task<bool> ShowDialogAsync(object dialogViewModel);
+
+    /// <summary>The open document's file path; empty when it has none.</summary>
+    string CurrentFilePath { get; }
+
+    /// <summary>The open document has edits its file does not hold yet.</summary>
+    bool HasUnsavedChanges { get; }
 
     /// <summary>The 0-based indices of the pages selected in the thumbnails, ascending.</summary>
     IReadOnlyList<int> GetSelectedPageIndices();

@@ -59,13 +59,29 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => PickFolderAsync(title);
 
-    /// <summary>Test seam for Insert Pages' position choice (#2410), like <see cref="PickPdfFilesOverride"/>.</summary>
-    internal Func<IReadOnlyList<string>, Task<int?>>? ChooseInsertPositionOverride { get; set; }
+    /// <summary>
+    /// Test seam for the app's own dialogs (Insert Pages, Combine Documents, Document Properties),
+    /// like <see cref="PickPdfFilesOverride"/>: it receives the dialog view-model, answers it by
+    /// setting its fields and running its Confirm or Cancel command, and returns true.
+    /// </summary>
+    internal Func<object, Task<bool>>? ShowDialogOverride { get; set; }
 
-    Task<int?> IPageOrganizationHost.ChooseInsertPositionAsync(string message, IReadOnlyList<string> options, int defaultIndex) =>
-        ChooseInsertPositionOverride != null
-            ? ChooseInsertPositionOverride(options)
-            : _dialogService.ChooseAsync("Insert Pages", message, options, defaultIndex, "Insert");
+    /// <summary>Show <paramref name="dialogViewModel"/>; false when there is no window to own it.</summary>
+    internal async Task<bool> ShowAppDialogAsync(object dialogViewModel)
+    {
+        if (ShowDialogOverride != null)
+            return await ShowDialogOverride(dialogViewModel);
+        if (!_dialogs.HasOwner)
+            return false;
+        await _dialogs.ShowDialogAsync(dialogViewModel);
+        return true;
+    }
+
+    Task<bool> IPageOrganizationHost.ShowDialogAsync(object dialogViewModel) => ShowAppDialogAsync(dialogViewModel);
+
+    string IPageOrganizationHost.CurrentFilePath => _currentFilePath;
+
+    bool IPageOrganizationHost.HasUnsavedChanges => FileState.HasUnsavedChanges;
 
     IReadOnlyList<int> IPageOrganizationHost.GetSelectedPageIndices() => GetSelectedPageIndices();
 
