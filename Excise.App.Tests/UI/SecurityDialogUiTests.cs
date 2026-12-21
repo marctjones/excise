@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Core.Encryption;
 using Excise.App.ViewModels;
@@ -169,8 +170,12 @@ public class SecurityDialogUiTests
 
         vm.ErrorMessage.Should().Be("Current password is incorrect.");
         window.UpdateLayout();
-        FindTextByContent(window, "Current password is incorrect.").Should().NotBeNull(
-            "the error must actually render in the window");
+        // #2475: the error is drawn on the field it is about, not in the footer bar.
+        var field = window.FindControl<TextBox>("CurrentPasswordBox")!;
+        DataValidationErrors.GetHasErrors(field).Should().BeTrue();
+        field.GetVisualDescendants().OfType<TextBlock>()
+            .Should().Contain(t => t.Text == "Current password is incorrect.", "the error must actually render in the window");
+        FindTextByContent(window, "Current password is incorrect.").Should().BeNull("the field says it; the footer does not repeat it");
     }
 
     [FixedAvaloniaFact]

@@ -3,6 +3,7 @@
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:access="using:Excise.App.Automation"
         x:Class="Excise.App.Views.SecurityDialog"
         x:DataType="vm:SecurityDialogViewModel"
         Title="Document Security"
@@ -40,7 +41,7 @@
                          PasswordChar="{Binding PasswordMaskChar}"
                          PlaceholderText="Required to change or remove protection"
                          AutomationProperties.Name="Current Password"
-                         AutomationProperties.HelpText="The password that currently protects this document. Required before applying any change."/>
+                         access:FieldAccessibility.HelpText="The password that currently protects this document. Required before applying any change."/>
             </StackPanel>
 
             <!-- New passwords -->
@@ -69,10 +70,7 @@
                              PasswordChar="{Binding PasswordMaskChar}"
                              PlaceholderText="Type the new user password again"
                              AutomationProperties.Name="Confirm New User Password"
-                             AutomationProperties.HelpText="The new user password again. Apply stays disabled until both entries match."/>
-                    <TextBlock Text="{Binding PasswordMismatchMessage}"
-                               Classes="error"
-                               IsVisible="{Binding PasswordMismatchMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                             access:FieldAccessibility.HelpText="The new user password again. Apply stays disabled until both entries match."/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewOwnerPasswordBox}" Classes="field-label">
@@ -157,9 +155,9 @@
             <ui:FAInfoBar Severity="Error"
                         Title="Could not apply"
                         IsClosable="False"
-                        IsOpen="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        IsOpen="{Binding FooterErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        IsVisible="{Binding FooterErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding FooterErrorMessage}" TextWrapping="Wrap" Margin="0,0,0,12"/>
             </ui:FAInfoBar>
 
         </StackPanel>

@@ -36,7 +36,7 @@ namespace Excise.App.ViewModels;
 /// extra button becomes Remove Restrictions… instead of a Remove Protection that a blank
 /// "current password" would satisfy (#1548's accidental path 1).
 /// </summary>
-internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
+internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDisposable
 {
     public static IReadOnlyList<PdfEncryptionAlgorithm> Algorithms { get; } = new[]
     {
@@ -92,7 +92,11 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
     public string CurrentPassword
     {
         get => _currentPassword;
-        set => this.RaiseAndSetIfChanged(ref _currentPassword, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _currentPassword, value);
+            SetFieldError(nameof(CurrentPassword), null);
+        }
     }
 
     private string _newUserPassword = string.Empty;
@@ -103,6 +107,8 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         {
             this.RaiseAndSetIfChanged(ref _newUserPassword, value);
             this.RaisePropertyChanged(nameof(PasswordMismatchMessage));
+            // #2475: the mismatch is shown on the confirmation field, and announced with it.
+            SetFieldError(nameof(ConfirmNewUserPassword), PasswordMismatchMessage);
             UpdateCanExecute();
         }
     }
@@ -120,6 +126,8 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         {
             this.RaiseAndSetIfChanged(ref _confirmNewUserPassword, value);
             this.RaisePropertyChanged(nameof(PasswordMismatchMessage));
+            // #2475: the mismatch is shown on the confirmation field, and announced with it.
+            SetFieldError(nameof(ConfirmNewUserPassword), PasswordMismatchMessage);
             UpdateCanExecute();
         }
     }
@@ -297,8 +305,21 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
     public string? ErrorMessage
     {
         get => _errorMessage;
-        private set => this.RaiseAndSetIfChanged(ref _errorMessage, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _errorMessage, value);
+            this.RaisePropertyChanged(nameof(FooterErrorMessage));
+        }
     }
+
+    /// <summary>
+    /// What the footer bar shows: an error that belongs to no field (a failed save). An error on
+    /// a field is drawn and announced on that field instead (#2475), so it is not said twice.
+    /// </summary>
+    public string? FooterErrorMessage => HasErrors ? null : ErrorMessage;
+
+    /// <inheritdoc />
+    protected override void OnFieldErrorsChanged() => this.RaisePropertyChanged(nameof(FooterErrorMessage));
 
     private string? _resultMessage;
     public string? ResultMessage
@@ -422,6 +443,7 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
 
         if (IsEncrypted && !_verifyCurrentPassword(CurrentPassword))
         {
+            SetFieldError(nameof(CurrentPassword), "Current password is incorrect.");
             ErrorMessage = "Current password is incorrect.";
             return;
         }
@@ -430,6 +452,7 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         // encrypt with a password the user did not type twice.
         if (!UserPasswordsMatch)
         {
+            SetFieldError(nameof(ConfirmNewUserPassword), "The two new user passwords do not match.");
             ErrorMessage = "The two new user passwords do not match.";
             return;
         }
@@ -475,6 +498,7 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
 
         if (!_verifyCurrentPassword(CurrentPassword))
         {
+            SetFieldError(nameof(CurrentPassword), "Current password is incorrect.");
             ErrorMessage = "Current password is incorrect.";
             return;
         }

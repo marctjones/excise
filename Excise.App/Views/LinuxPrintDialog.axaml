@@ -11,8 +11,10 @@
         CanResize="False">
 
     <Grid RowDefinitions="*,Auto">
-      <Grid Margin="24,20,24,16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*">
+      <Grid Margin="24,20,24,16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
 
+        <!-- #2475: a refused entry marks its own field (the view model's INotifyDataErrorInfo),
+             so the error is drawn under the field and announced with it. -->
         <TextBlock Grid.Row="0"
                    Text="Printer"
                    Classes="dialog-title"/>
@@ -24,8 +26,8 @@
                   SelectedItem="{Binding SelectedQueue}"
                   AutomationProperties.Name="Printer queue"/>
 
-        <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="Auto,90,Auto,*">
-            <Label Grid.Column="0" Target="{Binding #LinuxPrintCopiesBox}" Classes="field-label" VerticalAlignment="Center">
+        <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="Auto,*,Auto">
+            <Label Grid.Column="0" Target="{Binding #LinuxPrintCopiesBox}" Classes="field-label" VerticalAlignment="Top" Margin="0,6,0,0">
                 <Label.Content>
                     <OnPlatform x:TypeArguments="x:String" Default="Copies" Windows="_Copies"/>
                 </Label.Content>
@@ -35,7 +37,7 @@
                      Text="{Binding CopiesText}"
                      AutomationProperties.Name="Number of copies"/>
             <CheckBox x:Name="LinuxPrintCollateBox" Grid.Column="2"
-                      Margin="16,0,0,0" Content="Collate"
+                      Margin="16,0,0,0" Content="Collate" VerticalAlignment="Top"
                       IsChecked="{Binding Collate}"
                       AutomationProperties.Name="Collate copies"/>
         </Grid>
@@ -56,12 +58,6 @@
                    Classes="help"
                    Text="Leave empty to print every page, or type page numbers like 1-3,7."/>
 
-        <TextBlock x:Name="LinuxPrintValidationText" Grid.Row="6"
-                   Margin="0,10,0,0"
-                   TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource ErrorTextBrush}"
-                   IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                   Text="{Binding ValidationError}"/>
     </Grid>
 
     <Border Grid.Row="1" Classes="dialog-footer">

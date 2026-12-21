@@ -21,7 +21,7 @@ namespace Excise.App.ViewModels;
 /// deliberately absent — it is a Preferences setting on every platform and the
 /// printer maps it onto CUPS itself.
 /// </remarks>
-internal sealed class LinuxPrintDialogViewModel : ReactiveObject
+internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 {
     private CupsPrintQueue? _selectedQueue;
     private string _copiesText = "1";
@@ -73,21 +73,33 @@ internal sealed class LinuxPrintDialogViewModel : ReactiveObject
     public CupsPrintQueue? SelectedQueue
     {
         get => _selectedQueue;
-        set => this.RaiseAndSetIfChanged(ref _selectedQueue, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedQueue, value);
+            SetFieldError(nameof(SelectedQueue), null);
+        }
     }
 
     /// <summary>Copies, as typed. Validated on confirm, not on every keystroke.</summary>
     public string CopiesText
     {
         get => _copiesText;
-        set => this.RaiseAndSetIfChanged(ref _copiesText, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _copiesText, value);
+            SetFieldError(nameof(CopiesText), null);
+        }
     }
 
     /// <summary>The page range, as typed. Empty means every page.</summary>
     public string PageRangeText
     {
         get => _pageRangeText;
-        set => this.RaiseAndSetIfChanged(ref _pageRangeText, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _pageRangeText, value);
+            SetFieldError(nameof(PageRangeText), null);
+        }
     }
 
     /// <summary>Whether multiple copies come out 1,2,3,1,2,3 rather than 1,1,2,2,3,3.</summary>
@@ -97,7 +109,10 @@ internal sealed class LinuxPrintDialogViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _collate, value);
     }
 
-    /// <summary>Why the last <see cref="TryConfirm"/> was refused, or null.</summary>
+    /// <summary>
+    /// Why the last <see cref="TryConfirm"/> was refused (the first wrong field's error), or null.
+    /// The dialog shows each error on its own field (#2475); this is the summary for callers.
+    /// </summary>
     public string? ValidationError
     {
         get => _validationError;
@@ -108,35 +123,32 @@ internal sealed class LinuxPrintDialogViewModel : ReactiveObject
     internal LinuxPrintTicket? Ticket { get; private set; }
 
     /// <summary>
-    /// Validate what the user typed and build the ticket. Returns false with
-    /// <see cref="ValidationError"/> set — and the window stays open — when
-    /// anything is wrong, so a typo never turns into a silently different
-    /// print job.
+    /// Validate what the user typed and build the ticket. Returns false, with each wrong field
+    /// marked and <see cref="ValidationError"/> set, and the window stays open, when anything is
+    /// wrong, so a typo never turns into a silently different print job.
     /// </summary>
     internal bool TryConfirm()
     {
+        ClearFieldErrors();
+
         var queue = SelectedQueue;
         if (queue == null || string.IsNullOrWhiteSpace(queue.Name))
-        {
-            ValidationError = "Choose a printer.";
-            return false;
-        }
+            SetFieldError(nameof(SelectedQueue), "Choose a printer.");
 
         if (!int.TryParse(CopiesText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int copies) ||
             copies < 1 || copies > PrintPageSequence.MaxCopies)
-        {
-            ValidationError = $"Copies must be a whole number from 1 to {PrintPageSequence.MaxCopies}.";
-            return false;
-        }
+            SetFieldError(nameof(CopiesText), $"Copies must be a whole number from 1 to {PrintPageSequence.MaxCopies}.");
 
         if (!PrintPageRangeText.TryParse(PageRangeText, PageCount, out var ranges, out var rangeError))
-        {
-            ValidationError = rangeError;
-            return false;
-        }
+            SetFieldError(nameof(PageRangeText), rangeError);
 
-        ValidationError = null;
-        Ticket = LinuxPrintTicket.Print(queue.Name, ranges, copies, Collate);
+        ValidationError = FieldError(nameof(SelectedQueue))
+            ?? FieldError(nameof(CopiesText))
+            ?? FieldError(nameof(PageRangeText));
+        if (ValidationError != null)
+            return false;
+
+        Ticket = LinuxPrintTicket.Print(queue!.Name, ranges, copies, Collate);
         return true;
     }
 }
