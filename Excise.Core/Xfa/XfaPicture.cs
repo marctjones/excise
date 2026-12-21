@@ -553,6 +553,8 @@ internal sealed class XfaPicture
 
     private sealed class Clause
     {
+        private static readonly System.Buffers.SearchValues<char> RadixMarks = System.Buffers.SearchValues.Create(".vV");
+
         private Clause(XfaPictureCategory category, string? sub, string? locale, string body)
         {
             Category = category;
@@ -629,7 +631,7 @@ internal sealed class XfaPicture
             var parts = numeric.Split('|');
             return string.Join('|', parts.Select(p =>
             {
-                int radix = p.IndexOfAny(new[] { '.', 'v', 'V' });
+                int radix = p.AsSpan().IndexOfAny(RadixMarks);
                 return radix < 0 ? p : p[..radix];
             }));
         }

@@ -16,6 +16,8 @@ namespace Excise.Core.Xfa;
 /// </remarks>
 internal static class XfaSom
 {
+    private static readonly System.Buffers.SearchValues<char> SomOperators = System.Buffers.SearchValues.Create(".[$!#");
+
     /// <param name="datasets">
     /// The <c>&lt;xfa:datasets&gt;</c> element that <c>!</c> and <c>xfa.datasets</c> start from; when
     /// null, the grandparent of <paramref name="dataRoot"/>.
@@ -340,7 +342,7 @@ internal static class XfaSom
         if (expr.StartsWith("$.", StringComparison.Ordinal))
             expr = expr[2..];
 
-        bool plainName = expr.Length > 0 && expr.IndexOfAny(new[] { '.', '[', '$', '!', '#' }) < 0;
+        bool plainName = expr.Length > 0 && expr.AsSpan().IndexOfAny(SomOperators) < 0;
         if (plainName)
         {
             if (node.Attributes().FirstOrDefault(a => a.Name.NamespaceName.Length == 0 && a.Name.LocalName == expr) is { } attribute)

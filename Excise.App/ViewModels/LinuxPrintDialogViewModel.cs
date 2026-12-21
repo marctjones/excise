@@ -47,7 +47,7 @@ internal sealed class LinuxPrintDialogViewModel : ReactiveObject
         PageCount = pageCount;
         // The list is already ordered default-first, so the default is
         // preselected without a second search.
-        _selectedQueue = Queues.FirstOrDefault(queue => queue.IsDefault) ?? Queues.FirstOrDefault();
+        _selectedQueue = Queues.FirstOrDefault(queue => queue.IsDefault) ?? (Queues.Count > 0 ? Queues[0] : null);
 
         // Print closes only when the ticket validates; a refused entry keeps the
         // window open with ValidationError shown (#1710).

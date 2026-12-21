@@ -87,7 +87,7 @@ internal class ClipboardEntry : ReactiveObject
             const int maxLength = 100;
             var preview = Text.Length <= maxLength
                 ? Text
-                : Text.Substring(0, maxLength) + "...";
+                : string.Concat(Text.AsSpan(0, maxLength), "...");
 
             // The clipboard and Text retain original document code points.
             // Only this sidebar preview is escaped, so bidi/invisible controls

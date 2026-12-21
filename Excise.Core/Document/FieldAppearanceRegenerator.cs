@@ -348,7 +348,7 @@ internal static class FieldAppearanceRegenerator
         var sb = new StringBuilder("/");
         foreach (var b in Encoding.UTF8.GetBytes(name))
         {
-            if (b < 0x21 || b > 0x7E || "()<>[]{}/%#".IndexOf((char)b) >= 0)
+            if (b < 0x21 || b > 0x7E || "()<>[]{}/%#".Contains((char)b))
                 sb.Append('#').Append(b.ToString("X2", CultureInfo.InvariantCulture));
             else
                 sb.Append((char)b);

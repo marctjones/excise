@@ -2121,8 +2121,8 @@ public static class PdfAnnotationAuthoring
         var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
         annots.Add(annotRef);
 
-        return page.GetAnnotations().LastOrDefault(a => ReferenceEquals(a.RawDictionary, annot))
-            ?? page.GetAnnotations().Last();
+        var annotations = page.GetAnnotations();
+        return annotations.LastOrDefault(a => ReferenceEquals(a.RawDictionary, annot)) ?? annotations[^1];
     }
 
     /// <summary>

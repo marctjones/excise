@@ -1481,7 +1481,7 @@ public static class TextSelectionEngine
         char c = text[i];
         // Single-glyph bullet markers, must be followed by a space/end.
         const string bullets = "•·‣◦*⁃∙-–—";
-        if (bullets.IndexOf(c) >= 0)
+        if (bullets.Contains(c))
         {
             if (i + 1 >= text.Length || text[i + 1] == ' ')
             {

@@ -756,6 +756,6 @@ internal class PdfSearchService
         string prefix = start > 0 ? "..." : "";
         string suffix = end < pageText.Length ? "..." : "";
 
-        return prefix + pageText.Substring(start, end - start) + suffix;
+        return string.Concat(prefix, pageText.AsSpan(start, end - start), suffix);
     }
 }

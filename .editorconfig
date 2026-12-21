@@ -78,6 +78,16 @@ dotnet_diagnostic.CA1854.severity = warning
 dotnet_diagnostic.CA1805.severity = warning
 # CA1806: a TryParse result is used or discarded explicitly.
 dotnet_diagnostic.CA1806.severity = warning
+# CA1826: index a list directly instead of LINQ First/Last.
+dotnet_diagnostic.CA1826.severity = warning
+# CA1845: span-based string.Concat instead of Substring.
+dotnet_diagnostic.CA1845.severity = warning
+# CA1865: char overloads of StartsWith/EndsWith/IndexOf.
+dotnet_diagnostic.CA1865.severity = warning
+# CA1870: cached SearchValues for IndexOfAny.
+dotnet_diagnostic.CA1870.severity = warning
+# CA2249: string.Contains instead of IndexOf >= 0.
+dotnet_diagnostic.CA2249.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
 [{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
@@ -111,6 +121,11 @@ dotnet_diagnostic.CA1513.severity = none
 dotnet_diagnostic.CA1854.severity = none
 dotnet_diagnostic.CA1805.severity = none
 dotnet_diagnostic.CA1806.severity = none
+dotnet_diagnostic.CA1826.severity = none
+dotnet_diagnostic.CA1845.severity = none
+dotnet_diagnostic.CA1865.severity = none
+dotnet_diagnostic.CA1870.severity = none
+dotnet_diagnostic.CA2249.severity = none
 
 # #2429: Excise.Rendering is being rewritten by the #2386 migration; it takes these rules after.
 [Excise.Rendering/**.cs]
@@ -120,3 +135,8 @@ dotnet_diagnostic.CA1513.severity = none
 dotnet_diagnostic.CA1854.severity = none
 dotnet_diagnostic.CA1805.severity = none
 dotnet_diagnostic.CA1806.severity = none
+dotnet_diagnostic.CA1826.severity = none
+dotnet_diagnostic.CA1845.severity = none
+dotnet_diagnostic.CA1865.severity = none
+dotnet_diagnostic.CA1870.severity = none
+dotnet_diagnostic.CA2249.severity = none

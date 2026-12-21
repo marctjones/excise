@@ -33,6 +33,8 @@ namespace Excise.Core.Document;
 /// </summary>
 public static class AcroFormAuthoring
 {
+    private static readonly System.Buffers.SearchValues<char> FieldNameBreaks = System.Buffers.SearchValues.Create("\0\r\n");
+
     /// <summary>
     /// Add a new text input field to <paramref name="pageNumber"/> at
     /// <paramref name="rect"/> (in PDF points, bottom-left origin).
@@ -878,7 +880,7 @@ public static class AcroFormAuthoring
     {
         if (string.IsNullOrWhiteSpace(fieldName))
             throw new ArgumentException("Field name must not be empty.", nameof(fieldName));
-        if (fieldName.IndexOfAny(new[] { '\0', '\r', '\n' }) >= 0)
+        if (fieldName.AsSpan().IndexOfAny(FieldNameBreaks) >= 0)
             throw new ArgumentException("Field name contains invalid control characters.", nameof(fieldName));
     }
 

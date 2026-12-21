@@ -589,7 +589,7 @@ internal static class XfaValues
     /// resolved <c>bindItems</c> (p212) or <c>items ref</c> (p760) when it has them, else "1".
     /// </summary>
     public static string OnValue(XfaFormNode node)
-        => CheckItems(node)?.FirstOrDefault() ?? "1";
+        => CheckItems(node) is [var first, ..] ? first : "1";
 
     /// <summary>A check button holds its on value (drawn with its mark).</summary>
     public static bool IsOn(XfaFormNode node)

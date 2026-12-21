@@ -66,7 +66,7 @@ internal static class StartupDocumentResolver
 
     private static bool IsPlatformArgument(string arg)
     {
-        return arg.StartsWith("-", StringComparison.Ordinal);
+        return arg.StartsWith('-');
     }
 
     private static IEnumerable<string> EnumerateResponsivenessReportCandidates(IEnumerable<string>? args)
