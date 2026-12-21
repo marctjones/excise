@@ -273,8 +273,7 @@ public class SecurityDialogUiTests
 
     /// <summary>
     /// Real headless click: pointer press + release routed through the
-    /// window, mirroring <c>MakeSearchableDialogUiTests.ClickAsync</c> —
-    /// raising Button.ClickEvent alone does not run ButtonBase's
+    /// window — raising Button.ClickEvent alone does not run ButtonBase's
     /// OnClick/Command-execution logic.
     /// </summary>
     private static async Task ClickAsync(Window window, Control control)

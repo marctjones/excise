@@ -83,7 +83,6 @@ if [ "$AOT" = "1" ]; then
     PUBLISH_ARGS+=(
         -p:PublishAot=true
         -p:PublishReadyToRun=false
-        -p:IncludeTessdataInApp=false
         --artifacts-path "$AOT_ARTIFACTS_DIR"
     )
 fi

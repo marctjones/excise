@@ -513,7 +513,6 @@ public class ScriptedGuiTests
             {
                 r.Text,
                 r.Count,
-                r.Flattened,
                 r.WholeWord,
                 r.HasUnremovedWrappedOccurrence,
                 r.AccessibilityRemoved,

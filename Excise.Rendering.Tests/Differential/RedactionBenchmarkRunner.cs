@@ -8,7 +8,6 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
-using Excise.Ocr;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Excise.TestSupport;
@@ -279,10 +278,6 @@ public sealed class RedactionBenchmarkRunner
     private static IEnumerable<string> Tools()
     {
         yield return "excise";
-        // #1186 is intentionally measured only on its defining image-baked
-        // case below. It is not a general-purpose reference redactor: it
-        // discards selectable text and document structure by design.
-        if (new PdfOcrService().IsAvailable()) yield return "excise-flatten-ocr";
         if (PyMuPdfPython() != null)
         {
             yield return "pymupdf";
@@ -576,7 +571,7 @@ public sealed class RedactionBenchmarkRunner
     // The three peer tools (pymupdf, raster, itext) are external programs, so their rows depend only on the
     // input, the tool, and the oracles that judge their output: they are measured once and reused for
     // PeerCacheMaxAge, and again whenever a tool or oracle version, or one of the adapter scripts, changes.
-    // excise and excise-flatten-ocr are NEVER cached: they are what this repository changes. The cache holds
+    // excise is NEVER cached: it is what this repository changes. The cache holds
     // the ROW (verdict and metrics), not the output file. Bump PeerCacheSchema when the SCORING code changes
     // (a verdict, a metric, an oracle's logic in this class or the harnesses it calls): that code is ours, not
     // an external version, so the fingerprint cannot see it. REDACTION_BENCH_PEER_CACHE=0 turns the cache off,
@@ -837,7 +832,6 @@ public sealed class RedactionBenchmarkRunner
     /// </summary>
     private Row? MeasureKnownTerm(string path, string corpus, string tool, string term, string difficulty)
     {
-        if (tool == "excise-flatten-ocr") return null;
         var key = KeyNeeded(path);
         if (key == null) return MeasureKnownTermCore(path, path, null, corpus, tool, term, difficulty);
 
@@ -904,8 +898,6 @@ public sealed class RedactionBenchmarkRunner
     private IEnumerable<Row> MeasureEncryptedDocument(string path, string key, string corpus, string tool)
     {
         var name = Path.GetFileName(path);
-        if (tool == "excise-flatten-ocr")
-            yield break;   // measured only on its image-baked case, as in MeasureDocumentCore
         if (tool != "excise")
         {
             yield return new Row { Tool = tool, Document = name, Corpus = corpus, Error = PasswordNoAdapterError };
@@ -929,10 +921,6 @@ public sealed class RedactionBenchmarkRunner
     private IEnumerable<Row> MeasureDocumentCore(string path, string sourcePath, string? password, string corpus, string tool)
     {
         var name = Path.GetFileName(sourcePath);
-        if (tool == "excise-flatten-ocr" &&
-            (corpus != "redaction-adversarial" || !name.StartsWith("image-baked-text--", StringComparison.Ordinal)))
-            yield break;
-
         // C# forbids `yield` inside catch, so the failure is captured first
         // and yielded after the try/catch rather than restructured away.
         string before = "";
@@ -1010,14 +998,6 @@ public sealed class RedactionBenchmarkRunner
                             throw new InvalidOperationException("password-protected output could not be decrypted by qpdf for the oracles; case unmeasured");
                         File.Move(plainOut, output, overwrite: true);
                     }
-                }
-                else if (tool == "excise-flatten-ocr")
-                {
-                    // Never cache this operation: it is the current Excise
-                    // implementation under test. Only external oracle answers
-                    // may come from _externalOracles.
-                    reported = new PdfRasterRedactionConverter(new PdfOcrService())
-                        .RedactToImageOnly(path, output, term);
                 }
                 else
                 {

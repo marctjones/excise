@@ -109,7 +109,6 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _annotationToolbarItem;
         private readonly NativeMenuItem _annotationPaletteItem;
         private readonly NativeMenuItem _revealHiddenTextItem;
-        private readonly NativeMenuItem _revealRasterizedHiddenItem;
         private readonly NativeMenuItem _extendedContentItem;
         private readonly NativeMenuItem _formAuthoringItem;
         private readonly NativeMenuItem _printItem;
@@ -155,7 +154,6 @@ internal static class MacNativeMenuBuilder
             _annotationToolbarItem = ToggleItem("Annotation Toolbar", _viewModel.ToggleAnnotationToolbarCommand);
             _annotationPaletteItem = ToggleItem("Floating Annotation Palette", _viewModel.ToggleAnnotationPaletteCommand);
             _revealHiddenTextItem = ToggleItem("Reveal Hidden Text", _viewModel.ToggleRevealHiddenTextCommand);
-            _revealRasterizedHiddenItem = ToggleItem("Reveal Rasterized Hidden Text", _viewModel.ToggleRevealRasterizedHiddenCommand);
             // #2088: the in-window menu is hidden on macOS, so the extended view needs its own item.
             _extendedContentItem = ToggleItem("Show Extended Layer Content", _viewModel.ToggleExtendedContentViewCommand, PdfCommandIds.ToggleExtendedContent);
             // #1476: the main toolbar hides low-priority actions when narrow, so
@@ -334,7 +332,6 @@ internal static class MacNativeMenuBuilder
                     TrackDocumentItem(CommandItem("Attachments", _viewModel.AttachmentsCommand)),
                     TrackDocumentItem(CommandItem("Bates Numbering...", _viewModel.BatesNumberingCommand)),
                     TrackDocumentItem(_revealHiddenTextItem),
-                    TrackDocumentItem(_revealRasterizedHiddenItem),
                     // #1476: hidden early on a narrow toolbar.
                     TrackDocumentItem(CommandItem("Auto-detect Form Fields", _viewModel.AutoDetectFieldsCommand))));
 
@@ -402,7 +399,6 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.IsClipboardSidebarVisible)
             or nameof(MainWindowViewModel.RevealHiddenText)
             or nameof(MainWindowViewModel.EnforceDocumentRestrictions)
-            or nameof(MainWindowViewModel.RevealRasterizedHidden)
             or nameof(MainWindowViewModel.IsExtendedContentViewEnabled)
             or nameof(MainWindowViewModel.OpenDocuments)
             or nameof(MainWindowViewModel.RecentFiles)
@@ -462,7 +458,6 @@ internal static class MacNativeMenuBuilder
             _redactionClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
             _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
             _enforceRestrictionsItem.IsChecked = _viewModel.EnforceDocumentRestrictions;
-            _revealRasterizedHiddenItem.IsChecked = _viewModel.RevealRasterizedHidden;
             _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;
 
             RefreshRecentFiles();

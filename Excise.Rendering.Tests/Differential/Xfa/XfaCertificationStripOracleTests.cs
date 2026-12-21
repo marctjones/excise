@@ -219,7 +219,7 @@ public class XfaCertificationStripOracleTests : IDisposable
             "the signature field stays, unsigned");
     }
 
-    /// <summary>The CLI this checkout built; never another checkout's (see FlattenOcrRedactionTests).</summary>
+    /// <summary>The CLI this checkout built; never another checkout's.</summary>
     private static string? FindCliAssembly()
     {
         foreach (var configuration in new[] { "Debug", "Release" })

@@ -22,13 +22,6 @@ internal partial class MainWindowViewModel : IHiddenTextHost
         set => HiddenText.RevealHiddenText = value;
     }
 
-    /// <inheritdoc cref="HiddenTextRevealViewModel.RevealRasterizedHidden"/>
-    public bool RevealRasterizedHidden
-    {
-        get => HiddenText.RevealRasterizedHidden;
-        set => HiddenText.RevealRasterizedHidden = value;
-    }
-
     /// <inheritdoc cref="HiddenTextRevealViewModel.HiddenTextHighlights"/>
     public ObservableCollection<HiddenTextHighlight> HiddenTextHighlights => HiddenText.HiddenTextHighlights;
 

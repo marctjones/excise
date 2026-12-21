@@ -12,7 +12,7 @@
 # exists; each row still delegates to the script that already knew how to
 # fetch it. Adding a corpus means adding a row, not another entry point.
 #
-# The data lands under test-pdfs/ (and tools/vendor/, tessdata/), all
+# The data lands under test-pdfs/ (and tools/vendor/), all
 # gitignored — corpora are large, licensed variously, and have no business in
 # git history. The SCRIPTS are tracked, so a clean checkout can rebuild every
 # corpus it needs and store none of them.

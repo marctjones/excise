@@ -135,7 +135,6 @@ public class UnredactCarrierChannelTests
                     DictionaryPath: null,
                     Tolerance: 0.5,
                     MaxCandidates: 200,
-                    UseOcr: false,
                     NoCorroboration: false),
                 TestContext.Current.CancellationToken);
 
@@ -186,7 +185,7 @@ public class UnredactCarrierChannelTests
         path = Path.Combine(Path.GetTempPath(), $"unredact-trap-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, pdfBytes);
         return UnredactCommandHandler.Execute(
-            new UnredactCommandInput(path, "certain", null, 0.5, 200, UseOcr: false, NoCorroboration: false,
+            new UnredactCommandInput(path, "certain", null, 0.5, 200, NoCorroboration: false,
                 IncludeVisibleCarriers: all),
             TestContext.Current.CancellationToken);
     }

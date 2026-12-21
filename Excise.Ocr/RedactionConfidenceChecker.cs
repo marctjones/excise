@@ -23,7 +23,7 @@ public enum RedactionConfidenceTier
     Severe,
 
     /// <summary>
-    /// No independent oracle (mutool, tesseract) was available, or this
+    /// No independent oracle (mutool) was available, or this
     /// specific page's oracle call failed — could not verify. Not itself
     /// evidence of a problem, but must never be silently reported as if it
     /// were a verified "Ok".
@@ -50,17 +50,15 @@ public sealed record RedactionConfidenceReport(
 
 /// <summary>
 /// Compares excise's own text extraction against an independent oracle
-/// (mutool if on PATH, else tesseract OCR if on PATH) for every page of a
-/// document, before <c>RedactText</c> mutates it (#650). This is the
+/// (mutool, when it is on PATH) for every page of a document, before <c>RedactText</c> mutates it (#650). This is the
 /// runtime counterpart to the release-time corpus gate in
 /// <c>ExtractionParityTests</c> — same math (<see cref="TextSimilarity"/>),
 /// applied to one specific document instead of a fixed corpus baseline.
 /// </summary>
 /// <remarks>
-/// Neither oracle can be a hard requirement for ordinary redaction: mutool
+/// The oracle cannot be a hard requirement for ordinary redaction: mutool
 /// is AGPL and can only ever be invoked as an external subprocess (see
-/// LICENSES.md — never bundled), and tesseract is a genuinely optional
-/// install most users don't have. When neither is available the whole
+/// LICENSES.md — never bundled). When it is not available the whole
 /// document reports <see cref="RedactionConfidenceTier.Unverified"/> rather
 /// than throwing — callers decide what to do with that (the GUI/CLI
 /// default is "proceed, but say so"; an explicit strict mode can refuse).
@@ -76,16 +74,8 @@ public sealed class RedactionConfidenceChecker
     /// <summary>Oracle text shorter than this (letters/digits) is too noisy to classify — mirrors <c>ExtractionParityTests.MinReferenceLength</c>.</summary>
     public const int MinOracleLength = 32;
 
-    private readonly PdfOcrService _ocr;
-
-    public RedactionConfidenceChecker(PdfOcrService? ocr = null)
-    {
-        _ocr = ocr ?? new PdfOcrService();
-    }
-
     /// <summary>
-    /// Check every page of <paramref name="document"/> against the best
-    /// available oracle. Must be called before any page is mutated — excise's
+    /// Check every page of <paramref name="document"/> against mutool. Must be called before any page is mutated — excise's
     /// own extraction (<see cref="PdfPage.Text"/>) is read live from the
     /// document, and a mutool oracle needs a byte snapshot from before any
     /// mutation.
@@ -107,10 +97,7 @@ public sealed class RedactionConfidenceChecker
     {
         if (document == null) throw new ArgumentNullException(nameof(document));
 
-        var useMutool = Mutool.IsAvailable;
-        var useOcr = !useMutool && _ocr.IsAvailable();
-
-        if (!useMutool && !useOcr)
+        if (!Mutool.IsAvailable)
             return new RedactionConfidenceReport(RedactionConfidenceTier.Unverified, Oracle: null, Pages: Array.Empty<RedactionConfidencePageResult>());
 
         var pageCount = document.PageCount;
@@ -131,38 +118,24 @@ public sealed class RedactionConfidenceChecker
         string? tempPdfPath = null;
         try
         {
-            if (useMutool)
+            // Prefer the caller's own unmutated file over re-saving —
+            // see the sourceFilePath doc comment above for why this
+            // matters. Only fall back to a fresh snapshot when no
+            // on-disk original is available.
+            var mutoolInputPath = sourceFilePath;
+            if (mutoolInputPath == null)
             {
-                // Prefer the caller's own unmutated file over re-saving —
-                // see the sourceFilePath doc comment above for why this
-                // matters. Only fall back to a fresh snapshot when no
-                // on-disk original is available.
-                var mutoolInputPath = sourceFilePath;
-                if (mutoolInputPath == null)
-                {
-                    tempPdfPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-confidence-{Guid.NewGuid():N}.pdf");
-                    File.WriteAllBytes(tempPdfPath, document.SaveToBytes());
-                    mutoolInputPath = tempPdfPath;
-                }
+                tempPdfPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-confidence-{Guid.NewGuid():N}.pdf");
+                File.WriteAllBytes(tempPdfPath, document.SaveToBytes());
+                mutoolInputPath = tempPdfPath;
+            }
 
-                // One mutool invocation for the whole page range — not one
-                // process per page. Per-process spawn overhead dominates
-                // at realistic page counts (measured ~8.7s total for a
-                // 126-page document vs. ~35s spawning one process per
-                // page), so this beats parallelizing many small calls too.
-                oracleTexts = MutoolTextExtractor.ExtractAllPages(mutoolInputPath, pageCount) ?? new string?[pageCount];
-            }
-            else
-            {
-                // Tesseract has no equivalent "whole document in one call"
-                // mode (it OCRs one rendered raster at a time) and each
-                // call renders through the live PdfDocument — sequential,
-                // for a fallback path that's rarer and already the slower
-                // of the two oracles per page.
-                oracleTexts = new string?[pageCount];
-                for (int i = 0; i < pageCount; i++)
-                    oracleTexts[i] = TryOcr(document.GetPage(i + 1));
-            }
+            // One mutool invocation for the whole page range — not one
+            // process per page. Per-process spawn overhead dominates
+            // at realistic page counts (measured ~8.7s total for a
+            // 126-page document vs. ~35s spawning one process per
+            // page), so this beats parallelizing many small calls too.
+            oracleTexts = MutoolTextExtractor.ExtractAllPages(mutoolInputPath, pageCount) ?? new string?[pageCount];
         }
         finally
         {
@@ -177,13 +150,7 @@ public sealed class RedactionConfidenceChecker
             pages.Add(ClassifyPage(i + 1, exciseTexts[i], oracleTexts[i]));
 
         var overall = WorstTier(pages);
-        return new RedactionConfidenceReport(overall, useMutool ? "mutool" : "tesseract", pages);
-    }
-
-    private string? TryOcr(PdfPage page)
-    {
-        try { return _ocr.RecognizePage(page).Text; }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; } // a single page's OCR failure shouldn't take down the whole check
+        return new RedactionConfidenceReport(overall, "mutool", pages);
     }
 
     /// <summary>

@@ -151,8 +151,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleAnnotationPaletteCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleContinuousViewCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleRevealRasterizedHiddenCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> MakeSearchableCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
     /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
     public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; private set; } = null!;
@@ -332,7 +330,6 @@ internal partial class MainWindowViewModel
         ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
         ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
-        ToggleRevealRasterizedHiddenCommand = ReactiveCommand.Create(() => { RevealRasterizedHidden = !RevealRasterizedHidden; });
         CopyTextCommand = ReactiveCommand.CreateFromTask(CopyTextAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.Create(CutFocusedText);
@@ -344,9 +341,6 @@ internal partial class MainWindowViewModel
 
     private void InitializeDocumentUtilityCommands()
     {
-        MakeSearchableCommand = ReactiveCommand.CreateFromTask(MakeSearchableAsync);
-        MakeSearchableCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "MakeSearchableCommand threw exception"));
         SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
         ToggleEnforceDocumentRestrictionsCommand = ReactiveCommand.Create(ToggleEnforceDocumentRestrictions);
         AttachmentsCommand = ReactiveCommand.CreateFromTask(ShowAttachmentsPaneAsync);

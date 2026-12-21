@@ -1,4 +1,3 @@
-using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
@@ -8,8 +7,6 @@ using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,8 +14,8 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// Reveal hidden text: scans the current page for text the PDF still contains but has hidden
-/// behind an overlay (structurally, and optionally by differential OCR) and publishes it as
-/// highlights. Split out of <c>MainWindowViewModel</c> (#2150); the main view-model keeps
+/// behind an overlay and publishes it as highlights. Text inside images is not checked:
+/// excise has no OCR (#2413). Split out of <c>MainWindowViewModel</c> (#2150); the main view-model keeps
 /// forwarding members with the same names, so bindings are unchanged. Everything it needs from
 /// the window comes through <see cref="IHiddenTextHost"/>.
 /// </summary>
@@ -53,24 +50,6 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         }
     }
 
-    private bool _revealRasterizedHidden;
-
-    /// <summary>
-    /// When true (and <see cref="RevealHiddenText"/> is also on), runs
-    /// differential OCR on the current page in addition to the structural
-    /// scan. Slower; requires the <c>tesseract</c> CLI. Catches text
-    /// that's only present inside images and visually obstructed.
-    /// </summary>
-    public bool RevealRasterizedHidden
-    {
-        get => _revealRasterizedHidden;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _revealRasterizedHidden, value);
-            RefreshHiddenTextHighlights();
-        }
-    }
-
     /// <summary>
     /// Highlights to paint on top of the current page — each entry is a
     /// piece of text that the PDF still contains but has visually hidden
@@ -97,30 +76,28 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
 
         var filePath = _host.CurrentFilePath;
         var pageIndex = _host.CurrentPageIndex;
-        var includeRasterizedHidden = _revealRasterizedHidden;
         var cts = new CancellationTokenSource();
         Interlocked.Exchange(ref _hiddenTextRefreshCts, cts)?.Cancel();
         IsHiddenTextScanInProgress = true;
 
-        _ = RefreshHiddenTextHighlightsAsync(filePath, pageIndex, includeRasterizedHidden, cts);
+        _ = RefreshHiddenTextHighlightsAsync(filePath, pageIndex, cts);
     }
 
     private async Task RefreshHiddenTextHighlightsAsync(
         string filePath,
         int pageIndex,
-        bool includeRasterizedHidden,
         CancellationTokenSource cts)
     {
         try
         {
             var token = cts.Token;
             var highlights = await Task.Run(
-                () => ScanHiddenTextHighlights(filePath, pageIndex, includeRasterizedHidden, token),
+                () => ScanHiddenTextHighlights(filePath, pageIndex, token),
                 token);
 
             await _uiThread.InvokeAsync(() =>
             {
-                if (!IsCurrentHiddenTextScan(cts, filePath, pageIndex, includeRasterizedHidden))
+                if (!IsCurrentHiddenTextScan(cts, filePath, pageIndex))
                     return;
 
                 HiddenTextHighlights.Clear();
@@ -158,20 +135,16 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         }
     }
 
-    private IReadOnlyList<HiddenTextHighlight> ScanHiddenTextHighlights(
+    private static IReadOnlyList<HiddenTextHighlight> ScanHiddenTextHighlights(
         string filePath,
         int pageIndex,
-        bool includeRasterizedHidden,
         CancellationToken cancellationToken)
     {
         // Scan fresh from disk so we see exactly what a downstream extractor
         // would see; the in-memory doc may have pending GUI edits we do not
         // want to audit against.
         cancellationToken.ThrowIfCancellationRequested();
-        byte[]? pdfBytes = includeRasterizedHidden ? File.ReadAllBytes(filePath) : null;
-        using var doc = pdfBytes is null
-            ? PdfDocument.Open(filePath)
-            : PdfDocument.Open(pdfBytes);
+        using var doc = PdfDocument.Open(filePath);
         cancellationToken.ThrowIfCancellationRequested();
         if (pageIndex < 0 || pageIndex >= doc.PageCount)
             return Array.Empty<HiddenTextHighlight>();
@@ -180,73 +153,25 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         var page = doc.GetPage(pageNumber);
         var highlights = new List<HiddenTextHighlight>();
 
-        // Pass 1: structural — fast, exact characters, never wrong.
+        // Structural — fast, exact characters, never wrong.
         foreach (var h in Excise.Core.Redaction.HiddenTextDetector.ScanPage(page, pageNumber, includeVisibleFailedRedactions: true))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            highlights.Add(CreateHighlight(h.Text, h.BoundingBox, h.HiddenBy, pageNumber,
-                HiddenTextSource.Structural));
+            highlights.Add(new HiddenTextHighlight(
+                h.Text, PdfPageRect.FromContentPoints(pageNumber, h.BoundingBox), h.HiddenBy));
         }
-
-        // Pass 2: differential OCR — slow, opt-in, recovers text hidden
-        // inside rasters. Only runs when the user explicitly asks for it AND
-        // the tesseract CLI is reachable.
-        if (includeRasterizedHidden && pdfBytes != null)
-            AddRasterizedHiddenTextHighlights(pdfBytes, pageNumber, highlights, cancellationToken);
 
         return highlights;
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private void AddRasterizedHiddenTextHighlights(
-        byte[] pdfBytes,
-        int pageNumber,
-        List<HiddenTextHighlight> highlights,
-        CancellationToken cancellationToken)
-    {
-        var ocr = new Excise.Ocr.PdfOcrService();
-        if (ocr.IsAvailable())
-        {
-            var auditor = new Excise.Ocr.DifferentialOcrAuditor(ocr);
-            foreach (var h in auditor.ScanPage(pdfBytes, pageNumber))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                highlights.Add(CreateHighlight(h.Text, h.BoundingBox,
-                    $"raster (OCR conf {h.Confidence:F2})", pageNumber,
-                    HiddenTextSource.DifferentialOcr));
-            }
-        }
-        else
-        {
-            _logger.LogWarning(
-                "RevealRasterizedHidden requested but `tesseract` CLI is not available; skipping differential-OCR pass.");
-        }
-    }
-
-    private static HiddenTextHighlight CreateHighlight(
-        string text,
-        PdfRectangle bbox,
-        string source,
-        int pageNumber,
-        HiddenTextSource severity)
-    {
-        return new HiddenTextHighlight(
-            text,
-            PdfPageRect.FromContentPoints(pageNumber, bbox),
-            source,
-            severity);
     }
 
     private bool IsCurrentHiddenTextScan(
         CancellationTokenSource cts,
         string filePath,
-        int pageIndex,
-        bool includeRasterizedHidden)
+        int pageIndex)
     {
         return !cts.IsCancellationRequested
             && ReferenceEquals(Volatile.Read(ref _hiddenTextRefreshCts), cts)
             && _revealHiddenText
-            && _revealRasterizedHidden == includeRasterizedHidden
             && _host.CurrentPageIndex == pageIndex
             && string.Equals(_host.CurrentFilePath, filePath, StringComparison.Ordinal);
     }

@@ -226,7 +226,7 @@ public class RecoveryReportBuilderTests
         // A report over three channels must not read like one over eight.
         var report = new RecoveryReportBuilder()
             .ChannelRan("hidden-text")
-            .ChannelSkipped("ocr-differential", "tesseract not on PATH")
+            .ChannelSkipped("ocr-differential", "no OCR engine")
             .Build();
 
         report.ChannelsRun.Should().ContainSingle().Which.Should().Be("hidden-text");

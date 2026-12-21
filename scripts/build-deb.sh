@@ -115,7 +115,6 @@ publish() {
             -p:PublishAot=true \
             -p:PublishSingleFile=false \
             -p:PublishReadyToRun=false \
-            -p:IncludeTessdataInApp=false \
             -p:DebugType=None -p:DebugSymbols=false \
             -o "$outdir" >/dev/null
         return
@@ -213,7 +212,6 @@ Section: graphics
 Priority: optional
 Installed-Size: $INSTALLED_SIZE
 Depends: libc6, libgcc-s1, libstdc++6, libfontconfig1, libice6, libsm6, libx11-6, libicu70 | libicu72 | libicu74 | libicu76 | libicu78
-Recommends: tesseract-ocr
 Description: Cross-platform PDF editor with true content-level redaction
  excise is a PDF editor focused on glyph-level redaction — content is
  actually removed from the PDF structure, not just visually covered —
@@ -222,11 +220,10 @@ Description: Cross-platform PDF editor with true content-level redaction
  .
  Includes the desktop GUI editor and the 'excise' command-line toolkit
  (info, text, letters, render, redact, audit, fill-form, add-field,
- autodetect-fields, ocr).
+ autodetect-fields).
  .
- Built on .NET 10 with Avalonia 11; ships self-contained, no runtime
- needed on the target machine. Optional 'tesseract' dependency is
- picked up at runtime if installed.
+ Built on .NET 10 with Avalonia; ships self-contained, no runtime
+ needed on the target machine.
 EOF
 
 # ── postinst / postrm: refresh icon and desktop caches ─────────────────

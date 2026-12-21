@@ -8,7 +8,6 @@ internal static class AuditInspectionHandler
 {
     internal static AuditInspectionResult Execute(
         AuditInspectionRequest request,
-        IDifferentialOcrScanner? differentialScanner = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.FilePath);
@@ -26,57 +25,19 @@ internal static class AuditInspectionHandler
             includeVisibleFailedRedactions: true);
         cancellationToken.ThrowIfCancellationRequested();
 
-        IReadOnlyList<DifferentialOcrHit> differentialHits = [];
-        if (request.Deep)
-        {
-            differentialScanner ??= new TesseractDifferentialOcrScanner();
-            if (!differentialScanner.IsAvailable())
-                throw new DeepAuditUnavailableException();
-
-            var bytes = File.ReadAllBytes(file.FullName);
-            cancellationToken.ThrowIfCancellationRequested();
-            differentialHits = differentialScanner.Scan(bytes);
-        }
-
         return new AuditInspectionResult(
-            file.FullName,
-            request.Deep,
-            structuralHits,
-            differentialHits);
+            file.FullName, structuralHits, ImageTextCoverage.MayHoldImageText(document));
     }
-}
-
-internal interface IDifferentialOcrScanner
-{
-    bool IsAvailable();
-
-    IReadOnlyList<DifferentialOcrHit> Scan(byte[] pdfBytes);
-}
-
-internal sealed class TesseractDifferentialOcrScanner : IDifferentialOcrScanner
-{
-    private readonly PdfOcrService _ocr = new(useNativeFastPath: true);
-
-    public bool IsAvailable() => _ocr.IsAvailable();
-
-    public IReadOnlyList<DifferentialOcrHit> Scan(byte[] pdfBytes)
-        => new DifferentialOcrAuditor(_ocr).Scan(pdfBytes);
 }
 
 internal readonly record struct AuditInspectionRequest(
     string FilePath,
-    string? Password,
-    bool Deep);
+    string? Password);
 
 internal sealed record AuditInspectionResult(
     string FilePath,
-    bool DeepRun,
     IReadOnlyList<HiddenTextRecord> StructuralHits,
-    IReadOnlyList<DifferentialOcrHit> DifferentialOcrHits)
+    bool ImageTextNotChecked)
 {
-    internal int TotalHitCount => StructuralHits.Count + DifferentialOcrHits.Count;
-}
-
-internal sealed class DeepAuditUnavailableException : InvalidOperationException
-{
+    internal int TotalHitCount => StructuralHits.Count;
 }

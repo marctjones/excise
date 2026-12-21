@@ -63,7 +63,6 @@ Two concurrent facts a reader must know:
 | `MainWindowViewModel.ReduceFileSize.cs` | 193 | Reduce File Size (#1550): preset dialog, save-copy picker, background optimize, before/after message |
 | `MainWindowViewModel.Scripting.cs` | 550 | script-facing surface and a second load/save path |
 | `MainWindowViewModel.Search.cs` | 536 | search state, commands, debounce, result publishing |
-| `MainWindowViewModel.Searchable.cs` | 139 | OCR "make searchable" dialog and run |
 | `MainWindowViewModel.Security.cs` | 194 | encryption dialog, apply/remove protection |
 | `MainWindowViewModel.Signing.cs` | 148 | PKCS#12 signing |
 | `MainWindowViewModel.Thumbnails.cs` | 82 | pass-through to `ThumbnailSidebarSession` |
@@ -284,8 +283,8 @@ reads mode flags from cs, `Forms.cs` and `Typewriter.cs`.
 | Redaction (177–187) | `ToggleRedactionMode`→`Redaction.cs:13`; `ApplyRedaction`→`MarkCurrentRedactionAsync` `Redaction.cs:171` (the name says apply; it marks); `RemovePendingRedaction`→`:55`; `ClearAllRedactions`→`:74`; `ApplyAllRedactions`→`:89` |
 | Editing modes (189–215) | `ToggleTextSelectionMode`→cs:1731; `ToggleFormAuthoringMode`→inline lambda with a bit-4 check (192–203); `ToggleTypewriterMode`→`Typewriter.cs:53`; `ToggleFreehand/Line/Arrow/Polygon/PolyLineMode`→`Forms.cs:103`; `DiscardPendingTypewriterEdits`→`Typewriter.cs:219`; `GoToNextPendingTypewriterEdit`→`:236`; `SetTypewriterColor`→`TypewriterStyle.cs:80` |
 | Annotations (217–231) | ten `Add*Annotation*` commands → `Annotations.cs` |
-| View/navigation (233–260) | `ToggleOutline/Thumbnails/ClipboardSidebar`, five annotation-display toggles, `ToggleContinuousView`, `CopyText`, `ZoomIn/Out/ActualSize/FitWidth/FitPage`, `Next/PreviousPage`, `GoToPage`, `RotatePageLeft/Right/180` → cs; `ToggleRevealHiddenText`/`ToggleRevealRasterizedHidden` → inline lambdas (244–245) over `HiddenText.cs` |
-| Document utility (262–290) | `MakeSearchable`→`Searchable.cs:30`; `Security`→`Security.cs:38`; `Attachments`→`Attachments.cs:171`; `BatesNumbering`→`Bates.cs:47`; `ReduceFileSize`→`ReduceFileSize.cs:37`; `AutoDetectFields`→`Forms.cs:265`; `SaveFlattenedFormCopy`→`Forms.cs:360`; `SignDocument`→`Signing.cs:35`; `SaveAs`, `CloseDocument`, `Exit`, `LoadRecentFile`, `ExportCurrentPage`, `ExportPages`, `Print`, `OpenExternalLink`, `ShowDangerousLinkRefusal`, `VerifySignatures`, `ShowPreferences` → cs |
+| View/navigation (233–260) | `ToggleOutline/Thumbnails/ClipboardSidebar`, five annotation-display toggles, `ToggleContinuousView`, `CopyText`, `ZoomIn/Out/ActualSize/FitWidth/FitPage`, `Next/PreviousPage`, `GoToPage`, `RotatePageLeft/Right/180` → cs; `ToggleRevealHiddenText` → inline lambda (244) over `HiddenText.cs` |
+| Document utility (262–290) | `Security`→`Security.cs:38`; `Attachments`→`Attachments.cs:171`; `BatesNumbering`→`Bates.cs:47`; `ReduceFileSize`→`ReduceFileSize.cs:37`; `AutoDetectFields`→`Forms.cs:265`; `SaveFlattenedFormCopy`→`Forms.cs:360`; `SignDocument`→`Signing.cs:35`; `SaveAs`, `CloseDocument`, `Exit`, `LoadRecentFile`, `ExportCurrentPage`, `ExportPages`, `Print`, `OpenExternalLink`, `ShowDangerousLinkRefusal`, `VerifySignatures`, `ShowPreferences` → cs |
 | Help (292–297) | `About`, `ShowShortcuts`, `ShowDocumentation` → cs |
 | Elsewhere | `UndoCommand`/`RedoCommand` created in `History.cs:55-56`; six search commands in `Search.cs:211-221`; `JumpToOutlineCommand` lazy in `Commands.cs:106-107` |
 
@@ -361,9 +360,9 @@ handler (`MainWindow.axaml.cs:265-279` catches and `Debug.WriteLine`s it).
 
 | Member (line) | Kind | Does | State | Services | Callers |
 |---|---|---|---|---|---|
-| `RevealHiddenText` (28–36), `RevealRasterizedHidden` (46–54), `HiddenTextHighlights` (62–63), `IsHiddenTextScanInProgress` (65–69) | props | toggles trigger a rescan; overlay collection bound at `MainWindow.axaml:1223` | own | — | X, M, command lambdas |
+| `RevealHiddenText` (28–36), `HiddenTextHighlights` (62–63), `IsHiddenTextScanInProgress` (65–69) | props | toggles trigger a rescan; overlay collection bound at `MainWindow.axaml:1223` | own | — | X, M, command lambdas |
 | `_hiddenTextRefreshCts` (22), `RefreshHiddenTextHighlights` (71–88), `RefreshHiddenTextHighlightsAsync` (90–139), `IsCurrentHiddenTextScan` (220–232) | async | cancel previous, scan in `Task.Run`, marshal via `Dispatcher.UIThread.InvokeAsync`, drop stale; **the only CTS field in the VM**; not cancelled on close | `_currentFilePath`, `CurrentPageIndex` (cs) | `Dispatcher` | `RefreshCurrentPageBindings` (cs:462) |
-| `ScanHiddenTextHighlights` (141–178), `AddRasterizedHiddenTextHighlights` (180–204), `CreateHighlight` (206–218) | private | reopen **from disk**, `HiddenTextDetector.ScanPage`, optional OCR via `new PdfOcrService()` / `new DifferentialOcrAuditor()` **constructed inline** | — | Core, `Excise.Ocr` | above |
+| `ScanHiddenTextHighlights` | private | reopen **from disk**, `HiddenTextDetector.ScanPage` | — | Core | above |
 
 **`History.cs`**
 
@@ -422,7 +421,6 @@ public string FilePath { get; }                                            // :4
 public ObservableCollection<PendingRedaction> PendingRedactions { get; }   // :46
 public Task LoadDocumentCommand(string filePath)                           // :56
 public Task RedactTextCommand(string text)                                 // :62
-public Task FlattenOcrRedactCommand(string outputPath, string text)        // :69
 public Task ApplyRedactionsCommand()                                       // :76
 public Task SaveDocumentCommand(string filePath)                           // :82
 public string ExtractAllText(bool forAccessibility = false)                // :95
@@ -434,7 +432,7 @@ Private implementations: `LoadDocumentViaScriptAsync` (111–165; **a second
 load path** that skips thumbnails, text index, viewer document and the
 unsaved-changes prompt), `_pendingTextRedactions` (172),
 `RedactTextViaScriptAsync` (182–217, adds a 1×1 placeholder mark on page 1),
-`FlattenOcrRedactViaScriptAsync` (219–234), `ApplyRedactionsViaScriptAsync`
+`ApplyRedactionsViaScriptAsync`
 (243–294), `SaveDocumentViaScriptAsync` (303–464, 162 lines; chains temp
 files per term), `ExtractAllTextViaScript` (469–519). Naming hazard: these
 `*Command` members are methods, and `ApplyRedactionsCommand()` is one letter
@@ -463,15 +461,6 @@ again), `UpdateSearchHighlights` (474–503, public, writes cs
 `CurrentPageSearchHighlights` via `Dispatcher.UIThread.Post`), `ClearSearch`
 (508), `PostClearSearchStatus` (517), `ClearSearchStatus` (526),
 `IsSearchOperationStatus` (534). Cancellation lives in `DocumentSearchSession`.
-
-**`Searchable.cs`** — `MakeSearchableAsync` (30–59, private; `new PdfOcrService().IsAvailable()`
-inline, builds `MakeSearchableDialogViewModel` + `new Views.MakeSearchableDialog`,
-subscribes `Completed` with an unawaited async lambda), `RunMakeSearchableAsync`
-(75–105, internal; OCR on the live document in `Task.Run` with the dialog's
-token), `OnMakeSearchableCompletedAsync` (114–138, internal; clears history,
-raises save/status text, `RefreshAfterDocumentMutationAsync`; **never touches
-`FileState` counters**, and the comment at 89–101 records that a cancelled run
-leaves changed pages without a dirty mark).
 
 **`Security.cs`** — `ShowSecurityDialogAsync` (38–69, `new Views.SecurityDialog`),
 `ApplySecurityWithPickerAsync` (75–105) and `RemoveProtectionWithPickerAsync`
@@ -609,8 +598,7 @@ These are the constraints on any rename or move (from
    `AvaloniaUserDialogService.cs:406-410`, and in `App.axaml.cs:41`.
 8. **Services constructed inline** — `EditHistoryService` (`History.cs:20`),
    `BatesNumberingService` (`Bates.cs:35`), `ThumbnailSidebarSession` (cs:140),
-   `PdfOcrService`/`DifferentialOcrAuditor` (`HiddenText.cs:187-190`,
-   `Searchable.cs`), `SignatureApplicationService` (`Signing.cs`),
+   `SignatureApplicationService` (`Signing.cs`),
    `PreferencesViewModel` (cs:3132) — sit outside the validated container.
 9. **Event subscriptions without disposal**: `_documentService.DocumentReleased`
    (cs:142), `_history.Changed` (`History.cs:41`), five `ThrownExceptions`
@@ -647,7 +635,6 @@ changed only under its own issue.
   (`Security.cs:151-155`).
 - `ExecuteSearchAsync` reads `TextIndex`, `PdfCoreDocument`, `_currentFilePath`
   off the UI thread (`Search.cs:284-331`).
-- `OnMakeSearchableCompletedAsync` never updates `FileState`
   (`Searchable.cs:114-138`).
 - `IsPasswordVerificationFailure` matches exception message text
   (`DocumentOpen.cs:369-371`).
@@ -677,7 +664,7 @@ why the UI test suite constructs one 260 times.
 `Window` from controls (cs:1119–1175). `TypewriterColor` is
 `Avalonia.Media.Color` and `TypewriterColorBrush` allocates a brush per read
 (`TypewriterStyle.cs:47-61`). `BatesNumberingDialog`,
-`SecurityDialog`, `MakeSearchableDialog`, `PreferencesWindow`, `AboutWindow`
+`SecurityDialog`, `PreferencesWindow`, `AboutWindow`
 are `new`ed inside the VM and shown against a `Window` obtained from
 `Application.Current.ApplicationLifetime`. `OpenDroppedFilesAsync` takes
 `IStorageItem`; `TrimThumbnailCaches` takes `PdfViewerCacheTrimLevel`;
@@ -1159,14 +1146,14 @@ bool ApplyPendingTypewriterText(PdfDocument document);   void ClearPendingTypewr
 #### `HiddenTextViewModel`
 
 `HiddenText.cs` with `IHiddenTextScanner` (*new*, wraps
-`HiddenTextDetector` + optional `PdfOcrService`/`DifferentialOcrAuditor`)
+`HiddenTextDetector`)
 injected and `IScheduler` for marshalling; cancels on `Session.Closing`.
 
 ```csharp
-bool RevealHiddenText { get; set; }   bool RevealRasterizedHidden { get; set; }
+bool RevealHiddenText { get; set; }
 bool IsHiddenTextScanInProgress { get; }
 ObservableCollection<HiddenTextHighlight> HiddenTextHighlights { get; }
-RC<Unit> ToggleRevealHiddenTextCommand, ToggleRevealRasterizedHiddenCommand;
+RC<Unit> ToggleRevealHiddenTextCommand;
 void Refresh(string filePath, int pageIndex);   void Cancel();
 ```
 
@@ -1185,7 +1172,7 @@ void Push(string description, Func<Task> undo, Func<Task> redo);   void Clear();
 #### `DocumentToolsViewModel` (or one small VM per tool)
 
 Attachments (with its own `AttachmentsViewModel` as the pane's DataContext),
-Bates, Security, Signing, MakeSearchable, page-image export, print (#1545),
+Bates, Security, Signing, page-image export, print (#1545),
 external/dangerous links, help (About, shortcuts, documentation), verify
 signatures. Each tool: guard → prompt → service → toast, ≤ 40 lines, with its
 service injected (`BatesNumberingService`, `SignatureApplicationService`,
@@ -1200,7 +1187,7 @@ void Refresh();   Task SaveAttachmentAsync(AttachmentEntry entry, string outputP
 
 // the remaining tools (one small VM each, or one DocumentToolsViewModel)
 RC<Unit> AttachmentsCommand, BatesNumberingCommand, SecurityCommand, SignDocumentCommand,
-         MakeSearchableCommand, VerifySignaturesCommand, ExportCurrentPageCommand, ExportPagesCommand,
+         VerifySignaturesCommand, ExportCurrentPageCommand, ExportPagesCommand,
          PrintCommand, AboutCommand, ShowShortcutsCommand, ShowDocumentationCommand, ShowPreferencesCommand;
 RC<string> OpenExternalLinkCommand, ShowDangerousLinkRefusalCommand;
 Task SignDocumentAsAsync(string certificatePath, string? password, string outputPath);
@@ -1209,8 +1196,6 @@ Task ExportPagesToImagesAsync(string outputFolder, string format = "png", int dp
 void ApplyBatesNumbering(BatesOptions options);
 void ApplySecurity(string outputPath, string? userPassword, string? ownerPassword, PdfEncryptionAlgorithm algorithm);
 void RemoveProtection(string outputPath);
-Task<SearchableDocumentResult> RunMakeSearchableAsync(
-    string language, bool force, IProgress<(int Done, int Total)> progress, CancellationToken cancellationToken);
 ```
 
 #### `DocumentPermissionGuard` (service)
@@ -1253,7 +1238,7 @@ Phase B (§6).
 | `ISettingsStore` | `WindowSettings Load()`; `void Update(Action<WindowSettings>)`; `double? LoadZoom()`; `void SaveZoom(double)` | static `WindowSettings.Load/Update`, `AppPaths.ZoomSettingsPath` file IO; the test fake is in-memory, which removes the `window.json` leak at its source |
 | `IRecentFilesStore` | `IReadOnlyList<string> Load()`; `void Save(IEnumerable<string>)` | `AppPaths.RecentFilesPath` file IO |
 | `IToastPresenter` (optional) | `ToastViewModel` with `IsOpen`, `Title`, `Message`, `Severity` and an `IScheduler`-driven auto-dismiss | `OnToastRequested`/`CreateToastTimer` in code-behind |
-| `IHiddenTextScanner`, `IOcrServiceFactory`, `IImageDecoder` | see units | inline `new PdfOcrService()`, `new DifferentialOcrAuditor()`, `SKBitmap.Decode` |
+| `IHiddenTextScanner`, `IImageDecoder` | see units | inline `HiddenTextDetector`, `SKBitmap.Decode` |
 | `IUserDialogService` (existing) | unchanged; keep the fail-closed defaults | — |
 
 ### 3.4 Views, behaviours and attached properties
@@ -1369,7 +1354,7 @@ Excise.App/
 │       ├── TextSelectionViewModel.cs  RedactionViewModel.cs  AnnotationsViewModel.cs  FormsViewModel.cs
 │       ├── TypewriterViewModel.cs  HiddenTextViewModel.cs  EditHistoryViewModel.cs  PreferencesFacade.cs
 │       ├── Tools/AttachmentsViewModel.cs  BatesViewModel.cs  SecurityViewModel.cs  SigningViewModel.cs
-│       │        MakeSearchableViewModel.cs  ExportViewModel.cs  LinksViewModel.cs  HelpViewModel.cs
+│       │        ExportViewModel.cs  LinksViewModel.cs  HelpViewModel.cs
 │       └── (DocumentViewportSession.cs, ThumbnailSidebarSession.cs, RedactionWorkflowManager.cs, DocumentStateManager.cs move here)
 └── Views/
     ├── MainWindow.axaml(.cs)                     # Phase A: unchanged file, thinner code-behind
@@ -1444,7 +1429,7 @@ Sizes: S ≤ half a day, M ≤ two days, L ≤ a week.
 | 9 | `TextSelectionViewModel` + `IClipboard` (from step 1); `SetSelection` absorbs `OnTextSelected`'s `ViewerDips` construction; `ClearCurrentTextSelection` moves out of `Annotations.cs` | cs:86–88, 207, 921–972, 1748–1848; `Annotations.cs:597–602`; `MainWindow.axaml.cs:1010–1039` (calls the new method) | selection + clipboard have one owner | `TextSelectionDragTests`, `TextSelectionAlignmentTests`, `CopyReadingOrderTests`, `CopyWhitespaceModeTests`, `ClipboardEntryUnicodeSafetyTests`, `KeyboardShortcutTests` (Ctrl+C) | none | S |
 | 10 | `RedactionViewModel`: `Redaction.cs`, the drag rectangle, the four policies, `BuildRedactionOptions`, `RedactAnnotationNotice`; `OnAreaDrawn` absorbs the 5×5 rule; annotations receive the rect through the coordinator instead of reading `CurrentRedactionPageArea` | `Redaction.cs`, cs:64–76, 290–381, 481–525, 815–895, `Annotations.cs:127–390` (rect source), `MainWindow.axaml.cs:949–963` | redaction workflow has one owner; the shared drag rectangle coupling is gone | `RedactionInteractionTests`, `RedactionWorkflowManagerTests`, `RedactionWorkflowServiceTests`, `RedactionMouseWorkflowTests`, `RedactionMouseDragBroadeningTests`, `RedactionCopyRecoveryTests`, `SecondRedactionSaveScrubTests`, `RedactionCarrierPolicyPreferenceTests`, `UserFlowAutomationTests`, `redaction-suites`, `redaction-architecture`, `redaction-oracles` | security-critical path: the `RedactedCopyRequest` construction (`Redaction.cs:89–142`) moves verbatim; verify with the independent oracles in `Excise.Rendering.Tests/Differential`, not with excise's own extraction. **Drift note (2026-09-25 review, resolved here):** this step does not move `RedactionService.RedactText`'s execution path unchanged forever — #1501's still-open unit N1 (`TermRedactionRunner`, tracked with #1848) plans to delete the CLI/GUI-duplicated redact-a-file workflow in favour of one shared runner. `RedactionViewModel` should call through whatever `TermRedactionRunner` exposes once that unit lands, not own a second copy of the execution logic; treat the "moves verbatim" note above as describing the *interim* state only, not the target. | M |
 | 11 | `AnnotationsViewModel` (+ `IImageDecoder`), `FormsViewModel`, `TypewriterViewModel` (+ colour converter), `HiddenTextViewModel` (+ `IHiddenTextScanner`) — one step each, any order | the four partial pairs, `Commands.cs` groups, composition, factory, `MainWindow.axaml` converter for `TypewriterColorBrush` | each feature has one owner; inline OCR/Skia construction leaves the VM | `AnnotationAuthoringWorkflowTests`, `TextMarkupAnnotationCommandTests`, `AnnotationDisplayControlTests`, `AnnotationHoverReadingTests`, `FormAuthoringTests`, `FormFieldsOverlayTests`, `FormWorkflowTests`, `TypewriterWorkflowTests`, `RevealHiddenTextTests`, `redaction-suites` for annotations (structure-tree carriers) | `TypewriterColor`'s public type changes only in Phase B; Phase A keeps the Avalonia `Color` forward on the shell | 4 × M |
-| 12 | Tools: `AttachmentsViewModel` becomes the Attachments pane's DataContext (`x:DataType` change on `AttachmentsPanel` only), Bates/Security/Signing/MakeSearchable/export/links/help through `IWindowHost` with their services injected | `Attachments.cs`, `Bates.cs`, `Security.cs`, `Signing.cs`, `Searchable.cs`, cs:2380–2777, 3122–3157, `MainWindow.axaml` (`AttachmentsPanel`), composition, factory | dialog opening has one mechanism; inline services leave the VM | `AttachmentsPanelTests`, `BatesNumberingWorkflowTests`, `SecurityDialogUiTests`, `MakeSearchableDialogUiTests`, `MakeSearchableWiringTests`, `SignatureApplicationServiceTests`, `HiddenDialogCoverageTests`, `AboutDialogTests`, `DialogInputInteractionTests` | `ShowAttachmentsPaneOverride`/`BatesOptionsOverride` seams become `IWindowHost` fakes; tests that inspect owned windows keep working because the production adapter still calls `ShowDialog(owner)` | M |
+| 12 | Tools: `AttachmentsViewModel` becomes the Attachments pane's DataContext (`x:DataType` change on `AttachmentsPanel` only), Bates/Security/Signing/export/links/help through `IWindowHost` with their services injected | `Attachments.cs`, `Bates.cs`, `Security.cs`, `Signing.cs`, cs:2380–2777, 3122–3157, `MainWindow.axaml` (`AttachmentsPanel`), composition, factory | dialog opening has one mechanism; inline services leave the VM | `AttachmentsPanelTests`, `BatesNumberingWorkflowTests`, `SecurityDialogUiTests`, `SignatureApplicationServiceTests`, `HiddenDialogCoverageTests`, `AboutDialogTests`, `DialogInputInteractionTests` | `ShowAttachmentsPaneOverride`/`BatesOptionsOverride` seams become `IWindowHost` fakes; tests that inspect owned windows keep working because the production adapter still calls `ShowDialog(owner)` | M |
 | 13 | View-side binders: `ViewerOverlayBinder`, `ViewerLayoutSignals`, `ViewerPerformanceBinder`, `ViewerEventsBinder`, `ToastHost`, `DropToOpenBehavior`, thumbnail/outline behaviours; delete the corresponding code-behind; `PerformanceSettingsApplied` and `ViewerTileCacheResidentBytesProvider` retire | `MainWindow.axaml.cs`, `MainWindow.axaml` (attached properties on existing controls — no control moves, no `x:Name` changes), `Behaviors/*`, `Performance.cs` | code-behind holds only settings/closing/native menu/cache-trim | `SearchHighlightOverlayTests`, `PointerInteractionTests`, `MouseInputTests`, `InPageLinkClickTests`, `DragDropOpenTests`, `PerformancePreferencesLiveApplyTests`, `ToastServiceTests`, `StatusMessageAuditTests`, `IdleAnimationQuiescenceTests`, `GuiClickSafetySweepTests`, `CommandBindingSweepTests`, `gui-interaction-registry` (attached properties are not parsed, so the JSON is unchanged) | headless tests that wait on the old `DispatcherTimer` toast (`KeyboardShortcutTests` history, comment at `MainWindow.axaml.cs:35–42`) must see the same dismiss timing through the scheduler | L |
 | 14 | `MainWindowShortcuts` + `ShortcutRouter`; `MainWindow_KeyDown` → one call; `ShowKeyboardShortcuts` text and menu `InputGesture`s generated from the table; `build-gui-interaction-registry.py` reads the table for shortcuts (a deliberate, reviewed registry change) | `Behaviors/Shortcuts/*`, `MainWindow.axaml.cs:611–943`, cs:2716–2748, `MainWindow.axaml` gestures, the generator, `tests/gui-interaction-registry.json` (`--update`) | one keyboard map; the "advertised but unwired" class (#827, #1170) cannot recur | `KeyboardShortcutTests` (31 windows), `KeyboardShortcutEffectTests`, `AccessibilityRegressionTests`, `gui-interaction-registry` | the registry diff is intended and must be reviewed line by line; `duplicateShortcuts` output must stay empty | M |
 | 15 | Phase B, view split: one `UserControl` per region (toolbar last, after `fix/quick-wins-and-bugs` lands); extend the registry generator to glob `Views/MainWindow/*.axaml`; point `scripts/check-shell-xaml.sh`' source read (formerly `VisualPolishAuditTests`', #1773) at the new files; keep `x:Name`s and give each region's tests the right name scope (`FindControl` on the region, or `x:Name` re-exported by the window) | `Views/MainWindow/*`, `MainWindow.axaml`, generator, `VisualPolishAuditTests`, the 63 `PdfViewerControl` lookups (one helper) | discoverability: a region is a file | `gui-interaction-registry`, `gui-interaction-coverage`, `VisualPolishAuditTests`, `AccessibilityRegressionTests`, full `app-tests-unchunked-evidence` | coverage ids use the root `TopLevel` name (`GuiInteractiveElement.cs:51`), so `MainWindow/...` ids survive; ordinal ids of unnamed controls shift if regions reorder — name them first | L |

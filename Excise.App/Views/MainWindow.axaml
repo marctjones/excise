@@ -488,25 +488,13 @@
                 </MenuItem>
                 <MenuItem x:Name="RevealHiddenTextMenuItem"
                           Header="Reveal _Hidden Text (audit overlay)"
-                          ToolTip.Tip="Surface text that is present in the PDF but visually covered by an opaque overlay — the classic 'black-box redaction' failure mode."
+                          ToolTip.Tip="Surface text that is present in the PDF but visually covered by an opaque overlay — the classic 'black-box redaction' failure mode. Text inside images is not checked."
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding RevealHiddenText, Mode=OneWay}"
                           Command="{Binding ToggleRevealHiddenTextCommand}"
                           access:CommandAccessibility.CommandId="tools.revealHiddenText"/>
-                <MenuItem x:Name="RevealRasterizedHiddenMenuItem"
-                          Header="Reveal _Rasterized Hidden Text (deep / OCR)"
-                          ToolTip.Tip="Also run differential OCR: render the page with overlays stripped, OCR both versions, and surface words present only in the underlying raster. Slower; requires 'tesseract' on PATH."
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding RevealRasterizedHidden, Mode=OneWay}"
-                          Command="{Binding ToggleRevealRasterizedHiddenCommand}"
-                          access:CommandAccessibility.CommandId="tools.revealRasterizedHiddenText"/>
                 <Separator/>
-                <MenuItem Header="Make _Searchable..." Command="{Binding MakeSearchableCommand}"
-                          ToolTip.Tip="OCR scanned pages and write the recognized text back as an invisible, searchable layer."
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="tools.makeSearchable"/>
                 <!-- #1476: the toolbar's auto-detect button is the second action a
                      narrow window hides, so it needs a menu home. -->
                 <MenuItem Header="Auto-detect Form _Fields" Command="{Binding AutoDetectFieldsCommand}"

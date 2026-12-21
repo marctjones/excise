@@ -142,7 +142,6 @@ public class GuiToggleStateRegressionTests
         var continuous = RequiredNative(menu, "Continuous Scroll");
         var clipboardItems = NativeItems(menu, "Show Clipboard History").ToList();
         var revealHidden = RequiredNative(menu, "Reveal Hidden Text");
-        var revealRasterized = RequiredNative(menu, "Reveal Rasterized Hidden Text");
         // #1789: the in-window View menu is hidden on macOS (MainWindowViewModel
         // has no say in that — MainWindow.axaml.cs hides MainMenuBar outright),
         // so these two must exist here too or they are unreachable on the
@@ -152,7 +151,7 @@ public class GuiToggleStateRegressionTests
 
         foreach (var item in new[]
                  {
-                     outline, thumbnails, attachments, continuous, revealHidden, revealRasterized,
+                     outline, thumbnails, attachments, continuous, revealHidden,
                      annotationToolbar, annotationPalette,
                  }.Concat(clipboardItems))
         {
@@ -167,7 +166,6 @@ public class GuiToggleStateRegressionTests
             "#1654: Clipboard History is off by default, and the native menu must agree");
         continuous.IsChecked.Should().BeTrue();
         revealHidden.IsChecked.Should().BeFalse();
-        revealRasterized.IsChecked.Should().BeFalse();
         annotationToolbar.IsChecked.Should().BeFalse("#1789: opt-in, off by default");
         annotationPalette.IsChecked.Should().BeFalse("#1789: opt-in, off by default");
 
@@ -208,10 +206,6 @@ public class GuiToggleStateRegressionTests
         revealHidden.Command!.Execute(null);
         vm.RevealHiddenText.Should().BeTrue();
         revealHidden.IsChecked.Should().BeTrue();
-
-        revealRasterized.Command!.Execute(null);
-        vm.RevealRasterizedHidden.Should().BeTrue();
-        revealRasterized.IsChecked.Should().BeTrue();
     }
 
     [FixedAvaloniaFact]

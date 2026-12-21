@@ -138,10 +138,6 @@ public class VisualPolishAuditTests
                 DataContext = new SecurityDialogViewModel(
                     true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
             }, "08-security.png", "Document Security: password confirmation, Show passwords, footer order.");
-            await CaptureDialog(captures, output, new MakeSearchableDialog
-            {
-                DataContext = new MakeSearchableDialogViewModel(false, (_, _, _, _) => throw new NotSupportedException()),
-            }, "09-make-searchable.png", "Make Searchable with the OCR-engine-missing InfoBar.");
             await CaptureDialog(captures, output, new BatesNumberingDialog { DataContext = new BatesNumberingDialogViewModel() },
                 "10-bates.png", "Bates Numbering: label column, readable position names.");
             await CaptureDialog(captures, output, new ReduceFileSizeDialog { DataContext = new ReduceFileSizeDialogViewModel() },

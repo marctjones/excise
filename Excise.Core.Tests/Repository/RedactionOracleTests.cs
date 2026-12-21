@@ -28,7 +28,7 @@ public class RedactionOracleTests
     private static readonly Regex LeakAssert = new("NotContain|BeFalse|BeEmpty|DoesNotContain");
     private static readonly Regex RedactCall = new(
         @"\.(RedactText|RedactTextAsync|RedactArea|RedactAreaAsync|RedactAreas|RedactAreaWithReport|RedactAreasWithReport)\(|" +
-        "ApplyAllRedactions|ApplyRedactionsCommand|ApplyRedactionCommand|RedactTextCommand|RedactSelectionCommand|FlattenOcrRedactCommand");
+        "ApplyAllRedactions|ApplyRedactionsCommand|ApplyRedactionCommand|RedactTextCommand|RedactSelectionCommand");
     // Population by name. RedactCommandTests.cs says "Redact", not "Redaction".
     private static readonly Regex NamedPopulation = new(@"^(.*Redaction.*Tests|.*HiddenText.*Tests|.*Audit.*Tests|RedactCommandTests)\.cs$");
 

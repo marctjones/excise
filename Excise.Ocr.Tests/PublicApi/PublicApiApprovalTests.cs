@@ -22,7 +22,7 @@ public class PublicApiApprovalTests
     [Fact]
     public void ExciseOcr_PublicApi_MatchesApprovedBaseline()
     {
-        var api = typeof(Excise.Ocr.PdfOcrService).Assembly
+        var api = typeof(Excise.Ocr.TermRedactionRunner).Assembly
             .GeneratePublicApi(new ApiGeneratorOptions { IncludeAssemblyAttributes = false })
             .Replace("\r\n", "\n")
             .TrimEnd() + "\n";

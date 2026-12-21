@@ -57,7 +57,7 @@
       Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
       Excise.App         SeparatorMatching and a few view helpers
       Excise.Ocr, excise the shared redact-a-file workflow (TermRedactionRunner), which composes the
-                         mutool/tesseract confidence gate and so stays above Core: PdfDocumentLifetime,
+                         mutool confidence gate and so stays above Core: PdfDocumentLifetime,
                          RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
       Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
       Excise.TestSupport  the shared test fixtures (see the grant below)

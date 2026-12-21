@@ -42,7 +42,6 @@ public class ChannelWiringGateTests
     private static readonly HashSet<string> AddedByTheCaller = new()
     {
         RecoveryScanner.Channels.Residue,          // needs a renderer's glyph positions
-        RecoveryScanner.Channels.OcrDifferential,  // needs tesseract
     };
 
     [Fact]
@@ -80,6 +79,21 @@ public class ChannelWiringGateTests
         report.ChannelsSkipped.Should().ContainKey(RecoveryScanner.Channels.PriorRevision);
         report.ChannelsSkipped[RecoveryScanner.Channels.PriorRevision]
             .Should().NotBeNullOrWhiteSpace("a skip without a reason is the #1172 failure");
+    }
+
+    /// <summary>
+    /// #2413: excise has no OCR, so every report must say text inside images was
+    /// not checked rather than read as covering it.
+    /// </summary>
+    [Fact]
+    public void EveryScan_DeclaresTheOcrChannelSkipped_SayingImageTextWasNotChecked()
+    {
+        var report = RecoveryScanner.Scan(RecoveryFixtureBuilder.TextUnderBox("SECRET"));
+
+        report.ChannelsRun.Should().NotContain(RecoveryScanner.Channels.OcrDifferential);
+        report.ChannelsSkipped.Should().ContainKey(RecoveryScanner.Channels.OcrDifferential);
+        report.ChannelsSkipped[RecoveryScanner.Channels.OcrDifferential]
+            .Should().Contain("text inside images was not checked");
     }
 
     /// <summary>And the byte overload actually runs it, on a file that has one.</summary>

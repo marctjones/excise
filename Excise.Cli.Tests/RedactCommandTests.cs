@@ -184,82 +184,19 @@ public class RedactCommandTests : IDisposable
         SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(path), "WORLD").Should().BeEmpty();
     }
 
-    [Fact]
-    public void RunRedact_OcrImageText_RemovesASecretBakedOnlyIntoPixels()
+    [Theory]
+    [InlineData("--ocr-image-text")]
+    [InlineData("--flatten-ocr")]
+    public async Task RunAsync_RemovedOcrFlag_IsRefused_AndWritesNothing(string flag)
     {
-        Assert.SkipUnless(new PdfOcrService().IsAvailable(), "tesseract not installed");
-        // #1706 — the shared locator, not a hand-rolled walk to .git.
-        var input = TestRepoLayout.FindFile(
-            "test-pdfs", "redaction-adversarial", "image-baked-text--IMAGEBAKEDSECRET.pdf");
-        Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(
-            "image-baked-text redaction fixture",
-            "test-pdfs/redaction-adversarial/image-baked-text--IMAGEBAKEDSECRET.pdf"));
-        var output = TempPath(".pdf");
+        // #2413: OCR is gone. A script still passing an OCR flag must fail,
+        // never run a plain redaction that reads as having covered image text.
+        var inputPath = TempPath(".pdf");
+        var outputPath = TempPath(".pdf");
+        File.WriteAllBytes(inputPath, TestPdfBuilder.SinglePage("HELLO WORLD"));
 
-        RedactCommandTestDriver.RunRedact(input!, output, "IMAGEBAKEDSECRET", caseSensitive: false,
-            ocrImageText: true).Should().Be(1,
-                "OCR must locate the image-only term before the normal structural and image-redaction path runs (#1186)");
-
-        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(output), "IMAGEBAKEDSECRET").Should().BeEmpty(
-            "the temporary invisible OCR layer must not leave the target in saved bytes");
-        using var redacted = PdfDocument.Open(output);
-        new PdfOcrService().RecognizePage(redacted.GetPage(1)).Text.Should().NotContain("IMAGEBAKEDSECRET",
-            "the baked pixels must be altered too, not merely the temporary OCR layer");
-    }
-
-    [Fact]
-    public async Task RunAsync_RedactFlattenOcr_ReplacesTheSourceWithCleanImageOnlyOutput()
-    {
-        Assert.SkipUnless(new PdfOcrService().IsAvailable(), "tesseract not installed");
-        // #1706 — the shared locator, not a hand-rolled walk to .git.
-        var input = TestRepoLayout.FindFile(
-            "test-pdfs", "redaction-adversarial", "image-baked-text--IMAGEBAKEDSECRET.pdf");
-        Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(
-            "image-baked-text redaction fixture",
-            "test-pdfs/redaction-adversarial/image-baked-text--IMAGEBAKEDSECRET.pdf"));
-        var output = TempPath(".pdf");
-
-        (await Program.RunAsync(new[] { "redact", input!, output, "IMAGEBAKEDSECRET", "--flatten-ocr" })).Should().Be(0);
-        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(output), "IMAGEBAKEDSECRET").Should().BeEmpty();
-        using var doc = PdfDocument.Open(output);
-        doc.GetPage(1).Text.Should().BeEmpty("the flattened output intentionally has no text layer");
-        new PdfOcrService().RecognizePage(doc.GetPage(1)).Text.Should().NotContain("IMAGEBAKEDSECRET",
-            "the source pixels must be altered, not merely omitted from extraction");
-    }
-
-    [Fact]
-    public async Task RunAsync_RedactFlattenOcr_NoMatch_FailsWithoutWritingOutput()
-    {
-        Assert.SkipUnless(new PdfOcrService().IsAvailable(), "tesseract not installed");
-        // #1706 — the shared locator, not a hand-rolled walk to .git.
-        var input = TestRepoLayout.FindFile(
-            "test-pdfs", "redaction-adversarial", "image-baked-text--IMAGEBAKEDSECRET.pdf");
-        Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(
-            "image-baked-text redaction fixture",
-            "test-pdfs/redaction-adversarial/image-baked-text--IMAGEBAKEDSECRET.pdf"));
-        var output = TempPath(".pdf");
-
-        (await Program.RunAsync(new[] { "redact", input!, output, "NOTPRESENT", "--flatten-ocr" })).Should().NotBe(0);
-        File.Exists(output).Should().BeFalse("a failed image-only redaction must not create an unredacted output");
-    }
-
-    [Fact]
-    public async Task RunAsync_RedactFlattenOcr_EncryptedSource_PreservesPasswordProtection()
-    {
-        Assert.SkipUnless(new PdfOcrService().IsAvailable(), "tesseract not installed");
-        var input = WriteEncryptedFixture("IMAGEBAKEDSECRET", password: "flatten-pw");
-        var output = TempPath(".pdf");
-
-        (await Program.RunAsync(new[]
-        {
-            "redact", input, output, "IMAGEBAKEDSECRET", "--flatten-ocr", "--password", "flatten-pw"
-        })).Should().Be(0);
-
-        var withoutPassword = () => PdfDocument.Open(File.ReadAllBytes(output));
-        withoutPassword.Should().Throw<Excise.Core.Parsing.PdfEncryptionNotSupportedException>();
-        using var redacted = PdfDocument.Open(File.ReadAllBytes(output), new PdfOpenOptions { UserPassword = "flatten-pw" });
-        redacted.IsEncrypted.Should().BeTrue("image-only redaction must preserve source protection by default");
-        redacted.GetPage(1).Text.Should().BeEmpty();
+        (await Program.RunAsync(["redact", inputPath, outputPath, "WORLD", flag])).Should().NotBe(0);
+        File.Exists(outputPath).Should().BeFalse();
     }
 
     [Fact]
@@ -1316,14 +1253,6 @@ public class RedactCommandTests : IDisposable
         SavedPdfLeakScanner.FindTerm(saved, "resource").Should().NotBeEmpty("'resource' is not the term");
     }
 
-    [Fact]
-    public void Execute_RejectsSeparatorFlags_WithFlattenOcr_WhoseMatcherDoesNotApplyThem()
-    {
-        var request = new RedactCommandRequest("in.pdf", "out.pdf", "open source", FlattenOcr: true, MatchClosedCompounds: true);
-        FluentActions.Invoking(() => RedactCommandHandler.Execute(request))
-            .Should().Throw<ArgumentException>().WithMessage("*separator-matching*");
-    }
-
     private static byte[] AccentSpellingsPdf()
     {
         using var doc = PdfDocument.CreateNew();
@@ -1376,14 +1305,6 @@ public class RedactCommandTests : IDisposable
         stdout.Should().Contain("Redacted 1 occurrence(s)").And.Contain("(exact accents)");
         SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(outputPath), "café").Should().NotBeEmpty(
             "the opt-out is real: the accented spelling is left");
-    }
-
-    [Fact]
-    public void Execute_RejectsExactAccents_WithFlattenOcr_WhoseMatcherDoesNotApplyIt()
-    {
-        var request = new RedactCommandRequest("in.pdf", "out.pdf", "cafe", FlattenOcr: true, ExactAccents: true);
-        FluentActions.Invoking(() => RedactCommandHandler.Execute(request))
-            .Should().Throw<ArgumentException>().WithMessage("*accent-matching*");
     }
 
     private static byte[] GooseFormsPdf()
@@ -1442,14 +1363,6 @@ public class RedactCommandTests : IDisposable
             SavedPdfLeakScanner.FindTerm(saved, "Geese").Should().NotBeEmpty("without the option the form stays");
             mutool.Should().Contain("Geese here");
         }
-    }
-
-    [Fact]
-    public void Execute_RejectsMatchWordForms_WithFlattenOcr_WhoseMatcherDoesNotApplyIt()
-    {
-        var request = new RedactCommandRequest("in.pdf", "out.pdf", "goose", FlattenOcr: true, MatchWordForms: true);
-        FluentActions.Invoking(() => RedactCommandHandler.Execute(request))
-            .Should().Throw<ArgumentException>().WithMessage("*word-forms*");
     }
 
     [Fact]

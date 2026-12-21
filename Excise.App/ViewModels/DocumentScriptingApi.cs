@@ -73,15 +73,15 @@ internal sealed class DocumentScriptingApi
         _redactionWorkflow.PendingRedactions;
 
     /// <summary>
-    /// What the last scripted text save or flatten reported, one result per
+    /// What the last scripted text save reported, one result per
     /// term (#1501): the verified count, survivors, wrapped-term candidates and
     /// NOT SCRUBBED carriers, exactly as <c>excise redact</c> reports them.
     /// </summary>
     public System.Collections.Generic.IReadOnlyList<TermRedactionResult> LastTextRedactionResults
     {
         // No initializer: `= []` would make the constructor instantiate a collection of an
-        // Excise.Ocr type and load the OCR assembly (it shells out to tesseract) while the view
-        // model is built. The empty list is created only when a script reads the property.
+        // Excise.Ocr type and load that assembly while the view model is built. The empty list
+        // is created only when a script reads the property.
         get => _lastTextRedactionResults ?? System.Array.Empty<TermRedactionResult>();
         private set => _lastTextRedactionResults = value;
     }
@@ -117,14 +117,6 @@ internal sealed class DocumentScriptingApi
     /// Returns a Task that completes when redactions are marked.
     /// </summary>
     public Task RedactTextCommand(string text) => RedactTextViaScriptAsync(text);
-
-    /// <summary>
-    /// Write an explicitly image-only OCR-redacted copy. Unlike
-    /// <see cref="RedactTextCommand"/>, this is terminal and immediate: the
-    /// result is a new document without selectable text or hidden carriers.
-    /// </summary>
-    public Task FlattenOcrRedactCommand(string outputPath, string text) =>
-        FlattenOcrRedactViaScriptAsync(outputPath, text);
 
     /// <summary>
     /// Apply all pending redactions (for Roslyn scripts).
@@ -307,30 +299,6 @@ internal sealed class DocumentScriptingApi
             text);
 
         await Task.CompletedTask;
-    }
-
-    private async Task FlattenOcrRedactViaScriptAsync(string outputPath, string text)
-    {
-        if (string.IsNullOrWhiteSpace(outputPath))
-            throw new ArgumentException("Output file path cannot be empty", nameof(outputPath));
-        if (string.IsNullOrWhiteSpace(text))
-            throw new ArgumentException("Text to redact cannot be empty", nameof(text));
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrWhiteSpace(_host.CurrentFilePath))
-            throw new InvalidOperationException("No document loaded. Call LoadDocumentCommand first.");
-
-        // #1501: the CLI's workflow, with the document's own password.
-        // File to file, so it touches nothing the UI is showing: off the UI thread (#2074).
-        var flattenRequest = new TermRedactionRequest(
-            _host.CurrentFilePath, outputPath, text, _host.RedactionPreferences.ToOptions() with { CaseSensitive = false })
-        {
-            Password = _documentService.CurrentUserPassword,
-            FlattenOcr = true,
-        };
-        var result = await Task.Run(() => TermRedactionRunner.Execute(flattenRequest));
-        LastTextRedactionResults = [result];
-
-        _logger.LogInformation("[SCRIPT] FlattenOcrRedactCommand wrote image-only copy with {Count} redactions", result.Count);
-        await _host.LoadDocumentAsync(outputPath);
     }
 
     /// <summary>

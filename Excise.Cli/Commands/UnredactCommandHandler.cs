@@ -2,7 +2,6 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Redaction;
-using Excise.Ocr;
 using Excise.Rendering.Verification;
 
 namespace Excise.Cli.Commands;
@@ -48,9 +47,7 @@ internal static class UnredactCommandHandler
             var present = new List<UnredactPresenceFinding>();
             var duplicates = new List<UnredactCertainFinding>();
             var certain = CollectCertain(
-                input, mode, builder, present, duplicates, cancellationToken, out var certainError);
-            if (certainError != null)
-                return certainError;
+                input, mode, builder, present, duplicates, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
             var residue = CollectResidue(input, mode, builder, cancellationToken);
@@ -68,10 +65,10 @@ internal static class UnredactCommandHandler
             }
             var quantification = Quantify(mode, input.NoCorroboration, certain, residue, recovery);
             // ⚠️ #1690 — derived from the channels this run actually skipped,
-            // never asserted. `--ocr` alone leaves the image channels deferred
-            // and the OCR one not; a fixed sentence would have claimed a blind
-            // spot this report does not have, which is the same species of
-            // error as claiming coverage it does not have.
+            // never asserted. `--include-deferred` runs the image channels; a
+            // fixed sentence would have claimed a blind spot this report does
+            // not have, which is the same species of error as claiming coverage
+            // it does not have.
             //
             // ⚠️ Keyed on the REASON, not just the channel name. In
             // `--mode residue` every Tier 1 channel is skipped too, and the
@@ -116,10 +113,8 @@ internal static class UnredactCommandHandler
         RecoveryReportBuilder builder,
         List<UnredactPresenceFinding> present,
         List<UnredactCertainFinding> duplicates,
-        CancellationToken cancellationToken,
-        out UnredactCommandOutcome? error)
+        CancellationToken cancellationToken)
     {
-        error = null;
         var findings = new List<UnredactCertainFinding>();
         if (mode is not (UnredactMode.Certain or UnredactMode.Both))
             return findings;
@@ -200,51 +195,6 @@ internal static class UnredactCommandHandler
                 findings.Add(finding);
         }
 
-        if (!input.UseOcr)
-        {
-            // #1690: the OCR differential is DEFERRED, and the reason comes
-            // from the tier authority so the CLI, the engine and the bench
-            // quote the same sentence and the same flag.
-            builder.ChannelSkipped(
-                RecoveryScanner.Channels.OcrDifferential,
-                RecoveryChannelTiers.DeferralReason(RecoveryScanner.Channels.OcrDifferential));
-            return findings;
-        }
-
-        var ocr = new PdfOcrService(useNativeFastPath: true);
-        if (!ocr.IsAvailable())
-        {
-            error = UnredactCommandOutcome.Failure(
-                2,
-                "--ocr needs tesseract on PATH (e.g. `brew install tesseract`).");
-            return findings;
-        }
-
-        builder.ChannelRan(RecoveryScanner.Channels.OcrDifferential);
-        var bytes = File.ReadAllBytes(input.FilePath);
-        foreach (var hit in new DifferentialOcrAuditor(ocr).Scan(bytes))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            findings.Add(new UnredactCertainFinding(
-                hit.PageNumber,
-                hit.Text,
-                "ocr-differential",
-                Math.Round(hit.BoundingBox.Left, 1),
-                Math.Round(hit.BoundingBox.Bottom, 1),
-                Math.Round(hit.Confidence, 1)));
-
-            // OCR read pixels, not bytes, so the text is a RECOGNITION: right
-            // often enough to act on, wrong often enough that asserting it as
-            // certain would be a lie with a confidence score attached. It is a
-            // candidate of one, and the report says so.
-            builder.AddFinding(RecoveredFinding.Candidate(
-                RecoveryScanner.Channels.OcrDifferential,
-                "OCR differential (obstruction stripped)",
-                new[] { hit.Text },
-                0,
-                new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "OCR word box")));
-        }
-
         return findings;
     }
 
@@ -266,7 +216,11 @@ internal static class UnredactCommandHandler
             foreach (var channel in RecoveryScanner.Channels.All)
             {
                 if (channel == RecoveryScanner.Channels.Residue) continue;
-                builder.ChannelSkipped(channel, "--mode residue");
+                // #2413: the OCR channel is skipped in every mode because excise
+                // has no OCR; its own reason says text inside images was not checked.
+                builder.ChannelSkipped(channel, channel == RecoveryScanner.Channels.OcrDifferential
+                    ? RecoveryChannelTiers.DeferralReason(channel)
+                    : "--mode residue");
             }
         }
 
@@ -356,26 +310,9 @@ internal static class UnredactCommandHandler
                 MaxCandidates: input.MaxCandidates,
                 RequireMutoolCorroboration: !input.NoCorroboration));
 
-        IReadOnlyList<string>? ocrContext = null;
-        if (input.UseOcr)
-        {
-            var ocr = new PdfOcrService(useNativeFastPath: true);
-            if (ocr.IsAvailable())
-            {
-                using var document = PdfDocument.Open(input.FilePath);
-                ocrContext = ocr.RecognizePage(document.GetPage(1)).Words
-                    .Select(word => word.Text)
-                    .Where(text => !string.IsNullOrWhiteSpace(text))
-                    .ToList();
-            }
-        }
-
-        foreach (var raw in recoveries)
+        foreach (var recovery in recoveries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var recovery = ocrContext != null
-                ? ResidueRecoveryEngine.ApplyContextPrior(raw, ocrContext)
-                : raw;
             findings.Add(new UnredactResidueFinding(
                 recovery.Gap.Page,
                 Math.Round(recovery.Gap.GapWidthPt, 2),

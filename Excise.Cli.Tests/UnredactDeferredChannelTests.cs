@@ -114,44 +114,20 @@ public class UnredactDeferredChannelTests
     }
 
     [Fact]
-    public void WithEveryDeferredChannelRun_ThereIsNoBlindSpotToDeclare()
+    public void WithEveryDeferredChannelRun_OnlyTheMissingOcrIsDeclared()
     {
         // The other side of the case above, and the one a fixed sentence could
-        // not have got right: a report that ran everything must not print a
-        // limitation it does not have.
+        // not have got right: a report that ran every image channel must not
+        // print the PIXELS limitation. The OCR channel never runs (#2413), so
+        // its line, and only its line, remains.
         var path = WriteFixture(ImageUnderBox());
         try
         {
-            var report = Run(path, includeDeferred: true, useOcr: true).Report;
+            var report = Run(path, includeDeferred: true).Report!;
 
-            // --ocr needs tesseract; when it is absent the handler fails with
-            // exit 2 and there is no report to inspect. The assertion below is
-            // about a report, so say so rather than passing vacuously.
-            Assert.SkipWhen(report == null, "--ocr needs tesseract on PATH");
-            report!.Limitations.Should().BeNull(
-                "with every deferred channel run there is nothing deferred to declare");
-        }
-        finally { File.Delete(path); }
-    }
-
-    [Fact]
-    public void WithOcrAlone_TheLimitationNamesTheIMAGEChannels_AndNotOcr()
-    {
-        // The case that killed the const string. It said "the image and OCR
-        // channels did not run", which is FALSE here: OCR ran. A report
-        // claiming a blind spot it does not have is the same species of error
-        // as one claiming coverage it does not have.
-        var path = WriteFixture(ImageUnderBox());
-        try
-        {
-            var outcome = Run(path, includeDeferred: false, useOcr: true);
-            Assert.SkipWhen(outcome.Report == null, "--ocr needs tesseract on PATH");
-
-            var text = string.Join("\n", outcome.Report!.Limitations!);
-            text.Should().Contain(RecoveryScanner.Channels.CoveredImage);
-            text.Should().Contain(RecoveryScanner.Channels.ImageLayer);
-            text.Should().NotContain(RecoveryScanner.Channels.OcrDifferential,
-                "the OCR differential DID run — naming it as absent would be a lie about coverage");
+            report.Limitations.Should().ContainSingle()
+                .Which.Should().StartWith(RecoveryScanner.Channels.OcrDifferential)
+                .And.Contain("text inside images was not checked");
         }
         finally { File.Delete(path); }
     }
@@ -199,11 +175,13 @@ public class UnredactDeferredChannelTests
         {
             var input = new UnredactCommandInput(
                 path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200,
-                UseOcr: false, NoCorroboration: true);
+                NoCorroboration: true);
             var report = UnredactCommandHandler
                 .Execute(input, TestContext.Current.CancellationToken).Report!;
 
-            report.Limitations.Should().BeNull();
+            // #2413: the OCR channel is absent in every mode, and says so.
+            report.Limitations.Should().ContainSingle()
+                .Which.Should().StartWith(RecoveryScanner.Channels.OcrDifferential);
         }
         finally { File.Delete(path); File.Delete(dictionary); }
     }
@@ -267,7 +245,7 @@ public class UnredactDeferredChannelTests
         {
             var input = new UnredactCommandInput(
                 path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200,
-                UseOcr: false, NoCorroboration: true);
+                NoCorroboration: true);
             var recovery = UnredactCommandHandler
                 .Execute(input, TestContext.Current.CancellationToken).Report!.Recovery!;
 
@@ -276,7 +254,10 @@ public class UnredactDeferredChannelTests
             {
                 recovery.ChannelsSkipped.Should().ContainKey(channel,
                     "a channel that did not run must SAY it did not run");
-                recovery.ChannelsSkipped[channel].Should().Be("--mode residue");
+                recovery.ChannelsSkipped[channel].Should().Be(
+                    channel == RecoveryScanner.Channels.OcrDifferential
+                        ? RecoveryChannelTiers.DeferralReason(channel)
+                        : "--mode residue");
             }
         }
         finally { File.Delete(path); File.Delete(dictionary); }
@@ -284,11 +265,11 @@ public class UnredactDeferredChannelTests
 
     // ── helpers ─────────────────────────────────────────────────────────────
 
-    private static UnredactCommandOutcome Run(string path, bool includeDeferred, bool useOcr = false) =>
+    private static UnredactCommandOutcome Run(string path, bool includeDeferred) =>
         UnredactCommandHandler.Execute(
             new UnredactCommandInput(
                 path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200,
-                UseOcr: useOcr, NoCorroboration: false, IncludeDeferred: includeDeferred),
+                NoCorroboration: false, IncludeDeferred: includeDeferred),
             TestContext.Current.CancellationToken);
 
     private static IEnumerable<UnredactModelFinding> AllFindings(UnredactRecoveryModel recovery) =>

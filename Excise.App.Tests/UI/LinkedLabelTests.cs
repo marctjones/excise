@@ -26,7 +26,7 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class LinkedLabelTests
 {
-    public static TheoryData<string> Windows() => new() { "Bates", "Security", "MakeSearchable", "LinuxPrint", "Preferences" };
+    public static TheoryData<string> Windows() => new() { "Bates", "Security", "LinuxPrint", "Preferences" };
 
     private static Window Create(string name) => name switch
     {
@@ -35,10 +35,6 @@ public class LinkedLabelTests
         {
             DataContext = new SecurityDialogViewModel(
                 true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
-        },
-        "MakeSearchable" => new MakeSearchableDialog
-        {
-            DataContext = new MakeSearchableDialogViewModel(true, (_, _, _, _) => throw new NotSupportedException()),
         },
         "LinuxPrint" => new LinuxPrintDialog
         {

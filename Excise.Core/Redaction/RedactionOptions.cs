@@ -134,11 +134,8 @@ public enum WidthPolicy
 ///   <item><term>Confidence gate</term><description>refuse/warn/proceed on low
 ///   extraction coverage — enforced by the CLI (<c>--strict</c> /
 ///   <c>--allow-low-confidence</c>) and the App via
-///   <c>Excise.Ocr.RedactionConfidenceChecker</c>; Core has no OCR
-///   dependency.</description></item>
-///   <item><term>Flatten-OCR mode</term><description>rasterise + OCR + paint —
-///   needs Excise.Rendering + Excise.Ocr; defined by #1186 at the orchestration
-///   layer.</description></item>
+///   <c>Excise.Ocr.RedactionConfidenceChecker</c>, which runs mutool out of
+///   process.</description></item>
 ///   <item><term>Scorched-earth carrier scrub</term><description>the engine-level
 ///   per-carrier surface SHIPPED with #1188 — see <see cref="Carriers"/> (scope)
 ///   and <see cref="CarrierPolicy"/> (mode).</description></item>

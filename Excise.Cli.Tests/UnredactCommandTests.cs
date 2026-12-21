@@ -136,7 +136,6 @@ public class UnredactCommandTests
                     DictionaryPath: null,
                     Tolerance: 0.5,
                     MaxCandidates: 200,
-                    UseOcr: false,
                     NoCorroboration: false),
                 TestContext.Current.CancellationToken);
 
@@ -170,7 +169,6 @@ public class UnredactCommandTests
                 dictionary,
                 Tolerance: 0.5,
                 MaxCandidates: 200,
-                UseOcr: false,
                 NoCorroboration: false);
 
             var invalidMode = UnredactCommandHandler.Execute(
@@ -330,7 +328,6 @@ public class UnredactCommandTests
                     dict,
                     Tolerance: 0.5,
                     MaxCandidates: 200,
-                    UseOcr: false,
                     NoCorroboration: false),
                 TestContext.Current.CancellationToken);
 

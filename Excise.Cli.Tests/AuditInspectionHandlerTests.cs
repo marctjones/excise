@@ -2,8 +2,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Ocr;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -34,49 +32,14 @@ public sealed class AuditInspectionHandlerTests : IDisposable
     }
 
     [Fact]
-    public void Execute_ShallowAudit_ReturnsStructuralLeaksWithoutOcrProbe()
+    public void Execute_Audit_ReturnsStructuralLeaks()
     {
-        var scanner = new FakeDifferentialScanner(isAvailable: true);
-
         var result = AuditInspectionHandler.Execute(
-            new AuditInspectionRequest(_coveredPdfPath, Password: null, Deep: false),
-            scanner,
+            new AuditInspectionRequest(_coveredPdfPath, Password: null),
             TestContext.Current.CancellationToken);
 
         result.StructuralHits.Should().Contain(hit => hit.Text.Contains("SECRET"));
-        result.DifferentialOcrHits.Should().BeEmpty();
         result.TotalHitCount.Should().Be(result.StructuralHits.Count);
-        scanner.AvailabilityProbeCount.Should().Be(0);
-    }
-
-    [Fact]
-    public void Execute_DeepAudit_UsesInjectedDifferentialScanner()
-    {
-        var scanner = new FakeDifferentialScanner(isAvailable: true);
-
-        var result = AuditInspectionHandler.Execute(
-            new AuditInspectionRequest(_cleanPdfPath, Password: null, Deep: true),
-            scanner,
-            TestContext.Current.CancellationToken);
-
-        result.StructuralHits.Should().BeEmpty();
-        result.DifferentialOcrHits.Should().ContainSingle();
-        result.DifferentialOcrHits[0].Text.Should().Be("RASTER SECRET");
-        scanner.AvailabilityProbeCount.Should().Be(1);
-        scanner.ScanCount.Should().Be(1);
-    }
-
-    [Fact]
-    public void Execute_DeepAuditWithoutRecognizer_ThrowsTypedAvailabilityFailure()
-    {
-        var scanner = new FakeDifferentialScanner(isAvailable: false);
-
-        var act = () => AuditInspectionHandler.Execute(
-            new AuditInspectionRequest(_cleanPdfPath, Password: null, Deep: true),
-            scanner);
-
-        act.Should().Throw<DeepAuditUnavailableException>();
-        scanner.ScanCount.Should().Be(0);
     }
 
     [Fact]
@@ -89,7 +52,31 @@ public sealed class AuditInspectionHandlerTests : IDisposable
         var root = document.RootElement;
         root.GetProperty("structural").GetArrayLength().Should().BeGreaterThan(0);
         root.GetProperty("structural")[0].TryGetProperty("hidden_by", out _).Should().BeTrue();
-        root.GetProperty("differential_ocr").GetArrayLength().Should().Be(0);
+        root.GetProperty("not_checked").GetArrayLength().Should().Be(0,
+            "a file with no image has no image text to leave unchecked");
+    }
+
+    [Fact]
+    public async Task RunAsync_CleanFileWithAnImage_SaysImageTextWasNotChecked()
+    {
+        // #2413: excise has no OCR. A clean audit of a file that holds an image
+        // must not read as covering the text inside it.
+        var path = Path.Combine(Path.GetTempPath(), $"excise-audit-image-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(path, TestPdfBuilder.SinglePage(
+            "VISIBLE",
+            contentSuffix: "q 20 0 0 20 300 300 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /AHx ID ff> EI Q"));
+        try
+        {
+            var human = await RunCliCaptureAsync(["audit", path]);
+            human.ExitCode.Should().Be(0);
+            human.StdOut.Should().Contain(Excise.Ocr.ImageTextCoverage.AuditNote);
+
+            var json = await RunCliCaptureAsync(["audit", path, "--json"]);
+            using var document = JsonDocument.Parse(json.StdOut);
+            document.RootElement.GetProperty("not_checked")[0].GetString()
+                .Should().Be(Excise.Ocr.ImageTextCoverage.AuditNote);
+        }
+        finally { File.Delete(path); }
     }
 
     private static async Task<CliCaptureResult> RunCliCaptureAsync(string[] args)
@@ -110,33 +97,6 @@ public sealed class AuditInspectionHandlerTests : IDisposable
             Console.SetOut(previousOut);
             Console.SetError(previousErr);
             Environment.ExitCode = 0;
-        }
-    }
-
-    private sealed class FakeDifferentialScanner(bool isAvailable) : IDifferentialOcrScanner
-    {
-        internal int AvailabilityProbeCount { get; private set; }
-
-        internal int ScanCount { get; private set; }
-
-        public bool IsAvailable()
-        {
-            AvailabilityProbeCount++;
-            return isAvailable;
-        }
-
-        public IReadOnlyList<DifferentialOcrHit> Scan(byte[] pdfBytes)
-        {
-            pdfBytes.Should().NotBeEmpty();
-            ScanCount++;
-            return
-            [
-                new DifferentialOcrHit(
-                    1,
-                    "RASTER SECRET",
-                    new PdfRectangle(10, 20, 30, 40),
-                    0.95f),
-            ];
         }
     }
 

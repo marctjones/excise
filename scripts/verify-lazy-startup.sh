@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Verify the default Release package keeps heavy optional subsystems out of the
-# normal startup path (#341): Roslyn scripting is not shipped, repo-local
-# tessdata is not bundled unless requested, and building the view model, opening
-# a document and the structural hidden-text reveal do not load Excise.Ocr before
-# the user asks for the rasterized scan, which does (#1780).
+# normal startup path (#341): Roslyn scripting is not shipped, and building the
+# view model, opening a document and the structural hidden-text reveal do not
+# load Excise.Ocr, which reading the scripted redaction results does (#1780).
 
 set -euo pipefail
 
@@ -44,14 +43,7 @@ if [[ -f "$deps" ]] && grep -q 'Microsoft.CodeAnalysis.CSharp.Scripting' "$deps"
     exit 1
 fi
 
-echo "==> Checking tessdata is absent from default Release output"
-if find "$PUBLISH_DIR" \( -path '*/tessdata/*' -o -name '*.traineddata' \) -print -quit | grep -q .; then
-    echo "ERROR: tessdata/traineddata files were published unexpectedly" >&2
-    find "$PUBLISH_DIR" \( -path '*/tessdata/*' -o -name '*.traineddata' \) >&2
-    exit 1
-fi
-
-echo "==> Checking startup and the structural reveal do not load Excise.Ocr, and the rasterized scan does"
+echo "==> Checking startup and the structural reveal do not load Excise.Ocr, and the scripted redaction results do"
 # A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so renaming
 # this test fails here instead of passing having asserted nothing (#941). The test
 # skips when Excise.Ocr is already loaded in its process, which alone in a fresh
@@ -62,13 +54,13 @@ RUN_LOG="$(mktemp)"
 trap 'rm -f "$RUN_LOG"' EXIT
 set +e
 dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj \
-    --filter-method "*OcrStack_IsNotLoadedByStartupOrStructuralReveal_ButIsByTheRasterizedScan" \
+    --filter-method "*ExciseOcr_IsNotLoadedByStartupOrStructuralReveal_ButIsByScriptedRedactionResults" \
     --fail-skips on --minimum-expected-tests 1 2>&1 | tee "$RUN_LOG"
 run_status=${PIPESTATUS[0]}
 set -e
 if [[ $run_status -ne 0 ]]; then
     echo
-    echo "ERROR: the OCR lazy-load test failed, skipped or did not run (exit $run_status)." >&2
+    echo "ERROR: the Excise.Ocr lazy-load test failed, skipped or did not run (exit $run_status)." >&2
     echo "       Alone in a fresh process a skip means Excise.Ocr was already loaded" >&2
     echo "       before the test began (#1780)." >&2
     exit 1

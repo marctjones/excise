@@ -251,10 +251,7 @@ internal static class PdfCommandIds
     public const string DocumentInfo = "document.info";
     public const string BatchWorkflow = "automation.batch";
     public const string AuditHiddenText = "audit.hiddenText";
-    public const string OcrPage = "ocr.page";
 
     public const string RevealHiddenText = "tools.revealHiddenText";
-    public const string RevealRasterizedHiddenText = "tools.revealRasterizedHiddenText";
     public const string VerifySignatures = "tools.verifySignatures";
-    public const string MakeSearchable = "tools.makeSearchable";
 }

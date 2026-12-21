@@ -32,7 +32,7 @@ public class DialogKeyboardFocusTests
     public static TheoryData<string, bool> Dialogs()
     {
         var data = new TheoryData<string, bool>();
-        foreach (var dialog in new[] { "Bates", "Security", "MakeSearchable", "ReduceFileSize", "LinuxPrint" })
+        foreach (var dialog in new[] { "Bates", "Security", "ReduceFileSize", "LinuxPrint" })
         {
             data.Add(dialog, false); // macOS / Linux footer order
             data.Add(dialog, true);  // Windows footer order (#1999)
@@ -47,10 +47,6 @@ public class DialogKeyboardFocusTests
         {
             DataContext = new SecurityDialogViewModel(
                 true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
-        },
-        "MakeSearchable" => new MakeSearchableDialog
-        {
-            DataContext = new MakeSearchableDialogViewModel(true, (_, _, _, _) => throw new NotSupportedException()),
         },
         "ReduceFileSize" => new ReduceFileSizeDialog { DataContext = new ReduceFileSizeDialogViewModel() },
         "LinuxPrint" => new LinuxPrintDialog

@@ -11,9 +11,8 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// ViewModel for the "Document &gt; Security..." dialog (#641): set, change,
-/// or remove password protection on the currently-open document. Mirrors
-/// <see cref="MakeSearchableDialogViewModel"/>'s shape — state owned here,
-/// the actual crypto/IO driven through injected delegates so this class is
+/// or remove password protection on the currently-open document. State is
+/// owned here, the actual crypto/IO driven through injected delegates so this class is
 /// unit-testable without a real window, storage provider, or PDF — see
 /// <c>MainWindowViewModel.Security.cs</c> for the delegates that wire this
 /// up to <see cref="Excise.Core.Writing.PdfDocumentWriter"/>.
@@ -279,9 +278,12 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
 
     /// <summary>
     /// Explicit, bindable mirror of <see cref="ApplyCommand"/>'s canExecute
-    /// state — see <see cref="MakeSearchableDialogViewModel.CanStart"/>'s
-    /// remarks for why this codebase binds <c>IsEnabled</c> directly rather
-    /// than relying on ReactiveCommand's implicit CanExecute wiring.
+    /// state. Avalonia's <c>Button.IsEnabled</c> is not reliably driven by
+    /// <c>ICommand.CanExecute</c> alone in this codebase's usage — every other
+    /// gated command in the app binds <c>IsEnabled</c> directly (see e.g.
+    /// <c>MainWindow.axaml</c>'s <c>IsDocumentLoaded</c> bindings) — so this
+    /// follows the same convention rather than relying on implicit
+    /// command-source wiring.
     /// </summary>
     public bool CanApply =>
         !IsBusy && !IsDone && (IsEncrypted || HasAnyNewPassword || PermissionsChanged) && UserPasswordsMatch;
@@ -370,8 +372,8 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         _removeRestrictionsAsync = removeRestrictionsAsync;
 
         // BehaviorSubject driving canExecute, not ReactiveUI's WhenAnyValue —
-        // matches MakeSearchableDialogViewModel's established workaround for
-        // IL2026/IL3050 trim/AOT-unsafe expression-tree member chains.
+        // the established workaround for IL2026/IL3050 trim/AOT-unsafe
+        // expression-tree member chains.
         _canApply = new BehaviorSubject<bool>(CanApply);
         _canRemove = new BehaviorSubject<bool>(CanRemove);
         ApplyCommand = ReactiveCommand.CreateFromTask(ApplyCoreAsync, _canApply);
@@ -403,7 +405,7 @@ internal sealed class SecurityDialogViewModel : ReactiveObject, IDisposable
         _canApply.OnNext(CanApply);
         _canRemove.OnNext(CanRemove);
         // The XAML binds IsEnabled to CanApply/CanRemove directly (see
-        // MakeSearchableDialogViewModel.CanStart for why), so the computed
+        // CanApply for why), so the computed
         // properties must ALSO raise change notifications — the
         // BehaviorSubjects above only feed the ReactiveCommands. Missing
         // these raises left the Apply button permanently disabled in the

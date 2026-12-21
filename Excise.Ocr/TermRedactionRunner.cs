@@ -26,25 +26,18 @@ public sealed record TermRedactionRequest(
 
     /// <summary>Proceed when the confidence check says Severe (#650).</summary>
     public bool AllowLowConfidence { get; init; }
-
-    /// <summary>Add a temporary OCR text layer before redacting (#1186).</summary>
-    public bool OcrImageText { get; init; }
-
-    /// <summary>Write an image-only, OCR-located copy instead of a structural redaction (#1186).</summary>
-    public bool FlattenOcr { get; init; }
 }
 
 /// <summary>
 /// Outcome of one <see cref="TermRedactionRunner.Execute"/>: the verified count,
 /// every carrier note (survivors, wrapped candidates, NOT SCRUBBED carriers,
-/// attachments, whole images) and the run's diagnostics.
+/// attachments, whole images, image text not checked) and the run's diagnostics.
 /// </summary>
 public sealed record TermRedactionResult(
     string InputPath,
     string OutputPath,
     string Text,
     int Count,
-    bool Flattened,
     IReadOnlyList<string> CarrierNotes,
     IReadOnlyList<string> Diagnostics,
     bool WholeWord = false,   // #1052 — the match rule is part of the result
@@ -60,8 +53,7 @@ public sealed record TermRedactionResult(
     // CarrierNotes' WARNING line); this is "excise never even formed the match".
     bool HasUnremovedWrappedOccurrence = false,
     // The width policy that ran (Refs #1715): whether the removed text's width
-    // is still measurable is part of the result, like the match rule. Null when
-    // the run was flattened (no glyph pass).
+    // is still measurable is part of the result, like the match rule.
     WidthPolicy? Width = null)
 {
     /// <summary>
@@ -88,15 +80,15 @@ public sealed class LowConfidenceExtractionException(string message)
     : InvalidOperationException(message);
 
 /// <summary>
-/// The one redact-a-file workflow (#1501): confidence gate, optional OCR
-/// layer or image-only flattening, Core's term redaction, carrier reporting,
+/// The one redact-a-file workflow (#1501): confidence gate, Core's term
+/// redaction, carrier reporting,
 /// re-encryption and save. <c>excise redact</c>, automation batches and the
 /// GUI scripting harness all call it, so what a scripted redaction reports is
 /// exactly what the CLI reports.
 /// </summary>
 /// <remarks>
 /// It lives here, not in Core, because the confidence gate needs the
-/// independent oracles (mutool, tesseract) that Core's
+/// independent oracle (mutool) that Core's
 /// <see cref="RedactionOptions"/> remark assigns to this layer. It throws
 /// on failure; each front end maps exceptions to its own surface.
 /// </remarks>
@@ -120,28 +112,6 @@ public static class TermRedactionRunner
 
         var outputPath = Path.GetFullPath(request.OutputPath);
         var guardedProgress = CreateProgressCallback(progress, cancellationToken);
-        if (request.FlattenOcr)
-        {
-            var count = new PdfRasterRedactionConverter(new PdfOcrService()).RedactToImageOnly(
-                input.FullName,
-                outputPath,
-                request.Text,
-                request.Options.CaseSensitive,
-                request.Password,
-                request.AllowDecrypt,
-                guardedProgress);
-            cancellationToken.ThrowIfCancellationRequested();
-            // A flattened copy is a fresh image-only PDF: no attachment of the
-            // source is carried into it.
-            return new TermRedactionResult(
-                input.FullName,
-                outputPath,
-                request.Text,
-                count,
-                Flattened: true,
-                CarrierNotes: [],
-                Diagnostics: []);
-        }
 
         using var document = PdfDocumentLifetime.OpenInputForOutput(
             input.FullName,
@@ -174,23 +144,9 @@ public static class TermRedactionRunner
             request.AllowLowConfidence));
         cancellationToken.ThrowIfCancellationRequested();
 
-        SearchableDocumentResult? ocrResult = null;
-        if (request.OcrImageText)
-        {
-            // #1186: a secret painted into a scan has no PDF text carrier, so
-            // normal term redaction cannot locate it. Add a temporary invisible
-            // OCR layer, then send those located boxes through the same glyph and
-            // image-redaction pipeline.
-            var ocr = new PdfOcrService();
-            if (!ocr.IsAvailable())
-            {
-                throw new InvalidOperationException(
-                    "--ocr-image-text requires the tesseract CLI. Install tesseract or redact the image area manually.");
-            }
-
-            ocrResult = new PdfSearchableConverter(ocr).MakeSearchable(document, force: true, cancellationToken: cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-        }
+        // Read before redaction: an image the redaction drops or edits still
+        // held whatever it held.
+        var mayHoldImageText = ImageTextCoverage.MayHoldImageText(document);
 
         // #1089/#1187: report verified removals and use the unified Core
         // redaction surface.
@@ -217,12 +173,12 @@ public static class TermRedactionRunner
             })).Warnings.ToList();
         if (generatedXfaFlattened != null)
             carrierNotes.Add($"XFA: {generatedXfaFlattened}.");
-        if (ocrResult != null)
-        {
-            carrierNotes.Add(
-                $"OCR IMAGE TEXT: added {ocrResult.TotalWordsWritten} invisible OCR word(s) before redaction; " +
-                $"{ocrResult.TotalWordsSkippedEncoding} word(s) could not be represented in the OCR layer.");
-        }
+        // #2413: excise has no OCR, so a term painted into an image (a scan, a
+        // screenshot) has no text carrier and was never searched. Say so
+        // whenever the file holds an image, instead of letting the count read
+        // as covering the pixels.
+        if (mayHoldImageText)
+            carrierNotes.Add(ImageTextCoverage.RedactionNote);
 
         cancellationToken.ThrowIfCancellationRequested();
         document.Save(outputPath, reEncryption);
@@ -298,7 +254,6 @@ public static class TermRedactionRunner
             outputPath,
             request.Text,
             redaction.VerifiedRemovals,
-            Flattened: false,
             carrierNotes,
             diagnostics,
             redaction.WholeWord,
@@ -344,14 +299,14 @@ internal static class RedactionConfidencePolicy
             if (strict)
             {
                 throw new LowConfidenceExtractionException(
-                    "--strict requires an independent extraction-confidence check, but neither mutool " +
-                    "nor tesseract is on PATH. Install one of them, or drop --strict to proceed unverified.");
+                    "--strict requires an independent extraction-confidence check, but mutool is not " +
+                    "on PATH. Install mutool (MuPDF), or drop --strict to proceed unverified.");
             }
 
             return
             [
-                "Warning: redaction could not be independently verified — neither mutool nor tesseract " +
-                "is installed. excise's own extraction was used as-is.",
+                "Warning: redaction could not be independently verified — mutool is not installed. " +
+                "excise's own extraction was used as-is.",
             ];
         }
 

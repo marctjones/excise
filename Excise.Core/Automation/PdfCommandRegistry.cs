@@ -202,13 +202,9 @@ public static class PdfCommandRegistry
             parameters: [Param("workflow", "Workflow JSON file.", "file", true), Param("output", "Optional report JSON path.", "file")],
             resultFields: ["overallStatus", "steps"]),
         Redaction(PdfCommandIds.AuditHiddenText, "Audit Hidden Text", "Find hidden or covered text that can indicate failed visual-only redaction.", cliCommand: "audit", isSecuritySensitive: true),
-        Cli(PdfCommandIds.OcrPage, "OCR Page", "Run OCR on a rendered page.", "ocr",
-            parameters: [Param("file", "PDF file.", "file", true), Param("page", "Page number.", "integer")], resultFields: ["text"]),
 
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
-        Tool(PdfCommandIds.RevealRasterizedHiddenText, "Reveal Rasterized Hidden Text", "Run differential OCR to find rasterized hidden text.", isSecuritySensitive: true),
         Tool(PdfCommandIds.VerifySignatures, "Verify Digital Signatures", "Verify digital signatures in the current document.", isSecuritySensitive: true),
-        Tool(PdfCommandIds.MakeSearchable, "Make Searchable", "OCR a scanned PDF and write the recognized text back as an invisible, searchable text layer."),
     ];
 
     private static readonly IReadOnlyDictionary<string, PdfCommandMetadata> ById =

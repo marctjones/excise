@@ -54,7 +54,7 @@ echo "Excise.App test prereq check"
 echo "================================================="
 echo
 echo "External tools:"
-check_bin tesseract  "apt install tesseract-ocr"  "Excise.Ocr.Tests + RevealRasterizedHidden"
+check_bin tesseract  "apt install tesseract-ocr"  "Redaction bench visual-readability axis (test oracle only)"
 check_bin mutool     "apt install mupdf-tools"    "Excise.Rendering differential vs MuPDF oracle"
 check_bin pdftocairo "apt install poppler-utils"  "Excise.Rendering differential vs Poppler oracle"
 check_bin gs         "brew install ghostscript"    "Optional third rendering oracle for unsettled corpus DIFFs"

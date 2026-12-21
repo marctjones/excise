@@ -20,8 +20,8 @@ namespace Excise.Rendering.Tests.Images;
 /// against the byte array this file constructed.
 ///
 /// Measured result (see the assertions): at 1:1 -- the image's native pixel
-/// grid mapped onto the same number of device pixels, which is what
-/// <c>PdfOcrService</c>'s 300 DPI default produces for a 300 DPI scan -- the
+/// grid mapped onto the same number of device pixels, which is what a 300 DPI
+/// render produces for a 300 DPI scan -- the
 /// render is BIT-EXACT. Not "close", not "rounding": every channel of every
 /// pixel matches, on a 1-pixel checkerboard, which is the pattern a resampling
 /// filter cannot survive.
@@ -101,7 +101,7 @@ public class FullPageImageRenderFidelityTests
             rgb);
 
         // Default RenderOptions apart from the DPI: anti-aliasing stays ON,
-        // which is what a real caller (and PdfOcrService) gets.
+        // which is what a real caller gets.
         using var bitmap = Render(pdf, dpi: 300);
 
         bitmap.Width.Should().Be(ImageWidth, "300 DPI over a 72 pt page is exactly the image's pixel width");

@@ -43,7 +43,6 @@ public class ViewToggleMenuInteractionTests
     [InlineData("ViewAnnotationAuditMenuItem", "ToggleAnnotationAuditModeCommand", "IsAnnotationAuditModeEnabled")]
     [InlineData("ViewExtendedContentMenuItem", "ToggleExtendedContentViewCommand", "IsExtendedContentViewEnabled")]
     [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "RevealHiddenText")]
-    [InlineData("RevealRasterizedHiddenMenuItem", "ToggleRevealRasterizedHiddenCommand", "RevealRasterizedHidden")]
     [InlineData("ViewClipboardMenuItem", "ToggleClipboardSidebarCommand", "IsClipboardSidebarVisible")]
     [InlineData("ViewAttachmentsMenuItem", "ToggleAttachmentsCommand", "IsAttachmentsSidebarVisible")]
     [InlineData("ViewAnnotationToolbarMenuItem", "ToggleAnnotationToolbarCommand", "IsAnnotationToolbarVisible")]

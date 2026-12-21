@@ -9,7 +9,6 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using AwesomeAssertions;
 using Excise.Core.Encryption;
-using Excise.Ocr;
 using Excise.App.Tests.UI.InteractionCoverage;
 using Excise.App.ViewModels;
 using Excise.App.Views;
@@ -19,12 +18,10 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// Drives the dialog INPUT controls (#1087) — SecurityDialog's password fields
-/// and algorithm combo, MakeSearchableDialog's language field, preset combo and
-/// re-OCR checkbox — with real keyboard/pointer input, then asserts the value
+/// and algorithm combo — with real keyboard/pointer input, then asserts the value
 /// the user entered was carried through to the delegate the dialog runs.
 ///
-/// <para>Their BUTTONS were already covered (<c>SecurityDialogUiTests</c>,
-/// <c>MakeSearchableDialogUiTests</c>), so tests clicked Apply/Start on fields
+/// <para>Their BUTTONS were already covered (<c>SecurityDialogUiTests</c>), so tests clicked Apply/Start on fields
 /// nobody had typed into — the one state where the input handling cannot be
 /// wrong. These fill the fields first. Full qpdf-verified encryption of the
 /// resulting file is covered by the encryption writer + interop suite; here the
@@ -118,61 +115,6 @@ public class DialogInputInteractionTests
             "the correct current password was typed, so verification must pass");
 
         AssertRecorded("SecurityDialog/TextBox:CurrentPasswordBox");
-
-        window.Close();
-    }
-
-    [FixedAvaloniaFact]
-    public async Task MakeSearchableDialog_TypedLanguageAndReOcrToggle_AreCarriedToTheOcrRun()
-    {
-        string? runLanguage = null;
-        bool? runForce = null;
-
-        var vm = new MakeSearchableDialogViewModel(
-            tesseractAvailable: true,
-            runOcr: (language, force, progress, _) =>
-            {
-                runLanguage = language;
-                runForce = force;
-                progress.Report((1, 1));
-                return Task.FromResult(new SearchableDocumentResult(1, 0, 3, 0, Array.Empty<SearchablePageResult>()));
-            });
-
-        var window = new MakeSearchableDialog { DataContext = vm };
-        window.Show();
-        window.UpdateLayout();
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-
-        // Pick a preset with a real Down keypress on the preset combo (its
-        // SelectedItem binds Language), moving off the default "eng".
-        var presetCombo = FindByName<ComboBox>(window, "LanguagePresetComboBox");
-        vm.Language.Should().Be("eng", "default before any input");
-        RaiseKeyDown(presetCombo, Key.Down);
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.Language.Should().Be("deu", "a real Down keypress on the preset combo must select the next preset language");
-
-        // Then replace it entirely via real text input (a combined-language string).
-        await TypeInto(window, "LanguageTextBox", "eng+deu", clearFirst: true);
-        vm.Language.Should().Be("eng+deu", "real text input into the language field must flow through the binding");
-
-        // Toggle the "Re-OCR" checkbox with a real click.
-        var reocr = window.GetLogicalDescendants().OfType<CheckBox>()
-            .FirstOrDefault(c => (c.Content as string) == "Re-OCR pages that already have text");
-        reocr.Should().NotBeNull("the dialog must host the Re-OCR checkbox");
-        window.UpdateLayout();
-        await Click(window, reocr!);
-        vm.Force.Should().BeTrue("a real click on the Re-OCR checkbox must set the Force option");
-
-        var startButton = FindByAutomationName<Button>(window, "Start Make Searchable")!;
-        await Click(window, startButton);
-
-        vm.IsDone.Should().BeTrue("the fake OCR delegate completes synchronously");
-        runLanguage.Should().Be("eng+deu", "the typed language must reach the OCR run");
-        runForce.Should().BeTrue("the checked Re-OCR option must reach the OCR run");
-
-        AssertRecorded("MakeSearchableDialog/TextBox:LanguageTextBox");
-        AssertRecorded("MakeSearchableDialog/ComboBox:LanguagePresetComboBox");
-        AssertRecorded("MakeSearchableDialog/CheckBox:Re-OCR pages that already have text");
 
         window.Close();
     }

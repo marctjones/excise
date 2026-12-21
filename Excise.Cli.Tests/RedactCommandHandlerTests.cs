@@ -51,7 +51,8 @@ public sealed class RedactCommandHandlerTests : IDisposable
         result.Count.Should().Be(1);
         result.InputPath.Should().Be(Path.GetFullPath(input));
         result.OutputPath.Should().Be(Path.GetFullPath(output));
-        result.Flattened.Should().BeFalse();
+        result.CarrierNotes.Should().NotContain(Excise.Ocr.ImageTextCoverage.RedactionNote,
+            "a page with no image has no image text to leave unchecked");
         stdout.ToString().Should().BeEmpty();
         stderr.ToString().Should().BeEmpty(
             "the handler returns diagnostics and leaves presentation to its caller");
@@ -77,6 +78,38 @@ public sealed class RedactCommandHandlerTests : IDisposable
             Excise.Core.Redaction.RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
     }
 
+    [Theory]
+    // An inline image on the page (§8.9.7).
+    [InlineData("q 20 0 0 20 300 300 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /AHx ID ff> EI Q")]
+    // An image XObject drawn on the page.
+    [InlineData("")]
+    public void Execute_OnAFileWithAnImage_SaysImageTextWasNotChecked(string contentSuffix)
+    {
+        // #2413: excise has no OCR, so a term painted into an image was never
+        // searched, and the run must say so rather than read as covering it.
+        var input = Path.Combine(_tempDirectory, "image.pdf");
+        var output = Path.Combine(_tempDirectory, "output.pdf");
+        var bytes = TestPdfBuilder.SinglePage("SECRET PUBLIC", contentSuffix: contentSuffix);
+        if (contentSuffix.Length == 0)
+        {
+            using var doc = Excise.Core.Document.PdfDocument.Open(bytes);
+            using (var g = doc.GetPage(1).GetGraphics())
+            {
+                g.DrawImage(Excise.Core.Graphics.PdfImage.FromRgb(1, 1, [9, 9, 9]), 300, 300, 20, 20);
+                g.Flush();
+            }
+            bytes = doc.SaveToBytes();
+        }
+
+        File.WriteAllBytes(input, bytes);
+
+        var result = RedactCommandHandler.Execute(new RedactCommandRequest(input, output, "SECRET"),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Count.Should().Be(1);
+        result.CarrierNotes.Should().Contain(Excise.Ocr.ImageTextCoverage.RedactionNote);
+    }
+
     [Fact]
     public void Execute_PreCancelled_DoesNotOpenOrWriteFiles()
     {
@@ -92,19 +125,5 @@ public sealed class RedactCommandHandlerTests : IDisposable
 
         act.Should().Throw<OperationCanceledException>();
         File.Exists(output).Should().BeFalse();
-    }
-
-    [Fact]
-    public void Execute_RejectsConflictingFlattenAndStructuralOptions()
-    {
-        var act = () => RedactCommandHandler.Execute(new RedactCommandRequest(
-            Path.Combine(_tempDirectory, "input.pdf"),
-            Path.Combine(_tempDirectory, "output.pdf"),
-            "SECRET",
-            DrawBox: false,
-            FlattenOcr: true));
-
-        act.Should().Throw<ArgumentException>()
-            .WithMessage("*flatten-ocr*");
     }
 }

@@ -4,6 +4,7 @@ using Excise.Core.Document;
 
 using Excise.Cli;
 using Excise.Core.Primitives;
+using Excise.Ocr;
 
 namespace Excise.Cli.Commands;
 
@@ -17,24 +18,12 @@ internal static class AuditCommand
             Description = "Emit machine-readable JSON instead of the human-readable report",
             DefaultValueFactory = _ => false,
         };
-        var deepOption = new Option<bool>("--deep")
-        {
-            Description =
-                "Also run differential OCR: render the page twice (with and " +
-                "without overlays stripped), OCR both, and report words " +
-                "recoverable from the underlying image but hidden in the " +
-                "displayed render. Catches rasterized-leak cases the " +
-                "structural detector can't see. Requires `tesseract` on PATH.",
-            DefaultValueFactory = _ => false,
-        };
-
         var command = new Command(
             "audit",
             "Detect text hidden behind opaque overlays (black-box redaction audit)")
         {
             fileArgument,
             jsonOption,
-            deepOption,
         };
 
         command.SetAction(parseResult =>
@@ -50,20 +39,13 @@ internal static class AuditCommand
             {
                 var result = AuditInspectionHandler.Execute(new AuditInspectionRequest(
                     file.FullName,
-                    Password: null,
-                    Deep: parseResult.GetValue(deepOption)));
+                    Password: null));
 
                 if (parseResult.GetValue(jsonOption))
                     WriteJson(result);
                 else
                     WriteHuman(result);
                 return result.TotalHitCount == 0 ? 0 : 2;
-            }
-            catch (DeepAuditUnavailableException)
-            {
-                Console.Error.WriteLine(
-                    "--deep requires tesseract on PATH. Install with `apt install tesseract-ocr`.");
-                return 1;
             }
 #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
             catch (Exception ex)
@@ -81,13 +63,9 @@ internal static class AuditCommand
     {
         if (result.TotalHitCount == 0)
         {
-            Console.WriteLine(result.DeepRun
-                ? "✓ No hidden text detected (structural + differential OCR clean)."
-                : "✓ No hidden text detected.");
-            return;
+            Console.WriteLine("✓ No hidden text detected in the PDF's text.");
         }
-
-        if (result.StructuralHits.Count > 0)
+        else
         {
             Console.WriteLine($"✗ {result.StructuralHits.Count} structural hidden-text leak(s):");
             foreach (var hit in result.StructuralHits)
@@ -98,18 +76,10 @@ internal static class AuditCommand
             }
         }
 
-        if (result.DifferentialOcrHits.Count > 0)
-        {
-            Console.WriteLine(
-                $"✗ {result.DifferentialOcrHits.Count} differential-OCR leak(s) " +
-                "(text in raster, hidden by overlay):");
-            foreach (var hit in result.DifferentialOcrHits)
-            {
-                Console.WriteLine(
-                    $"  Page {hit.PageNumber} at ({hit.BoundingBox.Left:F1}, {hit.BoundingBox.Bottom:F1}) " +
-                    $"[conf {hit.Confidence:F2}]: \"{hit.Text}\"");
-            }
-        }
+        // #2413: the audit reads the PDF's structure, not pixels; a file with an
+        // image says so instead of letting "no hidden text" read as covering it.
+        if (result.ImageTextNotChecked)
+            Console.WriteLine(ImageTextCoverage.AuditNote);
     }
 
     private static void WriteJson(AuditInspectionResult result)
@@ -120,11 +90,7 @@ internal static class AuditCommand
                 Text: hit.Text,
                 BoundingBox: Box(hit.BoundingBox),
                 HiddenBy: hit.HiddenBy)).ToArray(),
-            DifferentialOcr: result.DifferentialOcrHits.Select(hit => new DifferentialHitJson(
-                Page: hit.PageNumber,
-                Text: hit.Text,
-                BoundingBox: Box(hit.BoundingBox),
-                Confidence: hit.Confidence)).ToArray());
+            NotChecked: result.ImageTextNotChecked ? [ImageTextCoverage.AuditNote] : []);
         Console.WriteLine(CliJson.Serialize(report, CliJsonContext.Default.AuditJsonReport));
     }
 
@@ -133,18 +99,11 @@ internal static class AuditCommand
 
     internal sealed record AuditJsonReport(
         IReadOnlyList<StructuralHitJson> Structural,
-        [property: JsonPropertyName("differential_ocr")]
-        IReadOnlyList<DifferentialHitJson> DifferentialOcr);
+        [property: JsonPropertyName("not_checked")] IReadOnlyList<string> NotChecked);
 
     internal sealed record StructuralHitJson(
         int Page,
         string Text,
         [property: JsonPropertyName("bbox")] double[] BoundingBox,
         [property: JsonPropertyName("hidden_by")] string HiddenBy);
-
-    internal sealed record DifferentialHitJson(
-        int Page,
-        string Text,
-        [property: JsonPropertyName("bbox")] double[] BoundingBox,
-        float Confidence);
 }

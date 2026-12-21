@@ -244,8 +244,7 @@ internal sealed class DocumentSecurityActions
     /// source's mask is all-allowed, so it gains no restrictions. The same
     /// holds for <c>/EncryptMetadata</c>: a source that left its metadata in
     /// the clear keeps it so, and an unencrypted source gets the default (#2085).
-    /// Internal (not private) so tests can drive this directly, mirroring
-    /// <c>RunMakeSearchableAsync</c>'s visibility.
+    /// Internal (not private) so tests can drive this directly.
     /// </summary>
     /// <param name="permissions">
     /// The copy's <c>/P</c> when the user changed the dialog's permission boxes (#2086); null keeps

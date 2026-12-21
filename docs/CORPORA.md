@@ -2,7 +2,7 @@
 
 Every external corpus excise can use, why it is here, and how to get it.
 
-**The data is never in git.** `test-pdfs/`, `tools/vendor/` and `tessdata/` are
+**The data is never in git.** `test-pdfs/` and `tools/vendor/` are
 gitignored; the *scripts* and the *registry* are tracked. A clean checkout can
 rebuild every corpus it needs and store none of them. `scripts/corpus.sh
 verify` enforces that — it fails if any registered destination is committable,

@@ -443,8 +443,7 @@ partial class Program
         var input = ResolveRequiredInputPath(step.Input, baseDirectory);
         var result = AuditInspectionHandler.Execute(new AuditInspectionRequest(
             input,
-            step.Password,
-            Deep: false));
+            step.Password));
         var hits = result.StructuralHits;
         if (hits.Count > 0 && step.AllowFindings != true)
             throw new AutomationValidationException(

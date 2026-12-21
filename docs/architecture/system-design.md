@@ -75,9 +75,6 @@ chains are:
 - **Edit and save (`edit-save`)**: delivery owns transient intent → typed domain
   mutations apply under conservation policy → writer serializes → reopened
   rendering and focused tests judge the result.
-- **Make searchable (`make-searchable`)**: renderer supplies the OCR raster →
-  native adapter owns engine lifetime → OCR layer interprets results and builds
-  text operations → writer persists the result.
 - **Verify signature (`verify-signature`)**: parser validates structure and byte
   ranges → security layer judges CMS integrity and permissions → platform layer
   evaluates trust where supported → independent fixtures/tools corroborate.

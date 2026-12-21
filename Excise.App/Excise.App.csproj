@@ -24,7 +24,6 @@
          full and t2), so its JSON contexts are load-bearing in a shipped artifact - the
          analyzer moves the failure from a silent empty object to a compile-time warning. -->
     <IsAotCompatible>true</IsAotCompatible>
-    <IncludeTessdataInApp Condition="'$(IncludeTessdataInApp)' == ''">false</IncludeTessdataInApp>
   </PropertyGroup>
 
   <!-- Release startup/responsiveness tuning (#339). These only take effect for
@@ -203,16 +202,6 @@
          scripts/generate-license-manifest.sh and read by AboutWindow at
          runtime. Embedded so the dialog has nothing to load from disk. -->
     <EmbeddedResource Include="Assets\third-party-licenses.json" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Tesseract language data is large and not needed for normal viewing.
-         The app shells out to system `tesseract`; bundle repo-local tessdata
-         only for explicit developer/offline builds. -->
-    <None Include="..\tessdata\*.traineddata" Condition="'$(IncludeTessdataInApp)' == 'true' and Exists('..\tessdata')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>tessdata\%(Filename)%(Extension)</Link>
-    </None>
   </ItemGroup>
 
   <ItemGroup>

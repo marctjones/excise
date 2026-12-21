@@ -292,7 +292,6 @@ public class GuiWorkflowCoverageMatrixTests
             Modality.Mouse | Modality.Menu,
             [
                 Capability.Covered("reveal toggle flushes highlights for hidden text", typeof(RevealHiddenTextTests), nameof(RevealHiddenTextTests.RevealToggle_FlushesHighlightsForHiddenText)),
-                Capability.Covered("reveal text hidden by a raster overlay inside an image", typeof(RevealHiddenTextTests), nameof(RevealHiddenTextTests.RevealRasterizedHidden_FindsTextHiddenByOverlayInsideImage)),
             ]),
         new("Audit signatures with clear user-facing states",
             Modality.Menu,

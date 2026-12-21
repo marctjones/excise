@@ -115,19 +115,13 @@ public class RedactionConfidenceCheckerTests
     }
 
     // ------------------------------------------------------------------
-    // CheckDocument: end-to-end, needs a real oracle (mutool preferred —
-    // fast, no rasterization; falls back to tesseract). Skips cleanly
-    // when neither is installed, matching the rest of this test suite's
-    // convention for optional-tool-gated tests.
+    // CheckDocument: end-to-end, needs the real oracle (mutool).
     // ------------------------------------------------------------------
-
-    private static bool AnyOracleAvailable =>
-        MutoolReferenceRenderer.IsAvailable || new PdfOcrService().IsAvailable();
 
     [Fact]
     public void CheckDocument_HealthyPlainTextDocument_ReportsOk()
     {
-        Assert.SkipUnless(AnyOracleAvailable, "neither mutool nor tesseract is installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.CreateNew();
         var page = doc.Pages.AddBlank(612, 792);
@@ -154,7 +148,7 @@ public class RedactionConfidenceCheckerTests
         // WorstTier_* above proves the aggregation math directly; this
         // proves CheckDocument's plumbing actually produces one result
         // per real page rather than collapsing/averaging across pages.
-        Assert.SkipUnless(AnyOracleAvailable, "neither mutool nor tesseract is installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.CreateNew();
         var page1 = doc.Pages.AddBlank(612, 792);
@@ -179,7 +173,7 @@ public class RedactionConfidenceCheckerTests
     [Fact]
     public void CheckDocument_DoesNotMutateTheDocument()
     {
-        Assert.SkipUnless(AnyOracleAvailable, "neither mutool nor tesseract is installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
         using var doc = PdfDocument.CreateNew();
         var page = doc.Pages.AddBlank(612, 792);

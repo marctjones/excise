@@ -55,6 +55,10 @@ semantic versioning.
 - **A form's "check only one" boxes stay one choice** (#2285). Some forms bind several check boxes to one value in their XFA data, such as the seven tax-classification boxes on the IRS W-9. Checking a second box left the first one checked, so the saved file showed two boxes in most PDF viewers and one in Acrobat. Checking a box now unchecks the others bound to the same value, and Undo puts them back.
 - **Single-page view no longer errors when you click right after filling a field** (#2289). A change to the page's content, such as an XFA form fill, released the page image while it was still on screen, and a click before the page was redrawn threw an error. The old image now stays on screen until the redrawn page replaces it, and is released then.
 
+### Removed
+
+- **OCR and tesseract** (#2413). excise no longer uses tesseract, as a command or through the libtesseract binding (`Excise.Ocr.Native` is gone), so nothing asks for a separate install on macOS or Windows. Removed with it: Tools > Make Searchable, Tools > Reveal Rasterized Hidden Text, `excise ocr`, `excise make-searchable`, `excise redact --ocr-image-text` and `--flatten-ocr`, `excise audit --deep`, `excise unredact --ocr`, the scripting `FlattenOcrRedactCommand`, and the `.deb`'s tesseract recommendation. A removed flag is refused, not ignored. Text painted into an image is now never searched, and every report says so: `excise redact` adds an `IMAGE TEXT NOT CHECKED` note, `excise audit` prints that text inside images was not checked (`not_checked` in `--json`), and every `unredact` report lists the OCR channel as not checked. The redaction confidence check uses mutool only; without it the run says it was not independently verified, and `--strict` refuses. Redact a scanned or pictured area by drawing a box over it.
+
 ## [3.22.0] - 2026-12-19
 
 ### Added

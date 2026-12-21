@@ -20,8 +20,7 @@ internal static class RedactCommandTestDriver
         string? password = null,
         bool closeWidth = false,
         bool drawBox = true,
-        (double R, double G, double B)? boxColor = null,
-        bool ocrImageText = false)
+        (double R, double G, double B)? boxColor = null)
         => RunRedactWithNotes(
             inputPath,
             outputPath,
@@ -33,8 +32,7 @@ internal static class RedactCommandTestDriver
             password,
             closeWidth,
             drawBox,
-            boxColor,
-            ocrImageText).Count;
+            boxColor).Count;
 
     internal static (int Count, IReadOnlyList<string> CarrierNotes) RunRedactWithNotes(
         string inputPath,
@@ -48,7 +46,6 @@ internal static class RedactCommandTestDriver
         bool closeWidth = false,
         bool drawBox = true,
         (double R, double G, double B)? boxColor = null,
-        bool ocrImageText = false,
         Action<int, int>? progress = null)
     {
         var result = RedactCommandHandler.Execute(new RedactCommandRequest(
@@ -62,8 +59,7 @@ internal static class RedactCommandTestDriver
             password,
             closeWidth,
             drawBox,
-            boxColor,
-            ocrImageText),
+            boxColor),
             progress);
 
         foreach (var diagnostic in result.Diagnostics)

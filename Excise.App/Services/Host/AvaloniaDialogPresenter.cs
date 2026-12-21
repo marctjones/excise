@@ -43,7 +43,6 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             SecurityDialogViewModel => new SecurityDialog(),
             ReduceFileSizeDialogViewModel => new ReduceFileSizeDialog(),
             BatesNumberingDialogViewModel => new BatesNumberingDialog(),
-            MakeSearchableDialogViewModel => new MakeSearchableDialog(),
             PreferencesViewModel => new PreferencesWindow(),
             _ => throw new ArgumentException(
                 $"No dialog view for {dialogViewModel.GetType().Name}", nameof(dialogViewModel)),

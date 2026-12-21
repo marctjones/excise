@@ -61,8 +61,6 @@ t render-quality-strict Excise.Rendering.Tests --filter-trait "Kind=RenderQualit
 t app-oracles Excise.App.Tests --filter-method '*IndependentExtractor*' --filter-method '*IndependentRenderer*' \
     --filter-method '*IndependentTools*' --filter-method '*IndependentPdftotextOracle*' \
     --filter-method '*PdfsigReportsValidUntrustedSignature*' \
-    --filter-method '*RevealRasterizedHidden_FindsTextHiddenByOverlayInsideImage*' \
-    --filter-method '*RunMakeSearchable_ThenOnCompleted_MakesScanSearchable*' \
     --filter-method '*RealWorldForm_RemoveThenSaveAs_DropsThePageAndKeepsTheAcroFormIntact*'
 t Excise.App.Tests Excise.App.Tests
 
@@ -70,14 +68,14 @@ t Excise.App.Tests Excise.App.Tests
 # rather than skipped, and the redaction suites kept their size. The architecture
 # and oracle checks are tests in Excise.Core.Tests/Repository/.
 step rendering-oracles-floor scripts/check-oracle-floor.sh "$out/rendering-oracles.trx" 4000 "rendering Differential+Corpus"
-step app-oracles-floor scripts/check-oracle-floor.sh "$out/app-oracles.trx" 13 "App.Tests independent-oracle"
+step app-oracles-floor scripts/check-oracle-floor.sh "$out/app-oracles.trx" 11 "App.Tests independent-oracle"
 step core-oracles-floor scripts/check-oracle-floor.sh "$out/core-oracles.trx" 14 "Core.Tests tool-gated"
 step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "redaction suites (trx union)" \
     --select --run-dir "$out" --sln excise.sln --discover \
     $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Ocr.Tests) \
     $(trx rendering-deterministic) $(trx rendering-oracles) $(trx Excise.App.Tests) \
-    --floor Excise.Core.Tests=458:458 --floor Excise.Rendering.Tests=1050:240 --floor Excise.App.Tests=131:131 \
-    --floor Excise.Cli.Tests=6:6 --floor Excise.Ocr.Tests=22:22 --total-floor 1700:870 \
+    --floor Excise.Core.Tests=458:458 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
+    --floor Excise.Cli.Tests=6:6 --floor Excise.Ocr.Tests=22:22 --total-floor 1698:868 \
     --class-floor RedactionCollateralHarness=900:90 --class-floor RedactionRemoteCollateralTests=12:12 \
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.

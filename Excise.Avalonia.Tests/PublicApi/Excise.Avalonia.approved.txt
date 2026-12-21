@@ -48,16 +48,10 @@ namespace Excise.Avalonia.Controls
     }
     public sealed class HiddenTextHighlight : System.IEquatable<Excise.Avalonia.Controls.HiddenTextHighlight>
     {
-        public HiddenTextHighlight(string Text, Excise.Core.Document.PdfPageRect Bounds, string HiddenBy, Excise.Avalonia.Controls.HiddenTextSource Source = 0) { }
+        public HiddenTextHighlight(string Text, Excise.Core.Document.PdfPageRect Bounds, string HiddenBy) { }
         public Excise.Core.Document.PdfPageRect Bounds { get; init; }
         public string HiddenBy { get; init; }
-        public Excise.Avalonia.Controls.HiddenTextSource Source { get; init; }
         public string Text { get; init; }
-    }
-    public enum HiddenTextSource
-    {
-        Structural = 0,
-        DifferentialOcr = 1,
     }
     public enum InteractionMode
     {

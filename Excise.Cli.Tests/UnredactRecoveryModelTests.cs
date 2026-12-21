@@ -156,7 +156,7 @@ public class UnredactRecoveryModelTests
 
     private static UnredactCommandInput Input(string path) => new(
         path, "certain", DictionaryPath: null, Tolerance: 0.5,
-        MaxCandidates: 200, UseOcr: false, NoCorroboration: false);
+        MaxCandidates: 200, NoCorroboration: false);
 
     private static string TextUnderBox(string text)
     {

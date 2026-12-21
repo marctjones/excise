@@ -2302,9 +2302,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>Removes a file from the recent files list (Issue #25: handles deleted files).</summary>
     private void RemoveFromRecentFiles(string filePath) => _recentFilesList.Remove(filePath);
 
-    // OCR removed in the pure-Excise.Core migration. Reintroduce later
-    // as a excise CLI subcommand if needed.
-
     // Signature Verification Command
     private async Task VerifySignaturesAsync()
     {

@@ -16,8 +16,7 @@ namespace Excise.App.ViewModels;
 /// <para>
 /// Collects the stamp settings and hands back a <see cref="BatesOptions"/>;
 /// it never touches a <c>PdfDocument</c>, so it is unit-testable with no open
-/// document — the same decoupling <see cref="MakeSearchableDialogViewModel"/>
-/// uses.
+/// document — the same decoupling <see cref="SecurityDialogViewModel"/> uses.
 /// </para>
 /// <para>
 /// Bates numbering was listed in README's Desktop app feature list while
@@ -101,8 +100,7 @@ internal sealed class BatesNumberingDialogViewModel : ReactiveObject
     /// <c>WhenAnyValue(...)</c>: the expression-based overload is
     /// <c>RequiresUnreferencedCode</c> (IL2026) because it walks member chains
     /// by reflection, and this project keeps a zero-warning build and a
-    /// trim/AOT-safe app — the same reason
-    /// <see cref="MakeSearchableDialogViewModel"/> avoids the reflection-based
+    /// trim/AOT-safe app — the same reason the app avoids the reflection-based
     /// JSON overloads.
     /// </remarks>
     private void RaisePreviewChanged() => this.RaisePropertyChanged(nameof(Preview));

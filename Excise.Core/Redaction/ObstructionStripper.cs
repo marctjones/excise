@@ -11,10 +11,7 @@ namespace Excise.Core.Redaction;
 /// content, this exposes content that an overlay was hiding.
 /// </summary>
 /// <remarks>
-/// <para>Used by differential-OCR auditing: render the page once
-/// normally, render it again with obstructions stripped, OCR both,
-/// and the diff is text the document was successfully hiding from
-/// the rendered view.</para>
+/// <para>No production caller since OCR was removed; see issue #2415.</para>
 /// <para>What "opaque overlay" means here: a filled-path painting op
 /// (<c>f</c>/<c>F</c>/<c>f*</c>/<c>B</c>/<c>B*</c>/<c>b</c>/<c>b*</c>)
 /// painted in a non-white fill colour (black until a colour operator says

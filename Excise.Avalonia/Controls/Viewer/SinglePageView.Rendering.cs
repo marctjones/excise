@@ -79,16 +79,9 @@ internal sealed partial class SinglePageView
         foreach (var h in highlights)
         {
             var bounds = ToAvaloniaRect(ToViewerDips(h.Bounds));
-            // Color code by source: yellow for structural (we have the
-            // exact characters), orange for differential-OCR (recovered
-            // from raster — confidence is OCR-typical, less certain).
-            var (fill, stroke, ink) = h.Source == HiddenTextSource.DifferentialOcr
-                ? (Color.FromArgb(220, 255, 165, 0),  // orange
-                   Color.FromArgb(255, 200, 80, 0),
-                   Color.FromArgb(255, 120, 40, 0))
-                : (Color.FromArgb(230, 255, 255, 0),  // yellow
-                   Color.FromArgb(255, 220, 20, 20),
-                   Color.FromArgb(255, 180, 0, 0));
+            var fill = Color.FromArgb(230, 255, 255, 0);  // yellow
+            var stroke = Color.FromArgb(255, 220, 20, 20);
+            var ink = Color.FromArgb(255, 180, 0, 0);
 
             var bg = new Rectangle
             {

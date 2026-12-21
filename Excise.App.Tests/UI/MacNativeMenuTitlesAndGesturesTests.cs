@@ -111,7 +111,6 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Tools/Attachments|",
         "Tools/Bates Numbering...|",
         "Tools/Reveal Hidden Text|",
-        "Tools/Reveal Rasterized Hidden Text|",
         "Tools/Auto-detect Form Fields|",
         "Window|",
         "Window/Show Previous Tab|Tab+Control, Shift",

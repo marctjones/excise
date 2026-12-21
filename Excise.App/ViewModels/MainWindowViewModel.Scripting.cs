@@ -63,9 +63,6 @@ internal partial class MainWindowViewModel : IDocumentScriptingHost
     /// <summary>Redact all occurrences of text (for Roslyn scripts); completes when they are queued.</summary>
     public Task RedactTextCommand(string text) => Scripting.RedactTextCommand(text);
 
-    /// <summary>Write an explicitly image-only OCR-redacted copy; terminal and immediate.</summary>
-    public Task FlattenOcrRedactCommand(string outputPath, string text) => Scripting.FlattenOcrRedactCommand(outputPath, text);
-
     /// <summary>Apply all pending redactions to the in-memory document (for Roslyn scripts).</summary>
     public Task ApplyRedactionsCommand() => Scripting.ApplyRedactionsCommand();
 

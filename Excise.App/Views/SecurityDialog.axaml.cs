@@ -8,8 +8,7 @@ namespace Excise.App.Views;
 /// protection. All state and behavior live in
 /// <see cref="SecurityDialogViewModel"/> — this code-behind only wires the
 /// view model's <see cref="SecurityDialogViewModel.CloseRequested"/> event
-/// to actually closing the window, matching
-/// <see cref="MakeSearchableDialog"/>'s code-behind.
+/// to actually closing the window.
 /// </summary>
 internal partial class SecurityDialog : Window
 {

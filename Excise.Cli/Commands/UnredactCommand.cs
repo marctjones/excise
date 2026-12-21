@@ -40,10 +40,6 @@ internal static class UnredactCommand
                 "recovered text by design. Refuses to overwrite the input.",
         };
         var jsonOption = new Option<bool>("--json") { Description = "Machine-readable JSON output" };
-        var ocrOption = new Option<bool>("--ocr")
-        {
-            Description = "certain mode: also run the OCR differential (scanned redactions). Needs tesseract.",
-        };
         var carriersOption = new Option<string>("--carriers")
         {
             Description = "certain mode: hidden (default: only carrier text a reader cannot already see) | " +
@@ -62,7 +58,7 @@ internal static class UnredactCommand
             Description =
                 "Also run the DEFERRED channels (#1690): raster content under a mark and " +
                 "orphaned/masked image originals. Off by default — they report presence, not a " +
-                "value, so nothing grades them. The OCR differential has its own flag (--ocr).",
+                "value, so nothing grades them. Text inside images is never checked: excise has no OCR.",
         };
         // #1707 — the caller picks the threshold instead of inheriting ours.
         var failOnOption = new Option<string>("--fail-on")
@@ -82,10 +78,10 @@ internal static class UnredactCommand
             "unredact",
             "Recover or estimate TEXT a redaction leaked (audit; reports constraints, not asserted secrets). " +
             "#1690: focused on text recovery — the image channels are deferred behind " +
-            RecoveryChannelTiers.OptInFlag + " and the OCR differential behind --ocr.")
+            RecoveryChannelTiers.OptInFlag + ".")
         {
             fileArg, modeOption, dictOption, toleranceOption, maxOption,
-            jsonOption, ocrOption, noCorroborationOption, restoreOption,
+            jsonOption, noCorroborationOption, restoreOption,
             carriersOption, verboseOption, includeDeferredOption, failOnOption,
         };
 
@@ -105,7 +101,6 @@ internal static class UnredactCommand
                 dictionary?.FullName,
                 parseResult.GetValue(toleranceOption),
                 parseResult.GetValue(maxOption),
-                parseResult.GetValue(ocrOption),
                 parseResult.GetValue(noCorroborationOption),
                 parseResult.GetValue(restoreOption)?.FullName,
                 IncludeVisibleCarriers: carriers == "all" || parseResult.GetValue(verboseOption),

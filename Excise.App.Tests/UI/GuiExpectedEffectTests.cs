@@ -136,7 +136,6 @@ public class GuiExpectedEffectTests
         new("TogglePolygonModeCommand", null),
         new("TogglePolyLineModeCommand", null),
         new("ToggleRevealHiddenTextCommand", null),
-        new("ToggleRevealRasterizedHiddenCommand", null),
 
         // File-dialog-backed commands. Under the default headless VM (no DI
         // container, no stubbed StorageProvider/MainWindowResolver) their
@@ -158,7 +157,6 @@ public class GuiExpectedEffectTests
         new("ExportCurrentPageCommand", null),
         new("ExportPagesCommand", null),
         new("SaveFlattenedFormCopyCommand", null),
-        new("MakeSearchableCommand", null),
         new("SecurityCommand", null),
         // #1563: the fixture carries no attachments, so these no-op (and the
         // folder picker is inert headlessly).

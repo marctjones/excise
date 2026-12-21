@@ -13,9 +13,9 @@ namespace Excise.Core.Redaction.Recovery;
 /// assembles the one <see cref="RecoveryReport"/>.
 ///
 /// <para><b>What is NOT here, and why that is deliberate.</b> The width-residue
-/// channel needs a renderer's glyph positions to corroborate a gap, and the OCR
-/// differential needs tesseract; both live outside this assembly. Rather than
-/// pull those dependencies into the engine, the caller adds their findings to
+/// channel needs a renderer's glyph positions to corroborate a gap, so it lives
+/// outside this assembly. Rather than pull that dependency into the engine, the
+/// caller adds its findings to
 /// the same builder. The report is one model either way — which is the point of
 /// #1587 — and a caller that runs fewer channels says so through
 /// <see cref="RecoveryReportBuilder.ChannelSkipped"/> instead of producing a
@@ -23,8 +23,9 @@ namespace Excise.Core.Redaction.Recovery;
 ///
 /// <para><b>#1690 — the TEXT focus.</b> By default this runs the Tier 1
 /// channels only: the deferred image channels (<c>covered-image</c>,
-/// <c>image-layer</c>) are declared SKIPPED with their reason, and the OCR
-/// differential is the caller's to add as it always was. They are deferred, not
+/// <c>image-layer</c>) are declared SKIPPED with their reason. The OCR
+/// differential is always declared SKIPPED: excise has no OCR (#2413). The image
+/// channels are deferred, not
 /// deleted — <see cref="RecoveryScanOptions.IncludingDeferred"/> runs them, and
 /// the bench still measures them. See <see cref="RecoveryChannelTiers"/>, whose
 /// <see cref="RecoveryChannelTiers.BlindSpot"/> is what a skipping report must
@@ -112,6 +113,11 @@ public static class RecoveryScanner
         AddImageLayerLeaks(document, builder, cancellationToken, options);
         AddMarkFits(document, marks, builder, dictionary, cancellationToken);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
+
+        // #2413: no OCR engine, so text inside images is never checked. Declared
+        // here, not by each caller, so no report can read as covering it.
+        builder.ChannelSkipped(Channels.OcrDifferential,
+            RecoveryChannelTiers.DeferralReason(Channels.OcrDifferential));
 
         return builder;
     }

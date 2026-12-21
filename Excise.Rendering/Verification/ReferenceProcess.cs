@@ -42,8 +42,8 @@ internal static class ReferenceProcess
     /// <summary>
     /// Runs <paramref name="command"/> for at most <paramref name="timeoutMs"/> and kills its tree on
     /// timeout. Both pipes are drained from the start: a child that fills one 64 KB pipe while nobody
-    /// reads it blocks forever, which read as a TIMEOUT verdict for a tool whose work was done (the
-    /// same drain PdfOcrService does). Resources are sampled while it runs, whichever tool it is.
+    /// reads it blocks forever, which read as a TIMEOUT verdict for a tool whose work was done.
+    /// Resources are sampled while it runs, whichever tool it is.
     /// </summary>
     internal static ReferenceProcessRun Run(string command, IEnumerable<string> args, int timeoutMs,
         IEnumerable<KeyValuePair<string, string>>? environment = null)

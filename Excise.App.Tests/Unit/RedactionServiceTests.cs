@@ -400,26 +400,6 @@ public class RedactionServiceTests : IDisposable
         doc.PageCount.Should().Be(3);
     }
 
-    [Fact]
-    public void FlattenOcr_WritesImageOnlyOutputWithoutTheTargetTextLayer()
-    {
-        Assert.SkipUnless(new PdfOcrService().IsAvailable(), "tesseract not installed");
-        var inputPath = CreateTestFile("flatten-input.pdf", path =>
-            TestPdfGenerator.CreateSimpleTextPdf(path, "GUIFLATTENSECRET"));
-        var outputPath = Path.Combine(_tempDir, "flatten-output.pdf");
-
-        var result = TermRedactionRunner.Execute(new TermRedactionRequest(
-            inputPath, outputPath, "GUIFLATTENSECRET", RedactionOptions.Default)
-        { FlattenOcr = true });
-
-        result.Flattened.Should().BeTrue();
-        result.Count.Should().BeGreaterThan(0);
-        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(outputPath), "GUIFLATTENSECRET")
-            .Should().BeEmpty("the image-only output must not retain the target in any saved text carrier");
-        using var output = PdfDocument.Open(File.ReadAllBytes(outputPath));
-        output.GetPage(1).Text.Should().BeEmpty("the GUI image-only path must not recreate an OCR text layer");
-    }
-
     #endregion
 
     #region Integration Tests

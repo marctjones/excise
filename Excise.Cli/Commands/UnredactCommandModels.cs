@@ -14,7 +14,6 @@ internal sealed record UnredactCommandInput(
     string? DictionaryPath,
     double Tolerance,
     int MaxCandidates,
-    bool UseOcr,
     bool NoCorroboration,
     // Last, with defaults: this is a positional record and every existing
     // caller constructs it positionally.

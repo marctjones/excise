@@ -201,7 +201,6 @@ else
         --self-contained true \
         -p:PublishAot=true \
         -p:PublishReadyToRun=false \
-        -p:IncludeTessdataInApp=false \
         --artifacts-path "$AOT_ARTIFACTS_DIR" \
         -o "$PUBLISH_DIR" >> "$BUILD_LOG" 2>&1 || build_rc=$?
     binary_path="$PUBLISH_DIR/Excise.App"

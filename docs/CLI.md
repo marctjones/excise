@@ -18,14 +18,15 @@ excise optimize          <input> <output> [--preset lossless|high|standard|scree
 excise fill-form         <input> <output> --field Name=Value [...] [--flatten]
 excise add-field         <input> <output> --type T --name N --page P --rect "l,b,r,t" [--value v] [--option o]...
 excise autodetect-fields <input> [output] [--apply]
-excise audit             <file>           [--deep] [--json]
+excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt]
-                                          [--ocr] [--include-deferred] [--restore out.pdf] [--json]
-excise ocr               <file>
+                                          [--include-deferred] [--restore out.pdf] [--json]
 excise demo
 ```
 
-`audit --deep` runs differential OCR — renders the page twice (once with overlays stripped) and diffs the OCR text — to catch words hidden inside rasterized images by an opaque overlay (the rasterized analogue of a black-box redaction).
+excise has no OCR (#2413). `redact`, `audit` and `unredact` read the PDF's text, not the
+pixels of images, and every report says that text inside images was not checked. Redact a
+scanned or pictured area by drawing a box over it in the app.
 
 See [`docs/AUTOMATION_API.md`](AUTOMATION_API.md) for the supported
 automation contract, exit codes, batch workflow schema, security boundary, and
@@ -87,8 +88,8 @@ excise redact report.pdf report-redacted.pdf "goose" --match-word-forms
 # Write a smaller copy for email: downsample images above 188 dpi to 150 dpi
 excise optimize scan.pdf scan-small.pdf --preset standard
 
-# Audit a "redacted" PDF for hidden text leftovers — both structural and rasterized
-excise audit purportedly-redacted.pdf --deep --json
+# Audit a "redacted" PDF for hidden text leftovers (text inside images is not checked)
+excise audit purportedly-redacted.pdf --json
 
 # Fill an AcroForm and flatten so the result is no longer interactive
 excise fill-form blank-w9.pdf w9-filled.pdf --field Name=Acme --field EIN=12-3456789 --flatten
@@ -122,11 +123,8 @@ excise autodetect-fields exported-from-word.pdf form-ready.pdf --apply
 # Audit somebody else's redaction: what did each black box actually keep hidden?
 excise unredact purportedly-redacted.pdf --json
 
-# ...including the deferred image channels and the OCR differential
-excise unredact purportedly-redacted.pdf --include-deferred --ocr
-
-# Extract text from a scanned PDF (requires system tesseract)
-excise ocr scan.pdf
+# ...including the deferred image channels
+excise unredact purportedly-redacted.pdf --include-deferred
 ```
 
 ## De-redaction audit (`excise unredact`)
@@ -152,7 +150,7 @@ Exit status is scriptable, and keys on **what kind of evidence** turned up
 |---:|---|
 | **0** | nothing survives under any redaction mark |
 | **3** | verbatim text was recovered |
-| **4** | the value under a mark is constrained (width-residue candidates, OCR) |
+| **4** | the value under a mark is constrained (width-residue candidates) |
 | **5** | material survives under a mark and nothing decoded it — image pixels, a vector drawing, an opaque attachment |
 | **6** | *reserved* — page text held by a carrier with no mark breached (not yet emitted; see #1703) |
 | 1 / 2 | the run failed: 1 I/O or unhandled error, 2 usage or a missing dependency |
@@ -175,13 +173,15 @@ you would the unredacted original.
 
 **It focuses on TEXT recovery** (#1690). A recovered string either matches or it
 does not, and mutool and pdftotext can confirm it independently; nothing else
-here can be graded that honestly. Two channels are therefore **deferred — still
+here can be graded that honestly. The image channels are therefore **deferred — still
 implemented, still tested, opt-in, and not counted in the score**:
 
 | deferred channel | flag | why |
 |---|---|---|
 | raster content under a mark, and orphaned or fully masked image originals | `--include-deferred` | reported present-only, never as a value — there is no exact answer to grade a recovery against |
-| the OCR differential | `--ocr` | an OCR reading carries its own error rate, so no independent extractor can confirm it the way one confirms a string read from the file |
+
+The OCR differential (text painted into an image under a mark) never runs: excise has no
+OCR (#2413). Every report lists it as not checked.
 
 ⚠️ **What a default run does not cover, stated narrowly:** a page whose redaction
 box covers **pixels, with no surviving text layer beneath them**. That document

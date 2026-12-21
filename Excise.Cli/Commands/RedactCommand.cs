@@ -69,9 +69,8 @@ internal static class RedactCommand
         };
         var strictOption = new Option<bool>("--strict")
         {
-            Description = "Require an independent extraction-confidence check (mutool or tesseract) " +
-                "to run at all — fail rather than proceed unverified when neither is on PATH. " +
-                "Mirrors `audit --deep`'s posture.",
+            Description = "Require an independent extraction-confidence check (mutool) " +
+                "to run at all — fail rather than proceed unverified when it is not on PATH.",
             DefaultValueFactory = _ => false,
         };
         var allowLowConfidenceOption = new Option<bool>("--allow-low-confidence")
@@ -90,16 +89,6 @@ internal static class RedactCommand
         {
             Description = "Covering-box fill color: 'black' (default), 'white', or 'R,G,B' with each " +
                 "component 0-255. Ignored with --no-box.",
-        };
-        var ocrImageTextOption = new Option<bool>("--ocr-image-text")
-        {
-            Description = "OCR every page first so text baked into images can be found and redacted. Requires tesseract; writes a temporary invisible OCR layer before structural redaction.",
-            DefaultValueFactory = _ => false,
-        };
-        var flattenOcrOption = new Option<bool>("--flatten-ocr")
-        {
-            Description = "Create a fresh image-only PDF: rasterize every page, OCR the requested visible term, black out its pixels, and discard all original PDF carriers. Requires tesseract; intentionally removes selectable text, forms, links, and metadata.",
-            DefaultValueFactory = _ => false,
         };
         var overshootBoxOption = new Option<bool>("--overshoot-box")
         {
@@ -222,8 +211,6 @@ internal static class RedactCommand
             allowLowConfidenceOption,
             noBoxOption,
             boxColorOption,
-            ocrImageTextOption,
-            flattenOcrOption,
             profileOption,
             overshootBoxOption,
             wholeWordOption,
@@ -244,8 +231,6 @@ internal static class RedactCommand
             var text = parseResult.GetValue(textArgument)!;
             var noBox = parseResult.GetValue(noBoxOption);
             var boxColorSpec = parseResult.GetValue(boxColorOption);
-            var flattenOcr = parseResult.GetValue(flattenOcrOption);
-            var ocrImageText = parseResult.GetValue(ocrImageTextOption);
             var closeWidth = parseResult.GetValue(closeWidthOption);
             var overshootBox = parseResult.GetValue(overshootBoxOption);
             var fixedMarker = parseResult.GetValue(fixedMarkerOption);
@@ -304,16 +289,6 @@ internal static class RedactCommand
             }
 
             var keepAttachments = parseResult.GetValue(keepAttachmentsOption);
-            if (flattenOcr &&
-                (ocrImageText || noBox || boxColorSpec != null || closeWidth || overshootBox ||
-                 fixedMarker || quantizeGap || preserveLayout || strict || allowLowConfidence || keepAttachments ||
-                 parseResult.GetValue(exactSeparatorsOption) || parseResult.GetValue(matchClosedCompoundsOption) ||
-                 parseResult.GetValue(exactAccentsOption) || parseResult.GetValue(matchWordFormsOption)))
-            {
-                Console.Error.WriteLine(
-                    "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching, accent-matching or word-forms options.");
-                return 1;
-            }
 
             var profileName = parseResult.GetValue(profileOption) ?? "standard";
             var profile = profileName == "maximum"
@@ -363,8 +338,6 @@ internal static class RedactCommand
                     closeWidth,
                     DrawBox: !noBox,
                     boxColor,
-                    ocrImageText,
-                    flattenOcr,
                     carrierPolicy,
                     parseResult.GetValue(wholeWordOption),
                     overshootBox,
@@ -382,19 +355,16 @@ internal static class RedactCommand
                 foreach (var diagnostic in result.Diagnostics)
                     Console.Error.WriteLine(diagnostic);
 
-                if (result.Flattened)
-                    Console.WriteLine($"Flattened and redacted {result.Count} OCR occurrence(s) of '{result.Text}'");
-                else
-                    // #1052: the rule that ran is part of the result. A user who
-                    // does not know whether 'Lee' could have matched inside
-                    // 'Sleeman' cannot reason about what was left behind.
-                    Console.WriteLine(
-                        $"Redacted {result.Count} occurrence(s) of '{result.Text}'" +
-                        (result.WholeWord ? " (whole-word matching)" : "") +
-                        (parseResult.GetValue(exactSeparatorsOption) ? " (exact separators)" : "") +
-                        (parseResult.GetValue(matchClosedCompoundsOption) ? " (closed compounds matched)" : "") +
-                        (parseResult.GetValue(exactAccentsOption) ? " (exact accents)" : "") +
-                        (parseResult.GetValue(matchWordFormsOption) ? " (word forms matched)" : ""));
+                // #1052: the rule that ran is part of the result. A user who
+                // does not know whether 'Lee' could have matched inside
+                // 'Sleeman' cannot reason about what was left behind.
+                Console.WriteLine(
+                    $"Redacted {result.Count} occurrence(s) of '{result.Text}'" +
+                    (result.WholeWord ? " (whole-word matching)" : "") +
+                    (parseResult.GetValue(exactSeparatorsOption) ? " (exact separators)" : "") +
+                    (parseResult.GetValue(matchClosedCompoundsOption) ? " (closed compounds matched)" : "") +
+                    (parseResult.GetValue(exactAccentsOption) ? " (exact accents)" : "") +
+                    (parseResult.GetValue(matchWordFormsOption) ? " (word forms matched)" : ""));
 
                 // #1586: a removal made WITHOUT a term match is destruction the
                 // user is entitled to know about. Printing it is the only thing

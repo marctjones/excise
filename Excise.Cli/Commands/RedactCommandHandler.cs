@@ -57,8 +57,6 @@ internal static class RedactCommandHandler
                 AllowDecrypt = request.AllowDecrypt,
                 Strict = request.Strict,
                 AllowLowConfidence = request.AllowLowConfidence,
-                OcrImageText = request.OcrImageText,
-                FlattenOcr = request.FlattenOcr,
             },
             progress,
             cancellationToken);
@@ -88,17 +86,6 @@ internal static class RedactCommandHandler
             throw new ArgumentException(
                 "--close-width, --overshoot-box, --fixed-marker, --quantize-gap and --preserve-layout are mutually exclusive width policies.");
         }
-
-        if (request.FlattenOcr &&
-            (request.OcrImageText || !request.DrawBox || request.BoxColor != null ||
-             request.CloseWidth || request.OvershootBox || request.FixedMarker || request.QuantizeGap ||
-             request.PreserveLayout ||
-             request.Strict || request.AllowLowConfidence || request.KeepAttachments ||
-             request.ExactSeparators || request.MatchClosedCompounds || request.ExactAccents || request.MatchWordForms))
-        {
-            throw new ArgumentException(
-                "--flatten-ocr cannot be combined with structural-redaction box, width, confidence, OCR-layer, attachment, separator-matching, accent-matching or word-forms options.");
-        }
     }
 }
 
@@ -114,8 +101,6 @@ internal readonly record struct RedactCommandRequest(
     bool CloseWidth = false,
     bool DrawBox = true,
     (double R, double G, double B)? BoxColor = null,
-    bool OcrImageText = false,
-    bool FlattenOcr = false,
     Excise.Core.Redaction.CarrierScrubPolicy? CarrierPolicy = null,   // #1188/#1169
     bool WholeWord = false,   // #1052
     bool OvershootBox = false,   // #1189

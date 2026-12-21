@@ -155,8 +155,5 @@ text.letters	CliOnly	-
 render.page	CliOnly	-
 automation.batch	CliOnly	-
 audit.hiddenText	NotMutating	-
-ocr.page	CliOnly	-
 tools.revealHiddenText	NotMutating	-
-tools.revealRasterizedHiddenText	NotMutating	-
 tools.verifySignatures	NotMutating	-
-tools.makeSearchable	ClearsHistory	Integration/MakeSearchableUndoPolicyTests.cs

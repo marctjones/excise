@@ -46,13 +46,11 @@ public static class RecoveryChannelTiers
     /// channel that did not run, to be printed next to the score rather than
     /// buried in a footnote.
     ///
-    /// <para><b>Built from what was SKIPPED, never asserted.</b> An earlier
-    /// version of this was a <c>const string</c> saying "the image and OCR
-    /// channels did not run", which is false the moment a user passes
-    /// <c>--ocr</c> alone — the report would have claimed a blind spot it did
-    /// not have, which is the same species of error as claiming coverage it
-    /// does not have. Pass the report's own <c>ChannelsSkipped</c> keys and
-    /// this returns a line only for the deferred channels genuinely absent.</para>
+    /// <para><b>Built from what was SKIPPED, never asserted.</b> A fixed
+    /// sentence claims a blind spot the moment one of these channels does run,
+    /// which is the same species of error as claiming coverage the report does
+    /// not have. Pass the report's own <c>ChannelsSkipped</c> keys and this
+    /// returns a line only for the deferred channels genuinely absent.</para>
     ///
     /// <para>Worded narrowly on purpose. It is <b>not</b> "blind to scanned
     /// documents": a scanned page whose invisible OCR text layer survives under
@@ -86,9 +84,9 @@ public static class RecoveryChannelTiers
 
         // The document-class sentence comes FIRST and only when an image
         // channel is absent, because that is the coverage hole a reader has to
-        // act on. With OCR alone deferred the pixels under a box are still
-        // reported present, so the hole is narrower and the sentence would
-        // overstate it.
+        // act on. With only the OCR channel absent the pixels under a box are
+        // still reported present, so the hole is narrower and the sentence
+        // would overstate it.
         if (absent.Contains(RecoveryScanner.Channels.CoveredImage, StringComparer.Ordinal) ||
             absent.Contains(RecoveryScanner.Channels.ImageLayer, StringComparer.Ordinal))
         {
@@ -106,13 +104,11 @@ public static class RecoveryChannelTiers
 
     private static readonly Dictionary<string, string> Deferred = new(StringComparer.Ordinal)
     {
-        // Inferential by construction: OCR carries its own error rate, so a
-        // finding cannot be confirmed by an independent extractor the way a
-        // string read out of the bytes can.
+        // #2413: OCR was removed, so this channel never runs. It stays in the
+        // vocabulary so every report names what it did not check.
         [RecoveryScanner.Channels.OcrDifferential] =
-            "deferred (#1690): an OCR reading carries its own error rate, so no independent " +
-            "extractor can confirm it the way one confirms a string read from the file. " +
-            "Still implemented and tested; opt in with --ocr.",
+            "not available (#2413): excise has no OCR, so text inside images was not checked. " +
+            "A word painted into a scanned or pictured page under a mark is not reported.",
 
         // No crisp ground truth for "recovered": an image under a box is
         // PresentOnly, never a value, so there is nothing to grade a match
