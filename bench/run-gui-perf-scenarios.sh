@@ -413,9 +413,12 @@ ack_loop() {
   case "$SAMPLE_MODE" in 1s) periodic=1 ;; 5s) periodic=5 ;; esac
   local next_periodic=$SECONDS
 
-  while ps -p "$pid" >/dev/null 2>&1; do
+  # Builtins only (kill -0, read) on the idle path: this loop runs through every
+  # measured step, so a faster poll must not mean more process spawns.
+  while kill -0 "$pid" 2>/dev/null; do
     if [ -f "$dir/step.marker" ]; then
-      local seq; seq="$(cat "$dir/step.marker" 2>/dev/null | tr -d '[:space:]')"
+      local seq=""; read -r seq < "$dir/step.marker" 2>/dev/null || true
+      seq="${seq//[[:space:]]/}"
       if [ -n "$seq" ] && [ "$seq" != "$last" ]; then
         local label
         label="$(python3 -c '
@@ -442,7 +445,10 @@ except FileNotFoundError: print("?")
       next_periodic=$(( SECONDS + periodic ))
     fi
 
-    sleep 0.2
+    # The app sits blocked at each boundary until this ack; 0.05 s matches its
+    # own ack poll (PerfStepJournal.AckPollInterval). One spawn (sleep) per pass,
+    # 20/s, the same rate as the old 0.2 s pass with four spawns.
+    sleep 0.05
   done
 }
 

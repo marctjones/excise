@@ -913,6 +913,19 @@ def quit_app(app, pid):
     return False
 
 
+def wait_helpers_exit(known, cap_seconds=10.0, poll_seconds=0.5):
+    """After quit, give every process the run saw up to `cap_seconds` to exit, and return
+    the pids still alive then. Returns as soon as all have gone, so a clean quit no longer
+    costs a fixed 10 s; a helper that outlives the app is still found only after the full
+    cap, the same rule the fixed sleep applied."""
+    deadline = time.time() + cap_seconds
+    while True:
+        alive = set(ps_table())
+        if not any(p in alive for p in known) or time.time() >= deadline:
+            return alive
+        time.sleep(poll_seconds)
+
+
 def read_page(app_id, pid, run_dir, label, win_cfg):
     """Return (page, evidence). Preview reports it in the title; others by OCR."""
     wid = main_window_id(pid)
@@ -1124,8 +1137,7 @@ def one_run(app_id, app, doc, repeat, out, cfg, excise_app, extra_env=None):
                 os.kill(pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-        time.sleep(10)
-        alive_after = set(ps_table())
+        alive_after = wait_helpers_exit(tracker.known)
         collect_app_area(run_dir)
 
     # Attribution was decided per sample by responsibility, so every process
@@ -1278,8 +1290,7 @@ def multi_run(config, app, docs, repeat, out, cfg, excise_app, tabbing):
                 os.kill(pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-        time.sleep(10)
-        alive_after = set(ps_table())
+        alive_after = wait_helpers_exit(tracker.known)
         collect_app_area(run_dir)
 
     result = {
