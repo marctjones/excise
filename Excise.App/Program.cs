@@ -20,6 +20,10 @@ class Program
         // first render that names a non-embedded font.
         Excise.Rendering.SkiaRenderer.WarmInstalledFontFamiliesInBackground();
 
+        // #2520: parse the document named on the command line while Avalonia starts.
+        if (StartupDocumentResolver.ResolveAll(args, null) is [var startupPdf, ..])
+            Excise.App.Services.StartupDocumentPrefetch.Start(startupPdf);
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

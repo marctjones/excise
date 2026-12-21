@@ -119,7 +119,10 @@ internal class PdfDocumentService
 
         bool replacing = DisposeIfLoaded(_currentDocument);
         XfaLayout = null;
-        _currentDocument = OpenCurrent(filePath, userPassword);
+        var prefetched = userPassword == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
+        if (prefetched != null)
+            _logger.LogInformation("Using the document parsed during start-up (#2520)");
+        _currentDocument = prefetched ?? OpenCurrent(filePath, userPassword);
         _currentFilePath = filePath;
         _currentUserPassword = userPassword;
         XfaLayout = LayOutDynamicXfa(_currentDocument);
@@ -199,7 +202,7 @@ internal class PdfDocumentService
     /// rewriting the file IN PLACE while it is open — a torn read until the
     /// next open, the same exposure Preview has through its file mapping.
     /// </summary>
-    private static PdfDocument OpenCurrent(string path, string? userPassword)
+    internal static PdfDocument OpenCurrent(string path, string? userPassword)
     {
         var stream = new FileStream(
             path, FileMode.Open, FileAccess.Read,
