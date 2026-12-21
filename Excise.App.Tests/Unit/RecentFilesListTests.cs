@@ -54,4 +54,18 @@ public sealed class RecentFilesListTests
         list.Files.Should().BeEmpty();
         store.Stored.Should().BeEmpty();
     }
+
+    /// <summary>#2446: entries that share a file name are told apart by their folder.</summary>
+    [Fact]
+    public void MenuLabels_AddTheFolder_OnlyToEntriesThatShareAName()
+    {
+        RecentFilesList.MenuLabels(
+            ["/docs/smoke/irs-w9.pdf", "/docs/federal/irs-w9.pdf", "/docs/a.pdf", "/x/same/b.pdf", "/y/same/b.pdf"])
+            .Should().Equal(
+                "irs-w9.pdf — smoke",
+                "irs-w9.pdf — federal",
+                "a.pdf",
+                "b.pdf — /x/same",
+                "b.pdf — /y/same");
+    }
 }

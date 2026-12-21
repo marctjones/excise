@@ -254,17 +254,45 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        var response = await _dialogService.PromptTextAsync(
+        // #2449: the four ways to split are choices, not a typed syntax; only the two that
+        // need a number or pages ask for one.
+        var choice = await _dialogService.ChooseAsync(
             "Split Document",
-            "How should the document be split?\n\n" +
-            "- A number (e.g. \"5\"): every N pages per file\n" +
-            "- \"single\": one page per file\n" +
-            "- \"bookmarks\": split at each top-level bookmark\n" +
-            "- Comma-separated page numbers (e.g. \"1,5,10\"): start a new file at each",
-            "1");
+            "How should the document be split?",
+            [
+                "One page per file",
+                "Every few pages",
+                "At each top-level bookmark",
+                "Start a new file at chosen pages",
+            ],
+            defaultIndex: 0,
+            actionText: "Continue");
+
+        string? response = choice switch
+        {
+            0 => "single",
+            1 => await _dialogService.PromptTextAsync(
+                "Split Document", "How many pages in each file?", "2"),
+            2 => "bookmarks",
+            3 => await _dialogService.PromptTextAsync(
+                "Split Document",
+                "Start a new file at which pages? Separate page numbers with commas, for example 1, 5, 10.",
+                string.Empty),
+            _ => null,
+        };
 
         if (string.IsNullOrWhiteSpace(response))
             return;
+
+        if (choice == 1 && !(int.TryParse(response.Trim(), out var perFile) && perFile > 0))
+        {
+            await _dialogService.ShowMessageAsync("Split Document", $"\"{response.Trim()}\" is not a number of pages. Enter a whole number, such as 2.");
+            return;
+        }
+
+        // The parser reads a list by its comma, so one page number is still a list here.
+        if (choice == 3)
+            response += ",";
 
         var parsed = PageOrganizationWorkflowService.ParseSplitSpecification(response);
         if (!parsed.IsValid)

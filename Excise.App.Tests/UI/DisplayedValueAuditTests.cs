@@ -110,6 +110,12 @@ public sealed class DisplayedValueAuditTests : IDisposable
             vm.PageSelectionSummary.Should().Be("No pages selected");
             vm.HasDocumentRestrictions.Should().BeFalse();
             vm.WindowTitle.Should().Contain("qa.pdf");
+
+            // #2451: what the status line shows, not what the property would compute now: the
+            // binding kept the mid-open word "Original" for the whole session.
+            var status = window.FindControl<TextBlock>("StatusBarTextBlock")!;
+            status.Text.Should().Be(vm.StatusBarText, "the status line must show the current state");
+            status.Text.Should().Be("Ready");
         }
         finally
         {

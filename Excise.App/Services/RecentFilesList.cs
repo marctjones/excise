@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -33,6 +34,37 @@ internal sealed class RecentFilesList
 
     /// <summary>Newest first. Bound by every window's File ▸ Recent Files menu.</summary>
     public ObservableCollection<string> Files { get; } = new();
+
+    /// <summary>
+    /// The menu text for each path, in order (#2446): the file name, and where two entries share
+    /// one, the folder that tells them apart after a dash, as macOS apps show them
+    /// ("irs-w9.pdf — smoke"). The full folder path is the fallback when the folder names match too.
+    /// </summary>
+    public static string[] MenuLabels(IReadOnlyList<string> paths)
+    {
+        var names = paths.Select(Path.GetFileName).ToArray();
+        var labels = new string[paths.Count];
+        for (var i = 0; i < paths.Count; i++)
+        {
+            var name = names[i] ?? paths[i];
+            var twins = Enumerable.Range(0, paths.Count)
+                .Where(j => j != i && string.Equals(names[j], name, StringComparison.Ordinal))
+                .ToList();
+            if (twins.Count == 0)
+            {
+                labels[i] = name;
+                continue;
+            }
+
+            var folder = Path.GetDirectoryName(paths[i]) ?? string.Empty;
+            var folderName = Path.GetFileName(folder);
+            var folderTwins = twins.Any(j =>
+                string.Equals(Path.GetFileName(Path.GetDirectoryName(paths[j]) ?? string.Empty), folderName, StringComparison.Ordinal));
+            labels[i] = $"{name} — {(folderTwins || string.IsNullOrEmpty(folderName) ? folder : folderName)}";
+        }
+
+        return labels;
+    }
 
     /// <summary>Put <paramref name="filePath"/> first, and save.</summary>
     public void Add(string filePath)

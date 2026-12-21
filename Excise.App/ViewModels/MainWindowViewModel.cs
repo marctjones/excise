@@ -1037,6 +1037,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             this.RaisePropertyChanged(nameof(CanRemovePages));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
             this.RaisePropertyChanged(nameof(HasFormFields));
+        // #2451: the status line was last computed mid-open, before the document counted as
+        // loaded, and kept the file-state word "Original" for the whole session.
+        if (e.PropertyName is nameof(IsDocumentLoaded))
+            this.RaisePropertyChanged(nameof(StatusBarText));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
         {
             this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
@@ -1100,9 +1104,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
                 return items;
             }
 
-            foreach (var filePath in RecentFiles)
+            var files = RecentFiles.ToList();
+            var labels = Services.RecentFilesList.MenuLabels(files);
+            for (var i = 0; i < files.Count; i++)
             {
-                items.Add(new MenuEntry(System.IO.Path.GetFileName(filePath)) // Show filename only
+                var filePath = files[i];
+                items.Add(new MenuEntry(labels[i])
                 {
                     Command = LoadRecentFileCommand,
                     CommandParameter = filePath,

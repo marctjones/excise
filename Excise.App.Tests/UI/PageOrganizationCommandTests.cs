@@ -440,7 +440,7 @@ public class PageOrganizationCommandTests
         Close(window, dir);
     }
 
-    // ── Split (default split spec "1" ⇒ one page per file, via NullDialog) ────
+    // ── Split (default choice "One page per file", via NullDialog; #2449) ────
     [FixedAvaloniaFact]
     public async Task SplitDocumentCommand_WritesOnePageFilePerPage()
     {
@@ -454,7 +454,7 @@ public class PageOrganizationCommandTests
         await vm.SplitDocumentCommand.Execute();
 
         var files = Directory.GetFiles(outFolder, "*.pdf").OrderBy(f => f).ToList();
-        files.Should().HaveCount(4, "the default \"1\" spec splits one page per file");
+        files.Should().HaveCount(4, "the default choice splits one page per file");
         var allText = string.Empty;
         foreach (var f in files)
         {

@@ -16,6 +16,12 @@ internal sealed class NullUserDialogService : IUserDialogService
     public Task<string?> PromptPasswordAsync(string title, string message) =>
         Task.FromResult<string?>(null);
 
+    /// <summary>Takes the default choice, as <see cref="PromptTextAsync"/> takes the default text.</summary>
+    public Task<int?> ChooseAsync(
+        string title, string message, System.Collections.Generic.IReadOnlyList<string> options,
+        int defaultIndex, string actionText) =>
+        Task.FromResult<int?>(defaultIndex);
+
     public Task<bool> ShowConfirmAsync(string title, string message) =>
         Task.FromResult(false);
 }

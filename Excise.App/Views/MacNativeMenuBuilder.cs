@@ -597,9 +597,11 @@ internal static class MacNativeMenuBuilder
                 return;
             }
 
-            foreach (var path in snapshot)
+            var labels = Excise.App.Services.RecentFilesList.MenuLabels(snapshot);
+            for (var i = 0; i < snapshot.Length; i++)
             {
-                Add(recentMenu, new NativeMenuItem(System.IO.Path.GetFileName(path))
+                var path = snapshot[i];
+                Add(recentMenu, new NativeMenuItem(labels[i])
                 {
                     ToolTip = path,
                     Command = _viewModel.LoadRecentFileCommand,
