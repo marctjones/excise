@@ -151,7 +151,7 @@ public enum WidthPolicy
 public sealed record RedactionOptions
 {
     /// <summary>Match the term case-sensitively. Default false. Enforced by: Core.</summary>
-    public bool CaseSensitive { get; init; } = false;
+    public bool CaseSensitive { get; init; }
 
     /// <summary>
     /// Require the match to be bounded by a non-word character (or the start/end
@@ -172,7 +172,7 @@ public sealed record RedactionOptions
     /// scrub, together. #896 is the lesson: a safe option that existed only in
     /// one front end meant every other caller silently got the unsafe one.</para>
     /// </remarks>
-    public bool WholeWord { get; init; } = false;
+    public bool WholeWord { get; init; }
 
     /// <summary>
     /// A hyphen and a space inside the term match each other, so <c>open source</c>
@@ -195,7 +195,7 @@ public sealed record RedactionOptions
     /// also removes <c>opensource</c>. Default false: it lets <c>pen nest</c> match
     /// inside <c>pennest</c>, so it is an explicit choice. Enforced by: Core.
     /// </summary>
-    public bool MatchClosedCompounds { get; init; } = false;
+    public bool MatchClosedCompounds { get; init; }
 
     /// <summary>
     /// Accents are ignored when matching the term: <c>cafe</c> also removes <c>café</c>
@@ -233,7 +233,7 @@ public sealed record RedactionOptions
     /// page content and to every carrier scrubbed by term, together (#896); the GUI search
     /// finds the same forms with the same rule.</para>
     /// </remarks>
-    public bool MatchWordForms { get; init; } = false;
+    public bool MatchWordForms { get; init; }
 
     /// <summary>The matching rule <see cref="MatchHyphenAsSpace"/>, <see cref="MatchClosedCompounds"/>, <see cref="IgnoreAccents"/> and <see cref="MatchWordForms"/> describe.</summary>
     internal Excise.Core.Text.SeparatorMatching Separators =>
@@ -270,7 +270,7 @@ public sealed record RedactionOptions
 
     /// <summary>Covering-box fill colour, RGB 0..1; null = black (#1158).
     /// Ignored when <see cref="DrawBox"/> is false. Enforced by: Core.</summary>
-    public (double R, double G, double B)? BoxColor { get; init; } = null;
+    public (double R, double G, double B)? BoxColor { get; init; }
 
     /// <summary>Also reach glyphs inside hidden optional-content layers.
     /// Default true. Enforced by: Core.</summary>
@@ -328,7 +328,7 @@ public sealed record RedactionOptions
     /// false (<see cref="Excise.Core.Document.PdfPortfolioRedactionException"/>): its
     /// attachments are the documents.</para>
     /// </remarks>
-    public bool KeepAttachments { get; init; } = false;
+    public bool KeepAttachments { get; init; }
 
     /// <summary>
     /// #1920: remove the glyphs, widths and /ToUnicode entries of the removed
@@ -457,20 +457,20 @@ public sealed record RedactionOptions
     /// Remove the document outline (bookmarks) entirely. Default false;
     /// <see cref="RedactionProfile.Maximum"/> sets it. Enforced by: Core.
     /// </summary>
-    public bool RemoveBookmarks { get; init; } = false;
+    public bool RemoveBookmarks { get; init; }
 
     /// <summary>
     /// Remove every Link annotation. Default false;
     /// <see cref="RedactionProfile.Maximum"/> sets it. Enforced by: Core.
     /// </summary>
-    public bool RemoveLinkAnnotations { get; init; } = false;
+    public bool RemoveLinkAnnotations { get; init; }
 
     /// <summary>
     /// Remove every markup/comment annotation (§12.5.6.2 — Text, Highlight,
     /// StrikeOut, FreeText, Stamp, Ink, Popup, …). Default false;
     /// <see cref="RedactionProfile.Maximum"/> sets it. Enforced by: Core.
     /// </summary>
-    public bool RemoveMarkupAnnotations { get; init; } = false;
+    public bool RemoveMarkupAnnotations { get; init; }
 
     /// <summary>
     /// Remove AcroForm field names (<c>/T</c>) and tooltips (<c>/TU</c>).
@@ -483,7 +483,7 @@ public sealed record RedactionOptions
     /// breaks form submission and screen-reader labelling, which is why this
     /// belongs to Maximum.
     /// </remarks>
-    public bool RemoveFieldNames { get; init; } = false;
+    public bool RemoveFieldNames { get; init; }
 
     /// <summary>
     /// Flatten forms and annotations into page content, so no interactive
@@ -491,7 +491,7 @@ public sealed record RedactionOptions
     /// <c>/Perms</c> entry and the <c>/DSS</c> that name its signer (#1861).
     /// Default false; <see cref="RedactionProfile.Maximum"/> sets it. Enforced by: Core.
     /// </summary>
-    public bool FlattenInteractiveContent { get; init; } = false;
+    public bool FlattenInteractiveContent { get; init; }
 
     /// <summary>The all-defaults options — the <see cref="RedactionProfile.Standard"/> profile.</summary>
     public static RedactionOptions Default { get; } = new();

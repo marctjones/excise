@@ -59,7 +59,7 @@ internal class PdfParser : IDisposable
     /// loops, so a caller's timeout can bound a single pathological object
     /// rather than only the whole document. See issue #346.
     /// </summary>
-    public System.Threading.CancellationToken CancellationToken { get; set; } = default;
+    public System.Threading.CancellationToken CancellationToken { get; set; }
 
     /// <summary>
     /// Creates a new parser with the specified lexer.

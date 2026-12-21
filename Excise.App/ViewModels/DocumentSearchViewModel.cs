@@ -44,22 +44,22 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     internal void Cancel() => _searchSession.Cancel();
 
     private string _searchText = string.Empty;
-    private bool _searchCaseSensitive = false;
-    private bool _searchWholeWords = false;
-    private bool _searchUseRegex = false;
+    private bool _searchCaseSensitive;
+    private bool _searchWholeWords;
+    private bool _searchUseRegex;
     // A hyphen and a space in the term match each other: the same default as
     // term redaction (RedactionOptions.MatchHyphenAsSpace), so search shows what
     // redaction removes. Not persisted, like the other search toggles.
     private bool _searchHyphenAsSpace = true;
-    private bool _searchMatchClosedCompounds = false;
+    private bool _searchMatchClosedCompounds;
     // Accents ignored: the same default as term redaction
     // (RedactionOptions.IgnoreAccents). Not persisted, like the other toggles.
     private bool _searchIgnoreAccents = true;
     // #2067: English word forms (geese for goose). Off by default, as term redaction's.
-    private bool _searchMatchWordForms = false;
+    private bool _searchMatchWordForms;
     private int _currentSearchMatchIndex = -1;
     private ObservableCollection<SearchMatch> _searchMatches = new();
-    private bool _isSearchVisible = false;
+    private bool _isSearchVisible;
 
     // Debounce incremental ("search-as-you-type") queries. Pre-fix every
     // keystroke kicked off a fresh search that

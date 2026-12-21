@@ -35,12 +35,12 @@ internal class OperationReconstructor
         internal string? FontExtGState { get; init; }
         /// <summary>Font size in points, in the original text matrix's units.</summary>
         public required double FontSize { get; init; }
-        public double CharacterSpacing { get; init; } = 0;
-        public double WordSpacing { get; init; } = 0;
+        public double CharacterSpacing { get; init; }
+        public double WordSpacing { get; init; }
         public double HorizontalScaling { get; init; } = 100;
-        public int TextRenderingMode { get; init; } = 0;
-        public double TextRise { get; init; } = 0;
-        public double TextLeading { get; init; } = 0;
+        public int TextRenderingMode { get; init; }
+        public double TextRise { get; init; }
+        public double TextLeading { get; init; }
 
         /// <summary>
         /// #1145/#1751 — under a width-closing policy, the page-space shift of

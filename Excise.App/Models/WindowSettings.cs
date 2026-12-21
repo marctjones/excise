@@ -158,7 +158,7 @@ internal class WindowSettings
 
     /// <summary>Background thumbnail pre-render after a document opens.</summary>
     // #1565: off by default — see PerformanceSettings.Balanced for the measurement.
-    public bool ThumbnailPrewarm { get; set; } = false;
+    public bool ThumbnailPrewarm { get; set; }
 
     /// <summary>Thumbnails kept in memory either side of the visible ones.</summary>
     public int ThumbnailKeepMargin { get; set; } = 48;
@@ -199,7 +199,7 @@ internal class WindowSettings
     {
         public string FilePath { get; set; } = string.Empty;
         public double ZoomLevel { get; set; } = 1.0;
-        public int LastPageIndex { get; set; } = 0;
+        public int LastPageIndex { get; set; }
         public DateTime LastAccessed { get; set; } = DateTime.UtcNow;
     }
 
