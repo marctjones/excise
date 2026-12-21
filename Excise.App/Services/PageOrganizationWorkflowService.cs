@@ -178,7 +178,9 @@ internal sealed class PageOrganizationWorkflowService
         if (string.Equals(normalized, "single", StringComparison.OrdinalIgnoreCase))
             return SplitSpecificationParseResult.Valid(new(SplitDocumentMode.Single));
 
-        if (string.Equals(normalized, "bookmarks", StringComparison.OrdinalIgnoreCase))
+        // #2463: the pane is "Outline"; "bookmarks" still works for anyone used to Acrobat.
+        if (string.Equals(normalized, "outline", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "bookmarks", StringComparison.OrdinalIgnoreCase))
             return SplitSpecificationParseResult.Valid(new(SplitDocumentMode.Bookmarks));
 
         if (normalized.Contains(','))

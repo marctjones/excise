@@ -279,13 +279,12 @@ public class AttachmentsPanelTests : IDisposable
         vm.HasAttachments.Should().BeFalse();
         vm.Attachments.Should().BeEmpty();
         vm.AttachmentsSummary.Should().Contain("no attachments");
-        vm.AttachmentsEmptyText.Should().Be("No attachments");
     }
 
     // ── the pane ─────────────────────────────────────────────────────────
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task Pane_IsVisibleByDefault_WithARowPerAttachment_AnnouncedByNameAndSize()
+    public async Task Pane_IsOfferedForADocumentWithAttachments_WithARowPerAttachment_AnnouncedByNameAndSize()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
@@ -295,14 +294,18 @@ public class AttachmentsPanelTests : IDisposable
             await vm.LoadDocumentAsync(PdfWithBothCarriers());
             await PumpAsync(window);
 
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue("#1563: the pane shows without any user action");
+            // #2452: the sidebar opens on Thumbnails and the switcher offers Attachments.
+            window.FindControl<Control>("SidebarAttachmentsButton")!.IsEffectivelyVisible.Should().BeTrue(
+                "a document with attachments offers the pane in the sidebar switcher");
+            vm.SelectSidebarPaneCommand.Execute(SidebarPane.Attachments).Subscribe();
+            await PumpAsync(window);
+            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
             window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeTrue();
             window.FindControl<Control>("AttachmentsPanel")!.IsEffectivelyVisible.Should().BeTrue();
 
             var list = window.FindControl<ListBox>("AttachmentsList")!;
             list.IsEffectivelyVisible.Should().BeTrue();
             list.ItemCount.Should().Be(2, "both carriers must render as rows");
-            window.FindControl<Control>("AttachmentsEmptyText")!.IsVisible.Should().BeFalse();
 
             var containers = Enumerable.Range(0, list.ItemCount)
                 .Select(i => list.ContainerFromIndex(i))
@@ -341,6 +344,7 @@ public class AttachmentsPanelTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(PdfWithBothCarriers());
+            vm.IsAttachmentsSidebarVisible = true; // #2452: the sidebar opens on Thumbnails
             await PumpAsync(window);
 
             var list = window.FindControl<ListBox>("AttachmentsList")!;
@@ -394,27 +398,25 @@ public class AttachmentsPanelTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task Pane_StaysVisibleWhenEmpty_AndSaysSo()
+    public async Task Pane_IsNotOffered_WhenTheDocumentHasNoAttachments()
     {
+        // #2452 replaced #1563's always-visible pane: an empty "No attachments" box cost a
+        // column of every window. The open banner still announces attachments when there are some.
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         try
         {
-            await PumpAsync(window);
-            var empty = window.FindControl<TextBlock>("AttachmentsEmptyText")!;
-            empty.IsEffectivelyVisible.Should().BeTrue();
-            empty.Text.Should().Be("No document open");
-
             await vm.LoadDocumentAsync(PdfWithoutAttachment());
             await PumpAsync(window);
 
-            window.FindControl<Control>("AttachmentsPanel")!.IsEffectivelyVisible.Should().BeTrue(
-                "the pane stays visible by default even when there is nothing to list (#1563)");
-            empty.IsEffectivelyVisible.Should().BeTrue();
-            empty.Text.Should().Be("No attachments");
-            window.FindControl<ListBox>("AttachmentsList")!.IsVisible.Should().BeFalse();
-            window.FindControl<Button>("SaveAllAttachmentsButton")!.IsEffectivelyVisible.Should().BeFalse();
+            vm.IsAttachmentsSidebarVisible = true;
+            await PumpAsync(window);
+
+            window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeFalse(
+                "a document without attachments has no Attachments pane");
+            window.FindControl<Control>("ThumbnailsPanel")!.IsVisible.Should().BeTrue("the sidebar falls back to Thumbnails");
+            window.FindControl<Control>("SidebarAttachmentsButton")!.IsEffectivelyVisible.Should().BeFalse();
         }
         finally
         {
@@ -423,30 +425,27 @@ public class AttachmentsPanelTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task TheAttachmentsPane_IsOnTheRightOfTheDocument()
+    public async Task TheAttachmentsPane_IsInTheOneSidebar_LeftOfTheDocument()
     {
-        // #1641: it sits with the other per-document lists (search results,
-        // pending redactions, clipboard history) on the right. The left side is
-        // for navigating the pages, and the pane used to compete with the
-        // thumbnails for that space.
+        // #2452 reverses #1641: one sidebar on the left holds every per-document pane; the
+        // right side is for transient task panels (search results, pending redactions).
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         try
         {
+            await vm.LoadDocumentAsync(PdfWithAttachment());
+            vm.IsAttachmentsSidebarVisible = true;
             await PumpAsync(window);
             var pane = window.FindControl<Control>("AttachmentsPanel")!;
             var viewer = window.FindControl<Control>("PdfViewerControl")!;
-            var leftSidebar = window.FindControl<Control>("LeftSidebarHost")!;
 
-            var paneLeft = pane.TranslatePoint(new Point(0, 0), window)!.Value.X;
-            var viewerRight = viewer.TranslatePoint(new Point(viewer.Bounds.Width, 0), window)!.Value.X;
-            var leftSidebarRight = leftSidebar.TranslatePoint(new Point(leftSidebar.Bounds.Width, 0), window)!.Value.X;
-
-            paneLeft.Should().BeGreaterThanOrEqualTo(viewerRight,
-                "the attachments pane is to the right of the document, not to its left");
-            paneLeft.Should().BeGreaterThan(leftSidebarRight,
-                "it is not in the outline/thumbnails sidebar any more");
+            pane.IsEffectivelyVisible.Should().BeTrue();
+            var paneRight = pane.TranslatePoint(new Point(pane.Bounds.Width, 0), window)!.Value.X;
+            var viewerLeft = viewer.TranslatePoint(new Point(0, 0), window)!.Value.X;
+            paneRight.Should().BeLessThanOrEqualTo(viewerLeft, "the pane is in the sidebar, left of the document");
+            window.FindControl<Control>("TaskPanelHost")!.IsVisible.Should().BeFalse(
+                "the attachments no longer hold a right sidebar open");
         }
         finally
         {
@@ -455,48 +454,33 @@ public class AttachmentsPanelTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task ViewMenuToggle_HidesAndShowsThePane_AndLeavesTheOtherPanes()
+    public async Task ViewMenuToggle_ShowsThePane_ThenHidesTheSidebar()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         try
         {
+            await vm.LoadDocumentAsync(PdfWithAttachment());
             await PumpAsync(window);
             var item = window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Name == "ViewAttachmentsMenuItem");
             item.ToggleType.Should().Be(MenuItemToggleType.CheckBox);
-            item.IsChecked.Should().BeTrue();
+            item.IsEnabled.Should().BeTrue("the document has an attachment");
+            item.IsChecked.Should().BeFalse("the sidebar opens on Thumbnails");
 
             item.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             await PumpAsync(window);
+            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+            item.IsChecked.Should().BeTrue();
+            window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeTrue();
+            window.FindControl<Control>("ThumbnailsPanel")!.IsVisible.Should().BeFalse("one pane at a time");
 
+            item.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            await PumpAsync(window);
             vm.IsAttachmentsSidebarVisible.Should().BeFalse();
             item.IsChecked.Should().BeFalse();
-            window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeFalse();
-            window.FindControl<Control>("OutlinePanel")!.IsVisible.Should().BeTrue();
-            window.FindControl<Control>("ThumbnailsPanel")!.IsVisible.Should().BeTrue();
-
-            vm.IsOutlineSidebarVisible = false;
-            vm.IsThumbnailsSidebarVisible = false;
-            await PumpAsync(window);
             window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeFalse(
-                "with outline and thumbnails hidden the LEFT sidebar collapses");
-
-            // #1641: Attachments lives in the RIGHT sidebar, with the other
-            // per-document lists. It alone is reason to show that host, and it
-            // no longer holds the left one open.
-            vm.IsClipboardSidebarVisible = false;
-            await PumpAsync(window);
-            window.FindControl<Control>("ClipboardSidebarHost")!.IsVisible.Should().BeFalse(
-                "with the attachments pane hidden too, the right sidebar collapses");
-
-            vm.ToggleAttachmentsCommand.Execute().Subscribe();
-            await PumpAsync(window);
-            window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeFalse(
-                "the Attachments pane is not on the left any more");
-            window.FindControl<Control>("ClipboardSidebarHost")!.IsVisible.Should().BeTrue(
-                "the Attachments pane alone keeps the right sidebar open");
-            window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeTrue();
+                "choosing the pane already shown hides the sidebar");
         }
         finally
         {
@@ -505,42 +489,30 @@ public class AttachmentsPanelTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task PaneVisibility_IsRestoredFromSettings_AndPersistedOnClose()
+    public async Task SidebarState_IsRestoredFromSettings_AndPersistedOnClose()
     {
-        var store = new InMemorySettingsStore(new WindowSettings { AttachmentsSidebarVisible = false });
+        var store = new InMemorySettingsStore(new WindowSettings { SidebarOpen = false, SidebarPane = "Attachments" });
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, settingsStore: store);
         var window = new MainWindow(store) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         await PumpAsync(window);
 
-        vm.IsAttachmentsSidebarVisible.Should().BeFalse("a hidden pane stays hidden across sessions (#1563)");
-        window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeFalse();
+        vm.IsSidebarOpen.Should().BeFalse("a hidden sidebar stays hidden across sessions");
+        vm.ChosenSidebarPaneName.Should().Be("Attachments");
 
-        vm.ToggleAttachmentsSidebar();
+        vm.ToggleSidebar();
+        vm.IsThumbnailsSidebarVisible = true;
         window.Close();
-        store.Current.AttachmentsSidebarVisible.Should().BeTrue("closing the window writes the current choice");
-
-        var reopened = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, settingsStore: store);
-        var second = new MainWindow(store) { DataContext = reopened, Width = 1200, Height = 900 };
-        second.Show();
-        try
-        {
-            await PumpAsync(second);
-            reopened.IsAttachmentsSidebarVisible.Should().BeTrue();
-            reopened.ToggleAttachmentsSidebar();
-        }
-        finally
-        {
-            second.Close();
-        }
-        store.Current.AttachmentsSidebarVisible.Should().BeFalse();
+        store.Current.SidebarOpen.Should().BeTrue("closing the window writes the current choice");
+        store.Current.SidebarPane.Should().Be("Thumbnails");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public void NewWindowSettings_ShowThePaneByDefault()
+    public void NewWindowSettings_OpenTheSidebarOnThumbnails()
     {
-        new WindowSettings().AttachmentsSidebarVisible.Should().BeTrue(
-            "a window.json written before #1563 has no such field and must show the pane");
+        var settings = new WindowSettings();
+        settings.SidebarOpen.Should().BeTrue();
+        settings.SidebarPane.Should().Be("Thumbnails");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -591,7 +563,6 @@ public class AttachmentsPanelTests : IDisposable
         vm.Attachments.Should().BeEmpty("a closed document's attachments must not stay listed");
         vm.HasAttachments.Should().BeFalse();
         vm.SelectedAttachment.Should().BeNull();
-        vm.AttachmentsEmptyText.Should().Be("No document open");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -634,7 +605,8 @@ public class AttachmentsPanelTests : IDisposable
         vm.IsAttachmentsNoticeOpen.Should().BeTrue();
         vm.AttachmentsNoticeTitle.Should().Be("Document has attachments");
         vm.AttachmentsNoticeMessage.Should()
-            .Be("2 embedded files travel with this PDF. See the Attachments pane.");
+            .Be("2 embedded files travel with this PDF. Show them with View ▸ Attachments.",
+                "#2452: the sidebar opens on Thumbnails unless the file's /PageMode asks for attachments");
 
         // #1619: a banner, NOT a toast. The toast surface is the one that
         // auto-dismisses after 5 s, and the notices row displaces the document,
@@ -649,6 +621,7 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
+        vm.IsAttachmentsSidebarVisible = true;
 
         vm.AttachmentsNoticeMessage.Should()
             .Be("1 embedded file travels with this PDF. See the Attachments pane.");
@@ -658,7 +631,7 @@ public class AttachmentsPanelTests : IDisposable
         vm.IsAttachmentsSidebarVisible.Should().BeFalse("precondition");
         vm.IsAttachmentsNoticeOpen.Should().BeTrue("the banner stays until the reader closes it");
         vm.AttachmentsNoticeMessage.Should()
-            .Be("1 embedded file travels with this PDF. Show them with View ▸ Show Attachments.",
+            .Be("1 embedded file travels with this PDF. Show them with View ▸ Attachments.",
                 "the banner must not keep pointing at a pane that is no longer shown");
     }
 

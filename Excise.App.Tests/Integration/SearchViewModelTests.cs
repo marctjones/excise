@@ -210,21 +210,19 @@ public class SearchViewModelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        // Default: no document, no redaction mode, no search → clipboard.
+        // Default: no document, no redaction mode, no search → no task panel (#2452).
         vm.ShowSearchResultsPanel.Should().BeFalse();
         vm.ShowPendingRedactionsPanel.Should().BeFalse();
-        vm.ShowClipboardHistoryPanel.Should().BeTrue();
+        vm.IsRightSidebarVisible.Should().BeFalse();
 
         vm.IsRedactionMode = true;
         vm.ShowPendingRedactionsPanel.Should().BeTrue("redaction mode → pending");
-        vm.ShowClipboardHistoryPanel.Should().BeFalse();
         vm.ShowSearchResultsPanel.Should().BeFalse();
 
         vm.IsSearchVisible = true;
         vm.ShowSearchResultsPanel.Should().BeTrue(
             "search bar trumps redaction-mode for the right sidebar");
         vm.ShowPendingRedactionsPanel.Should().BeFalse();
-        vm.ShowClipboardHistoryPanel.Should().BeFalse();
 
         vm.IsSearchVisible = false;
         vm.ShowPendingRedactionsPanel.Should().BeTrue(

@@ -54,6 +54,10 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
         }
 
         public void RaiseDirtyStateChanged() => DirtyRaises++;
+
+        public bool IsAttachmentsPaneShown { get; set; } = true;
+
+        public void ShowAttachmentsPane() => IsAttachmentsPaneShown = true;
     }
 
     private sealed class NoDialogs : IUserDialogService
@@ -121,7 +125,6 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
         await s.Pane.ShowAttachmentsPaneAsync();
 
         s.Pane.HasAttachments.Should().BeFalse();
-        s.Pane.AttachmentsEmptyText.Should().Be("No document open");
         s.Dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Open a PDF");
     }
 
@@ -164,19 +167,15 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public void HidingThePane_RaisesTheBannerMessage_WhichNowSaysHowToShowIt()
+    public void TheBannerMessage_SaysWhereTheListIs_FromTheHostsSidebar()
     {
         var s = Create(LoadedWithAttachment());
         s.Pane.RefreshAttachments();
-        var raised = new List<string?>();
-        s.Pane.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
-        s.Pane.ToggleAttachmentsSidebar();
+        s.Pane.AttachmentsNoticeMessage.Should().EndWith("See the Attachments pane.");
 
-        raised.Should().Equal(
-            nameof(DocumentAttachmentsViewModel.IsAttachmentsSidebarVisible),
-            nameof(DocumentAttachmentsViewModel.AttachmentsNoticeMessage));
-        s.Pane.AttachmentsNoticeMessage.Should().Contain("View ▸ Show Attachments");
+        s.Host.IsAttachmentsPaneShown = false;
+        s.Pane.AttachmentsNoticeMessage.Should().EndWith("Show them with View ▸ Attachments.");
     }
 
     [FixedAvaloniaFact]

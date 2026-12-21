@@ -27,25 +27,8 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsSummary"/>
     public string AttachmentsSummary => AttachmentsPane.AttachmentsSummary;
 
-    /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsEmptyText"/>
-    public string AttachmentsEmptyText => AttachmentsPane.AttachmentsEmptyText;
-
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsCountText"/>
     public string AttachmentsCountText => AttachmentsPane.AttachmentsCountText;
-
-    /// <inheritdoc cref="DocumentAttachmentsViewModel.IsAttachmentsSidebarVisible"/>
-    public bool IsAttachmentsSidebarVisible
-    {
-        get => AttachmentsPane.IsAttachmentsSidebarVisible;
-        set => AttachmentsPane.IsAttachmentsSidebarVisible = value;
-    }
-
-    /// <inheritdoc cref="DocumentAttachmentsViewModel.ToggleAttachmentsSidebar"/>
-    public void ToggleAttachmentsSidebar() => AttachmentsPane.ToggleAttachmentsSidebar();
-
-    /// <inheritdoc cref="DocumentAttachmentsViewModel.ApplyAttachmentsPanePreference"/>
-    internal void ApplyAttachmentsPanePreference(bool visible) =>
-        AttachmentsPane.ApplyAttachmentsPanePreference(visible);
 
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsPaneFocusRequested"/>
     public event EventHandler? AttachmentsPaneFocusRequested
@@ -116,20 +99,17 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 
     Task<string?> IDocumentAttachmentsHost.PickFolderAsync(string title) => PickFolderAsync(title);
 
+    bool IDocumentAttachmentsHost.IsAttachmentsPaneShown => IsAttachmentsSidebarVisible;
+
+    void IDocumentAttachmentsHost.ShowAttachmentsPane() => IsAttachmentsSidebarVisible = true;
+
     void IDocumentAttachmentsHost.RaiseDirtyStateChanged()
     {
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
 
-    /// <summary>
-    /// Re-raises the pane's property changes under the same names. Showing or hiding the pane
-    /// also changes <see cref="IsRightSidebarVisible"/>, raised right after it as before.
-    /// </summary>
-    private void OnAttachmentsPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
+    /// <summary>Re-raises the pane's property changes under the same names.</summary>
+    private void OnAttachmentsPanePropertyChanged(object? sender, PropertyChangedEventArgs e) =>
         this.RaisePropertyChanged(e.PropertyName);
-        if (e.PropertyName == nameof(IsAttachmentsSidebarVisible))
-            this.RaisePropertyChanged(nameof(IsRightSidebarVisible));
-    }
 }

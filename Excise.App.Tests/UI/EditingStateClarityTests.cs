@@ -337,7 +337,7 @@ public class EditingStateClarityTests : IDisposable
         AutomationProperties.GetLiveSetting(mode).Should().Be(AutomationLiveSetting.Polite);
 
         vm.IsRedactionMode = true;
-        vm.CurrentModeText.Should().Be("Redact Mode");
+        vm.CurrentModeText.Should().Be("Redaction Mode");
         vm.IsTypewriterMode = true;
         vm.CurrentModeText.Should().Be("✎ Type Mode");
         vm.IsFormAuthoringMode = true;

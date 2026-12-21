@@ -132,16 +132,17 @@ public sealed class ReadingNavigationChromeTests
     }
 
     [FixedAvaloniaFact]
-    public async Task AttachmentsHasAToolbarButton_AndExportIsUnderFile()
+    public async Task TheSidebarHasAToolbarButton_AndExportIsUnderFile()
     {
-        // #2321: the Attachments pane and page export were hard to find.
+        // #2321: the Attachments pane and page export were hard to find. #2452: one toolbar
+        // button for the one sidebar, whose switcher offers Attachments when there are some.
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            var button = window.FindControl<Button>("ToolbarAttachmentsButton")!;
-            var shown = vm.IsAttachmentsSidebarVisible;
+            var button = window.FindControl<Button>("ToolbarSidebarButton")!;
+            var shown = vm.IsSidebarOpen;
             button.Command!.Execute(null);
-            vm.IsAttachmentsSidebarVisible.Should().Be(!shown);
+            vm.IsSidebarOpen.Should().Be(!shown);
 
             var menu = window.GetVisualDescendants().OfType<Menu>().First();
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");

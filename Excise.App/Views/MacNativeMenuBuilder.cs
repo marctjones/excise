@@ -71,7 +71,7 @@ internal static class MacNativeMenuBuilder
         private readonly NativeMenuItem _typewriterNextEditItem;
         private readonly NativeMenuItem _typewriterDiscardItem;
         private readonly NativeMenuItem _redactionModeItem;
-        private readonly NativeMenuItem _viewClipboardItem;
+        private readonly NativeMenuItem _sidebarItem;
         private readonly NativeMenuItem _continuousScrollItem;
         private readonly NativeMenuItem _twoPagesItem;
         private readonly NativeMenuItem _coverPageItem;
@@ -121,15 +121,16 @@ internal static class MacNativeMenuBuilder
             _typewriterNextEditItem = CommandItem("Go to Next Pending Type-over Edit", _viewModel.GoToNextPendingTypewriterEditCommand);
             _typewriterDiscardItem = CommandItem("Discard Pending Type-over Edits", _viewModel.DiscardPendingTypewriterEditsCommand);
             _redactionModeItem = ToggleItem("Redaction Mode", _viewModel.ToggleRedactionModeCommand, PdfCommandIds.ToggleRedactionMode);
-            _viewClipboardItem = ToggleItem("Show Clipboard History", _viewModel.ToggleClipboardSidebarCommand);
             _continuousScrollItem = CommandItem("Continuous Scroll", _viewModel.ToggleContinuousViewCommand, PdfCommandIds.ToggleContinuousView);
             _twoPagesItem = CommandItem("Two Pages", _viewModel.ToggleTwoPageViewCommand, PdfCommandIds.ToggleTwoPages);
             _coverPageItem = CommandItem("Show Cover Page Alone", _viewModel.ToggleCoverPageCommand, PdfCommandIds.ToggleCoverPage);
-            _outlineItem = ToggleItem("Show Outline", _viewModel.ToggleOutlineCommand, PdfCommandIds.ToggleOutline);
-            _thumbnailsItem = ToggleItem("Show Thumbnails", _viewModel.ToggleThumbnailsCommand, PdfCommandIds.ToggleThumbnails);
+            // #2452: one sidebar; the pane items choose what it shows.
+            _sidebarItem = ToggleItem("Sidebar", _viewModel.ToggleSidebarCommand, PdfCommandIds.ToggleSidebar);
+            _thumbnailsItem = ToggleItem("Thumbnails", _viewModel.ToggleThumbnailsCommand, PdfCommandIds.ToggleThumbnails);
+            _outlineItem = ToggleItem("Outline", _viewModel.ToggleOutlineCommand, PdfCommandIds.ToggleOutline);
             // #1563: the in-window menu is hidden on macOS, so the pane toggle
             // must exist here too or it is unreachable on the primary platform.
-            _attachmentsItem = ToggleItem("Show Attachments", _viewModel.ToggleAttachmentsCommand);
+            _attachmentsItem = ToggleItem("Attachments", _viewModel.ToggleAttachmentsCommand);
             // #1789/#2410: same reason — the optional toolbar rows have no other entry point on macOS.
             _annotationToolbarItem = ToggleItem("Annotation", _viewModel.ToggleAnnotationToolbarCommand);
             _formsToolbarItem = ToggleItem("Forms", _viewModel.ToggleFormsToolbarCommand);
@@ -259,10 +260,10 @@ internal static class MacNativeMenuBuilder
                     TrackDocumentItem(_twoPagesItem),
                     TrackDocumentItem(_coverPageItem),
                     Separator(),
-                    _outlineItem,
+                    _sidebarItem,
                     _thumbnailsItem,
+                    _outlineItem,
                     _attachmentsItem,
-                    _viewClipboardItem,
                     Separator(),
                     _annotationsItem,
                     _highlightFormFieldsItem,
@@ -280,7 +281,7 @@ internal static class MacNativeMenuBuilder
                 Submenu("Annotate",
                     TrackDocumentItem(AnnotationToolItem("Highlight", _viewModel.ToggleHighlightModeCommand, "Markup.Highlight")),
                     TrackDocumentItem(AnnotationToolItem("Underline", _viewModel.ToggleUnderlineModeCommand, "Markup.Underline")),
-                    TrackDocumentItem(AnnotationToolItem("Strikeout", _viewModel.ToggleStrikeOutModeCommand, "Markup.StrikeOut")),
+                    TrackDocumentItem(AnnotationToolItem("Strikethrough", _viewModel.ToggleStrikeOutModeCommand, "Markup.StrikeOut")),
                     TrackDocumentItem(AnnotationToolItem("Sticky Note", _viewModel.ToggleStickyNoteToolCommand, "StickyNote")),
                     TrackDocumentItem(AnnotationToolItem("Text Box", _viewModel.ToggleFreeTextModeCommand, "Shape.FreeText")),
                     TrackDocumentItem(AnnotationToolItem("Draw (Ink)", _viewModel.ToggleFreehandModeCommand, "Path.Ink")),
@@ -411,7 +412,9 @@ internal static class MacNativeMenuBuilder
             or nameof(MainWindowViewModel.AreFieldAndLinkAnnotationsVisible)
             or nameof(MainWindowViewModel.AreFormFieldsHighlighted)
             or nameof(MainWindowViewModel.IsAnnotationAuditModeEnabled)
-            or nameof(MainWindowViewModel.IsClipboardSidebarVisible)
+            or nameof(MainWindowViewModel.IsSidebarOpen)
+            or nameof(MainWindowViewModel.HasOutline)
+            or nameof(MainWindowViewModel.HasAttachments)
             or nameof(MainWindowViewModel.RevealHiddenText)
             or nameof(MainWindowViewModel.EnforceDocumentRestrictions)
             or nameof(MainWindowViewModel.IsExtendedContentViewEnabled)
@@ -468,6 +471,8 @@ internal static class MacNativeMenuBuilder
             var armedTool = _viewModel.ArmedAnnotationTool;
             foreach (var (item, tool) in _annotationToolItems)
                 item.IsChecked = tool == armedTool;
+            _outlineItem.IsEnabled = _viewModel.HasOutline;
+            _attachmentsItem.IsEnabled = _viewModel.HasAttachments;
             _annotationToolbarItem.IsChecked = _viewModel.IsAnnotationToolbarVisible;
             _formsToolbarItem.IsChecked = _viewModel.IsFormsToolbarVisible;
             _annotationsItem.IsChecked = _viewModel.AreAnnotationsVisible;
@@ -475,7 +480,7 @@ internal static class MacNativeMenuBuilder
             _fieldAndLinkAnnotationsItem.IsChecked = _viewModel.AreFieldAndLinkAnnotationsVisible;
             _highlightFormFieldsItem.IsChecked = _viewModel.AreFormFieldsHighlighted;
             _annotationAuditItem.IsChecked = _viewModel.IsAnnotationAuditModeEnabled;
-            _viewClipboardItem.IsChecked = _viewModel.IsClipboardSidebarVisible;
+            _sidebarItem.IsChecked = _viewModel.IsSidebarOpen;
             _revealHiddenTextItem.IsChecked = _viewModel.RevealHiddenText;
             _enforceRestrictionsItem.IsChecked = _viewModel.EnforceDocumentRestrictions;
             _extendedContentItem.IsChecked = _viewModel.IsExtendedContentViewEnabled;

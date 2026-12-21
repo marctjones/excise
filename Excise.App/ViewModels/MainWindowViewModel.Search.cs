@@ -101,7 +101,6 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     /// </summary>
     public bool ShowSearchResultsPanel => IsSearchVisible;
     public bool ShowPendingRedactionsPanel => IsRedactionMode && !IsSearchVisible;
-    public bool ShowClipboardHistoryPanel => !IsRedactionMode && !IsSearchVisible;
 
     public ReactiveCommand<Unit, Unit>? ToggleSearchCommand => Search.ToggleSearchCommand;
 
@@ -150,7 +149,6 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
             return;
         this.RaisePropertyChanged(nameof(ShowSearchResultsPanel));
         this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));
-        this.RaisePropertyChanged(nameof(ShowClipboardHistoryPanel));
         // ...and the pane and host, which show when they have a job.
         this.RaisePropertyChanged(nameof(ShowRightModePanel));
         this.RaisePropertyChanged(nameof(IsRightSidebarVisible));

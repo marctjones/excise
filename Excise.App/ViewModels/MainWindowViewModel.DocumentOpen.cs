@@ -250,6 +250,8 @@ internal partial class MainWindowViewModel
         // screen to say so. List them on open and WARN, per the capability's
         // "warn when their presence is not otherwise obvious".
         RefreshAttachments();
+        // #2452: the document's /PageMode can ask for its outline or attachments.
+        ApplyDocumentPageMode();
         ShowAttachmentsNoticeOnOpen();
 
         // #1547: a dynamic XFA form shows only a placeholder page here; say why.

@@ -140,7 +140,7 @@ internal partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(settings);
         ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
         ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
-        ApplyAttachmentsPanePreference(settings.AttachmentsSidebarVisible);
+        ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
         if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
                 settings.ReadingOrderStrategy, out var strategy))
             ApplyReadingOrderStrategyPreference(strategy);
@@ -178,7 +178,8 @@ internal partial class MainWindowViewModel
         settings.ContinuousScrollEnabled = ContinuousScrollPreference;
         settings.TwoPageView = IsTwoPageView;
         settings.CoverPageAlone = ShowCoverPageAlone;
-        settings.AttachmentsSidebarVisible = IsAttachmentsSidebarVisible;
+        settings.SidebarOpen = IsSidebarOpen;
+        settings.SidebarPane = ChosenSidebarPaneName;
         settings.AnnotationToolbarVisible = IsAnnotationToolbarVisible;
         settings.FormsToolbarVisible = IsFormsToolbarVisible;
         WritePreferencesTo(settings);

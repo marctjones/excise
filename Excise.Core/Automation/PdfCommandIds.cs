@@ -153,9 +153,11 @@ internal static class PdfCommandIds
     public const string ToggleTwoPages = "view.toggleTwoPages";
     /// <summary>#2313 — in the two-page view, show the first page alone, as a book's cover.</summary>
     public const string ToggleCoverPage = "view.toggleCoverPage";
+    /// <summary>#2452 — show or hide the one left sidebar.</summary>
+    public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";
     public const string ToggleThumbnails = "view.toggleThumbnails";
-    /// <summary>#1563 — show or hide the Attachments pane.</summary>
+    /// <summary>#1563 — show the sidebar's Attachments pane, or hide the sidebar.</summary>
     public const string ToggleAttachments = "view.toggleAttachments";
     public const string ToggleAnnotations = "view.toggleAnnotations";
 
@@ -173,7 +175,6 @@ internal static class PdfCommandIds
 
     /// <summary>Tint fillable form fields (#1021).</summary>
     public const string ToggleFormFieldHighlighting = "view.toggleFormFieldHighlighting";
-    public const string ToggleClipboardHistory = "view.toggleClipboardHistory";
 
     /// <summary>Show or hide the optional second annotation-tools toolbar row (#1789).</summary>
     public const string ToggleAnnotationToolbar = "view.toggleAnnotationToolbar";

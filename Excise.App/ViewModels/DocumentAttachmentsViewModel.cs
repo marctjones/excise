@@ -92,41 +92,8 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         _ => $"This document carries {Attachments.Count} attachments.",
     };
 
-    /// <summary>
-    /// The pane's empty state. The pane stays visible when there is nothing to
-    /// list (#1563), so it says why it is empty rather than going blank.
-    /// </summary>
-    public string AttachmentsEmptyText => _documentService.IsDocumentLoaded ? "No attachments" : "No document open";
-
     /// <summary>Count shown beside the pane title; empty when there are none.</summary>
     public string AttachmentsCountText => Attachments.Count == 0 ? string.Empty : Attachments.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    private bool _isAttachmentsSidebarVisible = true;
-
-    /// <summary>
-    /// Whether the Attachments pane is shown. On by default (#1563); the user's
-    /// choice is persisted in <c>window.json</c> by the main window.
-    /// </summary>
-    public bool IsAttachmentsSidebarVisible
-    {
-        get => _isAttachmentsSidebarVisible;
-        set
-        {
-            // The window raises IsRightSidebarVisible as it relays this change.
-            this.RaiseAndSetIfChanged(ref _isAttachmentsSidebarVisible, value);
-            // The banner says either "See the Attachments pane" or how to show
-            // it; hiding the pane while it is up must not leave it lying.
-            this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
-        }
-    }
-
-    /// <summary>View ▸ Show Attachments.</summary>
-    public void ToggleAttachmentsSidebar() =>
-        IsAttachmentsSidebarVisible = !IsAttachmentsSidebarVisible;
-
-    /// <summary>Restore the persisted pane visibility (called by the main window at startup).</summary>
-    internal void ApplyAttachmentsPanePreference(bool visible) =>
-        IsAttachmentsSidebarVisible = visible;
 
     /// <summary>
     /// Raised when Document ▸ Attachments asks for the pane to take keyboard
@@ -202,7 +169,6 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     {
         this.RaisePropertyChanged(nameof(HasAttachments));
         this.RaisePropertyChanged(nameof(AttachmentsSummary));
-        this.RaisePropertyChanged(nameof(AttachmentsEmptyText));
         this.RaisePropertyChanged(nameof(AttachmentsCountText));
         this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
     }
@@ -381,7 +347,13 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         // Re-read rather than trusting the list captured at open: a strip, a
         // save-as or a reload may have changed it since.
         RefreshAttachments();
-        IsAttachmentsSidebarVisible = true;
+        if (!HasAttachments)
+        {
+            // #2452: the sidebar offers no Attachments pane for a document without any, so say so.
+            await _dialogService.ShowMessageAsync("Attachments", "This document has no attachments.");
+            return;
+        }
+        _host.ShowAttachmentsPane();
         AttachmentsPaneFocusRequested?.Invoke(this, EventArgs.Empty);
 
         if (ShowAttachmentsPaneOverride != null)
@@ -520,9 +492,10 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             var what = Attachments.Count == 1
                 ? "1 embedded file travels with this PDF."
                 : $"{Attachments.Count} embedded files travel with this PDF.";
-            var where = IsAttachmentsSidebarVisible
+            // The host re-raises this when the sidebar changes pane (#2452).
+            var where = _host.IsAttachmentsPaneShown
                 ? " See the Attachments pane."
-                : " Show them with View ▸ Show Attachments.";
+                : " Show them with View ▸ Attachments.";
             return what + where;
         }
     }

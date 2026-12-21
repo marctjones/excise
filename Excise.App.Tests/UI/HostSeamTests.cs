@@ -170,8 +170,8 @@ public class HostSeamTests
         text.Should().Contain("  Ctrl+2 - Fit Width\n").And.Contain("  Ctrl+0 - Fit Page\n")
             .And.Contain("  Ctrl+1 - Actual Size\n").And.Contain("  Ctrl+E - Use Selection for Find\n")
             .And.Contain("  F1 - Documentation\n").And.Contain("  Ctrl+/ - Keyboard Shortcuts")
-            .And.Contain("  Ctrl+Shift+C - Continuous Scroll\n").And.Contain("  Ctrl+Shift+O - Show Outline\n")
-            .And.Contain("  Ctrl+Shift+T - Show Thumbnails\n").And.Contain("  Home / End - First / Last Page\n")
+            .And.Contain("  Ctrl+Shift+C - Continuous Scroll\n").And.Contain("  Ctrl+Shift+O - Outline sidebar\n")
+            .And.Contain("  Ctrl+Shift+T - Thumbnails sidebar\n").And.Contain("  Home / End - First / Last Page\n")
             .And.Contain("PgDn / Space / Down - Next Page").And.Contain("PgUp / Shift+Space / Up - Previous Page")
             .And.Contain("  Ctrl+G - Go to Page\n").And.Contain("  Alt+Left - Go Back\n");
     }

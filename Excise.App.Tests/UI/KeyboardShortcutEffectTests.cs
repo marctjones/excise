@@ -489,8 +489,8 @@ public class KeyboardShortcutEffectTests
     [FixedAvaloniaFact(Timeout = 20000)]
     public async Task CtrlShiftO_TogglesOutlineSidebar()
     {
-        var path = Temp("outline_effect.pdf");
-        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 2);
+        // #2452: Outline is offered only for a document with one; the QA fixture has one.
+        var path = QaFixturePdf.Write(Temp("outline_effect.pdf"));
 
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };

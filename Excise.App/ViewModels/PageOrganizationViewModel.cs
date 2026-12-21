@@ -262,7 +262,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             [
                 "One page per file",
                 "Every few pages",
-                "At each top-level bookmark",
+                "At each top-level outline entry",
                 "Start a new file at chosen pages",
             ],
             defaultIndex: 0,

@@ -98,18 +98,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly ThumbnailSidebarSession _thumbnailSession;
     internal Services.DocumentTextIndex? TextIndex => _textIndexSession.Current;
 
-    private bool _isThumbnailsSidebarVisible = true;
     private bool _areAnnotationsVisible = true;
     private bool _areCommentAnnotationsVisible = true;
     private bool _areFieldAndLinkAnnotationsVisible = true;
     private bool _isAnnotationAuditModeEnabled;
     private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
-    // #1654: off by default. An empty Clipboard History panel cost 250 px of
-    // every launch, and while #1645 was live it filled with fragments of the
-    // document nobody had asked to copy. It stays a View-menu toggle and the
-    // choice still persists in window.json.
-    private bool _isClipboardSidebarVisible;
     private DocumentOpenTiming? _lastDocumentOpenTiming;
     private long _renderVersion;
     private long _documentMutationVersion;
@@ -229,6 +223,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         PropertyChanged += RaiseCanPrintWithDocumentState;
         PropertyChanged += RaiseCanCopyTextWithItsInputs; // #2320
         PropertyChanged += RaisePageCommandStateWithItsInputs; // #2411
+        PropertyChanged += RaiseSidebarWithDocumentState; // #2452
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
@@ -296,19 +291,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     /// <summary>True when the loaded document has at least one outline entry.</summary>
     public bool HasOutline => OutlineNodes.Count > 0;
-    private bool _isOutlineSidebarVisible = true;
-    public bool IsOutlineSidebarVisible
-    {
-        get => _isOutlineSidebarVisible;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _isOutlineSidebarVisible, value);
-            // The left sidebar Border and the inter-panel splitter are computed
-            // from both visibility flags, so re-raise them. (#369)
-            this.RaisePropertyChanged(nameof(IsLeftSidebarVisible));
-            this.RaisePropertyChanged(nameof(IsSidebarSplitterVisible));
-        }
-    }
 
     private Models.OutlineNode? _selectedOutlineNode;
     /// <summary>
@@ -631,82 +613,21 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>
+    /// The right sidebar is for transient task panels only (#2452): search results while the find
+    /// bar is open, pending redaction marks in redaction mode. It shows only while one has a job.
+    /// </summary>
+    public bool IsRightSidebarVisible => ShowRightModePanel;
+
+    /// <summary>The one-at-a-time task panel in the right sidebar has something to show.</summary>
+    public bool ShowRightModePanel => ShowSearchResultsPanel || ShowPendingRedactionsPanel;
+
     public double ZoomLevel
     {
         get => Navigation.ZoomLevel;
         set => Navigation.ZoomLevel = value;
     }
 
-    /// <summary>Visibility of the left thumbnail strip. Toggled from View menu / toolbar.</summary>
-    public bool IsThumbnailsSidebarVisible
-    {
-        get => _isThumbnailsSidebarVisible;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _isThumbnailsSidebarVisible, value);
-            this.RaisePropertyChanged(nameof(IsLeftSidebarVisible));
-            this.RaisePropertyChanged(nameof(IsSidebarSplitterVisible));
-        }
-    }
-
-    /// <summary>
-    /// The left sidebar host is shown when *any* of its panes — outline,
-    /// thumbnails, attachments (#1563) — is enabled, so each can be toggled
-    /// independently (previously the whole sidebar was gated on thumbnails
-    /// alone). (#369)
-    /// </summary>
-    public bool IsLeftSidebarVisible =>
-        IsOutlineSidebarVisible || IsThumbnailsSidebarVisible;
-
-    /// <summary>The outline/thumbnails splitter only makes sense when both panels show. (#369)</summary>
-    public bool IsSidebarSplitterVisible => IsOutlineSidebarVisible && IsThumbnailsSidebarVisible;
-
-    /// <summary>Visibility of the right clipboard / pending-redactions sidebar.</summary>
-    public bool IsClipboardSidebarVisible
-    {
-        get => _isClipboardSidebarVisible;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _isClipboardSidebarVisible, value);
-            this.RaisePropertyChanged(nameof(ShowRightModePanel));
-            this.RaisePropertyChanged(nameof(IsRightSidebarVisible));
-        }
-    }
-
-    /// <summary>
-    /// The right sidebar host, which carries the attachments pane (#1641) and
-    /// the one-at-a-time clipboard / search-results / pending-redactions pane.
-    /// </summary>
-    /// <remarks>
-    /// ⚠️ It is visible when a pane has a JOB, not when a toggle is on. Gating
-    /// the whole host on <see cref="IsClipboardSidebarVisible"/> meant search
-    /// results and pending redaction marks — which live in the same host — were
-    /// hidden with it. That coupling was always there; #1654 turning the
-    /// clipboard off by DEFAULT is what made it reach the user, and the full
-    /// suite caught it (PointerInteractionTests: "the search-results panel must
-    /// render a hit-testable clickable row per match").
-    ///
-    /// So the clipboard toggle governs the clipboard pane only. Searching shows
-    /// the results wherever the toggle sits, and redaction mode shows the
-    /// pending marks.
-    /// </remarks>
-    public bool IsRightSidebarVisible =>
-        IsAttachmentsSidebarVisible || ShowRightModePanel;
-
-    /// <summary>
-    /// The one-at-a-time pane inside the right sidebar: search results while
-    /// searching, pending marks while redacting, clipboard history otherwise
-    /// and only when the user has that on.
-    /// </summary>
-    /// <remarks>
-    /// The clipboard TOGGLE governs the clipboard pane alone. Gating the pane
-    /// on it hid search results and pending redaction marks too, because all
-    /// three share this one slot.
-    /// </remarks>
-    public bool ShowRightModePanel =>
-        ShowSearchResultsPanel
-        || ShowPendingRedactionsPanel
-        || (IsClipboardSidebarVisible && ShowClipboardHistoryPanel);
 
     /// <summary>
     /// Whether the page's annotations are drawn. Default true, which is what
@@ -827,14 +748,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
     public void ToggleFormFieldHighlighting() =>
         AreFormFieldsHighlighted = !AreFormFieldsHighlighted;
 
-    public void ToggleThumbnailsSidebar() =>
-        IsThumbnailsSidebarVisible = !IsThumbnailsSidebarVisible;
-
-    public void ToggleClipboardSidebar() =>
-        IsClipboardSidebarVisible = !IsClipboardSidebarVisible;
-
-    public void ToggleOutlineSidebar() =>
-        IsOutlineSidebarVisible = !IsOutlineSidebarVisible;
 
     /// <summary>
     /// Click handler for an outline tree row. Jumps to the node's page
@@ -2182,8 +2095,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)} - Fit Width\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)} - Fit Page\n" +
             $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)} - Continuous Scroll\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)} - Show Outline\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails)} - Show Thumbnails\n\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)} - Outline sidebar\n" +
+            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails)} - Thumbnails sidebar\n\n" +
             "Navigation:\n" +
             "  PgDn / Space / Down - Next Page\n" +
             $"  PgUp / {K("Shift+Space")} / Up - Previous Page\n" +

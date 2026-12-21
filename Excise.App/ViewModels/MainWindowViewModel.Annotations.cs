@@ -279,7 +279,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
         CurrentTextSelectionLineRectangles = lineRectangles;
         // #1645: selecting text does NOT copy it. This used to call
         // SetSelectedTextAndCopyAsync, which put every selection on the OS
-        // clipboard and into Clipboard History — so an ordinary click, which is
+        // clipboard and into the in-app copy history — so an ordinary click, which is
         // a one-character selection, overwrote whatever the user had copied.
         // Worse for a redaction tool: it pushed fragments of the document onto
         // a clipboard every other app can read, with no action from the user.

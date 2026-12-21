@@ -32,11 +32,14 @@ internal class WindowSettings
     /// <summary>In the two-page view, the first page alone as a cover (#2313).</summary>
     public bool CoverPageAlone { get; set; }
 
+    /// <summary>Whether the left sidebar is open when a document is (#2452). Open by default.</summary>
+    public bool SidebarOpen { get; set; } = true;
+
     /// <summary>
-    /// Whether the sidebar's Attachments pane is shown (#1563). Visible by
-    /// default, so a window.json written before this field existed shows it.
+    /// The sidebar pane last chosen (#2452), as a <c>SidebarPane</c> name. A document that
+    /// cannot fill it opens on Thumbnails.
     /// </summary>
-    public bool AttachmentsSidebarVisible { get; set; } = true;
+    public string SidebarPane { get; set; } = "Thumbnails";
 
     /// <summary>
     /// Text-selection reading-order strategy (#774). Persisted as a string so

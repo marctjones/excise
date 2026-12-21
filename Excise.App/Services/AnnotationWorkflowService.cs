@@ -196,7 +196,7 @@ internal sealed class AnnotationWorkflowService
             AnnotationRectKind.TextNote => ("Sticky note added", "Add sticky note"),
             AnnotationRectKind.Highlight => ("Highlight added", "Add highlight"),
             AnnotationRectKind.Underline => ("Underline added", "Add underline"),
-            AnnotationRectKind.StrikeOut => ("StrikeOut added", "Add strikeout"),
+            AnnotationRectKind.StrikeOut => ("Strikethrough added", "Add strikethrough"),
             AnnotationRectKind.Squiggly => ("Squiggly added", "Add squiggly"),
             AnnotationRectKind.Square => ("Square added", "Add square"),
             AnnotationRectKind.Circle => ("Circle added", "Add circle"),
@@ -282,7 +282,7 @@ internal sealed class AnnotationWorkflowService
             AnnotationPathKind.Line => ("Line added", "Add line"),
             AnnotationPathKind.Arrow => ("Arrow added", "Add arrow"),
             AnnotationPathKind.Polygon => ("Polygon added", "Add polygon"),
-            AnnotationPathKind.PolyLine => ("PolyLine added", "Add polyline"),
+            AnnotationPathKind.PolyLine => ("Polyline added", "Add polyline"),
             _ => ("Ink annotation added", "Add ink")
         };
 

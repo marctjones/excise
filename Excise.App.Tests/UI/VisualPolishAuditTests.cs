@@ -88,7 +88,6 @@ public class VisualPolishAuditTests
 
             vm.IsSearchVisible = false;
             vm.IsRedactionMode = true;
-            vm.IsClipboardSidebarVisible = true;
             captures.Add(await CaptureWindow(window, output, "04-redaction.png",
                 "Redaction mode, apply button, and pending-redaction sidebar area.",
                 () => PageIsDrawn(window)));
@@ -126,6 +125,18 @@ public class VisualPolishAuditTests
             captures.Add(await CaptureWindow(window, output, "14-dark-main-window.png",
                 "Main window in the Dark appearance: chrome on the dark tokens, page unchanged.",
                 () => window.ActualThemeVariant == ThemeVariant.Dark && PageIsDrawn(window)));
+
+            // #2452: the one sidebar on a document that fills every pane: an outline (its
+            // /PageMode opens on it) and two attachments, so the switcher shows.
+            window.RequestedThemeVariant = ThemeVariant.Light;
+            await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(output, "ux-audit-qa.pdf")));
+            captures.Add(await CaptureWindow(window, output, "02b-sidebar-outline.png",
+                "One sidebar, opened on the Outline the file asks for; the switcher offers Thumbnails, Outline and Attachments.",
+                () => vm.IsOutlineSidebarVisible && PageIsDrawn(window)));
+            vm.SelectSidebarPane(SidebarPane.Attachments);
+            captures.Add(await CaptureWindow(window, output, "02c-sidebar-attachments.png",
+                "The same sidebar switched to Attachments.",
+                () => vm.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
 
             window.Close();
 

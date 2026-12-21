@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using Avalonia;
@@ -126,7 +127,7 @@ public class MainWindowViewModelTests
     {
         _viewModel.IsRedactionMode = true;
 
-        _viewModel.CurrentModeText.Should().Be("Redact Mode", "the mode word names the tool as the toolbar does (#1989)");
+        _viewModel.CurrentModeText.Should().Be("Redaction Mode", "the mode word names the mode as the Redaction menu does (#2463; #1989)");
     }
 
     [Fact]
@@ -312,85 +313,55 @@ public class MainWindowViewModelTests
 
     #region Sidebar Visibility Tests
 
+    // #2452: one sidebar, one pane at a time, offered only when the document can fill it.
+
+    private void GiveTheDocumentAnOutline() =>
+        _viewModel.OutlineNodes.Add(new OutlineNode("Chapter 1", 1, new ObservableCollection<OutlineNode>()));
+
     [Fact]
-    public void IsThumbnailsSidebarVisible_InitiallyTrue()
+    public void Sidebar_IsOpenOnThumbnails_ByDefault_ButHiddenWithNoDocument()
     {
+        _viewModel.IsSidebarOpen.Should().BeTrue();
         _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue();
+        _viewModel.IsSidebarVisible.Should().BeFalse(
+            "with no document there is nothing to show, so the page area gets the width");
     }
 
     [Fact]
-    public void OutlineSidebar_CanShowIndependentlyOfThumbnails()
+    public void Outline_IsNotOffered_WhenTheDocumentHasNone()
     {
-        // Regression for #369: the outline used to be nested inside the
-        // thumbnails sidebar, so turning thumbnails off hid the outline too.
-        _viewModel.IsThumbnailsSidebarVisible = false;
-        _viewModel.IsOutlineSidebarVisible = true;
+        _viewModel.HasSidebarPaneChoice.Should().BeFalse("Thumbnails is the only pane, so no switcher");
 
-        _viewModel.IsLeftSidebarVisible.Should().BeTrue(
-            "the left sidebar must stay visible for the outline even with thumbnails off");
-        _viewModel.IsSidebarSplitterVisible.Should().BeFalse(
-            "the splitter only shows when BOTH panels are visible");
-    }
-
-    [Fact]
-    public void ThumbnailsSidebar_CanShowIndependentlyOfOutline()
-    {
-        _viewModel.IsOutlineSidebarVisible = false;
-        _viewModel.IsThumbnailsSidebarVisible = true;
-
-        _viewModel.IsLeftSidebarVisible.Should().BeTrue();
-        _viewModel.IsSidebarSplitterVisible.Should().BeFalse();
-    }
-
-    [Fact]
-    public void LeftSidebar_HiddenWhenEveryPaneIsOff()
-    {
-        _viewModel.IsOutlineSidebarVisible = false;
-        _viewModel.IsThumbnailsSidebarVisible = false;
-
-        // #1641: Attachments moved to the RIGHT sidebar, so outline and
-        // thumbnails alone decide the left one.
-        _viewModel.IsLeftSidebarVisible.Should().BeFalse(
-            "with outline and thumbnails off the left sidebar collapses, whatever attachments does");
-
-        _viewModel.IsAttachmentsSidebarVisible.Should().BeTrue("still on by default (#1563)");
-        _viewModel.IsRightSidebarVisible.Should().BeTrue(
-            "and it alone keeps the RIGHT sidebar open");
-
-        _viewModel.IsAttachmentsSidebarVisible = false;
-        _viewModel.IsRightSidebarVisible.Should().BeFalse(
-            "with no pane wanting to show, the right sidebar collapses too");
-    }
-
-    [Fact]
-    public void AttachmentsSidebar_IsVisibleByDefault_AndRaisesTheSidebarFlag()
-    {
-        _viewModel.IsAttachmentsSidebarVisible.Should().BeTrue();
-
-        var raised = new List<string?>();
-        _viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-        _viewModel.ToggleAttachmentsSidebar();
-
-        _viewModel.IsAttachmentsSidebarVisible.Should().BeFalse();
-        raised.Should().Contain(nameof(MainWindowViewModel.IsAttachmentsSidebarVisible));
-        raised.Should().Contain(nameof(MainWindowViewModel.IsRightSidebarVisible),
-            "#1641: the pane moved to the right, and that host's visibility is computed from this flag");
-    }
-
-    [Fact]
-    public void SidebarSplitter_VisibleOnlyWhenBothPanelsVisible()
-    {
-        _viewModel.IsOutlineSidebarVisible = true;
-        _viewModel.IsThumbnailsSidebarVisible = true;
-        _viewModel.IsSidebarSplitterVisible.Should().BeTrue();
-    }
-
-    [Fact]
-    public void ToggleOutlineCommand_FlipsOutlineVisibility()
-    {
-        var before = _viewModel.IsOutlineSidebarVisible;
         _viewModel.ToggleOutlineCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().Be(!before);
+
+        _viewModel.IsOutlineSidebarVisible.Should().BeFalse("Ctrl+Shift+O does nothing without an outline");
+        _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue("and must not close the thumbnails");
+    }
+
+    [Fact]
+    public void ChoosingOutline_ShowsItInPlaceOfThumbnails()
+    {
+        GiveTheDocumentAnOutline();
+        _viewModel.HasSidebarPaneChoice.Should().BeTrue();
+
+        _viewModel.SelectSidebarPaneCommand.Execute(SidebarPane.Outline).Subscribe();
+
+        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
+        _viewModel.IsThumbnailsSidebarVisible.Should().BeFalse("one pane at a time");
+        _viewModel.SidebarTitle.Should().Be("Outline");
+    }
+
+    [Fact]
+    public void ToggleOutlineCommand_ShowsTheOutline_ThenHidesTheSidebar()
+    {
+        GiveTheDocumentAnOutline();
+
+        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
+
+        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
+        _viewModel.IsSidebarOpen.Should().BeFalse("choosing the pane already shown hides the sidebar");
     }
 
     [Fact]
@@ -402,12 +373,42 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void IsClipboardSidebarVisible_InitiallyFalse()
+    public void ToggleSidebarCommand_HidesAndShowsTheChosenPane()
     {
-        // #1654: off by default. An empty Clipboard History panel cost 250 px
-        // of every launch, and while #1645 was live it filled with fragments of
-        // the document nobody had asked to copy.
-        _viewModel.IsClipboardSidebarVisible.Should().BeFalse();
+        GiveTheDocumentAnOutline();
+        _viewModel.IsOutlineSidebarVisible = true;
+
+        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.IsSidebarOpen.Should().BeFalse();
+        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
+
+        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.IsOutlineSidebarVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
+    }
+
+    [Fact]
+    public void ChosenOutline_FallsBackToThumbnails_ForADocumentWithoutOne_AndIsRemembered()
+    {
+        GiveTheDocumentAnOutline();
+        _viewModel.IsOutlineSidebarVisible = true;
+
+        _viewModel.OutlineNodes.Clear();
+        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Thumbnails, "no empty Outline pane");
+        _viewModel.ChosenSidebarPaneName.Should().Be("Outline", "the next book still opens on its outline");
+
+        GiveTheDocumentAnOutline();
+        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Outline);
+    }
+
+    [Fact]
+    public void RightSidebar_ShowsOnlyForATaskPanel()
+    {
+        _viewModel.IsRightSidebarVisible.Should().BeFalse("no search and no redaction, so nothing to show");
+
+        _viewModel.IsSearchVisible = true;
+        _viewModel.IsRightSidebarVisible.Should().BeTrue("search results");
+        _viewModel.IsSearchVisible = false;
+        _viewModel.IsRightSidebarVisible.Should().BeFalse();
     }
 
     #endregion

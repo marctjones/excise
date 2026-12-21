@@ -238,7 +238,7 @@ public class AccessibilityRegressionTests
 
             // Selection is on by default; focus + Space must toggle it without a bare-letter shortcut.
             var selectionBeforeT = vm.IsTextSelectionMode;
-            var selectionButton = FindButtonByName(window, "Text Selection Mode");
+            var selectionButton = FindButtonByName(window, "Select Text Mode");
             selectionButton.Should().NotBeNull();
             selectionButton!.Focus();
             await window.PressKeyAsync(global::Avalonia.Input.Key.Space);

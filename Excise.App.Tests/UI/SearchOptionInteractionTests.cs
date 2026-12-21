@@ -22,7 +22,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// Drives the search-option checkboxes — Case sensitive, Whole words,
-/// Regex (#1086), Hyphen = space and No space too — with a REAL mouse click, then re-runs the search with real
+/// Regex (#1086), Hyphens match spaces and Match without spaces — with a REAL mouse click, then re-runs the search with real
 /// keyboard input and asserts the match set actually CHANGED in the way the
 /// option promises. Not "the box toggled": #1000 decided whole-word matching,
 /// and until now the checkbox that turns it on was clicked by no test at all,
@@ -119,8 +119,8 @@ public class SearchOptionInteractionTests
         {
             vm.SearchHyphenAsSpace.Should().BeTrue("a hyphen and a space match each other by default, as in redaction");
             vm.SearchMatchClosedCompounds.Should().BeFalse("matching no separator is opt-in");
-            OptionCheckbox(window, "Hyphen = space").IsChecked.Should().Be(true);
-            OptionCheckbox(window, "No space too").IsChecked.Should().Be(false);
+            OptionCheckbox(window, "Hyphens match spaces").IsChecked.Should().Be(true);
+            OptionCheckbox(window, "Match without spaces").IsChecked.Should().Be(false);
         }
         finally { window.Close(); }
     }
@@ -135,13 +135,13 @@ public class SearchOptionInteractionTests
             vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source"],
                 "by default 'open source' finds the hyphenated spelling and not the closed one");
 
-            await ClickOptionCheckbox(window, "Hyphen = space");
+            await ClickOptionCheckbox(window, "Hyphens match spaces");
             vm.SearchHyphenAsSpace.Should().BeFalse("a real click must toggle the bound option");
             // No Enter: toggling an option re-runs the current search, like the others.
             await WaitForResults(vm, count: 0);
             vm.SearchMatches.Should().BeEmpty("with the option off a space matches only a space");
 
-            AssertRecorded("Hyphen = space");
+            AssertRecorded("Hyphens match spaces");
         }
         finally { window.Close(); }
     }
@@ -155,12 +155,12 @@ public class SearchOptionInteractionTests
             await RunSearch(window, vm, "open source");
             vm.SearchMatches.Should().HaveCount(1);
 
-            await ClickOptionCheckbox(window, "No space too");
+            await ClickOptionCheckbox(window, "Match without spaces");
             vm.SearchMatchClosedCompounds.Should().BeTrue("a real click must toggle the bound option");
             await WaitForResults(vm, count: 2);
             vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source", "opensource"]);
 
-            AssertRecorded("No space too");
+            AssertRecorded("Match without spaces");
         }
         finally { window.Close(); }
     }
@@ -253,7 +253,7 @@ public class SearchOptionInteractionTests
                 control.Bounds.Width.Should().BeGreaterThan(0, $"{Describe(control)} must not be squeezed to nothing");
             }
 
-            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphen = space", "No space too", "Ignore accents", "Word forms", "Regex" })
+            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphens match spaces", "Match without spaces", "Ignore accents", "Word forms", "Regex" })
                 AutomationProperties.GetName(OptionCheckbox(window, option)).Should().NotBeNullOrWhiteSpace(
                     $"'{option}' needs an accessible name");
         }

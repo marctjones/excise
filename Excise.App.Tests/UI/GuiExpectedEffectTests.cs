@@ -70,11 +70,13 @@ public class GuiExpectedEffectTests
     private readonly ITestOutputHelper _out;
     public GuiExpectedEffectTests(ITestOutputHelper o) { _out = o; }
 
-    private enum Panel { Outline, Thumbnails, Clipboard, Search, Attachments, AnnotationToolbar, FormsToolbar }
+    private enum Panel { Outline, Thumbnails, TaskPanel, Search, Attachments, AnnotationToolbar, FormsToolbar }
 
     /// <summary>A command and the one panel it is expected to toggle (null = pure
     /// page-surface command that must leave every panel alone).</summary>
-    private sealed record Effect(string Command, Panel? Flips);
+    /// <remarks><paramref name="AlsoFlips"/>: a second region the command shows as part of the
+    /// same job, such as the find bar's results list (#2452).</remarks>
+    private sealed record Effect(string Command, Panel? Flips, Panel? AlsoFlips = null);
 
     private static readonly Effect[] Registry =
     {
@@ -119,15 +121,12 @@ public class GuiExpectedEffectTests
         // cannot go green on a guard-blocked no-op.
         // ⚠️ These two are NOT pure page-surface commands, and saying they were
         // only held because the right sidebar used to be open by default.
-        // The Clipboard region is one SLOT shared by three panes — clipboard
-        // history, search results, pending redactions — and entering redaction
-        // mode is exactly when the pending-marks pane has to appear. With the
-        // clipboard toggle now off by default (#1654) that shows up as a
-        // visibility change, which is the honest description of what the
-        // command does: a reader who marks a redaction must be able to see the
-        // mark they made.
-        new("ToggleRedactionModeCommand", Panel.Clipboard),
-        new("ToggleTextSelectionModeCommand", Panel.Clipboard),
+        // The task panel is one SLOT shared by search results and pending
+        // redactions (#2452), and entering redaction mode is exactly when the
+        // pending-marks pane has to appear: a reader who marks a redaction
+        // must be able to see the mark they made.
+        new("ToggleRedactionModeCommand", Panel.TaskPanel),
+        new("ToggleTextSelectionModeCommand", Panel.TaskPanel),
         new("ToggleTypewriterModeCommand", null),
         new("ToggleFormAuthoringModeCommand", null),
         new("ToggleContinuousViewCommand", null),
@@ -199,11 +198,16 @@ public class GuiExpectedEffectTests
         new("FindPreviousCommand", null),
 
         // Panel toggles: flip exactly their own panel, leave the page + other panels.
+        // #2452: one sidebar. Toggling Thumbnails (the pane shown) hides it; the sidebar
+        // toggle brings it back on Thumbnails. This fixture has no outline and no
+        // attachments, so those two panes are not on offer and their commands do nothing.
         new("ToggleThumbnailsCommand", Panel.Thumbnails),
-        new("ToggleOutlineCommand", Panel.Outline),
-        new("ToggleClipboardSidebarCommand", Panel.Clipboard),
-        new("ToggleAttachmentsCommand", Panel.Attachments),
-        new("ToggleSearchCommand", Panel.Search),
+        new("ToggleSidebarCommand", Panel.Thumbnails),
+        new("ToggleOutlineCommand", null),
+        new("ToggleAttachmentsCommand", null),
+        // The find bar brings its results list into the task panel (#2452: nothing else
+        // held that panel open any more, so opening search now shows it).
+        new("ToggleSearchCommand", Panel.Search, Panel.TaskPanel),
         // #1789: the optional annotation toolbar row is an in-window region
         // exactly like the panels above (a Border whose IsVisible is the VM
         // flag), so it fits this registry's model directly.
@@ -246,7 +250,10 @@ public class GuiExpectedEffectTests
         File.WriteAllBytes(path, BuildDensePdf());
 
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var window = new MainWindow { DataContext = vm, Width = 1200, Height = 900 };
+        // 950 wide keeps the page area the width it had when an attachments pane sat on the
+        // right (#2452 removed it): the ink check compares Fit Page with Fit Width, and a
+        // wider viewer only adds empty margin around a fitted page.
+        var window = new MainWindow { DataContext = vm, Width = 950, Height = 900 };
         window.Show();
         try
         {
@@ -261,7 +268,7 @@ public class GuiExpectedEffectTests
             {
                 [Panel.Outline] = window.FindControl<Control>("OutlinePanel")!,
                 [Panel.Thumbnails] = window.FindControl<Control>("ThumbnailsPanel")!,
-                [Panel.Clipboard] = window.FindControl<Control>("ClipboardPanel")!,
+                [Panel.TaskPanel] = window.FindControl<Control>("TaskPanel")!,
                 [Panel.Search] = window.FindControl<Control>("SearchTextBox")!,
                 [Panel.Attachments] = window.FindControl<Control>("AttachmentsPanel")!,
                 [Panel.AnnotationToolbar] = window.FindControl<Control>("AnnotationToolbarBorder")!,
@@ -308,7 +315,7 @@ public class GuiExpectedEffectTests
                 foreach (var p in Enum.GetValues<Panel>())
                 {
                     bool changed = visBefore[p] != visAfter[p];
-                    if (effect.Flips == p)
+                    if (effect.Flips == p || effect.AlsoFlips == p)
                     {
                         if (!changed)
                             failures.Add($"{effect.Command}: expected to toggle {p} visibility but it stayed {visAfter[p]} (dpr={dpr})");
@@ -379,7 +386,7 @@ public class GuiExpectedEffectTests
             {
                 [Panel.Outline] = window.FindControl<Control>("OutlinePanel")!,
                 [Panel.Thumbnails] = window.FindControl<Control>("ThumbnailsPanel")!,
-                [Panel.Clipboard] = window.FindControl<Control>("ClipboardPanel")!,
+                [Panel.TaskPanel] = window.FindControl<Control>("TaskPanel")!,
                 [Panel.Search] = window.FindControl<Control>("SearchTextBox")!,
                 [Panel.Attachments] = window.FindControl<Control>("AttachmentsPanel")!,
                 [Panel.AnnotationToolbar] = window.FindControl<Control>("AnnotationToolbarBorder")!,

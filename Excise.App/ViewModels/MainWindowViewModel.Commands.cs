@@ -15,14 +15,21 @@ internal partial class MainWindowViewModel
     {
         get
         {
-            // #1989: the mode word names the active tool as the toolbar does ("Redact",
-            // "Type", "Note"), so the status bar and the selected button say the same thing.
-            if (IsRedactionMode) return "Redact Mode";
+            // #1989: the mode word names the active tool as the toolbar does ("Type",
+            // "Note"). Redaction says "Redaction Mode", as the Redaction menu does (#2463).
+            if (IsRedactionMode) return "Redaction Mode";
             if (IsTypewriterMode) return "✎ Type Mode";
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
             if (IsShapeAnnotationMode) return "Shape Mode";
-            if (IsMarkupAnnotationMode) return $"{AnnotationTools.MarkupAnnotationKind} Mode — select text to mark it";
+            if (IsMarkupAnnotationMode)
+            {
+                // #2463: the tool's name as the menus give it, not the PDF subtype.
+                var tool = AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.StrikeOut
+                    ? "Strikethrough"
+                    : AnnotationTools.MarkupAnnotationKind.ToString();
+                return $"{tool} Mode — select text to mark it";
+            }
             if (IsPathAnnotationMode)
             {
                 return PathAnnotationKind switch
@@ -30,7 +37,7 @@ internal partial class MainWindowViewModel
                     PathAnnotationKind.Line => "╱ Line Mode",
                     PathAnnotationKind.Arrow => "➤ Arrow Mode",
                     PathAnnotationKind.Polygon => "⬠ Polygon Mode — click to add points, double-click or Enter to finish",
-                    PathAnnotationKind.PolyLine => "⌇ PolyLine Mode — click to add points, double-click or Enter to finish",
+                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode — click to add points, double-click or Enter to finish",
                     _ => "✒ Draw Mode",
                 };
             }
@@ -129,9 +136,14 @@ internal partial class MainWindowViewModel
     /// </summary>
     public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; private set; } = null!;
 
+    /// <summary>#2452 — View ▸ Sidebar and the toolbar's sidebar button.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleSidebarCommand { get; private set; } = null!;
+    /// <summary>#2452 — the switcher at the top of the sidebar.</summary>
+    public ReactiveCommand<SidebarPane, Unit> SelectSidebarPaneCommand { get; private set; } = null!;
+    /// <summary>View ▸ Outline; the menu item is enabled when the document has an outline (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleOutlineCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleThumbnailsCommand { get; private set; } = null!;
-    /// <summary>#1563 — View ▸ Show Attachments.</summary>
+    /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; private set; } = null!;
 
     /// <summary>Show or hide the page's annotations (#1022).</summary>
@@ -142,7 +154,6 @@ internal partial class MainWindowViewModel
     /// <summary>#2088 — View ▸ Show Extended Layer Content.</summary>
     public ReactiveCommand<Unit, Unit> ToggleExtendedContentViewCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleFormFieldHighlightingCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleClipboardSidebarCommand { get; private set; } = null!;
     /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; private set; } = null!;
     /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
@@ -347,6 +358,8 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
+        ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
+        SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
         ToggleThumbnailsCommand = ReactiveCommand.Create(ToggleThumbnailsSidebar);
         ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
@@ -356,7 +369,6 @@ internal partial class MainWindowViewModel
         ToggleAnnotationAuditModeCommand = ReactiveCommand.Create(ToggleAnnotationAuditMode);
         ToggleExtendedContentViewCommand = ReactiveCommand.Create(ToggleExtendedContentView);
         ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
-        ToggleClipboardSidebarCommand = ReactiveCommand.Create(ToggleClipboardSidebar);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
         ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);

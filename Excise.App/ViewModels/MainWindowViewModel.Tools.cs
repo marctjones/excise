@@ -100,7 +100,6 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         // The right sidebar's panel selector depends on redaction mode, and so does whether the
         // host shows at all (#1654).
         this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));
-        this.RaisePropertyChanged(nameof(ShowClipboardHistoryPanel));
         this.RaisePropertyChanged(nameof(ShowRightModePanel));
         this.RaisePropertyChanged(nameof(IsRightSidebarVisible));
         RaiseToolSelection(); // #1988

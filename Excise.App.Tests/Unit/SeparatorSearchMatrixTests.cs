@@ -12,8 +12,8 @@ namespace Excise.App.Tests.Unit;
 /// <summary>
 /// The find-in-document separator rule on real pages, through the real
 /// <see cref="PdfSearchService"/>: a hyphen and a space in the term match each
-/// other by default ("Hyphen = space"), and matching no separator at all is
-/// opt-in ("No space too"). Each fixture is one page holding one spelling of
+/// other by default ("Hyphens match spaces"), and matching no separator at all is
+/// opt-in ("Match without spaces"). Each fixture is one page holding one spelling of
 /// "open source"; the expected hit count is fixed by construction.
 /// </summary>
 public sealed class SeparatorSearchMatrixTests
@@ -43,7 +43,7 @@ public sealed class SeparatorSearchMatrixTests
                 data.Add(spelling, term, "default", 1);
             data.Add("closed", term, "default", 0);
 
-            // No space too: the closed compound as well.
+            // Match without spaces: the closed compound as well.
             foreach (var spelling in new[] { "space", "hyphen", "plain wrap", "hyphen wrap", "en dash", "em dash", "closed" })
                 data.Add(spelling, term, "closed", 1);
         }

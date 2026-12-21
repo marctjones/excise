@@ -7,13 +7,13 @@ Common workflows and keyboard shortcuts.
 1. **Enable redaction mode** — **Redact** in the toolbar's Tools group, or press `R`
 2. **Mark areas** — click and drag (red dashed outline = pending)
 3. **Review pending marks** — sidebar shows preview text
-4. **Apply** — **Apply** in the strip under the toolbar, or `Enter`, for the current selection; **Apply Redactions…** in the status bar or **Apply All** in the sidebar for every marked area (permanent removal)
+4. **Apply** — **Apply Redaction** in the strip under the toolbar, or `Enter`, for the current selection; **Apply Redactions…** in the status bar or **Apply All** in the sidebar for every marked area (permanent removal)
    - Applying every marked area first opens the **Apply Redactions** dialog. It holds the matching
      choices (Whole words only, Treat hyphens and spaces as the same, Also match with no space,
      Ignore accents, Also match word forms) and Keep attachments in the redacted copy. Each starts
      at the value you chose last time. **Choose Location…** goes on to the save picker; Cancel
      applies nothing.
-5. **Verify** — Clipboard History panel shows exactly what came out
+5. **Verify** — the verification report lists what was removed and checked
 6. **Save** — defaults to `filename_REDACTED.pdf`
 
 Multiple areas across multiple pages can be marked and applied as a single batch.
@@ -36,10 +36,10 @@ Fixed-size marker; the rest of the line then moves.
 `Ctrl+F` opens the search bar. Its options:
 
 - **Case sensitive**, **Whole words**, **Regex**: as named.
-- **Hyphen = space** (on by default): a hyphen and a space inside the term match each
+- **Hyphens match spaces** (on by default): a hyphen and a space inside the term match each
   other, so "open source" also finds "open-source", "open–source", "open—source" and a
   word hyphenated across a line break, and "open-source" finds the same set.
-- **No space too** (off by default): "open source" also finds "opensource". Off because
+- **Match without spaces** (off by default): "open source" also finds "opensource". Off because
   it can match across words ("pen nest" inside "pennest").
 - **Ignore accents** (on by default): accents are ignored in the term and in the text, so
   "cafe" finds "café" and "CAFÉ", "resume" finds "résumé", and "café" finds "cafe".

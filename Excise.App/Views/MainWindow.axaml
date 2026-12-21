@@ -284,32 +284,37 @@
                           Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
                 <Separator/>
-                <MenuItem x:Name="ViewOutlineMenuItem"
-                          Header="Show _Outline"
+                <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
+                     it shows (choosing the pane already shown hides it). Outline and
+                     Attachments are enabled only when the document has them. -->
+                <MenuItem x:Name="ViewSidebarMenuItem"
+                          Header="_Sidebar"
                           ToggleType="CheckBox"
-                          IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleOutlineCommand}"
-                          InputGesture="Ctrl+Shift+O"
-                          access:CommandAccessibility.CommandId="view.toggleOutline"/>
+                          IsChecked="{Binding IsSidebarOpen, Mode=OneWay}"
+                          Command="{Binding ToggleSidebarCommand}"
+                          access:CommandAccessibility.CommandId="view.toggleSidebar"/>
                 <MenuItem x:Name="ViewThumbnailsMenuItem"
-                          Header="Show _Thumbnails"
+                          Header="_Thumbnails"
                           ToggleType="CheckBox"
                           IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
                           Command="{Binding ToggleThumbnailsCommand}"
                           InputGesture="Ctrl+Shift+T"
                           access:CommandAccessibility.CommandId="view.toggleThumbnails"/>
+                <MenuItem x:Name="ViewOutlineMenuItem"
+                          Header="_Outline"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleOutlineCommand}"
+                          IsEnabled="{Binding HasOutline}"
+                          InputGesture="Ctrl+Shift+O"
+                          access:CommandAccessibility.CommandId="view.toggleOutline"/>
                 <MenuItem x:Name="ViewAttachmentsMenuItem"
-                          Header="Show Atta_chments"
+                          Header="Atta_chments"
                           ToggleType="CheckBox"
                           IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                           Command="{Binding ToggleAttachmentsCommand}"
+                          IsEnabled="{Binding HasAttachments}"
                           access:CommandAccessibility.CommandId="view.toggleAttachments"/>
-                <MenuItem x:Name="ViewClipboardMenuItem"
-                          Header="Show C_lipboard History"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsClipboardSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleClipboardSidebarCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleClipboardHistory"/>
                 <Separator/>
                 <MenuItem x:Name="ViewAnnotationsMenuItem"
                           Header="Show _Annotations"
@@ -370,7 +375,7 @@
                           ToggleType="Radio" GroupName="AnnotationTool"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline}"
                           access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"/>
-                <MenuItem Header="Strike_out" Command="{Binding ToggleStrikeOutModeCommand}"
+                <MenuItem Header="Strike_through" Command="{Binding ToggleStrikeOutModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="Radio" GroupName="AnnotationTool"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut}"
@@ -539,7 +544,7 @@
                           access:CommandAccessibility.CommandId="document.reduceFileSize"/>
             </MenuItem>
 
-            <!-- REDACTION MENU (#2410: Clipboard History is in the View menu only) -->
+            <!-- REDACTION MENU -->
             <MenuItem Header="_Redaction">
                 <!-- #2456: a state, so its title names the mode and the check shows it (#2454). -->
                 <MenuItem Header="_Redaction Mode" Command="{Binding ToggleRedactionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
@@ -643,7 +648,7 @@
                85  Find
                80  Select Text, Type
                70  Undo, Redo
-               60  outline + thumbnails sidebars, Print
+               60  sidebar, Print
                55  continuous scroll
                50  Highlight, Note
                25  Flatten Form
@@ -668,40 +673,17 @@
                                               MinHeight="32"
                                               ClipToBounds="True"
                                               Margin="0,0,8,0">
-                    <!-- View Group: sidebar toggles (outline + page previews) -->
-                    <Button x:Name="ToolbarOutlineButton"
+                    <!-- View Group: the sidebar (#2452: one button for the one sidebar) -->
+                    <Button x:Name="ToolbarSidebarButton"
                             toolbar:PriorityToolbarPanel.Priority="60"
-                            Command="{Binding ToggleOutlineCommand}"
+                            Command="{Binding ToggleSidebarCommand}"
                             Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsOutlineSidebarVisible}"
-                            access:CommandAccessibility.CommandId="view.toggleOutline"
-                            ToolTip.Tip="Show/hide Outline (Ctrl+Shift+O)"
-                            AutomationProperties.Name="Toggle Outline Sidebar"
-                            AutomationProperties.HelpText="Show or hide the document outline / bookmarks panel">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
-                    </Button>
-                    <Button x:Name="ToolbarThumbnailsButton"
-                            toolbar:PriorityToolbarPanel.Priority="60"
-                            Command="{Binding ToggleThumbnailsCommand}"
-                            Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsThumbnailsSidebarVisible}"
-                            access:CommandAccessibility.CommandId="view.toggleThumbnails"
-                            ToolTip.Tip="Show/hide Page Previews (Ctrl+Shift+T)"
-                            AutomationProperties.Name="Toggle Thumbnails Sidebar"
-                            AutomationProperties.HelpText="Show or hide the page thumbnails / previews panel">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
-                    </Button>
-                    <!-- #2321: the Attachments pane was reachable only from two menus. -->
-                    <Button x:Name="ToolbarAttachmentsButton"
-                            toolbar:PriorityToolbarPanel.Priority="58"
-                            Command="{Binding ToggleAttachmentsCommand}"
-                            Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsAttachmentsSidebarVisible}"
-                            access:CommandAccessibility.CommandId="view.toggleAttachments"
-                            ToolTip.Tip="Show/hide Attachments: files embedded in this document"
-                            AutomationProperties.Name="Toggle Attachments Pane"
-                            AutomationProperties.HelpText="Show or hide the pane listing the files embedded in this document">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
+                            Classes.active="{Binding IsSidebarOpen}"
+                            access:CommandAccessibility.CommandId="view.toggleSidebar"
+                            ToolTip.Tip="Show or hide the sidebar"
+                            AutomationProperties.Name="Sidebar"
+                            AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline and attachments">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSidebar}"/>
                     </Button>
                     <Button x:Name="ToolbarContinuousButton"
                             toolbar:PriorityToolbarPanel.Priority="55"
@@ -788,8 +770,8 @@
                             access:CommandAccessibility.IsSelected="{Binding IsSelectTextToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.selectTextMode"
-                            ToolTip.Tip="Text Selection Mode"
-                            AutomationProperties.Name="Text Selection Mode"
+                            ToolTip.Tip="Select Text Mode"
+                            AutomationProperties.Name="Select Text Mode"
                             AutomationProperties.HelpText="Toggle text selection mode to select and copy text">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextSelect}"/>
@@ -1157,7 +1139,7 @@
                             AutomationProperties.HelpText="Apply the current redaction selection">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCheck}"/>
-                            <TextBlock Classes="toolbar-label" Text="Apply"/>
+                            <TextBlock Classes="toolbar-label" Text="Apply Redaction"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -1221,8 +1203,8 @@
                         Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"
-                        ToolTip.Tip="Strikeout tool: select text to strike it out"
-                        AutomationProperties.Name="Strikeout Tool">
+                        ToolTip.Tip="Strikethrough tool: select text to strike it through"
+                        AutomationProperties.Name="Strikethrough Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconStrikeOut}"/>
                 </Button>
                 <Button x:Name="AnnotationToolbarSquigglyButton"
@@ -1371,8 +1353,8 @@
                         Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"
-                        ToolTip.Tip="Draw PolyLine"
-                        AutomationProperties.Name="Draw PolyLine">
+                        ToolTip.Tip="Draw Polyline"
+                        AutomationProperties.Name="Draw Polyline">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPolyLine}"/>
                 </Button>
 
@@ -1539,7 +1521,7 @@
 
                 <!-- Hyphen/space equivalence: the same rule term redaction uses by default. -->
                 <CheckBox IsChecked="{Binding SearchHyphenAsSpace}"
-                          Content="Hyphen = space"
+                          Content="Hyphens match spaces"
                           Margin="0,0,8,0"
                           AutomationProperties.Name="Treat Hyphens And Spaces As The Same"
                           AutomationProperties.HelpText="Treat hyphens and spaces as the same: 'open source' also finds open-source, open–source, open—source and a hyphenated line break, and the reverse. Not applied to a regular expression."
@@ -1547,7 +1529,7 @@
 
                 <!-- Closed compounds: opt-in, it can match across a word boundary. -->
                 <CheckBox IsChecked="{Binding SearchMatchClosedCompounds}"
-                          Content="No space too"
+                          Content="Match without spaces"
                           Margin="0,0,8,0"
                           AutomationProperties.Name="Also Match With No Space"
                           AutomationProperties.HelpText="Also match with no space: 'open source' also finds opensource. Off by default because it can match across words, such as 'pen nest' in 'pennest'. Not applied to a regular expression."
@@ -1617,29 +1599,67 @@
 
         <!-- Main Content Area. Auto/Auto on the sidebar columns lets them
              collapse to 0 width when their Border's IsVisible flips false,
-             so toggling Show Thumbnails / Show Clipboard History gives the
-             central pane the freed space rather than just blanking the
-             column. -->
+             so hiding the sidebar or closing a task panel gives the central
+             pane the freed space rather than just blanking the column. -->
         <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
 
-            <!-- Left sidebar — Outline (top), Thumbnails (bottom). Each pane has
-                 its own View menu toggle; the host shows while either is on.
-                 Attachments moved to the RIGHT sidebar (#1641): it belongs with
-                 the other per-document lists (search results, pending
-                 redactions, clipboard history), and the left side is for
-                 navigating the pages. -->
+            <!-- The sidebar (#2452): one pane at a time, Thumbnails, Outline or
+                 Attachments, like Preview, Okular, Evince and SumatraPDF. The
+                 switcher shows only the panes the document can fill, and only when
+                 there is more than one; with no document the sidebar is hidden.
+                 The right side is for transient task panels (search results,
+                 pending redactions). -->
             <Border x:Name="LeftSidebarHost"
                     Grid.Column="0"
                     Width="220"
-                    IsVisible="{Binding IsLeftSidebarVisible}"
+                    IsVisible="{Binding IsSidebarVisible}"
                     Background="{DynamicResource SidebarBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,0,1,0">
-              <Grid RowDefinitions="*,Auto,*">
+              <Grid RowDefinitions="Auto,*">
 
-                <!-- Outline / Table of Contents -->
+                <Border x:Name="SidebarPaneSwitcher"
+                        Grid.Row="0"
+                        IsVisible="{Binding HasSidebarPaneChoice}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="6,5">
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                        <Button x:Name="SidebarThumbnailsButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Thumbnails}"
+                                Classes="modern-button toggle toolbar-button"
+                                Classes.active="{Binding IsThumbnailsSidebarVisible}"
+                                ToolTip.Tip="Thumbnails"
+                                AutomationProperties.Name="Thumbnails">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
+                        </Button>
+                        <Button x:Name="SidebarOutlineButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Outline}"
+                                IsVisible="{Binding HasOutline}"
+                                Classes="modern-button toggle toolbar-button"
+                                Classes.active="{Binding IsOutlineSidebarVisible}"
+                                ToolTip.Tip="Outline"
+                                AutomationProperties.Name="Outline">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
+                        </Button>
+                        <Button x:Name="SidebarAttachmentsButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Attachments}"
+                                IsVisible="{Binding HasAttachments}"
+                                Classes="modern-button toggle toolbar-button"
+                                Classes.active="{Binding IsAttachmentsSidebarVisible}"
+                                ToolTip.Tip="Attachments"
+                                AutomationProperties.Name="Attachments">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="1">
                 <Grid x:Name="OutlinePanel"
-                      Grid.Row="0" RowDefinitions="Auto,*"
+                      RowDefinitions="Auto,*"
                       IsVisible="{Binding IsOutlineSidebarVisible}">
                     <Border Grid.Row="0"
                             Background="{DynamicResource SecondaryBackgroundBrush}"
@@ -1685,20 +1705,12 @@
                     </ScrollViewer>
                 </Grid>
 
-                <!-- Splitter between outline and thumbnails (only when both visible). -->
-                <GridSplitter Grid.Row="1"
-                              Height="2"
-                              Background="{DynamicResource BorderBrush}"
-                              HorizontalAlignment="Stretch"
-                              ResizeDirection="Rows"
-                              IsVisible="{Binding IsSidebarSplitterVisible}"/>
-
                 <!-- Thumbnails -->
                 <!-- #2411: the page commands act on the pages selected here (Ctrl/Cmd-click,
                      Shift-click or the check boxes), or the current page when none are. Delete
                      removes them, Escape clears the selection, right-click offers the rest. -->
                 <Grid x:Name="ThumbnailsPanel"
-                      Grid.Row="2" RowDefinitions="Auto,*"
+                      RowDefinitions="Auto,*"
                       IsVisible="{Binding IsThumbnailsSidebarVisible}">
                     <Grid.KeyBindings>
                         <KeyBinding Gesture="Delete" Command="{Binding RemovePagesCommand}"/>
@@ -1819,6 +1831,95 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                </Grid>
+
+                <!-- #1563: Attachments pane, offered only when the document has
+                     attachments (#2452); the open banner says they are there.
+                     excise never opens or runs an attachment; Save writes the
+                     bytes to a place the user picks. -->
+                <Grid x:Name="AttachmentsPanel"
+                      RowDefinitions="Auto,*,Auto"
+                      IsVisible="{Binding IsAttachmentsSidebarVisible}">
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource SecondaryBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,6"
+                            ToolTip.Tip="{Binding AttachmentsSummary}">
+                        <DockPanel>
+                            <TextBlock Text="Attachments"
+                                       FontWeight="SemiBold" FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
+                                       HorizontalAlignment="Right"/>
+                        </DockPanel>
+                    </Border>
+
+                    <ListBox x:Name="AttachmentsList"
+                             Grid.Row="1"
+                             ItemsSource="{Binding Attachments}"
+                             SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
+                             IsVisible="{Binding HasAttachments}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Attachments">
+                        <!-- The row container is what a screen reader lands
+                             on, so it carries "name, size" (#1563). -->
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="models:AttachmentEntry">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                                <Setter Property="Padding" Value="8,4"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:AttachmentEntry">
+                                <StackPanel Spacing="1" ToolTip.Tip="{Binding ToolTipText}">
+                                    <DockPanel>
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right"
+                                                   Margin="6,0,0,0"
+                                                   Text="{Binding SizeDisplay}"/>
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontSize="11"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DockPanel>
+                                    <TextBlock Classes="caption" Text="{Binding DetailText}"
+                                               IsVisible="{Binding HasDetail}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
+                               IsVisible="{Binding HasAttachments}">
+                        <Button x:Name="SaveAttachmentButton"
+                                Content="Save…"
+                                Command="{Binding SaveSelectedAttachmentCommand}"
+                                IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                access:CommandAccessibility.CommandId="document.saveAttachment"
+                                ToolTip.Tip="Save the selected attachment to a location you choose. excise never opens or runs attachments."
+                                AutomationProperties.Name="Save Attachment"/>
+                        <Button x:Name="SaveAllAttachmentsButton"
+                                Content="Save All…"
+                                Command="{Binding SaveAllAttachmentsCommand}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                access:CommandAccessibility.CommandId="document.saveAllAttachments"
+                                ToolTip.Tip="Save every attachment into a folder you choose. Existing files are never overwritten."
+                                AutomationProperties.Name="Save All Attachments"/>
+                        <Button x:Name="RemoveAllAttachmentsButton"
+                                Content="Remove All"
+                                Command="{Binding RemoveAllAttachmentsCommand}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                access:CommandAccessibility.CommandId="document.removeAllAttachments"
+                                ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
+                                AutomationProperties.Name="Remove All Attachments"/>
+                    </WrapPanel>
+                </Grid>
                 </Grid>
               </Grid>
             </Border>
@@ -2156,8 +2257,9 @@
                               Margin="0"/>
             </StackPanel>
 
-            <!-- Clipboard History Sidebar -->
-            <Border x:Name="ClipboardSidebarHost"
+            <!-- Task panels (#2452): search results or pending redactions, shown
+                 only while one has a job. -->
+            <Border x:Name="TaskPanelHost"
                     Grid.Column="2"
                     Width="250"
                     IsVisible="{Binding IsRightSidebarVisible}"
@@ -2165,7 +2267,7 @@
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1,0,0,0">
               <Grid RowDefinitions="*,Auto">
-                <Grid x:Name="ClipboardPanel"
+                <Grid x:Name="TaskPanel"
                       Grid.Row="0" RowDefinitions="Auto,*,Auto"
                       IsVisible="{Binding ShowRightModePanel}">
                     <!-- Header — title swaps with the right-sidebar mode. -->
@@ -2186,12 +2288,6 @@
                                        FontSize="13"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        IsVisible="{Binding ShowPendingRedactionsPanel}"/>
-                            <TextBlock Grid.Column="0"
-                                       Text="Clipboard History"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       IsVisible="{Binding ShowClipboardHistoryPanel}"/>
                             <!-- Count badge for active mode. -->
                             <TextBlock Grid.Column="1"
                                        Text="{Binding SearchMatches.Count, StringFormat='({0})'}"
@@ -2342,168 +2438,9 @@
                         </Grid>
                     </Border>
 
-                    <!-- Clipboard History List (visible when neither redaction nor search active). -->
-                    <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowClipboardHistoryPanel}">
-                        <ItemsControl ItemsSource="{Binding ClipboardHistory}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:ClipboardEntry">
-                                    <Border Margin="8" Padding="10"
-                                            Background="{DynamicResource CardBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Classes.redacted="{Binding IsRedacted}">
-                                        <Border.Styles>
-                                            <Style Selector="Border.redacted">
-                                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-                                                <Setter Property="BorderThickness" Value="2"/>
-                                            </Style>
-                                        </Border.Styles>
-                                        <StackPanel Spacing="6">
-                                            <!-- Header: Type, Time and Page -->
-                                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                                <Border Grid.Column="0"
-                                                        Background="{DynamicResource DangerBrush}"
-                                                        CornerRadius="3"
-                                                        Padding="6,2"
-                                                        Margin="0,0,8,0"
-                                                        IsVisible="{Binding IsRedacted}">
-                                                    <TextBlock Text="REDACTED"
-                                                               FontSize="9"
-                                                               FontWeight="Bold"
-                                                               Foreground="{DynamicResource OnFillTextBrush}"/>
-                                                </Border>
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding TimeDisplay}"
-                                                           FontSize="11"
-                                                           FontWeight="Medium"
-                                                           Foreground="{DynamicResource BrandTextBrush}"/>
-                                                <TextBlock Classes="caption" Grid.Column="2"
-                                                           Text="{Binding PageNumber, StringFormat='Page {0}'}"/>
-                                            </Grid>
-
-                                            <!-- Preview Text -->
-                                            <TextBlock Text="{Binding PreviewText}"
-                                                       FontSize="11"
-                                                       TextWrapping="Wrap"
-                                                       MaxHeight="60"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-
-                                            <!-- Raw copied text is preserved; this warning makes any
-                                                 non-printing Unicode control explicit in the preview. -->
-                                            <TextBlock Text="{Binding UnicodeSecurityNotice}"
-                                                       IsVisible="{Binding HasUnicodeSecurityControls}"
-                                                       Classes="warning"
-                                                       FontWeight="SemiBold"/>
-
-                                            <!-- Character Count -->
-                                            <TextBlock Classes="caption" Text="{Binding CharacterCount, StringFormat='{}{0} characters'}"
-                                                       HorizontalAlignment="Right"/>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
                 </Grid>
 
 
-                    <!-- #1563: Attachments pane. Visible by default and when empty,
-                         so a document's embedded files are never out of sight.
-                         Auto height with a capped list: it takes little room when
-                         empty and never pushes the thumbnails off screen.
-                         excise never opens or runs an attachment; Save writes the
-                         bytes to a place the user picks. -->
-                    <Grid x:Name="AttachmentsPanel"
-                          Grid.Row="1" RowDefinitions="Auto,Auto,Auto"
-                          IsVisible="{Binding IsAttachmentsSidebarVisible}">
-                        <Border Grid.Row="0"
-                                Background="{DynamicResource SecondaryBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="0,1,0,1"
-                                Padding="10,6"
-                                ToolTip.Tip="{Binding AttachmentsSummary}">
-                            <DockPanel>
-                                <TextBlock Text="Attachments"
-                                           FontWeight="SemiBold" FontSize="12"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
-                                           HorizontalAlignment="Right"/>
-                            </DockPanel>
-                        </Border>
-
-                        <TextBlock Classes="caption" x:Name="AttachmentsEmptyText"
-                                   Grid.Row="1"
-                                   Margin="10,8"
-                                   Text="{Binding AttachmentsEmptyText}"
-                                   IsVisible="{Binding !HasAttachments}"/>
-
-                        <ListBox x:Name="AttachmentsList"
-                                 Grid.Row="1"
-                                 MaxHeight="180"
-                                 ItemsSource="{Binding Attachments}"
-                                 SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
-                                 IsVisible="{Binding HasAttachments}"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 AutomationProperties.Name="Attachments">
-                            <!-- The row container is what a screen reader lands
-                                 on, so it carries "name, size" (#1563). -->
-                            <ListBox.Styles>
-                                <Style Selector="ListBoxItem" x:DataType="models:AttachmentEntry">
-                                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
-                                    <Setter Property="Padding" Value="8,4"/>
-                                </Style>
-                            </ListBox.Styles>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="models:AttachmentEntry">
-                                    <StackPanel Spacing="1" ToolTip.Tip="{Binding ToolTipText}">
-                                        <DockPanel>
-                                            <TextBlock Classes="caption" DockPanel.Dock="Right"
-                                                       Margin="6,0,0,0"
-                                                       Text="{Binding SizeDisplay}"/>
-                                            <TextBlock Text="{Binding DisplayName}"
-                                                       FontSize="11"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        </DockPanel>
-                                        <TextBlock Classes="caption" Text="{Binding DetailText}"
-                                                   IsVisible="{Binding HasDetail}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-
-                        <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
-                                   IsVisible="{Binding HasAttachments}">
-                            <Button x:Name="SaveAttachmentButton"
-                                    Content="Save…"
-                                    Command="{Binding SaveSelectedAttachmentCommand}"
-                                    IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                    Classes="modern-button"
-                                    Margin="0,0,4,4"
-                                    access:CommandAccessibility.CommandId="document.saveAttachment"
-                                    ToolTip.Tip="Save the selected attachment to a location you choose. excise never opens or runs attachments."
-                                    AutomationProperties.Name="Save Attachment"/>
-                            <Button x:Name="SaveAllAttachmentsButton"
-                                    Content="Save All…"
-                                    Command="{Binding SaveAllAttachmentsCommand}"
-                                    Classes="modern-button"
-                                    Margin="0,0,4,4"
-                                    access:CommandAccessibility.CommandId="document.saveAllAttachments"
-                                    ToolTip.Tip="Save every attachment into a folder you choose. Existing files are never overwritten."
-                                    AutomationProperties.Name="Save All Attachments"/>
-                            <Button x:Name="RemoveAllAttachmentsButton"
-                                    Content="Remove All"
-                                    Command="{Binding RemoveAllAttachmentsCommand}"
-                                    Classes="modern-button"
-                                    Margin="0,0,4,4"
-                                    access:CommandAccessibility.CommandId="document.removeAllAttachments"
-                                    ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
-                                    AutomationProperties.Name="Remove All Attachments"/>
-                        </WrapPanel>
-                    </Grid>
               </Grid>
             </Border>
         </Grid>

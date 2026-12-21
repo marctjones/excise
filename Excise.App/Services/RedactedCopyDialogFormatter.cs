@@ -49,7 +49,7 @@ internal sealed class RedactedCopyDialogFormatter
             lines.Add($"  - removed {removal}");
 
         lines.Add(string.Empty);
-        lines.Add("Removed text is not repeated in this report. Open Clipboard History only if you need to review captured selection previews.");
+        lines.Add("Removed text is not repeated in this report.");
 
         if (report.Warnings.Count > 0)
         {

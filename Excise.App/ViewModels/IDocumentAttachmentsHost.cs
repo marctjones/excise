@@ -19,6 +19,12 @@ internal interface IDocumentAttachmentsHost
     /// <summary>The folder picker; null when the user cancels.</summary>
     Task<string?> PickFolderAsync(string title);
 
+    /// <summary>The sidebar is showing the Attachments pane (#2452).</summary>
+    bool IsAttachmentsPaneShown { get; }
+
+    /// <summary>Open the sidebar on the Attachments pane.</summary>
+    void ShowAttachmentsPane();
+
     /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
     void RaiseDirtyStateChanged();
 }

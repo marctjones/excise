@@ -31,9 +31,9 @@ public sealed class MenuDocumentGateTests
         // A session switch, not a document action: "stays on until you turn it off or quit".
         "document.enforceRestrictions",
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.
-        "view.toggleOutline", "view.toggleThumbnails", "view.toggleAttachments", "view.toggleAnnotations",
+        "view.toggleSidebar", "view.toggleThumbnails", "view.toggleAnnotations",
         "view.toggleCommentAnnotations", "view.toggleFieldAndLinkAnnotations", "view.toggleFormFieldHighlighting",
-        "view.toggleAnnotationAuditMode", "view.toggleExtendedContent", "view.toggleClipboardHistory", "view.toggleAnnotationToolbar",
+        "view.toggleAnnotationAuditMode", "view.toggleExtendedContent", "view.toggleAnnotationToolbar",
         "view.toggleFormsToolbar",
     ];
 
@@ -52,6 +52,8 @@ public sealed class MenuDocumentGateTests
         "redaction.apply", "document.print", "document.removeRestrictions",
         "view.goBack", "view.goForward", // #2314: need a jump to return from
         "form.saveFlattenedCopy", // #2448: needs a form to flatten
+        // #2452: the sidebar offers these panes only when the document has an outline or attachments.
+        "view.toggleOutline", "view.toggleAttachments",
     ];
 
     [FixedAvaloniaFact]
