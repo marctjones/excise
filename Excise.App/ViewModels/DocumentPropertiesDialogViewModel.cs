@@ -31,6 +31,8 @@ internal sealed record DocumentDescription(string Title, string Author, string S
         if (Author != current.Author) document.SetAuthor(Author);
         if (Subject != current.Subject) document.SetSubject(Subject);
         if (Keywords != current.Keywords) document.SetKeywords(Keywords);
+        // #2501: an XMP packet repeats these, and readers that prefer it would show the old ones.
+        document.SyncXmpDescription(DateTimeOffset.Now);
     }
 }
 

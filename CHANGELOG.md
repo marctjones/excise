@@ -8,7 +8,7 @@ semantic versioning.
 
 ### Added
 
-- **Document Properties** (#2498). File > Document Properties… shows the title, author, subject and keywords, which can be edited, and the creating application, PDF producer, created and modified dates, PDF version, page count, page size (named when it is Letter, Legal or A3 to A5), file size, security and restrictions. An edit is one undo step and is written by the next save.
+- **Document Properties** (#2498). File > Document Properties… shows the title, author, subject and keywords, which can be edited, and the creating application, PDF producer, created and modified dates, PDF version, page count, page size (named when it is Letter, Legal or A3 to A5), file size, security and restrictions. An edit is one undo step and is written by the next save. When the file has an XMP metadata packet, its title, creator, description, keywords and modify date are updated to match (#2501), so readers that prefer XMP show the new values; a file without one gets none.
 - **Combine Documents shows the files before saving** (#2489). After the files are picked, a list shows them in the order they will be combined, with Move Up and Move Down (Alt+Up, Alt+Down), Remove, Add Files, and a button that adds the open document. Combine needs two files.
 - **Insert Pages can bring in some pages** (#2488). The Insert Pages dialog asks which pages of the source to insert, all of them or a list such as `1-3, 7` (inserted in the order typed), as well as where they go.
 - **Zoom presets in the toolbar** (#2322). The zoom percentage is now a menu: Fit Width, Fit Page, Actual Size, and 50% to 400%.

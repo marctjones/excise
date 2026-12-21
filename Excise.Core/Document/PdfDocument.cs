@@ -908,6 +908,32 @@ public partial class PdfDocument : IDisposable
     }
 
     /// <summary>
+    /// Bring the XMP packet's title, creator, description and keywords into line with the Info
+    /// dictionary's /Title, /Author, /Subject and /Keywords, and stamp /ModDate and
+    /// xmp:ModifyDate with <paramref name="modified"/> (#2501). A document with no packet gets
+    /// none. Returns false, changing no XMP, when there is no packet or it cannot be read.
+    /// </summary>
+    internal bool SyncXmpDescription(DateTimeOffset modified)
+    {
+        SetInfoString("ModDate", PdfDate.Format(modified));
+        if (Catalog.GetOptional("Metadata") is not { } metadataRef
+            || Resolve(metadataRef) is not PdfStream stream
+            || (stream.IsFiltered && !stream.TryEnsureDecoded()))
+            return false;
+
+        var updated = XmpDescription.Update(
+            stream.DecodedData, Title ?? string.Empty, Author ?? string.Empty,
+            Subject ?? string.Empty, Keywords ?? string.Empty, modified);
+        if (updated == null)
+            return false;
+
+        // Uncompressed, as XMP is meant to be found by tools that do not parse PDF (§14.3.2).
+        stream.ReplaceEncoding(updated, updated, filter: null);
+        InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
+        return true;
+    }
+
+    /// <summary>
     /// Remove all document-level metadata and optionally embedded files.
     /// Clears the Info dictionary keys (/Title /Author /Subject /Keywords /Creator
     /// /Producer /CreationDate /ModDate), removes the Catalog's /Metadata stream,

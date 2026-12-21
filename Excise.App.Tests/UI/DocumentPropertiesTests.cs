@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
@@ -10,6 +11,9 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.ReferenceTools;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -93,6 +97,54 @@ public sealed class DocumentPropertiesTests : IDisposable
         }
 
         window.Close();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task DocumentProperties_EditUpdatesTheXmpPacket_AsQpdfReadsIt()
+    {
+        // #2501: readers that prefer XMP must see the new description. qpdf reads the saved
+        // packet with its own parser and decoder, not excise's.
+        OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
+        var path = Path.Combine(_dir, "xmp.pdf");
+        using (var source = PdfDocument.CreateNew())
+        {
+            source.Pages.AddBlank(612, 792);
+            source.SetTitle("Old title");
+            var metadata = new PdfDictionary();
+            metadata.SetName("Type", "Metadata");
+            metadata.SetName("Subtype", "XML");
+            source.Catalog["Metadata"] = source.AddIndirectObject(new PdfStream(metadata, Encoding.UTF8.GetBytes(
+                """<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" pdf:Keywords="old"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Old title</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>""")));
+            source.Save(path);
+        }
+        var vm = MainWindowViewModelTestFactory.Create(documentService: _service);
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
+        window.Show();
+        await vm.LoadDocumentAsync(path);
+        vm.AnswerDialog<DocumentPropertiesDialogViewModel>(async dialog =>
+        {
+            dialog.Title = "Settlement agreement";
+            dialog.Author = "J. Smith";
+            dialog.Keywords = "contract";
+            await dialog.ConfirmCommand.Execute();
+        });
+
+        await vm.DocumentPropertiesCommand.Execute();
+        var output = Path.Combine(_dir, "xmp-out.pdf");
+        await vm.SaveFileAsAsync(output);
+        window.Close();
+
+        QpdfReferenceTool.Check(output)!.Value.Success.Should().BeTrue("qpdf finds the saved file sound");
+        int metadataObject;
+        using (var saved = PdfDocument.Open(output))
+            metadataObject = ((PdfReference)saved.Catalog.GetOptional("Metadata")!).ObjectNum;
+        var stream = QpdfReferenceTool.FilteredStreamData(output, metadataObject);
+        stream.Status.Should().Be(QpdfStreamDataStatus.Ok, stream.Diagnostics);
+        var xmp = Encoding.UTF8.GetString(stream.Bytes);
+        xmp.Should().Contain(">Settlement agreement</rdf:li>").And.NotContain("Old title");
+        xmp.Should().Contain("<rdf:li>J. Smith</rdf:li>");
+        xmp.Should().Contain("pdf:Keywords=\"contract\"");
+        xmp.Should().Contain("xmp:ModifyDate", "the packet records when it changed");
     }
 
     [FixedAvaloniaFact]
