@@ -65,6 +65,8 @@ public static class PdfCommandRegistry
         // Not document-gated, unlike other Edit commands: Cut acts on whatever text box
         // is focused (e.g. Find), which works with no PDF open.
         New(PdfCommandIds.Cut, "Cut", "Cut the focused text field's selection to the clipboard.", "Edit", "Ctrl+X"),
+        // Like Cut: the focused text box or form field, with or without a PDF open.
+        New(PdfCommandIds.Paste, "Paste", "Paste the clipboard's text into the focused text field.", "Edit", "Ctrl+V"),
         Edit(PdfCommandIds.TypewriterMode, "Typewriter Mode", "Place editable text that saves as page content."),
         Annotate(PdfCommandIds.AddHighlight, "Add Highlight From Selection", "Create a PDF highlight annotation from the current text selection."),
         Annotate(PdfCommandIds.AddUnderline, "Add Underline From Selection", "Create a PDF underline annotation from the current text selection."),

@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
@@ -49,6 +50,41 @@ public class CutFocusedTextWiringTests
             window.FindControl<Button>("ToolbarAnnotateButton")!.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.CanCutFocusedText.Should().BeFalse("focus moved to a non-editable control");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task Paste_IsEnabledOnlyInAnEditableTextBox_AndPastesTheClipboardThere()
+    {
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
+        window.Show();
+        try
+        {
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            vm.CanPasteFocusedText.Should().BeFalse("nothing editable has focus, so there is nowhere to paste");
+
+            vm.IsSearchVisible = true;
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
+            searchBox.Text = "";
+            searchBox.Focus();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            vm.CanPasteFocusedText.Should().BeTrue("the focused control is an editable TextBox");
+
+            await window.Clipboard!.SetTextAsync("pasted");
+            vm.PasteFocusedTextCommand.Execute().Subscribe();
+            for (var i = 0; i < 10 && searchBox.Text != "pasted"; i++)
+                await KeyboardTestHelpers.FlushDispatcherAsync();
+            searchBox.Text.Should().Be("pasted", "the command asked the view to paste into the focused box");
+
+            window.FindControl<Button>("ToolbarAnnotateButton")!.Focus();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            vm.CanPasteFocusedText.Should().BeFalse("focus moved to a non-editable control");
         }
         finally
         {

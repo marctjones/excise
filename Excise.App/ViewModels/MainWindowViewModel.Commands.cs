@@ -215,6 +215,7 @@ internal partial class MainWindowViewModel
 
     /// <summary>Cut the focused text box's selection (#1888).</summary>
     public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> PasteFocusedTextCommand { get; private set; } = null!;
 
     /// <summary>Mark the selected text as a pending redaction (the right-click menu's Redact, #1659).</summary>
     public ReactiveCommand<Unit, Unit> RedactSelectionCommand { get; private set; } = null!;
@@ -398,6 +399,7 @@ internal partial class MainWindowViewModel
         CopyTextCommand = ReactiveCommand.CreateFromTask(CopyTextAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.Create(CutFocusedText);
+        PasteFocusedTextCommand = ReactiveCommand.Create(PasteFocusedText);
         UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -66,5 +67,17 @@ public class MacApplicationMenuTests
         aboutWindow.Close();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         window.Close();
+    }
+
+    [FixedAvaloniaFact]
+    public void HideOthers_AddedByAvaloniaWithOptionCommandQ_GetsOptionCommandH()
+    {
+        // #2514: Avalonia.Native appends the standard items when it exports the app menu, and
+        // gives Hide Others ⌥⌘Q. The headless platform has no exporter, so add it the same way.
+        var menu = MacApplicationMenu.Build(() => null);
+        var hideOthers = new NativeMenuItem("Hide Others") { Gesture = new KeyGesture(Key.Q, KeyModifiers.Alt | KeyModifiers.Meta) };
+        menu.Add(hideOthers);
+
+        hideOthers.Gesture.Should().Be(new KeyGesture(Key.H, KeyModifiers.Alt | KeyModifiers.Meta));
     }
 }

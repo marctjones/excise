@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Specialized;
+using System.Linq;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -39,7 +41,24 @@ internal static class MacApplicationMenu
         preferences.Click += (_, _) => Invoke(currentViewModel, vm => vm.ShowPreferencesCommand);
         menu.Add(preferences);
 
+        // See issue #2514: Avalonia.Native appends the standard items (Services, Hide, Hide
+        // Others, Show All, Quit) when it exports this menu, and gives Hide Others ⌥⌘Q.
+        if (menu.Items is INotifyCollectionChanged items)
+            items.CollectionChanged += (_, _) => CorrectStandardItems(menu);
+
         return menu;
+    }
+
+    internal static readonly KeyGesture HideOthersGesture = new(Key.H, KeyModifiers.Alt | KeyModifiers.Meta);
+
+    /// <summary>Gives the standard Hide Others item AppKit's key equivalent, ⌥⌘H (#2514).</summary>
+    internal static void CorrectStandardItems(NativeMenu menu)
+    {
+        foreach (var item in menu.Items.OfType<NativeMenuItem>())
+        {
+            if (item.Header == "Hide Others" && !Equals(item.Gesture, HideOthersGesture))
+                item.Gesture = HideOthersGesture;
+        }
     }
 
     private static void Invoke(

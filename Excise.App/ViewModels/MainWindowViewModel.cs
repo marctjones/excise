@@ -1475,6 +1475,24 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void CutFocusedText() => CutFocusedTextRequested?.Invoke(this, EventArgs.Empty);
 
+    private bool _canPasteFocusedText;
+
+    /// <summary>
+    /// Whether an editable text box or form field has focus, so Paste has somewhere to put
+    /// text. Set by MainWindow's window-level GotFocus handler, as <see cref="CanCutFocusedText"/>.
+    /// </summary>
+    public bool CanPasteFocusedText
+    {
+        get => _canPasteFocusedText;
+        set => this.RaiseAndSetIfChanged(ref _canPasteFocusedText, value);
+    }
+
+    /// <summary>Asks the view to paste the clipboard into the focused text box. The Edit menu
+    /// binds IsEnabled to <see cref="CanPasteFocusedText"/>.</summary>
+    public event EventHandler? PasteFocusedTextRequested;
+
+    private void PasteFocusedText() => PasteFocusedTextRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>
     /// Select All Text. Leaves the app in text-selection mode when nothing else is active, so the
     /// Copy command (enabled only in that mode) works on the result.

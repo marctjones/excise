@@ -137,6 +137,33 @@ public class MacNativeMenuMirrorTests
         menu.Items.Should().BeEmpty();
     }
 
+    [FixedAvaloniaFact]
+    public void WindowMenu_MinimizeAndZoom_ActOnTheWindowThatOwnsTheMenu()
+    {
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = 800 };
+        window.Show();
+        try
+        {
+            var menu = MacNativeMenuTestHost.Create(window);
+            var items = menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window").Menu!.Items.OfType<NativeMenuItem>().ToList();
+            var zoom = items.Single(i => i.Header == "Zoom");
+            var minimize = items.Single(i => i.Header == "Minimize");
+
+            zoom.Command!.Execute(null);
+            window.WindowState.Should().Be(WindowState.Maximized);
+            zoom.Command.Execute(null);
+            window.WindowState.Should().Be(WindowState.Normal, "Zoom toggles back");
+            minimize.Command!.Execute(null);
+            window.WindowState.Should().Be(WindowState.Minimized);
+            items.Single(i => i.Header == "Bring All to Front").Command!.CanExecute(null).Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static bool OmittedOnMac(MenuItem item)
     {
         for (var node = item; node is not null; node = node.Parent as MenuItem)

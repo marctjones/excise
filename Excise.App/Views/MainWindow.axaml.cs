@@ -235,12 +235,24 @@ internal partial class MainWindow : Window
             box.Cut();
     }
 
+    // Edit > Paste puts the clipboard's text into the focused text box or form field. On macOS
+    // the menu's ⌘V reaches AppKit first, so the item, not the text box's own key handler, pastes.
+    internal static void PasteFocusedText(IInputElement? focused)
+    {
+        if (focused is TextBox { IsReadOnly: false } box)
+            box.Paste();
+    }
+
     // #1888: whatever gains focus tells the current tab's ViewModel whether Cut has
     // something to act on; nothing here decides what Cut does, only whether it can run.
     private void OnAnyControlGotFocus(object? sender, FocusChangedEventArgs e)
     {
         if (DataContext is MainWindowViewModel vm)
-            vm.CanCutFocusedText = e.NewFocusedElement is TextBox { IsReadOnly: false };
+        {
+            var editable = e.NewFocusedElement is TextBox { IsReadOnly: false };
+            vm.CanCutFocusedText = editable;
+            vm.CanPasteFocusedText = editable;
+        }
     }
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
@@ -531,6 +543,9 @@ internal partial class MainWindow : Window
         EventHandler cutFocusedTextRequested = (_, _) => CutFocusedText(FocusManager?.GetFocusedElement());
         viewModel.CutFocusedTextRequested += cutFocusedTextRequested;
         _viewModelUnsubscribers.Add(() => viewModel.CutFocusedTextRequested -= cutFocusedTextRequested);
+        EventHandler pasteFocusedTextRequested = (_, _) => PasteFocusedText(FocusManager?.GetFocusedElement());
+        viewModel.PasteFocusedTextRequested += pasteFocusedTextRequested;
+        _viewModelUnsubscribers.Add(() => viewModel.PasteFocusedTextRequested -= pasteFocusedTextRequested);
 
         // Subscribe to page changes to update redaction overlays
         System.ComponentModel.PropertyChangedEventHandler pageChanged = (_, args) =>

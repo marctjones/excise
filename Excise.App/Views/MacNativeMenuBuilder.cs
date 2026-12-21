@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.Utilities;
@@ -350,6 +351,14 @@ internal static class MacNativeMenuBuilder
             // a different thing from the document tabs of one window.
             Item = new NativeMenuItem("Window") { Menu = new NativeMenu() };
             var menu = Item.Menu;
+            // The standard window commands come first, as in every Mac app (Apple HIG, Window menu).
+            menu.Items.Add(new NativeMenuItem("Minimize")
+            {
+                Command = new WindowCommand(source, MinimizeWindow),
+                Gesture = new KeyGesture(Key.M, KeyModifiers.Meta),
+            });
+            menu.Items.Add(new NativeMenuItem("Zoom") { Command = new WindowCommand(source, ZoomWindow) });
+            menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(DocumentTabItem("Show Previous Tab", -1, new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
             menu.Items.Add(DocumentTabItem("Show Next Tab", +1, new KeyGesture(Key.Tab, KeyModifiers.Control)));
             menu.Items.Add(new NativeMenuItemSeparator());
@@ -361,6 +370,8 @@ internal static class MacNativeMenuBuilder
             menu.Items.Add(TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows));
             // No "Show or Hide Tab Bar" (#1649): AppKit's toggleTabBar: acts on the NSWindow tab
             // bar, but excise draws its own in-window tab strip, so the item did nothing.
+            menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(new NativeMenuItem("Bring All to Front") { Command = new WindowCommand(source, BringAllToFront) });
             _fixedItemCount = menu.Items.Count;
 
             source.PropertyChanged += (_, e) =>
@@ -452,6 +463,41 @@ internal static class MacNativeMenuBuilder
             var item = new NativeMenuItem(header) { Command = new TabActionCommand(action) };
             _tabActionItems.Add(item);
             return item;
+        }
+    }
+
+    private static void MinimizeWindow(Window window) => window.WindowState = WindowState.Minimized;
+
+    /// <summary>Zoom toggles between the window's own size and filling the screen.</summary>
+    private static void ZoomWindow(Window window) =>
+        window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>Every open, unminimized window of the app comes forward; this one stays on top.</summary>
+    private static void BringAllToFront(Window window)
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            foreach (var other in desktop.Windows.Where(w => w != window && w.IsVisible && w.WindowState != WindowState.Minimized).ToList())
+                other.Activate();
+        }
+        window.Activate();
+    }
+
+    /// <summary>A Window menu command on the window that owns this menu bar.</summary>
+    private sealed class WindowCommand(Control menu, Action<Window> action) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter)
+        {
+            if (TopLevel.GetTopLevel(menu) is Window window)
+                action(window);
         }
     }
 

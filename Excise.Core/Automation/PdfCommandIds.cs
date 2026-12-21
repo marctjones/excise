@@ -32,6 +32,9 @@ internal static class PdfCommandIds
 
     /// <summary>Cut the focused text box's selection to the clipboard, #1888.</summary>
     public const string Cut = "edit.cut";
+
+    /// <summary>Paste the clipboard's text into the focused text box or form field.</summary>
+    public const string Paste = "edit.paste";
     public const string TypewriterMode = "edit.typewriterMode";
     public const string AddHighlight = "annotation.addHighlight";
     public const string AddUnderline = "annotation.addUnderline";

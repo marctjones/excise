@@ -239,9 +239,12 @@ public sealed class MultiDocumentWindowTests : IDisposable
         var menu = MacNativeMenuTestHost.Create(vm);
 
         var window = menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window");
+        // The standard window commands (Apple HIG) lead and Bring All to Front follows the tabs.
+        var standard = new[] { "Minimize", "Zoom", "Bring All to Front" };
         window.Menu!.Items.OfType<NativeMenuItem>()
             .Where(i => i is not NativeMenuItemSeparator)
             .Select(i => i.Header)
+            .Where(h => !standard.Contains(h))
             .Should().Equal(
                 // #1598: this window's own document tabs come first, with
                 // Safari's key equivalents. The macOS window-tab actions keep
@@ -254,7 +257,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
                 "Move Tab to New Window",
                 "Merge All Windows");
         window.Menu.Items.OfType<NativeMenuItem>()
-            .Where(i => i is not NativeMenuItemSeparator)
+            .Where(i => i is not NativeMenuItemSeparator && !standard.Contains(i.Header))
             .Should().OnlyContain(i => i.Command != null && !i.IsEnabled,
                 "each is a command, disabled while only one document is open");
     }

@@ -40,6 +40,8 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Edit/Undo|Z+Meta",
         "Edit/Redo|Z+Shift, Meta",
         "Edit/Cut|X+Meta",
+        // Into the focused text box or form field.
+        "Edit/Paste|V+Meta",
         // #2456: the standard titles, and Edit > Find with Use Selection for Find on ⌘E.
         "Edit/Copy|C+Meta",
         "Edit/Select All|A+Meta",
@@ -144,12 +146,16 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Tools/Audit/Reveal Hidden Annotations|",
         "Tools/Audit/Show Extended Layer Content|",
         "Window|",
+        // The standard window commands (Apple HIG), then the tabs, then Bring All to Front.
+        "Window/Minimize|M+Meta",
+        "Window/Zoom|",
         "Window/Show Previous Tab|Tab+Control, Shift",
         "Window/Show Next Tab|Tab+Control",
         "Window/Show Previous Window Tab|",
         "Window/Show Next Window Tab|",
         "Window/Move Tab to New Window|",
         "Window/Merge All Windows|",
+        "Window/Bring All to Front|",
         "Help|",
         "Help/Documentation|F1+None",
         "Help/Keyboard Shortcuts|OemQuestion+Meta"

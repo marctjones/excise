@@ -201,6 +201,10 @@
                 <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
                           IsEnabled="{Binding CanCutFocusedText}"
                           access:CommandAccessibility.CommandId="edit.cut"/>
+                <!-- Paste goes into the focused text box or form field; there is nothing to paste onto a page. -->
+                <MenuItem Header="_Paste" Command="{Binding PasteFocusedTextCommand}" InputGesture="Ctrl+V"
+                          IsEnabled="{Binding CanPasteFocusedText}"
+                          access:CommandAccessibility.CommandId="edit.paste"/>
                 <MenuItem Header="_Copy" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
                           access:CommandAccessibility.CommandId="edit.copyText">
                     <MenuItem.IsEnabled>
