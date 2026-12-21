@@ -480,8 +480,9 @@ def page_label(ranges, physical):
 
 def shown_page(app_id, doc, physical):
     """The number the app's page box will DISPLAY for a physical page. Only Acrobat
-    shows labels; the others show physical numbers (verified: Preview, Chrome, excise
-    read 455 of 455 on the book). None when the label has no numeric value."""
+    shows labels as its page number; the others show physical numbers (Preview, Chrome
+    read 455 of 455 on the book; excise shows the label with the physical page in
+    parentheses, which ocr_page reads). None when the label has no numeric value."""
     ranges = doc.get("labelRanges") if doc else None
     if app_id != "acrobat" or not ranges:
         return physical
@@ -490,13 +491,18 @@ def shown_page(app_id, doc, physical):
 
 
 def ocr_page(png, region):
-    """Read 'Page N' (or 'N of M' / 'N / M') out of a window screenshot region."""
+    """Read the physical page out of a window screenshot region. excise shows a
+    document's page label with the physical page in parentheses ("Page iv (4 of
+    455)"), so a parenthesised "N of M" wins over 'Page N'; then 'Page N', then a
+    bare 'N of M' / 'N / M'. Tesseract reads that "of" as "0f" in the status bar."""
     crop = png.with_suffix(".page.png")
     x, y, w, h = region
     sh(["sips", "-c", str(h), str(w), "--cropOffset", str(y), str(x), str(png), "--out", str(crop)])
     r = sh(["tesseract", str(crop), "-", "--psm", "6"])
     text = r.stdout
-    m = re.search(r"Page\s+(\d+)", text) or re.search(r"(\d+)\s*(?:/|of)\s*\d+", text)
+    m = (re.search(r"\(\s*(\d+)\s*(?:of|0f|/)\s*\d+\s*\)", text)
+         or re.search(r"Page\s+(\d+)", text)
+         or re.search(r"(\d+)\s*(?:/|of|0f)\s*\d+", text))
     return (int(m.group(1)) if m else None), text.strip()
 
 
