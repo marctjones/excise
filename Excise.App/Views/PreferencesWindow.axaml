@@ -32,7 +32,6 @@
                 BorderThickness="0,0,1,0"
                 Padding="12,16">
             <StackPanel Spacing="12">
-                <TextBlock Text="{OnPlatform Default=Preferences, macOS=Settings}" Classes="dialog-title" Margin="12,0,0,0"/>
                 <ListBox x:Name="SettingsNav"
                          Classes="settings-nav"
                          SelectionMode="Single"

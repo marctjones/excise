@@ -347,6 +347,10 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             else
                 ShowInNewWindow(session, origin.Window);
             await LoadIntoAsync(session, path);
+            // #2479: a tab or window opened only for this file goes again when
+            // the file did not open (cancelled password, damaged file).
+            if (!session.ViewModel.IsDocumentLoaded)
+                CloseSession(session);
 
             // A file that did not open (a cancelled password prompt, a damaged
             // file) must not leave an empty window behind it.

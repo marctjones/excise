@@ -10,6 +10,7 @@
         Title="About Excise"
         Width="780" Height="560"
         WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False"
         ShowInTaskbar="False"
         CanResize="True">
 

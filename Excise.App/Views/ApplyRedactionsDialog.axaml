@@ -7,6 +7,7 @@
         Title="Apply Redactions"
         Width="500" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
         CanResize="False">
 
     <!-- #2464: the redaction-matching choices live where a redaction is applied,

@@ -67,18 +67,28 @@ internal sealed class DocumentAcquirer
             }
         }
 
-        reportStatus("Password required…");
-        var password = await _dialogService.PromptPasswordAsync(
-            "Password Required",
-            "Enter the user password for this PDF.");
-        if (password == null)
+        // #2479: ask until the password opens the file or the user cancels, saying
+        // so when the last one was wrong, as Preview and Acrobat do. Cancel is not
+        // a failure: the open simply stops.
+        var prompt = "Enter the password to open this PDF.";
+        while (true)
         {
-            throw new PdfEncryptionNotSupportedException(
-                "Password is required to open this PDF.");
-        }
+            reportStatus("Password required…");
+            var password = await _dialogService.PromptPasswordAsync("Password Required", prompt);
+            if (password == null)
+                throw new DocumentOpenCancelledException();
 
-        reportStatus("Opening PDF…");
-        return await LoadAsync(filePath, password);
+            reportStatus("Opening PDF…");
+            try
+            {
+                return await LoadAsync(filePath, password);
+            }
+            catch (PdfEncryptionNotSupportedException ex)
+                when (PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
+            {
+                prompt = "That password is incorrect. Try again.";
+            }
+        }
     }
 
     /// <summary>
@@ -93,25 +103,41 @@ internal sealed class DocumentAcquirer
                 $"Document service reported no document after loading {filePath}.");
     }
 
-    /// <summary>What the user is told when an open fails: a toast line and the dialog text.</summary>
-    internal readonly record struct OpenFailure(string ToastDetail, string DialogMessage);
-
-    internal static OpenFailure DescribeFailure(Exception exception)
+    /// <summary>What the user is told when an open fails.</summary>
+    internal static string DescribeFailure(Exception exception)
     {
+        // Plain words, no PDF internals (#2480); the exception itself is logged.
         if (PdfPasswordPrompt.IsPasswordVerificationFailure(exception)
             || exception.Message.Contains("owner password", StringComparison.OrdinalIgnoreCase)
             || exception.Message.Contains("password is required", StringComparison.OrdinalIgnoreCase))
         {
-            return new("Password required or rejected.",
-                "This PDF requires a user password. The password was not provided, was rejected, or the file uses an unsupported owner-password-only mode.");
+            return "This PDF needs a password to open, and the password was not accepted.";
         }
 
         if (exception.Message.Contains("encrypted", StringComparison.OrdinalIgnoreCase))
         {
-            return new("File is encrypted. Please provide an unencrypted version.",
-                "This PDF is encrypted and cannot be opened.");
+            return "This PDF is protected with a kind of encryption Excise can't open.";
         }
 
-        return new(exception.Message, $"Failed to open PDF:\n\n{exception.Message}");
+        if (exception is UnauthorizedAccessException)
+        {
+            return "You don't have permission to read this file.";
+        }
+
+        if (exception is IOException)
+        {
+            return "The file couldn't be read. It may be in use by another app or on a disconnected drive.";
+        }
+
+        return "The file is damaged or isn't a PDF.";
+    }
+}
+
+/// <summary>The user cancelled the password prompt (#2479): the open stops quietly.</summary>
+internal sealed class DocumentOpenCancelledException : OperationCanceledException
+{
+    public DocumentOpenCancelledException()
+        : base("The user cancelled the password prompt.")
+    {
     }
 }

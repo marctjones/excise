@@ -93,7 +93,7 @@ internal sealed class UnsavedChangesGuard
         {
             decision = await _dialogService.ShowUnsavedChangesAsync(
                 "Unsaved Changes",
-                BuildUnsavedChangesMessage(actionDescription),
+                BuildUnsavedChangesMessage(),
                 _fileState.GetSaveButtonText());
         }
 
@@ -152,7 +152,7 @@ internal sealed class UnsavedChangesGuard
     /// than saying "you have unsaved changes" and leaving the user to guess
     /// whether it is worth keeping.
     /// </summary>
-    internal string BuildUnsavedChangesMessage(string actionDescription)
+    internal string BuildUnsavedChangesMessage()
     {
         var parts = new List<string>();
         void Add(int count, string singular, string plural)
@@ -187,10 +187,10 @@ internal sealed class UnsavedChangesGuard
             // Say this explicitly. A user who believes "Save" overwrites their
             // only copy of an original will pick Discard to protect it — and
             // lose the work for a reason that is not true.
-            message += $"\n\nSaving writes a COPY — the original file is never overwritten.";
+            message += " Saving writes a copy; the original file is never overwritten.";
         }
 
-        message += $"\n\nWhat would you like to do before you {actionDescription}?";
+        // #2486: no closing question; the buttons already say the choices.
         return message;
     }
 }

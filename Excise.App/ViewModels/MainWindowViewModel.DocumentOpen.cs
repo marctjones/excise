@@ -293,9 +293,16 @@ internal partial class MainWindowViewModel
 
     private async Task HandleDocumentOpenFailureAsync(string filePath, Exception exception)
     {
-        _logger.LogError(exception, "!!! ERROR in LoadDocumentAsync: {FilePath}", filePath);
-        _logger.LogError("!!! Exception Type: {ExceptionType}", exception.GetType().Name);
-        _logger.LogError("!!! Exception Message: {Message}", exception.Message);
+        if (exception is DocumentOpenCancelledException)
+        {
+            _logger.LogInformation("Open of {FilePath} cancelled at the password prompt", filePath);
+        }
+        else
+        {
+            _logger.LogError(exception, "!!! ERROR in LoadDocumentAsync: {FilePath}", filePath);
+            _logger.LogError("!!! Exception Type: {ExceptionType}", exception.GetType().Name);
+            _logger.LogError("!!! Exception Message: {Message}", exception.Message);
+        }
 
         _currentFilePath = string.Empty;
         FileState.Reset();
@@ -318,8 +325,14 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
         this.RaisePropertyChanged(nameof(HasOutline));
 
-        var failure = DocumentAcquirer.DescribeFailure(exception);
-        _toastService.ShowError("Cannot Open PDF", failure.ToastDetail);
-        await ShowErrorDialogAsync("Cannot Open PDF", failure.DialogMessage);
+        // #2479: Cancel at the password prompt is the user's choice, not an error.
+        if (exception is DocumentOpenCancelledException)
+            return;
+
+        // #2480: one report, the alert, as a native reader gives; not an alert
+        // and a banner saying the same thing.
+        await ShowErrorDialogAsync(
+            "Cannot Open PDF",
+            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception)}");
     }
 }

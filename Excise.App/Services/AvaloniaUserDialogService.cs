@@ -298,9 +298,9 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
     /// <summary>
     /// The one layout every message, prompt and confirmation shares with the
-    /// XAML dialogs: the title as the heading, the message under it, an
-    /// optional input, and a platform-ordered footer (#1999) styled by
-    /// <c>Border.dialog-footer</c>.
+    /// XAML dialogs: the message, an optional input, and a platform-ordered
+    /// footer (#1999) styled by <c>Border.dialog-footer</c>. The title is in the
+    /// title bar only, not repeated as a heading (#2481).
     /// </summary>
     /// <remarks>
     /// <para>#1622: a LONG message cannot push the buttons off the bottom of the
@@ -322,16 +322,17 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             SizeToContent = SizeToContent.Height,
             MaxHeight = MaxDialogHeight,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            // #2482: an alert, not a document window: no resize, minimise or
+            // zoom, centred on its owner, sized to its content.
             CanResize = false,
+            CanMinimize = false,
+            CanMaximize = false,
             ShowInTaskbar = false,
         };
 
-        var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
-        heading.Classes.Add("dialog-title");
-
         var scroller = new ScrollViewer
         {
-            Content = new StackPanel { Spacing = 8, Children = { heading, message } },
+            Content = message,
             HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
         };
@@ -344,7 +345,9 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
         var body = new Grid
         {
-            Margin = new Thickness(24, 20, 24, 16),
+            Margin = new Thickness(24, 24, 24, 16),
+            // A one-line alert keeps some room above its buttons.
+            MinHeight = 48,
             RowDefinitions = new RowDefinitions("*,Auto"),
         };
         Grid.SetRow(scroller, 0);

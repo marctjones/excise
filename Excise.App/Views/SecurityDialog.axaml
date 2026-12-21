@@ -8,6 +8,7 @@
         Title="Document Security"
         Width="480"
         WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
         CanResize="false"
         SizeToContent="Height"
         Background="{DynamicResource AppBackgroundBrush}">
@@ -17,8 +18,6 @@
 
             <!-- Header -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Document Security" Classes="dialog-title"
-                           IsVisible="{OnPlatform Default=True, macOS=False}"/>
                 <TextBlock Text="Set, change, or remove password protection and permissions. Saving writes a new file — the currently open document is not modified in place."
                            Classes="help"/>
                 <!-- #2086: what the open document restricts, before anything is changed. -->

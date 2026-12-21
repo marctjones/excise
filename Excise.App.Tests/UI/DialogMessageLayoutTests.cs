@@ -131,7 +131,7 @@ Warnings:
             // A RANGE, not a ceiling: a ceiling alone could not fail, and the
             // floor catches a dialog collapsed to nothing. A one-line message
             // opens as a compact alert sized to its heading, text and button,
-            // as native alerts do (measured 108 px); it used to open 200 px
+            // as native alerts do; it used to open 200 px
             // tall with the button stranded under empty space.
             dialog.Bounds.Height.Should().BeInRange(90, 200,
                 "a one-line message must open as a compact alert — "
