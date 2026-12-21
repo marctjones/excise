@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
-using Excise.App.Views;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 

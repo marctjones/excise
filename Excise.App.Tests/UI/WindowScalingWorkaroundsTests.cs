@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Excise.App.Views;
+using Excise.App.Services;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
