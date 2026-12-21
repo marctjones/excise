@@ -192,8 +192,10 @@ public class RedactionCarrierPolicyPreferenceTests
         main.WritePreferencesTo(settings);
         settings.Redaction.KeepAttachments.Should().BeTrue();
 
+        // #2464: the choice is made in the Apply Redactions dialog now, so Reset to
+        // Defaults in Preferences, which no longer shows it, leaves it alone.
         prefs.ResetToDefaultsCommand.Execute().Subscribe();
-        prefs.RedactionPreferences.KeepAttachments.Should().BeFalse();
+        prefs.RedactionPreferences.KeepAttachments.Should().BeTrue();
     }
 
     [Fact]

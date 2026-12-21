@@ -436,6 +436,17 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         }
     }
 
+    internal void ApplyRedactionPreferencesToOtherSessions(DocumentSession origin, RedactionPreferences preferences)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        foreach (var session in _sessions.ToArray())
+        {
+            if (ReferenceEquals(session, origin) || session.IsDisposed)
+                continue;
+            session.ViewModel.RedactionPreferences = preferences with { };
+        }
+    }
+
     // ── #1554: what the tab strip asks for ──────────────────────────────────
 
     /// <summary>

@@ -8,6 +8,11 @@ Common workflows and keyboard shortcuts.
 2. **Mark areas** — click and drag (red dashed outline = pending)
 3. **Review pending marks** — sidebar shows preview text
 4. **Apply** — **Apply** in the strip under the toolbar, or `Enter`, for the current selection; **Apply Redactions…** in the status bar or **Apply All** in the sidebar for every marked area (permanent removal)
+   - Applying every marked area first opens the **Apply Redactions** dialog. It holds the matching
+     choices (Whole words only, Treat hyphens and spaces as the same, Also match with no space,
+     Ignore accents, Also match word forms) and Keep attachments in the redacted copy. Each starts
+     at the value you chose last time. **Choose Location…** goes on to the save picker; Cancel
+     applies nothing.
 5. **Verify** — Clipboard History panel shows exactly what came out
 6. **Save** — defaults to `filename_REDACTED.pdf`
 
@@ -54,7 +59,7 @@ Fixed-size marker; the rest of the line then moves.
   or punctuation in it is unaffected. English only.
 
 The last four do not apply to Regex. Text redaction uses the same rules with the same
-defaults (Preferences ▸ Redaction ▸ Treat hyphens and spaces as the same / Also match
+defaults (the Apply Redactions dialog's Treat hyphens and spaces as the same / Also match
 with no space / Ignore accents / Also match word forms), so redacting a term removes every
 spelling search finds for it.
 

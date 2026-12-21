@@ -147,6 +147,12 @@ internal partial class MainWindowViewModel
             return;
         }
 
+        if (!await ConfirmRedactionMatchingAsync())
+        {
+            _logger.LogInformation("Apply Redactions cancelled in the matching dialog");
+            return;
+        }
+
         try
         {
             var suggestedPath = _filenameSuggestionService.SuggestRedactedFilename(_currentFilePath);
@@ -215,6 +221,32 @@ internal partial class MainWindowViewModel
                 "still pending; fix the problem and choose Apply Redactions again.");
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>
+    /// #2464: the matching and attachment choices are made here, where the redaction is applied, rather
+    /// than in Settings. The dialog starts from the saved preferences, and what the user confirms is saved
+    /// at once and given to every other open document, so the next apply starts from it. With no window to
+    /// own a dialog (headless, scripted) the saved preferences apply unchanged. False: the user cancelled.
+    /// </summary>
+    private async Task<bool> ConfirmRedactionMatchingAsync()
+    {
+        if (!_dialogs.HasOwner)
+            return true;
+
+        var dialog = new ApplyRedactionsDialogViewModel(RedactionPreferences, RedactionWorkflow.PendingCount);
+        await _dialogs.ShowDialogAsync(dialog);
+        if (!dialog.Confirmed)
+            return false;
+
+        var chosen = dialog.ApplyTo(RedactionPreferences);
+        if (chosen != RedactionPreferences)
+        {
+            RedactionPreferences = chosen;
+            SessionHost?.ApplyRedactionPreferencesToOtherSessions(chosen);
+            _settingsStore.Update(settings => settings.Redaction = chosen with { });
+        }
+        return true;
     }
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)

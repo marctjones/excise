@@ -122,7 +122,7 @@ public class PreferencesApplyImmediatelyTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var afterClose = h.Applies;
 
-        h.Prefs.RedactionWholeWord = true;
+        h.Prefs.RedactionProfile = RedactionProfile.Maximum;
         await Task.Delay(PreferencesWindow.ApplyDelay * 2);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         h.Applies.Should().Be(afterClose, "no timer outlives the window");
@@ -159,13 +159,15 @@ public class PreferencesApplyImmediatelyTests
         {
             var nav = h.Window.FindControl<ListBox>("SettingsNav")!;
             var scroller = h.Window.FindControl<ScrollViewer>("SettingsScroller")!;
-            var header = h.Window.FindControl<TextBlock>("SectionRedaction")!;
+            // Text, not Redaction: since #2464 moved the matching options out, Redaction is
+            // short enough that the pane reaches its end before the header reaches the top.
+            var header = h.Window.FindControl<TextBlock>("SectionText")!;
             scroller.Offset.Y.Should().Be(0);
 
-            nav.SelectedIndex = 3; // Redaction
+            nav.SelectedIndex = 2; // Text
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            scroller.Offset.Y.Should().BeGreaterThan(0, "Redaction sits below the fold");
+            scroller.Offset.Y.Should().BeGreaterThan(0, "Text sits below the fold");
             var top = global::Avalonia.VisualExtensions.TranslatePoint(header, new global::Avalonia.Point(0, 0), scroller)!.Value.Y;
             top.Should().BeInRange(0, 40, "the chosen section's header lands at the top of the pane");
         }

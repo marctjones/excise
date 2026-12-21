@@ -1,0 +1,116 @@
+using System;
+using System.Reactive;
+using Excise.App.Models;
+using ReactiveUI;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// The "Apply Redactions" dialog (#2464): the redaction-matching choices sit
+/// where a redaction is applied, not in Settings. It starts from the user's
+/// saved <see cref="RedactionPreferences"/>, and <see cref="ApplyTo"/> folds the
+/// choices back into a copy of them, so the next apply starts from the same
+/// values and every other redaction preference is left as it was.
+/// </summary>
+internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
+{
+    private bool _wholeWord;
+    private bool _matchHyphenAsSpace;
+    private bool _matchClosedCompounds;
+    private bool _ignoreAccents;
+    private bool _matchWordForms;
+    private bool _keepAttachments;
+
+    public ApplyRedactionsDialogViewModel(RedactionPreferences preferences, int pendingCount)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        _wholeWord = preferences.WholeWord;
+        _matchHyphenAsSpace = preferences.MatchHyphenAsSpace;
+        _matchClosedCompounds = preferences.MatchClosedCompounds;
+        _ignoreAccents = preferences.IgnoreAccents;
+        _matchWordForms = preferences.MatchWordForms;
+        _keepAttachments = preferences.KeepAttachments;
+        PendingCount = pendingCount;
+
+        ConfirmCommand = ReactiveCommand.Create(() =>
+        {
+            Confirmed = true;
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        });
+        CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+    }
+
+    /// <summary>How many marked areas the copy removes.</summary>
+    public int PendingCount { get; }
+
+    /// <summary>The dialog's heading.</summary>
+    public string Heading => PendingCount == 1
+        ? "Apply 1 redaction to a copy"
+        : $"Apply {PendingCount} redactions to a copy";
+
+    public bool WholeWord
+    {
+        get => _wholeWord;
+        set => this.RaiseAndSetIfChanged(ref _wholeWord, value);
+    }
+
+    public bool MatchHyphenAsSpace
+    {
+        get => _matchHyphenAsSpace;
+        set => this.RaiseAndSetIfChanged(ref _matchHyphenAsSpace, value);
+    }
+
+    public bool MatchClosedCompounds
+    {
+        get => _matchClosedCompounds;
+        set => this.RaiseAndSetIfChanged(ref _matchClosedCompounds, value);
+    }
+
+    public bool IgnoreAccents
+    {
+        get => _ignoreAccents;
+        set => this.RaiseAndSetIfChanged(ref _ignoreAccents, value);
+    }
+
+    public bool MatchWordForms
+    {
+        get => _matchWordForms;
+        set => this.RaiseAndSetIfChanged(ref _matchWordForms, value);
+    }
+
+    public bool KeepAttachments
+    {
+        get => _keepAttachments;
+        set => this.RaiseAndSetIfChanged(ref _keepAttachments, value);
+    }
+
+    /// <summary>True when the user chose to continue rather than cancel.</summary>
+    public bool Confirmed { get; private set; }
+
+    /// <summary>Raised when the dialog should close; the window's code-behind closes it (#1992).</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>Continue: record the confirmation and close.</summary>
+    public ReactiveCommand<Unit, Unit> ConfirmCommand { get; }
+
+    /// <summary>Cancel: close without applying anything.</summary>
+    public ReactiveCommand<Unit, Unit> CancelCommand { get; }
+
+    /// <summary>
+    /// A copy of <paramref name="preferences"/> carrying this dialog's choices.
+    /// Profile, width and carrier policies are copied unchanged.
+    /// </summary>
+    public RedactionPreferences ApplyTo(RedactionPreferences preferences)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        return preferences with
+        {
+            WholeWord = WholeWord,
+            MatchHyphenAsSpace = MatchHyphenAsSpace,
+            MatchClosedCompounds = MatchClosedCompounds,
+            IgnoreAccents = IgnoreAccents,
+            MatchWordForms = MatchWordForms,
+            KeepAttachments = KeepAttachments,
+        };
+    }
+}

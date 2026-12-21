@@ -19,8 +19,8 @@ namespace Excise.App.Tests.UI;
 /// The Preferences controls that decide what a redaction DESTROYS, driven by
 /// real input (#1484 coverage gap).
 ///
-/// <para>These eight controls — the output profile, whole-word matching, keep
-/// attachments, and the two carrier policies — choose how much of a document
+/// <para>These controls — the output profile, the carrier policies, and (since #2464,
+/// in the Apply Redactions dialog) the matching and keep-attachments choices — choose how much of a document
 /// excise removes and what it leaves behind. They had no mouse or keyboard
 /// automation of any kind and no declared gap, so nothing proved a user could
 /// operate them at all: a broken binding here changes redaction behaviour
@@ -69,16 +69,23 @@ public class RedactionPreferenceControlTests
         }
     }
 
+    /// <summary>
+    /// #2464: the matching and attachment check boxes moved from Preferences to the Apply
+    /// Redactions dialog. Each must answer a real click AND reach the preferences the
+    /// redacted copy is made with.
+    /// </summary>
     [FixedAvaloniaTheory(Timeout = 30000)]
-    [InlineData("RedactionWholeWordCheckBox")]
-    [InlineData("RedactionKeepAttachmentsCheckBox")]
-    [InlineData("RedactionHyphenAsSpaceCheckBox")]
-    [InlineData("RedactionClosedCompoundsCheckBox")]
-    [InlineData("RedactionIgnoreAccentsCheckBox")]
-    public async Task TheRedactionCheckBoxes_ToggleFromARealClick(string name)
+    [InlineData("ApplyRedactionsWholeWordCheckBox")]
+    [InlineData("ApplyRedactionsKeepAttachmentsCheckBox")]
+    [InlineData("ApplyRedactionsHyphenAsSpaceCheckBox")]
+    [InlineData("ApplyRedactionsClosedCompoundsCheckBox")]
+    [InlineData("ApplyRedactionsIgnoreAccentsCheckBox")]
+    [InlineData("ApplyRedactionsWordFormsCheckBox")]
+    public async Task TheApplyRedactionsCheckBoxes_ToggleFromARealClick_AndReachThePreferences(string name)
     {
-        var prefs = new PreferencesViewModel();
-        var dialog = new PreferencesWindow { DataContext = prefs };
+        var saved = new Excise.App.Models.RedactionPreferences();
+        var vm = new ApplyRedactionsDialogViewModel(saved, pendingCount: 2);
+        var dialog = new ApplyRedactionsDialog { DataContext = vm };
         dialog.Show();
         try
         {
@@ -90,6 +97,8 @@ public class RedactionPreferenceControlTests
 
             box.IsChecked.Should().NotBe(before,
                 $"{name} must respond to a real click — it changes what a redaction removes");
+            vm.ApplyTo(saved).Should().NotBe(saved,
+                $"{name} must reach the options the redacted copy is made with");
         }
         finally
         {

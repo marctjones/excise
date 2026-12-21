@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -111,6 +112,9 @@ internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
 
     void IDocumentSessionHost.ApplyPreferencesToOtherSessions(PreferencesViewModel preferences) =>
         _workspace.ApplyPreferencesToOtherSessions(this, preferences);
+
+    void IDocumentSessionHost.ApplyRedactionPreferencesToOtherSessions(RedactionPreferences preferences) =>
+        _workspace.ApplyRedactionPreferencesToOtherSessions(this, preferences);
 
     public void Dispose()
     {

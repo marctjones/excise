@@ -1,0 +1,97 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.ApplyRedactionsDialog"
+        x:DataType="vm:ApplyRedactionsDialogViewModel"
+        Title="Apply Redactions"
+        Width="500" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+
+    <!-- #2464: the redaction-matching choices live where a redaction is applied,
+         not in Settings. Each starts at the value the user last chose here. -->
+    <Window.Styles>
+        <Style Selector="TextBlock.help.option-help">
+            <Setter Property="Margin" Value="28,0,0,8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Margin="24,20,24,16" Spacing="0">
+
+        <TextBlock x:Name="ApplyRedactionsHeading"
+                   Text="{Binding Heading}"
+                   Classes="dialog-title"/>
+
+        <TextBlock Margin="0,6,0,16"
+                   Classes="help"
+                   Text="Your original file is not changed. The marked text is also removed where the file repeats it, such as its properties, bookmarks and links."/>
+
+        <TextBlock Text="Match the marked text" Classes="field-label" Margin="0,0,0,6"/>
+
+        <CheckBox x:Name="ApplyRedactionsWholeWordCheckBox"
+                  AutomationProperties.Name="Whole Words Only"
+                  Content="Whole words only"
+                  IsChecked="{Binding WholeWord}"
+                  AutomationProperties.HelpText="The text must stand alone: 'Lee' does not remove part of 'Sleeman'."/>
+        <TextBlock Classes="help option-help"
+                   Text="Off: 'Lee' also removes part of 'Sleeman'. On: the text must stand alone."/>
+
+        <CheckBox x:Name="ApplyRedactionsHyphenAsSpaceCheckBox"
+                  AutomationProperties.Name="Treat Hyphens And Spaces As The Same"
+                  Content="Treat hyphens and spaces as the same"
+                  IsChecked="{Binding MatchHyphenAsSpace}"
+                  AutomationProperties.HelpText="'open source' also removes open-source, and the reverse."/>
+        <TextBlock Classes="help option-help"
+                   Text="'open source' also removes open-source and open–source, and the reverse."/>
+
+        <CheckBox x:Name="ApplyRedactionsClosedCompoundsCheckBox"
+                  AutomationProperties.Name="Also Match With No Space"
+                  Content="Also match with no space"
+                  IsChecked="{Binding MatchClosedCompounds}"
+                  AutomationProperties.HelpText="'open source' also removes opensource. Can match across words."/>
+        <TextBlock Classes="help option-help"
+                   Text="'open source' also removes opensource. Can match across words, as 'pen nest' in 'pennest'."/>
+
+        <CheckBox x:Name="ApplyRedactionsIgnoreAccentsCheckBox"
+                  AutomationProperties.Name="Ignore Accents"
+                  Content="Ignore accents"
+                  IsChecked="{Binding IgnoreAccents}"
+                  AutomationProperties.HelpText="'cafe' also removes café, and the reverse."/>
+        <TextBlock Classes="help option-help"
+                   Text="'cafe' also removes café and CAFÉ, and the reverse."/>
+
+        <CheckBox x:Name="ApplyRedactionsWordFormsCheckBox"
+                  AutomationProperties.Name="Also Match Word Forms"
+                  Content="Also match word forms"
+                  IsChecked="{Binding MatchWordForms}"
+                  AutomationProperties.HelpText="A one-word English term also removes its other forms. Can over-match."/>
+        <TextBlock Classes="help option-help"
+                   Text="'burn' also removes burnt and burning. English only, and it can over-match ('numb' removes 'number')."/>
+
+        <TextBlock Text="Attachments" Classes="field-label" Margin="0,8,0,6"/>
+
+        <CheckBox x:Name="ApplyRedactionsKeepAttachmentsCheckBox"
+                  AutomationProperties.Name="Keep Attachments In The Redacted Copy"
+                  Content="Keep attachments in the redacted copy"
+                  IsChecked="{Binding KeepAttachments}"
+                  AutomationProperties.HelpText="Off: the copy has no attached files. On: text and PDF attachments are redacted too; others are reported as not checked."/>
+        <TextBlock Classes="help option-help"
+                   Text="Off: the copy has no attached files. On: text and PDF attachments are redacted too, and any other attachment is reported as not checked."/>
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ApplyRedactionsCancelButton" Content="Cancel"
+                      Classes="modern-button dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Apply Redactions"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ApplyRedactionsContinueButton" Content="Choose Location..."
+                      Classes="modern-button dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Choose where to save the redacted copy"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

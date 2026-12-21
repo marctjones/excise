@@ -193,42 +193,6 @@ internal class PreferencesViewModel : ViewModelBase
         set { if (_redactionPreferences.Profile == value) return; _redactionPreferences.Profile = value; this.RaisePropertyChanged(); }
     }
 
-    public bool RedactionWholeWord
-    {
-        get => _redactionPreferences.WholeWord;
-        set { if (_redactionPreferences.WholeWord == value) return; _redactionPreferences.WholeWord = value; this.RaisePropertyChanged(); }
-    }
-
-    public bool RedactionMatchHyphenAsSpace
-    {
-        get => _redactionPreferences.MatchHyphenAsSpace;
-        set { if (_redactionPreferences.MatchHyphenAsSpace == value) return; _redactionPreferences.MatchHyphenAsSpace = value; this.RaisePropertyChanged(); }
-    }
-
-    public bool RedactionMatchClosedCompounds
-    {
-        get => _redactionPreferences.MatchClosedCompounds;
-        set { if (_redactionPreferences.MatchClosedCompounds == value) return; _redactionPreferences.MatchClosedCompounds = value; this.RaisePropertyChanged(); }
-    }
-
-    public bool RedactionIgnoreAccents
-    {
-        get => _redactionPreferences.IgnoreAccents;
-        set { if (_redactionPreferences.IgnoreAccents == value) return; _redactionPreferences.IgnoreAccents = value; this.RaisePropertyChanged(); }
-    }
-
-    public bool RedactionMatchWordForms
-    {
-        get => _redactionPreferences.MatchWordForms;
-        set { if (_redactionPreferences.MatchWordForms == value) return; _redactionPreferences.MatchWordForms = value; this.RaisePropertyChanged(); }
-    }
-
-    public bool RedactionKeepAttachments
-    {
-        get => _redactionPreferences.KeepAttachments;
-        set { if (_redactionPreferences.KeepAttachments == value) return; _redactionPreferences.KeepAttachments = value; this.RaisePropertyChanged(); }
-    }
-
     public Excise.Core.Redaction.WidthPolicy RedactionWidth
     {
         get => _redactionPreferences.Width;
@@ -250,12 +214,6 @@ internal class PreferencesViewModel : ViewModelBase
     private void RaiseRedactionFields()
     {
         this.RaisePropertyChanged(nameof(RedactionProfile));
-        this.RaisePropertyChanged(nameof(RedactionWholeWord));
-        this.RaisePropertyChanged(nameof(RedactionMatchHyphenAsSpace));
-        this.RaisePropertyChanged(nameof(RedactionMatchClosedCompounds));
-        this.RaisePropertyChanged(nameof(RedactionIgnoreAccents));
-        this.RaisePropertyChanged(nameof(RedactionMatchWordForms));
-        this.RaisePropertyChanged(nameof(RedactionKeepAttachments));
         this.RaisePropertyChanged(nameof(RedactionWidth));
         this.RaisePropertyChanged(nameof(RedactionLinkUriPolicy));
         this.RaisePropertyChanged(nameof(RedactionMetadataPolicy));
@@ -307,7 +265,18 @@ internal class PreferencesViewModel : ViewModelBase
     {
         SelectedReadingOrderStrategy = Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
         SelectedWhitespaceMode = Excise.Core.Text.WhitespaceMode.Smart;
-        RedactionPreferences = new();
+        // #2464: the matching and attachment choices are made in the Apply Redactions dialog, not here, so
+        // Reset to Defaults leaves them as the user last chose them there.
+        var kept = RedactionPreferences;
+        RedactionPreferences = new()
+        {
+            WholeWord = kept.WholeWord,
+            MatchHyphenAsSpace = kept.MatchHyphenAsSpace,
+            MatchClosedCompounds = kept.MatchClosedCompounds,
+            IgnoreAccents = kept.IgnoreAccents,
+            MatchWordForms = kept.MatchWordForms,
+            KeepAttachments = kept.KeepAttachments,
+        };
         SelectedPrintScaling = Excise.App.Services.Printing.PrintScalingMode.ShrinkOversized;
         SetPerformanceFields(PerformanceSettings.Balanced);
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;

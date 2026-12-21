@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Excise.App.Models;
 using Excise.App.ViewModels;
 
 namespace Excise.App.Workspace;
@@ -105,6 +106,12 @@ internal interface IDocumentSessionHost
     /// between two open windows.
     /// </summary>
     void ApplyPreferencesToOtherSessions(PreferencesViewModel preferences);
+
+    /// <summary>
+    /// Give every OTHER session the redaction preferences chosen in the Apply
+    /// Redactions dialog (#2464), for the same reason.
+    /// </summary>
+    void ApplyRedactionPreferencesToOtherSessions(RedactionPreferences preferences);
 }
 
 /// <summary>

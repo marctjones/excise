@@ -180,8 +180,10 @@ public class PreferencesRoundTripTests
         moved.ApplySavedPreferences(prefs);
 
         var after = Launch();
-        var defaults = new RedactionPreferences();
-        after.RedactionPreferences.Should().Be(defaults, "Reset restores the redaction defaults (Standard, substring, attachments removed, layout kept, Strip)");
+        // #2464: whole-word matching and keeping attachments are chosen in the Apply Redactions
+        // dialog, which Preferences no longer shows, so Reset leaves them as they were.
+        var defaults = new RedactionPreferences { WholeWord = true, KeepAttachments = true };
+        after.RedactionPreferences.Should().Be(defaults, "Reset restores the redaction defaults Preferences shows (Standard, layout kept, Strip) and keeps the Apply Redactions choices");
         after.ReadingOrderStrategy.Should().Be(ReadingOrderStrategy.ColumnAware);
         after.WhitespaceMode.Should().Be(WhitespaceMode.Smart);
         after.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
