@@ -3,21 +3,23 @@
 
     <!-- App chrome tokens (#1992), valued from the Skeptical Engineering design
          system's tokens.json (#1827): paper ground, ink text levels, rule lines, one
-         moss accent, rust for what destroys, ochre for caution. Brushes live in
-         ThemeDictionaries so they switch with the window's ThemeVariant; a brush
+         system accent, rust for what destroys, ochre for caution. Brushes live in
+         ThemeDictionaries so they switch with the window's ThemeVariant;
+         the accent brushes follow the user's system accent colour (Marc,
+         2026-12-21), through the Fluent theme's SystemAccentColor shades, so
+         default buttons, selections and toggles match the operating system; a brush
          outside them that StaticResources a themed colour would resolve once and
          never switch. Light is keyed Default so any variant without its own entry
          falls back to it. Document artwork, annotation colours and viewer overlays
          are document data and stay out of these tokens. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <!-- Accent: moss. As a fill under white text 4.9:1; as text on paper 4.6:1 -->
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#4A7C4A"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#426F42"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#3A5C3A"/>
-            <!-- The accent used as text: moss-ink, 7.1:1 on paper and over 6:1 on
-                 paper-sunk bands, where moss itself would be about 4.2:1 -->
-            <SolidColorBrush x:Key="BrandTextBrush" Color="#3A5C3A"/>
+            <!-- Accent: the system accent, in the shades Fluent uses for fills and text -->
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{DynamicResource SystemAccentColorDark1}"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="{DynamicResource SystemAccentColorDark3}"/>
+            <!-- The accent used as text: a darker shade, legible on paper -->
+            <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
 
             <!-- Grounds: paper, paper-sunk -->
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F8F8F6"/>
@@ -38,15 +40,12 @@
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#505048"/>
             <SolidColorBrush x:Key="TextTertiaryBrush" Color="#686860"/>
 
-            <!-- States: selected is moss on paper-sunk -->
-            <SolidColorBrush x:Key="SelectedBrush" Color="#E8EEE6"/>
-            <SolidColorBrush x:Key="SelectedHoverBrush" Color="#DCE6DA"/>
+            <!-- States: selected is a light accent tint -->
+            <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14"/>
+            <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.22"/>
             <SolidColorBrush x:Key="HoverBrush" Color="#EFEFE9"/>
             <SolidColorBrush x:Key="PressedBrush" Color="#DCDCD4"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#3A5C3A"/>
-            <!-- FluentAvalonia draws keyboard focus with these; the design's focus colour -->
-            <Color x:Key="FocusStrokeColorOuter">#3A5C3A</Color>
-            <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="#3A5C3A"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
 
             <!-- Destructive (Apply Redaction): rust. Distinct from moss in hue AND
                  label/icon; white on rust 6.2:1. -->
@@ -65,11 +64,11 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#4A7C4A"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#558A55"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#3A5C3A"/>
-            <!-- moss-ink dark: moss itself is 3.5:1 on the dark ground, too faint for text -->
-            <SolidColorBrush x:Key="BrandTextBrush" Color="#A0C0A0"/>
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{DynamicResource SystemAccentColorLight2}"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorLight1}"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
+            <!-- On the dark ground the accent text is a light shade -->
+            <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
 
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1C1C1C"/>
             <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#242422"/>
@@ -86,13 +85,11 @@
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A0A090"/>
             <SolidColorBrush x:Key="TextTertiaryBrush" Color="#909088"/>
 
-            <SolidColorBrush x:Key="SelectedBrush" Color="#223022"/>
-            <SolidColorBrush x:Key="SelectedHoverBrush" Color="#2A3A2A"/>
+            <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.28"/>
+            <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.38"/>
             <SolidColorBrush x:Key="HoverBrush" Color="#2A2A27"/>
             <SolidColorBrush x:Key="PressedBrush" Color="#3A3A36"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#A0C0A0"/>
-            <Color x:Key="FocusStrokeColorOuter">#A0C0A0</Color>
-            <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="#A0C0A0"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
 
             <SolidColorBrush x:Key="DangerBrush" Color="#9A4A3A"/>
             <SolidColorBrush x:Key="DangerHoverBrush" Color="#AA5646"/>

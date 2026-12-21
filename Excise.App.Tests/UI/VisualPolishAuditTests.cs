@@ -194,11 +194,7 @@ public class VisualPolishAuditTests
         var resources = AddAppResources();
         // The service creates its windows itself, so the app styles go on the
         // application for the duration rather than on each window.
-        var theme = new FluentAvaloniaTheme
-        {
-            PreferUserAccentColor = false,
-            CustomAccentColor = global::Avalonia.Media.Color.Parse("#4A7C4A"),
-        };
+        var theme = new FluentAvaloniaTheme { PreferUserAccentColor = true };
         var controls = new StyleInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
         var app = Application.Current!;
@@ -286,13 +282,9 @@ public class VisualPolishAuditTests
     private static T WithAppStyles<T>(T window) where T : Window
     {
         window.RequestedThemeVariant = ThemeVariant.Light;
-        // Mirror App.axaml's FluentAvaloniaTheme, accent included, or FluentAvalonia's
-        // own default accent shows up in the captures.
-        window.Styles.Add(new FluentAvaloniaTheme
-        {
-            PreferUserAccentColor = false,
-            CustomAccentColor = global::Avalonia.Media.Color.Parse("#4A7C4A"),
-        });
+        // Mirror App.axaml's FluentAvaloniaTheme: the system accent, which a
+        // headless host does not have, so FluentAvalonia's default shows.
+        window.Styles.Add(new FluentAvaloniaTheme { PreferUserAccentColor = true });
         window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
         return window;

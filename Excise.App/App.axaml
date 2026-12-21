@@ -25,9 +25,9 @@
     <!-- Application Styles -->
     <Application.Styles>
         <!-- FluentAvalonia Theme - Modern Fluent Design System -->
+        <!-- The user's system accent colour (Marc, 2026-12-21): native apps use it. -->
         <sty:FluentAvaloniaTheme PreferSystemTheme="True"
-                                  PreferUserAccentColor="False"
-                                  CustomAccentColor="#4A7C4A"/>
+                                  PreferUserAccentColor="True"/>
 
         <!-- Custom Control Styles -->
         <StyleInclude Source="/Styles/Controls.axaml"/>

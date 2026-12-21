@@ -12,9 +12,16 @@ namespace Excise.Core.Tests.Repository;
 public class XamlResourceKeyTests
 {
     // Keys the loaded themes (FluentAvaloniaTheme, Avalonia.Themes.Fluent) provide, which the app therefore does
-    // not define. Empty: nothing in the app references a theme key. Add one only after confirming the loaded theme
-    // resolves it, and say where.
-    private static readonly HashSet<string> ThemeKeys = new(StringComparer.Ordinal);
+    // not define. Add one only after confirming the loaded theme resolves it, and say where.
+    // SystemAccentColor and its shades: FluentAvaloniaTheme sets them from the user's system accent
+    // (PreferUserAccentColor, App.axaml); Styles/Brushes.axaml builds the accent brushes on them.
+    private static readonly HashSet<string> ThemeKeys = new(
+        [
+            "SystemAccentColor",
+            "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
+            "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
+        ],
+        StringComparer.Ordinal);
 
     private static readonly Regex Reference = new(
         @"\{(Dynamic|Static)Resource\s+(?:ResourceKey\s*=\s*)?([A-Za-z_][A-Za-z0-9_.]*)", RegexOptions.Compiled);
