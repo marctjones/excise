@@ -205,13 +205,7 @@ internal partial class App : Application
             if (path != null)
             {
                 logger.LogInformation("Opening {Count} startup PDF(s), first: {Path}", startupPaths.Count, path);
-                desktop.Startup += (_, _) =>
-                {
-                    DispatcherTimer.RunOnce(
-                        () => OpenPathsOnUiThread(vm, startupPaths, logger),
-                        TimeSpan.FromMilliseconds(250),
-                        DispatcherPriority.Background);
-                };
+                desktop.Startup += (_, _) => PostStartupOpen(vm, startupPaths, logger);
 
                 // #846/#695: live visual-stability trace. Gated behind
                 // EXCISE_VISUAL_TRACE_OUT — a no-op in normal use. Runs a
@@ -263,13 +257,7 @@ internal partial class App : Application
                 var pathsToOpen = pendingActivationPaths.ToArray();
                 pendingActivationPaths.Clear();
                 logger.LogInformation("Opening {Count} queued activated PDF(s)", pathsToOpen.Length);
-                desktop.Startup += (_, _) =>
-                {
-                    DispatcherTimer.RunOnce(
-                        () => OpenPathsOnUiThread(vm, pathsToOpen, logger),
-                        TimeSpan.FromMilliseconds(250),
-                        DispatcherPriority.Background);
-                };
+                desktop.Startup += (_, _) => PostStartupOpen(vm, pathsToOpen, logger);
             }
         }
 
@@ -349,6 +337,16 @@ internal partial class App : Application
         if (window.IsActive)
             budget.Foreground = viewer;
     }
+
+    /// <summary>
+    /// Open the PDFs a launch was given once the first window has been laid out and
+    /// drawn. Background priority runs after the dispatcher's layout and render work,
+    /// so the window shows first and the open starts on the next idle turn. A fixed
+    /// 250 ms timer used to sit here; it was a quarter of a second added to every
+    /// launch-with-a-file before parsing began.
+    /// </summary>
+    private void PostStartupOpen(MainWindowViewModel vm, IReadOnlyList<string> paths, ILogger logger) =>
+        Dispatcher.UIThread.Post(() => OpenPathsOnUiThread(vm, paths, logger), DispatcherPriority.Background);
 
     /// <summary>
     /// Open PDFs on the UI thread, logging (not throwing) on failure. Shared by
