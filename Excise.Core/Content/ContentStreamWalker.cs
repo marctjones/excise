@@ -728,10 +728,26 @@ internal sealed class ContentStreamWalker
         if (!TrackState)
             return;
         if (IsPathConstruction(op.Name))
+        {
             RecordPathOperator(op.Name, new OperandView(operands, 0, operands.Count));
-        else
+            return;
+        }
+
+        _executingOp = op;
+        try
+        {
             ExecuteOperator(op.Name, Arguments(op.Name, operands), ref sink);
+        }
+        finally
+        {
+            _executingOp = null;
+        }
     }
+
+    // The parsed operator now executing, when the walker was handed one (not walking bytes).
+    // A parsed operator is executed again unchanged (every cell of a tiling pattern), so
+    // what it sets can be kept on it.
+    private ContentOperator? _executingOp;
 
     /// <summary>
     /// §8.5.2 path construction: it builds the current path and changes no other state, so a
@@ -946,16 +962,25 @@ internal sealed class ContentStreamWalker
     }
 
     /// <summary>The state half of <see cref="RunTilingPatternCell"/>; undo it with <see cref="ExitNested"/>.</summary>
-    public NestedFrame EnterTilingPatternCell(PdfDictionary pattern, bool stroking, double cellX, double cellY)
+    public NestedFrame EnterTilingPatternCell(PdfDictionary pattern, bool stroking, double cellX, double cellY) =>
+        EnterTilingPatternCell(PrepareTilingPatternCells(pattern, stroking), cellX, cellY);
+
+    /// <summary>
+    /// What every cell of one tiling-pattern paint starts from: the state
+    /// <see cref="EnterTilingPatternCell(TilingCells, double, double)"/> enters, before the
+    /// cell's offset. Prepare it once per paint, at the paint, and enter each cell from it
+    /// while the walker's state is still the paint's: a pattern stamps thousands of cells, and
+    /// each one built from scratch allocated a page's worth of state (#2386 step 6h).
+    /// </summary>
+    public TilingCells PrepareTilingPatternCells(PdfDictionary pattern, bool stroking)
     {
         var entry = (stroking ? _state.StrokePatternEntry : _state.FillPatternEntry) ?? _state.Entry!;
         var patternMatrix = ContentTransform.FromArray(Resolve(pattern.GetOptional("Matrix")) as PdfArray);
         var resources = Resolve(pattern.GetOptional("Resources")) as PdfDictionary;
 
         var state = entry.State.Clone();
-        state.SetCtm(new ContentTransform(1, 0, 0, 1, cellX, cellY)
-            .Multiply(patternMatrix)
-            .Multiply(entry.State.CtmTransform));
+        var patternSpace = patternMatrix.Multiply(entry.State.CtmTransform);
+        state.SetCtm(patternSpace);
         state.PendingClip = null;
         // A cell drawn inside a glyph procedure or an uncoloured cell keeps
         // that context's colour lock; its own PaintType 2 adds one.
@@ -1003,7 +1028,78 @@ internal sealed class ContentStreamWalker
         state.FillOverprint = _state.FillOverprint;
         state.StrokeOverprint = _state.StrokeOverprint;
         state.OverprintMode = _state.OverprintMode;
-        return Enter(resources, state, entry.Text);
+        return new TilingCells(this, _state, state, patternSpace, resources, entry.Text, CaptureTextState());
+    }
+
+    /// <summary>Enter one cell of a paint prepared by <see cref="PrepareTilingPatternCells"/>.</summary>
+    /// <exception cref="InvalidOperationException">The walker is no longer in the state the paint was prepared in.</exception>
+    public NestedFrame EnterTilingPatternCell(TilingCells cells, double cellX, double cellY)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        if (!ReferenceEquals(cells.Walker, this) || !ReferenceEquals(cells.PaintState, _state))
+            throw new InvalidOperationException("Tiling cells are entered at the paint they were prepared for.");
+
+        // A pattern stamps thousands of cells, one after another at the same depth, and nothing
+        // a cell's state or entry holds outlives the cell: each depth reuses one of each.
+        var depth = (_innermostFrame?.Depth ?? 0) + 1;
+        while (_cellStates.Count < depth)
+        {
+            _cellStates.Add(new GraphicsState());
+            _cellEntries.Add(new StreamEntry(new GraphicsState(), ContentTransform.Identity, CaptureTextState()));
+        }
+
+        var ctm = new ContentTransform(1, 0, 0, 1, cellX, cellY).Multiply(cells.PatternSpace);
+        var state = _cellStates[depth - 1];
+        state.CopyFrom(cells.Template);
+        state.SetCtm(ctm);
+        var frame = Enter(cells.Resources, state, cells.EntryText, markEntry: false, savedText: cells.PaintText);
+        // The cell's entry state is the template at this cell's offset, frozen only if
+        // something in the cell asks for it (an inner pattern's space, a nested cell).
+        var entry = _cellEntries[depth - 1];
+        entry.Rearm(cells.Template, ctm, cells.EntryText);
+        state.Entry = entry;
+        return frame;
+    }
+
+    private readonly List<GraphicsState> _cellStates = [];
+    private readonly List<StreamEntry> _cellEntries = [];
+
+    /// <summary>
+    /// One tiling-pattern paint's cell state, from <see cref="PrepareTilingPatternCells"/>.
+    /// Opaque; valid only while the walker's state is the one it was prepared at.
+    /// </summary>
+    public sealed class TilingCells
+    {
+        internal TilingCells(
+            ContentStreamWalker walker,
+            GraphicsState paintState,
+            GraphicsState template,
+            ContentTransform patternSpace,
+            PdfDictionary? resources,
+            TextStateSnapshot entryText,
+            TextStateSnapshot paintText)
+        {
+            Walker = walker;
+            PaintState = paintState;
+            Template = template;
+            PatternSpace = patternSpace;
+            Resources = resources;
+            EntryText = entryText;
+            PaintText = paintText;
+        }
+
+        internal ContentStreamWalker Walker { get; }
+
+        // The walker's live state at the paint; its text state is PaintText.
+        internal GraphicsState PaintState { get; }
+
+        // Never changed after preparing: cells clone it, and their entry states freeze from it.
+        internal GraphicsState Template { get; }
+
+        internal ContentTransform PatternSpace { get; }
+        internal PdfDictionary? Resources { get; }
+        internal TextStateSnapshot EntryText { get; }
+        internal TextStateSnapshot PaintText { get; }
     }
 
     private PdfObject? Resolve(PdfObject? obj) =>
@@ -1024,9 +1120,12 @@ internal sealed class ContentStreamWalker
         internal bool PushedResources;
         internal NestedFrame? Outer;
         internal PathRecorder SavedPath = null!;
+        internal int Depth;
     }
 
     private NestedFrame? _innermostFrame;
+    private readonly List<PathRecorder> _nestedPaths = [];
+    private readonly List<NestedFrame> _frames = [];
 
     /// <summary>
     /// The one nested-stream bracket: <paramref name="state"/> (CTM already
@@ -1036,23 +1135,38 @@ internal sealed class ContentStreamWalker
     /// procedures and pattern cells share).
     /// </summary>
     /// <param name="entryText">The text state to start from, or null to inherit the current one.</param>
-    private NestedFrame Enter(PdfDictionary? resources, GraphicsState state, TextStateSnapshot? entryText, bool markEntry = true)
+    /// <param name="savedText">The current text state if the caller already captured it, or null to capture it.</param>
+    private NestedFrame Enter(
+        PdfDictionary? resources,
+        GraphicsState state,
+        TextStateSnapshot? entryText,
+        bool markEntry = true,
+        TextStateSnapshot? savedText = null)
     {
-        var frame = new NestedFrame
-        {
-            SavedState = _state,
-            SavedStackDepth = _stateStack.Count,
-            SavedStackFloor = _stateStackFloor,
-            SavedTextState = CaptureTextState(),
-            SavedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f),
-            Outer = _innermostFrame,
-        };
+        // One frame per nesting depth, reused by every stream entered at that depth: the
+        // frame entered last at a depth has exited before another enters there.
+        var depth = (_innermostFrame?.Depth ?? 0) + 1;
+        while (_frames.Count < depth)
+            _frames.Add(new NestedFrame());
+        var frame = _frames[depth - 1];
+        frame.SavedState = _state;
+        frame.SavedStackDepth = _stateStack.Count;
+        frame.SavedStackFloor = _stateStackFloor;
+        frame.SavedTextState = savedText ?? CaptureTextState();
+        frame.SavedTm = (_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f, _tlm_e, _tlm_f);
+        frame.PushedResources = false;
+        frame.Outer = _innermostFrame;
+        frame.Depth = depth;
 
         _state = state;
         // A nested stream builds its own paths: a tiling cell runs while the enclosing path
         // is still to be painted and clipped (#2386 step 6g).
+        // One recorder per nesting depth, reused by every stream entered at that depth.
         frame.SavedPath = _path;
-        _path = new PathRecorder();
+        while (_nestedPaths.Count < depth)
+            _nestedPaths.Add(new PathRecorder());
+        _path = _nestedPaths[depth - 1];
+        _path.Clear();
         if (entryText != null)
             RestoreTextState(entryText);
         if (markEntry)
@@ -1795,20 +1909,34 @@ internal sealed class ContentStreamWalker
 
         var stroking = name is "CS" or "SC" or "SCN" or "G" or "RG" or "K";
         var current = stroking ? _state.StrokeColor : _state.FillColor;
+        var resources = CurrentResources;
+        if (_executingOp is { } op && _colorSettings.TryGetValue(op, out var kept)
+            && (kept.Setting.Kind == ColorSettingKind.Device
+                || (ReferenceEquals(kept.Current, current) && ReferenceEquals(kept.Resources, resources))))
+        {
+            if (stroking) _state.StrokeColor = kept.Setting;
+            else _state.FillColor = kept.Setting;
+            return;
+        }
+
         var next = name switch
         {
             "CS" or "cs" => operands.Count >= 1 && operands[0] is PdfName space
-                ? new ColorSetting(ColorSettingKind.Space, space.Value, null, current, CurrentResources)
+                ? new ColorSetting(ColorSettingKind.Space, space.Value, null, current, resources)
                 : null,
             "G" or "g" => DeviceColor("DeviceGray", 1),
             "RG" or "rg" => DeviceColor("DeviceRGB", 3),
             "K" or "k" => DeviceColor("DeviceCMYK", 4),
-            _ => new ColorSetting(ColorSettingKind.Components, current.Space, CopyOperands(operands), current, CurrentResources),
+            _ => new ColorSetting(ColorSettingKind.Components, current.Space, CopyOperands(operands), current, resources),
         };
         if (next == null)
             return;
         if (stroking) _state.StrokeColor = next;
         else _state.FillColor = next;
+        // The same setting for the same operator under the same colour and resources, so
+        // what the renderer derives from it is derived once (#2386 step 6h).
+        if (_executingOp != null)
+            _colorSettings[_executingOp] = (current, resources, next);
 
         // §8.6.8: too few operands leave the colour as it was.
         ColorSetting? DeviceColor(string space, int components) => operands.Count >= components
@@ -1825,6 +1953,9 @@ internal sealed class ContentStreamWalker
     }
 
     private PdfDictionary? CurrentResources => _resourcesStack.Count > 0 ? _resourcesStack.Peek() : null;
+
+    private readonly Dictionary<ContentOperator, (ColorSetting Current, PdfDictionary? Resources, ColorSetting Setting)> _colorSettings =
+        new(ReferenceEqualityComparer.Instance);
 
     private void ClearFillPattern()
     {
@@ -3570,43 +3701,52 @@ internal sealed class ContentStreamWalker
             Ctm_d = nd; Ctm_e = ne; Ctm_f = nf;
         }
 
-        public GraphicsState Clone() => new()
+        public GraphicsState Clone()
         {
-            Ctm_a = Ctm_a,
-            Ctm_b = Ctm_b,
-            Ctm_c = Ctm_c,
-            Ctm_d = Ctm_d,
-            Ctm_e = Ctm_e,
-            Ctm_f = Ctm_f,
-            LineWidth = LineWidth,
-            LineCap = LineCap,
-            LineJoin = LineJoin,
-            MiterLimit = MiterLimit,
-            DashArray = DashArray,
-            DashPhase = DashPhase,
-            FillAlpha = FillAlpha,
-            StrokeAlpha = StrokeAlpha,
-            BlendMode = BlendMode,
-            HasSoftMask = HasSoftMask,
-            SoftMask = SoftMask,
-            AlphaIsShape = AlphaIsShape,
-            StrokeOverprint = StrokeOverprint,
-            FillOverprint = FillOverprint,
-            OverprintMode = OverprintMode,
-            StrokeAdjustment = StrokeAdjustment,
-            RenderingIntent = RenderingIntent,
-            FillColor = FillColor,
-            StrokeColor = StrokeColor,
-            PendingClip = PendingClip,
-            Clip = Clip,
-            Entry = Entry,
-            FillPatternName = FillPatternName,
-            StrokePatternName = StrokePatternName,
-            FillPatternEntry = FillPatternEntry,
-            StrokePatternEntry = StrokePatternEntry,
-            InType3Glyph = InType3Glyph,
-            ColorLocked = ColorLocked
-        };
+            var copy = new GraphicsState();
+            copy.CopyFrom(this);
+            return copy;
+        }
+
+        /// <summary>Become a copy of <paramref name="other"/>, as <see cref="Clone"/> makes one.</summary>
+        public void CopyFrom(GraphicsState other)
+        {
+            Ctm_a = other.Ctm_a;
+            Ctm_b = other.Ctm_b;
+            Ctm_c = other.Ctm_c;
+            Ctm_d = other.Ctm_d;
+            Ctm_e = other.Ctm_e;
+            Ctm_f = other.Ctm_f;
+            LineWidth = other.LineWidth;
+            LineCap = other.LineCap;
+            LineJoin = other.LineJoin;
+            MiterLimit = other.MiterLimit;
+            DashArray = other.DashArray;
+            DashPhase = other.DashPhase;
+            FillAlpha = other.FillAlpha;
+            StrokeAlpha = other.StrokeAlpha;
+            BlendMode = other.BlendMode;
+            HasSoftMask = other.HasSoftMask;
+            SoftMask = other.SoftMask;
+            AlphaIsShape = other.AlphaIsShape;
+            StrokeOverprint = other.StrokeOverprint;
+            FillOverprint = other.FillOverprint;
+            OverprintMode = other.OverprintMode;
+            StrokeAdjustment = other.StrokeAdjustment;
+            RenderingIntent = other.RenderingIntent;
+            FillColor = other.FillColor;
+            StrokeColor = other.StrokeColor;
+            PendingClip = other.PendingClip;
+            Clip = other.Clip;
+            Entry = other.Entry;
+            FillPatternName = other.FillPatternName;
+            StrokePatternName = other.StrokePatternName;
+            FillPatternEntry = other.FillPatternEntry;
+            StrokePatternEntry = other.StrokePatternEntry;
+            InType3Glyph = other.InType3Glyph;
+            ColorLocked = other.ColorLocked;
+            SavedTextState = null;
+        }
 
         public ContentTransform CtmTransform => new(Ctm_a, Ctm_b, Ctm_c, Ctm_d, Ctm_e, Ctm_f);
 
@@ -3618,9 +3758,47 @@ internal sealed class ContentStreamWalker
     }
 
     /// <summary>A frozen copy of the graphics and text state a content stream began with.</summary>
-    internal sealed class StreamEntry(GraphicsState state, TextStateSnapshot text)
+    internal sealed class StreamEntry
     {
-        public GraphicsState State { get; } = state;
-        public TextStateSnapshot Text { get; } = text;
+        private GraphicsState? _state;
+        private GraphicsState? _template;
+        private ContentTransform _ctm;
+
+        public StreamEntry(GraphicsState state, TextStateSnapshot text)
+        {
+            _state = state;
+            Text = text;
+        }
+
+        /// <summary>
+        /// An entry state that is <paramref name="template"/> under <paramref name="ctm"/>,
+        /// copied on first read. The template must not change afterwards.
+        /// </summary>
+        public StreamEntry(GraphicsState template, ContentTransform ctm, TextStateSnapshot text) =>
+            Rearm(template, ctm, text);
+
+        /// <summary>
+        /// Become the entry of another stream, as the lazy constructor makes one; for an entry
+        /// reused by every cell at one nesting depth, once the previous cell has exited.
+        /// </summary>
+        public void Rearm(GraphicsState template, ContentTransform ctm, TextStateSnapshot text)
+        {
+            _state = null;
+            _template = template;
+            _ctm = ctm;
+            Text = text;
+        }
+
+        public GraphicsState State => _state ??= Freeze();
+
+        public TextStateSnapshot Text { get; private set; } = null!;
+
+        private GraphicsState Freeze()
+        {
+            var frozen = _template!.Clone();
+            frozen.SetCtm(_ctm);
+            frozen.Entry = this;
+            return frozen;
+        }
     }
 }

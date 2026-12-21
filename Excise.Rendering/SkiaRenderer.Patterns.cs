@@ -159,32 +159,11 @@ internal partial class RenderContext
     private GraphicsState? _strokePatternPaint;
 
     /// <summary>
-    /// One tiling pattern being painted: its cell content and how a cell is entered.
-    /// <paramref name="Walked"/> is false for a cell the walker would have nothing to do in
-    /// (<see cref="CellNeedsTheWalker"/>), which then skips the per-cell walker frame.
+    /// One tiling pattern being painted: its cell content, its /BBox, and the walker's state
+    /// every cell starts from (<see cref="ContentStreamWalker.PrepareTilingPatternCells"/>),
+    /// or null when the paint runs without a walker.
     /// </summary>
-    private sealed record TilingCell(byte[] Content, PdfDictionary Pattern, bool Stroking, SKRect BBox, bool Walked);
-
-    /// <summary>
-    /// Whether a cell's operators give the walker anything to do: text, or something that can
-    /// reach text or change the text state (a form or image via <c>Do</c>, <c>gs</c>, an inner
-    /// pattern selected by <c>scn</c>/<c>SCN</c>). A cell of paths alone is run on the renderer:
-    /// entering the walker for each of the thousands of cells such a pattern stamps cost
-    /// pdf.js issue2177 a third of its render time for nothing.
-    /// </summary>
-    private bool CellNeedsTheWalker(byte[] content)
-    {
-        foreach (var op in ParseContent(content).Operators)
-        {
-            if (ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text ||
-                op.Name is "Do" or "gs" or "scn" or "SCN")
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private sealed record TilingCell(byte[] Content, SKRect BBox, ContentStreamWalker.TilingCells? Walked);
 
     private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
     {
@@ -222,7 +201,7 @@ internal partial class RenderContext
             return false;
 
         var strokePaint = _strokePatternPaint;
-        var cell = new TilingCell(content, pattern, strokePaint != null, bbox, _walker != null && CellNeedsTheWalker(content));
+        var cell = new TilingCell(content, bbox, _walker?.PrepareTilingPatternCells(pattern, strokePaint != null));
         _canvas.Save();
         _resourcesStack.Push(patternResources);
         var savedState = _state.Clone();
@@ -574,8 +553,8 @@ internal partial class RenderContext
             _canvas.Translate(tx, ty);
             // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
             _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
-            if (cell.Walked)
-                ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Pattern, cell.Stroking, tx, ty));
+            if (cell.Walked is { } cells)
+                ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cells, tx, ty));
             else
                 ExecuteContentBytes(cell.Content);
         }

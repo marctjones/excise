@@ -703,7 +703,7 @@ internal partial class RenderContext : IDisposable
         _walker = new ContentStreamWalker([], _page, _resourceScope.WalkerFonts);
         try
         {
-            ExecuteWalked(ParseContent(contentBytes).Operators);
+            ExecuteWalked(ParseContent(contentBytes));
         }
         finally
         {
@@ -720,14 +720,24 @@ internal partial class RenderContext : IDisposable
     /// Execute operators with the walker running alongside (#2386 steps 3-4): the walker
     /// owns the text position, and lays out every shown string before the renderer draws it.
     /// </summary>
-    private void ExecuteWalked(IReadOnlyList<ContentOperator> operators)
+    private void ExecuteWalked(ContentStream content)
     {
         var walker = _walker!;
+        // The walker builds and paints paths only to clip with them (step 6g): in a stream
+        // that never clips, path objects go to the renderer alone. Thousands of cells a
+        // pattern stamps are mostly such paths.
+        var walkPaths = content.SetsClip;
         var sink = new PositionOnlySink();
-        var runs = new List<WalkedRun>();
-        var recorder = new GlyphRunRecorder(walker, runs);
-        foreach (var op in operators)
+        // Allocated at the first show: most nested streams (tiling cells above all) show none.
+        List<WalkedRun>? runs = null;
+        foreach (var op in content.Operators)
         {
+            if (!walkPaths && (IsPathConstruction(op.Name) || IsPathPainting(op.Name)))
+            {
+                ExecuteContentOperator(op);
+                continue;
+            }
+
             var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
             if (isText)
                 TakeTextStateFrom(walker);
@@ -735,7 +745,9 @@ internal partial class RenderContext : IDisposable
             {
                 // The walker shows the text FIRST and records where it puts each glyph;
                 // the renderer then draws every glyph there (ShowTextBytes).
+                runs ??= [];
                 runs.Clear();
+                var recorder = new GlyphRunRecorder(walker, runs);
                 walker.Execute(op, ref recorder);
                 _walkedRuns = runs;
                 _walkedRunIndex = 0;
@@ -801,12 +813,12 @@ internal partial class RenderContext : IDisposable
             return;
         }
 
-        var operators = ParseContent(contentBytes).Operators;
+        var content = ParseContent(contentBytes);
         var frame = enter(walker);
         var outer = SuspendWalkedShow();
         try
         {
-            ExecuteWalked(operators);
+            ExecuteWalked(content);
         }
         finally
         {
@@ -833,6 +845,9 @@ internal partial class RenderContext : IDisposable
 
     private void ResumeWalkedShow(WalkedShow show) =>
         (_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets) = (show.Runs, show.RunIndex, show.GlyphOffsets);
+
+    // §8.5.2 path construction operators.
+    private static bool IsPathConstruction(string name) => name is "m" or "l" or "c" or "v" or "y" or "h" or "re";
 
     private static bool IsTextShow(string name) => name is "Tj" or "TJ" or "'" or "\"";
 

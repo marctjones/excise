@@ -21,6 +21,15 @@ public class ContentStream
     public IReadOnlyList<ContentOperator> Operators => _operators.AsReadOnly();
 
     /// <summary>
+    /// Whether any operator is <c>W</c> or <c>W*</c>. Without one, the stream's paths are
+    /// painted and discarded and never become a clip, so a consumer that tracks paths only
+    /// for the clip can skip them (#2386 step 6h).
+    /// </summary>
+    internal bool SetsClip => _setsClip ??= _operators.Exists(static op => op.Name is "W" or "W*");
+
+    private bool? _setsClip;
+
+    /// <summary>
     /// The bytes this stream was parsed from, when it was parsed with
     /// <see cref="ContentStreamParser.TrackSourceSpans"/>; null otherwise.
     /// <see cref="ContentOperator.SourceStart"/> indexes into these, and
