@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Avalonia;
-using Avalonia.Controls;
 using Excise.App.Services;
 using Excise.Core.Operations;
 using Excise.Core.Redaction;
@@ -314,58 +312,6 @@ internal class WindowSettings
         {
             // Ignore save errors
         }
-    }
-
-    /// <summary>
-    /// Apply settings to a window.
-    /// </summary>
-    public void ApplyTo(Window window)
-    {
-        // Set size first
-        if (Width > 0 && Height > 0)
-        {
-            window.Width = Width;
-            window.Height = Height;
-        }
-
-        // Set position if valid (not off-screen)
-        if (IsPositionValid())
-        {
-            window.Position = new PixelPoint((int)X, (int)Y);
-        }
-
-        // Set maximized state after position/size
-        if (IsMaximized)
-        {
-            window.WindowState = WindowState.Maximized;
-        }
-    }
-
-    /// <summary>
-    /// Capture current window state.
-    /// </summary>
-    public void CaptureFrom(Window window)
-    {
-        IsMaximized = window.WindowState == WindowState.Maximized;
-
-        // Only save position/size if not maximized
-        if (!IsMaximized)
-        {
-            X = window.Position.X;
-            Y = window.Position.Y;
-            Width = window.Width;
-            Height = window.Height;
-        }
-    }
-
-    /// <summary>
-    /// Check if the saved position would place the window on a visible screen.
-    /// </summary>
-    private bool IsPositionValid()
-    {
-        // Basic sanity check - position should be reasonable
-        // A more complete implementation would check against actual screen bounds
-        return X >= -100 && Y >= -100 && X < 10000 && Y < 10000;
     }
 
     /// <summary>
