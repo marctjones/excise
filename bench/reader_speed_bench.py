@@ -609,11 +609,21 @@ def analyze_run(run_dir, cfg):
         res["launchWindowMs"] = round(launch["windowMs"], 1)
     lb = run_dir / "launch.bin"
     if lb.exists() and "settledTick" in launch:
-        # Before the window is resized, so no page region applies: the last
-        # frame the launch produced before it settled is "launch drawn".
+        # Before the window is resized, so no page region applies: "launch
+        # drawn" is the first frame from which the whole window stays within
+        # the event threshold of its settled frame. Taking the last frame
+        # instead counted a 1-luma-step flicker over ~0.1% of the window, seconds
+        # after the content was final, as the launch (3.2 s reported, 0.63 s real).
+        import numpy as np
         fr = [f for f in read_frames(lb) if f[0] <= launch["settledTick"]]
         if fr:
-            res["launchDrawnMs"] = round(ticks_to_ms(fr[-1][0] - launch["openTick"]), 1)
+            final = np.frombuffer(fr[-1][3], dtype=np.uint8).astype(np.int16)
+            drawn_idx = 0
+            for i, f in enumerate(fr):
+                px = np.frombuffer(f[3], dtype=np.uint8).astype(np.int16)
+                if px.shape != final.shape or diff_fraction(px, final) > 0.002:
+                    drawn_idx = min(i + 1, len(fr) - 1)
+            res["launchDrawnMs"] = round(ticks_to_ms(fr[drawn_idx][0] - launch["openTick"]), 1)
     ib = run_dir / "interact.bin"
     if not ib.exists():
         return res
