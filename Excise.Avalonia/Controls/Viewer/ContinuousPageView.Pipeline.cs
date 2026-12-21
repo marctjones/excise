@@ -648,18 +648,13 @@ internal sealed partial class ContinuousPageView
     }
 
     /// <summary>
-    /// The scroller's extent is that of the current slot layout, within layout rounding (each
-    /// item's height rounds, so the sum drifts by up to a pixel a page). A stale extent from
-    /// the previous zoom differs by the zoom ratio (#2393).
+    /// The slots were re-laid out (a new zoom, a rebuild) and no layout pass has measured
+    /// them yet, so the scroller's extent is still the old layout's (#2393). Cleared by the
+    /// page list's next LayoutUpdated. A navigation waits only while this is set: comparing
+    /// the extent with the slots instead (the first #2393 fix) also deferred every page turn
+    /// in a document of mixed page sizes, where the panel's extent is an estimate (#2416).
     /// </summary>
-    private bool ExtentRoughlyReflectsSlots()
-    {
-        if (ContinuousScrollViewer == null || _continuousSlots == null || _continuousSlots.Count == 0)
-            return true;
-        var last = _continuousSlots[^1];
-        var expected = last.TopDip + last.RowHeightDip + PageGapDip;
-        return Math.Abs(ContinuousScrollViewer.Extent.Height - expected) <= Math.Max(2.0, _continuousSlots.Count);
-    }
+    private bool _slotLayoutAwaitingMeasure;
 
     /// <summary>The ScrollViewer's extent matches the freshly-laid-out slots.</summary>
     private bool ExtentReflectsSlots()
@@ -672,6 +667,7 @@ internal sealed partial class ContinuousPageView
 
     private void ApplyContinuousSlotLayout(IReadOnlyList<PdfPageSlot> slots, IReadOnlyList<PdfSpreadRow>? rows)
     {
+        _slotLayoutAwaitingMeasure = true;
         if (rows is not null)
         {
             ApplySpreadLayout(rows, ZoomLevel);
@@ -797,7 +793,7 @@ internal sealed partial class ContinuousPageView
         // them. An offset set now clamps to the old, shorter extent and leaves the items
         // panel realizing the last page against a collapsed extent: a white page area and a
         // scroll position that matched neither. Wait for the extent instead.
-        if (!ExtentRoughlyReflectsSlots())
+        if (_slotLayoutAwaitingMeasure)
         {
             _pendingContinuousPage = pageNumber;
             _pendingContinuousAttempts = 0;
@@ -862,9 +858,9 @@ internal sealed partial class ContinuousPageView
 
         if (page < 1 || page > _continuousSlots.Count) { _pendingContinuousPage = null; return; }
 
-        // #2393: still waiting for the extent at the new zoom. The extent subscription posts
+        // #2393: still waiting for the layout pass at the new zoom. The extent subscription posts
         // the next try; this one is bounded by the attempt count like the rest.
-        if (!ExtentRoughlyReflectsSlots() && _pendingContinuousAttempts < MaxPendingContinuousScrollAttempts)
+        if (_slotLayoutAwaitingMeasure && _pendingContinuousAttempts < MaxPendingContinuousScrollAttempts)
         {
             Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
             return;
@@ -994,6 +990,7 @@ internal sealed partial class ContinuousPageView
     /// </remarks>
     private void OnContinuousItemsLayoutUpdated(object? sender, EventArgs e)
     {
+        _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
         if (!_recomposeFromCacheOnLayout)
             return;
         _recomposeFromCacheOnLayout = false;

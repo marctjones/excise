@@ -62,4 +62,72 @@ public sealed class RestoredReadingPositionTests
             TestPdfGenerator.CleanupTestFile(pdf);
         }
     }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task PageJump_InASettledDocumentOfMixedPageSizes_LandsAtOnce()
+    {
+        // #2416: the #2393 fix deferred every jump by a dispatcher pass when the scroller's
+        // extent differed from the slot sum, which it always does for mixed page sizes (the
+        // panel estimates it). A jump in a settled layout must land in the same turn.
+        var pdf = Path.Combine(Path.GetTempPath(), $"excise-mixed-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(pdf, MixedSizePdf(40));
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        try
+        {
+            await UiWait.WindowReadyAsync(window);
+            vm.ApplyContinuousScrollPreference(true);
+            await vm.LoadDocumentAsync(pdf);
+            var view = window.FindControl<PdfViewerControl>("PdfViewerControl")!.ContinuousPart;
+            await UiWait.UntilAsync(() => view.ContinuousSlots is { Count: 40 }, window);
+            await UiWait.UntilAsync(() => false, window, TimeSpan.FromSeconds(1));
+
+            foreach (var index in new[] { 9, 24, 3 })
+            {
+                vm.Navigation.GoToPage(index);
+                view.ContinuousScrollViewer.Offset.Y.Should().BeApproximately(
+                    view.ContinuousSlots![index].TopDip, 1.0, $"the jump to page {index + 1} lands without waiting for a layout pass");
+                await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(200));
+            }
+        }
+        finally
+        {
+            window.Close();
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
+    }
+
+    /// <summary>Pages alternating between letter, A4 landscape and a small card, each with a line of text.</summary>
+    private static byte[] MixedSizePdf(int pages)
+    {
+        var sizes = new[] { (612, 792), (842, 595), (300, 420) };
+        var objects = new System.Collections.Generic.List<string>();
+        var kids = string.Join(" ", Enumerable.Range(0, pages).Select(i => $"{4 + (2 * i)} 0 R"));
+        objects.Add("<< /Type /Catalog /Pages 2 0 R >>");
+        objects.Add($"<< /Type /Pages /Kids [{kids}] /Count {pages} >>");
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        for (var i = 0; i < pages; i++)
+        {
+            var (w, h) = sizes[i % sizes.Length];
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + (2 * i)} 0 R >>");
+            var content = $"BT /F1 18 Tf 40 {h - 60} Td (Page {i + 1}) Tj ET";
+            objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
+        }
+
+        var sb = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new System.Collections.Generic.List<int>();
+        for (var n = 0; n < objects.Count; n++)
+        {
+            offsets.Add(sb.Length);
+            sb.Append($"{n + 1} 0 obj\n{objects[n]}\nendobj\n");
+        }
+
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+            sb.Append($"{offset:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+    }
 }
