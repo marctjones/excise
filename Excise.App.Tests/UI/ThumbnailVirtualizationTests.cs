@@ -18,13 +18,21 @@ public class ThumbnailVirtualizationTests
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task TwentyThousandThumbnails_RealizesOnlyTheViewport_AndRebindsWhenSwitchingDocuments()
     {
+        // The sidebar shows only with a document open (#2452), so each view model loads a
+        // one-page document and then has its thumbnail list replaced by hand (#2500).
+        var path = Path.Combine(Path.GetTempPath(), $"excise-thumbnail-20k-{Guid.NewGuid():N}.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 1);
         var first = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        await first.LoadDocumentAsync(path);
+        first.PageThumbnails.Clear();
         for (var index = 0; index < 20_000; index++)
             first.PageThumbnails.Add(new PageThumbnail { PageNumber = index + 1, PageIndex = index });
         var last = first.PageThumbnails[^1];
         first.PageSelection.Restore([last.PageIndex]);
 
         var second = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        await second.LoadDocumentAsync(path);
+        second.PageThumbnails.Clear();
         second.PageThumbnails.Add(new PageThumbnail { PageNumber = 1, PageIndex = 0 });
         var window = new MainWindow { DataContext = first, Width = 1280, Height = 900 };
         window.Show();
@@ -61,6 +69,7 @@ public class ThumbnailVirtualizationTests
             window.Close();
             first.PageThumbnails.Clear();
             second.PageThumbnails.Clear();
+            TestPdfGenerator.CleanupTestFile(path);
         }
     }
 
