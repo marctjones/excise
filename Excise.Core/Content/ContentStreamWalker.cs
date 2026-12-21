@@ -508,6 +508,15 @@ internal sealed class ContentStreamWalker
     internal (double E, double F) TextLineOrigin => (_tlm_e, _tlm_f);
 
     /// <summary>
+    /// The §9.3 text state parameters (Table 103) as the walk leaves them: font size (Tf, or an
+    /// ExtGState /Font), Tc, Tw, Tz, TL, Ts and Tr. The renderer draws with these (#2386 step 6),
+    /// so q/Q, gs and nested frames restore them for drawing as they do for extraction.
+    /// </summary>
+    internal (double FontSize, double CharSpacing, double WordSpacing, double HorizontalScaling,
+        double Leading, double Rise, int RenderMode) TextParameters =>
+        (_fontSize, _charSpacing, _wordSpacing, _horizontalScaling, _textLeading, _textRise, _textRenderMode);
+
+    /// <summary>
     /// The §9.4.4 text rendering matrix at the pen:
     /// <c>[Tfs·Th 0 0 Tfs 0 Trise] × Tm × CTM</c>. Read in a sink's
     /// <c>OnGlyph</c>, before the walker advances the pen, it maps the glyph's

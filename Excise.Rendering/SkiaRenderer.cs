@@ -727,7 +727,7 @@ internal partial class RenderContext : IDisposable
         {
             var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
             if (isText)
-                TakeTextPositionFrom(walker);
+                TakeTextStateFrom(walker);
             if (IsTextShow(op.Name))
             {
                 // The walker shows the text FIRST and records where it puts each glyph;
@@ -753,7 +753,7 @@ internal partial class RenderContext : IDisposable
             }
 
             if (isText)
-                TakeTextPositionFrom(walker);
+                TakeTextStateFrom(walker);
         }
     }
 
@@ -913,7 +913,11 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     private static bool ChangesTextState(string name) => name is "q" or "Q" or "gs";
 
-    private void TakeTextPositionFrom(ContentStreamWalker walker)
+    /// <summary>
+    /// Copy the walker's text state onto the renderer's before and after a text-family
+    /// operator: the text and line matrices (step 3) and the Table 103 parameters (step 6).
+    /// </summary>
+    private void TakeTextStateFrom(ContentStreamWalker walker)
     {
         var tm = walker.Tm;
         var (lineE, lineF) = walker.TextLineOrigin;
@@ -925,6 +929,16 @@ internal partial class RenderContext : IDisposable
         _textState.TextMatrixF = (float)tm.F;
         _textState.LineMatrixE = (float)lineE;
         _textState.LineMatrixF = (float)lineF;
+
+        // #2386 step 6: the walker's text state parameters are the ones drawn with.
+        var p = walker.TextParameters;
+        _textState.FontSize = (float)p.FontSize;
+        _textState.CharSpacing = (float)p.CharSpacing;
+        _textState.WordSpacing = (float)p.WordSpacing;
+        _textState.HorizontalScale = (float)p.HorizontalScaling;
+        _textState.TextLeading = (float)p.Leading;
+        _textState.TextRise = (float)p.Rise;
+        _textState.RenderMode = p.RenderMode;
     }
 
     /// <summary>The renderer draws from its own operator loop; it needs only the walker's state.</summary>
