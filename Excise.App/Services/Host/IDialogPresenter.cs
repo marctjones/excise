@@ -24,5 +24,5 @@ internal interface IDialogPresenter
     void ShowAbout();
 
     /// <summary>Shows the keyboard-shortcut sheet; nothing when there is no owner.</summary>
-    void ShowKeyboardShortcuts(string text);
+    void ShowKeyboardShortcuts(Models.KeyboardShortcutSheet sheet);
 }

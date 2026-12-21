@@ -264,6 +264,23 @@ public class VisualPolishAuditTests
                 "Insert Pages", "Where should the pages go?", ["Before the current page", "After the current page", "At the end"], 1, "Insert"));
             await CaptureOwnedDialog(owner, output, "25-unsaved.png", () => service.ShowUnsavedChangesAsync(
                 "Unsaved Changes", "Do you want to save the changes you made to contract.pdf?", "Save a Copy..."));
+
+            // #2495: the Keyboard Shortcuts table, in the macOS notation.
+            var shortcuts = new Window
+            {
+                Width = 520,
+                SizeToContent = SizeToContent.Height,
+                Content = new Border
+                {
+                    Padding = new Thickness(24),
+                    Child = new Excise.App.Views.KeyboardShortcutsView
+                    { DataContext = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac: true) },
+                },
+            };
+            shortcuts.Show();
+            await WaitForUi();
+            await CaptureWindow(shortcuts, output, "26-shortcuts.png", "26-shortcuts.png");
+            shortcuts.Close();
         }
         finally
         {

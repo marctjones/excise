@@ -137,40 +137,72 @@ public class HostSeamTests
     /// method that needed a real <c>Window</c> to call.
     /// </summary>
     [Fact]
-    public void ShortcutsText_UsesGlyphsOnMac_TabShortcutsStayControl()
+    public void Shortcuts_UseGlyphsOnMac_TabShortcutsStayControl()
     {
-        var text = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcutsText(true);
+        var keys = Keys(true);
 
-        text.Should().Contain("  ⌘S - Save\n").And.Contain("  ⌘⇧S - Save As\n")
-            .And.Contain("  ⌘⇧G - Find Previous\n").And.Contain("  ⌘+ - Zoom In\n")
-            .And.Contain("  ⌃Tab / ⌃⇧Tab - Next/Previous Document Tab\n")
-            .And.NotContain("Ctrl").And.NotContain("Shift+");
+        keys["Save"].Should().Be("⌘S");
+        keys["Save As"].Should().Be("⌘⇧S");
+        keys["Find Previous"].Should().Be("⌘⇧G");
+        keys["Zoom In"].Should().Be("⌘+");
+        keys["Next / Previous Document Tab"].Should().Be("⌃Tab / ⌃⇧Tab");
+        keys.Values.Should().NotContain(k => k.Contains("Ctrl") || k.Contains("Shift+"));
     }
 
     [Fact]
-    public void ShortcutsText_IsUnchangedOnWindowsAndLinux()
+    public void Shortcuts_UseWordsOnWindowsAndLinux()
     {
-        var text = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcutsText(false);
+        var keys = Keys(false);
 
-        text.Should().Contain("  Ctrl+S - Save\n").And.Contain("  Ctrl+Shift+S - Save As\n")
-            .And.Contain("  Shift+F3 - Find Previous\n").And.Contain("  Ctrl++ - Zoom In\n")
-            .And.Contain("  Ctrl+Tab / Ctrl+Shift+Tab - Next/Previous Document Tab\n")
-            .And.NotContainAny("⌘", "⇧", "⌃", "⌥");
+        keys["Save"].Should().Be("Ctrl+S");
+        keys["Save As"].Should().Be("Ctrl+Shift+S");
+        keys["Find Previous"].Should().Be("Shift+F3");
+        keys["Zoom In"].Should().Be("Ctrl++");
+        keys["Next / Previous Document Tab"].Should().Be("Ctrl+Tab / Ctrl+Shift+Tab");
+        keys.Values.Should().NotContain(k => k.Contains('⌘') || k.Contains('⇧') || k.Contains('⌃') || k.Contains('⌥'));
     }
 
     /// <summary>#2319: every reading shortcut the window binds is listed.</summary>
     [Fact]
-    public void ShortcutsText_ListsTheReadingShortcuts()
+    public void Shortcuts_ListTheReadingShortcuts()
     {
-        var text = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcutsText(false);
+        var keys = Keys(false);
 
-        text.Should().Contain("  Ctrl+2 - Fit Width\n").And.Contain("  Ctrl+0 - Fit Page\n")
-            .And.Contain("  Ctrl+1 - Actual Size\n").And.Contain("  Ctrl+E - Use Selection for Find\n")
-            .And.Contain("  F1 - Documentation\n").And.Contain("  Ctrl+/ - Keyboard Shortcuts")
-            .And.Contain("  Ctrl+Shift+C - Continuous Scroll\n").And.Contain("  Ctrl+Shift+O - Outline sidebar\n")
-            .And.Contain("  Ctrl+Shift+T - Thumbnails sidebar\n").And.Contain("  Home / End - First / Last Page\n")
-            .And.Contain("PgDn / Space / Down - Next Page").And.Contain("PgUp / Shift+Space / Up - Previous Page")
-            .And.Contain("  Ctrl+G - Go to Page\n").And.Contain("  Alt+Left - Go Back\n");
+        keys["Fit Width"].Should().Be("Ctrl+2");
+        keys["Fit Page"].Should().Be("Ctrl+0");
+        keys["Actual Size"].Should().Be("Ctrl+1");
+        keys["Use Selection for Find"].Should().Be("Ctrl+E");
+        keys["Documentation"].Should().Be("F1");
+        keys["Keyboard Shortcuts"].Should().Be("Ctrl+/");
+        keys["Continuous Scroll"].Should().Be("Ctrl+Shift+C");
+        keys["Outline sidebar"].Should().Be("Ctrl+Shift+O");
+        keys["Thumbnails sidebar"].Should().Be("Ctrl+Shift+T");
+        keys["First / Last Page"].Should().Be("Home / End");
+        keys["Next Page"].Should().Be("PgDn, Space, Down");
+        keys["Previous Page"].Should().Be("PgUp, Shift+Space, Up");
+        keys["Go to Page"].Should().Be("Ctrl+G");
+        keys["Go Back"].Should().Be("Alt+Left");
+    }
+
+    /// <summary>#2495: the keys column holds keys only; where a key works belongs in the action.</summary>
+    [Fact]
+    public void Shortcuts_KeysColumnHoldsOnlyKeys()
+    {
+        foreach (var mac in new[] { true, false })
+        {
+            var rows = Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows).ToList();
+            rows.Should().OnlyContain(r => !r.Keys.Contains('(') && !r.Keys.Contains(" - "),
+                "a key column entry like \"Delete (in Thumbnails)\" mixes prose into the keys");
+        }
+    }
+
+    /// <summary>The first row for each action; the tab keys appear twice, and the first is the one checked.</summary>
+    private static Dictionary<string, string> Keys(bool mac)
+    {
+        var keys = new Dictionary<string, string>();
+        foreach (var row in Excise.App.ViewModels.MainWindowViewModel.KeyboardShortcuts(mac).Groups.SelectMany(g => g.Rows))
+            keys.TryAdd(row.Action, row.Keys);
+        return keys;
     }
 
     [Theory]

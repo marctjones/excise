@@ -170,7 +170,7 @@ public class ApplyRedactionsDialogFlowTests
         {
         }
 
-        public void ShowKeyboardShortcuts(string text)
+        public void ShowKeyboardShortcuts(Excise.App.Models.KeyboardShortcutSheet sheet)
         {
         }
     }

@@ -2063,59 +2063,65 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     // Menu accelerators are Cmd on macOS; the tab shortcuts stay Ctrl there.
     // Notation (glyphs vs "Ctrl+") lives in ShortcutNotation (#1806).
-    internal static string KeyboardShortcutsText(bool mac)
+    // #2495: rows are (action, keys), shown as a table; where a key works lives in the action text.
+    internal static Models.KeyboardShortcutSheet KeyboardShortcuts(bool mac)
     {
         string K(string chord) => Services.ShortcutNotation.Format(chord, mac);
         string C(string id) => Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)!;
-        return
-            "File:\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.Open)} - Open PDF\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.Save)} - Save\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.SaveAs)} - Save As\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.CloseDocument)} - Close Document\n" +
-            // #2456: Quit on macOS is the application menu's ⌘Q.
-            (mac ? $"  {K("Primary+Q")} - Quit\n\n"
-                : $"  {C(Excise.Core.Automation.PdfCommandIds.Exit)} - {(OperatingSystem.IsWindows() ? "Exit" : "Quit")}\n\n") +
-            "Edit:\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.SearchOpen)} - Find\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.SearchNext)} - Find Next\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)} - Find Previous\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection)} - Use Selection for Find\n" +
-            "\n" +
-            "View:\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomIn)} - Zoom In\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomOut)} - Zoom Out\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)} - Actual Size\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)} - Fit Width\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)} - Fit Page\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)} - Continuous Scroll\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)} - Outline sidebar\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails)} - Thumbnails sidebar\n\n" +
-            "Navigation:\n" +
-            "  PgDn / Space / Down - Next Page\n" +
-            $"  PgUp / {K("Shift+Space")} / Up - Previous Page\n" +
-            "  Home / End - First / Last Page\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.GoToPage)} - Go to Page\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.GoBack)} - Go Back\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.GoForward)} - Go Forward\n\n" +
-            "Pages:\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.RotateLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateRight)} - Rotate Left / Right\n" +
-            $"  {K("Primary+Click")} / {K("Shift+Click")} a thumbnail - Add to / Extend Page Selection\n" +
-            "  Delete (in Thumbnails) - Remove Selected Pages, or the Current Page\n" +
-            "  Escape (in Thumbnails) - Clear Page Selection\n" +
-            "  Page commands act on the selected pages, or the current page when none are selected.\n\n" +
-            "Tabs:\n" +
-            $"  {K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")} - Next/Previous Document Tab\n" +
-            $"  {K("Ctrl+PgDn")} / {K("Ctrl+PgUp")} - Next/Previous Document Tab\n\n" +
-            "Help:\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.Documentation)} - Documentation\n" +
-            $"  {C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts)} - Keyboard Shortcuts";
+        static Models.KeyboardShortcutRow R(string action, string keys) => new(action, keys);
+        static Models.KeyboardShortcutGroup G(string title, string? note, params Models.KeyboardShortcutRow[] rows) => new(title, rows, note);
+        return new Models.KeyboardShortcutSheet(
+        [
+            G("File", null,
+                R("Open PDF", C(Excise.Core.Automation.PdfCommandIds.Open)),
+                R("Save", C(Excise.Core.Automation.PdfCommandIds.Save)),
+                R("Save As", C(Excise.Core.Automation.PdfCommandIds.SaveAs)),
+                R("Close Document", C(Excise.Core.Automation.PdfCommandIds.CloseDocument)),
+                // #2456: Quit on macOS is the application menu's ⌘Q.
+                mac ? R("Quit", K("Primary+Q"))
+                    : R(OperatingSystem.IsWindows() ? "Exit" : "Quit", C(Excise.Core.Automation.PdfCommandIds.Exit))),
+            G("Edit", null,
+                R("Find", C(Excise.Core.Automation.PdfCommandIds.SearchOpen)),
+                R("Find Next", C(Excise.Core.Automation.PdfCommandIds.SearchNext)),
+                R("Find Previous", C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)),
+                R("Use Selection for Find", C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection))),
+            G("View", null,
+                R("Zoom In", C(Excise.Core.Automation.PdfCommandIds.ZoomIn)),
+                R("Zoom Out", C(Excise.Core.Automation.PdfCommandIds.ZoomOut)),
+                R("Actual Size", C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)),
+                R("Fit Width", C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)),
+                R("Fit Page", C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)),
+                R("Continuous Scroll", C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)),
+                R("Outline sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)),
+                R("Thumbnails sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails))),
+            G("Navigation", null,
+                R("Next Page", "PgDn, Space, Down"),
+                R("Previous Page", $"PgUp, {K("Shift+Space")}, Up"),
+                R("First / Last Page", "Home / End"),
+                R("Go to Page", C(Excise.Core.Automation.PdfCommandIds.GoToPage)),
+                R("Go Back", C(Excise.Core.Automation.PdfCommandIds.GoBack)),
+                R("Go Forward", C(Excise.Core.Automation.PdfCommandIds.GoForward))),
+            G("Pages", "Page commands act on the selected pages, or on the current page when none are selected.",
+                R("Rotate Left / Right", $"{C(Excise.Core.Automation.PdfCommandIds.RotateLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateRight)}"),
+                R("Add a thumbnail to the page selection", K("Primary+Click")),
+                R("Extend the page selection", K("Shift+Click")),
+                R("Remove selected pages (in Thumbnails)", "Delete"),
+                R("Clear the page selection (in Thumbnails)", "Esc")),
+            G("Annotations", null,
+                R("Put down the armed tool", "Esc")),
+            G("Tabs", null,
+                R("Next / Previous Document Tab", $"{K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")}"),
+                R("Next / Previous Document Tab", $"{K("Ctrl+PgDn")} / {K("Ctrl+PgUp")}")),
+            G("Help", null,
+                R("Documentation", C(Excise.Core.Automation.PdfCommandIds.Documentation)),
+                R("Keyboard Shortcuts", C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts))),
+        ]);
     }
 
     private void ShowKeyboardShortcuts()
     {
         _logger.LogInformation("Keyboard shortcuts dialog requested");
-        _dialogs.ShowKeyboardShortcuts(KeyboardShortcutsText(OperatingSystem.IsMacOS()));
+        _dialogs.ShowKeyboardShortcuts(KeyboardShortcuts(OperatingSystem.IsMacOS()));
     }
 
     /// <summary>

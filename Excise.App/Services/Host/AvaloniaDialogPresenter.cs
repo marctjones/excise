@@ -67,7 +67,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
     }
 
     /// <inheritdoc />
-    public void ShowKeyboardShortcuts(string text)
+    public void ShowKeyboardShortcuts(Models.KeyboardShortcutSheet sheet)
     {
         if (_windowHost.MainWindow == null)
             return;
@@ -75,7 +75,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
         KeyboardShortcutsDialogRequested(new FAContentDialog
         {
             Title = "Keyboard Shortcuts",
-            Content = text,
+            Content = new Views.KeyboardShortcutsView { DataContext = sheet },
             CloseButtonText = "Close",
             DefaultButton = FAContentDialogButton.Close,
         });

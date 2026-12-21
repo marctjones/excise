@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:Excise.App.Models"
+             x:Class="Excise.App.Views.KeyboardShortcutsView"
+             x:DataType="m:KeyboardShortcutSheet">
+    <!-- #2495: a two-column table, actions on the left and keys aligned on the right, as in a menu. -->
+    <ScrollViewer MaxHeight="520" Width="440" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True" Margin="0,0,12,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:KeyboardShortcutGroup">
+                    <StackPanel Spacing="4" Margin="0,0,0,16">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:KeyboardShortcutRow">
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Keys"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Action}" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Keys}" HorizontalAlignment="Right"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>
