@@ -12,7 +12,9 @@ namespace Excise.Rendering;
 /// <para><b>Lifetime.</b> Keyed weakly by the stream, as the JPX codec output is
 /// (#2348). The viewer forgets a page's levels with its samples, in
 /// <c>DecodedImageSampleRetention.ReleaseAllExcept</c>, so they are bounded by the
-/// same realized-page set and memory-pressure trims the samples were.</para>
+/// same realized-page set and memory-pressure trims the samples were. They are also
+/// counted against <see cref="Budget"/> (#2422): past it, the levels of the image
+/// drawn least recently go first, so a page of many large images cannot hold them all.</para>
 ///
 /// <para><b>Never stale.</b> An entry holds only while the stream's bytes are the
 /// ones it was built from (<see cref="PdfStream.StillReads"/>): a redaction that
@@ -24,10 +26,19 @@ internal static class ImageLevelCache
 {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfStream, Slot> Slots = new();
 
+    /// <summary>Default <see cref="Budget"/>: 256 MiB of kept levels across every open document.</summary>
+    internal const long DefaultByteBudget = 256L * 1024 * 1024;
+
+    /// <summary>The byte budget every kept entry is charged to (#2422).</summary>
+    internal static ImageLevelBudget Budget { get; } = new(DefaultByteBudget);
+
     /// <summary>One stream's entry, and the lock its build runs under.</summary>
     internal sealed class Slot
     {
         internal Entry? Entry { get; set; }
+
+        /// <summary>This slot's place in <see cref="ImageLevelBudget"/>'s draw order. Guarded by the budget.</summary>
+        internal ImageLevelBudget.Charge? Charge { get; set; }
     }
 
     internal sealed record Entry(
@@ -97,20 +108,25 @@ internal static class ImageLevelCache
         if (!entry.Key.Matches(key) || !stream.StillReads(entry.Encoded, entry.Decoded, entry.ByDeferral))
         {
             slot.Entry = null;
+            Budget.Release(slot);
             return null;
         }
 
+        Budget.Touch(slot);
         return entry.Levels;
     }
 
     /// <summary>Keeps <paramref name="levels"/>, built from <paramref name="decoded"/>. Caller holds the slot.</summary>
     internal static void Store(PdfStream stream, Slot slot, LevelKey key, byte[] decoded, ImageLevels levels)
-        => slot.Entry = new Entry(
+    {
+        slot.Entry = new Entry(
             new WeakReference<byte[]>(stream.EncodedData),
             new WeakReference<byte[]>(decoded),
             stream.IsDecodedByDeferral(decoded),
             key,
             levels);
+        Budget.Keep(slot, levels.Bytes);
+    }
 
     /// <summary>
     /// Drops <paramref name="stream"/>'s levels. Returns the bytes they held, 0 when
@@ -127,6 +143,7 @@ internal static class ImageLevelCache
         {
             var bytes = slot.Entry?.Levels.Bytes ?? 0;
             slot.Entry = null;
+            Budget.Release(slot);
             return bytes;
         }
         finally
