@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
+using Excise.App.Controls;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
@@ -42,7 +43,6 @@ public class GuiToggleStateRegressionTests
             window.FindControl<MenuItem>("ViewClipboardMenuItem").Should().BeNull("#2452: Clipboard History is gone");
 
             var sidebarButton = Required<Button>(window, "ToolbarSidebarButton");
-            var continuousButton = Required<Button>(window, "ToolbarContinuousButton");
             var leftSidebar = Required<Border>(window, "LeftSidebarHost");
             var switcher = Required<Border>(window, "SidebarPaneSwitcher");
             var outlinePanel = Required<Grid>(window, "OutlinePanel");
@@ -67,8 +67,10 @@ public class GuiToggleStateRegressionTests
             attachments.IsChecked.Should().BeFalse();
             outline.IsEnabled.Should().BeTrue();
             attachments.IsEnabled.Should().BeTrue();
+            // #2454: the toolbar toggle exposes its state (IsChecked, the automation Toggle
+            // pattern) as well as drawing it (the active class).
+            sidebarButton.Should().BeOfType<ToolbarToggleButton>().Which.IsChecked.Should().BeTrue();
             sidebarButton.Classes.Should().Contain("active");
-            continuousButton.Classes.Should().Contain("active");
             leftSidebar.IsVisible.Should().BeTrue();
             switcher.IsVisible.Should().BeTrue("the document fills more than one pane");
             outlinePanel.IsVisible.Should().BeTrue();
@@ -99,6 +101,7 @@ public class GuiToggleStateRegressionTests
             attachments.IsChecked.Should().BeFalse();
             sidebar.IsChecked.Should().BeFalse("choosing the pane already shown hides the sidebar");
             sidebarButton.Classes.Should().NotContain("active");
+            ((ToolbarToggleButton)sidebarButton).IsChecked.Should().BeFalse();
             leftSidebar.IsVisible.Should().BeFalse();
 
             Click(sidebar);
@@ -111,7 +114,6 @@ public class GuiToggleStateRegressionTests
             vm.IsContinuousView.Should().BeFalse();
             vm.ContinuousScrollPreference.Should().BeFalse();
             continuous.IsChecked.Should().BeFalse();
-            continuousButton.Classes.Should().NotContain("active");
         }
         finally
         {
@@ -240,12 +242,10 @@ public class GuiToggleStateRegressionTests
         var operationStatus = Required<TextBlock>(window, "OperationStatusText");
         var documentStatus = Required<TextBlock>(window, "StatusBarTextBlock");
         var continuous = Required<MenuItem>(window, "ViewContinuousMenuItem");
-        var continuousButton = Required<Button>(window, "ToolbarContinuousButton");
 
         modeStatus.Text.Should().Be("Continuous Scroll");
         AutomationProperties.GetItemStatus(modeStatus).Should().Be("Continuous Scroll");
         continuous.IsChecked.Should().BeTrue();
-        continuousButton.Classes.Should().Contain("active");
         operationStatus.IsVisible.Should().BeFalse();
         documentStatus.IsVisible.Should().BeTrue();
         documentStatus.Text.Should().Be(vm.StatusBarText);
@@ -269,7 +269,6 @@ public class GuiToggleStateRegressionTests
         AutomationProperties.GetItemStatus(modeStatus).Should().Be("Redaction Mode");
         modeStatus.Classes.Should().Contain("redactionActive");
         continuous.IsChecked.Should().BeFalse();
-        continuousButton.Classes.Should().NotContain("active");
         vm.ContinuousScrollPreference.Should().BeTrue("editing modes should not overwrite the saved continuous-scroll preference");
 
         vm.IsRedactionMode = false;
@@ -277,7 +276,6 @@ public class GuiToggleStateRegressionTests
 
         vm.IsContinuousView.Should().BeTrue("leaving redaction mode must restore the saved preference");
         continuous.IsChecked.Should().BeTrue();
-        continuousButton.Classes.Should().Contain("active");
     }
 
     private static async Task PumpAsync(Window window)

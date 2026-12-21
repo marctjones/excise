@@ -101,10 +101,10 @@ internal sealed class ToolbarOverflowButton : Button
                 Icon = Icon(button),
             };
             CopyCommandId(button, item);
-            if (button.Classes.Contains("toggle"))
+            if (button is ToggleButton toggle)
             {
                 item.ToggleType = MenuItemToggleType.CheckBox;
-                item.IsChecked = button.Classes.Contains("active");
+                item.IsChecked = toggle.IsChecked == true;
             }
 
             return item;

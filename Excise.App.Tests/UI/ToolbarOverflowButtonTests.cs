@@ -33,12 +33,10 @@ public class ToolbarOverflowButtonTests
 
     private static Fixture Create(double width)
     {
-        var items = new[] { 10, 20, 30, 40, 50 }.Select(Item).ToArray();
+        var items = new[] { 10, 20, 30, 40, 50 }.Select(p => Item(p, toggle: p == 20)).ToArray();
         var separator = new Border { Width = 1, Height = 16 };
         PriorityToolbarPanel.SetIsSeparator(separator, true);
         PriorityToolbarPanel.SetIsTrailing(items[4], true);
-        items[1].Classes.Add("toggle");
-        items[1].Classes.Add("active");
 
         var more = new ToolbarOverflowButton { Width = 30, Height = 20, Padding = default };
         PriorityToolbarPanel.SetIsTrailing(more, true);
@@ -52,16 +50,16 @@ public class ToolbarOverflowButtonTests
         return new Fixture(window, panel, items, more);
     }
 
-    private static Button Item(int priority)
+    // #2454: a toolbar toggle is a ToolbarToggleButton; its IsChecked, not a style class,
+    // is the state the overflow menu copies.
+    private static Button Item(int priority, bool toggle)
     {
-        var item = new Button
-        {
-            Width = 30,
-            Height = 20,
-            Padding = default,
-            Command = ReactiveCommand.Create(() => { }),
-            CommandParameter = $"p{priority}",
-        };
+        var item = toggle ? new ToolbarToggleButton { IsChecked = true } : new Button();
+        item.Width = 30;
+        item.Height = 20;
+        item.Padding = default;
+        item.Command = ReactiveCommand.Create(() => { });
+        item.CommandParameter = $"p{priority}";
         AutomationProperties.SetName(item, $"Item {priority}");
         PriorityToolbarPanel.SetPriority(item, priority);
         return item;

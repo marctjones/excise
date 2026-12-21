@@ -66,8 +66,10 @@
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button">
             <Setter Property="Padding" Value="10,6"/>
         </Style>
+        <!-- #2453: no wider than an icon button, so the six labelled tools still fit a
+             1280 px window. -->
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button.labelled">
-            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Padding" Value="10,6"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-glyph">
             <Setter Property="FontSize" Value="16"/>
@@ -87,11 +89,6 @@
         <Style Selector="toolbar|PriorityToolbarPanel:icon-only TextBlock.toolbar-label">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <!-- #1988: in the Tools group only the selected tool keeps its label at every
-             stage before :icon-only; the others are icons with tooltips. -->
-        <Style Selector="toolbar|PriorityToolbarPanel Button.tool:not(.active) TextBlock.toolbar-label">
-            <Setter Property="IsVisible" Value="False"/>
-        </Style>
         <!-- Stage 2 (:dense) and stage 3 (:compact): icons shrink twice before
              anything hides. The row keeps its height; the panel sizes it from the
              full stage.
@@ -100,7 +97,7 @@
              narrower window could show more than a wider one and
              PriorityToolbarLayout's widest-first order would be a lie. Per
              icon-only button, horizontal padding + icon:
-                 :icon-only  10+10 + 16 = 36   (labelled: 12+12 + 16 = 40)
+                 :icon-only  10+10 + 16 = 36   (labelled buttons too)
                  :dense       8+8  + 14 = 30
                  :compact     6+6  + 12 = 24
              (An earlier sketch used 4 px padding with a 14 px icon: 4+4+14 = 22,
@@ -637,9 +634,11 @@
              hiding only decides what stays one click away. ToolbarWidthTests
              pins all of this.
 
-             #1988 groups, left to right: view | document | tools | rotate, then a
-             trailing group flush right: Find, Undo, Redo and More. More appears only
-             while something does not fit and offers exactly the hidden items.
+             #1988/#2453 groups, left to right: sidebars | document (Open, Save, Print,
+             Undo, Redo; icons, and not on macOS) | tools (labelled) | Redact | rotate,
+             then a trailing group flush right: Find and More. More appears only while
+             something does not fit and offers exactly the hidden items. Labels never
+             depend on which tool is selected, so the row keeps its shape between modes.
              The tool-specific controls (typewriter style, Apply, form field type) are
              in the context strip below, not in this row.
              Priorities (higher stays longer; equal values hide together):
@@ -649,10 +648,10 @@
                80  Select Text, Type
                70  Undo, Redo
                60  sidebar, Print
-               55  continuous scroll
-               50  Highlight, Note
-               25  Flatten Form
+               50  Highlight, Note, Annotate (the Annotation toolbar)
                10  rotate left/right            (Document menu, Ctrl+L / Ctrl+R)
+             Flatten Form is on the Forms toolbar and in the File menu; Continuous
+             Scroll is in the zoom box's menu and the View menu (#2453).
              Zoom keeps its own Auto column, so #589's guarantee holds by
              construction and zoom is never hidden. Fit Width and Fit Page are in
              the zoom box's menu (#2410). Form Authoring and Auto-detect Fields are
@@ -673,178 +672,196 @@
                                               MinHeight="32"
                                               ClipToBounds="True"
                                               Margin="0,0,8,0">
-                    <!-- View Group: the sidebar (#2452: one button for the one sidebar) -->
-                    <Button x:Name="ToolbarSidebarButton"
+                    <!-- View group: the sidebar (#2452: one button for the one sidebar).
+                         Continuous scroll is a page layout, not a pane: it moved to the zoom
+                         box's menu (#2453). -->
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarSidebarButton"
                             toolbar:PriorityToolbarPanel.Priority="60"
                             Command="{Binding ToggleSidebarCommand}"
                             Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsSidebarOpen}"
+                            IsChecked="{Binding IsSidebarOpen, Mode=OneWay}"
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
                             ToolTip.Tip="Show or hide the sidebar"
                             AutomationProperties.Name="Sidebar"
                             AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline and attachments">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSidebar}"/>
-                    </Button>
-                    <Button x:Name="ToolbarContinuousButton"
-                            toolbar:PriorityToolbarPanel.Priority="55"
-                            Command="{Binding ToggleContinuousViewCommand}"
-                            Classes="modern-button toggle toolbar-button"
-                            Classes.active="{Binding IsContinuousView}"
-                            access:CommandAccessibility.CommandId="view.toggleContinuous"
-                            ToolTip.Tip="Continuous scroll view (Ctrl+Shift+C)"
-                            AutomationProperties.Name="Continuous Scroll View"
-                            AutomationProperties.HelpText="Toggle between single-page editing view and continuous reading view">
-                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconContinuous}"/>
-                    </Button>
+                    </toolbar:ToolbarToggleButton>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                             Width="1" Height="24" Margin="3,0"
                             Background="{DynamicResource DividerBrush}"/>
 
-                    <!-- Document group -->
-                    <Button toolbar:PriorityToolbarPanel.Priority="90"
+                    <!-- Document group (#2453): commands everyone already knows, so icons with
+                         tooltips; the words go to the tools people need to discover. macOS
+                         readers keep Open, Save, Print, Undo and Redo in the menu bar only
+                         (Preview has none of them on its toolbar), so there they are
+                         unavailable here rather than hidden by width. -->
+                    <Button x:Name="ToolbarOpenButton"
+                            toolbar:PriorityToolbarPanel.Priority="90"
+                            toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding OpenFileCommand}"
-                            Classes="modern-button toolbar-button labelled"
+                            Classes="modern-button toolbar-button"
                             access:CommandAccessibility.CommandId="app.open"
                             ToolTip.Tip="Open PDF (Ctrl+O)"
                             AutomationProperties.Name="Open PDF File"
                             AutomationProperties.HelpText="Opens a file dialog to select a PDF document">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconFolderOpen}"/>
-                            <TextBlock Classes="toolbar-label" Text="Open"/>
-                        </StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconFolderOpen}"/>
                     </Button>
-                    <Button toolbar:PriorityToolbarPanel.Priority="90"
+                    <Button x:Name="ToolbarSaveButton"
+                            toolbar:PriorityToolbarPanel.Priority="90"
+                            toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding SaveFileCommand}"
-                            Classes="modern-button toolbar-button labelled"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="app.save"
                             ToolTip.Tip="Save (Ctrl+S)"
                             AutomationProperties.Name="Save Document"
                             AutomationProperties.HelpText="Saves the current PDF document">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSave}"/>
-                            <TextBlock Classes="toolbar-label" Text="{Binding SaveButtonText}"/>
-                        </StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSave}"/>
                     </Button>
-                    <Button toolbar:PriorityToolbarPanel.Priority="60"
+                    <Button x:Name="ToolbarPrintButton"
+                            toolbar:PriorityToolbarPanel.Priority="60"
+                            toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding PrintCommand}"
-                            Classes="modern-button toolbar-button labelled"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding CanPrint}"
                             access:CommandAccessibility.CommandId="document.print"
                             access:CommandAccessibility.KeepToolTip="True"
                             ToolTip.Tip="{Binding PrintToolTip}"
                             AutomationProperties.Name="Print Document"
                             AutomationProperties.HelpText="Prints the current PDF document">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
-                            <TextBlock Classes="toolbar-label" Text="Print"/>
-                        </StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
                     </Button>
-                    <Button toolbar:PriorityToolbarPanel.Priority="25"
-                            Command="{Binding SaveFlattenedFormCopyCommand}"
-                            Classes="modern-button toolbar-button labelled"
-                            IsEnabled="{Binding HasFormFields}"
-                            access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
-                            ToolTip.Tip="Save a flattened copy of filled form values"
-                            AutomationProperties.Name="Save Flattened Form Copy"
-                            AutomationProperties.HelpText="Creates a copy where interactive form values are baked into page content">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconLayers}"/>
-                            <TextBlock Classes="toolbar-label" Text="Flatten Form"/>
-                        </StackPanel>
-                    </Button>
+                    <!-- #1988/#1989: Undo and Redo name what they would do, in the tooltip and
+                         the accessible name ("Undo Rotate page left"), as the Edit menu does.
+                         #2453: next to the tools whose work they undo, not after Find. -->
+                    <Button x:Name="ToolbarUndoButton"
+                            toolbar:PriorityToolbarPanel.Priority="70"
+                            toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
+                            Content="↶" Command="{Binding UndoCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding CanUndo}"
+                            access:CommandAccessibility.CommandId="edit.undo"
+                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}"/>
+                    <Button x:Name="ToolbarRedoButton"
+                            toolbar:PriorityToolbarPanel.Priority="70"
+                            toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
+                            Content="↷" Command="{Binding RedoCommand}"
+                            Classes="modern-button toolbar-button toolbar-glyph"
+                            IsEnabled="{Binding CanRedo}"
+                            access:CommandAccessibility.CommandId="edit.redo"
+                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}"/>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                             Width="1" Height="24" Margin="3,0"
                             Background="{DynamicResource DividerBrush}"/>
 
-                    <!-- Tools group (#1988): one radio-like group; the selected tool is filled,
-                         outlined, keeps its label and is announced as "selected". The other tools
-                         show their icon, with the name in the tooltip and accessible name. -->
-                    <Button x:Name="ToolbarSelectTextButton"
+                    <!-- Tools group (#1988, #2453): one radio-like group, every tool labelled at
+                         every width that has labels at all, so choosing a tool never changes
+                         the row's shape. The selected tool is filled and outlined; screen
+                         readers hear it as a toggle that is on (#2454) and as "selected". -->
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarSelectTextButton"
                             toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTextSelectionModeCommand}"
                             Classes="modern-button toggle toolbar-button labelled tool"
-                            Classes.active="{Binding IsSelectTextToolSelected}"
+                            IsChecked="{Binding IsSelectTextToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsSelectTextToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.selectTextMode"
                             ToolTip.Tip="Select Text Mode"
                             AutomationProperties.Name="Select Text Mode"
                             AutomationProperties.HelpText="Toggle text selection mode to select and copy text">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextSelect}"/>
-                            <TextBlock Classes="toolbar-label" Text="Select Text"/>
+                            <TextBlock Classes="toolbar-label" Text="Select"/>
                         </StackPanel>
-                    </Button>
-
-                    <Button x:Name="ToolbarTypeButton"
+                    </toolbar:ToolbarToggleButton>
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarTypeButton"
                             toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTypewriterModeCommand}"
                             Classes="modern-button toggle toolbar-button labelled tool"
-                            Classes.active="{Binding IsTypewriterMode}"
+                            IsChecked="{Binding IsTypewriterMode, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsTypewriterMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="edit.typewriterMode"
                             ToolTip.Tip="Typewriter Mode"
                             AutomationProperties.Name="Typewriter Mode"
                             AutomationProperties.HelpText="Place editable text that saves as flat PDF page content">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTypewriter}"/>
                             <TextBlock Classes="toolbar-label" Text="Type"/>
                         </StackPanel>
-                    </Button>
-
-                    <Button x:Name="ToolbarHighlightButton"
+                    </toolbar:ToolbarToggleButton>
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarHighlightButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
                             Command="{Binding ToggleHighlightModeCommand}"
                             Classes="modern-button toggle toolbar-button labelled tool"
-                            Classes.active="{Binding IsHighlightToolSelected}"
+                            IsChecked="{Binding IsHighlightToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsHighlightToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
                             ToolTip.Tip="Highlight tool: select text to highlight it"
                             AutomationProperties.Name="Highlight Tool"
                             AutomationProperties.HelpText="Arms highlight mode — selecting text applies a highlight the instant you release the mouse">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
                             <TextBlock Classes="toolbar-label" Text="Highlight"/>
                         </StackPanel>
-                    </Button>
-
-                    <Button x:Name="ToolbarNoteButton"
+                    </toolbar:ToolbarToggleButton>
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarNoteButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
                             Command="{Binding ToggleStickyNoteToolCommand}"
                             Classes="modern-button toggle toolbar-button labelled tool"
-                            Classes.active="{Binding IsStickyNoteToolActive}"
+                            IsChecked="{Binding IsStickyNoteToolActive, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsStickyNoteToolActive}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
                             ToolTip.Tip="Note tool: click the page to place a sticky note"
                             AutomationProperties.Name="Sticky Note Tool"
                             AutomationProperties.HelpText="Arms the note tool; the next click on the page places a sticky note">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
                             <TextBlock Classes="toolbar-label" Text="Note"/>
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="ToolbarRedactButton"
+                    </toolbar:ToolbarToggleButton>
+                    <!-- #2453: the rest of the annotation tools are one click away on the
+                         Annotation toolbar (#1789, #2410); this shows and hides it, as
+                         Preview's markup button does. -->
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarAnnotateButton"
+                            toolbar:PriorityToolbarPanel.Priority="50"
+                            Command="{Binding ToggleAnnotationToolbarCommand}"
+                            Classes="modern-button toggle toolbar-button labelled"
+                            IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
+                            access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"
+                            AutomationProperties.Name="Annotation Toolbar">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAnnotate}"/>
+                            <TextBlock Classes="toolbar-label" Text="Annotate"/>
+                        </StackPanel>
+                    </toolbar:ToolbarToggleButton>
+
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
+                            Width="1" Height="24" Margin="3,0"
+                            Background="{DynamicResource DividerBrush}"/>
+
+                    <!-- Redact stands apart from the reading tools: it is the one that removes
+                         content. Last to hide. -->
+                    <toolbar:ToolbarToggleButton x:Name="ToolbarRedactButton"
                             toolbar:PriorityToolbarPanel.Priority="95"
                             Command="{Binding ToggleRedactionModeCommand}"
                             Classes="modern-button toggle toolbar-button labelled tool"
-                            Classes.active="{Binding IsRedactionMode}"
+                            IsChecked="{Binding IsRedactionMode, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsRedactionMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="redaction.toggleMode"
                             ToolTip.Tip="Redaction Mode"
                             AutomationProperties.Name="Redaction Mode"
                             AutomationProperties.HelpText="Toggle redaction mode to mark areas for removal">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
                             <TextBlock Classes="toolbar-label" Text="Redact"/>
                         </StackPanel>
-                    </Button>
+                    </toolbar:ToolbarToggleButton>
 
                     <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                             Width="1" Height="24" Margin="3,0"
@@ -868,41 +885,20 @@
                             AutomationProperties.Name="Rotate Page Right"
                             AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise"/>
 
-                    <!-- Trailing group (#1988), flush right: Find, Undo, Redo, More. -->
+                    <!-- Trailing group (#1988), flush right: Find and More. Find is a magnifier, as in
+                         every reader, so its width goes to the tool labels (#2453). -->
                     <Button x:Name="ToolbarFindButton"
                             toolbar:PriorityToolbarPanel.Priority="85"
                             toolbar:PriorityToolbarPanel.IsTrailing="True"
                             Command="{Binding ShowSearchCommand}"
-                            Classes="modern-button toolbar-button labelled"
+                            Classes="modern-button toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="search.open"
                             ToolTip.Tip="Find Text (Ctrl+F)"
                             AutomationProperties.Name="Find Text"
                             AutomationProperties.HelpText="Opens the search bar to find text in the document">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
-                            <TextBlock Classes="toolbar-label" Text="Find"/>
-                        </StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
                     </Button>
-
-                    <!-- #1988/#1989: Undo and Redo name what they would do, in the tooltip and
-                         the accessible name ("Undo Rotate page left"), as the Edit menu does. -->
-                    <Button x:Name="ToolbarUndoButton"
-                            toolbar:PriorityToolbarPanel.Priority="70"
-                            toolbar:PriorityToolbarPanel.IsTrailing="True"
-                            Content="↶" Command="{Binding UndoCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
-                            IsEnabled="{Binding CanUndo}"
-                            access:CommandAccessibility.CommandId="edit.undo"
-                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}"/>
-                    <Button x:Name="ToolbarRedoButton"
-                            toolbar:PriorityToolbarPanel.Priority="70"
-                            toolbar:PriorityToolbarPanel.IsTrailing="True"
-                            Content="↷" Command="{Binding RedoCommand}"
-                            Classes="modern-button toolbar-button toolbar-glyph"
-                            IsEnabled="{Binding CanRedo}"
-                            access:CommandAccessibility.CommandId="edit.redo"
-                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}"/>
                     <!-- #1988: shown only while something does not fit; offers exactly what the
                          panel hid, lowest priority first, never a fixed set. -->
                     <toolbar:ToolbarOverflowButton x:Name="ToolbarMoreButton"
@@ -944,6 +940,14 @@
                                 <MenuItem Header="200%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>2</x:Double></MenuItem.CommandParameter></MenuItem>
                                 <MenuItem Header="300%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>3</x:Double></MenuItem.CommandParameter></MenuItem>
                                 <MenuItem Header="400%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>4</x:Double></MenuItem.CommandParameter></MenuItem>
+                                <!-- #2453: how pages are laid out sits with how big they are drawn. -->
+                                <Separator/>
+                                <MenuItem x:Name="ZoomMenuContinuousItem"
+                                          Header="_Continuous Scroll"
+                                          ToggleType="CheckBox"
+                                          IsChecked="{Binding IsContinuousView, Mode=OneWay}"
+                                          Command="{Binding ToggleContinuousViewCommand}"
+                                          access:CommandAccessibility.CommandId="view.toggleContinuous"/>
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -1174,92 +1178,92 @@
                                           Spacing="4"
                                           MinHeight="32"
                                           ClipToBounds="True">
-                <Button x:Name="AnnotationToolbarHighlightButton"
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarHighlightButton"
                         toolbar:PriorityToolbarPanel.Priority="100"
                         Command="{Binding ToggleHighlightModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
                         ToolTip.Tip="Highlight tool: select text to highlight it"
                         AutomationProperties.Name="Highlight Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHighlight}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarUnderlineButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarUnderlineButton"
                         toolbar:PriorityToolbarPanel.Priority="95"
                         Command="{Binding ToggleUnderlineModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"
                         ToolTip.Tip="Underline tool: select text to underline it"
                         AutomationProperties.Name="Underline Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconUnderline}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarStrikeOutButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStrikeOutButton"
                         toolbar:PriorityToolbarPanel.Priority="90"
                         Command="{Binding ToggleStrikeOutModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"
                         ToolTip.Tip="Strikethrough tool: select text to strike it through"
                         AutomationProperties.Name="Strikethrough Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconStrikeOut}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarSquigglyButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquigglyButton"
                         toolbar:PriorityToolbarPanel.Priority="85"
                         Command="{Binding ToggleSquigglyModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"
                         ToolTip.Tip="Squiggly tool: select text to squiggly-underline it"
                         AutomationProperties.Name="Squiggly Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSquiggly}"/>
-                </Button>
+                </toolbar:ToolbarToggleButton>
 
                 <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                         Width="1" Height="24" Margin="6,0"
                         Background="{DynamicResource DividerBrush}"/>
 
-                <Button x:Name="AnnotationToolbarSquareButton"
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquareButton"
                         toolbar:PriorityToolbarPanel.Priority="80"
                         Command="{Binding ToggleSquareModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleSquareMode"
                         ToolTip.Tip="Draw square"
                         AutomationProperties.Name="Draw Square">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSquare}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarCircleButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarCircleButton"
                         toolbar:PriorityToolbarPanel.Priority="75"
                         Command="{Binding ToggleCircleModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleCircleMode"
                         ToolTip.Tip="Draw circle"
                         AutomationProperties.Name="Draw Circle">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCircle}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarFreeTextButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarFreeTextButton"
                         toolbar:PriorityToolbarPanel.Priority="70"
                         Command="{Binding ToggleFreeTextModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleFreeTextMode"
                         ToolTip.Tip="Draw text box"
                         AutomationProperties.Name="Draw Text Box">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconFreeText}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarStampButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStampButton"
                         toolbar:PriorityToolbarPanel.Priority="65"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Stamp}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Stamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         ToolTip.Tip="Draw stamp"
                         AutomationProperties.Name="Draw Stamp">
@@ -1285,100 +1289,100 @@
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
-                </Button>
-                <Button x:Name="AnnotationToolbarImageStampButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarImageStampButton"
                         toolbar:PriorityToolbarPanel.Priority="60"
                         Command="{Binding ToggleImageStampModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"
                         ToolTip.Tip="Draw image stamp"
                         AutomationProperties.Name="Draw Image Stamp">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconImageStamp}"/>
-                </Button>
+                </toolbar:ToolbarToggleButton>
 
                 <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                         Width="1" Height="24" Margin="6,0"
                         Background="{DynamicResource DividerBrush}"/>
 
-                <Button x:Name="AnnotationToolbarInkButton"
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarInkButton"
                         toolbar:PriorityToolbarPanel.Priority="55"
                         Command="{Binding ToggleFreehandModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleDrawMode"
                         ToolTip.Tip="Draw (Ink)"
                         AutomationProperties.Name="Draw (Ink)">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconInk}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarLineButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarLineButton"
                         toolbar:PriorityToolbarPanel.Priority="50"
                         Command="{Binding ToggleLineModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleLineMode"
                         ToolTip.Tip="Draw Line"
                         AutomationProperties.Name="Draw Line">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAnnotationLine}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarArrowButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarArrowButton"
                         toolbar:PriorityToolbarPanel.Priority="45"
                         Command="{Binding ToggleArrowModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleArrowMode"
                         ToolTip.Tip="Draw Arrow"
                         AutomationProperties.Name="Draw Arrow">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconArrow}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarPolygonButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolygonButton"
                         toolbar:PriorityToolbarPanel.Priority="40"
                         Command="{Binding TogglePolygonModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.togglePolygonMode"
                         ToolTip.Tip="Draw Polygon"
                         AutomationProperties.Name="Draw Polygon">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPolygon}"/>
-                </Button>
-                <Button x:Name="AnnotationToolbarPolyLineButton"
+                </toolbar:ToolbarToggleButton>
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolyLineButton"
                         toolbar:PriorityToolbarPanel.Priority="35"
                         Command="{Binding TogglePolyLineModeCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"
                         ToolTip.Tip="Draw Polyline"
                         AutomationProperties.Name="Draw Polyline">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPolyLine}"/>
-                </Button>
+                </toolbar:ToolbarToggleButton>
 
                 <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
                         Width="1" Height="24" Margin="6,0"
                         Background="{DynamicResource DividerBrush}"/>
 
-                <Button x:Name="AnnotationToolbarStickyNoteButton"
+                <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStickyNoteButton"
                         toolbar:PriorityToolbarPanel.Priority="30"
                         Command="{Binding ToggleStickyNoteToolCommand}"
                         Classes="modern-button toolbar-button toggle"
-                        Classes.active="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote}"
+                        IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
                         ToolTip.Tip="Sticky note tool: click the page to place a note"
                         AutomationProperties.Name="Sticky Note Tool">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconNote}"/>
-                </Button>
+                </toolbar:ToolbarToggleButton>
             </toolbar:PriorityToolbarPanel>
         </Border>
 
         <!-- #2410: the Forms toolbar row (View > Toolbars > Forms), off by default. Form
              Authoring and Auto-detect Fields left the main toolbar for it; both are also in
-             the Edit and Tools menus. -->
+             the Edit and Tools menus. Flatten followed in #2453. -->
         <Border x:Name="FormsToolbarBorder"
                 IsVisible="{Binding IsFormsToolbarVisible}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
@@ -1387,10 +1391,10 @@
                 Padding="8,6"
                 AutomationProperties.Name="Forms toolbar">
             <StackPanel Orientation="Horizontal" Spacing="4" MinHeight="32">
-                <Button x:Name="FormsToolbarAuthoringButton"
+                <toolbar:ToolbarToggleButton x:Name="FormsToolbarAuthoringButton"
                         Command="{Binding ToggleFormAuthoringModeCommand}"
                         Classes="modern-button toggle toolbar-button labelled"
-                        Classes.active="{Binding IsFormAuthoringMode}"
+                        IsChecked="{Binding IsFormAuthoringMode, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="form.toggleAuthoring"
                         ToolTip.Tip="Form Authoring Mode — drag to define a new field"
@@ -1399,7 +1403,7 @@
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
                         <TextBlock Classes="toolbar-label" Text="Form Authoring"/>
                     </StackPanel>
-                </Button>
+                </toolbar:ToolbarToggleButton>
                 <Button x:Name="FormsToolbarAutoDetectButton"
                         Command="{Binding AutoDetectFieldsCommand}"
                         Classes="modern-button toolbar-button labelled"
@@ -1410,6 +1414,22 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
                         <TextBlock Classes="toolbar-label" Text="Auto-detect Fields"/>
+                    </StackPanel>
+                </Button>
+                <!-- #2453: a rare, export-like action, so it lives with the other form
+                     commands rather than on the main toolbar. Also File > Save Flattened
+                     Form Copy. -->
+                <Button x:Name="FormsToolbarFlattenButton"
+                        Command="{Binding SaveFlattenedFormCopyCommand}"
+                        Classes="modern-button toolbar-button labelled"
+                        IsEnabled="{Binding HasFormFields}"
+                        access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
+                        ToolTip.Tip="Save a flattened copy of filled form values"
+                        AutomationProperties.Name="Save Flattened Form Copy"
+                        AutomationProperties.HelpText="Creates a copy where interactive form values are baked into page content">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconLayers}"/>
+                        <TextBlock Classes="toolbar-label" Text="Save Flattened Copy"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -1624,36 +1644,37 @@
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1"
                         Padding="6,5">
+                    <!-- #2454: the shown pane is announced as a toggle that is on. -->
                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-                        <Button x:Name="SidebarThumbnailsButton"
+                        <toolbar:ToolbarToggleButton x:Name="SidebarThumbnailsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Thumbnails}"
                                 Classes="modern-button toggle toolbar-button"
-                                Classes.active="{Binding IsThumbnailsSidebarVisible}"
+                                IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Thumbnails"
                                 AutomationProperties.Name="Thumbnails">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
-                        </Button>
-                        <Button x:Name="SidebarOutlineButton"
+                        </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarOutlineButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Outline}"
                                 IsVisible="{Binding HasOutline}"
                                 Classes="modern-button toggle toolbar-button"
-                                Classes.active="{Binding IsOutlineSidebarVisible}"
+                                IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Outline"
                                 AutomationProperties.Name="Outline">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
-                        </Button>
-                        <Button x:Name="SidebarAttachmentsButton"
+                        </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarAttachmentsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Attachments}"
                                 IsVisible="{Binding HasAttachments}"
                                 Classes="modern-button toggle toolbar-button"
-                                Classes.active="{Binding IsAttachmentsSidebarVisible}"
+                                IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Attachments"
                                 AutomationProperties.Name="Attachments">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
-                        </Button>
+                        </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
 
