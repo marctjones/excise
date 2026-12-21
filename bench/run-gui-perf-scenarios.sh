@@ -136,6 +136,10 @@ case "$SAMPLE_MODE" in
   *) echo "--sample must be boundary|1s|5s|none" >&2; exit 2 ;;
 esac
 
+# #2308: the app runs with cwd /, so a relative --out made every scenario fail to write
+# its result ("app exited without a result").
+mkdir -p "$OUT" && OUT="$(cd "$OUT" && pwd)"
+
 BUILD_SHAPE_FLAG="${BUILD_SHAPE_FLAG---aot}"   # NativeAOT unless --r2r
 LAUNCH_MODE="${LAUNCH_MODE:-background}"          # never take keyboard focus unless --foreground
 
