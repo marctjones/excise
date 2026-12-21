@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using AwesomeAssertions;
 using Excise.App.Automation;
 using Excise.App.Tests.Utilities;
@@ -34,10 +35,10 @@ public class ToolbarToolGroupTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            AssertSelected(window, null, "with no tool active (View Mode) no tool is selected");
+            AssertSelected(window, "ToolbarSelectTextButton", "with no other tool active, Select is the resting tool: a press on text selects it");
 
             await vm.ToggleTextSelectionModeCommand.Execute();
-            AssertSelected(window, "ToolbarSelectTextButton", "the Select Text tool was chosen");
+            AssertSelected(window, "ToolbarSelectTextButton", "choosing Select keeps Select selected");
 
             await vm.ToggleTypewriterModeCommand.Execute();
             AssertSelected(window, "ToolbarTypeButton", "the Type tool was chosen");
@@ -52,11 +53,33 @@ public class ToolbarToolGroupTests
             AssertSelected(window, "ToolbarRedactButton", "choosing Redact replaces Note");
 
             await vm.ToggleRedactionModeCommand.Execute();
-            AssertSelected(window, null, "leaving a tool returns to View Mode, with nothing selected");
+            AssertSelected(window, "ToolbarSelectTextButton", "leaving a tool returns to the resting Select tool");
         }
         finally
         {
             Close(window, pdf);
+        }
+    }
+
+    [FixedAvaloniaFact]
+    public async Task WithNoDocument_NeitherTheSidebarNorATool_LooksSwitchedOn()
+    {
+        // The Mac pass: with no document the sidebar is hidden, yet its button looked on.
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow { DataContext = vm, Width = 1600, Height = 900 };
+        window.Show();
+        try
+        {
+            await Flush(window);
+            vm.IsSidebarOpen.Should().BeTrue("the preference to show the sidebar is kept for the next document");
+            var sidebar = window.FindControl<ToggleButton>("ToolbarSidebarButton")!;
+            sidebar.IsChecked.Should().BeFalse("no sidebar is on screen");
+            sidebar.IsEnabled.Should().BeFalse();
+            AssertSelected(window, null, "with no document the tools group is disabled");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

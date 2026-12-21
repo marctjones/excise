@@ -46,7 +46,7 @@ public class CutFocusedTextWiringTests
 
             searchBox.Text.Should().Be("adef", "the command asked the view to cut the focused box's selection");
 
-            window.FindControl<Button>("ToolbarSidebarButton")!.Focus();
+            window.FindControl<Button>("ToolbarAnnotateButton")!.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.CanCutFocusedText.Should().BeFalse("focus moved to a non-editable control");
         }

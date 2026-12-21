@@ -157,6 +157,43 @@ public sealed class ReadingNavigationChromeTests
     }
 
     [FixedAvaloniaFact]
+    public async Task ALongOutlineEntry_EndsInsideThePane_WithTheFullTitleInItsTooltip()
+    {
+        // The Mac pass found long outline entries cut off at the pane's edge with no "…":
+        // the tree sat in a horizontally scrolling viewer, so trimming never applied.
+        var dir = Path.Combine(Path.GetTempPath(), $"excise-outline-trim-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        try
+        {
+            await UiWait.WindowReadyAsync(window);
+            await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
+            const string longTitle = "Chapter 1: A title long enough that no reasonable sidebar width can show all of it on one line";
+            vm.OutlineNodes[0] = new Excise.App.Models.OutlineNode(longTitle, 1, []);
+            vm.IsOutlineSidebarVisible = true;
+            await UiWait.UntilAsync(() => FindOutlineRow(window, longTitle) != null, window);
+
+            var tree = window.FindControl<TreeView>("OutlineTree")!;
+            var row = FindOutlineRow(window, longTitle)!;
+            var rowRight = global::Avalonia.VisualExtensions.TranslatePoint(row, new global::Avalonia.Point(row.Bounds.Width, 0), tree)!.Value.X;
+            rowRight.Should().BeLessThanOrEqualTo(tree.Bounds.Width + 0.5, "the entry is trimmed inside the pane, not run past it");
+            row.TextTrimming.Should().Be(global::Avalonia.Media.TextTrimming.CharacterEllipsis);
+            ToolTip.GetTip(row).Should().Be(row.Text, "the tooltip shows the whole entry");
+        }
+        finally
+        {
+            window.Close();
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    private static TextBlock? FindOutlineRow(Window window, string startsWith) =>
+        window.FindControl<TreeView>("OutlineTree")?.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(t => t.Text?.StartsWith(startsWith, StringComparison.Ordinal) == true && t.Bounds.Width > 0);
+
+    [FixedAvaloniaFact]
     public async Task ZoomPresets_OfferFitAndLevels_AndALevelSetsTheZoom()
     {
         var (vm, window, pdf) = await OpenAsync();

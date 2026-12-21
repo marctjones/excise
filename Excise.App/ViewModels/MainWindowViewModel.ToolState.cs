@@ -11,11 +11,14 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     /// <summary>
-    /// Highlight arms text selection as its gesture, so Select Text is selected only while
-    /// no markup kind is armed; otherwise two buttons in the group would show as selected at
-    /// once. With no tool (View Mode) no button in the group is selected.
+    /// Select is the resting tool: with no other tool active a press on text selects it
+    /// (#2320), so Select Text shows as selected then too, not only in the explicit
+    /// drag-anywhere mode. Highlight arms text selection as its gesture, so Select Text is
+    /// selected only while no markup kind is armed; otherwise two buttons in the group would
+    /// show as selected at once. With no document open the group is disabled and none is.
     /// </summary>
-    public bool IsSelectTextToolSelected => _activeTool == ActiveTool.TextSelection && !IsMarkupAnnotationMode;
+    public bool IsSelectTextToolSelected =>
+        IsDocumentLoaded && _activeTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
 
     /// <summary>The Highlight tool: highlight markup armed on text selection.</summary>
     public bool IsHighlightToolSelected =>

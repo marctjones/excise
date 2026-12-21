@@ -679,7 +679,8 @@
                             toolbar:PriorityToolbarPanel.Priority="60"
                             Command="{Binding ToggleSidebarCommand}"
                             Classes="modern-button toggle toolbar-button"
-                            IsChecked="{Binding IsSidebarOpen, Mode=OneWay}"
+                            IsChecked="{Binding IsSidebarVisible, Mode=OneWay}"
+                            IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
                             ToolTip.Tip="Show or hide the sidebar"
                             AutomationProperties.Name="Sidebar"
@@ -1705,8 +1706,11 @@
                          straightforward selection path silently no-ops in
                          the real app. The pointer handler is theme-
                          independent. -->
-                    <ScrollViewer Grid.Row="1">
+                    <!-- No horizontal scrolling: a long entry ends in "…" with the full title
+                         in its tooltip, instead of running past the pane's edge. -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                         <TreeView Name="OutlineTree"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ItemsSource="{Binding OutlineNodes}"
                                   SelectedItem="{Binding SelectedOutlineNode, Mode=TwoWay}"
                                   PointerPressed="OnOutlineTreePointerPressed"
@@ -1716,6 +1720,7 @@
                                 <TreeDataTemplate x:DataType="models:OutlineNode"
                                                   ItemsSource="{Binding Children}">
                                     <TextBlock Text="{Binding DisplayText}"
+                                               ToolTip.Tip="{Binding DisplayText}"
                                                FontSize="11"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis"
