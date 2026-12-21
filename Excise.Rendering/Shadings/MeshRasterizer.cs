@@ -21,6 +21,18 @@ internal readonly unsafe ref struct MeshRasterTarget
 {
     private readonly Span<byte> _pixels;
 
+    /// <summary>A target over premultiplied Rgba8888 rows packed with no padding.</summary>
+    public MeshRasterTarget(Span<byte> pixels, int width, int height)
+    {
+        if (pixels.Length < width * height * 4)
+            throw new ArgumentException("The span is smaller than width × height × 4.", nameof(pixels));
+
+        Width = width;
+        Height = height;
+        RowBytes = width * 4;
+        _pixels = pixels;
+    }
+
     public MeshRasterTarget(SKBitmap bitmap)
     {
         var info = bitmap.Info;

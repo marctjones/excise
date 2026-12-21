@@ -41,10 +41,7 @@ internal partial class RenderContext
         var rendered = shadingType switch
         {
             1 or 2 or 3 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderShadingPattern(path, pattern, shading)),
-            4 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderType4MeshPattern(path, pattern, shading)),
-            5 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderType5MeshPattern(path, pattern, shading)),
-            6 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderType6MeshPattern(path, pattern, shading)),
-            7 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderType7MeshPattern(path, pattern, shading)),
+            4 or 5 or 6 or 7 => MarkDeviceCmykBackdropDirtyWhenRendered(RenderMeshPattern(path, pattern, shading, shadingType)),
             _ => false
         };
 
@@ -529,16 +526,18 @@ internal partial class RenderContext
         }
     }
 
-    private bool RenderType6MeshPattern(
+    // #633 wired types 5 and 7 into the PatternType 2 dispatch; the four
+    // types were four copies of this method until #2358 routed them all through
+    // PaintMeshShading. The answer is unchanged: false only when the mesh
+    // decodes to nothing, true once it decoded (also when its bounds are
+    // degenerate and nothing is drawn).
+    private bool RenderMeshPattern(
         SKPath clipPath,
         Excise.Core.Primitives.PdfDictionary pattern,
-        Excise.Core.Primitives.PdfDictionary shading)
+        Excise.Core.Primitives.PdfDictionary shading,
+        int shadingType)
     {
         if (shading is not Excise.Core.Primitives.PdfStream stream)
-            return false;
-
-        var patches = DecodeType6MeshPatches(stream, tensorPatch: false);
-        if (patches.Count == 0)
             return false;
 
         _canvas.Save();
@@ -555,132 +554,12 @@ internal partial class RenderContext
 
             var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
             _canvas.Concat(in patternMatrix);
-            DrawMeshPatches(patches, tensorPatch: false);
+            return PaintMeshShading(stream, shadingType) != MeshPaint.Empty;
         }
         finally
         {
             _canvas.Restore();
         }
-
-        return true;
-    }
-
-    // #633: ShadingType 7 (tensor-product patch mesh) as a pattern fill.
-    // The decode/rasterize path already exists and is used by the direct
-    // `sh` operator (RenderMeshShading below) — this was simply never
-    // wired into the PatternType 2 dispatch, so a type 7 shading pattern
-    // fill rendered nothing while the identical shading painted directly
-    // with `sh` worked fine.
-    private bool RenderType7MeshPattern(
-        SKPath clipPath,
-        Excise.Core.Primitives.PdfDictionary pattern,
-        Excise.Core.Primitives.PdfDictionary shading)
-    {
-        if (shading is not Excise.Core.Primitives.PdfStream stream)
-            return false;
-
-        var patches = DecodeType6MeshPatches(stream, tensorPatch: true);
-        if (patches.Count == 0)
-            return false;
-
-        _canvas.Save();
-        try
-        {
-            _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
-
-            var inverseCtm = PatternSpaceBaseToUser();
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
-            DrawMeshPatches(patches, tensorPatch: true);
-        }
-        finally
-        {
-            _canvas.Restore();
-        }
-
-        return true;
-    }
-
-    private bool RenderType4MeshPattern(
-        SKPath clipPath,
-        Excise.Core.Primitives.PdfDictionary pattern,
-        Excise.Core.Primitives.PdfDictionary shading)
-    {
-        if (shading is not Excise.Core.Primitives.PdfStream stream)
-            return false;
-
-        var triangles = DecodeType4MeshTriangles(stream);
-        if (triangles.Count == 0)
-            return false;
-
-        _canvas.Save();
-        try
-        {
-            _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
-
-            var inverseCtm = PatternSpaceBaseToUser();
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
-            DrawMeshTriangles(triangles);
-        }
-        finally
-        {
-            _canvas.Restore();
-        }
-
-        return true;
-    }
-
-    // #633: ShadingType 5 (lattice-form triangle mesh) as a pattern fill.
-    // Same story as type 7 above — DecodeType5MeshTriangles already exists
-    // and is used by the direct `sh` operator; only the pattern-fill route
-    // was missing.
-    private bool RenderType5MeshPattern(
-        SKPath clipPath,
-        Excise.Core.Primitives.PdfDictionary pattern,
-        Excise.Core.Primitives.PdfDictionary shading)
-    {
-        if (shading is not Excise.Core.Primitives.PdfStream stream)
-            return false;
-
-        var triangles = DecodeType5MeshTriangles(stream);
-        if (triangles.Count == 0)
-            return false;
-
-        _canvas.Save();
-        try
-        {
-            _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
-
-            var inverseCtm = PatternSpaceBaseToUser();
-            if (inverseCtm.HasValue)
-            {
-                var inv = inverseCtm.Value;
-                _canvas.Concat(in inv);
-            }
-
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
-            _canvas.Concat(in patternMatrix);
-            DrawMeshTriangles(triangles);
-        }
-        finally
-        {
-            _canvas.Restore();
-        }
-
-        return true;
     }
 
     private List<MeshTriangle> DecodeType4MeshTriangles(Excise.Core.Primitives.PdfStream stream)
@@ -929,25 +808,107 @@ internal partial class RenderContext
         return Math.Max(1, colorSpace.Components);
     }
 
-    private bool DrawMeshPatches(IReadOnlyList<MeshPatch> patches, bool tensorPatch)
+    private enum MeshPaint
     {
-        if (patches.Count == 0)
-            return false;
+        /// <summary>The mesh decoded to no patch or triangle.</summary>
+        Empty,
 
+        /// <summary>The mesh's bounds have no area; nothing was drawn.</summary>
+        Degenerate,
+
+        Drawn,
+    }
+
+    /// <summary>
+    /// Decode, rasterize and draw a mesh shading (types 4–7), or draw the raster
+    /// a previous render of the viewer kept (#2358,
+    /// <see cref="MeshShadingRasterCache"/>).
+    /// </summary>
+    private MeshPaint PaintMeshShading(Excise.Core.Primitives.PdfStream stream, int shadingType)
+    {
+        var cacheKey = MeshRasterCacheKey(stream, shadingType, out var data);
+        if (cacheKey is { } lookup && MeshShadingRasterCache.TryGet(stream, data!, lookup) is { } kept)
+        {
+            DrawMeshRaster(kept);
+            return MeshPaint.Drawn;
+        }
+
+        MeshShadingRaster? raster;
+        if (shadingType is 4 or 5)
+        {
+            var triangles = shadingType == 4 ? DecodeType4MeshTriangles(stream) : DecodeType5MeshTriangles(stream);
+            if (triangles.Count == 0)
+                return MeshPaint.Empty;
+            raster = RasterizeMeshTriangles(triangles);
+        }
+        else
+        {
+            var tensorPatch = shadingType == 7;
+            var patches = DecodeType6MeshPatches(stream, tensorPatch);
+            if (patches.Count == 0)
+                return MeshPaint.Empty;
+            raster = RasterizeMeshPatches(patches, tensorPatch);
+        }
+
+        if (raster == null)
+            return MeshPaint.Degenerate;
+
+        if (cacheKey is { } key)
+            MeshShadingRasterCache.Store(stream, data!, key, raster);
+
+        DrawMeshRaster(raster);
+        return MeshPaint.Drawn;
+    }
+
+    /// <summary>
+    /// The key a mesh raster is kept under, or null when this render must not
+    /// keep one: a render that releases samples (CLI, thumbnails, print), or a
+    /// /ColorSpace name whose lookup fails (ResolveShadingColorSpace turns that
+    /// into DeviceGray; not keeping it leaves that behaviour as it is). See
+    /// <see cref="ResolveGradientColors"/> for why the resource object a NAME
+    /// resolves through is part of the key.
+    /// </summary>
+    private MeshShadingRasterCache.Key? MeshRasterCacheKey(
+        Excise.Core.Primitives.PdfStream stream,
+        int shadingType,
+        out byte[]? data)
+    {
+        data = null;
+        if (_options.ReleaseDecodedImageSamples)
+            return null;
+
+        PdfObject? colorSpaceSource;
+        try
+        {
+            colorSpaceSource = stream.GetOptional("ColorSpace") is PdfName colorSpaceName
+                ? ResolveColorSpaceSource(colorSpaceName.Value, out _)
+                : null;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
+
+        data = stream.DecodedData;
+        return new MeshShadingRasterCache.Key(shadingType, colorSpaceSource);
+    }
+
+    private static MeshShadingRaster? RasterizeMeshPatches(IReadOnlyList<MeshPatch> patches, bool tensorPatch)
+    {
         var minX = patches.Min(p => p.MinX);
         var minY = patches.Min(p => p.MinY);
         var maxX = patches.Max(p => p.MaxX);
         var maxY = patches.Max(p => p.MaxY);
         if (maxX <= minX || maxY <= minY)
-            return false;
+            return null;
 
         var width = Math.Clamp((int)Math.Ceiling(maxX - minX) * 2, 16, 768);
         var height = Math.Clamp((int)Math.Ceiling(maxY - minY) * 2, 16, 768);
-        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        bitmap.Erase(SKColors.Transparent);
+        // A new array is all zero: transparent, as SKBitmap.Erase left it.
+        var pixels = new byte[width * height * 4];
 
         // #1386: span stores instead of a SetPixel P/Invoke per pixel.
-        var target = new MeshRasterTarget(bitmap);
+        var target = new MeshRasterTarget(pixels, width, height);
         foreach (var patch in patches)
         {
             if (tensorPatch && patch.Points.Count >= 16)
@@ -958,48 +919,41 @@ internal partial class RenderContext
                 MeshRasterizer.RasterizeBoundingBoxPatch(target, patch, minX, minY, maxX, maxY);
         }
 
-        bitmap.NotifyPixelsChanged();
-        DrawMeshBitmap(bitmap, minX, minY, maxX, maxY);
-        return true;
+        return new MeshShadingRaster(pixels, width, height, minX, minY, maxX, maxY);
     }
 
-    private bool DrawMeshTriangles(IReadOnlyList<MeshTriangle> triangles)
+    private static MeshShadingRaster? RasterizeMeshTriangles(IReadOnlyList<MeshTriangle> triangles)
     {
-        if (triangles.Count == 0)
-            return false;
-
         var minX = triangles.Min(t => t.MinX);
         var minY = triangles.Min(t => t.MinY);
         var maxX = triangles.Max(t => t.MaxX);
         var maxY = triangles.Max(t => t.MaxY);
         if (maxX <= minX || maxY <= minY)
-            return false;
+            return null;
 
         var width = Math.Clamp((int)Math.Ceiling(maxX - minX) * 2, 16, 1024);
         var height = Math.Clamp((int)Math.Ceiling(maxY - minY) * 2, 16, 1024);
-        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        bitmap.Erase(SKColors.Transparent);
+        var pixels = new byte[width * height * 4];
 
         // #1386: span stores instead of a SetPixel P/Invoke per pixel.
-        var target = new MeshRasterTarget(bitmap);
+        var target = new MeshRasterTarget(pixels, width, height);
         foreach (var triangle in triangles)
             RasterizeMeshTriangle(target, triangle, minX, minY, maxX, maxY);
 
-        bitmap.NotifyPixelsChanged();
-        DrawMeshBitmap(bitmap, minX, minY, maxX, maxY);
-        return true;
+        return new MeshShadingRaster(pixels, width, height, minX, minY, maxX, maxY);
     }
 
-    private void DrawMeshBitmap(SKBitmap bitmap, double minX, double minY, double maxX, double maxY)
+    private void DrawMeshRaster(MeshShadingRaster raster)
     {
-        using var image = ShareAsImage(bitmap);
+        var (minX, minY, maxX, maxY) = (raster.MinX, raster.MinY, raster.MaxX, raster.MaxY);
+        using var image = raster.ToImage();
         using var shader = SKShader.CreateImage(
             image,
             SKShaderTileMode.Clamp,
             SKShaderTileMode.Clamp,
             SKMatrix.CreateScale(
-                (float)((maxX - minX) / bitmap.Width),
-                (float)((maxY - minY) / bitmap.Height)));
+                (float)((maxX - minX) / raster.Width),
+                (float)((maxY - minY) / raster.Height)));
 
         using var paint = new SKPaint
         {
@@ -1298,14 +1252,8 @@ internal partial class RenderContext
         try
         {
             ApplyShadingBoundingBoxClip(shading);
-            return shadingType switch
-            {
-                4 => DrawMeshTriangles(DecodeType4MeshTriangles(stream)),
-                5 => DrawMeshTriangles(DecodeType5MeshTriangles(stream)),
-                6 => DrawMeshPatches(DecodeType6MeshPatches(stream, tensorPatch: false), tensorPatch: false),
-                7 => DrawMeshPatches(DecodeType6MeshPatches(stream, tensorPatch: true), tensorPatch: true),
-                _ => false,
-            };
+            return shadingType is >= 4 and <= 7
+                && PaintMeshShading(stream, shadingType) == MeshPaint.Drawn;
         }
         finally
         {
@@ -1682,6 +1630,10 @@ internal partial class RenderContext
         var yMax = Math.Max(domain[2], domain[3]);
         var alpha = (byte)Math.Clamp(_state.FillAlpha * 255, 0, 255);
 
+        // #2358: span stores instead of a SetPixel P/Invoke per pixel, as #1386
+        // did for meshes. This grid is sized in device pixels, so it is
+        // rebuilt at every zoom; the store was most of its cost.
+        var target = new MeshRasterTarget(bitmap);
         for (var y = 0; y < height; y++)
         {
             var targetY = bounds.Top + ((y + 0.5f) / height) * bounds.Height;
@@ -1698,9 +1650,11 @@ internal partial class RenderContext
                     continue;
 
                 var color = ComponentsToSkColor(comps, colorSpace);
-                bitmap.SetPixel(x, y, color.WithAlpha(alpha));
+                target.Store(x, y, color.WithAlpha(alpha));
             }
         }
+
+        bitmap.NotifyPixelsChanged();
 
         using var image = ShareAsImage(bitmap);
         using var paint = new SKPaint
