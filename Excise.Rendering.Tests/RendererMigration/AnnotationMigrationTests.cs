@@ -1,0 +1,510 @@
+using AwesomeAssertions;
+using SkiaSharp;
+using static Excise.Rendering.Tests.RendererMigration.MigrationFixture;
+
+namespace Excise.Rendering.Tests.RendererMigration;
+
+/// <summary>
+/// Annotation appearances as the page shows them (ISO 32000-2 §12.5), for
+/// #2386: a supplied <c>/AP</c> runs through the form-XObject path step 5
+/// moves, and an appearance excise synthesises draws with the renderer's own
+/// paint state, which step 6 moves. The geometry asserted is the geometry
+/// the annotation dictionary states. What to synthesise at all follows
+/// <c>tests/annotation-synthesis-policy.json</c> (#993).
+/// </summary>
+[Trait("Kind", "Unit")]
+public class AnnotationMigrationTests
+{
+    private static SKBitmap RenderAnnots(params string[] annotations) => RenderAnnotsWith(null, "", annotations);
+
+    private static SKBitmap RenderAnnotsWith(RenderOptions? options, string catalogExtra, params string[] annotations)
+    {
+        var f = new MigrationFixture { CatalogExtra = catalogExtra };
+        var refs = annotations.Select(a => $"{f.Add(a)} 0 R");
+        return Render(f.Build("", "", $"/Annots [{string.Join(' ', refs)}]"), options);
+    }
+
+    private static void InkInside(SKBitmap bmp, double left, double bottom, double right, double top, string what, double slack = 2)
+    {
+        var b = Ink.Bounds(bmp);
+        b.Should().NotBeNull($"{what} draws something");
+        b!.Value.Left.Should().BeGreaterThanOrEqualTo(left - slack, what);
+        b.Value.Bottom.Should().BeGreaterThanOrEqualTo(bottom - slack, what);
+        b.Value.Right.Should().BeLessThanOrEqualTo(right + slack, what);
+        b.Value.Top.Should().BeLessThanOrEqualTo(top + slack, what);
+    }
+
+    // ── geometry annotations: /L, /Vertices, /InkList (§12.5.6.7-12) ──────
+
+    [Fact]
+    public void LineAnnotation_StrokesTheStatedSegment_InItsColourAndWidth()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Line /F 4 /Rect [10 10 190 190] /L [20 100 180 100] /C [1 0 0] /BS << /W 6 >> >>");
+        var b = Ink.Bounds(bmp, Ink.IsRed)!.Value;
+        b.Left.Should().BeApproximately(17, 2, "round cap past x = 20");
+        b.Right.Should().BeApproximately(183, 2);
+        b.Bottom.Should().BeApproximately(97, 1);
+        b.Top.Should().BeApproximately(103, 1);
+    }
+
+    [Fact]
+    public void LineWithoutColour_DrawsNothing()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Line /F 4 /Rect [10 10 190 190] /L [20 100 180 100] >>");
+        Ink.Count(bmp).Should().Be(0);
+    }
+
+    [Fact]
+    public void PolygonAnnotation_FillsItsInteriorThenStrokesTheClosedOutline()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Polygon /F 4 /Rect [0 0 200 200] " +
+                                     "/Vertices [20 20 180 20 100 180] /C [1 0 0] /IC [0 0 1] /BS << /W 4 >> >>");
+        Ink.IsBlue(Ink.At(bmp, 100, 80)).Should().BeTrue("/IC fills the triangle");
+        Ink.IsRed(Ink.At(bmp, 100, 20)).Should().BeTrue("the closing edge 180,20 → 20,20 is stroked");
+        Ink.IsInk(Ink.At(bmp, 30, 150)).Should().BeFalse("outside the triangle");
+    }
+
+    [Fact]
+    public void PolygonWithOnlyAnInteriorColour_StillFills()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Polygon /F 4 /Rect [0 0 200 200] /Vertices [20 20 180 20 100 180] /IC [0 0 1] >>");
+        Ink.IsBlue(Ink.At(bmp, 100, 80)).Should().BeTrue();
+        Ink.Count(bmp, Ink.IsRed).Should().Be(0);
+    }
+
+    [Fact]
+    public void PolyLine_IsOpen_AndIgnoresTheInteriorColour()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /PolyLine /F 4 /Rect [0 0 200 200] " +
+                                     "/Vertices [20 20 180 20 100 180] /C [1 0 0] /IC [0 0 1] /BS << /W 4 >> >>");
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(0, "a PolyLine has no interior (Table 179)");
+        Ink.IsRed(Ink.At(bmp, 100, 20)).Should().BeTrue("first segment");
+        Ink.IsInk(Ink.At(bmp, 60, 100)).Should().BeFalse("no closing segment back to 20,20");
+    }
+
+    [Fact]
+    public void DegenerateVertexLists_DrawNothing()
+    {
+        using var bmp = RenderAnnots(
+            "<< /Type /Annot /Subtype /Polygon /F 4 /Rect [0 0 200 200] /Vertices [20 20] /C [1 0 0] >>",
+            "<< /Type /Annot /Subtype /PolyLine /F 4 /Rect [0 0 200 200] /C [1 0 0] >>",
+            "<< /Type /Annot /Subtype /Ink /F 4 /Rect [0 0 200 200] /C [1 0 0] >>",
+            "<< /Type /Annot /Subtype /Line /F 4 /Rect [0 0 200 200] /C [1 0 0] >>");
+        Ink.Count(bmp).Should().Be(0);
+    }
+
+    [Fact]
+    public void InkAnnotation_DrawsEachStrokeAsAPolyline_AndASinglePointAsADot()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Ink /F 4 /Rect [0 0 200 200] /C [0 0 1] /BS << /W 6 >> " +
+                                     "/InkList [[20 20 100 20 100 100] [150 150] []] >>");
+        Ink.IsBlue(Ink.At(bmp, 60, 20)).Should().BeTrue();
+        Ink.IsBlue(Ink.At(bmp, 100, 60)).Should().BeTrue();
+        Ink.IsInk(Ink.At(bmp, 60, 60)).Should().BeFalse("no segment closes the stroke");
+        Ink.IsBlue(Ink.At(bmp, 150, 150)).Should().BeTrue("the one-point stroke is a dot");
+    }
+
+    [Theory]
+    [InlineData("/BS << /W 4 /S /D /D [10 10] >>", true)]
+    [InlineData("/BS << /W 4 /S /D /D [10] >>", true)]
+    [InlineData("/BS << /W 4 /S /D >>", true)]
+    [InlineData("/BS << /W 4 /S /D /D [10 10 5] >>", true)]
+    [InlineData("/BS << /W 4 /S /D /D [0 0] >>", false)]
+    [InlineData("/BS << /W 4 /S /S >>", false)]
+    public void BorderStyleDashed_LeavesGapsInTheStroke(string bs, bool dashed)
+    {
+        // §12.5.4 Table 166: /S /D with /D (default [3]); an all-zero pattern
+        // is no pattern. Measured along the line: a solid stroke inks every
+        // pixel of the segment, a dashed one leaves gaps.
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /Line /F 4 /Rect [0 0 200 200] /L [20 100 180 100] /C [1 0 0] {bs} >>");
+        var runs = Ink.RunStarts(bmp, 100, Ink.IsRed);
+        if (dashed)
+            runs.Count.Should().BeGreaterThan(3, bs);
+        else
+            runs.Should().HaveCount(1, bs);
+    }
+
+    [Fact]
+    public void SquareAndCircle_WithDashedBorders_AreDashed()
+    {
+        using var bmp = RenderAnnots(
+            "<< /Type /Annot /Subtype /Square /F 4 /Rect [20 20 90 90] /C [1 0 0] /BS << /W 2 /S /D /D [6 6] >> >>",
+            "<< /Type /Annot /Subtype /Circle /F 4 /Rect [110 110 190 190] /C [0 0 1] /IC [1 1 0] /BS << /W 2 /S /D >> >>");
+        Ink.RunStarts(bmp, 21, Ink.IsRed).Count.Should().BeGreaterThan(3, "dashed bottom edge");
+        Ink.IsInk(Ink.At(bmp, 150, 150)).Should().BeTrue("the circle's /IC interior");
+    }
+
+    // ── text markup (§12.5.6.10) ───────────────────────────────────────────
+
+    private const string Quad = "/QuadPoints [20 120 180 120 20 100 180 100]";
+
+    [Theory]
+    [InlineData("Highlight")]
+    [InlineData("Underline")]
+    [InlineData("StrikeOut")]
+    [InlineData("Squiggly")]
+    public void TextMarkup_DrawsInsideItsQuad(string subtype)
+    {
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /{subtype} /F 4 /Rect [10 90 190 130] {Quad} /C [0 0 1] >>");
+        var b = Ink.Bounds(bmp)!.Value;
+        b.Bottom.Should().BeGreaterThanOrEqualTo(97, subtype);
+        b.Top.Should().BeLessThanOrEqualTo(123, subtype);
+        if (subtype == "Highlight")
+        {
+            Ink.IsBlue(Ink.At(bmp, 100, 110)).Should().BeTrue("the quad is filled");
+            b.Left.Should().BeApproximately(16, 1.5, "ends overshoot by height / 5 (#1004)");
+        }
+        else
+        {
+            var lineY = subtype switch { "Underline" => 102.4, "StrikeOut" => 110, _ => 103.2 };
+            Ink.Count(bmp).Should().BeLessThan(160 * 8, $"{subtype} is a thin line");
+            Ink.Bounds(bmp)!.Value.Bottom.Should().BeLessThan(lineY + 1, subtype);
+            Ink.Bounds(bmp)!.Value.Top.Should().BeGreaterThan(lineY - 1, subtype);
+        }
+    }
+
+    [Fact]
+    public void UncolouredHighlight_IsYellow_AndUncolouredUnderlineIsBlack()
+    {
+        using var bmp = RenderAnnots(
+            $"<< /Type /Annot /Subtype /Highlight /F 4 /Rect [10 90 190 130] {Quad} >>",
+            "<< /Type /Annot /Subtype /Underline /F 4 /Rect [10 20 190 60] /QuadPoints [20 50 180 50 20 30 180 30] >>");
+        var y = Ink.At(bmp, 100, 110);
+        ((int)y.Blue).Should().BeLessThan(40);
+        ((int)y.Red).Should().BeGreaterThan(240);
+        Ink.Count(bmp, Ink.IsBlack).Should().BeGreaterThan(100);
+    }
+
+    [Fact]
+    public void TextMarkupWithoutQuadPoints_UsesItsRect()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /StrikeOut /F 4 /Rect [20 100 180 120] /C [1 0 0] >>");
+        Ink.IsRed(Ink.At(bmp, 100, 110)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void HighlightAtHalfOpacity_IsBlendedOnce()
+    {
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /Highlight /F 4 /Rect [10 90 190 130] {Quad} /C [0 0 1] /CA 0.5 >>");
+        var c = Ink.At(bmp, 100, 110);
+        ((int)c.Red).Should().BeInRange(118, 138, "#1072: /CA applied once, not squared");
+    }
+
+    // ── links (§12.5.6.5) ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("", 1.0)]
+    [InlineData("/C [1 0 0] /Border [0 0 3]", 3.0)]
+    [InlineData("/BS << /S /S >>", 1.0)]
+    [InlineData("/Border [0 0 0]", 0.0)]
+    [InlineData("/Border [0 0]", 0.0)]
+    [InlineData("/BS << /W 0 >>", 0.0)]
+    [InlineData("/Border [0 0 60]", 0.0)]
+    public void LinkBorder_FollowsTheWidthLadder(string border, double width)
+    {
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /Link /F 4 /Rect [50 50 150 150] {border} >>");
+        if (width == 0)
+        {
+            Ink.Count(bmp).Should().Be(0, border);
+            return;
+        }
+
+        InkInside(bmp, 50 - width / 2, 50 - width / 2, 150 + width / 2, 150 + width / 2, border, 1);
+        Ink.IsInk(Ink.At(bmp, 100, 100)).Should().BeFalse("a border, not a fill");
+        if (border.Contains("/C"))
+            Ink.IsRed(Ink.At(bmp, 50, 100)).Should().BeTrue();
+    }
+
+    // ── widgets (§12.5.6.19, §12.7) ────────────────────────────────────────
+
+    [Fact]
+    public void CheckedCheckbox_DrawsAnInsetTick_AndUncheckedDrawsNothing()
+    {
+        using var on = RenderAnnots("<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AS /Yes /Rect [50 50 150 150] >>");
+        using var off = RenderAnnots("<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AS /Off /V /Yes /Rect [50 50 150 150] >>");
+        InkInside(on, 55, 55, 145, 145, "the tick sits strictly inside the box", 0);
+        Ink.Count(on).Should().BeGreaterThan(200);
+        Ink.Count(off).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("/Ff 32768", "radio")]
+    [InlineData("/Ff 65536", "push button")]
+    [InlineData("/Parent << /FT /Btn /Ff 32768 >>", "radio by an inherited /Ff")]
+    public void RadioAndPushButtonWidgets_WithoutAppearances_DrawNothing(string flags, string what)
+    {
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AS /Yes {flags} /Rect [50 50 150 150] >>");
+        Ink.Count(bmp).Should().Be(0, what);
+    }
+
+    [Fact]
+    public void WidgetWithMkColours_FillsTheBackgroundAndStrokesTheBorder()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AS /Yes /Rect [50 50 150 150] " +
+                                     "/MK << /BG [1 1 0] /BC [0 0 1] >> /BS << /W 4 >> >>");
+        var bg = Ink.At(bmp, 60, 140);
+        ((int)bg.Blue).Should().BeLessThan(40, "yellow background");
+        Ink.IsBlue(Ink.At(bmp, 50, 100)).Should().BeTrue("blue border");
+        Ink.Count(bmp, Ink.IsBlack).Should().BeGreaterThan(100, "and the tick on top");
+    }
+
+    [Theory]
+    [InlineData("/MK << /BG [0.5] >>", 128, 128, 128)]
+    [InlineData("/MK << /BG [0 1 1 0] >>", 255, 0, 0)]
+    [InlineData("/MK << /BG [] >>", 255, 255, 255)]
+    [InlineData("/MK << /BG [1 0] >>", 255, 255, 255)]
+    public void MkColourArrays_FollowTheirComponentCount(string mk, int r, int g, int b)
+    {
+        // Gray, RGB or CMYK by length (Table 192); 0 or 2 components: none.
+        using var bmp = RenderAnnots($"<< /Type /Annot /Subtype /Widget /FT /Tx /F 4 /Rect [50 50 150 150] {mk} >>");
+        var c = Ink.At(bmp, 100, 100);
+        ((int)c.Red).Should().BeInRange(r - 40, r + 40, mk);
+        ((int)c.Green).Should().BeInRange(g - 40, g + 40, mk);
+        ((int)c.Blue).Should().BeInRange(b - 40, b + 40, mk);
+    }
+
+    [Theory]
+    [InlineData("/DA (/Helv 12 Tf 0 0 1 rg) /Q 0", 52, 100)]
+    [InlineData("/DA (/Helv 12 Tf 0 0 1 rg) /Q 1", 60, 140)]
+    [InlineData("/DA (/Helv 12 Tf 0 0 1 rg) /Q 2", 100, 148)]
+    [InlineData("/DA (/Helv 0 Tf 0 0 1 rg)", 50, 150)]
+    public void TextFieldValue_IsDrawnInsideTheFieldAtItsQuadding(string da, double minLeft, double maxRight)
+    {
+        using var bmp = RenderAnnotsWith(null,
+            "/AcroForm << /DR << /Font << /Helv << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>",
+            $"<< /Type /Annot /Subtype /Widget /FT /Tx /F 4 /V (Hello) {da} /Rect [50 60 150 90] >>");
+        var b = Ink.Bounds(bmp, Ink.IsBlue)!.Value;
+        b.Left.Should().BeGreaterThanOrEqualTo(minLeft - 1, da);
+        b.Right.Should().BeLessThanOrEqualTo(maxRight + 1, da);
+        b.Bottom.Should().BeGreaterThanOrEqualTo(60, da);
+        b.Top.Should().BeLessThanOrEqualTo(90, da);
+    }
+
+    [Fact]
+    public void AutoSizedTextField_ShrinksALongValueToFitTheField()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Widget /FT /Tx /F 4 /DA (/Helv 0 Tf 0 g) " +
+                                     "/V (A rather long value that cannot fit at twelve points) /Rect [50 60 150 90] >>");
+        InkInside(bmp, 50, 60, 150, 90, "auto size fits the field", 0.5);
+        (Ink.Bounds(bmp)!.Value.Right - Ink.Bounds(bmp)!.Value.Left).Should().BeGreaterThan(80, "and fills most of its width");
+    }
+
+    [Fact]
+    public void HighlightFormFields_TintsFieldsUnderTheirValue()
+    {
+        var options = new RenderOptions { Dpi = 72, HighlightFormFields = true };
+        using var bmp = RenderAnnotsWith(options, "", "<< /Type /Annot /Subtype /Widget /FT /Tx /F 4 /Rect [50 50 150 150] >>");
+        Ink.Count(bmp, c => c != SKColors.White).Should().BeGreaterThan(9000, "the 100 x 100 field is tinted");
+    }
+
+    // ── free text (§12.5.6.6) ──────────────────────────────────────────────
+
+    [Fact]
+    public void FreeText_FillsWithC_BordersInTheDaColour_AndDrawsItsFirstLineAtTheTop()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] /C [1 1 0] " +
+                                     "/DA (/Helv 14 Tf 0 0 1 rg) /Contents (one two three four five six seven eight nine ten) >>");
+        var bg = Ink.At(bmp, 25, 45);
+        ((int)bg.Blue).Should().BeLessThan(40, "/C is the background");
+        var blue = Ink.Bounds(bmp, Ink.IsBlue)!.Value;
+        blue.Left.Should().BeGreaterThanOrEqualTo(19);
+        blue.Right.Should().BeLessThanOrEqualTo(181);
+        var border = Ink.At(bmp, 19.5, 100); // the outer half of the 1 pt border, over white
+        ((int)border.Blue - border.Red).Should().BeGreaterThan(60, $"the border is in the /DA colour, found {border}");
+        var text = Ink.Bounds(bmp, Ink.IsBlue, within: (23, 43, 177, 157))!.Value;
+        // Latin contents take the single-line path: the first line, top
+        // aligned and clipped to the rect (multi-line layout is only on the
+        // complex-script path, #1363).
+        text.Top.Should().BeGreaterThan(140, "the line sits at the top of the box");
+        (text.Top - text.Bottom).Should().BeLessThan(20, "one line");
+        text.Right.Should().BeLessThanOrEqualTo(177, "clipped to the rect");
+    }
+
+    [Theory]
+    [InlineData("/Border [0 0 0]")]
+    [InlineData("/Border [0 0 3]")]
+    [InlineData("")]
+    public void FreeTextWithoutDa_IsAFilledOrOutlinedRectangle(string border)
+    {
+        using var filled = RenderAnnots($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] /C [0 0 1] {border} /Contents (x) >>");
+        using var outlined = RenderAnnots($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] {border} /Contents (x) >>");
+        Ink.IsBlue(Ink.At(filled, 100, 100)).Should().BeTrue(border);
+        if (border == "/Border [0 0 0]")
+            Ink.Count(outlined).Should().Be(0, "a stated zero width and no colour draws nothing");
+        else
+            Ink.IsInk(Ink.At(outlined, 20, 100)).Should().BeTrue(border);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void FreeTextComplexScript_IsShapedAndAlignedInsideTheRect(int q)
+    {
+        RequireShaping();
+        // Hebrew takes the shaping path (#1363); LiberationSans, the bundled
+        // Helvetica substitute, carries Hebrew, so no system font is needed.
+        using var bmp = RenderAnnots(
+            $"<< /Type /Annot /Subtype /FreeText /F 4 /DA (/Helv 16 Tf 1 0 0 rg) /Border [0 0 0] /Q {q} " +
+            "/Contents <FEFF05E905DC05D505DD002005E905DC05D505DD> /Rect [20 80 180 140] >>");
+        var b = Ink.Bounds(bmp, Ink.IsRed);
+        b.Should().NotBeNull();
+        b!.Value.Left.Should().BeGreaterThanOrEqualTo(20);
+        b.Value.Right.Should().BeLessThanOrEqualTo(180);
+        var centre = (b.Value.Left + b.Value.Right) / 2;
+        switch (q)
+        {
+            case 0: b.Value.Left.Should().BeLessThan(30); break;
+            case 1: centre.Should().BeApproximately(100, 6); break;
+            default: b.Value.Right.Should().BeGreaterThan(170); break;
+        }
+    }
+
+    [Fact]
+    public void FreeTextComplexScript_WrapsLongContentAndClipsAtTheRect()
+    {
+        RequireShaping();
+        var word = "05E905DC05D505DD0020";
+        using var bmp = RenderAnnots(
+            "<< /Type /Annot /Subtype /FreeText /F 4 /DA (/Helv 16 Tf 2 Tr 1 0 0 rg 1 0 0 RG) /Border [0 0 0] " +
+            $"/Contents <FEFF{string.Concat(Enumerable.Repeat(word, 30))}> /Rect [20 80 180 140] >>");
+        InkInside(bmp, 20, 80, 180, 140, "clipped to the rect", 0.5);
+        var b = Ink.Bounds(bmp)!.Value;
+        (b.Top - b.Bottom).Should().BeGreaterThan(40, "more than one line");
+    }
+
+    /// <summary>
+    /// The complex-script path shapes with HarfBuzz. This test project ships
+    /// HarfBuzz's native library for macOS and Windows only (through
+    /// SkiaSharp.HarfBuzz), so on Linux there is nothing to shape with and the
+    /// renderer reports "shaping unavailable" instead of drawing.
+    /// </summary>
+    private static void RequireShaping()
+    {
+        try
+        {
+            using var buffer = new HarfBuzzSharp.Buffer();
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or TypeInitializationException)
+        {
+            Assert.Skip("HarfBuzz's native library is not available on this platform (the test project ships it for macOS and Windows)");
+        }
+    }
+
+    // ── sticky notes (§12.5.6.4; excise draws a card, #1794) ──────────────
+
+    [Fact]
+    public void StickyNote_DrawsItsCardAtThePopupRect_WithItsContents()
+    {
+        var f = new MigrationFixture();
+        var popup = f.Add("<< /Type /Annot /Subtype /Popup /Rect [100 20 190 110] >>");
+        var note = f.Add($"<< /Type /Annot /Subtype /Text /F 4 /Rect [10 170 27 187] /C [1 1 0] /Popup {popup} 0 R " +
+                         "/Contents (A long sticky note whose text wraps onto several lines and must stay inside its card) >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{note} 0 R {popup} 0 R]"));
+        InkInside(bmp, 100, 20, 190, 110, "the card is at the popup's rect, not the icon's", 1);
+        Ink.Count(bmp, c => c.Red < 150 && c.Green < 150).Should().BeGreaterThan(50, "the contents are drawn on it in a dark ink");
+    }
+
+    [Fact]
+    public void StickyNoteWithoutPopup_IsCappedAtTheLargestCard_AndAnEmptyNoteStillDraws()
+    {
+        using var whole = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [0 0 200 200] /Contents (x) >>");
+        using var tiny = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [50 150 50 150] >>");
+        Ink.Count(whole).Should().BeLessThan(40000, "a page-sized /Rect is capped");
+        InkInside(tiny, 50, 150 - 17, 50 + 17, 150, "a degenerate rect grows to the icon size", 1);
+    }
+
+    [Fact]
+    public void StickyNoteWithAVeryLongWord_TruncatesWithAnEllipsis()
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Text /F 4 /Rect [20 100 120 160] /C [0.8 0.9 1] " +
+                                     $"/Contents ({new string('W', 200)}) >>");
+        InkInside(bmp, 20, 100, 120, 160, "nothing leaves the card", 1);
+    }
+
+    // ── supplied appearances (§12.5.5) ─────────────────────────────────────
+
+    [Fact]
+    public void SuppliedAppearance_IsMappedOntoTheRect_ThroughItsMatrix()
+    {
+        // §12.5.5: BBox transformed by /Matrix, then fitted to /Rect.
+        var f = new MigrationFixture();
+        var ap = f.AddForm("0 0 10 10", "1 0 0 rg 0 0 10 10 re f", "/Matrix [1 0 0 1 0 0]");
+        var rotated = f.AddForm("0 0 20 10", "0 0 1 rg 0 0 20 10 re f", "/Matrix [0 1 -1 0 0 0]");
+        var a1 = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [20 20 80 80] /AP << /N {ap} 0 R >> >>");
+        var a2 = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [120 120 180 180] /AP << /N {rotated} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{a1} 0 R {a2} 0 R]"));
+        var red = Ink.Bounds(bmp, Ink.IsRed)!.Value;
+        (red.Left, red.Bottom, red.Right, red.Top).Should().Be((20.0, 20.0, 80.0, 80.0));
+        var blue = Ink.Bounds(bmp, Ink.IsBlue)!.Value;
+        (blue.Left, blue.Bottom, blue.Right, blue.Top).Should().Be((120.0, 120.0, 180.0, 180.0));
+    }
+
+    [Fact]
+    public void AppearanceState_SelectsTheSubDictionaryEntry()
+    {
+        var f = new MigrationFixture();
+        var on = f.AddForm("0 0 10 10", "1 0 0 rg 0 0 10 10 re f");
+        var offAp = f.AddForm("0 0 10 10", "0 0 1 rg 0 0 10 10 re f");
+        var widget = f.Add($"<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AS /On /Rect [20 20 80 80] /AP << /N << /On {on} 0 R /Off {offAp} 0 R >> >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{widget} 0 R]"));
+        Ink.Count(bmp, Ink.IsRed).Should().Be(3600);
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(0);
+    }
+
+    [Fact]
+    public void SuppliedAppearanceWithFontAndPattern_RunsLikePageContent()
+    {
+        var f = new MigrationFixture();
+        var font = f.AddType3Font(new[] { TextPositioningMigrationTests.Square }, new[] { 1000.0 });
+        var pattern = f.AddStream("<< /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >> >>",
+            "0 0 1 rg 0 0 5 5 re f");
+        var ap = f.AddForm("0 0 100 100", "BT /F1 20 Tf 10 10 Td (A) Tj ET /Pattern cs /P scn 50 50 40 40 re f",
+            $"/Resources << /Font << /F1 {font} 0 R >> /Pattern << /P {pattern} 0 R >> >>");
+        var annot = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [0 0 100 100] /AP << /N {ap} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{annot} 0 R]"));
+        Ink.Count(bmp, Ink.IsBlack).Should().Be(400, "the 20 x 20 glyph");
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(16 * 25, "16 pattern cells' painted quarters");
+    }
+
+    [Fact]
+    public void SuppliedAppearance_IgnoresTheAnnotationCA()
+    {
+        // Table 166: /CA "shall not be used if the annotation has an
+        // appearance stream" (#2218).
+        var f = new MigrationFixture();
+        var ap = f.AddForm("0 0 10 10", "1 0 0 rg 0 0 10 10 re f");
+        var annot = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /CA 0.3 /Rect [20 20 80 80] /AP << /N {ap} 0 R >> >>");
+        using var bmp = Render(f.Build("", "", $"/Annots [{annot} 0 R]"));
+        Ink.IsRed(Ink.At(bmp, 50, 50)).Should().BeTrue();
+        Ink.At(bmp, 50, 50).Green.Should().BeLessThan(10);
+    }
+
+    [Fact]
+    public void HiddenAndNoViewAnnotations_AreNotDrawn_AndRenderAnnotationsFalseDrawsNone()
+    {
+        var f = new MigrationFixture();
+        var ap = f.AddForm("0 0 10 10", "1 0 0 rg 0 0 10 10 re f");
+        var hidden = f.Add($"<< /Type /Annot /Subtype /Square /F 2 /Rect [20 20 80 80] /AP << /N {ap} 0 R >> >>");
+        var noView = f.Add($"<< /Type /Annot /Subtype /Square /F 32 /Rect [100 20 160 80] /AP << /N {ap} 0 R >> >>");
+        var shown = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [100 100 160 160] /AP << /N {ap} 0 R >> >>");
+        var pdf = f.Build("", "", $"/Annots [{hidden} 0 R {noView} 0 R {shown} 0 R]");
+        using var bmp = Render(pdf);
+        using var none = Render(pdf, new RenderOptions { Dpi = 72, RenderAnnotations = false });
+        Ink.Count(bmp, Ink.IsRed).Should().Be(3600);
+        Ink.Count(none).Should().Be(0);
+    }
+
+    [Fact]
+    public void MalformedAppearance_DoesNotStopThePageOrLaterAnnotations()
+    {
+        var f = new MigrationFixture();
+        var bad = f.AddForm("0 0 10 10", "1 0 0 rg 0 0 10 10 re f q q q ] >> ( BT /Nope 9 Tf");
+        var good = f.AddForm("0 0 10 10", "0 0 1 rg 0 0 10 10 re f");
+        var a1 = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [20 20 80 80] /AP << /N {bad} 0 R >> >>");
+        var a2 = f.Add($"<< /Type /Annot /Subtype /Square /F 4 /Rect [100 100 160 160] /AP << /N {good} 0 R >> >>");
+        using var bmp = Render(f.Build("", "0 1 0 rg 0 180 20 20 re f", $"/Annots [{a1} 0 R {a2} 0 R]"));
+        Ink.Count(bmp, Ink.IsGreen).Should().Be(400, "the page content");
+        Ink.Count(bmp, Ink.IsBlue).Should().Be(3600, "the annotation after the malformed one");
+    }
+}
