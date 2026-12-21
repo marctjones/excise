@@ -2,7 +2,7 @@
 
   <!-- #2367: the independent reference tools (mutool, Ghostscript, pdftocairo, PDFium,
        PDFBox, qpdf, pdftotext, veraPDF) that tests and tools/ compare excise against.
-       Development only: no shipped project (App, Cli, Ocr, Avalonia, Rendering) references
+       Development only: no shipped project (App, Cli, Redaction, Avalonia, Rendering) references
        this one. What the shipped app runs itself, the optional mutool text check behind
        the redaction confidence report, is in Excise.Rendering/Verification. -->
   <PropertyGroup>
@@ -22,7 +22,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.RenderTools" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
-    <InternalsVisibleTo Include="Excise.Ocr.Tests" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
   </ItemGroup>

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Ocr;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -51,7 +51,7 @@ public sealed class RedactCommandHandlerTests : IDisposable
         result.Count.Should().Be(1);
         result.InputPath.Should().Be(Path.GetFullPath(input));
         result.OutputPath.Should().Be(Path.GetFullPath(output));
-        result.CarrierNotes.Should().NotContain(Excise.Ocr.ImageTextCoverage.RedactionNote,
+        result.CarrierNotes.Should().NotContain(Excise.Redaction.ImageTextCoverage.RedactionNote,
             "a page with no image has no image text to leave unchecked");
         stdout.ToString().Should().BeEmpty();
         stderr.ToString().Should().BeEmpty(
@@ -107,7 +107,7 @@ public sealed class RedactCommandHandlerTests : IDisposable
             cancellationToken: TestContext.Current.CancellationToken);
 
         result.Count.Should().Be(1);
-        result.CarrierNotes.Should().Contain(Excise.Ocr.ImageTextCoverage.RedactionNote);
+        result.CarrierNotes.Should().Contain(Excise.Redaction.ImageTextCoverage.RedactionNote);
     }
 
     [Fact]

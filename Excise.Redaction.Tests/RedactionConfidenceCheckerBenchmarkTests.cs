@@ -7,7 +7,7 @@ using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Ocr.Tests;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #650: real timing for <see cref="RedactionConfidenceChecker"/> against a

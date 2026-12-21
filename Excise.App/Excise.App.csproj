@@ -208,7 +208,7 @@
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
     <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
-    <ProjectReference Include="..\Excise.Ocr\Excise.Ocr.csproj" />
+    <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
   </ItemGroup>
 
 </Project>

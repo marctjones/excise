@@ -4,7 +4,7 @@ using System.IO;
 using Excise.Core.Document;
 using Excise.Rendering.Verification;
 
-namespace Excise.Ocr;
+namespace Excise.Redaction;
 
 /// <summary>Per-page or whole-document verdict from <see cref="RedactionConfidenceChecker"/>.</summary>
 public enum RedactionConfidenceTier

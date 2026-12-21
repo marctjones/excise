@@ -56,7 +56,7 @@
       Excise.Rendering   font and image decoders (CidCMap, CffParser, JpxImage, ...), PdfFunctionEvaluator
       Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
       Excise.App         SeparatorMatching and a few view helpers
-      Excise.Ocr, excise the shared redact-a-file workflow (TermRedactionRunner), which composes the
+      Excise.Redaction and excise (the CLI): the shared redact-a-file workflow (TermRedactionRunner), which composes the
                          mutool confidence gate and so stays above Core: PdfDocumentLifetime,
                          RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
       Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
@@ -91,8 +91,8 @@
     <InternalsVisibleTo Include="Excise.App" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <!-- #1501: TermRedactionRunner opens its input through PdfDocumentLifetime,
-         like every other CLI workflow (#1836 F1836a allows Ocr here). -->
-    <InternalsVisibleTo Include="Excise.Ocr" />
+         like every other CLI workflow (#1836 F1836a allows Excise.Redaction here). -->
+    <InternalsVisibleTo Include="Excise.Redaction" />
   </ItemGroup>
 
 </Project>

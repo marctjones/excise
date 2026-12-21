@@ -69,12 +69,12 @@ public sealed class AuditInspectionHandlerTests : IDisposable
         {
             var human = await RunCliCaptureAsync(["audit", path]);
             human.ExitCode.Should().Be(0);
-            human.StdOut.Should().Contain(Excise.Ocr.ImageTextCoverage.AuditNote);
+            human.StdOut.Should().Contain(Excise.Redaction.ImageTextCoverage.AuditNote);
 
             var json = await RunCliCaptureAsync(["audit", path, "--json"]);
             using var document = JsonDocument.Parse(json.StdOut);
             document.RootElement.GetProperty("not_checked")[0].GetString()
-                .Should().Be(Excise.Ocr.ImageTextCoverage.AuditNote);
+                .Should().Be(Excise.Redaction.ImageTextCoverage.AuditNote);
         }
         finally { File.Delete(path); }
     }

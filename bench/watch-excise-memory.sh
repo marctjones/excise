@@ -28,7 +28,7 @@ while true; do
     # ones whose argv[0] literally says "Excise".
     ps -axo pid=,rss=,command= | while read -r pid rss cmd; do
         case "$cmd" in
-            *Excise.App*|*Excise.Cli*|*Excise.Core*|*Excise.Rendering*|*Excise.Avalonia*|*Excise.Ocr*|*Excise.RenderTools*|*excise.app*)
+            *Excise.App*|*Excise.Cli*|*Excise.Core*|*Excise.Rendering*|*Excise.Avalonia*|*Excise.Redaction*|*Excise.RenderTools*|*excise.app*)
                 ;;
             *)
                 continue

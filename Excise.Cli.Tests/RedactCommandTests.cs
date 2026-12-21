@@ -6,7 +6,7 @@ using Excise.Cli.Commands;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
-using Excise.Ocr;
+using Excise.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Excise.TestSupport;

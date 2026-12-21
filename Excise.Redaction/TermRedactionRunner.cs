@@ -1,7 +1,7 @@
 using Excise.Core.Document;
 using Excise.Core.Redaction;
 
-namespace Excise.Ocr;
+namespace Excise.Redaction;
 
 /// <summary>
 /// What to redact, from which file, into which file (#1501). The redaction

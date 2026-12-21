@@ -47,7 +47,7 @@ t Excise.Core.Tests Excise.Core.Tests
 t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
-t Excise.Ocr.Tests Excise.Ocr.Tests
+t Excise.Redaction.Tests Excise.Redaction.Tests
 # Rendering in three parts, split by the Kind trait every test class carries (#2162): the unit half
 # needs no external tool; the oracle half needs mutool, Ghostscript and the corpora. Soak joins the
 # unit half. The strict render-quality scan (smoke + federal pages against their rendering contracts,
@@ -72,10 +72,10 @@ step app-oracles-floor scripts/check-oracle-floor.sh "$out/app-oracles.trx" 11 "
 step core-oracles-floor scripts/check-oracle-floor.sh "$out/core-oracles.trx" 14 "Core.Tests tool-gated"
 step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "redaction suites (trx union)" \
     --select --run-dir "$out" --sln excise.sln --discover \
-    $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Ocr.Tests) \
+    $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Redaction.Tests) \
     $(trx rendering-deterministic) $(trx rendering-oracles) $(trx Excise.App.Tests) \
     --floor Excise.Core.Tests=458:458 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
-    --floor Excise.Cli.Tests=6:6 --floor Excise.Ocr.Tests=22:22 --total-floor 1698:868 \
+    --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=22:22 --total-floor 1698:868 \
     --class-floor RedactionCollateralHarness=900:90 --class-floor RedactionRemoteCollateralTests=12:12 \
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.

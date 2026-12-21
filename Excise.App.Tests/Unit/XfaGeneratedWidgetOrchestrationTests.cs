@@ -9,7 +9,7 @@ using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
 using Excise.Core.Xfa;
-using Excise.Ocr;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

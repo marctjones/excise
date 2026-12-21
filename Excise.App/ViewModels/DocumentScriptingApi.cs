@@ -9,7 +9,7 @@ using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using Excise.Core.Encryption;
-using Excise.Ocr;
+using Excise.Redaction;
 
 namespace Excise.App.ViewModels;
 
@@ -80,7 +80,7 @@ internal sealed class DocumentScriptingApi
     public System.Collections.Generic.IReadOnlyList<TermRedactionResult> LastTextRedactionResults
     {
         // No initializer: `= []` would make the constructor instantiate a collection of an
-        // Excise.Ocr type and load that assembly while the view model is built. The empty list
+        // Excise.Redaction type and load that assembly while the view model is built. The empty list
         // is created only when a script reads the property.
         get => _lastTextRedactionResults ?? System.Array.Empty<TermRedactionResult>();
         private set => _lastTextRedactionResults = value;

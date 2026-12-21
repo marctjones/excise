@@ -29,7 +29,7 @@ public class FormCalcContainmentTests
     [Fact]
     public void OnlyTheXfaScriptRunnerReachesTheInterpreter()
     {
-        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Ocr")
+        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction")
             .Where(s => s.Text.Contains("FormCalcInterpreter", StringComparison.Ordinal)
                         && !s.Path.Contains($"{Path.DirectorySeparatorChar}FormCalc{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) != "XfaScripts.cs")

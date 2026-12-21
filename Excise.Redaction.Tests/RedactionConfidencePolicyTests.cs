@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Ocr;
+using Excise.Redaction;
 using Xunit;
 
-namespace Excise.Ocr.Tests;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #650: <c>excise redact</c>'s policy for what to do with a
@@ -11,7 +11,7 @@ namespace Excise.Ocr.Tests;
 /// that. Tests <see cref="RedactionConfidencePolicy.Enforce"/> directly with
 /// synthetic reports rather than needing a real SEVERE/Unverified PDF
 /// fixture — the classification math itself is covered separately in
-/// <c>Excise.Ocr.Tests.RedactionConfidenceCheckerTests</c>.
+/// <c>Excise.Redaction.Tests.RedactionConfidenceCheckerTests</c>.
 /// </summary>
 public class RedactionConfidencePolicyTests
 {

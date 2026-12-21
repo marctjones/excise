@@ -19,9 +19,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.App.Tests", "Excise.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Cli.Tests", "Excise.Cli.Tests\Excise.Cli.Tests.csproj", "{0E0EAC56-8258-4758-B1E0-4CAE804D1413}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Ocr", "Excise.Ocr\Excise.Ocr.csproj", "{D6639C1C-D996-43E5-B4DA-D949322E26CA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Redaction", "Excise.Redaction\Excise.Redaction.csproj", "{D6639C1C-D996-43E5-B4DA-D949322E26CA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Ocr.Tests", "Excise.Ocr.Tests\Excise.Ocr.Tests.csproj", "{8E4FCBBF-3440-4153-963B-BE9F99C3565A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Redaction.Tests", "Excise.Redaction.Tests\Excise.Redaction.Tests.csproj", "{8E4FCBBF-3440-4153-963B-BE9F99C3565A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Avalonia", "Excise.Avalonia\Excise.Avalonia.csproj", "{631FD4D3-33E1-4EDF-AD1C-B07F91C73A84}"
 EndProject

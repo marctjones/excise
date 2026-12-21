@@ -4,7 +4,7 @@ using Excise.Core.Document;
 
 using Excise.Cli;
 using Excise.Core.Primitives;
-using Excise.Ocr;
+using Excise.Redaction;
 
 namespace Excise.Cli.Commands;
 

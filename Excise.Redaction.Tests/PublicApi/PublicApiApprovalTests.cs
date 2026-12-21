@@ -5,10 +5,10 @@ using AwesomeAssertions;
 using PublicApiGenerator;
 using Xunit;
 
-namespace Excise.Ocr.Tests.PublicApi;
+namespace Excise.Redaction.Tests.PublicApi;
 
 /// <summary>
-/// Public-API snapshot for <c>Excise.Ocr</c> (#910). Unlike the packable-library
+/// Public-API snapshot for <c>Excise.Redaction</c> (#910). Unlike the packable-library
 /// gates (#383/#384), the point here is not SemVer stability — it is
 /// INVENTORY: <c>scripts/check-unwired-api.sh</c> reads
 /// <c>PublicApi/*.approved.txt</c> as its universe, and until this file
@@ -20,13 +20,13 @@ namespace Excise.Ocr.Tests.PublicApi;
 public class PublicApiApprovalTests
 {
     [Fact]
-    public void ExciseOcr_PublicApi_MatchesApprovedBaseline()
+    public void ExciseRedaction_PublicApi_MatchesApprovedBaseline()
     {
-        var api = typeof(Excise.Ocr.TermRedactionRunner).Assembly
+        var api = typeof(Excise.Redaction.TermRedactionRunner).Assembly
             .GeneratePublicApi(new ApiGeneratorOptions { IncludeAssemblyAttributes = false })
             .Replace("\r\n", "\n")
             .TrimEnd() + "\n";
-        var file = Path.Combine(ApprovedDir(), "Excise.Ocr.approved.txt");
+        var file = Path.Combine(ApprovedDir(), "Excise.Redaction.approved.txt");
         if (Environment.GetEnvironmentVariable("APPROVE_PUBLIC_API") == "1")
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -37,8 +37,8 @@ public class PublicApiApprovalTests
             $"missing baseline {file} — run once with APPROVE_PUBLIC_API=1");
         var approved = File.ReadAllText(file).Replace("\r\n", "\n");
         api.Should().Be(approved,
-            "the Excise.Ocr public API must not change without an intentional review. " +
-            "If deliberate, re-run with APPROVE_PUBLIC_API=1 and commit the updated Excise.Ocr.approved.txt.");
+            "the Excise.Redaction public API must not change without an intentional review. " +
+            "If deliberate, re-run with APPROVE_PUBLIC_API=1 and commit the updated Excise.Redaction.approved.txt.");
     }
 
     private static string ApprovedDir([CallerFilePath] string thisFile = "")

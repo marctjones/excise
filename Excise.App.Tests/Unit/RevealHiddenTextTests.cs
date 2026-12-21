@@ -69,25 +69,25 @@ public class RevealHiddenTextTests : IDisposable
     }
 
     /// <summary>
-    /// Excise.Ocr (the redact-a-file workflow and its confidence check) is a lazy
+    /// Excise.Redaction (the redact-a-file workflow and its confidence check) is a lazy
     /// dependency (#341, #1780): building the view model, opening a document and
     /// the structural reveal must not load it; reading the scripted redaction
     /// results must. The last step is the detector's own positive control: a
-    /// probe that could not see Excise.Ocr load would make the absence checks
+    /// probe that could not see Excise.Redaction load would make the absence checks
     /// vacuous.
     /// </summary>
     /// <remarks>
     /// "Not loaded" is process-wide state, so it can only be observed in a process
-    /// that no earlier test has loaded Excise.Ocr in. The skip says so;
+    /// that no earlier test has loaded Excise.Redaction in. The skip says so;
     /// scripts/verify-lazy-startup.sh runs this test alone and treats a skip as
     /// red. Every scan is awaited to completion: a load watch detached when the
     /// toggle returns misses the JIT on the scan's worker thread.
     /// </remarks>
     [FixedAvaloniaFact]
-    public async Task ExciseOcr_IsNotLoadedByStartupOrStructuralReveal_ButIsByScriptedRedactionResults()
+    public async Task ExciseRedaction_IsNotLoadedByStartupOrStructuralReveal_ButIsByScriptedRedactionResults()
     {
-        Assert.SkipWhen(IsLoaded("Excise.Ocr"),
-            "Excise.Ocr is already loaded by an earlier test in this process, so its absence cannot be " +
+        Assert.SkipWhen(IsLoaded("Excise.Redaction"),
+            "Excise.Redaction is already loaded by an earlier test in this process, so its absence cannot be " +
             "observed; scripts/verify-lazy-startup.sh runs this test alone in a fresh process and fails on a skip.");
 
         var path = Path.Combine(Path.GetTempPath(), $"lazy-ocr-{Guid.NewGuid():N}.pdf");
@@ -106,13 +106,13 @@ public class RevealHiddenTextTests : IDisposable
         AssertOcrNotLoaded("a completed structural hidden-text scan");
 
         ReadScriptedRedactionResults(vm);
-        IsLoaded("Excise.Ocr").Should().BeTrue(
-            "the scripted redaction results are typed in Excise.Ocr; if reading them does not " +
+        IsLoaded("Excise.Redaction").Should().BeTrue(
+            "the scripted redaction results are typed in Excise.Redaction; if reading them does not " +
             "load it, the absence checks above cannot be trusted");
     }
 
-    // Its own method: JIT-compiling the async test body would load Excise.Ocr
-    // before the first absence check if the body named an Excise.Ocr type.
+    // Its own method: JIT-compiling the async test body would load Excise.Redaction
+    // before the first absence check if the body named an Excise.Redaction type.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void ReadScriptedRedactionResults(MainWindowViewModel vm)
         => vm.LastTextRedactionResults.Should().BeEmpty();
@@ -122,7 +122,7 @@ public class RevealHiddenTextTests : IDisposable
 
     private static void AssertOcrNotLoaded(string after)
     {
-        IsLoaded("Excise.Ocr").Should().BeFalse($"{after} must not load Excise.Ocr");
+        IsLoaded("Excise.Redaction").Should().BeFalse($"{after} must not load Excise.Redaction");
     }
 
     private static async Task WaitForHiddenTextScanAsync(

@@ -1,7 +1,7 @@
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
-namespace Excise.Ocr;
+namespace Excise.Redaction;
 
 /// <summary>
 /// #2413: excise has no OCR, so text painted into an image (a scan, a photo, a

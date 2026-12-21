@@ -470,7 +470,7 @@ partial class Program
         // Excise.Cli.Tests run under `-c Release` look for a Debug binary
         // that a Release-only build never produces, silently falling back to
         // `dotnet run -c Debug` — a full from-scratch Debug build of
-        // Excise.Cli + Excise.Core + Excise.Rendering + Excise.Ocr on every
+        // Excise.Cli + Excise.Core + Excise.Rendering + Excise.Redaction on every
         // single test run (~68s of Excise.Cli.Tests' ~72s wall-clock,
         // measured — see #731). Checking the filesystem for either
         // configuration's output is just as cheap and can't be wrong.

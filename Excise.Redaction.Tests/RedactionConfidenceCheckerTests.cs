@@ -6,7 +6,7 @@ using Excise.Core.Graphics;
 using Excise.ReferenceTools;
 using Xunit;
 
-namespace Excise.Ocr.Tests;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #650: a per-document runtime check comparing excise's own extraction

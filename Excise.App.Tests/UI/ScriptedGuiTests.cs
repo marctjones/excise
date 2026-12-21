@@ -7,7 +7,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Tests.Utilities.Fakes;
-using Excise.Ocr;
+using Excise.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Excise.TestSupport;

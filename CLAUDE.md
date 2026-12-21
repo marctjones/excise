@@ -2,7 +2,7 @@
 
 Cross-platform PDF editor: **C# / .NET 10 / Avalonia (MVVM)**, on Windows, Linux and macOS.
 The whole PDF stack is ours: `Excise.Core` (parser, writer, fonts, encryption, glyph-level
-redaction), `Excise.Rendering` (SkiaSharp), `Excise.Ocr`, `Excise.Avalonia` (viewer control),
+redaction), `Excise.Rendering` (SkiaSharp), `Excise.Redaction`, `Excise.Avalonia` (viewer control),
 `Excise.App` (GUI), `Excise.Cli`. **Do not reintroduce PdfPig, PDFsharp or PDFtoImage.**
 Architecture entry point: [`docs/architecture/README.md`](docs/architecture/README.md).
 Everything not stated here is in the code, `LOCAL_GATES.md`, `CHANGELOG.md`
@@ -118,7 +118,7 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 
 | Command | What | When |
 |---|---|---|
-| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | build (warnings are errors), Core/Cli/Avalonia/Ocr tests, redaction checks, the Rendering unit tests (`Kind=Unit`, ~20 s) (~3 min) | before every push |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | build (warnings are errors), Core/Cli/Avalonia/Redaction tests, redaction checks, the Rendering unit tests (`Kind=Unit`, ~20 s) (~3 min) | before every push |
 | `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
 
 Tests run on Microsoft.Testing.Platform (`global.json`). Select tests with xunit's options:

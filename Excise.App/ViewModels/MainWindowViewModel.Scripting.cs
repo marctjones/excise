@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.Core.Encryption;
-using Excise.Ocr;
+using Excise.Redaction;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

@@ -7,7 +7,7 @@ namespace Excise.App.Services;
 /// <summary>
 /// GUI-facing redaction orchestrator. A thin shell over Excise.Core:
 /// delegates glyph/image removal to <see cref="PdfPageRedactionExtensions"/>.
-/// Redacting a term through a file is <c>Excise.Ocr.TermRedactionRunner</c>,
+/// Redacting a term through a file is <c>Excise.Redaction.TermRedactionRunner</c>,
 /// the workflow the CLI runs too (#1501).
 /// </summary>
 /// <remarks>

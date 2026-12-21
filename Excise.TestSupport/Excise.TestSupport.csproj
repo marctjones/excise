@@ -13,7 +13,7 @@
     <InternalsVisibleTo Include="Excise.Core.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <InternalsVisibleTo Include="Excise.Avalonia.Tests" />
-    <InternalsVisibleTo Include="Excise.Ocr.Tests" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
   </ItemGroup>

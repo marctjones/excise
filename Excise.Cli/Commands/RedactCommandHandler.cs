@@ -1,5 +1,5 @@
 using Excise.Core.Redaction;
-using Excise.Ocr;
+using Excise.Redaction;
 
 namespace Excise.Cli.Commands;
 

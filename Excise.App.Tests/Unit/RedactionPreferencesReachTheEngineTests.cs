@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.Core.Operations;
 using Excise.Core.Redaction;
-using Excise.Ocr;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
