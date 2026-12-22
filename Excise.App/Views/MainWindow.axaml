@@ -806,7 +806,9 @@
 
              Direct children of the panel must not bind IsVisible: the panel
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
-        <StackPanel Grid.Row="1" IsVisible="{Binding !IsFullScreen}">
+        <!-- #2554: in Mac full screen these rows move down over the page, clear of the system
+             title bar (MacFullScreenTitleBar), hence the ZIndex. -->
+        <StackPanel x:Name="ToolbarRows" Grid.Row="1" ZIndex="1" IsVisible="{Binding !IsFullScreen}">
         <Border x:Name="ToolbarBorder"
                 Classes="tool-strip">
             <Grid ColumnDefinitions="*,Auto">

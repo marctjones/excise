@@ -219,6 +219,7 @@ internal partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnTabSwitchKeyDown, RoutingStrategies.Tunnel);
 
         PropertyChanged += (_, e) => LeaveFullScreenWithTheWindow(e); // #2316
+        Services.MacFullScreenTitleBar.Attach(this, ToolbarRows); // #2554
 
         // Subscribe to search highlights changes
         this.DataContextChanged += OnDataContextChanged;
