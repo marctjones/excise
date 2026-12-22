@@ -92,6 +92,48 @@ public class TextMarkupAnnotationCommandTests
         finally { Cleanup(dir); }
     }
 
+    /// <summary>#2601: the tool only armed itself, and the text had to be selected again.</summary>
+    [FixedAvaloniaTheory]
+    [InlineData(nameof(PdfAnnotationSubtype.Highlight))]
+    [InlineData(nameof(PdfAnnotationSubtype.Underline))]
+    [InlineData(nameof(PdfAnnotationSubtype.StrikeOut))]
+    [InlineData(nameof(PdfAnnotationSubtype.Squiggly))]
+    public async Task ChoosingAMarkupTool_WithTextSelected_MarksItAtOnce_AndArmsNothing(string subtype)
+    {
+        var (source, _, dir) = MakePaths();
+        TestPdfGenerator.CreateSimpleTextPdf(source, "Clause under review");
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(source);
+            var tool = subtype switch
+            {
+                nameof(PdfAnnotationSubtype.Highlight) => vm.ToggleHighlightModeCommand,
+                nameof(PdfAnnotationSubtype.Underline) => vm.ToggleUnderlineModeCommand,
+                nameof(PdfAnnotationSubtype.StrikeOut) => vm.ToggleStrikeOutModeCommand,
+                _ => vm.ToggleSquigglyModeCommand,
+            };
+            SelectSomeText(vm);
+
+            await tool.Execute();
+
+            var mark = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle().Subject;
+            mark.Subtype.ToString().Should().Be(subtype);
+            mark.Contents.Should().Be("Clause under review");
+            vm.IsMarkupAnnotationMode.Should().BeFalse("the selection was the target; no tool is left armed");
+            vm.HasTextSelection.Should().BeFalse("the redraw drops the selection's highlight");
+
+            await tool.Execute();
+
+            vm.IsMarkupAnnotationMode.Should().BeTrue("with nothing selected the tool arms, as before");
+            vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle("the same text is not marked twice");
+            window.Close();
+        }
+        finally { Cleanup(dir); }
+    }
+
     /// <summary>
     /// THE ON-SCREEN CHECK — and the one the file-based tests above cannot make.
     ///

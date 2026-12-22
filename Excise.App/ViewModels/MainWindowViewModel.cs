@@ -541,7 +541,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>
     /// Context-aware text for Save button.
     /// Shows "Save Redacted Version" when working on original file with changes.
-    /// Shows "Save" when working on redacted version or when no changes.
+    /// Shows "Save" otherwise.
     /// </summary>
     public string SaveButtonText => FileState.GetSaveButtonText();
 
@@ -1140,7 +1140,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         }
 
         // #2284: text still being typed is an edit, so it must count before the route is chosen;
-        // otherwise an original whose only edit is that text would be saved over.
+        // otherwise an original whose only edit is that text would seem to have nothing to save.
         FinishTypingOnPage();
 
         // With nothing to save, writing would replace the original with a rewritten file all the
@@ -1159,8 +1159,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
-        // CRITICAL: an original is never overwritten. Pending redactions force the
-        // redacted-copy workflow; other edits use the normal Save As picker.
+        // CRITICAL: an original is only replaced after the user agreed to it (#2599), and never
+        // by a redaction: pending ones force the redacted-copy workflow.
         switch (FileState.SaveRoute)
         {
             case SaveRoute.RedactedCopy:
@@ -1168,14 +1168,33 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 await ApplyAllRedactionsAsync();
                 return;
             case SaveRoute.SaveAsCopy:
-                _logger.LogInformation("Original file with non-redaction edits detected - triggering Save As workflow");
+                _logger.LogInformation("The open file must not be written over - triggering Save As workflow");
                 await SaveAsAsync();
                 return;
+            case SaveRoute.AskToReplaceOriginal:
+                switch (await AskToReplaceOriginalAsync())
+                {
+                    case SaveOverOriginalDecision.Replace:
+                        FileState.MayReplaceOriginal = true;
+                        break;
+                    case SaveOverOriginalDecision.SaveCopy:
+                        await SaveAsAsync();
+                        return;
+                    default:
+                        _logger.LogInformation("Save cancelled: the original is not replaced");
+                        return;
+                }
+                break;
         }
 
-        // Safe to save directly - either redacted version or no changes
         await SaveToAsync(null);
     }
+
+    private Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
+        _dialogService.AskToReplaceOriginalAsync(
+            "Replace the Original?",
+            $"Saving replaces {System.IO.Path.GetFileName(_currentFilePath)} with your edited version. "
+            + "To keep the file as it was, save a copy instead. Excise won't ask again while this document is open.");
 
     /// <summary>Point every pending redaction mark at where its page is now.</summary>
     private void SyncPendingRedactionPages()

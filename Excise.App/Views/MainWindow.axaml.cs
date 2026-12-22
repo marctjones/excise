@@ -1317,8 +1317,8 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Enter inside the search box triggers an immediate search (skips
-    /// the debounce). Escape closes the search bar.
+    /// Enter inside the search box searches at once (skips the debounce), then goes to
+    /// the next match, or with Shift the previous one (#2600). Escape closes the search bar.
     /// </summary>
     private void OnSearchTextBoxKeyDown(object? sender, KeyEventArgs e)
     {
@@ -1326,7 +1326,7 @@ internal partial class MainWindow : Window
 
         if (e.Key == Key.Enter)
         {
-            vm.FindCommand?.Execute().Subscribe();
+            vm.Search.FindFromSearchBox(backwards: e.KeyModifiers.HasFlag(KeyModifiers.Shift));
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)

@@ -39,10 +39,8 @@ internal interface IUserDialogService
     /// <param name="message">What is about to be lost.</param>
     /// <param name="saveActionText">
     /// Label for the affirmative button. The caller passes
-    /// <c>DocumentStateManager.GetSaveButtonText()</c>, so an unmodified source
-    /// reads "Save a Copy" / "Save Redacted Version" rather than "Save" — the
-    /// button must not imply the original will be overwritten, because it never
-    /// is.
+    /// <c>DocumentStateManager.GetSaveButtonText()</c>, so an original with
+    /// marked redactions reads "Save Redacted Version" rather than "Save".
     /// </param>
     /// <remarks>
     /// Fail-closed like <see cref="ShowConfirmAsync"/>, but the safe answer is
@@ -54,6 +52,13 @@ internal interface IUserDialogService
     Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(
         string title, string message, string saveActionText) =>
         Task.FromResult(UnsavedChangesDecision.Cancel);
+
+    /// <summary>
+    /// Ask before the first Save writes over the file the user opened (#2599). The default
+    /// cancels, so a context that cannot ask never replaces an original.
+    /// </summary>
+    Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message) =>
+        Task.FromResult(SaveOverOriginalDecision.Cancel);
 
     /// <summary>
     /// Ask what a new file does with areas marked for redaction but not removed (#2561). The

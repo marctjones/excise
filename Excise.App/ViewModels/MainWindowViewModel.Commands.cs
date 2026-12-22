@@ -123,7 +123,8 @@ internal partial class MainWindowViewModel
     /// Arms/disarms markup-annotation mode for the kind named in each
     /// property (#1792 follow-up) — select text while armed and the markup
     /// applies the instant the selection finishes, no separate "select then
-    /// click Add" step. The direct Add*FromSelectionCommand above (apply to
+    /// click Add" step. With text already selected it is marked up at once and
+    /// nothing is armed (#2601). The direct Add*FromSelectionCommand above (apply to
     /// whatever's already selected) is unchanged and still available. See
     /// <see cref="IsMarkupAnnotationMode"/>.
     /// </summary>
@@ -383,10 +384,10 @@ internal partial class MainWindowViewModel
         AddUnderlineAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddUnderlineAnnotationFromSelectionAsync);
         AddStrikeOutAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddStrikeOutAnnotationFromSelectionAsync);
         AddSquigglyAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddSquigglyAnnotationFromSelectionAsync);
-        ToggleHighlightModeCommand = ReactiveCommand.Create(() => ToggleMarkupMode(MarkupAnnotationKind.Highlight));
-        ToggleUnderlineModeCommand = ReactiveCommand.Create(() => ToggleMarkupMode(MarkupAnnotationKind.Underline));
-        ToggleStrikeOutModeCommand = ReactiveCommand.Create(() => ToggleMarkupMode(MarkupAnnotationKind.StrikeOut));
-        ToggleSquigglyModeCommand = ReactiveCommand.Create(() => ToggleMarkupMode(MarkupAnnotationKind.Squiggly));
+        ToggleHighlightModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Highlight));
+        ToggleUnderlineModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Underline));
+        ToggleStrikeOutModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.StrikeOut));
+        ToggleSquigglyModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Squiggly));
         AddSquareAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddSquareAnnotationFromDragAsync);
         AddCircleAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddCircleAnnotationFromDragAsync);
         AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddFreeTextAnnotationFromDragAsync(null));

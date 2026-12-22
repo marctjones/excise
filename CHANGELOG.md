@@ -28,6 +28,7 @@ semantic versioning.
 
 ### Changed
 
+- **Save writes to the file you opened** (#2599). It used to go to Save As every time, to protect the original. Now the first Save of a document asks whether to replace the original or save a copy, and later saves do not ask until you open it again. Redactions still go to a new file, and a picture opened as a PDF is never written over. The button reads Save instead of Save a Copy, Save Filled Copy or Save Annotated Copy.
 - **One kind of tab on macOS** (#2457). Excise no longer uses the system's window tabs as well as its own, and so no longer follows "Prefer tabs when opening documents" in System Settings; Preferences > Open documents in decides. Window > Show Previous/Next Window Tab are gone, and Move Tab to New Window and Merge All Windows now act on Excise's tabs, as on Windows and Linux.
 - **The toolbar is the title bar on macOS** (#2544). The document's name sits in the toolbar beside the window buttons, so the page gets the row the title bar used. Drag the window by the name or any empty part of the toolbar; a double click there zooms it.
 - **Pages have a soft shadow** (#2548), in both page views.
@@ -45,6 +46,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Enter in the search box goes to the next match** (#2600), and Shift+Enter to the previous one. Enter used to search again and return to the first match.
+- **Highlight uses text you already selected** (#2601), and so do Underline, Strikethrough and Squiggly. Choosing one used to only turn the tool on, and the text had to be selected again. With nothing selected the tool still turns on.
 - **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view, and the Form rows panel no longer covers it: the panel folds up when the window has no room for both. Clicking a row's name in the Form rows panel goes to that row.
 - **A page's thumbnail is no longer drawn twice** (#2552) after going to a page further down the document.
 - **Tooltips no longer stay on screen** (#2555). One hides when you press a key or switch windows, and after ten seconds.
