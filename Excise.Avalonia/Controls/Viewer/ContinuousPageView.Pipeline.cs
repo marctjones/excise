@@ -1109,6 +1109,12 @@ internal sealed partial class ContinuousPageView
     /// </remarks>
     private void OnContinuousItemsLayoutUpdated(object? sender, EventArgs e)
     {
+        // The items panel sizes the pages it has not realized from those it had realized before the pass,
+        // which after opening a document are the previous document's. A scroll to the end then showed the
+        // last page at an offset the slots give to an earlier one: a white page, and the wrong page number.
+        // Measured again, it sizes them from this document's pages.
+        if (_slotLayoutAwaitingMeasure && !ExtentReflectsSlots())
+            ContinuousItems?.ItemsPanelRoot?.InvalidateMeasure();
         _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
         // A zoom anchor waits for this pass (#2390); the extent may not have changed, so
         // nothing else would apply it.

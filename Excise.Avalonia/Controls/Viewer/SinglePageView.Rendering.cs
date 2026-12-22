@@ -150,10 +150,15 @@ internal sealed partial class SinglePageView
         layer.Children.Clear();
 
         var annots = Annotations;
-        if (annots == null || Document == null) return;
+        if (annots == null || Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount) return;
 
+        var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(Document.GetPage(CurrentPage));
         foreach (var a in annots)
         {
+            // The page of a dynamic XFA form draws its own boxes, and a widget there spans the caption too.
+            if (generated.Contains(a.RawDictionary))
+                continue;
+
             var (fillColor, strokeColor) = AnnotationColors(a);
 
             // A /Text (sticky note) draws its own icon in the page raster
@@ -192,18 +197,16 @@ internal sealed partial class SinglePageView
         var fields = FormFields;
         if (fields == null || Document == null || fields.Count == 0) return;
 
-        var orderedFields = FormFieldInputFactory.OrderFormFieldsForTabbing(fields);
+        var placements = FormFieldInputFactory.Placements(fields, CurrentPage);
 
-        for (var tabIndex = 0; tabIndex < orderedFields.Count; tabIndex++)
+        for (var tabIndex = 0; tabIndex < placements.Count; tabIndex++)
         {
-            var field = orderedFields[tabIndex];
-            if (FormFieldInputFactory.InputRect(field) is not Excise.Core.Primitives.PdfRectangle r) continue;
-
-            var viewerRect = ToAvaloniaRect(ToViewerDips(ContentRect(r, CurrentPage)));
+            var placement = placements[tabIndex];
+            var viewerRect = ToAvaloniaRect(ToViewerDips(ContentRect(placement.Rect, CurrentPage)));
             double dipW = Math.Max(viewerRect.Width, 4);
             double dipH = Math.Max(viewerRect.Height, 4);
 
-            var input = FormFieldInputFactory.Build(field, dipW, dipH, tabIndex, _viewer);
+            var input = FormFieldInputFactory.Build(placement, dipW, dipH, tabIndex, _viewer);
             if (input == null) continue;
 
             Canvas.SetLeft(input, viewerRect.X);

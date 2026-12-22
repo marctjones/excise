@@ -78,7 +78,11 @@ public class EverySaveKeepsOneDocumentTests
             }
             string? Saved(string path) => ContinuousFormFillTests.QpdfFormFields(path).ValueByTooltip["name"];
 
-            await Save("a Save of the unchanged original", async () => await vm.SaveFileCommand.Execute());
+            // A Save of the unchanged original writes nothing, so it has nothing to reopen.
+            var opened = File.ReadAllBytes(source);
+            await vm.SaveFileCommand.Execute();
+            reopened.Should().BeEmpty();
+            File.ReadAllBytes(source).Should().Equal(opened);
 
             Fill("Alpha");
             await Save("a Save of the edited original, which goes through Save As", async () => await vm.SaveFileCommand.Execute());

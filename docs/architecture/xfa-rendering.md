@@ -336,11 +336,14 @@ The form DOM is a copy of the template with repeated subforms expanded:
   they do not own the data their instances would be counted by. As for a fill,
   an XML signature (p559) or an `access` other than open on the subform or an
   enclosing one (p727) refuses the change. Several removals are resolved
-  against the form as it was, checked together, and laid out once. The app has
-  no add or remove control yet (#2032).
+  against the form as it was, checked together, and laid out once.
 - Normal binding: a named subform consumes the next same-named data group in
   the current scope. A named field consumes the next same-named data value.
-  Unnamed subforms are transparent.
+  Unnamed subforms are transparent. Same-named objects of one scope share out
+  their nodes in document order (p191), so a fill that has to create a node
+  first creates the missing ones of the namesakes before it (p209), each
+  holding the value it shows; otherwise its answer is read back as the first
+  one's.
 - `bind match="none"` binds nothing. `match="global"` is matched by the normal
   rules first (p176, consuming the node); only when they find nothing does it
   take the first same-named node anywhere under the record, unconsumed, which
@@ -448,8 +451,8 @@ The result lists what the rendition leaves out, and the banner summarises it:
 
 - scripts present (event names counted), per #1570/#1571;
 - images, in a draw or an `imageEdit` field, that no decoder opens (without a
-  decoder, anything but JPEG; in Excise.App, TIFF, which SkiaSharp cannot
-  decode), and `href` images that are not in the document's
+  decoder, anything but JPEG; Excise.App
+  decodes the rest), and `href` images that are not in the document's
   `/Names /XFAImages` (#1575);
 - barcodes (#1576);
 - text outside WinAnsi that no installed fallback font covers, drawn as '?'

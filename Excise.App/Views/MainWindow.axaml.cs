@@ -631,7 +631,14 @@ internal partial class MainWindow : Window
         _viewModelUnsubscribers.Add(() => viewModel.DocumentStructureChanged -= structureChanged);
 
         // #1814: Select All is a request to the viewer; the ViewModel owns no selection state.
-        EventHandler selectAllRequested = (_, _) => _pdfViewerControl?.SelectAllText();
+        EventHandler selectAllRequested = (_, _) =>
+        {
+            // Text can be selected in a read-only box too.
+            if (FocusManager?.GetFocusedElement() is TextBox box)
+                box.SelectAll();
+            else
+                viewModel.SelectAllPageText(() => _pdfViewerControl?.SelectAllText());
+        };
         viewModel.SelectAllTextRequested += selectAllRequested;
         _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
 

@@ -41,6 +41,13 @@ semantic versioning.
 
 ### Fixed
 
+- **Answers in an XFA form stay with their question** (#2030). When several questions of a form share a name, as four yes/no choices on page 3 of an HSBC form do, answering the third alone saved the answer under the first, and answering the first then replaced it.
+- **Every radio button in a form can be clicked** (#2030). A group had one drop-down, over its first button, and the others did nothing. Each button now takes the mouse, Tab and Space where the page draws it, and screen readers hear its label.
+- **Save no longer rewrites an original that has no changes** (#2030). It replaced the file, and took off its signature or certification, when a form had refused the only value typed. Excise now says there are no changes to save.
+- **Pages at the end of a document no longer show white** when it opens after one with shorter pages. The scroll bar ended too early, and the page number shown was an earlier page's. This was not limited to forms.
+- **XFA forms show their logos and TIFF pictures** (#1824). Pictures saved by Adobe's form designer were left out because of a zero in their header. List arrows are no longer drawn twice, and fields without comments lose their green tint.
+- **Select All with the cursor in a field selects that field's text** (#2030), not the page's.
+- **Outline titles no longer end in `[U+0000]`** (#1824), as those of XFA forms did.
 - **Packages bundle .NET 10.0.16**, Microsoft's December 2026 security release, instead of 10.0.15. None of its fixes is known to be reachable from a PDF.
 - **Inserting pages from a password-protected PDF asks for its password** (#2462), as Combine Files does. It failed with an error before.
 - **Fields a form hides no longer show a box** (#2539). A form can keep helper values in hidden fields; Excise put an input box over the page for each. The fields still take part in the form's totals.

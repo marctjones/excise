@@ -47,6 +47,13 @@ public class UnicodeDisplayBoundaryTests
     }
 
     [Fact]
+    public void OutlineLabel_DropsATrailingNul()
+    {
+        // XFA forms' bookmarks end in one, a C string's terminator.
+        new OutlineNode("Page 1\0", 1, new ObservableCollection<OutlineNode>()).DisplayText.Should().Be("Page 1  p.1");
+    }
+
+    [Fact]
     public void SignatureSummary_EscapesTheSignerIdentity_AndWarnsAboutBidi()
     {
         // A signature summary is the display a trust decision is made on, and

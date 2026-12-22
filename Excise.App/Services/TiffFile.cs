@@ -77,6 +77,10 @@ internal sealed class TiffFile
 
     public int PageCount => _pages.Count;
 
+    /// <summary>The page's size in pixels.</summary>
+    public (int Width, int Height) Size(int page) =>
+        ((int)Number(_pages[page], Tag.Width, 0), (int)Number(_pages[page], Tag.Height, 0));
+
     /// <summary>The stated resolution in dots per inch, or null.</summary>
     public (double X, double Y)? Density(int page)
     {

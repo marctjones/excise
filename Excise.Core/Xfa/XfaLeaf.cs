@@ -130,7 +130,9 @@ internal sealed class XfaLeaf
                 break;
 
             case "barcode":
-                report.Note("barcodes not drawn");
+                // A blank form's barcodes hold nothing yet, so nothing is missing from the page.
+                if (!string.IsNullOrEmpty(node.Value))
+                    report.Note("barcodes not drawn");
                 break;
 
             case "passwordEdit":
