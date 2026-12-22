@@ -63,12 +63,13 @@ public sealed class PdfComment
 public sealed class PdfCommentInventory
 {
     /// <summary>The inventory of no document.</summary>
-    public static PdfCommentInventory Empty { get; } = new(Array.Empty<PdfComment>(), 0);
+    public static PdfCommentInventory Empty { get; } = new(Array.Empty<PdfComment>(), 0, false);
 
-    private PdfCommentInventory(IReadOnlyList<PdfComment> comments, int redactMarkCount)
+    private PdfCommentInventory(IReadOnlyList<PdfComment> comments, int redactMarkCount, bool hasSignaturePictures)
     {
         Comments = comments;
         RedactMarkCount = redactMarkCount;
+        HasSignaturePictures = hasSignaturePictures;
     }
 
     /// <summary>The comments that start a thread, in page order and then document order.</summary>
@@ -77,12 +78,16 @@ public sealed class PdfCommentInventory
     /// <summary>How many <c>/Redact</c> annotations the document carries (§12.5.6.23).</summary>
     public int RedactMarkCount { get; }
 
+    /// <summary>Whether a signature picture is on a page (#2589): there is something to fix in place.</summary>
+    internal bool HasSignaturePictures { get; }
+
     /// <summary>Read <paramref name="document"/>. A page that does not parse contributes nothing.</summary>
     public static PdfCommentInventory Read(PdfDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         var comments = new List<PdfComment>();
         var redactMarks = 0;
+        var signaturePictures = false;
         for (var page = 1; page <= document.PageCount; page++)
         {
             try
@@ -91,6 +96,7 @@ public sealed class PdfCommentInventory
                 if (annotations.Count == 0)
                     continue;
                 redactMarks += annotations.Count(a => a.Annotation.Subtype == PdfAnnotationSubtype.Redact);
+                signaturePictures |= annotations.Any(a => PdfSignaturePictures.IsSignaturePicture(a.Annotation));
                 ReadThreads(document, page, annotations, comments);
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -99,7 +105,7 @@ public sealed class PdfCommentInventory
             }
         }
 
-        return new PdfCommentInventory(comments, redactMarks);
+        return new PdfCommentInventory(comments, redactMarks, signaturePictures);
     }
 
     private static void ReadThreads(

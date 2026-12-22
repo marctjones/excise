@@ -150,12 +150,9 @@ internal sealed class OutgoingCopyActions
     }
 
     /// <summary>Tell the user what redacting the new file did, as Apply Redactions does. Nothing when it was not redacted.</summary>
-    /// <param name="opened">The new file is now the open document.</param>
-    internal Task ReportAsync(OutgoingCopy copy, string savedPath, bool opened = false) =>
+    internal Task ReportAsync(OutgoingCopy copy, string savedPath) =>
         copy.SafetyReport is { } report
-            ? _dialogService.ShowMessageAsync("Success", opened
-                ? _reportFormatter.Format(savedPath, report, copy.SourcePath)
-                : _reportFormatter.FormatNewFile(savedPath, report))
+            ? _dialogService.ShowMessageAsync("Success", _reportFormatter.FormatNewFile(savedPath, report))
             : Task.CompletedTask;
 
     /// <summary>

@@ -112,7 +112,7 @@ public class FormWorkflowTests
             Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes())
                 .Should().Contain("(Carol) Tj");
             reopened.GetPage(1).GetAnnotations().Should().BeEmpty();
-            vm.FileState.HasUnsavedChanges.Should().BeFalse();
+            vm.FileState.HasUnsavedChanges.Should().BeTrue("the filled form stays open and is not saved yet (#2589)");
         }
         finally
         {

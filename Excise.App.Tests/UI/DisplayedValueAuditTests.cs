@@ -471,7 +471,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
     }
 
-    /// <summary>#2448: Save Flattened Form Copy is offered for a document with a form, and only then.</summary>
+    /// <summary>#2448: Save Flattened Copy is offered for a document with a form, and only then.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task FlattenForm_IsOfferedOnlyForADocumentWithAForm()
     {

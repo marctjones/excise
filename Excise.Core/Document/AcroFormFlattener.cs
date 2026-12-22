@@ -68,7 +68,8 @@ internal static class AcroFormFlattener
     /// Stamp each widget's normal appearance (by <c>/AS</c> for a state dictionary) into the page
     /// content at its <c>/Rect</c>, with the same §12.5.5 mapping a pushbutton gets in
     /// <see cref="Flatten"/>. The widgets themselves are left to the caller. Used to bake generated
-    /// XFA widgets into their page before redaction (#2028, decision 17).
+    /// XFA widgets into their page before redaction (#2028, decision 17), and to fix signature pictures in
+    /// place (#2589).
     /// </summary>
     internal static void StampWidgetAppearances(PdfDocument document, PdfPage page, IReadOnlyList<PdfDictionary> widgets)
     {

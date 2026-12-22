@@ -637,7 +637,7 @@ public static class PdfXfaLayout
     /// next. Returns the report row ("generated XFA fields flattened ...") and, with
     /// <paramref name="forRedaction"/>, records it with the document's XFA removals; null when the
     /// document carries no generated widget (a second call finds nothing). The flattened-copy paths
-    /// (GUI Save Flattened Form Copy, <c>fill-form --flatten</c>) call it with
+    /// (GUI Save Flattened Copy, <c>fill-form --flatten</c>) call it with
     /// <paramref name="forRedaction"/> false before <see cref="PdfDocument.FlattenAcroForm"/>, which
     /// would redraw a field from <c>/V</c> and so write a hidden field's value as clipped page text.
     /// </summary>

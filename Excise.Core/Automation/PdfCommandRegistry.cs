@@ -196,8 +196,8 @@ public static class PdfCommandRegistry
 
         Form(PdfCommandIds.ToggleFormAuthoring, "Form Authoring Mode", "Toggle form authoring mode."),
         Form(PdfCommandIds.AutoDetectFields, "Auto-detect Form Fields", "Add likely form fields from visible page placeholders."),
-        Form(PdfCommandIds.SaveFlattenedFormCopy, "Save Flattened Form Copy", "Save a copy where form values are baked into page content.", cliCommand: "fill-form --flatten",
-            disabledReason: "There are no form fields to flatten."),
+        Form(PdfCommandIds.SaveFlattenedFormCopy, "Save Flattened Copy", "Save a copy where form values and signature pictures are part of the page. The open document keeps them movable.", cliCommand: "fill-form --flatten",
+            disabledReason: "There are no form fields or signature pictures to fix in place."),
         Form(PdfCommandIds.FillForm, "Fill Form", "Set AcroForm field values and save.", cliCommand: "fill-form",
             parameters: [Param("field", "Field assignment in FullName=Value form.", "string[]", true), Param("flatten", "Bake values into page content.", "boolean")],
             resultFields: ["updatedFieldCount", "outputPath"]),

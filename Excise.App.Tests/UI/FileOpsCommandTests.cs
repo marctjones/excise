@@ -196,7 +196,7 @@ public class FileOpsCommandTests
 
         var request = picker.LastSaveRequest;
         request.Should().NotBeNull();
-        request!.Title.Should().Be("Save Flattened Form Copy");
+        request!.Title.Should().Be("Save Flattened Copy");
         request.SuggestedFileName.Should().Be("filled-w9_flattened.pdf");
         request.SuggestedFileName.Should().NotContain(Path.DirectorySeparatorChar.ToString());
         request.SuggestedStartDirectory.Should().Be(tempDir);

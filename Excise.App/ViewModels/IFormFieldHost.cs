@@ -39,11 +39,14 @@ internal interface IFormFieldHost
     /// </summary>
     Task RefreshAfterContentChangeAsync();
 
+    /// <summary>There is a form or a signature picture to fix in place (#2589).</summary>
+    bool CanSaveFlattenedCopy { get; }
+
     /// <summary>
-    /// After a copy was written to <paramref name="filePath"/>: drop the pending typewriter text,
-    /// mark the document saved and open the copy.
+    /// Open a file a command just wrote (#2603), where Preferences says documents open, asking first
+    /// when that would replace unsaved changes.
     /// </summary>
-    Task ReopenSavedCopyAsync(string filePath);
+    Task OpenSavedFileAsync(string path);
 
     /// <summary>Tell the user the save removed a certification (#2024).</summary>
     void ReportCertificationRemovals(IReadOnlyList<string>? removals);

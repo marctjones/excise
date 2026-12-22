@@ -66,7 +66,8 @@ public sealed class FormFieldActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task ReopenSavedCopyAsync(string filePath) => Task.CompletedTask;
+        public bool CanSaveFlattenedCopy { get; set; }
+        public Task OpenSavedFileAsync(string path) => Task.CompletedTask;
 
         public void ReportCertificationRemovals(IReadOnlyList<string>? removals) { }
     }

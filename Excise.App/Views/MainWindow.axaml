@@ -229,7 +229,7 @@
                 </MenuItem>
                 <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+S"
                           access:CommandAccessibility.CommandId="app.saveAs"/>
-                <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding HasFormFields}"
+                <MenuItem Header="Save _Flattened Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding CanSaveFlattenedCopy}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
                 <MenuItem Header="Sign with _Certificate..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
@@ -1575,15 +1575,15 @@
                 </Button>
                 <!-- #2453: a rare, export-like action, so it lives with the other form
                      commands rather than on the main toolbar. Also File > Save Flattened
-                     Form Copy. -->
+                     Copy. -->
                 <Button x:Name="FormsToolbarFlattenButton"
                         Command="{Binding SaveFlattenedFormCopyCommand}"
                         Classes="toolbar-button labelled"
-                        IsEnabled="{Binding HasFormFields}"
+                        IsEnabled="{Binding CanSaveFlattenedCopy}"
                         access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
-                        ToolTip.Tip="Save a flattened copy of filled form values"
-                        AutomationProperties.Name="Save Flattened Form Copy"
-                        AutomationProperties.HelpText="Creates a copy where interactive form values are baked into page content">
+                        ToolTip.Tip="Save a copy with form values and signatures fixed in place"
+                        AutomationProperties.Name="Save Flattened Copy"
+                        AutomationProperties.HelpText="Creates a copy where form values and signature pictures are part of the page and can no longer be moved or changed">
                     <StackPanel Classes="icon-label" Orientation="Horizontal">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconLayers}"/>
                         <TextBlock Classes="toolbar-label" Text="Save Flattened Copy"/>

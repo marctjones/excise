@@ -30,6 +30,9 @@ internal sealed record PlacementRequest(
     /// <summary>The item cannot be dragged to another page: it is on this one already.</summary>
     public bool StaysOnPage { get; init; }
 
+    /// <summary>A signature picture, which a flattened copy fixes in place (#2589).</summary>
+    public bool IsSignature { get; init; }
+
     /// <summary>Told the item's size, in points, when it is written, so the next one starts at it.</summary>
     public Action<double, double>? SizeUsed { get; init; }
 }

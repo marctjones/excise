@@ -42,6 +42,15 @@ internal sealed class AnnotationInventory : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _redactMarkCount, value);
     }
 
+    private bool _hasSignaturePictures;
+
+    /// <summary>A signature picture is on a page (#2589).</summary>
+    public bool HasSignaturePictures
+    {
+        get => _hasSignaturePictures;
+        private set => this.RaiseAndSetIfChanged(ref _hasSignaturePictures, value);
+    }
+
     /// <summary>
     /// A sentence for the UI when the document carries redaction marks, or null
     /// when it does not. Null rather than an empty string so a binding can hide
@@ -93,6 +102,7 @@ internal sealed class AnnotationInventory : ViewModelBase
     private void Publish(PdfCommentInventory inventory)
     {
         RedactMarkCount = inventory.RedactMarkCount;
+        HasSignaturePictures = inventory.HasSignaturePictures;
         this.RaisePropertyChanged(nameof(RedactMarkNotice));
         _comments.Show(inventory.Comments);
     }

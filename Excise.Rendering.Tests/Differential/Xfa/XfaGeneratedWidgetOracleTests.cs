@@ -465,7 +465,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
     }
 
     /// <summary>
-    /// The flattened-copy paths (GUI Save Flattened Form Copy, <c>fill-form --flatten</c>) stamp the
+    /// The flattened-copy paths (GUI Save Flattened Copy, <c>fill-form --flatten</c>) stamp the
     /// generated widgets from their own appearance before <c>FlattenAcroForm</c>: the copy looks
     /// exactly like the laid-out form and holds no hidden field's value. The planted run (the generic
     /// flatten alone) shows what the stamp prevents: the hidden value written as clipped page text.
