@@ -400,6 +400,7 @@ internal partial class MainWindowViewModel
         ToggleStampModeCommand = ReactiveCommand.Create<string>(
             stampName => ToggleShapeMode(ShapeAnnotationKind.Stamp, stampName));
         ToggleImageStampModeCommand = ReactiveCommand.CreateFromTask(ToggleImageStampModeAsync);
+        InitializeSignatureCommands();
         AddStickyNoteAnnotationCommand = ReactiveCommand.CreateFromTask(() => AddStickyNoteAnnotationAsync());
         ToggleStickyNoteToolCommand = ReactiveCommand.CreateFromTask(ToggleStickyNoteToolAsync);
     }
@@ -489,7 +490,7 @@ internal partial class MainWindowViewModel
         AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => FormFields.AddXfaRowAsync(section));
         RemoveXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRow>(row => FormFields.RemoveXfaRowAsync(row));
         ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => FormFields.ShowXfaRow(row));
-        SignDocumentCommand = ReactiveCommand.CreateFromTask(SignDocumentAsync);
+        SignDocumentCommand = ReactiveCommand.CreateFromTask(() => SignDocumentAsync());
 
         SaveAsCommand = ReactiveCommand.CreateFromTask(SaveAsAsync);
         // #1233: both of these destroy unsaved edits, so both are async now —

@@ -92,6 +92,7 @@ internal static class ApplicationComposition
         services.AddSingleton<IRecentFilesStore>(_ => new FileRecentFilesStore());
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();
+        services.AddSingleton<SignatureStore>();
 
         // One view model per document session. Use an explicit factory so
         // constructor selection cannot fall back to MainWindowViewModel's
@@ -135,5 +136,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<ISettingsStore>(),
             services.GetRequiredService<RecentFilesList>(),
             services.GetRequiredService<BookmarkStore>(),
+            services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IDialogPresenter>());
 }

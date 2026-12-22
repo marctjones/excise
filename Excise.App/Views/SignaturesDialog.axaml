@@ -1,0 +1,79 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.SignaturesDialog"
+        x:DataType="vm:SignaturesDialogViewModel"
+        x:Name="Root"
+        Title="Signatures"
+        Width="560" Height="440" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <Grid Classes="dialog-body" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <TextBlock Classes="help"
+                   Text="Pictures of your signature and initials, saved in your user account. They are not certificate signatures."/>
+
+        <TextBlock Grid.Row="1" x:Name="SignaturesEmpty" Text="No saved signatures yet." IsVisible="{Binding IsEmpty}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsEmpty}">
+          <ItemsControl x:Name="SignaturesList" ItemsSource="{Binding Items}" AutomationProperties.Name="Saved signatures">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SavedSignatureItem">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12">
+                  <Grid ColumnDefinitions="136,*" ColumnSpacing="12">
+                    <Border Background="White" Padding="8" Height="72">
+                      <Image Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly"
+                             AutomationProperties.Name="{Binding Name}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Name"/>
+                      <TextBlock Classes="help" Text="{Binding KindText}"/>
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsConfirmingDelete}">
+                        <Button Content="Place" Command="{Binding PlaceCommand}"
+                                IsEnabled="{Binding #Root.((vm:SignaturesDialogViewModel)DataContext).CanPlace}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Place {0}'}"/>
+                        <Button Content="Make Usual" Command="{Binding MakeUsualCommand}" IsEnabled="{Binding !IsUsual}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Make {0} the usual one'}"/>
+                        <Button Content="Delete" Command="{Binding AskDeleteCommand}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
+                        <TextBlock Text="Delete for good?" VerticalAlignment="Center"/>
+                        <Button Content="Delete" Classes="danger" Command="{Binding DeleteCommand}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Delete {0} for good'}"/>
+                        <Button Content="Keep" Command="{Binding KeepCommand}"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" Classes="error" Text="{Binding Problem}"
+                   IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.LiveSetting="Polite"/>
+      </Grid>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+      <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+        <Button x:Name="SignaturesAddSignatureButton" Content="Add Signature..." Classes="dialog-button"
+                Command="{Binding AddSignatureCommand}"/>
+        <Button x:Name="SignaturesAddInitialsButton" Grid.Column="1" Content="Add Initials..." Classes="dialog-button"
+                Command="{Binding AddInitialsCommand}"/>
+        <ctl:DialogButtonPanel Grid.Column="2">
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SignaturesCloseButton" Content="Close"
+                    Classes="dialog-button accent"
+                    IsDefault="True" IsCancel="True" Command="{Binding CloseCommand}"/>
+        </ctl:DialogButtonPanel>
+      </Grid>
+    </Border>
+    </Grid>
+</Window>

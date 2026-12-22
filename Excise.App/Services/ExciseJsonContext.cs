@@ -27,6 +27,7 @@ namespace Excise.App.Services;
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(WindowSettings))]
 [JsonSerializable(typeof(BookmarkFile))]
+[JsonSerializable(typeof(SignatureFile))]
 [JsonSerializable(typeof(LicenseManifest))]
 [JsonSerializable(typeof(DocumentOpenResponsivenessReport))]
 internal partial class ExciseJsonContext : JsonSerializerContext

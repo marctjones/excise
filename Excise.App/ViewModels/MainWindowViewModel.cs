@@ -129,6 +129,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
+        SignatureStore signatureStore,
         IDialogPresenter dialogPresenter)
     {
         _logger = logger;
@@ -212,6 +213,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
+        Signatures = new SignatureActions(
+            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(

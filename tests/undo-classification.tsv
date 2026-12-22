@@ -78,6 +78,10 @@ annotation.toggleCircleMode	NotMutating	-
 annotation.toggleFreeTextMode	NotMutating	-
 annotation.toggleStampMode	NotMutating	-
 annotation.toggleImageStampMode	NotMutating	-
+annotation.placeSignature	Recorded	UI/SignaturePictureTests.cs
+annotation.placeInitials	Recorded	UI/SignaturePictureTests.cs
+annotation.manageSignatures	NotMutating	-
+annotation.moveSignature	Recorded	UI/SignaturePictureTests.cs
 annotation.toggleDrawMode	NotMutating	-
 annotation.toggleLineMode	NotMutating	-
 annotation.toggleArrowMode	NotMutating	-

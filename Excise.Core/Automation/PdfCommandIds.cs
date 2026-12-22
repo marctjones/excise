@@ -84,6 +84,18 @@ internal static class PdfCommandIds
     /// <summary>Toggle image-stamp-drawing; a drag becomes an image stamp plus an image-file prompt (#1792).</summary>
     public const string ToggleImageStampMode = "annotation.toggleImageStampMode";
 
+    /// <summary>Place the usual saved signature picture with a click, making one first if none is saved (#2587).</summary>
+    public const string PlaceSignature = "annotation.placeSignature";
+
+    /// <summary>As <see cref="PlaceSignature"/>, for initials (#2587).</summary>
+    public const string PlaceInitials = "annotation.placeInitials";
+
+    /// <summary>The list of saved signature pictures: place, rename, delete, choose the usual one, add (#2587).</summary>
+    public const string ManageSignatures = "annotation.manageSignatures";
+
+    /// <summary>Move or resize the right-clicked signature picture (#2587). Undoable.</summary>
+    public const string MoveSignature = "annotation.moveSignature";
+
     /// <summary>Toggle free-form drawing; a finished stroke becomes an Ink annotation (#934).</summary>
     public const string ToggleDrawMode = "annotation.toggleDrawMode";
 

@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.NewSignatureDialog"
+        x:DataType="vm:NewSignatureDialogViewModel"
+        Title="{Binding Title}"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Classes="dialog-body" Spacing="16">
+
+        <TabControl x:Name="NewSignatureTabs" SelectedIndex="{Binding SelectedTab}" Padding="0,12,0,0"
+                    AutomationProperties.Name="How to make it">
+          <TabItem x:Name="NewSignatureDrawTab" Header="Draw">
+            <Grid RowDefinitions="180,Auto" RowSpacing="12">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <ctl:SignaturePad x:Name="NewSignaturePad"
+                                  Strokes="{Binding Strokes}" Ink="{Binding Ink}"
+                                  StrokeCommand="{Binding AddStrokeCommand}"
+                                  AutomationProperties.Name="Sign here with a mouse, trackpad or pen"/>
+              </Border>
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <RadioButton x:Name="DrawBlackInk" GroupName="DrawInk" Content="Black ink" IsChecked="{Binding IsBlackInk}"/>
+                  <RadioButton x:Name="DrawBlueInk" GroupName="DrawInk" Content="Blue ink" IsChecked="{Binding IsBlueInk}"/>
+                </StackPanel>
+                <Button x:Name="NewSignatureUndoButton" Grid.Column="1" Content="Undo"
+                        Command="{Binding UndoStrokeCommand}" IsEnabled="{Binding HasStrokes}"
+                        AutomationProperties.Name="Undo the last stroke"/>
+                <Button x:Name="NewSignatureClearButton" Grid.Column="2" Content="Clear"
+                        Command="{Binding ClearStrokesCommand}" IsEnabled="{Binding HasStrokes}"
+                        AutomationProperties.Name="Clear the drawing"/>
+              </Grid>
+            </Grid>
+          </TabItem>
+
+          <TabItem x:Name="NewSignatureTypeTab" Header="Type">
+            <Grid RowDefinitions="180,Auto" RowSpacing="12">
+              <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                <TextBox x:Name="NewSignatureTypedText" Text="{Binding TypedText}"
+                         PlaceholderText="{Binding TypePrompt}"
+                         AutomationProperties.Name="{Binding TypePrompt}"/>
+                <Border Grid.Row="1" Background="White" Padding="16"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                  <Image Source="{Binding TypedPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                         AutomationProperties.Name="How it will look"/>
+                </Border>
+                <TextBlock Grid.Row="2" Classes="error" Text="{Binding TypedProblem}"
+                           IsVisible="{Binding TypedProblem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.LiveSetting="Polite"/>
+              </Grid>
+              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
+                <RadioButton x:Name="TypeBlackInk" GroupName="TypeInk" Content="Black ink" IsChecked="{Binding IsBlackInk}"/>
+                <RadioButton x:Name="TypeBlueInk" GroupName="TypeInk" Content="Blue ink" IsChecked="{Binding IsBlueInk}"/>
+              </StackPanel>
+            </Grid>
+          </TabItem>
+
+          <TabItem x:Name="NewSignatureImportTab" Header="Import">
+            <Grid RowDefinitions="180,Auto" RowSpacing="12">
+              <Grid RowDefinitions="*,Auto" RowSpacing="8">
+                <Border Background="White" Padding="16"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                  <Image Source="{Binding ImportPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                         AutomationProperties.Name="How it will look"/>
+                </Border>
+                <TextBlock Grid.Row="1" Classes="error" Text="{Binding ImportProblem}"
+                           IsVisible="{Binding ImportProblem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.LiveSetting="Polite"/>
+              </Grid>
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <CheckBox x:Name="NewSignatureRemovePaper" Content="Remove the white paper" IsChecked="{Binding RemovesPaper}"/>
+                <Button x:Name="NewSignatureImportButton" Grid.Column="1" Content="Choose Picture..."
+                        Command="{Binding ImportCommand}"/>
+              </Grid>
+            </Grid>
+          </TabItem>
+        </TabControl>
+
+        <TextBlock x:Name="NewSignatureExplanation" Classes="help" Text="{Binding Explanation}"/>
+
+        <CheckBox x:Name="NewSignatureKeep" Content="Keep for next time"
+                  IsVisible="{Binding IsPlacing}" IsChecked="{Binding KeepsForNextTime}"/>
+      </StackPanel>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="NewSignatureCancelButton" Content="Cancel"
+                    Classes="dialog-button"
+                    IsCancel="True" Command="{Binding CancelCommand}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="NewSignatureConfirmButton" Content="{Binding ConfirmText}"
+                    Classes="dialog-button accent"
+                    IsDefault="True" Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}"/>
+        </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>

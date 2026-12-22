@@ -21,13 +21,15 @@ namespace Excise.Core.Signatures;
 /// </summary>
 public sealed class SignatureApplicationOptions
 {
+    internal const string DefaultFieldName = "Signature1";
+
     /// <summary>
     /// Name of the signature field to sign. If a field with this name already
     /// exists (authored earlier via <c>AddSignatureField</c>) and is unsigned,
     /// it is signed in place; otherwise a new invisible signature field with
     /// this name is created. Default: <c>Signature1</c>.
     /// </summary>
-    public string FieldName { get; init; } = "Signature1";
+    public string FieldName { get; init; } = DefaultFieldName;
 
     /// <summary>Optional signing reason (<c>/Reason</c>).</summary>
     public string? Reason { get; init; }

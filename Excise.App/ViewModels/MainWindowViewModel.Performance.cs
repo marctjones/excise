@@ -64,6 +64,7 @@ internal partial class MainWindowViewModel
             this.RaiseAndSetIfChanged(ref _contextMenuAnnotation, value);
             this.RaisePropertyChanged(nameof(HasContextMenuAnnotation));
             this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsStickyNote));
+            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsSignature));
             this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsLocked));
             this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsUnlocked));
         }
