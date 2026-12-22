@@ -446,7 +446,9 @@ namespace Excise.Core.Document
         public bool IsNoZoom { get; }
         public bool IsOpen { get; }
         public bool IsReadOnly { get; }
+        public bool IsReply { get; }
         public bool IsTextMarkup { get; }
+        public bool IsThreadedReply { get; }
         [System.Runtime.CompilerServices.TupleElementNames(new string?[]?[] {
                 "Start",
                 "End"})]
@@ -491,6 +493,7 @@ namespace Excise.Core.Document
         public static Excise.Core.Document.PdfAnnotation AddPolygonAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>> vertices, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddReply(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation parent, string contents, string? author = null) { }
         public static Excise.Core.Document.PdfAnnotation AddSquareAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
         public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
         public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
@@ -504,11 +507,13 @@ namespace Excise.Core.Document
         public static Excise.Core.Document.PdfAnnotation MoveTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newRect) { }
         public static Excise.Core.Document.PdfAnnotation MoveTextAnnotationPopup(this Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newPopupRect) { }
         public static bool RemoveAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
+        public static bool RemoveAnnotationThread(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
         public static void SetAnnotationColor(this Excise.Core.Document.PdfAnnotation annotation, double red, double green, double blue) { }
         public static void SetAnnotationContents(this Excise.Core.Document.PdfAnnotation annotation, string? contents) { }
         public static int SetAnnotationLocked(this Excise.Core.Document.PdfAnnotation annotation, bool locked) { }
         public static void SetAnnotationOpacity(this Excise.Core.Document.PdfAnnotation annotation, double opacity) { }
         public static void SetReplyTo(this Excise.Core.Document.PdfAnnotation reply, Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation parent, string replyType = "R") { }
+        public static Excise.Core.Document.PdfAnnotation SetReviewState(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation target, Excise.Core.Document.PdfReviewState state, string? author = null) { }
         public static Excise.Core.Document.PdfAnnotation UpdateTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, string contents, bool? open = default) { }
     }
     [System.Flags]
@@ -525,6 +530,15 @@ namespace Excise.Core.Document
         Locked = 128,
         ToggleNoView = 256,
         LockedContents = 512,
+    }
+    public sealed class PdfAnnotationLocator : System.IEquatable<Excise.Core.Document.PdfAnnotationLocator>
+    {
+        public PdfAnnotationLocator(int PageNumber, int Index, string? Name) { }
+        public int Index { get; init; }
+        public string? Name { get; init; }
+        public int PageNumber { get; init; }
+        public Excise.Core.Document.PdfAnnotation? Find(Excise.Core.Document.PdfDocument document) { }
+        public static Excise.Core.Document.PdfAnnotationLocator For(Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
     }
     public enum PdfAnnotationSubtype
     {
@@ -552,6 +566,21 @@ namespace Excise.Core.Document
         Screen = 21,
         Watermark = 22,
         Redact = 23,
+    }
+    public sealed class PdfComment
+    {
+        public Excise.Core.Document.PdfAnnotation Annotation { get; }
+        public Excise.Core.Document.PdfAnnotationLocator Locator { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfComment> Replies { get; }
+        public Excise.Core.Document.PdfReviewState State { get; }
+        public string? StateAuthor { get; }
+    }
+    public sealed class PdfCommentInventory
+    {
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfComment> Comments { get; }
+        public int RedactMarkCount { get; }
+        public static Excise.Core.Document.PdfCommentInventory Empty { get; }
+        public static Excise.Core.Document.PdfCommentInventory Read(Excise.Core.Document.PdfDocument document) { }
     }
     public static class PdfCoordinateMapper
     {
@@ -874,6 +903,14 @@ namespace Excise.Core.Document
     public static class PdfRasterPageAuthoring
     {
         public static Excise.Core.Document.PdfPage AddRgbRasterPage(this Excise.Core.Document.PdfDocument document, byte[] rgb, int pixelWidth, int pixelHeight, double widthPoints, double heightPoints) { }
+    }
+    public enum PdfReviewState
+    {
+        None = 0,
+        Accepted = 1,
+        Rejected = 2,
+        Cancelled = 3,
+        Completed = 4,
     }
     public sealed class PdfStructElement
     {
