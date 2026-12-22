@@ -89,6 +89,10 @@ internal class LetterFinder
         public IReadOnlyList<Letter> Letters { get; }
         public string Text { get; }
         public IReadOnlyList<int> CharacterToLetter { get; }
+
+        /// <summary>The same letters with right-to-left runs as they are drawn, from left to right.</summary>
+        public PageText InVisualOrder => _inVisualOrder ??= new PageText(BidiReorderer.InVisualOrder(Letters));
+        private PageText? _inVisualOrder;
     }
 
     /// <summary>As above, over a page's prebuilt <see cref="PageText"/>.</summary>
@@ -156,6 +160,17 @@ internal class LetterFinder
                             .BuildRtlRunPermutationWithoutDigitJoining(operationText);
                 }
             }
+        }
+
+        // #2607: a glyph can stand for several characters, such as the Arabic lam-alef.
+        // Turning the operator's text round one character at a time swaps those too, so
+        // no operator with such a glyph was found and its text stayed in the file. Turn
+        // the page's letters round instead, where the glyph is one letter.
+        if (foundIndices.Count == 0 && BidiReorderer.ContainsStrongRtl(operationText))
+        {
+            page = page.InVisualOrder;
+            (allLetters, characterToLetter, fullPageText) = (page.Letters, page.CharacterToLetter, page.Text);
+            foundIndices = FindAllTextOccurrences(fullPageText, operationText);
         }
 
         if (foundIndices.Count == 0)

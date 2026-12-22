@@ -90,7 +90,23 @@ internal static class BidiReorderer
     /// left untouched. On lines with no strong-LTR content, digit islands
     /// join the run as order-preserving blocks (see class remarks).
     /// </summary>
-    internal static void ReorderVisualRtlRuns(List<Letter> letters)
+    internal static void ReorderVisualRtlRuns(List<Letter> letters) => ReorderRuns(letters, ascending: true);
+
+    /// <summary>
+    /// The letters as a producer that draws right-to-left text from left to right drew them:
+    /// <see cref="ReorderVisualRtlRuns"/> undone (#2607). Turning a run round twice gives it
+    /// back. A run drawn in logical order comes out turned too, because the letters do not say
+    /// which it was, so this is a second order to look in and not the file's own.
+    /// </summary>
+    internal static List<Letter> InVisualOrder(IReadOnlyList<Letter> letters)
+    {
+        var copy = new List<Letter>(letters);
+        ReorderRuns(copy, ascending: false);
+        return copy;
+    }
+
+    /// <summary>Turn round the runs whose X positions ascend, or those whose X positions descend.</summary>
+    private static void ReorderRuns(List<Letter> letters, bool ascending)
     {
         int n = letters.Count;
         if (n == 0) return;
@@ -105,14 +121,14 @@ internal static class BidiReorderer
         {
             if (i == n || !IsSameLine(letters[i - 1], letters[i]))
             {
-                ReorderLineSegment(letters, classes, segStart, i - 1);
+                ReorderLineSegment(letters, classes, segStart, i - 1, ascending);
                 segStart = i;
             }
         }
     }
 
     private static void ReorderLineSegment(
-        List<Letter> letters, BidiClass[] classes, int segStart, int segEnd)
+        List<Letter> letters, BidiClass[] classes, int segStart, int segEnd, bool ascending)
     {
         bool anyRtl = false;
         bool joinDigits = true;
@@ -155,7 +171,9 @@ internal static class BidiReorderer
             // visual order; reordering yields logical order. Descending X ⇒
             // already logical (glyphs positioned right-to-left explicitly).
             // Digit-only stretches (hasRtl false) are never touched.
-            if (hasRtl && end > start && letters[end].StartX > letters[start].StartX)
+            if (hasRtl && end > start && (ascending
+                    ? letters[end].StartX > letters[start].StartX
+                    : letters[end].StartX < letters[start].StartX))
             {
                 var map = BuildRunReversalMap(
                     start, end,
