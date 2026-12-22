@@ -146,6 +146,10 @@ internal sealed class PdfStandardSecurityHandler
             throw new PdfEncryptionNotSupportedException(
                 $"Encryption algorithm V={v} is not supported. Only V=1, V=2, V=4, V=5 are implemented.");
 
+        // These versions derive the key from an MD5 hash, so 128 bits is all there is. A larger
+        // /Length is a mistake, and the password check below still decides whether the key fits.
+        keyBytes = Math.Min(keyBytes, 16);
+
         // /O, /U: usually 32-byte hex strings. Read as raw bytes.
         var oBytes = GetByteString(encryptDict, "O", 32);
         var uBytes = GetByteString(encryptDict, "U", 32);

@@ -68,6 +68,29 @@ public class PdfStandardSecurityHandlerTests
     }
 
     /// <summary>
+    /// interactive fuzz target: a /Length past the 128 bits these versions have threw a raw
+    /// ArgumentException. The key is 128 bits, and the password check decides whether it fits.
+    /// </summary>
+    [Fact]
+    public void Build_WithV2AndALengthOver128Bits_UsesA128BitKey()
+    {
+        var firstId = new byte[16];
+        var key = PdfStandardSecurityHandler.DeriveFileKey([], new byte[32], -1, firstId, 3, 16, encryptMetadata: true);
+        var encryptDict = new PdfDictionary
+        {
+            ["Filter"] = new PdfName("Standard"),
+            ["V"] = new PdfInteger(2),
+            ["R"] = new PdfInteger(3),
+            ["Length"] = new PdfInteger(256),
+            ["O"] = CreatePdfString(new byte[32]),
+            ["U"] = CreatePdfString([.. PdfStandardSecurityHandler.ComputeUserPasswordHashR3Plus(key, firstId), .. new byte[16]]),
+            ["P"] = new PdfInteger(-1)
+        };
+
+        PdfStandardSecurityHandler.Build(encryptDict, firstId, Array.Empty<byte>()).KeyLengthBytes.Should().Be(16);
+    }
+
+    /// <summary>
     /// Test V=4 R=4 with RC4 cipher (CFM=V2 or no CF specified).
     /// </summary>
     [Fact]
