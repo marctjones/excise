@@ -74,6 +74,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     /// <summary>True while an approved quit is shutting the application down.</summary>
     internal bool QuitApproved { get; private set; }
 
+    /// <remarks>Call <see cref="FinishTyping"/> first when the answer decides whether to ask.</remarks>
     internal bool HasUnsavedChanges => _sessions.Any(s => s.ViewModel.HasUnsavedDocumentChanges);
 
     /// <summary>
@@ -374,6 +375,13 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         return true;
     }
 
+    /// <summary>Count what is still being typed on any open document's page as an edit (#2284).</summary>
+    internal void FinishTyping()
+    {
+        foreach (var session in _sessions.Where(s => !s.IsDisposed).ToArray())
+            session.ViewModel.FinishTypingOnPage();
+    }
+
     /// <summary>
     /// Review every session's unsaved changes, activating each dirty window
     /// before asking. False as soon as one answer keeps its document.
@@ -382,6 +390,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         string actionDescription,
         IEnumerable<DocumentSession>? sessions = null)
     {
+        FinishTyping();
         foreach (var session in (sessions ?? _sessions).ToArray())
         {
             if (session.IsDisposed || !session.ViewModel.HasUnsavedDocumentChanges)

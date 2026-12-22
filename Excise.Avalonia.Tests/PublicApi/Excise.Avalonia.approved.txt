@@ -255,6 +255,7 @@ namespace Excise.Avalonia.Controls
         public void ClearPendingRedactions() { }
         public void ClearSearchHighlights() { }
         public void ClearSelectionHighlight() { }
+        public void CommitFormFieldTyping() { }
         public void Dispose() { }
         public Excise.Avalonia.Controls.PdfViewerRenderDiagnostics GetRenderDiagnostics() { }
         public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }

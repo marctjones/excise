@@ -233,6 +233,25 @@ internal partial class MainWindowViewModel : IAnnotationHost
         await StickyNotes.CommitOpenStickyNotePopupAsync();
     }
 
+    /// <summary>
+    /// Raised when text being typed in a form field must be stored now (#2284); the window hands
+    /// it to its viewer, which owns the field inputs.
+    /// </summary>
+    internal event EventHandler? CommitFormFieldTypingRequested;
+
+    /// <summary>
+    /// Put whatever is being typed on the page (a form field, a text box or a note) into the
+    /// document and its unsaved-changes count (#2284). Synchronous, for the checks that decide
+    /// whether to ask before closing and where a save writes: both read the count first, so text
+    /// still being typed was missing from the question, or lost without one.
+    /// </summary>
+    internal void FinishTypingOnPage()
+    {
+        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
+        Annotations.FlushOpenFreeTextEditor();
+        StickyNotes.FlushOpenStickyNotePopupBeforeSave();
+    }
+
     /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
     private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);

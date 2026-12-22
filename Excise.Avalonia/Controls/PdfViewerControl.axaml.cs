@@ -1691,6 +1691,20 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     internal FormFieldInputFactory.FocusedInput? PendingFormFieldFocus { get; set; }
 
+    /// <summary>
+    /// Store what is being typed in a form field and has not been committed by Enter, Tab or
+    /// leaving the field (#2284), raising <see cref="FormFieldEdited"/> as those do. For a host
+    /// about to save the document, or to ask whether its changes may be lost.
+    /// </summary>
+    public void CommitFormFieldTyping()
+    {
+        // A commit can rebuild the inputs (an XFA fill), so the list is taken first.
+        var inputs = this.GetVisualDescendants().OfType<TextBox>()
+            .Where(c => c.Tag is Excise.Core.Document.PdfField).ToList();
+        foreach (var input in inputs)
+            FormFieldInputFactory.CommitTyping(input);
+    }
+
     private void RememberFocusedFormField()
     {
         if (PendingFormFieldFocus != null)

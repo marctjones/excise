@@ -122,15 +122,28 @@ internal static partial class FormFieldInputFactory
                 continue;
             // Uncommitted means typed since the box's last commit (#2278). Compared with the field's value
             // instead, a box still showing an undone fill read as typing and the rebuild put it back.
-            return input is TextBox box && UncommittedText.TryGetValue(box, out var uncommitted) && uncommitted() is { } pending
+            return input is TextBox box && UncommittedText.TryGetValue(box, out var typing) && typing.Pending() is { } pending
                 ? new FocusedInput(field.FullName, pending, box.CaretIndex)
                 : new FocusedInput(field.FullName, null, 0);
         }
         return null;
     }
 
-    /// <summary>A text box's text not yet committed (#2278): what was typed since its last commit, or null.</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Func<string?>> UncommittedText = new();
+    /// <summary>A text box's text not yet committed (#2278): what was typed since its last commit, or null, and how to commit it.</summary>
+    private sealed record Typing(Func<string?> Pending, Action Commit);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Typing> UncommittedText = new();
+
+    /// <summary>
+    /// Commit what is typed in a text box and not yet committed, as leaving the box does, but
+    /// without moving the focus (#2284). A menu command or a window close does not take the focus
+    /// from the field first.
+    /// </summary>
+    internal static void CommitTyping(Control input)
+    {
+        if (input is TextBox box && UncommittedText.TryGetValue(box, out var typing))
+            typing.Commit();
+    }
 
     /// <returns>Whether an input of the field was found and given the focus.</returns>
     internal static bool RestoreFocus(IEnumerable<Control> inputs, FocusedInput? focused)
@@ -276,8 +289,9 @@ internal static partial class FormFieldInputFactory
                 committedText = shown;
             }
         };
-        UncommittedText.AddOrUpdate(box,
-            () => string.Equals(box.Text ?? string.Empty, committedText, StringComparison.Ordinal) ? null : box.Text);
+        UncommittedText.AddOrUpdate(box, new Typing(
+            () => string.Equals(box.Text ?? string.Empty, committedText, StringComparison.Ordinal) ? null : box.Text,
+            CommitTextBox));
         return box;
 
         // A refused value must not stay on screen as if it had been stored.

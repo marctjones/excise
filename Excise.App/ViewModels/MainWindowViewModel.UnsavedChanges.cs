@@ -61,11 +61,12 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
 
     /// <inheritdoc cref="UnsavedChangesGuard.ConfirmDiscardUnsavedChangesAsync"/>
     /// <remarks>
-    /// A text box or note still being typed is written first (#2455), so it counts as unsaved
-    /// work rather than vanishing with the window.
+    /// A form field, text box or note still being typed is written first (#2284, #2455), so it
+    /// counts as unsaved work rather than vanishing with the window.
     /// </remarks>
     public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
     {
+        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         await CommitOpenOnPageEditorsAsync();
         return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
     }

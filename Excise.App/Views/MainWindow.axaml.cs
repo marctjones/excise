@@ -262,6 +262,9 @@ internal partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (!_closeApproved)
+            (DataContext as MainWindowViewModel)?.FinishTypingOnPage();
+
         if (!_closeApproved && HasUnsavedChanges)
         {
             e.Cancel = true;
@@ -536,6 +539,11 @@ internal partial class MainWindow : Window
             _pdfViewerControl?.KeepPagesOnScreenUntilRendered(reopened);
         viewModel.KeepPagesOnScreenRequested += keepPagesOnScreen;
         _viewModelUnsubscribers.Add(() => viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);
+
+        // #2284: text typed in a form field and not yet committed counts before a save or a close.
+        EventHandler commitFormFieldTyping = (_, _) => _pdfViewerControl?.CommitFormFieldTyping();
+        viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
+        _viewModelUnsubscribers.Add(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
 
         // #917: one document means the viewer's Document reference no
         // longer changes on a structural mutation, so nothing tells the

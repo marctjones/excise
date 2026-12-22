@@ -1104,16 +1104,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
+        // #2284: text still being typed is an edit, so it must count before the route is chosen;
+        // otherwise an original whose only edit is that text would be saved over.
+        FinishTypingOnPage();
+
         // CRITICAL: an original is never overwritten. Pending redactions force the
         // redacted-copy workflow; other edits use the normal Save As picker.
         switch (FileState.SaveRoute)
         {
             case SaveRoute.RedactedCopy:
                 _logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
-                // #1788: an open note's typed text belongs in the redacted copy too, and so does
-                // a text box still being typed (#2455).
-                StickyNotes.FlushOpenStickyNotePopupBeforeSave();
-                Annotations.FlushOpenFreeTextEditor();
                 await ApplyAllRedactionsAsync();
                 return;
             case SaveRoute.SaveAsCopy:
@@ -1434,6 +1434,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
+        FinishTypingOnPage();
         await SaveToAsync(filePath);
     }
 

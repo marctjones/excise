@@ -147,6 +147,113 @@ public class ContinuousFormFillTests
         }
     }
 
+    private sealed class PromptRecorder : Excise.App.Services.IUserDialogService
+    {
+        public string? Prompt { get; private set; }
+
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+
+        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
+
+        public Task<Excise.App.Services.UnsavedChangesDecision> ShowUnsavedChangesAsync(
+            string title, string message, string saveActionText)
+        {
+            Prompt = message;
+            return Task.FromResult(Excise.App.Services.UnsavedChangesDecision.Cancel);
+        }
+    }
+
+    private static async Task<TextBox> ClickAndTypeAsync(MainWindow window, PdfViewerControl viewer, string name, string text)
+    {
+        var box = await WaitForFieldOnPageAsync<TextBox>(window, viewer, name);
+        var centre = box.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
+        window.KeyTextInput(text);
+        return box;
+    }
+
+    /// <summary>
+    /// #2284: a field still being typed in counts in the question asked before closing. The first
+    /// row types only that; it used to close the window without asking, and lose the text.
+    /// </summary>
+    [FixedAvaloniaTheory(Timeout = 120000)]
+    [InlineData(false, "has 1 form field edit not yet saved.")]
+    [InlineData(true, "has 2 form field edits not yet saved.")]
+    public async Task ClosingTheWindow_WhileTypingInAField_AsksAboutThatEditToo(bool anotherEdit, string expected)
+    {
+        var path = WriteFormPdf(pages: 2);
+        try
+        {
+            var dialog = new PromptRecorder();
+            var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog);
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(path);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+
+            if (anotherEdit)
+            {
+                await ClickAndTypeAsync(window, viewer, "name1", "First");
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                vm.CurrentPageIndex = 1;
+            }
+            await ClickAndTypeAsync(window, viewer, anotherEdit ? "name2" : "name1", "5");
+            vm.FileState.FormFieldEditsCount.Should().Be(anotherEdit ? 1 : 0, "fixture sanity: the last text is not committed");
+
+            window.Close();
+            for (var i = 0; i < 50 && dialog.Prompt == null; i++)
+            {
+                await Task.Delay(20);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            dialog.Prompt.Should().Contain(expected);
+            window.IsVisible.Should().BeTrue("Cancel keeps the window open");
+            FieldValue(vm, anotherEdit ? "name2" : "name1").Should().Be("5");
+            vm.FileState.MarkSaved();
+            window.Close();
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// #2284: Save from the menu does not take the focus from the field, so the text in it was left
+    /// out of the file. It must be in the copy, and the original must stay as it was.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task Save_WhileTypingInAField_WritesThatText_ToACopy()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        var path = WriteFormPdf(pages: 1);
+        var copy = Path.Combine(Path.GetTempPath(), $"excise-contform-typing-{Guid.NewGuid():N}.pdf");
+        var original = File.ReadAllBytes(path);
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(copy);
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(path);
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            await ClickAndTypeAsync(window, viewer, "name1", "Echo5");
+
+            await vm.SaveFileCommand.Execute();
+
+            File.ReadAllBytes(path).Should().Equal(original, "an original is never overwritten");
+            MutoolTextExtractor.ExtractPage(copy, 1).Should().Contain("Echo5");
+            window.Close();
+        }
+        finally
+        {
+            foreach (var f in new[] { path, copy })
+                try { File.Delete(f); } catch { }
+        }
+    }
+
     [FixedAvaloniaFact(Timeout = 120000)]
     public async Task OnlyRealizedPages_HoldFieldInputs()
     {

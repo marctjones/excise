@@ -141,7 +141,10 @@ internal partial class App : Application
             // own retry) passes straight through.
             desktop.ShutdownRequested += (_, e) =>
             {
-                if (workspace.QuitApproved || !workspace.HasUnsavedChanges)
+                if (workspace.QuitApproved)
+                    return;
+                workspace.FinishTyping();
+                if (!workspace.HasUnsavedChanges)
                     return;
                 e.Cancel = true;
                 _ = workspace.RequestQuitAsync();
