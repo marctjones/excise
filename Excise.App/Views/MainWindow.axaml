@@ -209,9 +209,10 @@
         <!-- Menu Bar: the one menu definition (#2473). On macOS it is hidden and
              MacNativeMenuBuilder generates the native menu bar from it; views:MacMenu
              says only what macOS names or places differently. -->
+        <!-- Full screen hides the row around the menu, because on macOS the window's code hides the
+             menu itself and a binding on the menu would show it again. -->
+        <Panel Grid.Row="0" IsVisible="{Binding !IsFullScreen}">
         <Menu x:Name="MainMenuBar"
-              Grid.Row="0"
-              IsVisible="{Binding !IsFullScreen}"
               Background="{DynamicResource SecondaryBackgroundBrush}">
             <!-- FILE MENU -->
             <MenuItem Header="_File">
@@ -769,6 +770,7 @@
                           access:CommandAccessibility.CommandId="app.about"/>
             </MenuItem>
         </Menu>
+        </Panel>
 
 
         <!-- Main toolbar (#1476). It never scrolls and never wraps: as it narrows,

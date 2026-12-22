@@ -77,6 +77,18 @@ public sealed class FullScreenTests : IDisposable
     }
 
     [FixedAvaloniaFact]
+    public async Task TheMenuRow_ShowsInTheWindow_ExceptOnMacOS()
+    {
+        var (window, vm) = await ShowAsync();
+        Shown(window, "MainMenuBar").Should().Be(!OperatingSystem.IsMacOS());
+
+        vm.IsFullScreen = true;
+        vm.IsFullScreen = false;
+
+        Shown(window, "MainMenuBar").Should().Be(!OperatingSystem.IsMacOS());
+    }
+
+    [FixedAvaloniaFact]
     public async Task LeavingFullScreenThroughTheSystem_BringsTheToolbarBack()
     {
         var (window, vm) = await ShowAsync();
