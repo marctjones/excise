@@ -24,3 +24,7 @@ Excise.App/Views/DocumentTabStrip.axaml	#3A3A3A	1	tab strip local palette, Dark
 Excise.App/Views/DocumentTabStrip.axaml	#303030	1	tab strip local palette, Dark
 Excise.App/Views/DocumentTabStrip.axaml	#F0F0F0	1	tab strip local palette, Dark
 Excise.App/Views/DocumentTabStrip.axaml	#B4B4B4	1	tab strip local palette, Dark
+Excise.App/Views/NewSignatureDialog.axaml	White	2	paper behind the signature preview: shows the ink as it will sit on a page
+Excise.App/Views/PagePlacementView.axaml	White	1	fill of a resize handle drawn over the page, which is white in both themes
+Excise.App/Views/SignaturesDialog.axaml	White	1	paper behind a saved signature picture: shows the ink as it will sit on a page
+Excise.App/Views/SignWithCertificateDialog.axaml	White	1	paper behind the signature preview: shows the box as it will sit on a page

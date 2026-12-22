@@ -85,7 +85,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
         var beforeFonts = FontStreams(before);
         var afterFonts = FontStreams(after);
         afterFonts.Should().BeEquivalentTo(beforeFonts, "a refused font is not half-edited: program and /ToUnicode stay byte for byte");
-        Measure(Save(after), Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count > 0,
+        Measure(Save(AsIdentity(after)), Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count > 0,
             "anti-vacuity: the reported font really still maps the term");
     }
 
@@ -208,7 +208,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
 
         FontStreams(after).Should().BeEquivalentTo(FontStreams(before),
             "a refused font is not half-edited: program and /ToUnicode stay byte for byte");
-        Measure(Save(after), Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count > 0,
+        Measure(Save(AsIdentity(after)), Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count > 0,
             "anti-vacuity: the reported font really still maps the term");
     }
 
@@ -331,6 +331,10 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     /// <summary>A /CIDToGIDMap name the specification does not define: the edit refuses the font.</summary>
     private static byte[] WithUnknownCidToGidMap(byte[] bytes) =>
         WithCidFont(bytes, (_, cidFont) => cidFont.SetName("CIDToGIDMap", "Custom"));
+
+    /// <summary>The unknown map name put back to /Identity, which is what the qpdf probe can read.</summary>
+    private static byte[] AsIdentity(byte[] bytes) =>
+        WithCidFont(bytes, (_, cidFont) => cidFont.SetName("CIDToGIDMap", "Identity"));
 
     /// <summary>The descendant CIDFont's /CIDToGIDMap replaced by a stream that maps the CIDs the document draws to themselves.</summary>
     private static byte[] WithCidToGidMapStream(byte[] bytes) => WithCidFont(bytes, (doc, cidFont) =>

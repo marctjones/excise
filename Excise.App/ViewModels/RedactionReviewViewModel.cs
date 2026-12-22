@@ -200,11 +200,17 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
             ? "A regular expression cannot be redacted. Turn it off in the search options to mark the matches."
             : "Search for the text first.";
 
+    /// <summary>The panel button's tooltip: the command's name, and why it cannot run.</summary>
+    public string StartToolTip => StartDisabledReason is { } why
+        ? $"Mark All for Redaction: {why}"
+        : "Mark All for Redaction";
+
     /// <summary>The document was opened or closed.</summary>
     internal void RaiseCanStart()
     {
         this.RaisePropertyChanged(nameof(CanStart));
         this.RaisePropertyChanged(nameof(StartDisabledReason));
+        this.RaisePropertyChanged(nameof(StartToolTip));
     }
 
     /// <summary>The areas of one page's matches (1-based), for the viewer to highlight.</summary>

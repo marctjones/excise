@@ -310,7 +310,7 @@ public class RedactCommandTests : IDisposable
 
     /// <summary>
     /// The exit code follows the printed verdict, not only the wrapped-occurrence case: the font scrub does not
-    /// edit a font written directly in a resource dictionary (#1920), so the report names a NOT SCRUBBED carrier, closes
+    /// edit a font with its own names written directly in a resource dictionary (#1920), so the report names a NOT SCRUBBED carrier, closes
     /// with "This redaction was NOT clean", and the exit code must then be 3, as it is for the C API's
     /// EXCISE_ERR_REDACTION_INCOMPLETE. It used to be 0 (found by the 2026-10-17 full tier).
     /// </summary>
@@ -319,7 +319,7 @@ public class RedactCommandTests : IDisposable
     {
         // The W-9 stood here until its Type1C fonts became editable (#2167).
         const string indirect = "/Resources << /Font << /F1 5 0 R >> >>";
-        const string direct = "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>";
+        const string direct = "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /BaseEncoding /WinAnsiEncoding >> >> >> >>";
         var pdf = Encoding.Latin1.GetString(TestPdfBuilder.SinglePage("Taxpayer number"));
         pdf.Should().Contain(indirect);
         pdf = pdf.Replace(indirect, direct);

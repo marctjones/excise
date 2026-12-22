@@ -162,6 +162,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Document/Reduce File Size...|",
         "Redaction|",
         "Redaction/Redaction Mode|",
+        "Redaction/Mark All for Redaction...|",
         "Redaction/Apply Redactions...|",
         "Tools|",
         "Tools/Check Certificate Signatures...|",

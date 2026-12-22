@@ -81,7 +81,11 @@ public class DamagedFileRedactionTests
         var pdf = MappedFont(["21> <0021>", .. Entries]);
         Refusals(pdf).Should().Contain(r => r.Contains("/ToUnicode map is damaged"));
         using (var document = PdfDocument.Open(pdf))
+        {
             document.RedactText(Term, NoBox).VerifiedRemovals.Should().Be(2);
+            if (MutoolTextOracle.IsAvailable)
+                MutoolTextOracle.ExtractAllPages(document.SaveToBytes()).Should().NotContain(Term);
+        }
 
         Refusals(MappedFont(Entries)).Should().BeEmpty("a sound map is no finding");
     }

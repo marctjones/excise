@@ -736,7 +736,7 @@
                           access:CommandAccessibility.CommandId="redaction.toggleMode"/>
                 <MenuItem Header="_Mark All for Redaction..." Command="{Binding RedactionReview.StartCommand}"
                           IsEnabled="{Binding RedactionReview.CanStart}"
-                          ToolTip.Tip="{Binding RedactionReview.StartDisabledReason}"
+                          ToolTip.Tip="{Binding RedactionReview.StartToolTip}"
                           access:CommandAccessibility.CommandId="redaction.markAllMatches"
                           access:CommandAccessibility.KeepToolTip="True"/>
                 <MenuItem Header="_Apply Redactions..." Command="{Binding ApplyAllRedactionsCommand}"
@@ -3040,7 +3040,7 @@
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Command="{Binding RedactionReview.StartCommand}"
                                 IsEnabled="{Binding RedactionReview.CanStart}"
-                                ToolTip.Tip="{Binding RedactionReview.StartDisabledReason}"
+                                ToolTip.Tip="{Binding RedactionReview.StartToolTip}"
                                 access:CommandAccessibility.CommandId="redaction.markAllMatches"
                                 access:CommandAccessibility.KeepToolTip="True"/>
                     </Border>

@@ -61,6 +61,8 @@ public class ReviewedTermRedactionTests
         InStreams(saved, "Smith").Should().Be(1);
         using var reopened = PdfDocument.Open(new MemoryStream(saved));
         reopened.GetPage(2).Text.Should().Contain("called Smith on day 10");
+        if (MutoolTextOracle.IsAvailable)
+            Regex.Count(MutoolTextOracle.ExtractAllPages(saved), "Smith").Should().Be(1, "mutool reads only the kept one");
     }
 
     [Theory]
@@ -95,6 +97,8 @@ public class ReviewedTermRedactionTests
 
         var text = string.Concat(document.GetPage(1).Letters.Select(l => l.Value).Where(v => !string.IsNullOrWhiteSpace(v)));
         text.Should().Be("SmanmetLee");
+        if (MutoolTextOracle.IsAvailable)
+            MutoolTextOracle.ExtractAllPages(document.SaveToBytes()).Should().Contain("Lee").And.NotContain("Sleeman");
     }
 
     [Fact]
@@ -124,6 +128,7 @@ public class ReviewedTermRedactionTests
         outcome.FailedPages.Should().BeEmpty();
         document.GetAcroForm()!.Fields[0].Value.Should().Be("Smith and Smith");
         document.GetPage(2).Text.Should().Contain("Smith and Smith");
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "Smith and Smith").Should().NotBeEmpty("the saved field keeps its value");
     }
 
     [Fact]
