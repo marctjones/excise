@@ -16,10 +16,9 @@ git push origin v<version>
 and license texts from what ships; `release.yml`'s preflight fails if they are out of date.
 
 `set-version.sh` is the only thing that changes the version, and it writes both
-places a human would otherwise edit by hand. Skipping it is not a shortcut: the
-pre-push hook refuses a `v*` tag whose version disagrees with
-`Directory.Build.props`, and `release.yml`'s preflight checks the same thing before
-it builds anything — because a tagged build stamps the assemblies from the TREE, so a
+places a human would otherwise edit by hand. Skipping it is not a shortcut:
+`release.yml`'s preflight refuses a `v*` tag whose version disagrees with
+`Directory.Build.props` before it builds anything — because a tagged build stamps the assemblies from the TREE, so a
 mismatch ships a binary whose About window names a different release. That is
 #1627, which shipped "version 1.0.0" for a whole release cycle.
 
@@ -52,8 +51,7 @@ them. Both are deleted. The reasons, so this does not get rebuilt:
 - **Nobody knew what a trailer was.** Including the person the receipts were
   for. A record no one reads is not a record.
 
-What was actually worth keeping is the checklist below: run the gates before
-you tag, and look at the results yourself.
+What was actually worth keeping is the checklist below.
 
 ## Documentation Accuracy
 
@@ -64,23 +62,11 @@ you tag, and look at the results yourself.
 
 ## Validation
 
-### Scope the release gate
+Run no tests unless Marc asks. Before shipping, ask whether to do one full run
+(`scripts/test-all.sh`); if the answer is no, ship and say plainly what is untested.
 
-This checklist is evidence and release mechanics, not a reason to delay
-shipping over every available gate. Agree on the candidate, previous release
-baseline, and critical user workflows before testing. Reuse current evidence
-already collected for that exact candidate. Run the smallest checks that cover
-those workflows and the required push/package/version gates; reserve `full` for
-when a concrete risk or explicit release decision calls for it.
-
-Block only on a reproducible major user-facing regression, a concrete packaging
-or version error, or a data-integrity/security issue in behavior changed by the
-candidate. A benchmark regression alone is not a blocker while the app remains
-responsive. Redaction suites are mandatory when changing redaction code, but are
-not a general release gate for candidates that do not change redaction behavior.
-Treat host/tooling failures as validation limitations, use valid focused evidence
-to answer the release question, and do not spend time repairing unrelated gates.
-Record minor issues in GitHub Issues and proceed once the agreed checks pass.
+Block only on a reproducible major user-facing regression, a packaging or version error, or a
+data-integrity or security issue in behavior the candidate changed.
 
 **Security (automatic, confirm only).** `dotnet restore` fails on a high or
 critical NuGet advisory (#2111), the build fails on a banned API (#2106), and
@@ -89,17 +75,7 @@ critical NuGet advisory (#2111), the build fails on a banned API (#2106), and
 .NET runtime is not older than the pin" step passed on every RID; nothing else
 to run.
 
-Choose checks based on the candidate's changed behavior and the major user
-workflows at risk; the existence of a check does not make it a release blocker.
-
-1. **Check candidate regressions.** Run the push gate (`LOCAL_GATES.md`) on the clean
-   candidate, plus focused tests for the changed critical workflows. Run
-   `scripts/test-all.sh` when the candidate changes rendering, the App, or
-   redaction, or when a concrete major-risk question needs it. Redaction
-   suites are mandatory when changing redaction code, not for unrelated
-   releases. State clearly what the evidence proves.
-
-2. **Validate release packages before tagging.** Run the workflow's
+1. **Validate release packages before tagging.** Run the workflow's
    `workflow_dispatch` dry run on the exact pushed candidate SHA and version.
    It builds all supported platform packages and validates their AOT payloads
    and checksums without creating a release. For a local packaged-app check,
@@ -108,11 +84,11 @@ workflows at risk; the existence of a check does not make it a release blocker.
    `scripts/run-accessibility-smoke.sh`, `scripts/run-automation-smoke.sh`).
    GUI smokes take the screen; ask first.
 
-3. **Do not describe skipped or unrun checks as a pass.** A relevant check
+2. **Do not describe skipped or unrun checks as a pass.** A relevant check
    must pass or be resolved with a focused alternative; unrelated failures do
    not expand the scope. Keep the logs of the runs you cite.
 
-4. **Tag** ("Release" below).
+3. **Tag** ("Release" below).
 
 The decisions no row can make:
 
@@ -140,18 +116,16 @@ The decisions no row can make:
   (`scripts/run-exploratory-corpus-tmux.sh -- --page-mode all
   --pdf-timeout-ms 120000 --chunk-parallel 2 --per-chunk-parallel 1`) remains
   for a human watching one corpus.
-- **A font or text-extraction change (#513–#515)** goes through
-  `extraction-parity` before merging — a font-resolver change either improves
-  the delta or it is rejected. `--update` on either parity script rewrites its
+- **A font or text-extraction change (#513–#515)** is covered
+  by `extraction-parity`, when Marc asks for a run. `--update` on either parity script rewrites its
   baseline from the current measurement; review the diff before committing.
 - **The focused tests for the changed area**, ad hoc:
   `dotnet test --project <project> --filter-class '*Name'` (see `LOCAL_GATES.md`).
 
 ## Everyday PDF Workbench RC Matrix
 
-This matrix is the final-release gate for issue #490. Every row needs at least
-one automated gate, scripted smoke, or explicit manual packaged-app step with a
-named fixture. If a row fails during release-candidate testing, create or link a
+This matrix (issue #490) maps each workflow to the tests that cover it, for use when Marc
+asks for testing. It is not a gate. If a row fails, create or link a
 GitHub issue and either fix it or list it in final release notes as an accepted
 limitation before tagging.
 
@@ -173,10 +147,7 @@ limitation before tagging.
 | Benchmark speed, reference fidelity, redaction completeness, and renderer hotspot evidence | `BenchmarkSuiteTests`; `bench/run-benchmarks.sh suite`; `Excise.RenderTools benchmark-suite`; `Excise.Rendering.Tests` performance/memory tests | Review `benchmark-report.md`, `benchmark-report.json`, `benchmark-pages.csv`, `benchmark-hotpaths.json`, `latest-performance-baseline.md`, and aggregate `corpus-hotspots`, `gui-display-hotspots`, and `gui-workflow-hotspots` reports before closing performance issues. |
 | Native AOT app packaging, warning budget, and symbol split | `scripts/run-aot-smoke.sh`; optional `scripts/run-aot-smoke.sh --gui-smoke` on an interactive macOS runner | Review `aot-smoke.md`, `aot-smoke.json`, `aot-warnings.txt`, package size, symbol archive size, and any packaged GUI smoke evidence before shipping an AOT artifact. |
 
-These classes run in `t1`'s chunked `Excise.App.Tests` row. The separate
-`app-tests-unchunked-evidence` row runs only in `full`, retaining serial
-cross-test-contamination evidence. Neither replaces the packaged-app review
-column. Ad hoc:
+To run these classes:
 
 ```bash
 dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj --filter-method "*GuiWorkflowCoverageMatrix*" --filter-method "*GoldenPath*" --filter-method "*Workflow*" --filter-method "*RevealHiddenText*" --filter-method "*SignatureVerification*"
@@ -239,9 +210,7 @@ this section exists to catch.
 - Push the commit and the tag.
 - **Move `main` to the release**: `git push origin v<X.Y.Z>^{commit}:main`.
   `main` is the stable release pointer, nothing more: it only ever advances to
-  a release tag, by fast-forward. The pre-push hook enforces exactly that (the
-  pushed commit must carry a `v*` tag, the push must be a fast-forward, and
-  `main` cannot be deleted). If `main` is not
+  a release tag, by fast-forward. Nothing enforces that, so check the command. If `main` is not
   an ancestor of the release (its history was rewritten before v3.10.0), make
   it one without changing any file, on `develop` before tagging:
   `git merge -s ours origin/main`. That was done for v3.12.0; after it every

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Every test project, plus the redaction floors and parity checks. Run it before
-# merging a big change and before a release. The push check is one line:
+# Every test project, plus the redaction floors and parity checks. Run it only when
+# Marc asks. The short version is one line:
 #   dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"
 # Expect 30-40 minutes on an idle machine. It keeps going after a failure and
 # lists every failed step at the end.

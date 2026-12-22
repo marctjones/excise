@@ -32,6 +32,7 @@ Four tiers (see CLAUDE.md for the decision matrix):
 
 ## Redaction is security-critical
 
-Never replace glyph-level removal with visual-only redaction. Always run
-`dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8` after touching redaction code.
+Never replace glyph-level removal with visual-only redaction.
+
+Commits, merges and pushes are plain git. Run tests, scripts and CI only when Marc asks.
 See [`REDACTION_AI_GUIDELINES.md`](REDACTION_AI_GUIDELINES.md).

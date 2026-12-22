@@ -96,7 +96,7 @@ of its own, so its planted failure stays green and the row reads `unknown`
 The fixtures are in `Excise.Rendering.Tests/Differential/Conformance/Pdf20/`:
 `OperatorVariantCases.cs` builds one PDF 2.0 page per variant byte by byte
 (`Pdf20Fixture`, not excise's writer), and `OperatorVariantConformanceTests`
-(`Kind=Oracle`, not in the push gate) runs each through three checks:
+(`Kind=Oracle`) runs each through three checks:
 
 1. **The fixture can fail.** Every case is a pair: the variant, and a control
    showing what a renderer that ignored it would draw. mutool must render them
