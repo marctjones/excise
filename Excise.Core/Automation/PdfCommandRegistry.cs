@@ -52,7 +52,7 @@ public static class PdfCommandRegistry
         App(PdfCommandIds.Preferences, "Preferences", "Open application preferences.", "Ctrl+,"),
         // #2456: F1 is Help on Windows and GNOME; Ctrl+/ (also Ctrl+?, GNOME's key) lists the shortcuts.
         App(PdfCommandIds.KeyboardShortcuts, "Keyboard Shortcuts", "Show keyboard shortcuts.", "Ctrl+/"),
-        App(PdfCommandIds.Documentation, "Documentation", "Open excise documentation.", "F1"),
+        App(PdfCommandIds.Documentation, "Excise Help", "Show the user guide, task by task. It is part of the app and needs no internet.", "F1"),
         App(PdfCommandIds.About, "About excise", "Show excise version and license information."),
 
         Search(PdfCommandIds.SearchOpen, "Find Text", "Open the search bar to find text in the document.", "Ctrl+F"),

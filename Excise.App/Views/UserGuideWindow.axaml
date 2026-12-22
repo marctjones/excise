@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="using:Excise.App.Models"
+        x:Class="Excise.App.Views.UserGuideWindow"
+        x:DataType="m:UserGuide"
+        Title="Excise Help"
+        Width="820" Height="640" MinWidth="560" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <!-- #2467: tasks on the left, the chosen one on the right. Not modal: it stays open beside the work. -->
+    <Grid ColumnDefinitions="220,*">
+        <Border Background="{DynamicResource SidebarBackgroundBrush}">
+            <DockPanel Margin="12" VerticalSpacing="8">
+                <TextBox DockPanel.Dock="Top" x:Name="SearchBox" PlaceholderText="Search help"
+                         AutomationProperties.Name="Search help"/>
+                <Panel>
+                    <ListBox x:Name="TopicList" AutomationProperties.Name="Help topics" Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:UserGuideTopic">
+                                <TextBlock Text="{Binding Title}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="NothingFound" Classes="help" Text="Nothing found." IsVisible="False"/>
+                </Panel>
+            </DockPanel>
+        </Border>
+        <ScrollViewer x:Name="PageScroller" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Page" Margin="24" Spacing="12" MaxWidth="600" HorizontalAlignment="Left"/>
+        </ScrollViewer>
+    </Grid>
+</Window>

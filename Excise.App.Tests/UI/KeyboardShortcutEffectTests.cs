@@ -600,14 +600,13 @@ public class KeyboardShortcutEffectTests
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        var opened = new System.Collections.Generic.List<string>();
-        vm.Help.DocumentationOpener = target => opened.Add(target);
+        vm.WindowHost.MainWindowResolver = () => window;
 
         // #2456: F1 is Help on Windows and GNOME.
         await window.PressKeyAsync(Key.F1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        opened.Should().ContainSingle("F1 opens the documentation");
+        window.OwnedWindows.OfType<UserGuideWindow>().Should().ContainSingle("F1 opens the user guide").Subject.Close();
 
         window.Close();
     }

@@ -1,0 +1,183 @@
+<!-- Help > Excise Help (#2467). "#" starts a topic, "##" a heading inside it; "- " and "1. " are lists;
+     **bold** names a control. **Menu > Item** must be a real menu item, and {key:id} is the command's
+     shortcut on the reader's computer: UserGuideTests checks both. No links: the guide never opens a page. -->
+
+# Read a document
+
+Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way.
+
+## Move around
+
+- Scroll, or press Space for the next page and Shift+Space for the one before.
+- {key:view.goToPage} goes to a page by its number.
+- After following a link, **View > Go Back** ({key:view.goBack}) returns to where you were.
+- **View > Sidebar** shows small pictures of the pages, and the document's outline if it has one.
+- **View > Bookmark This Page** ({key:view.bookmarkPage}) marks a page for you. Bookmarks stay on your computer; they are not put in the file.
+
+## Make it easier to read
+
+- {key:view.zoomIn} and {key:view.zoomOut} change the size. **View > Fit Width** ({key:view.zoomFitWidth}) and **View > Fit Page** ({key:view.zoomFitPage}) keep fitting when the window changes.
+- **View > Two Pages** shows pages side by side, like an open book.
+- **View > Full Screen** ({key:view.toggleFullScreen}) shows only the page. Esc leaves it.
+- **View > Dark Pages** shows light text on dark. Only the screen changes, not the file or what you print.
+
+## A page is sideways
+
+**View > Rotate View (Not Saved) > Right 90°** ({key:view.rotateRight}) turns what you see and leaves the file alone. To turn the page for everyone who opens the file, use **Document > Rotate Page Right 90°** ({key:document.rotateRight}) and save.
+
+## Use the keyboard
+
+F6 goes from the toolbar to the sidebar, the page and the find bar. On the toolbar, the left and right arrows move between buttons. **Help > Keyboard Shortcuts** lists every shortcut.
+
+# Find and copy text
+
+Press {key:search.open} and type. Every match is marked on the page and listed at the side. Enter goes to the next one. **Options** in the find bar can match whole words only, or ignore accents.
+
+## Copy
+
+- Drag over text and press {key:edit.copyText}.
+- {key:edit.selectAll} selects the whole page.
+- **Edit > Copy Page as Image** copies the page as a picture, to paste into a letter or a slide.
+- **Edit > Copy Area as Image** copies the part you drag over.
+- **View > Copy History** lists what you copied from this document. It is cleared when you close it.
+
+## Nothing is found
+
+The document may be a scan: a picture of text, not text. Excise cannot read the words in a picture.
+
+# Fill in a form
+
+Click a field and type. Tab goes to the next field. Totals, dates and amounts work themselves out in most forms; if a form has a total that will not, a message above the page says so.
+
+Save with {key:app.save}. The form can be opened and changed again.
+
+## The form has no fields to click
+
+Some forms are only a picture of a form.
+
+1. Choose **Edit > Add Text** and click where the answer goes.
+2. Type. Click elsewhere on the page to finish.
+3. For a tick or a cross, choose **Annotate > Stamp > Check** or **Annotate > Stamp > Cross** and click each box. Press Esc when you are done.
+4. **Annotate > Stamp > Today's Date** writes the date where you click.
+
+## Send it so the answers stay put
+
+**File > Save Flattened Copy** writes a copy in which the answers are part of the page. This does not protect the copy; it can still be edited.
+
+# Sign
+
+There are two kinds of signature. If you are not sure which one is wanted, it is usually the first.
+
+## A picture of your signature
+
+1. Choose **Annotate > Place My Signature**.
+2. The first time, draw it, type your name, or choose a picture of it.
+3. Click where it goes. Drag it to move it, or drag a corner to change its size.
+4. Press Enter, or click away from it, and save.
+
+**Annotate > Place My Initials** does the same for initials. **Annotate > Signatures** is where you rename, replace or delete them. They are kept in your account on this computer and are never sent anywhere.
+
+## A certificate signature
+
+This proves who signed and shows if the file was changed afterwards. You need a certificate file, ending in .p12 or .pfx, and its password. Your organization or a certificate company gives you one.
+
+Choose **File > Sign with Certificate**. Do this last, because most later changes break the signature. If somebody has already signed the file, yours is added and theirs stays valid.
+
+## Check a signature you received
+
+**Tools > Verify Digital Signatures** says who signed, whether the file has changed since, and whether your computer trusts the certificate. It does not check whether the certificate was cancelled, because that needs the internet.
+
+# Comment and mark up
+
+- **Annotate > Highlight** marks the text you drag over. Underline and strikethrough are beside it.
+- **Annotate > Sticky Note** puts a note where you click.
+- **Annotate > Text Box** writes on the page itself.
+- **Annotate > Arrow**, **Annotate > Square** and the other shapes are drawn by dragging.
+- **Annotate > Stamp** has Approved, Draft, Confidential and others.
+
+Press Esc to stop using a tool. To remove a comment, right-click it and choose **Delete Annotation**.
+
+## Read other people's comments
+
+**View > Comments** lists them. Click one to go to it. Below the list you can reply, or mark it accepted or completed.
+
+## Put your name on yours
+
+Type it in **Author name for comments** in Preferences (Settings on a Mac). Until you do, no name is saved.
+
+# Organize pages
+
+Select pages in the sidebar first. Hold Shift for a run of pages. With none selected, a command acts on the page you are looking at.
+
+- **Move:** drag the small pictures, or choose **Document > Move Page To**.
+- **Turn:** **Document > Rotate Page Right 90°** ({key:document.rotateRight}).
+- **Remove:** **Document > Remove Page**.
+- **Add:** **Document > Insert Pages** takes PDFs and pictures. You can also drop files between the small pictures.
+- **Take out:** **Document > Extract Page** saves the selected pages as a new file.
+- **Join files:** **Document > Combine Files into PDF**.
+- **Cut into several files:** **Document > Split Document**.
+- **Number every page:** **Document > Bates Numbering**.
+
+{key:edit.undo} takes back any of these. Nothing changes in the file until you save.
+
+## Crop is not remove
+
+**Document > Crop Pages** hides the edges of a page, and anyone can bring them back. To take something out of the file, redact it.
+
+# Redact
+
+Redacting removes text and pictures from the file. It does not only cover them.
+
+1. Choose **Redaction > Redaction Mode**.
+2. Drag over each thing to remove. A dashed box marks it. Nothing is removed yet.
+3. Look through the list of marks at the side.
+4. Choose **Redaction > Apply Redactions** and pick a name for the new file.
+5. Read the report. It says what was removed and anything that could not be.
+
+Your original file is not changed. Attached files are left out of the new one unless you ask to keep them.
+
+## Before you send it
+
+- Open the new file and search it for a name or number you removed.
+- Look at every page, scans and pictures too. Excise cannot read words in a picture, so it cannot warn you about them.
+- Think about what the rest of the text gives away. "The mayor's brother" can be as clear as a name.
+- Send the new file, not the original. Its name ends in _REDACTED.
+
+## Do not use these to hide something
+
+A black highlight, a filled shape, a crop or a stamp only covers the page. What is under it is still in the file.
+
+# Protect and send
+
+## Add a password
+
+1. Choose **Document > Security**.
+2. Type a password under the one needed to open the document, and type it again.
+3. Choose **Apply** and pick a name for the protected copy.
+
+Send the password separately from the file. If you lose it, nobody can open the copy, and Excise cannot get it back.
+
+You can also say whether readers may print, copy or change the copy. Most PDF programs respect this, but it does not stop somebody who is determined. Only the password to open keeps people out.
+
+## Make the file smaller
+
+**Document > Reduce File Size** writes a smaller copy and shows the size before and after. Lossless keeps every page exactly as it looks.
+
+## Check what goes along
+
+- **File > Document Properties** shows the title and author saved in the file.
+- **View > Attachments** lists files hidden inside the PDF. It is offered only when there are some.
+
+# Save and print
+
+{key:app.save} saves to the file you opened. The first time, Excise asks whether to replace the original or save a copy. **File > Save As** ({key:app.saveAs}) always asks for a name.
+
+{key:edit.undo} undoes the last change and can go back many steps.
+
+## Print
+
+**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy.
+
+## Excise and the internet
+
+Excise never goes online by itself: no accounts, no updates, nothing sent. A link in a document opens in your web browser only when you click it and agree.

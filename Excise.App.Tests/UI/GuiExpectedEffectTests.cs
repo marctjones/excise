@@ -234,8 +234,8 @@ public class GuiExpectedEffectTests
         //    ExitCommand cannot run inside a test process at all, and
         //    CloseDocumentCommand blanks the page BY DESIGN, which is exactly
         //    what this registry's ink-preserved contract exists to catch.
-        //  - ShowDocumentationCommand: shells out to the OS (opens a browser) —
-        //    same reason GuiClickSafetySweepTests skips it.
+        //  - ShowDocumentationCommand: opens a window of its own and changes
+        //    nothing in this one; UserGuideTests covers it.
         //  - CloseSearchCommand: unconditionally sets IsSearchVisible = false,
         //    so its Search-panel effect only manifests when Search is already
         //    open. Whether that holds depends on registry ORDER (which entry

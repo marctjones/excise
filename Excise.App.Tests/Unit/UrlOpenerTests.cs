@@ -63,34 +63,6 @@ public class UrlOpenerLaunchTests
     }
 
     [Fact]
-    public async Task TheBundledHelpFile_IsLaunchedAsAFile()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"excise-help-{Guid.NewGuid():N}.md");
-        File.WriteAllText(path, "# Help");
-        try
-        {
-            var launcher = new RecordingLauncher();
-            (await UrlOpener.OpenDocumentationAsync(path, launcher)).Should().BeTrue();
-            launcher.Files.Should().ContainSingle().Which.Should().EndWith(Path.GetFileName(path));
-            launcher.Uris.Should().BeEmpty();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public async Task AMissingHelpFile_IsTreatedAsALink_AndAPathIsRefused()
-    {
-        var launcher = new RecordingLauncher();
-        (await UrlOpener.OpenDocumentationAsync("/no/such/README.md", launcher)).Should().BeFalse();
-        launcher.Files.Should().BeEmpty();
-        (await UrlOpener.OpenDocumentationAsync("https://github.com/marctjones/excise", launcher)).Should().BeTrue();
-        launcher.Uris.Should().ContainSingle();
-    }
-
-    [Fact]
     public async Task ALauncherThatThrows_ReportsNotOpened()
     {
         (await UrlOpener.OpenAsync("https://a.example/", new RecordingLauncher { Throw = true })).Should().BeFalse();

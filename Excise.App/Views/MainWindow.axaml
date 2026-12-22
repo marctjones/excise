@@ -800,7 +800,7 @@
             <!-- HELP MENU -->
             <MenuItem Header="_Help">
                 <!-- #2456: F1 is Help on Windows and GNOME. -->
-                <MenuItem Header="_Documentation" Command="{Binding ShowDocumentationCommand}" InputGesture="F1"
+                <MenuItem Header="_Excise Help" Command="{Binding ShowDocumentationCommand}" InputGesture="F1"
                           access:CommandAccessibility.CommandId="app.documentation"/>
                 <MenuItem Header="_Keyboard Shortcuts" Command="{Binding ShowShortcutsCommand}" InputGesture="Ctrl+OemQuestion"
                           access:CommandAccessibility.CommandId="app.keyboardShortcuts"/>

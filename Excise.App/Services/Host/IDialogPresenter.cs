@@ -25,4 +25,7 @@ internal interface IDialogPresenter
 
     /// <summary>Shows the keyboard-shortcut sheet; nothing when there is no owner.</summary>
     void ShowKeyboardShortcuts(Models.KeyboardShortcutSheet sheet);
+
+    /// <summary>Shows the user guide in a window that stays open beside the main one; nothing when there is no owner.</summary>
+    void ShowUserGuide(Models.UserGuide guide);
 }
