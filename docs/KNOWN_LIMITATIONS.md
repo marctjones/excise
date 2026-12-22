@@ -78,8 +78,11 @@ release notes:
   certificate chain against the OS trust store, reporting a consolidated state
   (valid+trusted / valid-but-untrusted / invalid / indeterminate). Certificate
   revocation (CRL/OCSP) is deliberately not checked — it would require network
-  access — and timestamp/LTV (long-term validation) material is not evaluated
-  (#466).
+  access — and LTV (long-term validation) material is not evaluated (#466).
+  A document timestamp is checked like a signature; a timestamp inside a
+  signature is not used, so the date shown is the signer's own claim. When
+  something was added after the last signature, excise says so but does not
+  work out what: Open Signed Version shows the file as it was signed (#2558).
 - **Rendering fidelity** — contracted pages retain their raw differential
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named

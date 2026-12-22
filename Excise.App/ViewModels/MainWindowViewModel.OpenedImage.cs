@@ -27,7 +27,7 @@ internal partial class MainWindowViewModel
         var opened = await Task.Run(() => OpenedImage.Create(filePath));
         _openedImage = opened;
         _currentFilePath = opened.PdfPath;
-        FileState.IsConvertedImage = true;
+        FileState.IsTemporaryCopy = true;
         this.RaisePropertyChanged(nameof(DocumentName));
         this.RaisePropertyChanged(nameof(SaveButtonText));
         return opened.PdfPath;

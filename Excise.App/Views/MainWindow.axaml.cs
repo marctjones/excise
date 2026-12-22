@@ -1851,6 +1851,9 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
+    private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
+        _ = (DataContext as MainWindowViewModel)?.ShowSignatureDetailsAsync();
+
     private void OnToastActionRequested(object? sender, EventArgs e)
     {
         var action = _shownToast?.Action;
