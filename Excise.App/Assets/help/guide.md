@@ -85,7 +85,7 @@ Choose **File > Sign with Certificate**. Do this last, because most later change
 
 ## Check a signature you received
 
-**Tools > Verify Digital Signatures** says who signed, whether the file has changed since, and whether your computer trusts the certificate. It does not check whether the certificate was cancelled, because that needs the internet.
+When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise does not check whether a certificate was cancelled, because that needs the internet.
 
 # Comment and mark up
 
