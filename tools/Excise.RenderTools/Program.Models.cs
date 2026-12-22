@@ -164,6 +164,8 @@ partial class Program
         public double? maeGhostscript { get; set; }
         public double? diffFractionPdfBox { get; set; }
         public double? maePdfBox { get; set; }
+        public double? diffFractionApple { get; set; }
+        public double? maeApple { get; set; }
         public double? diffFractionPdfium { get; set; }
         public double? maePdfium { get; set; }
         public string? bestOracle { get; set; }
@@ -239,40 +241,47 @@ partial class Program
         public long? ghostscriptMs { get; set; }
         public long? pdfboxMs { get; set; }
         public long? pdfiumMs { get; set; }
+        public long? appleMs { get; set; }
         public bool? exciseCacheHit { get; set; }
         public bool? mutoolCacheHit { get; set; }
         public bool? cairoCacheHit { get; set; }
         public bool? ghostscriptCacheHit { get; set; }
         public bool? pdfboxCacheHit { get; set; }
         public bool? pdfiumCacheHit { get; set; }
+        public bool? appleCacheHit { get; set; }
         public long? exciseCachedRenderMs { get; set; }
         public long? mutoolCachedRenderMs { get; set; }
         public long? cairoCachedRenderMs { get; set; }
         public long? ghostscriptCachedRenderMs { get; set; }
         public long? pdfboxCachedRenderMs { get; set; }
         public long? pdfiumCachedRenderMs { get; set; }
+        public long? appleCachedRenderMs { get; set; }
         public string? exciseCachedStatus { get; set; }
         public string? mutoolCachedStatus { get; set; }
         public string? cairoCachedStatus { get; set; }
         public string? ghostscriptCachedStatus { get; set; }
         public string? pdfboxCachedStatus { get; set; }
         public string? pdfiumCachedStatus { get; set; }
+        public string? appleCachedStatus { get; set; }
         public string? exciseCachedError { get; set; }
         public string? mutoolCachedError { get; set; }
         public string? cairoCachedError { get; set; }
         public string? ghostscriptCachedError { get; set; }
         public string? pdfboxCachedError { get; set; }
         public string? pdfiumCachedError { get; set; }
+        public string? appleCachedError { get; set; }
         public string? mutoolStatus { get; set; }
         public string? cairoStatus { get; set; }
         public string? ghostscriptStatus { get; set; }
         public string? pdfboxStatus { get; set; }
         public string? pdfiumStatus { get; set; }
+        public string? appleStatus { get; set; }
         public string? mutoolError { get; set; }
         public string? cairoError { get; set; }
         public string? ghostscriptError { get; set; }
         public string? pdfboxError { get; set; }
         public string? pdfiumError { get; set; }
+        public string? appleError { get; set; }
         public long? timeoutMs { get; set; }
         // The failure classification excise assigned to itself before the
         // oracles were asked (#907). Set only when corroboration rewrote

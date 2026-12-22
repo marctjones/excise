@@ -103,6 +103,8 @@ partial class Program
         Ghostscript = 1,
         PdfBox = 2,
         Pdfium = 4,
+        /// <summary>Apple's renderer (#2333). Asked for by name; not part of All.</summary>
+        Apple = 8,
         All = Ghostscript | PdfBox | Pdfium,
     }
 
@@ -151,6 +153,7 @@ partial class Program
         if (extraOracles.HasFlag(CorpusExtraOracles.Ghostscript)) count++;
         if (extraOracles.HasFlag(CorpusExtraOracles.PdfBox)) count++;
         if (extraOracles.HasFlag(CorpusExtraOracles.Pdfium)) count++;
+        if (extraOracles.HasFlag(CorpusExtraOracles.Apple)) count++;
         return count;
     }
 
@@ -216,12 +219,15 @@ partial class Program
                 case "pdfium":
                     extraOracles |= CorpusExtraOracles.Pdfium;
                     break;
+                case "apple":
+                    extraOracles |= CorpusExtraOracles.Apple;
+                    break;
                 case "all":
                 case "expanded":
                     extraOracles |= CorpusExtraOracles.All;
                     break;
                 default:
-                    error = $"Bad --extra-oracles '{value}'. Use none, ghostscript, pdfbox, pdfium, or all.";
+                    error = $"Bad --extra-oracles '{value}'. Use none, ghostscript, pdfbox, pdfium, apple, or all.";
                     return false;
             }
         }
@@ -240,6 +246,7 @@ partial class Program
         if (extraOracles.HasFlag(CorpusExtraOracles.Ghostscript)) names.Add("ghostscript");
         if (extraOracles.HasFlag(CorpusExtraOracles.PdfBox)) names.Add("pdfbox");
         if (extraOracles.HasFlag(CorpusExtraOracles.Pdfium)) names.Add("pdfium");
+        if (extraOracles.HasFlag(CorpusExtraOracles.Apple)) names.Add("apple");
         return string.Join(",", names);
     }
 

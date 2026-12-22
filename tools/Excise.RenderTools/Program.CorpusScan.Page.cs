@@ -40,6 +40,7 @@ partial class Program
         SkiaSharp.SKBitmap? ghostscriptBmp = null;
         SkiaSharp.SKBitmap? pdfboxBmp = null;
         SkiaSharp.SKBitmap? pdfiumBmp = null;
+        SkiaSharp.SKBitmap? appleBmp = null;
         var comparisonDpi = dpi;
         var renderDiagnostics = new List<string>();
         try
@@ -353,6 +354,32 @@ partial class Program
                 }
             }
 
+            // Apple's renderer (#2333) runs on every page when asked for by name.
+            (double diff, double mae)? appleMetrics = null;
+            if (extraOracles.HasFlag(CorpusExtraOracles.Apple))
+            {
+                progress?.Update("apple", pageNumber, $"apple render page {pageNumber}/{doc.PageCount}");
+                var appleOutcome = RenderOracleWithCache(
+                    oracleCache, "apple", pdfPath, pageNumber, comparisonDpi, userPassword,
+                    AppleReferenceRenderer.InvocationSignature,
+                    () => AppleReferenceRenderer.TryRenderPage(
+                        pdfPath, pageNumber, comparisonDpi, oracleTimeoutMs, userPassword));
+                var appleResult = appleOutcome.Result;
+                appleBmp = appleResult.Bitmap;
+                entry.appleMs = appleResult.ElapsedMs;
+                entry.appleStatus = appleResult.Status;
+                entry.appleError = TruncNullable(appleResult.ErrorMessage, 200);
+                ApplyOracleCacheFields(entry, "apple", appleOutcome);
+                if (appleBmp != null)
+                {
+                    var (a, b) = MatchAndCompare(exciseBmp, appleBmp);
+                    appleMetrics = (a, b);
+                    entry.diffFractionApple = a;
+                    entry.maeApple = b;
+                    metrics.Add(("apple", a, b));
+                }
+            }
+
             if (metrics.Count == 0)
             {
                 pageStopwatch.Stop();
@@ -393,6 +420,7 @@ partial class Program
                 ("ghostscript", ghostscriptBmp),
                 ("pdfbox", pdfboxBmp),
                 ("pdfium", pdfiumBmp),
+                ("apple", appleBmp),
             };
             ApplyOracleDisagreementMetrics(entry, renderedOracles);
             ApplyPerceptualMetrics(entry, exciseBmp, renderedOracles);
@@ -417,6 +445,7 @@ partial class Program
                 "ghostscript" => ghostscriptBmp,
                 "pdfbox" => pdfboxBmp,
                 "pdfium" => pdfiumBmp,
+                "apple" => appleBmp,
                 _ => null,
             };
             if (bestReference != null)
@@ -431,7 +460,8 @@ partial class Program
                 + (passCairo ? 1 : 0)
                 + (passGhostscript ? 1 : 0)
                 + (passPdfBox ? 1 : 0)
-                + (passPdfium ? 1 : 0);
+                + (passPdfium ? 1 : 0)
+                + (IsPassing(appleMetrics, maxDiffFraction, maxMae) ? 1 : 0);
             // PASS used to require mutool AND pdftocairo by name. That let a
             // single deficient oracle veto agreement: 19 JBIG2-refinement pages
             // sat at PASS_ONE with mutool at diffFraction 0.93 / MAE 237-of-255
@@ -460,6 +490,7 @@ partial class Program
                         ("ghostscript", ghostscriptBmp),
                         ("pdfbox", pdfboxBmp),
                         ("pdfium", pdfiumBmp),
+                        ("apple", appleBmp),
                     },
                     maxDiffFraction,
                     maxMae);
@@ -490,7 +521,7 @@ partial class Program
             //
             // A majority is immune to both: a blank oracle is outvoted, and so
             // is a lone over-drawing one.
-            var localityReferences = new[] { mutoolBmp, cairoBmp, ghostscriptBmp, pdfboxBmp, pdfiumBmp }
+            var localityReferences = new[] { mutoolBmp, cairoBmp, ghostscriptBmp, pdfboxBmp, pdfiumBmp, appleBmp }
                 .Where(bmp => bmp != null)
                 .Select(bmp => bmp!)
                 .ToArray();
@@ -524,6 +555,7 @@ partial class Program
             ghostscriptBmp?.Dispose();
             pdfboxBmp?.Dispose();
             pdfiumBmp?.Dispose();
+            appleBmp?.Dispose();
         }
         return entry;
     }

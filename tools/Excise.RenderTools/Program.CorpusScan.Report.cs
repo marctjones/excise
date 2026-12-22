@@ -46,6 +46,8 @@ partial class Program
             parts.Add(FormatOracleDiagnostic("pdfbox", entry.pdfboxStatus, entry.pdfboxError));
         if (entry.pdfiumStatus != null)
             parts.Add(FormatOracleDiagnostic("pdfium", entry.pdfiumStatus, entry.pdfiumError));
+        if (entry.appleStatus != null)
+            parts.Add(FormatOracleDiagnostic("apple", entry.appleStatus, entry.appleError));
         return string.Join("; ", parts);
     }
 
@@ -715,7 +717,7 @@ partial class Program
         var statuses = new[]
         {
             entry.mutoolStatus, entry.cairoStatus, entry.ghostscriptStatus,
-            entry.pdfboxStatus, entry.pdfiumStatus,
+            entry.pdfboxStatus, entry.pdfiumStatus, entry.appleStatus,
         };
         var okCount = statuses.Count(s => string.Equals(s, "OK", StringComparison.Ordinal));
         var timedOut = statuses.Any(s => string.Equals(s, "TIMEOUT", StringComparison.Ordinal));
