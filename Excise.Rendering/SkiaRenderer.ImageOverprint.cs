@@ -378,8 +378,8 @@ internal partial class RenderContext
         var decodeArray = imageStream.GetOptional("Decode") as PdfArray;
         for (var i = 0; i < colorants; i++)
         {
-            decode[2 * i] = decodeArray is { } d && d.Count >= 2 * colorants ? d[2 * i].GetNumber() : 0;
-            decode[(2 * i) + 1] = decodeArray is { } e && e.Count >= 2 * colorants ? e[(2 * i) + 1].GetNumber() : 1;
+            decode[2 * i] = decodeArray is { } d && d.Count >= 2 * colorants ? d.NumberAt(2 * i, null) : 0;
+            decode[(2 * i) + 1] = decodeArray is { } e && e.Count >= 2 * colorants ? e.NumberAt((2 * i) + 1, null, 1) : 1;
         }
 
         var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);

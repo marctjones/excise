@@ -1120,10 +1120,10 @@ internal partial class RenderContext
         var bbox = ResolveArray(descriptor, "FontBBox");
         if (bbox != null && bbox.Count >= 4)
         {
-            xMin = (short)bbox.GetNumber(0);
-            yMin = (short)bbox.GetNumber(1);
-            xMax = (short)bbox.GetNumber(2);
-            yMax = (short)bbox.GetNumber(3);
+            xMin = (short)bbox.NumberAt(0, _page.Document);
+            yMin = (short)bbox.NumberAt(1, _page.Document);
+            xMax = (short)bbox.NumberAt(2, _page.Document);
+            yMax = (short)bbox.NumberAt(3, _page.Document);
         }
 
         var info = new Fonts.CffToOpenType.PdfFontInfo

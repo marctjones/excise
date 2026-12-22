@@ -745,7 +745,7 @@ public sealed class PdfColorSpace
 
         var values = new double[expected];
         for (int i = 0; i < expected; i++)
-            values[i] = arr.GetNumber(i);
+            values[i] = arr.NumberAt(i, null, fallback[i]);
         return values;
     }
 }

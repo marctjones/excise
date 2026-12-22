@@ -63,14 +63,17 @@ internal static class Jbig2SymbolDictionaryDecoder
         AggregateIardyContextBase,
         GenericRefinementContextBase);
 
+    /// <summary>The declared counts size arrays before any symbol is read: 1 KB of file asked for 16 GB.</summary>
+    private const int MaxSymbolsPerDictionary = 1 << 20;
+
     public static Jbig2DecodedSymbolDictionary Decode(
         Jbig2SymbolDictionarySegment segment,
         ReadOnlySpan<byte> payload,
         IReadOnlyList<Jbig2Bitmap> importedSymbols,
         IReadOnlyList<Jbig2HuffmanTable>? userTables = null)
     {
-        if (segment.NewSymbolCount > int.MaxValue || segment.ExportedSymbolCount > int.MaxValue)
-            throw new InvalidOperationException("JBIG2 symbol dictionary count exceeds supported limits");
+        if (segment.NewSymbolCount > MaxSymbolsPerDictionary || segment.ExportedSymbolCount > MaxSymbolsPerDictionary)
+            throw new InvalidOperationException("JBIG2 symbol dictionary symbol counts exceed supported limits");
 
         importedSymbols ??= Array.Empty<Jbig2Bitmap>();
         return segment.IsHuffmanEncoded

@@ -83,8 +83,8 @@ internal static class PdfAnnotationParser
         if (rectArr == null) return null;
 
         var rect = new PdfRectangle(
-            rectArr.GetNumber(0), rectArr.GetNumber(1),
-            rectArr.GetNumber(2), rectArr.GetNumber(3));
+            rectArr.NumberAt(0, doc), rectArr.NumberAt(1, doc),
+            rectArr.NumberAt(2, doc), rectArr.NumberAt(3, doc));
 
         var subtype = ParseSubtype(annot.GetNameOrNull("Subtype"));
 
@@ -148,8 +148,8 @@ internal static class PdfAnnotationParser
             popupRectArr.Count >= 4)
         {
             popupRect = new PdfRectangle(
-                popupRectArr.GetNumber(0), popupRectArr.GetNumber(1),
-                popupRectArr.GetNumber(2), popupRectArr.GetNumber(3));
+                popupRectArr.NumberAt(0, doc), popupRectArr.NumberAt(1, doc),
+                popupRectArr.NumberAt(2, doc), popupRectArr.NumberAt(3, doc));
         }
 
         return new PdfAnnotation(
@@ -191,7 +191,7 @@ internal static class PdfAnnotationParser
     {
         if (annot.GetOptional("L") is not { } lObj) return null;
         if (doc.Resolve(lObj) is not PdfArray arr || arr.Count < 4) return null;
-        return (arr.GetNumber(0), arr.GetNumber(1), arr.GetNumber(2), arr.GetNumber(3));
+        return (arr.NumberAt(0, doc), arr.NumberAt(1, doc), arr.NumberAt(2, doc), arr.NumberAt(3, doc));
     }
 
     private static (string Start, string End)? ParseLineEndings(
@@ -210,7 +210,7 @@ internal static class PdfAnnotationParser
         if (doc.Resolve(vObj) is not PdfArray arr || arr.Count < 2) return null;
         var list = new List<(double, double)>(arr.Count / 2);
         for (int k = 0; k + 1 < arr.Count; k += 2)
-            list.Add((arr.GetNumber(k), arr.GetNumber(k + 1)));
+            list.Add((arr.NumberAt(k, doc), arr.NumberAt(k + 1, doc)));
         return list;
     }
 
@@ -225,7 +225,7 @@ internal static class PdfAnnotationParser
             if (doc.Resolve(s) is not PdfArray pts) continue;
             var stroke = new List<(double, double)>(pts.Count / 2);
             for (int k = 0; k + 1 < pts.Count; k += 2)
-                stroke.Add((pts.GetNumber(k), pts.GetNumber(k + 1)));
+                stroke.Add((pts.NumberAt(k, doc), pts.NumberAt(k + 1, doc)));
             if (stroke.Count > 0) result.Add(stroke);
         }
         return result.Count > 0 ? result : null;
@@ -262,7 +262,7 @@ internal static class PdfAnnotationParser
         if (annot.GetOptional("Border") is not { } bObj) return (null, null);
         if (doc.Resolve(bObj) is not PdfArray b || b.Count < 3) return (null, null);
 
-        double width = b.GetNumber(2);
+        double width = b.NumberAt(2, doc);
         IReadOnlyList<double>? dash = null;
         if (b.Count >= 4 && doc.Resolve(b[3]) is PdfArray dashArr)
             dash = ToNumberList(dashArr);
@@ -317,9 +317,9 @@ internal static class PdfAnnotationParser
 
         return arr.Count switch
         {
-            1 => (arr.GetNumber(0), arr.GetNumber(0), arr.GetNumber(0)), // Gray
-            3 => (arr.GetNumber(0), arr.GetNumber(1), arr.GetNumber(2)), // RGB
-            4 => CmykToRgb(arr.GetNumber(0), arr.GetNumber(1), arr.GetNumber(2), arr.GetNumber(3)),
+            1 => (arr.NumberAt(0, doc), arr.NumberAt(0, doc), arr.NumberAt(0, doc)), // Gray
+            3 => (arr.NumberAt(0, doc), arr.NumberAt(1, doc), arr.NumberAt(2, doc)), // RGB
+            4 => CmykToRgb(arr.NumberAt(0, doc), arr.NumberAt(1, doc), arr.NumberAt(2, doc), arr.NumberAt(3, doc)),
             _ => null
         };
     }
@@ -343,8 +343,8 @@ internal static class PdfAnnotationParser
             double maxX = double.MinValue, maxY = double.MinValue;
             for (int j = 0; j < 8; j += 2)
             {
-                var px = arr.GetNumber(i + j);
-                var py = arr.GetNumber(i + j + 1);
+                var px = arr.NumberAt(i + j, doc);
+                var py = arr.NumberAt(i + j + 1, doc);
                 if (px < minX) minX = px;
                 if (py < minY) minY = py;
                 if (px > maxX) maxX = px;

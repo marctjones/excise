@@ -2930,10 +2930,10 @@ internal sealed class ContentStreamWalker
             double a = 0.001;
             if (fmObj is PdfArray fm && fm.Count >= 6)
             {
-                var a0 = fm.GetNumber(0);
+                var a0 = fm.NumberAt(0, _page?.Document);
                 bool allZero = true;
                 for (int i = 0; i < 6 && allZero; i++)
-                    if (fm.GetNumber(i) != 0) allZero = false;
+                    if (fm.NumberAt(i, _page?.Document) != 0) allZero = false;
                 if (!allZero) a = a0;
             }
             scale = a * 1000.0;
@@ -2964,8 +2964,8 @@ internal sealed class ContentStreamWalker
             {
                 bool allZero = true;
                 for (int i = 0; i < 6 && allZero; i++)
-                    if (fm.GetNumber(i) != 0) allZero = false;
-                if (!allZero) d = fm.GetNumber(3);
+                    if (fm.NumberAt(i, _page?.Document) != 0) allZero = false;
+                if (!allZero) d = fm.NumberAt(3, _page?.Document);
             }
             scale = d * 1000.0;
         }

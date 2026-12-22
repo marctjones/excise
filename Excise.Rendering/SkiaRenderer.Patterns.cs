@@ -571,10 +571,10 @@ internal partial class RenderContext
     private List<MeshTriangle> DecodeType4MeshTriangles(Excise.Core.Primitives.PdfStream stream)
     {
         var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
-        var xMin = decode?.Count >= 2 ? decode.GetNumber(0) : 0;
-        var xMax = decode?.Count >= 2 ? decode.GetNumber(1) : 1;
-        var yMin = decode?.Count >= 4 ? decode.GetNumber(2) : 0;
-        var yMax = decode?.Count >= 4 ? decode.GetNumber(3) : 1;
+        var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
+        var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
+        var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
+        var yMax = decode?.Count >= 4 ? decode.NumberAt(3, _page.Document) : 1;
         var bitsPerCoordinate = stream.GetInt("BitsPerCoordinate", 16);
         var bitsPerComponent = stream.GetInt("BitsPerComponent", 8);
         var bitsPerFlag = stream.GetInt("BitsPerFlag", 2);
@@ -599,8 +599,8 @@ internal partial class RenderContext
                 var components = new double[componentCount];
                 for (int i = 0; i < componentCount; i++)
                 {
-                    var cMin = decode?.Count >= 6 + (2 * i) ? decode.GetNumber(4 + (2 * i)) : 0;
-                    var cMax = decode?.Count >= 6 + (2 * i) ? decode.GetNumber(5 + (2 * i)) : 1;
+                    var cMin = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(4 + (2 * i), _page.Document) : 0;
+                    var cMax = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(5 + (2 * i), _page.Document) : 1;
                     components[i] = Decode(reader.Read(bitsPerComponent), bitsPerComponent, cMin, cMax);
                 }
 
@@ -646,10 +646,10 @@ internal partial class RenderContext
     private List<MeshTriangle> DecodeType5MeshTriangles(Excise.Core.Primitives.PdfStream stream)
     {
         var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
-        var xMin = decode?.Count >= 2 ? decode.GetNumber(0) : 0;
-        var xMax = decode?.Count >= 2 ? decode.GetNumber(1) : 1;
-        var yMin = decode?.Count >= 4 ? decode.GetNumber(2) : 0;
-        var yMax = decode?.Count >= 4 ? decode.GetNumber(3) : 1;
+        var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
+        var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
+        var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
+        var yMax = decode?.Count >= 4 ? decode.NumberAt(3, _page.Document) : 1;
         var bitsPerCoordinate = stream.GetInt("BitsPerCoordinate", 16);
         var bitsPerComponent = stream.GetInt("BitsPerComponent", 8);
         var verticesPerRow = stream.GetInt("VerticesPerRow", 0);
@@ -707,10 +707,10 @@ internal partial class RenderContext
     private List<MeshPatch> DecodeType6MeshPatches(Excise.Core.Primitives.PdfStream stream, bool tensorPatch)
     {
         var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
-        var xMin = decode?.Count >= 2 ? decode.GetNumber(0) : 0;
-        var xMax = decode?.Count >= 2 ? decode.GetNumber(1) : 1;
-        var yMin = decode?.Count >= 4 ? decode.GetNumber(2) : 0;
-        var yMax = decode?.Count >= 4 ? decode.GetNumber(3) : 1;
+        var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
+        var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
+        var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
+        var yMax = decode?.Count >= 4 ? decode.NumberAt(3, _page.Document) : 1;
         var bitsPerCoordinate = stream.GetInt("BitsPerCoordinate", 16);
         var bitsPerComponent = stream.GetInt("BitsPerComponent", 8);
         var bitsPerFlag = stream.GetInt("BitsPerFlag", 2);
@@ -786,8 +786,8 @@ internal partial class RenderContext
         var components = new double[componentCount];
         for (var i = 0; i < componentCount; i++)
         {
-            var cMin = decode?.Count >= 6 + (2 * i) ? decode.GetNumber(4 + (2 * i)) : 0;
-            var cMax = decode?.Count >= 6 + (2 * i) ? decode.GetNumber(5 + (2 * i)) : 1;
+            var cMin = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(4 + (2 * i), null) : 0;
+            var cMax = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(5 + (2 * i), null) : 1;
             components[i] = Decode(reader.Read(bitsPerComponent), bitsPerComponent, cMin, cMax);
         }
 
@@ -1274,10 +1274,10 @@ internal partial class RenderContext
         if (coords == null || coords.Count < 4)
             return false;
 
-        var x0 = (float)coords.GetNumber(0);
-        var y0 = (float)coords.GetNumber(1);
-        var x1 = (float)coords.GetNumber(2);
-        var y1 = (float)coords.GetNumber(3);
+        var x0 = (float)coords.NumberAt(0, _page.Document);
+        var y0 = (float)coords.NumberAt(1, _page.Document);
+        var x1 = (float)coords.NumberAt(2, _page.Document);
+        var y1 = (float)coords.NumberAt(3, _page.Document);
 
         var ramp = ResolveShadingRamp(shading);
         var (extendStart, extendEnd) = GetShadingExtend(shading);
@@ -1418,12 +1418,12 @@ internal partial class RenderContext
         if (coords == null || coords.Count < 6)
             return false;
 
-        var x0 = (float)coords.GetNumber(0);
-        var y0 = (float)coords.GetNumber(1);
-        var r0 = (float)coords.GetNumber(2);
-        var x1 = (float)coords.GetNumber(3);
-        var y1 = (float)coords.GetNumber(4);
-        var r1 = (float)coords.GetNumber(5);
+        var x0 = (float)coords.NumberAt(0, _page.Document);
+        var y0 = (float)coords.NumberAt(1, _page.Document);
+        var r0 = (float)coords.NumberAt(2, _page.Document);
+        var x1 = (float)coords.NumberAt(3, _page.Document);
+        var y1 = (float)coords.NumberAt(4, _page.Document);
+        var r1 = (float)coords.NumberAt(5, _page.Document);
 
         var ramp = ResolveShadingRamp(shading);
         var (extendStart, extendEnd) = GetShadingExtend(shading);

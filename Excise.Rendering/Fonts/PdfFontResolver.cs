@@ -35,8 +35,11 @@ internal static class PdfFontResolver
             {
                 firstChar = fontDictionary.GetInt("FirstChar", 0);
                 widths = new float[widthsArray.Count];
+                // As ContentStreamWalker.GetCharWidth, or ink leaves the place redaction puts it.
+                var undefined = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"))
+                    ?.GetNumber("MissingWidth", 0) ?? 0;
                 for (var i = 0; i < widthsArray.Count; i++)
-                    widths[i] = (float)widthsArray.GetNumber(i);
+                    widths[i] = (float)widthsArray.NumberAt(i, document, undefined);
             }
             else if (isSimple && SimpleFontWidths.HasStandardMetrics(baseFont)
                      && !HasProgramAdvances(document, fontDictionary))

@@ -2354,8 +2354,8 @@ internal partial class RenderContext
     private static byte DecodeSoftMaskSample(Excise.Core.Primitives.PdfStream maskStream, int sample, int bitsPerComponent)
     {
         var decode = maskStream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
-        var d0 = decode?.Count >= 2 ? decode.GetNumber(0) : 0.0;
-        var d1 = decode?.Count >= 2 ? decode.GetNumber(1) : 1.0;
+        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, null) : 0.0;
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, null, 1) : 1.0;
         var maxSample = Math.Pow(2, bitsPerComponent) - 1;
         var decoded = maxSample > 0
             ? d0 + Math.Clamp(sample, 0, maxSample) * ((d1 - d0) / maxSample)
@@ -2881,15 +2881,15 @@ internal partial class RenderContext
 
         var values = new double[decodeArray.Count];
         for (var i = 0; i < values.Length; i++)
-            values[i] = decodeArray.GetNumber(i);
+            values[i] = decodeArray.NumberAt(i, null, i % 2);
         return values;
     }
 
     private static bool DecodeImageMaskBit(Excise.Core.Primitives.PdfStream stream, int bit)
     {
         var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
-        var d0 = decode?.Count >= 2 ? decode.GetNumber(0) : 0.0;
-        var d1 = decode?.Count >= 2 ? decode.GetNumber(1) : 1.0;
+        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, null) : 0.0;
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, null, 1) : 1.0;
         // Image masks are stencils: decoded 0 paints with the current color,
         // decoded 1 is transparent. /Decode [1 0] reverses the source-bit
         // polarity while preserving that decoded-value convention.

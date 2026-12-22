@@ -69,6 +69,21 @@ public class PdfFontResolverTests
         resolved.Widths[96].Should().Be(expected96);
     }
 
+    /// <summary>render fuzz target: a /Widths entry that is no number threw and cost the page.</summary>
+    [Fact]
+    public void Resolve_NonNumericWidth_TakesMissingWidth()
+    {
+        var font = new PdfDictionary
+        {
+            ["Subtype"] = new PdfName("Type1"),
+            ["BaseFont"] = new PdfName("Test"),
+            ["Widths"] = new PdfArray(new PdfInteger(500), new PdfName("X")),
+            ["FontDescriptor"] = new PdfDictionary { ["MissingWidth"] = new PdfInteger(250) },
+        };
+
+        PdfFontResolver.Resolve("F1", font).Widths.Should().Equal(500f, 250f);
+    }
+
     [Fact]
     public void Resolve_CapturesWidthsFirstCharAndDescriptorMissingWidth()
     {

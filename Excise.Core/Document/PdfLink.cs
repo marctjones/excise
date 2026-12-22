@@ -88,10 +88,10 @@ internal static class PdfLinkParser
             var rectArr = doc.Resolve(annot.GetOptional("Rect") ?? (PdfObject)PdfNull.Instance) as PdfArray;
             if (rectArr == null || rectArr.Count < 4) continue;
             var rect = new PdfRectangle(
-                (double)rectArr.GetNumber(0),
-                (double)rectArr.GetNumber(1),
-                (double)rectArr.GetNumber(2),
-                (double)rectArr.GetNumber(3));
+                (double)rectArr.NumberAt(0, doc),
+                (double)rectArr.NumberAt(1, doc),
+                (double)rectArr.NumberAt(2, doc),
+                (double)rectArr.NumberAt(3, doc));
 
             var link = ResolveLink(doc, annot, rect, namedDests);
             if (link == null) continue;

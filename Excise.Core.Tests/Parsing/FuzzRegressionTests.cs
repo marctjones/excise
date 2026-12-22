@@ -256,6 +256,25 @@ public class FuzzRegressionTests
         page.CropBox.Should().Be(page.MediaBox);
     }
 
+    /// <summary>
+    /// render target: a number array element that is an indirect reference (legal) or no number
+    /// at all threw a raw InvalidCastException and cost the whole page.
+    /// </summary>
+    [Fact]
+    public void AnnotationRectWithIndirectAndNonNumericSides_IsStillRead()
+    {
+        var pdf = OnePageDocument("", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "300");
+        using var doc = PdfDocument.Open(pdf);
+        var page = doc.GetPage(1);
+        page.Dictionary["Annots"] = new PdfArray(new PdfDictionary
+        {
+            ["Subtype"] = new PdfName("Square"),
+            ["Rect"] = new PdfArray(new PdfName("X"), new PdfInteger(10), new PdfReference(6, 0), new PdfInteger(20)),
+        });
+
+        page.GetAnnotations().Should().ContainSingle().Which.Rect.Should().Be(new PdfRectangle(0, 10, 300, 20));
+    }
+
     private static byte[] CMapWithFullTwoByteRanges(int ranges)
     {
         var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")

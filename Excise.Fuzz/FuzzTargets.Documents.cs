@@ -152,7 +152,8 @@ internal static partial class FuzzTargets
 
         File.WriteAllBytes(path, data);
         using var original = PdfDocument.Open(data);
-        if (new RedactionConfidenceChecker().CheckDocument(original, path).ShouldRefuse) return;
+        if (new RedactionConfidenceChecker().CheckDocument(original, path).Tier
+            is RedactionConfidenceTier.Severe or RedactionConfidenceTier.Degraded) return; // the user is refused or warned
         throw new RedactionLeakException(reader, term);
     }
 
