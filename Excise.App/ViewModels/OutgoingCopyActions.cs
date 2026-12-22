@@ -150,10 +150,34 @@ internal sealed class OutgoingCopyActions
     }
 
     /// <summary>Tell the user what redacting the new file did, as Apply Redactions does. Nothing when it was not redacted.</summary>
-    internal Task ReportAsync(OutgoingCopy copy, string savedPath) =>
+    /// <param name="opened">The new file is now the open document.</param>
+    internal Task ReportAsync(OutgoingCopy copy, string savedPath, bool opened = false) =>
         copy.SafetyReport is { } report
-            ? _dialogService.ShowMessageAsync("Success", _reportFormatter.FormatNewFile(savedPath, report))
+            ? _dialogService.ShowMessageAsync("Success", opened
+                ? _reportFormatter.Format(savedPath, report, copy.SourcePath)
+                : _reportFormatter.FormatNewFile(savedPath, report))
             : Task.CompletedTask;
+
+    /// <summary>
+    /// For pages dragged out of the window (#2566), which cannot stop to ask: what to write them
+    /// from, typed text included. Marks are the caller's to refuse. Runs on the UI thread, and does
+    /// no work unless text was typed.
+    /// </summary>
+    internal OutgoingCopy PrepareForDrag()
+    {
+        var original = RequireDocument();
+        var typed = TypedText();
+        if (typed.Length == 0)
+            return Unchanged(original);
+
+        var (copy, _) = _redactionWorkflow.PrepareCopy(
+            original.SaveToBytes(), [], typed, _host.RedactionOptions, original.LoadWarnings);
+        return new OutgoingCopy(
+            original, copy, _documentService.CurrentFilePath, _documentService.GetReEncryptionOptions(), safetyReport: null);
+    }
+
+    /// <summary>Count what is still being typed on the page as part of the document.</summary>
+    internal void FinishTyping() => _host.FinishTypingOnPage();
 
     private OutgoingCopy Unchanged(PdfDocument original) =>
         new(original, original, _documentService.CurrentFilePath, _documentService.GetReEncryptionOptions(), safetyReport: null);

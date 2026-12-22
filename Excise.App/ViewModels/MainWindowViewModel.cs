@@ -191,7 +191,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, _filePicker, _toastService, FileState, _history, this, Lifecycle);
         AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
         FormFields = new FormFieldActions(
-            _logger, _documentService, _filePicker, _toastService, FileState, _history, this, Lifecycle);
+            _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
@@ -216,7 +216,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Permissions, RedactionWorkflow, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
-            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, this);
+            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies, this);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);

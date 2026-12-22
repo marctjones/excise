@@ -19,6 +19,7 @@ internal sealed class PageImageExportActions
     private readonly DocumentImageExportWorkflowService _imageExportWorkflow;
     private readonly IFilePicker _filePicker;
     private readonly DocumentPermissionGate _permissions;
+    private readonly OutgoingCopyActions _outgoing;
     private readonly IPageImageExportHost _host;
 
     public PageImageExportActions(
@@ -27,6 +28,7 @@ internal sealed class PageImageExportActions
         DocumentImageExportWorkflowService imageExportWorkflow,
         IFilePicker filePicker,
         DocumentPermissionGate permissions,
+        OutgoingCopyActions outgoing,
         IPageImageExportHost host)
     {
         _logger = logger;
@@ -34,6 +36,7 @@ internal sealed class PageImageExportActions
         _imageExportWorkflow = imageExportWorkflow;
         _filePicker = filePicker;
         _permissions = permissions;
+        _outgoing = outgoing;
         _host = host;
     }
 
@@ -56,6 +59,10 @@ internal sealed class PageImageExportActions
             return;
         }
 
+        var marked = await _outgoing.AskAsync([exportPageIndex]);
+        if (marked == MarkedAreasDecision.Cancel)
+            return;
+
         var suggestedFileName = System.IO.Path.GetFileNameWithoutExtension(_host.CurrentFilePath) +
                                 $"_page{exportPageIndex + 1}.png";
 
@@ -73,7 +80,7 @@ internal sealed class PageImageExportActions
             return;
         }
 
-        await ExportCurrentPageToImageAsync(exportPath);
+        await ExportPageAsync(exportPath, exportPageIndex, dpi: 150, marked);
     }
 
     public async Task ExportCurrentPageToImageAsync(string outputPath, int dpi = 150)
@@ -95,12 +102,21 @@ internal sealed class PageImageExportActions
             return;
         }
 
+        var marked = await _outgoing.AskAsync([pageIndex]);
+        if (marked != MarkedAreasDecision.Cancel)
+            await ExportPageAsync(outputPath, pageIndex, dpi, marked);
+    }
+
+    private async Task ExportPageAsync(string outputPath, int pageIndex, int dpi, MarkedAreasDecision marked)
+    {
         try
         {
-            var document = _documentService.GetCurrentDocument()
-                ?? throw new InvalidOperationException("No current document is available for export.");
+            using var copy = await _outgoing.PrepareAsync(marked, [pageIndex]);
+            if (copy == null)
+                return;
             await _imageExportWorkflow.ExportPageAsync(
-                new PageImageExportRequest(document, pageIndex, outputPath, dpi));
+                new PageImageExportRequest(copy.Document, pageIndex, outputPath, dpi));
+            await _outgoing.ReportAsync(copy, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -125,6 +141,10 @@ internal sealed class PageImageExportActions
             return;
         }
 
+        var marked = await _outgoing.AskAsync();
+        if (marked == MarkedAreasDecision.Cancel)
+            return;
+
         var folderPath = await _filePicker.PickFolderAsync("Select Folder for Exported Images");
         if (folderPath == null)
         {
@@ -132,7 +152,7 @@ internal sealed class PageImageExportActions
             return;
         }
 
-        await ExportPagesToImagesAsync(folderPath, "png", 150);
+        await ExportAllPagesAsync(folderPath, "png", 150, marked);
     }
 
     public async Task ExportPagesToImagesAsync(string outputFolder, string format = "png", int dpi = 150)
@@ -151,13 +171,21 @@ internal sealed class PageImageExportActions
             return;
         }
 
+        var marked = await _outgoing.AskAsync();
+        if (marked != MarkedAreasDecision.Cancel)
+            await ExportAllPagesAsync(outputFolder, format, dpi, marked);
+    }
+
+    private async Task ExportAllPagesAsync(string outputFolder, string format, int dpi, MarkedAreasDecision marked)
+    {
         try
         {
-            var document = _documentService.GetCurrentDocument()
-                ?? throw new InvalidOperationException("No current document is available for export.");
+            using var copy = await _outgoing.PrepareAsync(marked);
+            if (copy == null)
+                return;
             var result = await _imageExportWorkflow.ExportPagesAsync(
                 new DocumentImageExportRequest(
-                    document,
+                    copy.Document,
                     outputFolder,
                     format,
                     dpi));
@@ -165,6 +193,7 @@ internal sealed class PageImageExportActions
                 "Exported {WrittenCount}/{RequestedCount} pages successfully",
                 result.WrittenPaths.Count,
                 result.RequestedPageCount);
+            await _outgoing.ReportAsync(copy, outputFolder);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

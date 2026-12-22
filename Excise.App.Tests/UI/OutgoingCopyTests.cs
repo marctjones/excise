@@ -231,4 +231,89 @@ public sealed class OutgoingCopyTests : IDisposable
         parts.Should().NotContain(p => Holds(p, Secret(2)));
         string.Concat(parts.Select(TextOf)).Should().Contain(Secret(1)).And.Contain(Secret(3));
     }
+
+    // ------------------------------ Flattened copy, images, dragging, Combine
+
+    /// <summary>Opening the copy would drop the marks, so the marked document stays open.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FlattenedCopy_KeepMarkedContent_LeavesTheMarkedDocumentOpen()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Keep;
+        var output = Target("flat-kept.pdf");
+
+        await vm.SaveFlattenedFormCopyAsAsync(output);
+
+        TextOf(output).Should().Contain(Secret(2));
+        vm.FileState.CurrentFilePath.Should().Be(Target("source.pdf"));
+        vm.RedactionWorkflow.PendingCount.Should().Be(1);
+        vm.HasUnsavedDocumentChanges.Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FlattenedCopy_RedactInTheNewFile_RemovesTheMarkedText_AndOpensIt()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Redact;
+        var output = Target("flat-redacted.pdf");
+
+        await vm.SaveFlattenedFormCopyAsAsync(output);
+
+        Holds(output, Secret(2)).Should().BeFalse();
+        TextOf(output).Should().Contain(Secret(1));
+        vm.FileState.CurrentFilePath.Should().Be(output);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ImageExport_AsksOnlyForTheExportedPage_AndCancelWritesNothing()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        var first = Target("one.png");
+
+        await vm.PageImageExport.ExportCurrentPageToImageAsync(first);
+
+        _dialogs.Questions.Should().BeEmpty("page 1 has no marks");
+        File.Exists(first).Should().BeTrue();
+
+        await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
+
+        _dialogs.Questions.Should().ContainSingle();
+        Directory.GetFiles(_dir, "page_*.png").Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ImageExport_DrawsTypedText()
+    {
+        var plain = Target("plain.png");
+        var typed = Target("typed.png");
+        await (await OpenAsync()).PageImageExport.ExportCurrentPageToImageAsync(plain);
+        await (await OpenAsync(typed: true)).PageImageExport.ExportCurrentPageToImageAsync(typed);
+
+        File.ReadAllBytes(typed).Should().NotEqual(File.ReadAllBytes(plain));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task DraggedPages_WithAMark_AreRefused_AndOthersIncludeTypedText()
+    {
+        var vm = await OpenAsync(markedPage: 2, typed: true);
+
+        vm.PageOrganization.CreateDraggedPages([1]).Should().BeNull();
+        using var dragged = vm.PageOrganization.CreateDraggedPages([0]);
+
+        dragged.Should().NotBeNull();
+        TextOf(dragged!.Path).Should().Contain(TypedText).And.Contain(Secret(1));
+    }
+
+    [Theory]
+    [InlineData(0, "The saved file: unsaved changes are not included")]
+    [InlineData(1, "The saved file: unsaved changes and 1 redaction mark are not included")]
+    [InlineData(3, "The saved file: unsaved changes and 3 redaction marks are not included")]
+    public void Combine_NamesTheOpenDocumentsMarks(int marks, string detail)
+    {
+        var open = Target("open.pdf");
+        var dialog = new CombineDocumentsDialogViewModel(
+            [open], () => Task.FromResult<IReadOnlyList<string>>([]), open, openDocumentHasUnsavedChanges: true, marks);
+
+        dialog.Files.Should().ContainSingle().Which.Detail.Should().Be(detail);
+    }
 }

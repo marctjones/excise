@@ -271,12 +271,14 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
+        _outgoing.FinishTyping(); // so text being typed counts as an unsaved change in the list
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
             () => _host.PickPageFilesAsync("Add PDFs and Images", allowMultiple: true),
             _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
-            _host.HasUnsavedChanges);
+            _host.HasUnsavedChanges,
+            _outgoing.CountMarks());
         if (await _host.ShowDialogAsync(review))
         {
             if (!review.Confirmed)
@@ -442,11 +444,20 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Extracting pages"))
             return null;
 
+        _outgoing.FinishTyping();
+        if (_outgoing.CountMarks(pageIndices) > 0)
+        {
+            // #2561: a drag cannot stop to ask.
+            _toastService.ShowInfo(
+                "These pages have areas marked for redaction", "Apply the redactions, or use Extract Pages.");
+            return null;
+        }
+
         DraggedPages? pages = null;
         try
         {
             pages = new DraggedPages(SuggestExtractedName(pageIndices));
-            _documentService.ExtractPagesToPdf(pages.Path, pageIndices, _host.IgnoreDocumentPermissions);
+            WriteDraggedPages(pages.Path, pageIndices);
             return pages;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -458,6 +469,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return null;
         }
 #pragma warning restore CA1031
+    }
+
+    private void WriteDraggedPages(string path, IReadOnlyList<int> pageIndices)
+    {
+        using var copy = _outgoing.PrepareForDrag();
+        _documentService.ExtractPagesToPdf(path, pageIndices, _host.IgnoreDocumentPermissions, copy);
     }
 
     /// <summary>The system could not carry the pages (#2462).</summary>
