@@ -11,6 +11,8 @@ internal static class Jbig2GenericRefinementRegionDecoder
     // TPGRON is enabled and still covers all per-pixel context indices.
     public const int ContextCount = 65536;
 
+    /// <param name="keepPartial">When the data ends early, return the rows decoded so far over a
+    /// blank rest instead of throwing.</param>
     public static Jbig2Bitmap Decode(
         IJbig2ArithmeticDecoder decoder,
         int width,
@@ -21,7 +23,8 @@ internal static class Jbig2GenericRefinementRegionDecoder
         int referenceDx,
         int referenceDy,
         IReadOnlyList<Jbig2AdaptiveTemplatePixel> adaptiveTemplatePixels,
-        int contextBase = 0)
+        int contextBase = 0,
+        bool keepPartial = false)
     {
         ArgumentNullException.ThrowIfNull(decoder);
         ArgumentNullException.ThrowIfNull(referenceBitmap);
@@ -38,29 +41,36 @@ internal static class Jbig2GenericRefinementRegionDecoder
         bool[] overrides = GetTemplate0OverrideFlags(template, adaptiveTemplatePixels);
         int lineTypicalPrediction = 0;
 
-        for (int y = 0; y < height; y++)
+        try
         {
-            if (typicalPredictionGenericRefinementOn)
+            for (int y = 0; y < height; y++)
             {
-                lineTypicalPrediction ^= DecodeTypicalPredictionLineToggle(
-                    decoder,
-                    template,
-                    contextBase) ? 1 : 0;
-            }
+                if (typicalPredictionGenericRefinementOn)
+                {
+                    lineTypicalPrediction ^= DecodeTypicalPredictionLineToggle(
+                        decoder,
+                        template,
+                        contextBase) ? 1 : 0;
+                }
 
-            if (lineTypicalPrediction == 1)
-            {
-                if (template == 1)
-                    DecodeTypicalPredictionLineTemplate1(decoder, bitmap, referenceBitmap, width, y, referenceDx, referenceDy, contextBase);
-                else
-                    DecodeTypicalPredictionLineTemplate0(decoder, bitmap, referenceBitmap, width, y, referenceDx, referenceDy, contextBase, overrides, adaptiveTemplatePixels);
-                continue;
-            }
+                if (lineTypicalPrediction == 1)
+                {
+                    if (template == 1)
+                        DecodeTypicalPredictionLineTemplate1(decoder, bitmap, referenceBitmap, width, y, referenceDx, referenceDy, contextBase);
+                    else
+                        DecodeTypicalPredictionLineTemplate0(decoder, bitmap, referenceBitmap, width, y, referenceDx, referenceDy, contextBase, overrides, adaptiveTemplatePixels);
+                    continue;
+                }
 
-            for (int x = 0; x < width; x++)
-            {
-                DecodePixel(decoder, bitmap, referenceBitmap, x, y, template, contextBase, adaptiveTemplatePixels, overrides, referenceDx, referenceDy);
+                for (int x = 0; x < width; x++)
+                {
+                    DecodePixel(decoder, bitmap, referenceBitmap, x, y, template, contextBase, adaptiveTemplatePixels, overrides, referenceDx, referenceDy);
+                }
             }
+        }
+        catch (Jbig2ArithmeticDataEndedException) when (keepPartial)
+        {
+            // Truncated: what was decoded stands.
         }
 
         return bitmap;

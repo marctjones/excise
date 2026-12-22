@@ -9,6 +9,10 @@ internal interface IJbig2ArithmeticDecoder
     bool Decode(ref int context);
 }
 
+/// <summary>The arithmetic decoder was asked for more than its data and fill allowance hold.</summary>
+internal sealed class Jbig2ArithmeticDataEndedException()
+    : InvalidOperationException("JBIG2 arithmetic data ended before the segment did");
+
 internal sealed class Jbig2ArithmeticContextState
 {
     public Jbig2ArithmeticContextState(int contextCount)
@@ -100,6 +104,13 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     /// data, and these segments decode counts and sizes from them, so a damaged one never ends.
     /// </summary>
     public const int SymbolSegmentFillBytes = 256;
+
+    /// <summary>
+    /// The <c>maxFillBytes</c> of a generic or refinement region (#2578). A 1-bit fill byte can
+    /// stand for 262,144 pixels, so a region far larger than its data kept the decoder busy for
+    /// seconds inventing pixels; a whole region needs only the last few bits of its data filled.
+    /// </summary>
+    public const int RegionFillBytes = 32;
 
     public Jbig2MqArithmeticDecoder(byte[] data, int contextCount, int maxFillBytes = int.MaxValue)
         : this(data, new Jbig2ArithmeticContextState(contextCount), maxFillBytes)
@@ -254,7 +265,7 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     private void CountFillByte()
     {
         if (_fillBytes >= _maxFillBytes)
-            throw new InvalidOperationException("JBIG2 arithmetic data ended before the segment did");
+            throw new Jbig2ArithmeticDataEndedException();
         if (_fillBytes < int.MaxValue) _fillBytes++;
     }
 }

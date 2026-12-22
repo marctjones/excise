@@ -130,6 +130,7 @@ internal sealed class CodestreamParser
                 case 0xFF90: // SOT - start of tile
                     // The main header (SIZ, COD) ends at the first tile-part;
                     // nothing after it changes the image metadata.
+                    metadata.TileDataLength = _data.Length - _pos;
                     return metadata;
 
                 case 0xFF93: // SOD - start of data
@@ -205,6 +206,12 @@ internal sealed class CodestreamParser
         int length = ReadU16();
         if (length >= 7 && start + 2 + 5 < _data.Length)
             metadata.DecompositionLevels = _data[start + 2 + 5];
+        if (length >= 9 && start + 2 + 7 < _data.Length)
+        {
+            // Stored as the exponent minus 2; at most 10 each (1024 samples).
+            metadata.CodeBlockWidth = 4 << Math.Min(_data[start + 2 + 6] & 0x0F, 8);
+            metadata.CodeBlockHeight = 4 << Math.Min(_data[start + 2 + 7] & 0x0F, 8);
+        }
         _pos = start + Math.Max(2, length);
         return metadata;
     }
@@ -332,4 +339,11 @@ internal sealed class ImageMetadata
 
     /// <summary>The main header's COD decomposition levels (0 when absent).</summary>
     public int DecompositionLevels { get; set; }
+
+    /// <summary>The main header's COD code-block size in samples (0 when absent).</summary>
+    public int CodeBlockWidth { get; set; }
+    public int CodeBlockHeight { get; set; }
+
+    /// <summary>Bytes from the first tile-part to the end of the data; -1 when there is no tile-part.</summary>
+    public int TileDataLength { get; set; } = -1;
 }

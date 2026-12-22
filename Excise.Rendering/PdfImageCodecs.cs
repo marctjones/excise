@@ -56,6 +56,14 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             StreamDecodeLimits.ThrowIfImageExceeds(
                 "DCTDecode image", width, height, components, StreamDecodeLimits.MaxDecompressedBytes);
 
+            // #2580: what comes back is re-encoded and saved into the file, so an
+            // image this library decodes wrongly must stay as it is. #2582: so must
+            // one whose coefficient buffers are past the same ceiling.
+            if (LibJpegGuard.UnsupportedReason(decompressor, jpeg) != null ||
+                (decompressor.jpeg_has_multiple_scans() &&
+                 DctImageDecoder.CoefficientBufferBytes(decompressor) > StreamDecodeLimits.MaxDecompressedBytes))
+                return null;
+
             if (components == 1)
             {
                 decompressor.Out_color_space = J_COLOR_SPACE.JCS_GRAYSCALE;
@@ -78,6 +86,7 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
                 decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
             }
 
+            LibJpegGuard.Prepare(decompressor, CancellationToken.None);
             decompressor.jpeg_start_decompress();
             if (decompressor.Output_width != width
                 || decompressor.Output_height != height
@@ -97,6 +106,10 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             }
 
             decompressor.jpeg_finish_decompress();
+
+            // A warning means damaged or missing data: the picture is a guess.
+            if (decompressor.Err.Num_warnings > 0)
+                return null;
             return offset == samples.LongLength ? samples : null;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
