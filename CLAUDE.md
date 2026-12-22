@@ -120,6 +120,9 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 Run tests only when Marc asks**, and say plainly what is untested. Before shipping a release,
 ask Marc whether to do one full test run.
 
+**No pull requests: never open, offer or suggest one.** Commit locally, and push to GitHub only when
+Marc asks.
+
 | Command | What |
 |---|---|
 | `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | build (warnings are errors), Core/Cli/Avalonia/Redaction tests, redaction checks, the Rendering unit tests (`Kind=Unit`, ~20 s) (~3 min) |
