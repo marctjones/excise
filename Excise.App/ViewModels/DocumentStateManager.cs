@@ -141,7 +141,7 @@ internal class DocumentStateManager : ReactiveObject
     /// Where Save writes the open document. An original with unsaved changes is never
     /// overwritten: pending redactions go through the redacted-copy workflow, any other edit
     /// through Save As. Only a document that is already a copy, or has nothing unsaved, saves
-    /// in place.
+    /// in place; for an original with nothing unsaved, Save then writes nothing.
     /// </summary>
     internal SaveRoute SaveRoute =>
         IsConvertedImage && PendingRedactionsCount == 0 ? SaveRoute.SaveAsCopy

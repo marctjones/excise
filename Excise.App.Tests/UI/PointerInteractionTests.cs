@@ -649,8 +649,7 @@ public class PointerInteractionTests : IDisposable
     public async Task FormFieldCheckbox_RealToggle_CommitsValueAndMarksDirty()
     {
         // Item 4 completion: text-field Enter-commit and choice-combo commit are
-        // already covered by FormFieldsOverlayTests (EditingTextField_… /
-        // RadioButtonGroup_…). The single-checkbox path
+        // already covered by FormFieldsOverlayTests and XfaGuiFillTests. The single-checkbox path
         // (CreateButtonFieldInput → IsCheckedChanged → CommitFieldEdit) had no
         // gesture test — RadioButtonGroup_… even asserts checkboxes are absent.
         var path = WriteTempPdf(BuildCheckboxFormPdf());

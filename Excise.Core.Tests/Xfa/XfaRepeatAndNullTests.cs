@@ -381,6 +381,31 @@ public class XfaRepeatAndNullTests
         DataNamed(document, "Name")!.Value.Should().Be("Again", "the merge creates the node afresh");
     }
 
+    [Fact]
+    public void Filling_OneOfSeveralSameNamedObjects_KeepsTheValueOnIt()
+    {
+        // Same-named objects of one scope take their data nodes in document order (p191). Writing a
+        // node for the filled one alone gave its answer to the first (the HSBC form's four radio
+        // groups named alike), and filling the first then overwrote it.
+        const string Field3 = "<field name=\"Q\" w=\"50mm\" h=\"8mm\"><ui><textEdit/></ui>{0}</field>";
+        var body = string.Format(Field3, "") + string.Format(Field3, "<value><text>preset</text></value>") + string.Format(Field3, "")
+                   + "<subform name=\"G\" layout=\"tb\"><field name=\"T\" w=\"50mm\" h=\"8mm\"><ui><textEdit/></ui></field></subform>"
+                   + "<subform name=\"G\" layout=\"tb\"><field name=\"T\" w=\"50mm\" h=\"8mm\"><ui><textEdit/></ui></field></subform>";
+        using var document = LaidOut(body, null);
+
+        Field(document, "form1[0].Q[2]").SetValue("third");
+        SessionValue(document, "form1[0].Q[0]").Should().BeNullOrEmpty();
+        SessionValue(document, "form1[0].Q[1]").Should().Be("preset", "the value the template gives it is still shown");
+        SessionValue(document, "form1[0].Q[2]").Should().Be("third");
+
+        Field(document, "form1[0].Q[0]").SetValue("first");
+        Field(document, "form1[0].G[1].T[0]").SetValue("second group");
+        DataRoot(document).Elements().Where(e => e.Name.LocalName == "Q").Select(e => e.Value)
+            .Should().Equal("first", "preset", "third");
+        SessionValue(document, "form1[0].G[0].T[0]").Should().BeNullOrEmpty();
+        SessionValue(document, "form1[0].G[1].T[0]").Should().Be("second group");
+    }
+
     [Theory]
     [InlineData(null, null)]          // a description that sets no nullType: the default, empty
     [InlineData("empty", "xsi")]      // the nearest setting wins over the inherited one

@@ -22,7 +22,14 @@ public interface IXfaImageDecoder
 /// <summary>Decoded pixels for <see cref="IXfaImageDecoder"/>.</summary>
 /// <param name="Rgb">Top-down, row-major RGB24, width * height * 3 bytes.</param>
 /// <param name="Alpha">Top-down, row-major opacity, width * height bytes; null when every pixel is opaque.</param>
-public sealed record XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha);
+public sealed record XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha)
+{
+    /// <summary>The image ready to embed, in place of <see cref="Rgb"/>: the app's TIFF reader makes one.</summary>
+    internal PdfImage? Image { get; init; }
+
+    /// <summary>The resolution the file states, in dots per inch.</summary>
+    internal (double X, double Y)? Dpi { get; init; }
+}
 
 /// <summary>
 /// The picture a draw's <c>&lt;value&gt;&lt;image&gt;</c> or an <c>imageEdit</c> field shows
@@ -158,6 +165,7 @@ internal static class XfaImage
         }
 
         PdfImage image;
+        (double X, double Y)? stated;
         try
         {
             if (decoder.Decode(bytes) is not { } decoded || (long)decoded.Width * decoded.Height > MaxPixels)
@@ -165,7 +173,8 @@ internal static class XfaImage
                 report.Note($"{format} images that could not be decoded not drawn");
                 return null;
             }
-            image = PdfImage.FromRgb(decoded.Width, decoded.Height, decoded.Rgb, decoded.Alpha);
+            image = decoded.Image ?? PdfImage.FromRgb(decoded.Width, decoded.Height, decoded.Rgb, decoded.Alpha);
+            stated = decoded.Dpi;
         }
         catch (ArgumentException)
         {
@@ -177,7 +186,7 @@ internal static class XfaImage
         {
             "BMP" => BmpDensity(bytes),
             "PNG" => PngDensity(bytes),
-            _ => (72, 72),
+            _ => stated ?? (72, 72),
         };
         return (image, image.Width * 72 / dpiX, image.Height * 72 / dpiY);
     }

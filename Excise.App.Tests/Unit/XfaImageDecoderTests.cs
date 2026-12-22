@@ -143,9 +143,43 @@ public class XfaImageDecoderTests : IDisposable
     }
 
     [Fact]
-    public void Tiff_IsReported_NotDrawn()
+    public void Tiff_IsDrawn()
     {
-        // SkiaSharp has no TIFF codec: the image stays an omission, and the form still lays out.
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        var tiff = File.ReadAllBytes(TiffFileTests.Fixture("g4.tif"));
+        var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(ImageDraw("image/tiff", tiff), layout: "position"));
+        var path = LayOutAndSave(pdf, AppOptions(), out var result);
+        using var bitmap = Render(path, 1);
+
+        int ink = 0;
+        for (double x = 91; x < 161; x += 0.5)
+            for (double y = 91; y < 161; y += 0.5)
+                if (IsBlack(At(bitmap, x, y))) ink++;
+        ink.Should().BeGreaterThan(0, "the fax page has black on it");
+        result.Omissions.Should().NotContain(n => n.StartsWith("TIFF", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Bmp_WhosePixelOffsetIsZero_IsDrawn()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+
+        // Adobe's form designer writes bfOffBits as 0 (the HSBC and Ohio logos).
+        var bmp = BlackOneBitBmp();
+        bmp[10] = 0;
+        var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(ImageDraw("image/bmp", bmp), layout: "position"));
+        var path = LayOutAndSave(pdf, AppOptions(), out var result);
+        using var bitmap = Render(path, 1);
+
+        IsBlack(At(bitmap, 92, 92)).Should().BeTrue();
+        IsBlack(At(bitmap, 160, 160)).Should().BeTrue();
+        result.Omissions.Should().NotContain(n => n.StartsWith("BMP", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DamagedTiff_IsReported_NotDrawn()
+    {
         var tiff = new byte[] { (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 0, 0 };
         var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(ImageDraw("image/tiff", tiff), layout: "position"));
         LayOutAndSave(pdf, AppOptions(), out var result);
@@ -162,7 +196,9 @@ public class XfaImageDecoderTests : IDisposable
 
         // The Government of Canada wordmark is a 1147 x 279 1-bit BMP in a 25.4 x 6.35mm
         // (72 x 18pt) draw on page 1. Laid out with and without the decoder, the pages mutool
-        // renders differ by ink in that box. (Page 5's 24-bit hand.bmp adds a little too.)
+        // renders differ by ink in that box. (The page's arrow and page 5's 24-bit hand.bmp add some
+        // too, elsewhere.)
+        var wordmark = new SKRectI((int)(518.4 * Px) - 4, (int)(752.4 * Px) - 4, (int)(590.4 * Px) + 4, (int)(770.4 * Px) + 4);
         var bytes = File.ReadAllBytes(source!);
         var with = LayOutAndSave(bytes, AppOptions(), out var result);
         var without = LayOutAndSave(bytes, new XfaLayoutOptions { TimeLimit = AppOptions().TimeLimit }, out _);
@@ -177,7 +213,7 @@ public class XfaImageDecoderTests : IDisposable
             {
                 for (int x = 0; x < Math.Min(a.Width, b.Width); x++)
                 {
-                    if (!IsBlack(a.GetPixel(x, y)) || IsBlack(b.GetPixel(x, y)))
+                    if ((page == 1 && !wordmark.Contains(x, y)) || !IsBlack(a.GetPixel(x, y)) || IsBlack(b.GetPixel(x, y)))
                         continue;
                     ink++;
                     left = Math.Min(left, x); top = Math.Min(top, y);

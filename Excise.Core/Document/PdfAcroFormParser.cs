@@ -167,7 +167,7 @@ internal static class PdfAcroFormParser
             widgetDicts.Add(fieldDict);
             (rect, pageNumber) = ExtractWidgetInfo(doc, fieldDict, widgetToPage, consultP);
             if (rect != null)
-                widgets.Add(new PdfFieldWidget(rect.Value, pageNumber, ExtractWidgetExportValue(doc, fieldDict)));
+                widgets.Add(new PdfFieldWidget(rect.Value, pageNumber, ExtractWidgetExportValue(doc, fieldDict)) { Dictionary = fieldDict });
         }
         else
         {
@@ -178,7 +178,7 @@ internal static class PdfAcroFormParser
             {
                 var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(doc, widget, widgetToPage, consultP);
                 if (widgetRect != null)
-                    widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(doc, widget)));
+                    widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(doc, widget)) { Dictionary = widget });
             }
 
             if (widgets.Count > 0)
@@ -393,7 +393,7 @@ internal static class PdfAcroFormParser
             return null;
 
         var nObj = ap.GetOptional("N");
-        if (nObj == null || doc.Resolve(nObj) is not PdfDictionary normal)
+        if (nObj == null || doc.Resolve(nObj) is not PdfDictionary normal || normal is PdfStream)
             return null;
 
         foreach (var key in normal.Keys)

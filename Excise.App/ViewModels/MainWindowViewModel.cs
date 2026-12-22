@@ -1135,15 +1135,25 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
+        // #2284: text still being typed is an edit, so it must count before the route is chosen;
+        // otherwise an original whose only edit is that text would be saved over.
+        FinishTypingOnPage();
+
+        // With nothing to save, writing would replace the original with a rewritten file all the
+        // same, without its signatures: a form's only edit had been refused, and Save took the
+        // certification off the author's file.
+        if (FileState.SaveRoute == SaveRoute.InPlace && FileState.IsOriginalFile && !FileState.HasUnsavedChanges)
+        {
+            _logger.LogInformation("Save: the original has no unsaved changes, so it is not written");
+            _toastService.ShowInfo("There are no changes to save");
+            return;
+        }
+
         if (!await ConfirmProceedIfDocumentSignedAsync())
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
             return;
         }
-
-        // #2284: text still being typed is an edit, so it must count before the route is chosen;
-        // otherwise an original whose only edit is that text would be saved over.
-        FinishTypingOnPage();
 
         // CRITICAL: an original is never overwritten. Pending redactions force the
         // redacted-copy workflow; other edits use the normal Save As picker.
@@ -1392,9 +1402,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private void SelectAllText()
     {
         if (!_documentService.IsDocumentLoaded) return;
+        SelectAllTextRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The page is what Select All acts on. On macOS the menu's ⌘A reaches the command even while a
+    /// form field has the focus, and then the field's own text is what the user means.
+    /// </summary>
+    internal void SelectAllPageText(Action select)
+    {
         if (InteractionMode == Excise.Avalonia.Controls.InteractionMode.None && !IsTextSelectionMode)
             IsTextSelectionMode = true;
-        SelectAllTextRequested?.Invoke(this, EventArgs.Empty);
+        select();
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -534,16 +535,15 @@ public class FormFieldsOverlayTests
 
             formLayer!.Children.OfType<CheckBox>().Should().BeEmpty(
                 "radio groups should not be exposed as a single boolean checkbox");
-            var combo = formLayer.Children.OfType<ComboBox>().Single();
-            combo.SelectedItem.Should().Be("Choice2");
+            // One button for each of the group's widgets, each where the page draws it: a single input
+            // on the first widget left the others dead to the mouse.
+            var buttons = formLayer.Children.OfType<RadioButton>().ToList();
+            buttons.Should().HaveCount(2);
+            buttons.Select(b => (Canvas.GetLeft(b), Canvas.GetTop(b))).Distinct().Should().HaveCount(2);
+            var chosen = buttons.Single(b => b.IsChecked == true);
+            AutomationProperties.GetName(chosen).Should().Contain("Choice2");
 
-            // #1446: the shown label is escaped, the stored option and committed value stay raw.
-            var label = combo.ItemTemplate!.Build("a\u202Eb").Should().BeOfType<TextBlock>().Subject;
-            label.Text.Should().Be(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay("a\u202Eb"))
-                .And.NotContain("\u202E");
-            combo.ItemsSource!.Cast<string>().Should().Contain("Choice1", "the option list itself is not rewritten");
-
-            combo.SelectedItem = "Choice1";
+            buttons.Single(b => b != chosen).IsChecked = true;
             await Task.Delay(50);
 
             vm.PdfCoreDocument!.GetAcroForm()!.FindField("Choice")!.Value.Should().Be("Choice1");
@@ -553,6 +553,15 @@ public class FormFieldsOverlayTests
         {
             try { File.Delete(path); } catch { }
         }
+    }
+
+    [FixedAvaloniaFact]
+    public void ChoiceOptionLabels_AreEscaped_AndTheOptionsStayRaw()
+    {
+        // #1446: the shown label is escaped, the stored option and committed value stay raw.
+        var label = FormFieldInputFactory.EscapedLabelTemplate.Build("a\u202Eb").Should().BeOfType<TextBlock>().Subject;
+        label.Text.Should().Be(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay("a\u202Eb"))
+            .And.NotContain("\u202E");
     }
 
     [FixedAvaloniaFact]

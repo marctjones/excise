@@ -193,9 +193,7 @@ public class XfaFormNoticeTests : IDisposable
                 .And.Contain("JavaScript and button scripts don't run", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
-                vm.HasXfaLayoutWarnings.Should().BeTrue("Ohio has the known clipping report in #1824");
-                vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Warning);
-                vm.XfaNoticeTitle.Should().Contain("incomplete");
+                vm.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");
             }
         }
         finally
