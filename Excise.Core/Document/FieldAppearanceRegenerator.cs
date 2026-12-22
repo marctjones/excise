@@ -35,7 +35,7 @@ internal static class FieldAppearanceRegenerator
     private static readonly char[] DaWhitespace = { ' ', '\t', '\r', '\n', '\f', '\0' };
 
     internal static bool TryRegenerate(PdfDocument document, PdfField field, PdfDictionary widget, string? value,
-        PdfDictionary? previousAppearanceResources)
+        PdfDictionary? previousAppearanceResources, string? colorOverride = null)
     {
         var flags = field.Flags;
         var isChoice = field.FieldType == PdfFieldType.Choice;
@@ -62,6 +62,7 @@ internal static class FieldAppearanceRegenerator
             : null);
         if (da == null || !TryParseDefaultAppearance(da, out var fontName, out var daSize, out var colorOps))
             return false;
+        colorOps = colorOverride ?? colorOps;
 
         var fontObject = FindFontResource(document, acroForm, widget, fontName, previousAppearanceResources);
         if (fontObject == null || !SimpleFontMetrics.TryCreate(document, fontObject, out var metrics))

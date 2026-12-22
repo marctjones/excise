@@ -76,6 +76,27 @@ public sealed class PdfField
     /// </summary>
     internal string? XfaDisplayText => Excise.Core.Xfa.XfaDynamicFill.DisplayText(_document, this);
 
+    /// <summary>What the field's format, keystroke, validate and calculate scripts ask for (#2369).</summary>
+    internal Excise.Core.Forms.FormFieldScripts Scripts => Excise.Core.Forms.FormFieldScripts.Read(_document, this);
+
+    /// <summary>
+    /// What a text field shows when it is not being edited: "$1,234.50" for a stored "1234.5" in a field with a
+    /// currency format (#2369), or the text a dynamic XFA form draws (#2033). The stored value when the field
+    /// has no format or its value does not fit it.
+    /// </summary>
+    public string? DisplayText => XfaDisplayText ?? Formatted(Value).Text;
+
+    /// <summary>The field's format draws its present value in red: a negative number, which may carry no other sign.</summary>
+    internal bool IsDisplayedRed => Formatted(Value).IsRed;
+
+    /// <summary>What an input shows while the field is edited: the stored value, with the format's own decimal mark.</summary>
+    internal string? EditText => Value is { } value && FieldType == PdfFieldType.Text && Scripts.Input is { } input ? input.Edit(value) : Value;
+
+    private (string? Text, bool IsRed) Formatted(string? value) =>
+        FieldType == PdfFieldType.Text && !string.IsNullOrEmpty(value) && Scripts.Format?.Display(value) is { } shown
+            ? (shown.Text, shown.IsRed)
+            : (value, false);
+
     /// <summary>
     /// #2030: the entry of <see cref="Options"/> that shows <paramref name="value"/>. A choice whose
     /// <c>/Opt</c> holds [export, display] pairs (every field excise generates for an XFA choice list:
@@ -369,9 +390,13 @@ public sealed class PdfField
     /// InvalidOperationException (field not editable, the layout would move user
     /// annotations, a stale handle) or ArgumentException (value outside the field's
     /// rules) and leaves the document unchanged.
+    ///
+    /// The value is stored as given, and no other field is calculated; <see cref="Fill"/> is what a person
+    /// filling the form does.
     /// </summary>
     public void SetValue(string? value)
     {
+        CalculationProblems = [];
         // #2029: a field excise generated for a dynamic XFA form is filled through the form's data
         // (datasets written, form laid out again); its /V is regenerated, never set alone.
         if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value))
@@ -381,6 +406,38 @@ public sealed class PdfField
             throw new InvalidOperationException(
                 $"Field '{FullName}' is read-only (Ff bit 0 set) and cannot be modified.");
 
+        StoreValue(value);
+    }
+
+    /// <summary>
+    /// Fill the field as a person does (#2369): <paramref name="typed"/> is checked against the field's standard
+    /// Acrobat format and range and stored plain ("$1,234.50" as 1234.50), the page shows it formatted, and the
+    /// form's calculated fields are calculated again. <see cref="LinkedChanges"/> then lists every other field
+    /// that changed, and <see cref="CalculationProblems"/> any total that could not be updated. Scripts that are
+    /// not a call to a standard function are never run.
+    /// </summary>
+    /// <exception cref="ArgumentException">The text does not fit the field; nothing changed. Also as <see cref="SetValue"/>.</exception>
+    /// <exception cref="InvalidOperationException">As <see cref="SetValue"/>.</exception>
+    public void Fill(string? typed)
+    {
+        SetValue(FieldType == PdfFieldType.Text && !IsReadOnly ? Scripts.Accept(typed) : typed);
+        var problems = new List<string>();
+        // A calculated field typed into is calculated over; it is this edit, not a change beside it.
+        var calculated = Excise.Core.Forms.FormCalculation.Recalculate(_document, problems)
+            .Where(c => !ReferenceEquals(c.Field.RawDictionary, RawDictionary)).ToList();
+        CalculationProblems = problems;
+        if (calculated.Count > 0)
+            LinkedChanges = [.. LinkedChanges, .. calculated];
+    }
+
+    /// <summary>Why a calculated field was not updated by the last <see cref="Fill"/>, one sentence each; empty when all were.</summary>
+    public IReadOnlyList<string> CalculationProblems { get; private set; } = [];
+
+    /// <summary>Set the value of a calculated field, which its form usually marks read-only (#2369).</summary>
+    internal void SetCalculatedValue(string value) => StoreValue(value);
+
+    private void StoreValue(string? value)
+    {
         if (FieldType == PdfFieldType.Signature)
             throw new InvalidOperationException(
                 $"Field '{FullName}' is a Signature field. Use the signing API to populate signatures.");
@@ -408,8 +465,9 @@ public sealed class PdfField
             IReadOnlyList<PdfDictionary> targets = WidgetDictionaries.Count > 0
                 ? WidgetDictionaries
                 : new[] { RawDictionary };
+            var shown = Formatted(value).Text;
             foreach (var widget in targets)
-                AcroFormAuthoring.EnsureValueDrawable(_document, widget, value, FullName);
+                AcroFormAuthoring.EnsureValueDrawable(_document, widget, shown, FullName);
         }
 
         switch (FieldType)
@@ -497,10 +555,12 @@ public sealed class PdfField
             ? WidgetDictionaries
             : new[] { RawDictionary };
 
+        // #2369: the page shows the value through the field's format; /V stays plain.
+        var (shown, isRed) = Formatted(value);
         var allRedrawn = true;
         foreach (var widget in widgets)
         {
-            if (AcroFormAuthoring.TryRegenerateAppearance(_document, widget, value))
+            if (AcroFormAuthoring.TryRegenerateAppearance(_document, widget, FieldType == PdfFieldType.Button ? value : shown))
                 continue;
 
             if (FieldType != PdfFieldType.Button)
@@ -514,7 +574,7 @@ public sealed class PdfField
                 // the widget is left with no /AP and the reader regenerates it.
                 var previousResources = PreviousAppearanceResources(widget);
                 widget.Remove("AP");
-                if (FieldAppearanceRegenerator.TryRegenerate(_document, this, widget, value, previousResources))
+                if (FieldAppearanceRegenerator.TryRegenerate(_document, this, widget, shown, previousResources, isRed ? "1 0 0 rg" : null))
                     continue;
             }
 

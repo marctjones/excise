@@ -237,7 +237,7 @@ internal static class AcroFormFlattener
             case PdfFieldType.Text:
             case PdfFieldType.Choice:
             default:
-                DrawText(sb, rect, value!, fontResourceName, ParseFontSize(field));
+                DrawText(sb, rect, field.DisplayText ?? value!, fontResourceName, ParseFontSize(field), field.IsDisplayedRed);
                 break;
         }
     }
@@ -253,7 +253,7 @@ internal static class AcroFormFlattener
         return string.Equals(target.ExportValue, value, StringComparison.Ordinal);
     }
 
-    private static void DrawText(StringBuilder sb, PdfRectangle rect, string value, string fontResourceName, double fontSize)
+    private static void DrawText(StringBuilder sb, PdfRectangle rect, string value, string fontResourceName, double fontSize, bool isRed)
     {
         // Split on newline so multiline text fields get one line per row,
         // top-down. PDF y grows upward, so the first line sits highest.
@@ -276,7 +276,7 @@ internal static class AcroFormFlattener
         sb.Append('/').Append(fontResourceName).Append(' ')
           .Append(PdfNumberFormatter.Format(fontSize))
           .Append(" Tf\n");
-        sb.Append("0 g\n");
+        sb.Append(isRed ? "1 0 0 rg\n" : "0 g\n");
         sb.Append(PdfNumberFormatter.Format(x)).Append(' ')
           .Append(PdfNumberFormatter.Format(firstY))
           .Append(" Td\n");

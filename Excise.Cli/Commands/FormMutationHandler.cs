@@ -69,7 +69,7 @@ internal static class FormMutationHandler
             var field = form.FindField(name)
                 ?? (Excise.Core.Xfa.XfaDynamicFill.ResolveSomPath(document, name) is { } somName ? form.FindField(somName) : null)
                 ?? throw new KeyNotFoundException($"Field '{name}' not found in document.");
-            field.SetValue(value);
+            field.Fill(value);
             updated++;
         }
 
