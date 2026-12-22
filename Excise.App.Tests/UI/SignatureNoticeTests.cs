@@ -185,5 +185,7 @@ public sealed class SignatureNoticeTests : IDisposable
         public void ShowAbout() { }
 
         public void ShowKeyboardShortcuts(KeyboardShortcutSheet sheet) { }
+
+        public void ShowUserGuide(Excise.App.Models.UserGuide guide) { }
     }
 }
