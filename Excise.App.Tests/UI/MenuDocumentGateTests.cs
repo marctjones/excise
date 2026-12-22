@@ -40,7 +40,7 @@ public sealed class MenuDocumentGateTests
     /// <summary>
     /// Document-only items that need more than a document, so a freshly opened one leaves them
     /// disabled: an undo history, a focused text box, select-text mode, pending type-over edits,
-    /// a page selection, redaction mode, a printer, a document that restricts something (#2086), a form.
+    /// a page selection, a marked redaction, a printer, a document that restricts something (#2086), a form.
     /// </summary>
     private static readonly HashSet<string> NeedMoreThanADocument =
     [
@@ -49,7 +49,7 @@ public sealed class MenuDocumentGateTests
         "typewriter.goToNextPendingEdit", "typewriter.discardPendingEdits",
         // #2411: the fixture has one page, which cannot be moved or removed.
         "document.movePagesEarlier", "document.movePagesLater", "document.removePages",
-        "redaction.apply", "document.print", "document.removeRestrictions",
+        "redaction.applyAll", "document.print", "document.removeRestrictions",
         "view.goBack", "view.goForward", // #2314: need a jump to return from
         "form.saveFlattenedCopy", // #2448: needs a form to flatten
         // #2452: the sidebar offers these panes only when the document has an outline, comments or attachments.

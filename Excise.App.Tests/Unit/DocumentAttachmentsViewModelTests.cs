@@ -60,19 +60,6 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
         public void ShowAttachmentsPane() => IsAttachmentsPaneShown = true;
     }
 
-    private sealed class NoDialogs : IUserDialogService
-    {
-        public List<string> Messages { get; } = new();
-
-        public Task ShowMessageAsync(string title, string message)
-        {
-            Messages.Add(message);
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(false);
-    }
-
     private sealed class NoPicker : IFilePicker
     {
         public Task<IReadOnlyList<string>> OpenFilesAsync(OpenFilesRequest request) =>
@@ -84,19 +71,18 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
     }
 
     private sealed record Setup(
-        DocumentAttachmentsViewModel Pane, FakeHost Host, NoDialogs Dialogs,
+        DocumentAttachmentsViewModel Pane, FakeHost Host,
         DocumentStateManager FileState, EditHistoryService History);
 
     private static Setup Create(PdfDocumentService documentService)
     {
         var host = new FakeHost();
-        var dialogs = new NoDialogs();
         var fileState = new DocumentStateManager();
         var history = new EditHistoryService();
         var pane = new DocumentAttachmentsViewModel(
-            NullLogger.Instance, documentService, new NoPicker(), dialogs, new ToastService(),
+            NullLogger.Instance, documentService, new NoPicker(), new ToastService(),
             fileState, history, host);
-        return new Setup(pane, host, dialogs, fileState, history);
+        return new Setup(pane, host, fileState, history);
     }
 
     /// <summary>A three-page PDF with one document-level attachment.</summary>
@@ -117,15 +103,16 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task WithoutADocument_TheCommandExplains_AndTheListIsEmpty()
+    public async Task WithoutADocument_TheCommandDoesNothing_AndTheListIsEmpty()
     {
         var s = Create(new PdfDocumentService(NullLogger<PdfDocumentService>.Instance));
+        s.Host.IsAttachmentsPaneShown = false;
 
         s.Pane.RefreshAttachments();
         await s.Pane.ShowAttachmentsPaneAsync();
 
         s.Pane.HasAttachments.Should().BeFalse();
-        s.Dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Open a PDF");
+        s.Host.IsAttachmentsPaneShown.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]

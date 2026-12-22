@@ -166,7 +166,7 @@ public class AnnotateAndDialogCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task SaveFlattenedFormCopyCommand_OnADocumentWithoutFormFields_SaysWhyAndAsksForNoFile()
+    public async Task SaveFlattenedFormCopyCommand_OnADocumentWithoutFormFields_AsksForNothing()
     {
         var (source, _, dir) = MakePaths();
         TestPdfGenerator.CreateSimpleTextPdf(source, "No form here");
@@ -175,11 +175,9 @@ public class AnnotateAndDialogCommandTests
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, filePicker: picker);
         await vm.LoadDocumentAsync(source);
 
-        // The button and menu item are enabled by IsDocumentLoaded alone, so
-        // this message is what tells the user why nothing happened.
         await vm.SaveFlattenedFormCopyCommand.Execute();
 
-        dialog.Messages.Should().ContainSingle(m => m.Title == "No Form Fields");
+        dialog.Messages.Should().BeEmpty("the disabled menu item's tooltip says why (#2459)");
         picker.SaveRequests.Should().BeEmpty("there is nothing to flatten, so no file is asked for");
 
         Cleanup(dir);
@@ -204,9 +202,12 @@ public class AnnotateAndDialogCommandTests
         vm.SelectedText = "Selected clause";
         vm.HasTextSelection.Should().BeTrue("the menu item is enabled for this selection");
 
+        var toasts = new List<string>();
+        vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Message);
         await vm.AddHighlightAnnotationFromSelectionCommand.Execute();
 
-        dialog.Messages.Should().ContainSingle(m => m.Message == "Select text before adding a highlight.");
+        dialog.Messages.Should().BeEmpty("there is nothing to answer, so no dialog interrupts (#2459)");
+        toasts.Should().Equal("Select text before adding a highlight.");
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().BeEmpty();
 
         Cleanup(dir);

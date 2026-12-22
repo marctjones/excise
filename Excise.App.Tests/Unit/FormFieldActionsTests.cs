@@ -72,19 +72,6 @@ public sealed class FormFieldActionsTests : IDisposable
         public void ReportCertificationRemovals(IReadOnlyList<string>? removals) { }
     }
 
-    private sealed class RecordingDialogs : IUserDialogService
-    {
-        public List<string> Messages { get; } = new();
-
-        public Task ShowMessageAsync(string title, string message)
-        {
-            Messages.Add(title);
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(false);
-    }
-
     private sealed class RecordingPicker : IFilePicker
     {
         public int SaveRequests { get; private set; }
@@ -102,7 +89,7 @@ public sealed class FormFieldActionsTests : IDisposable
     }
 
     private sealed record Setup(
-        FormFieldActions Forms, FakeHost Host, RecordingDialogs Dialogs, RecordingPicker Picker,
+        FormFieldActions Forms, FakeHost Host, RecordingPicker Picker,
         DocumentStateManager FileState, EditHistoryService History);
 
     private Setup CreateWithDocument()
@@ -113,13 +100,12 @@ public sealed class FormFieldActionsTests : IDisposable
         service.LoadDocument(path);
 
         var host = new FakeHost { PdfCoreDocument = service.GetCurrentDocument(), CurrentFilePath = path };
-        var dialogs = new RecordingDialogs();
         var picker = new RecordingPicker();
         var fileState = new DocumentStateManager();
         var history = new EditHistoryService();
         var forms = new FormFieldActions(
-            NullLogger.Instance, service, picker, dialogs, new ToastService(), fileState, history, host);
-        return new Setup(forms, host, dialogs, picker, fileState, history);
+            NullLogger.Instance, service, picker, new ToastService(), fileState, history, host);
+        return new Setup(forms, host, picker, fileState, history);
     }
 
     private static readonly PdfRectangle FieldRect = new(100, 600, 300, 630);
@@ -194,13 +180,12 @@ public sealed class FormFieldActionsTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task FlattenedCopy_OfAPdfWithoutFields_ExplainsAndNeverOpensThePicker()
+    public async Task FlattenedCopy_OfAPdfWithoutFields_AsksForNothing()
     {
         var s = CreateWithDocument();
 
         await s.Forms.SaveFlattenedFormCopyAsync();
 
-        s.Dialogs.Messages.Should().Equal("No Form Fields");
         s.Picker.SaveRequests.Should().Be(0);
     }
 }

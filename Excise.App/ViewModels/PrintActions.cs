@@ -127,7 +127,6 @@ internal sealed class PrintActions : ViewModelBase
         if (!_documentService.IsDocumentLoaded || document == null)
         {
             _logger.LogWarning("Cannot print: No document loaded");
-            await _dialogService.ShowMessageAsync(PrintDialogTitle, PrintNeedsDocumentMessage);
             return;
         }
 
@@ -184,7 +183,7 @@ internal sealed class PrintActions : ViewModelBase
             _toastService.ShowWarning(
                 "Print copy redaction check",
                 "Pending redactions were applied to the printed copy, but the redaction check reported " +
-                "warnings. Review them with Apply All before sharing the document.");
+                "warnings. Review them with Apply Redactions before sharing the document.");
         }
 
         switch (result.Print.Outcome)

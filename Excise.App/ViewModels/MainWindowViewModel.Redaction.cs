@@ -17,7 +17,7 @@ internal partial class MainWindowViewModel
 
     /// <summary>
     /// The viewer finished drawing a redaction area: it becomes the current area, and one larger
-    /// than 5 by 5 is marked at once, as if Apply Redaction had been chosen.
+    /// than 5 by 5 is marked at once, as if Enter had been pressed.
     /// </summary>
     internal void OnRedactionAreaDrawn(PdfPageRect pageArea)
     {
@@ -136,14 +136,12 @@ internal partial class MainWindowViewModel
         if (RedactionWorkflow.PendingCount == 0)
         {
             _logger.LogWarning("No pending redactions to apply");
-            await _dialogService.ShowMessageAsync("No Redactions", "There are no pending redactions to apply.");
             return;
         }
 
         if (string.IsNullOrEmpty(_currentFilePath))
         {
             _logger.LogWarning("No document loaded");
-            await _dialogService.ShowMessageAsync("No Document", "Please open a PDF document first.");
             return;
         }
 

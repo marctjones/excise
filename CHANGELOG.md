@@ -19,6 +19,7 @@ semantic versioning.
 - **Document Security uses plain words** (#2461, #2490). The encryption algorithm list is gone: a protected copy is always AES-256, as it was by default. `excise encrypt --algorithm aes128` still writes AES-128 for very old readers. Messages say "password to open" instead of "user password".
 - **Replies no longer draw their own icon on the page** (#2372). A reply to a comment is shown with the comment in the Comments pane, as ISO 32000-2 Table 172 asks; before, each reply drew a second note icon on top of the first.
 - **Deleting a comment deletes its replies** (#2372), and Undo brings them all back.
+- **Commands that cannot run are disabled and say why, instead of opening a message box** (#2459). The strip under the toolbar, the Redaction menu, the sidebar and the status bar now all offer the same Apply Redactions, which applies every marked area and is disabled until one is marked; the strip's old Apply Redaction button did nothing after an ordinary drag, because drawing an area already marks it. Pointing at a disabled command shows the reason, for example "There are no form fields to flatten." A shortcut for a command that cannot run, such as Ctrl+P with nothing open, does nothing.
 
 ### Fixed
 

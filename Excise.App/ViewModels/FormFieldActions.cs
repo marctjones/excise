@@ -32,7 +32,6 @@ internal sealed class FormFieldActions : ViewModelBase
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly IFilePicker _filePicker;
-    private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
     private readonly DocumentStateManager _fileState;
     private readonly EditHistoryService _history;
@@ -42,7 +41,6 @@ internal sealed class FormFieldActions : ViewModelBase
         ILogger logger,
         PdfDocumentService documentService,
         IFilePicker filePicker,
-        IUserDialogService dialogService,
         ToastService toastService,
         DocumentStateManager fileState,
         EditHistoryService history,
@@ -52,7 +50,6 @@ internal sealed class FormFieldActions : ViewModelBase
         _logger = logger;
         _documentService = documentService;
         _filePicker = filePicker;
-        _dialogService = dialogService;
         _toastService = toastService;
         _fileState = fileState;
         _history = history;
@@ -648,17 +645,10 @@ internal sealed class FormFieldActions : ViewModelBase
         if (!_documentService.IsDocumentLoaded)
             return;
 
-        // #1623: this message IS reachable. The button and menu item are
-        // IsEnabled-bound to IsDocumentLoaded, NOT to the document having form
-        // fields, so any PDF without an /AcroForm reaches this guard with the
-        // command enabled. Keep the message — it is the only thing that tells
-        // the user why nothing happened.
+        // The button and menu item are disabled without form fields, and their tooltip says why (#2459).
         // A form with no fields counts as none: a FreeText annotation alone creates /AcroForm /DR (#2504).
         if (_documentService.GetCurrentDocument()?.GetAcroForm() is not { Fields.Count: > 0 })
-        {
-            await _dialogService.ShowMessageAsync("No Form Fields", "This PDF does not contain interactive form fields to flatten.");
             return;
-        }
 
         var file = await _filePicker.SaveFileAsync(new SaveFileRequest
         {

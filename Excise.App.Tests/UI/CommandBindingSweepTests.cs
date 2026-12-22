@@ -176,7 +176,7 @@ public class CommandBindingSweepTests
             "Highlight",
             "Sticky Note",
             "Redaction Mode",
-            "Apply Redaction",
+            "Apply Redactions...",
             "Verify Digital Signatures...",
             "Security...",
             "Reduce File Size..."

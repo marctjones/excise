@@ -7,6 +7,8 @@ namespace Excise.Core.Automation;
 /// </summary>
 public static class PdfCommandRegistry
 {
+    private const string NoRedactionMarks = "No areas are marked for redaction.";
+
     private static readonly IReadOnlyList<PdfCommandMetadata> Commands =
     [
         App(PdfCommandIds.Open, "Open PDF", "Open a PDF document.", "Ctrl+O"),
@@ -114,7 +116,8 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.EnforceRestrictions, "Enforce Document Restrictions", "Refuse printing, copying and editing that the document's author restricted, for this session. Off by default; Preferences sets the default."),
         Document(PdfCommandIds.Security, "Document Security", "Set, change, or remove password protection on the document (AES-256 or AES-128)."),
         Document(PdfCommandIds.RemoveRestrictions, "Remove Restrictions", "Save a copy with no password that allows printing, copying and editing."),
-        Document(PdfCommandIds.Attachments, "Attachments", "Show the Attachments pane: files embedded in the document, which can be saved to disk or stripped."),
+        Document(PdfCommandIds.Attachments, "Attachments", "Show the Attachments pane: files embedded in the document, which can be saved to disk or stripped.",
+            disabledReason: "There are no attachments to show."),
         Document(PdfCommandIds.SaveAttachment, "Save Attachment", "Save the selected embedded file to a location you choose."),
         Document(PdfCommandIds.SaveAllAttachments, "Save All Attachments", "Save every embedded file into a folder you choose."),
         Document(PdfCommandIds.RemoveAllAttachments, "Remove All Attachments", "Strip the document's embedded files; save afterwards to keep the change.", isDestructive: true),
@@ -168,16 +171,18 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleFormsToolbar, "Forms Toolbar",
             "Show or hide a toolbar row with Form Authoring and Auto-detect Fields (#2410). Off by default.", null),
 
-        Redaction(PdfCommandIds.ToggleRedactionMode, "Redaction Mode", "Toggle redaction mode."),
+        Redaction(PdfCommandIds.ToggleRedactionMode, "Redaction Mode", "Toggle redaction mode.", disabledReason: "Open a PDF first."),
         Redaction(PdfCommandIds.ApplyRedaction, "Apply Redaction", "Apply the current redaction selection.", "Enter", isDestructive: true, isSecuritySensitive: true),
         Redaction(PdfCommandIds.MarkSelectionForRedaction, "Mark Selection for Redaction", "Mark the selected text as a pending redaction; nothing is removed until it is applied."),
-        Redaction(PdfCommandIds.ApplyAllRedactions, "Apply All Redactions", "Apply every pending redaction.", isDestructive: true, isSecuritySensitive: true),
-        Redaction(PdfCommandIds.ClearAllRedactions, "Clear All Redactions", "Clear pending redactions without changing the PDF."),
+        Redaction(PdfCommandIds.ApplyAllRedactions, "Apply Redactions", "Remove the content under every marked area and save a redacted copy.", isDestructive: true, isSecuritySensitive: true,
+            disabledReason: NoRedactionMarks),
+        Redaction(PdfCommandIds.ClearAllRedactions, "Clear All Redactions", "Clear pending redactions without changing the PDF.", disabledReason: NoRedactionMarks),
         Redaction(PdfCommandIds.RemovePendingRedaction, "Remove Pending Redaction", "Remove one pending redaction from the queue."),
 
         Form(PdfCommandIds.ToggleFormAuthoring, "Form Authoring Mode", "Toggle form authoring mode."),
         Form(PdfCommandIds.AutoDetectFields, "Auto-detect Form Fields", "Add likely form fields from visible page placeholders."),
-        Form(PdfCommandIds.SaveFlattenedFormCopy, "Save Flattened Form Copy", "Save a copy where form values are baked into page content.", cliCommand: "fill-form --flatten"),
+        Form(PdfCommandIds.SaveFlattenedFormCopy, "Save Flattened Form Copy", "Save a copy where form values are baked into page content.", cliCommand: "fill-form --flatten",
+            disabledReason: "There are no form fields to flatten."),
         Form(PdfCommandIds.FillForm, "Fill Form", "Set AcroForm field values and save.", cliCommand: "fill-form",
             parameters: [Param("field", "Field assignment in FullName=Value form.", "string[]", true), Param("flatten", "Bake values into page content.", "boolean")],
             resultFields: ["updatedFieldCount", "outputPath"]),
@@ -207,7 +212,8 @@ public static class PdfCommandRegistry
         Redaction(PdfCommandIds.AuditHiddenText, "Audit Hidden Text", "Find hidden or covered text that can indicate failed visual-only redaction.", cliCommand: "audit", isSecuritySensitive: true),
 
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
-        Tool(PdfCommandIds.VerifySignatures, "Verify Digital Signatures", "Verify digital signatures in the current document.", isSecuritySensitive: true),
+        Tool(PdfCommandIds.VerifySignatures, "Verify Digital Signatures", "Verify digital signatures in the current document.", isSecuritySensitive: true,
+            disabledReason: "There are no digital signatures to verify."),
     ];
 
     private static readonly IReadOnlyDictionary<string, PdfCommandMetadata> ById =
@@ -258,10 +264,11 @@ public static class PdfCommandRegistry
         bool isDestructive = false,
         bool requiresDocument = true,
         string? cliCommand = null,
+        string? disabledReason = null,
         IReadOnlyList<PdfCommandParameterMetadata>? parameters = null,
         IReadOnlyList<string>? resultFields = null)
         => New(id, label, description, "Document", shortcut, cliCommand, requiresDocument: requiresDocument, isDestructive: isDestructive,
-            parameters: parameters, resultFields: resultFields);
+            disabledReason: disabledReason, parameters: parameters, resultFields: resultFields);
 
     private static PdfCommandMetadata View(string id, string label, string description, string? shortcut = null, IReadOnlyList<PdfCommandParameterMetadata>? parameters = null)
         => New(id, label, description, "View", shortcut, requiresDocument: true, parameters: parameters);
@@ -273,24 +280,26 @@ public static class PdfCommandRegistry
         string? shortcut = null,
         string? cliCommand = null,
         bool isDestructive = false,
-        bool isSecuritySensitive = false)
+        bool isSecuritySensitive = false,
+        string disabledReason = "Open a PDF and enter redaction mode before applying redactions.")
         => New(id, label, description, "Redaction", shortcut, cliCommand, requiresDocument: true,
             isDestructive: isDestructive,
             isSecuritySensitive: isSecuritySensitive,
-            disabledReason: "Open a PDF and enter redaction mode before applying redactions.");
+            disabledReason: disabledReason);
 
     private static PdfCommandMetadata Form(
         string id,
         string label,
         string description,
         string? cliCommand = null,
+        string? disabledReason = null,
         IReadOnlyList<PdfCommandParameterMetadata>? parameters = null,
         IReadOnlyList<string>? resultFields = null)
-        => New(id, label, description, "Forms", cliCommand: cliCommand, requiresDocument: true,
+        => New(id, label, description, "Forms", cliCommand: cliCommand, requiresDocument: true, disabledReason: disabledReason,
             parameters: parameters, resultFields: resultFields);
 
-    private static PdfCommandMetadata Tool(string id, string label, string description, bool isSecuritySensitive = false)
-        => New(id, label, description, "Tools", requiresDocument: true, isSecuritySensitive: isSecuritySensitive);
+    private static PdfCommandMetadata Tool(string id, string label, string description, bool isSecuritySensitive = false, string? disabledReason = null)
+        => New(id, label, description, "Tools", requiresDocument: true, isSecuritySensitive: isSecuritySensitive, disabledReason: disabledReason);
 
     private static PdfCommandMetadata Cli(
         string id,

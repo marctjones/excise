@@ -125,13 +125,16 @@ internal static class CommandAccessibility
         Dispatcher.UIThread.Post(() => ApplyMetadata(control, metadata), DispatcherPriority.Loaded);
 
         control.GetObservable(InputElement.IsEnabledProperty)
-            .Subscribe(_ => UpdateItemStatus(control, metadata));
+            .Subscribe(_ =>
+            {
+                UpdateItemStatus(control, metadata);
+                UpdateToolTip(control, metadata);
+            });
     }
 
     private static void ApplyMetadata(Control control, PdfCommandMetadata metadata)
     {
-        var label = GetLabelOverride(control) is { Length: > 0 } labelOverride ? labelOverride : metadata.Label;
-        AutomationProperties.SetName(control, label);
+        AutomationProperties.SetName(control, GetLabel(control, metadata));
         AutomationProperties.SetHelpText(control, BuildHelpText(metadata));
         UpdateItemStatus(control, metadata);
 
@@ -140,9 +143,23 @@ internal static class CommandAccessibility
         if (control is MenuItem { InputGesture: null } item)
             item.InputGesture = Services.Input.CommandShortcutPolicy.GetGesture(metadata, OperatingSystem.IsMacOS());
 
-        if (!GetKeepToolTip(control))
-            ToolTip.SetTip(control, GetShowToolTip(control) ? BuildTooltip(metadata, label) : null);
+        // #2459: a disabled command's tooltip is where the user learns why it is disabled.
+        ToolTip.SetShowOnDisabled(control, true);
+        UpdateToolTip(control, metadata);
     }
+
+    private static void UpdateToolTip(Control control, PdfCommandMetadata metadata)
+    {
+        if (GetKeepToolTip(control))
+            return;
+
+        ToolTip.SetTip(control, GetShowToolTip(control)
+            ? BuildTooltip(metadata, GetLabel(control, metadata), control.IsEnabled)
+            : null);
+    }
+
+    private static string GetLabel(Control control, PdfCommandMetadata metadata) =>
+        GetLabelOverride(control) is { Length: > 0 } labelOverride ? labelOverride : metadata.Label;
 
     private static string BuildHelpText(PdfCommandMetadata metadata)
     {
@@ -155,10 +172,15 @@ internal static class CommandAccessibility
         return helpText;
     }
 
-    private static string BuildTooltip(PdfCommandMetadata metadata, string label) =>
-        Services.Input.CommandShortcutPolicy.GetDisplayText(metadata, OperatingSystem.IsMacOS()) is not { Length: > 0 } shortcut
+    private static string BuildTooltip(PdfCommandMetadata metadata, string label, bool isEnabled)
+    {
+        var tooltip = Services.Input.CommandShortcutPolicy.GetDisplayText(metadata, OperatingSystem.IsMacOS()) is not { Length: > 0 } shortcut
             ? label
             : $"{label} ({shortcut})";
+        return !isEnabled && metadata.HasSpecificDisabledReason
+            ? $"{tooltip}\n{metadata.DisabledReason}"
+            : tooltip;
+    }
 
     private static void UpdateItemStatus(Control control, PdfCommandMetadata metadata)
     {

@@ -135,7 +135,7 @@ public class AccessibilityRegressionTests
             PdfCommandIds.NextPage,
             PdfCommandIds.PreviousPage,
             PdfCommandIds.ToggleRedactionMode,
-            PdfCommandIds.ApplyRedaction,
+            PdfCommandIds.ApplyAllRedactions,
             PdfCommandIds.ToggleFormAuthoring,
             PdfCommandIds.SaveFlattenedFormCopy,
             PdfCommandIds.VerifySignatures,

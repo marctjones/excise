@@ -44,7 +44,6 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly IFilePicker _filePicker;
-    private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
     private readonly DocumentStateManager _fileState;
     private readonly EditHistoryService _history;
@@ -54,7 +53,6 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         ILogger logger,
         PdfDocumentService documentService,
         IFilePicker filePicker,
-        IUserDialogService dialogService,
         ToastService toastService,
         DocumentStateManager fileState,
         EditHistoryService history,
@@ -64,7 +62,6 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         _logger = logger;
         _documentService = documentService;
         _filePicker = filePicker;
-        _dialogService = dialogService;
         _toastService = toastService;
         _fileState = fileState;
         _history = history;
@@ -339,20 +336,13 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     internal async Task ShowAttachmentsPaneAsync()
     {
         if (!_documentService.IsDocumentLoaded)
-        {
-            await _dialogService.ShowMessageAsync("Attachments", "Open a PDF to review its attachments.");
             return;
-        }
 
         // Re-read rather than trusting the list captured at open: a strip, a
         // save-as or a reload may have changed it since.
         RefreshAttachments();
         if (!HasAttachments)
-        {
-            // #2452: the sidebar offers no Attachments pane for a document without any, so say so.
-            await _dialogService.ShowMessageAsync("Attachments", "This document has no attachments.");
             return;
-        }
         _host.ShowAttachmentsPane();
         AttachmentsPaneFocusRequested?.Invoke(this, EventArgs.Empty);
 

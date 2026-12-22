@@ -618,15 +618,9 @@
                 <MenuItem Header="_Redaction Mode" Command="{Binding ToggleRedactionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsRedactionMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="redaction.toggleMode"/>
-                <MenuItem Header="_Apply Redaction" Command="{Binding ApplyRedactionCommand}" InputGesture="Enter"
-                          access:CommandAccessibility.CommandId="redaction.apply">
-                    <!-- #2048: as the macOS menu, a document AND the mode. -->
-                    <MenuItem.IsEnabled>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="IsDocumentLoaded"/>
-                            <Binding Path="IsRedactionMode"/>
-                        </MultiBinding>
-                    </MenuItem.IsEnabled>
+                <MenuItem Header="_Apply Redactions..." Command="{Binding ApplyAllRedactionsCommand}"
+                          IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
+                          access:CommandAccessibility.CommandId="redaction.applyAll">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconRedact}" Foreground="{DynamicResource DangerBrush}"/></MenuItem.Icon>
                 </MenuItem>
             </MenuItem>
@@ -1230,16 +1224,13 @@
 
                     <Button x:Name="ToolContextApplyButton"
                             IsVisible="{Binding IsRedactionMode}"
-                            Command="{Binding ApplyRedactionCommand}"
+                            Command="{Binding ApplyAllRedactionsCommand}"
                             Classes="modern-button primary toolbar-button labelled"
-                            IsEnabled="{Binding IsRedactionMode}"
-                            access:CommandAccessibility.CommandId="redaction.apply"
-                            ToolTip.Tip="Apply Redaction (Enter)"
-                            AutomationProperties.Name="Apply Redaction"
-                            AutomationProperties.HelpText="Apply the current redaction selection">
+                            IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
+                            access:CommandAccessibility.CommandId="redaction.applyAll">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCheck}"/>
-                            <TextBlock Classes="toolbar-label" Text="Apply Redaction"/>
+                            <TextBlock Classes="toolbar-label" Text="Apply Redactions…"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -2794,11 +2785,12 @@
                             Padding="12"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,1,0,0">
-                        <Grid ColumnDefinitions="*,8,*">
+                        <Grid ColumnDefinitions="Auto,8,*">
                             <!-- Clear All Button -->
                             <Button Grid.Column="0"
                                     Content="Clear All"
                                     Command="{Binding ClearAllRedactionsCommand}"
+                                    IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                                     HorizontalAlignment="Stretch"
                                     Padding="12,8"
                                     FontWeight="SemiBold"
@@ -2808,9 +2800,9 @@
                                     BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1"/>
 
-                            <!-- Apply All Button (issue #19) -->
+                            <!-- Apply Redactions button (issue #19) -->
                             <Button Grid.Column="2"
-                                    Content="Apply All"
+                                    Content="Apply Redactions…"
                                     Command="{Binding ApplyAllRedactionsCommand}"
                                     IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                                     HorizontalAlignment="Stretch"

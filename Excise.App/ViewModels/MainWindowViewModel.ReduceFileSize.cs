@@ -38,10 +38,7 @@ internal partial class MainWindowViewModel
     {
         var document = _documentService.GetCurrentDocument();
         if (document == null)
-        {
-            await _dialogService.ShowMessageAsync("Reduce File Size", "Open a PDF first.");
             return;
-        }
 
         if (FileState.HasUnsavedChanges)
         {

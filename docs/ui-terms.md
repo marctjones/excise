@@ -12,7 +12,7 @@ Use the left column; do not use the right.
 | Select Text Mode | Text Selection Mode |
 | Add Text (the tool that types onto the page) | Typewriter Mode, Type |
 | Redaction Mode | Redact Mode, Enable Redaction Mode |
-| Apply Redaction (one mark), Apply All (the Pending Redactions list) | Apply (alone) |
+| Apply Redactions (every marked area) | Apply Redaction, Apply All, Apply (alone) |
 | Strikethrough | Strikeout, StrikeOut, Strike out |
 | Polyline | PolyLine |
 | Hyphens match spaces | Hyphen = space |

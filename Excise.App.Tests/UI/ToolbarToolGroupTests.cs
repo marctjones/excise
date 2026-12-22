@@ -11,6 +11,8 @@ using Excise.App.Automation;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -99,7 +101,19 @@ public class ToolbarToolGroupTests
             await vm.ToggleRedactionModeCommand.Execute();
             await Flush(window);
             strip.IsVisible.Should().BeTrue();
-            apply.IsVisible.Should().BeTrue("Redact's strip carries Apply for the current selection");
+            apply.IsVisible.Should().BeTrue("Redact's strip carries Apply Redactions");
+            apply.IsEnabled.Should().BeFalse("nothing is marked yet (#2459)");
+            ToolTip.GetTip(apply).Should().Be("Apply Redactions\nNo areas are marked for redaction.");
+            ToolTip.GetShowOnDisabled(apply).Should().BeTrue("the reason has to show while the button is disabled");
+
+            vm.OnRedactionAreaDrawn(PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740)));
+            await Flush(window);
+            apply.IsEnabled.Should().BeTrue("an area is marked");
+            ToolTip.GetTip(apply).Should().Be("Apply Redactions");
+
+            await vm.ClearAllRedactionsCommand.Execute();
+            await Flush(window);
+            apply.IsEnabled.Should().BeFalse("the marks were cleared");
             hint.Text.Should().Contain("removed only when you apply");
 
             await vm.ToggleTypewriterModeCommand.Execute();

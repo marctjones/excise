@@ -184,10 +184,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Security = new DocumentSecurityActions(
             _logger, _documentService, _filePicker, _dialogService, _toastService, this);
         AttachmentsPane = new DocumentAttachmentsViewModel(
-            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this, Lifecycle);
+            _logger, _documentService, _filePicker, _toastService, FileState, _history, this, Lifecycle);
         AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
         FormFields = new FormFieldActions(
-            _logger, _documentService, _filePicker, _dialogService, _toastService, FileState, _history, this, Lifecycle);
+            _logger, _documentService, _filePicker, _toastService, FileState, _history, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;

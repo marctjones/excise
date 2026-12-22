@@ -5,7 +5,9 @@ using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
@@ -41,11 +43,21 @@ public class ApplicationCompositionTests
         viewModel.ToastService.Should().BeSameAs(registeredToast,
             "the production VM must use the registered session graph, not its private test graph");
 
-        await viewModel.PrintCommand.Execute();
+        var pdf = Path.Combine(Path.GetTempPath(), $"excise-composition-{Guid.NewGuid():N}.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(pdf, "Unsigned");
+        try
+        {
+            await viewModel.LoadDocumentAsync(pdf);
+            await viewModel.VerifySignaturesCommand.Execute();
+        }
+        finally
+        {
+            TestPdfGenerator.CleanupTestFile(pdf);
+        }
 
         dialog.Messages.Should().ContainSingle();
-        dialog.Messages[0].Title.Should().Be("Print");
-        dialog.Messages[0].Message.Should().Contain("Open a PDF before printing");
+        dialog.Messages[0].Title.Should().Be("Verify Signatures");
+        dialog.Messages[0].Message.Should().Contain("No digital signatures were found");
     }
 
     /// <summary>

@@ -80,12 +80,11 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         // sized selection area and non-empty text; TryGetContentRect asks for
         // more — a loaded document and a page number still within its page
         // count. Remove pages while a selection is held and the command is
-        // enabled while the guard fires. Keep the message.
+        // enabled while the guard fires. Keep the message; it is a toast,
+        // since there is nothing to answer (#2459).
         if (!TryGetCurrentTextSelectionContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                "Add Highlight",
-                "Select text before adding a highlight.");
+            _toastService.ShowInfo("Select text before adding a highlight.");
             return;
         }
 
@@ -142,9 +141,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
 
         if (!TryGetCurrentTextSelectionContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                $"Add {kind}",
-                $"Select text before adding a {kind.ToLowerInvariant()}.");
+            _toastService.ShowInfo($"Select text before adding a {kind.ToLowerInvariant()}.");
             return;
         }
 
@@ -205,9 +202,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
 
         if (!TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                $"Add {kind}",
-                $"Drag a box on the page before adding a {kind.ToLowerInvariant()}.");
+            _toastService.ShowInfo($"Drag a box on the page before adding a {kind.ToLowerInvariant()}.");
             return;
         }
 
@@ -260,9 +255,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
 
         if (!TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                "Add Text Box",
-                "Drag a box on the page before adding a text box.");
+            _toastService.ShowInfo("Drag a box on the page before adding a text box.");
             return;
         }
 
@@ -397,9 +390,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
 
         if (!TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                "Add Stamp",
-                "Drag a box on the page before adding a stamp.");
+            _toastService.ShowInfo("Drag a box on the page before adding a stamp.");
             return;
         }
 
@@ -548,9 +539,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
 
         if (!TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            await _dialogService.ShowMessageAsync(
-                "Add Image Stamp",
-                "Drag a box on the page before adding an image stamp.");
+            _toastService.ShowInfo("Drag a box on the page before adding an image stamp.");
             return;
         }
 

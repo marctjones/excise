@@ -7,8 +7,9 @@ Common workflows and keyboard shortcuts.
 1. **Enable redaction mode** — **Redact** in the toolbar's Tools group, or press `R`
 2. **Mark areas** — click and drag (red dashed outline = pending)
 3. **Review pending marks** — sidebar shows preview text
-4. **Apply** — **Apply Redaction** in the strip under the toolbar, or `Enter`, for the current selection; **Apply Redactions…** in the status bar or **Apply All** in the sidebar for every marked area (permanent removal)
-   - Applying every marked area first opens the **Apply Redactions** dialog. It holds the matching
+4. **Apply** — **Apply Redactions…** in the strip under the toolbar, the Redaction menu, the
+   sidebar or the status bar removes the content under every marked area (permanent removal)
+   - It first opens the **Apply Redactions** dialog. It holds the matching
      choices (Whole words only, Hyphens match spaces, Match without spaces,
      Ignore accents, Also match word forms) and Keep attachments in the redacted copy. Each starts
      at the value you chose last time. **Choose Location…** goes on to the save picker; Cancel
@@ -267,7 +268,7 @@ macOS every `Ctrl` below is `⌘`, except where the macOS column says otherwise.
 | View | Fit Page / Actual Size / Fit Width | `Ctrl+0` / `Ctrl+1` / `Ctrl+2` | `⌘9` / `⌘0` / `⌘1` |
 | Navigation | Next/Previous/First/Last Page | `Page Down/Up`, `Space` / `Shift+Space`, `Home`, `End` | |
 | Navigation | Go to Page / Go Back / Go Forward | `Ctrl+G` / `Alt+Left` / `Alt+Right` | `⌥⌘G` / `⌘[` / `⌘]` |
-| Redaction | Apply the marked area (in Redaction Mode) | `Enter` | |
+| Redaction | Mark the drawn area (in Redaction Mode) | `Enter` | |
 | Pages | Rotate Left / Right | `Ctrl+L` / `Ctrl+R` | |
 | Pages | Remove selected pages / Clear page selection (in Thumbnails) | `Delete` / `Escape` | |
 | Tabs | Next / Previous document tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` (or `Ctrl+PgDn` / `Ctrl+PgUp`) | `⌃Tab` / `⌃⇧Tab`, also Window ▸ Show Next/Previous Tab |

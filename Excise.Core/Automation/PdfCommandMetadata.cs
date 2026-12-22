@@ -34,6 +34,7 @@ public sealed class PdfCommandMetadata
         RequiresDocument = requiresDocument;
         IsDestructive = isDestructive;
         IsSecuritySensitive = isSecuritySensitive;
+        HasSpecificDisabledReason = disabledReason != null;
         DisabledReason = disabledReason ?? "This command is not available in the current document state.";
         Parameters = parameters ?? Array.Empty<PdfCommandParameterMetadata>();
         ResultFields = resultFields ?? Array.Empty<string>();
@@ -49,6 +50,9 @@ public sealed class PdfCommandMetadata
     public bool IsDestructive { get; }
     public bool IsSecuritySensitive { get; }
     public string DisabledReason { get; }
+
+    /// <summary>Whether <see cref="DisabledReason"/> names the condition, rather than being the generic fallback.</summary>
+    internal bool HasSpecificDisabledReason { get; }
     public IReadOnlyList<PdfCommandParameterMetadata> Parameters { get; }
     public IReadOnlyList<string> ResultFields { get; }
 }

@@ -49,11 +49,7 @@ internal partial class MainWindowViewModel
     private async Task ApplyBatesNumberingAsync()
     {
         if (!_documentService.IsDocumentLoaded)
-        {
-            await _dialogService.ShowMessageAsync(
-                "Bates Numbering", "Open a PDF before applying Bates numbers.");
             return;
-        }
 
         var options = BatesOptionsOverride != null
             ? BatesOptionsOverride()

@@ -34,7 +34,6 @@ internal sealed class SignatureVerificationWorkflowService
         if (!isDocumentLoaded || string.IsNullOrEmpty(currentFilePath))
         {
             _logger.LogWarning("No document loaded for signature verification");
-            await _dialogService.ShowMessageAsync("Verify Signatures", "Open a PDF before verifying signatures.");
             return;
         }
 

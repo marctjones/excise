@@ -138,7 +138,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Document/Reduce File Size...|",
         "Redaction|",
         "Redaction/Redaction Mode|",
-        "Redaction/Apply Redaction|Return+None",
+        "Redaction/Apply Redactions...|",
         "Tools|",
         "Tools/Verify Digital Signatures...|",
         "Tools/Auto-detect Form Fields|",

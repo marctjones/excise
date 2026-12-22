@@ -13,16 +13,14 @@ namespace Excise.App.Tests.Unit;
 public class SignatureVerificationWorkflowServiceTests
 {
     [Fact]
-    public async Task VerifyAsync_WhenNoDocumentLoaded_ShowsOpenDocumentMessage()
+    public async Task VerifyAsync_WhenNoDocumentLoaded_ShowsNothing()
     {
         var dialog = new RecordingDialogService();
         var workflow = CreateWorkflow(dialog);
 
         await workflow.VerifyAsync(isDocumentLoaded: false, currentFilePath: null);
 
-        dialog.Messages.Should().ContainSingle();
-        dialog.Messages[0].Title.Should().Be("Verify Signatures");
-        dialog.Messages[0].Message.Should().Be("Open a PDF before verifying signatures.");
+        dialog.Messages.Should().BeEmpty("the menu item is disabled and says why (#2459)");
     }
 
     [Fact]

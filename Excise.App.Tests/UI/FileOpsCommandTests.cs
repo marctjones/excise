@@ -475,15 +475,15 @@ public class FileOpsCommandTests
     }
 
     [FixedAvaloniaFact]
-    public async Task PrintCommand_Execute_NoDocumentLoaded_ShowsOpenPdfFirstMessage()
+    public async Task PrintCommand_Execute_NoDocumentLoaded_ShowsNothing()
     {
         var dialog = new RecordingUserDialogService();
         var vm = CreateViewModelWithDialogSpy(dialog);
 
         await vm.PrintCommand.Execute();
 
-        dialog.Messages.Should().ContainSingle();
-        dialog.Messages[0].message.Should().Contain("Open a PDF before printing");
+        // #2459: Ctrl+P with nothing open does what a disabled Print does.
+        dialog.Messages.Should().BeEmpty();
 
         await Task.CompletedTask;
     }
