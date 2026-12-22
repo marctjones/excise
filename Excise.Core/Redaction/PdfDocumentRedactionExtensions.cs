@@ -414,6 +414,32 @@ public static class PdfDocumentRedactionExtensions
             progress?.Invoke(pageNum, pageCount);
         }
 
+        // The term inside a tiling-pattern cell, soft-mask group or Type3
+        // glyph procedure: cut out of that stream in its own space, exactly as
+        // a widget appearance's is (#2041), or reported when it cannot be.
+        // Before the document-carrier scrub: its #2257 backstop counts every
+        // content stream that still spells the term, so a carrier rewritten
+        // after it was reported as an unscrubbed residual.
+        var rewroteNested = false;
+        if (nestedTextCarriers.Count > 0)
+            carrierResults.AddRange(NestedTextCarrierResults(nestedTextCarriers, text, options.CaseSensitive,
+                document.ComputeReachableObjects(),
+                rewrite: (carrier, pageNum) =>
+                {
+                    if (AppearanceStreamRedactor.RewrittenContent(document.GetPage(pageNum), carrier.Stream,
+                            carrier.Resources, text, options.CaseSensitive, options.WholeWord, options.Separators) is not { } content)
+                        return false;
+                    carrier.Stream.DecodedData = content;
+                    rewroteNested = true;
+                    return true;
+                },
+                options.Separators));
+        // A page's letters do not hold the carrier's text, but its record of
+        // what each carrier draws does: the next walk must read the rewrite.
+        if (rewroteNested)
+            foreach (var pageNum in nestedTextCarriers.Select(d => d.Page).Distinct())
+                document.GetPage(pageNum).InvalidateTextExtractionCache();
+
         // #896: document-level carriers are part of redaction, not part of a
         // caller's save workflow.
         //
@@ -540,29 +566,6 @@ public static class PdfDocumentRedactionExtensions
         // every page, so a page this call also redacted is not named.
         carrierResults.AddRange(SharedImageCarrierResults(document, imageCounts.TouchedImages));
         carrierResults.AddRange(UndecodableFormResults(undecodableForms));
-        // The term inside a tiling-pattern cell, soft-mask group or Type3
-        // glyph procedure: cut out of that stream in its own space, exactly as
-        // a widget appearance's is (#2041), or reported when it cannot be.
-        var rewroteNested = false;
-        if (nestedTextCarriers.Count > 0)
-            carrierResults.AddRange(NestedTextCarrierResults(nestedTextCarriers, text, options.CaseSensitive,
-                document.ComputeReachableObjects(),
-                rewrite: (carrier, pageNum) =>
-                {
-                    if (AppearanceStreamRedactor.RewrittenContent(document.GetPage(pageNum), carrier.Stream,
-                            carrier.Resources, text, options.CaseSensitive, options.WholeWord, options.Separators) is not { } content)
-                        return false;
-                    carrier.Stream.DecodedData = content;
-                    rewroteNested = true;
-                    return true;
-                },
-                options.Separators));
-        // A page's letters do not hold the carrier's text, but its record of
-        // what each carrier draws does: the next walk must read the rewrite.
-        if (rewroteNested)
-            foreach (var pageNum in nestedTextCarriers.Select(d => d.Page).Distinct())
-                document.GetPage(pageNum).InvalidateTextExtractionCache();
-
         // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
         // redaction could not scrub because a span that SURVIVES it still
         // references the same dictionary — scrubbing it would have corrupted
