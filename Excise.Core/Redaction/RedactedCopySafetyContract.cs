@@ -160,6 +160,12 @@ public sealed record RedactedCopySafetyRequest(
     /// "read the redacted document's own".
     /// </summary>
     public IReadOnlyList<string>? SourceLoadWarnings { get; init; }
+
+    /// <summary>
+    /// #2567: the reviewed terms this copy was redacted for, each under its own options. They are checked
+    /// against what the reviewer kept, so a match left on purpose is not reported as a failed removal.
+    /// </summary>
+    internal ReviewedRedaction? Reviewed { get; init; }
 }
 
 /// <summary>Structured evidence produced before a redacted copy is saved.</summary>
@@ -206,6 +212,9 @@ public sealed record RedactedCopySafetyReport
     public RedactionProfile Profile { get; init; } = RedactionProfile.Standard;
     public IReadOnlyList<RedactedFeatureRemoval>? ProfileRemovals { get; init; }
     public bool AccessibilityAndInteractivityRemoved { get; init; }
+
+    /// <summary>#2567: what became of each reviewed term.</summary>
+    internal IReadOnlyList<ReviewedTermOutcome> ReviewedTerms { get; init; } = System.Array.Empty<ReviewedTermOutcome>();
 
     internal RedactedCopySafetyReport() { }
 

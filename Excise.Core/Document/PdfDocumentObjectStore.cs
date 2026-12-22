@@ -55,7 +55,30 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     internal bool IsDecrypting => SecurityHandler != null;
 
-    internal int NextFreeObjectNumber => _xref.Count == 0 ? 1 : _xref.Keys.Max() + 1;
+    internal int NextFreeObjectNumber => Math.Max(_firstFreeObject, _xref.Count == 0 ? 1 : _xref.Keys.Max() + 1);
+
+    private int _firstFreeObject = 1;
+
+    /// <summary>Give new objects numbers from <paramref name="number"/> up (#2592).</summary>
+    internal void ReserveObjectNumbersBelow(int number) => _firstFreeObject = Math.Max(_firstFreeObject, number);
+
+    /// <summary>The number of an indirect object, by identity; null for one that sits inside another.</summary>
+    internal int? FindObjectNumber(PdfObject obj)
+    {
+        lock (_parseLock)
+        {
+            foreach (var (number, cached) in _objectCache)
+            {
+                if (ReferenceEquals(cached, obj))
+                    return number;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>The generation the file gives an object: 0 for a new one and for one in an object stream (§7.5.8.3).</summary>
+    internal int GenerationOf(int objectNumber) =>
+        _xref.TryGetValue(objectNumber, out var entry) && !entry.IsCompressed ? entry.Generation : 0;
 
     internal PdfReference AddIndirectObject(PdfObject obj)
     {

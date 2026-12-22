@@ -54,6 +54,18 @@ public partial class PdfDocument : IDisposable
     internal PdfReference AddIndirectObject(PdfObject obj)
         => _objectStore.AddIndirectObject(obj);
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
+    internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.ReserveObjectNumbersBelow"/>
+    internal void ReserveObjectNumbersBelow(int number) => _objectStore.ReserveObjectNumbersBelow(number);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.FindObjectNumber"/>
+    internal int? FindObjectNumber(PdfObject obj) => _objectStore.FindObjectNumber(obj);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.GenerationOf"/>
+    internal int GenerationOf(int objectNumber) => _objectStore.GenerationOf(objectNumber);
+
     // #1445: embedded font objects already built into this document, keyed by
     // PdfFont.FontProgramIdentity (reference equality). A font is a document-wide
     // resource; building it per page wrote one FontFile2 per page.
@@ -491,6 +503,7 @@ public partial class PdfDocument : IDisposable
         Info = openResult.Info;
         Version = openResult.Version;
         LoadWarnings = openResult.LoadWarnings ?? [];
+        WasRepairedToOpen = LoadWarnings.Count > 0 || openResult.OffsetsRepaired;
     }
 
     /// <summary>
@@ -499,6 +512,12 @@ public partial class PdfDocument : IDisposable
     /// what the reader never recovered, so callers must surface it (#2265).
     /// </summary>
     public IReadOnlyList<string> LoadWarnings { get; }
+
+    /// <summary>
+    /// The file's cross-reference data was wrong, whether or not anything was lost: also true for
+    /// offsets that were put right without a warning (#2592).
+    /// </summary>
+    internal bool WasRepairedToOpen { get; }
 
     /// <summary>Open a PDF document from a file.</summary>
     public static PdfDocument Open(string path, PdfOpenOptions? options = null)

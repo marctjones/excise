@@ -1649,7 +1649,7 @@ public static class TextSelectionEngine
     {
         var visualRange = ColumnAwareRange(readingOrdered, anchor, focus, columnGapThreshold);
         var logical = ToLogicalOrder(visualRange, logicalPageLetters);
-        return new SelectionResult(visualRange, JoinText(logical, whitespaceMode));
+        return new SelectionResult(visualRange, JoinText(ActualTextReading.Read(logical), whitespaceMode));
     }
 
     /// <summary>

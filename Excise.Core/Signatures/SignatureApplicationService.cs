@@ -4,11 +4,14 @@ using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Security;
 using Excise.Core.Document;
+using Excise.Core.IO;
 using Excise.Core.Primitives;
+using Excise.Core.Writing;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -84,7 +87,7 @@ public sealed class SignatureApplicationOptions
 ///     <c>/Contents</c> hex placeholder and a fixed-width <c>/ByteRange</c>
 ///     placeholder (<c>[0 1000000000 1000000000 1000000000]</c> — each number
 ///     exactly 10 digits);</item>
-///   <item>saves the document to bytes and locates the placeholder hex hole
+///   <item>writes the file and locates the placeholder hex hole
 ///     (offset of <c>&lt;</c> … offset just past <c>&gt;</c>);</item>
 ///   <item>patches the real ByteRange values in place, zero-padded to 10
 ///     digits so no byte offset in the file shifts;</item>
@@ -100,12 +103,11 @@ public sealed class SignatureApplicationOptions
 /// and serves as the round-trip oracle in tests. A self-signed signer verifies
 /// as cryptographically valid but untrusted — the correct, expected result.</para>
 ///
-/// <para>Signing rewrites the whole file (excise saves are full rewrites, not
-/// incremental updates), so it must be the last operation: any existing signed
-/// signature would be invalidated, and the service refuses to sign a document
-/// that already carries one. Timestamping (RFC3161) and LTV remain out of
-/// scope per #623; a visible appearance (<c>/AP /N</c>) is baked onto the
-/// widget when its <c>/Rect</c> has non-zero area — see
+/// <para><b>First and later signatures.</b> The first signature of a file goes through the normal
+/// save. A file that already has one is added to instead (<see cref="PdfIncrementalUpdate"/>), so the
+/// signatures in it stay valid (#2592); only <see cref="SignFile"/> can do that, because the bytes to
+/// keep are the ones on disk. Timestamping (RFC3161) and LTV remain out of scope per #623; a visible
+/// appearance (<c>/AP /N</c>) is baked onto the widget when its <c>/Rect</c> has non-zero area; see
 /// <see cref="SignatureAppearanceAuthoring"/>.</para>
 /// </summary>
 public class SignatureApplicationService
@@ -113,9 +115,10 @@ public class SignatureApplicationService
     // Placeholder ByteRange as serialized by PdfObjectWriter: each of the
     // three non-zero entries is exactly 10 digits so the real values can be
     // patched in as zero-padded 10-digit numbers without moving any byte.
+    // BuildSignatureDictionary puts /Contents right after it.
     private const long ByteRangePlaceholderValue = 1000000000;
-    private const string ByteRangePlaceholderToken =
-        "/ByteRange [0 1000000000 1000000000 1000000000]";
+    private const string PlaceholderStart =
+        "/ByteRange [0 1000000000 1000000000 1000000000] /Contents <";
 
     private readonly Action<string>? _diagnostics;
 
@@ -131,7 +134,8 @@ public class SignatureApplicationService
     /// the signed file bytes. The in-memory document is mutated (signature
     /// field + signature dictionary are added), but only the returned bytes
     /// constitute the signed file — re-saving the document produces a fresh
-    /// serialization whose placeholder is unsigned.
+    /// serialization whose placeholder is unsigned. A document that is already
+    /// signed is refused: writing it again would break the signatures in it.
     /// </summary>
     public byte[] SignDocument(
         PdfDocument document,
@@ -140,75 +144,20 @@ public class SignatureApplicationService
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(certificate);
-        options ??= new SignatureApplicationOptions();
-
-        if (options.SignatureCapacityBytes < 2048)
-        {
-            throw new ArgumentException(
-                "SignatureCapacityBytes must be at least 2048 to hold a CMS SignedData structure.",
-                nameof(options));
-        }
-
-        // Fail closed on encrypted sources: signing serializes via the plain
-        // (plaintext-by-design) save path, which would silently strip the
-        // document's protection — the exact loss #638/#641 exist to prevent.
-        // Signing while preserving encryption needs writer support for an
-        // unencrypted /Contents inside an otherwise-encrypted file (spec
-        // §7.6.2) and is a follow-up on #623.
-        if (document.IsEncrypted)
-        {
-            throw new InvalidOperationException(
-                "Signing an encrypted document is not supported yet: the signed file would be " +
-                "written without its encryption. Remove protection explicitly first if that is " +
-                "intended (issue #623).");
-        }
-
-        // Convert the identity up front so a certificate without a usable
-        // private key fails before the document is mutated.
-        var (privateKey, bouncyCertificate, signatureAlgorithm) = ConvertIdentity(certificate);
-
+        options = Checked(options);
+        GuardNotEncrypted(document);
         GuardNoExistingSignedSignature(document);
 
-        var signingTime = options.SigningTime ?? DateTimeOffset.UtcNow;
-        var signerName = ResolveSignerName(options, certificate);
-
-        var fieldDictionary = FindOrCreateSignatureField(document, options.FieldName);
-        fieldDictionary["V"] = BuildSignatureDictionary(options, signerName, signingTime);
-        SetSigFlags(document);
-
-        // Visible signature appearance (#623, last bullet): a baked /AP /N
-        // is only added when the widget's /Rect has non-zero area. A
-        // zero-size /Rect (the default for a freshly-created field, see
-        // FindOrCreateSignatureField) stays invisible — still a fully valid
-        // signature. See SignatureAppearanceAuthoring for the appearance
-        // stream itself; it mirrors PdfAnnotationAuthoring's baked-appearance
-        // pattern (#626) and does not touch the CMS/ByteRange machinery below.
-        SignatureAppearanceAuthoring.ApplyVisibleAppearance(
-            document, fieldDictionary, BuildAppearanceLines(options, signerName, signingTime));
-
-        _diagnostics?.Invoke($"Signing document as {certificate.Subject} into field {options.FieldName}");
-
-        // Pass 1: serialize with placeholders.
-        var fileBytes = document.SaveToBytes();
-
-        // Pass 2: locate the hole, fix the ByteRange in place, digest, sign, backfill.
-        var (holeStart, holeEnd) = LocateContentsHole(fileBytes, options.SignatureCapacityBytes);
-        PatchByteRange(fileBytes, holeStart, holeEnd);
-
-        var signedContent = ExtractSignedContent(fileBytes, holeStart, holeEnd);
-        var cmsSignature = CreateDetachedCmsSignature(
-            signedContent, privateKey, bouncyCertificate, signatureAlgorithm,
-            options.AdditionalCertificates);
-        BackfillContents(fileBytes, holeStart, holeEnd, cmsSignature);
-
-        _diagnostics?.Invoke($"Applied {cmsSignature.Length}-byte CMS signature; ByteRange [0 {holeStart} {holeEnd} {fileBytes.Length - holeEnd}] over {fileBytes.Length} bytes");
-
-        return fileBytes;
+        using var file = new MemoryStream();
+        WriteFirstSignature(document, file, certificate, options);
+        return file.ToArray();
     }
 
     /// <summary>
-    /// Open <paramref name="inputPath"/>, sign it, and write the signed file
-    /// to <paramref name="outputPath"/>.
+    /// Sign the file at <paramref name="inputPath"/> and write the signed file to
+    /// <paramref name="outputPath"/>. A file that is already signed is added to, so its first part is
+    /// the input byte for byte and the signatures in it stay valid (#2592); a signature those do not
+    /// allow is refused (#2560). Nothing is left at <paramref name="outputPath"/> when signing fails.
     /// </summary>
     public void SignFile(
         string inputPath,
@@ -218,31 +167,139 @@ public class SignatureApplicationService
     {
         ArgumentException.ThrowIfNullOrEmpty(inputPath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
+        ArgumentNullException.ThrowIfNull(certificate);
+        options = Checked(options);
 
-        using var document = PdfDocument.Open(inputPath);
-        var signedBytes = SignDocument(document, certificate, options);
-        File.WriteAllBytes(outputPath, signedBytes);
+        using (var document = PdfDocument.Open(inputPath))
+        {
+            GuardNotEncrypted(document);
+            if (!SignedFieldDetector.HasSignedField(document))
+            {
+                AtomicFileReplace.Write(outputPath, file => WriteFirstSignature(document, file, certificate, options));
+                return;
+            }
+        }
+
+        using var update = PdfIncrementalUpdate.Open(OpenShared(inputPath));
+        if (SigningRules.For(update.Document).RefusalToSign(options.FieldName) is { } refusal)
+            throw new InvalidOperationException(refusal);
+        AtomicFileReplace.Write(outputPath, file => AddSignature(update, file, certificate, options));
+    }
+
+    private static FileStream OpenShared(string path) =>
+        new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+
+    private static SignatureApplicationOptions Checked(SignatureApplicationOptions? options)
+    {
+        options ??= new SignatureApplicationOptions();
+        if (options.SignatureCapacityBytes < 2048)
+        {
+            throw new ArgumentException(
+                "SignatureCapacityBytes must be at least 2048 to hold a CMS SignedData structure.",
+                nameof(options));
+        }
+        return options;
+    }
+
+    // Fail closed on encrypted sources: signing serializes via the plain
+    // (plaintext-by-design) save path, which would silently strip the
+    // document's protection — the exact loss #638/#641 exist to prevent.
+    // Signing while preserving encryption needs writer support for an
+    // unencrypted /Contents inside an otherwise-encrypted file (spec
+    // §7.6.2) and is a follow-up on #623.
+    private static void GuardNotEncrypted(PdfDocument document)
+    {
+        if (document.IsEncrypted)
+        {
+            throw new InvalidOperationException(
+                "Signing an encrypted document is not supported yet: the signed file would be " +
+                "written without its encryption. Remove protection explicitly first if that is " +
+                "intended (issue #623).");
+        }
+    }
+
+    private void WriteFirstSignature(
+        PdfDocument document, Stream file, X509Certificate2 certificate, SignatureApplicationOptions options)
+    {
+        // Convert the identity up front so a certificate without a usable
+        // private key fails before the document is mutated.
+        var identity = ConvertIdentity(certificate);
+        PlaceSignature(document, certificate, options, changed: static _ => { });
+        document.Save(file);
+        FillInSignature(file, searchFrom: 0, identity, options);
+    }
+
+    private void AddSignature(
+        PdfIncrementalUpdate update, Stream file, X509Certificate2 certificate, SignatureApplicationOptions options)
+    {
+        var identity = ConvertIdentity(certificate);
+        PlaceSignature(update.Document, certificate, options, update.Include);
+        var kept = update.WriteTo(file);
+        FillInSignature(file, kept, identity, options);
+    }
+
+    /// <summary>
+    /// Put the signature, with placeholders, into its field.
+    /// </summary>
+    /// <param name="changed">Told every existing object that was changed.</param>
+    private void PlaceSignature(
+        PdfDocument document, X509Certificate2 certificate, SignatureApplicationOptions options, Action<PdfObject> changed)
+    {
+        var signingTime = options.SigningTime ?? DateTimeOffset.UtcNow;
+        var signerName = ResolveSignerName(options, certificate);
+
+        var field = FindOrCreateSignatureField(document, options.FieldName, changed);
+        field["V"] = document.AddIndirectObject(BuildSignatureDictionary(options, signerName, signingTime));
+        changed(field);
+        SetSigFlags(document, changed);
+
+        // Visible signature appearance (#623, last bullet): a baked /AP /N
+        // is only added when the widget's /Rect has non-zero area. A
+        // zero-size /Rect (the default for a freshly-created field, see
+        // FindOrCreateSignatureField) stays invisible — still a fully valid
+        // signature. See SignatureAppearanceAuthoring for the appearance
+        // stream itself; it mirrors PdfAnnotationAuthoring's baked-appearance
+        // pattern (#626) and does not touch the CMS/ByteRange machinery below.
+        foreach (var widget in WidgetsOf(document, field))
+        {
+            SignatureAppearanceAuthoring.ApplyVisibleAppearance(
+                document, widget, BuildAppearanceLines(options, signerName, signingTime));
+            changed(widget);
+        }
+
+        _diagnostics?.Invoke($"Signing document as {certificate.Subject} into field {options.FieldName}");
+    }
+
+    /// <summary>Locate the hole, fix the ByteRange in place, digest, sign, backfill.</summary>
+    private void FillInSignature(
+        Stream file, long searchFrom, SigningIdentity identity, SignatureApplicationOptions options)
+    {
+        var (holeStart, holeEnd) = LocateHole(file, searchFrom, options.SignatureCapacityBytes);
+        PatchByteRange(file, holeStart, holeEnd);
+
+        var signed = new SignedByteRanges(file, (0, holeStart), (holeEnd, file.Length - holeEnd));
+        var cmsSignature = CreateDetachedCmsSignature(signed, identity, options.AdditionalCertificates);
+        BackfillContents(file, holeStart, holeEnd, cmsSignature);
+        file.Position = file.Length;
+
+        _diagnostics?.Invoke($"Applied {cmsSignature.Length}-byte CMS signature; ByteRange [0 {holeStart} {holeEnd} {file.Length - holeEnd}] over {file.Length} bytes");
     }
 
     // ── field / dictionary construction ─────────────────────────────────────
 
-    /// <summary>
-    /// A full-rewrite save invalidates any signature already in the file, so
-    /// signing must be the last operation and a second signature cannot be
-    /// added without incremental-update support (see issue #623).
-    /// </summary>
+    /// <summary>A full-rewrite save invalidates any signature already in the file (#623).</summary>
     private static void GuardNoExistingSignedSignature(PdfDocument document)
     {
         if (SignedFieldDetector.HasSignedField(document))
         {
             throw new InvalidOperationException(
-                "Document already contains a signed signature field. excise saves are full " +
-                "rewrites, so adding a second signature would invalidate the existing one; " +
-                "multi-signature support requires incremental-update saves (issue #623).");
+                "Document already contains a signed signature field. Writing it again would " +
+                "invalidate that signature; sign the file on disk instead (SignFile).");
         }
     }
 
-    private static PdfDictionary FindOrCreateSignatureField(PdfDocument document, string fieldName)
+    private static PdfDictionary FindOrCreateSignatureField(
+        PdfDocument document, string fieldName, Action<PdfObject> changed)
     {
         var existing = document.GetAcroForm()?.FindField(fieldName);
         if (existing != null)
@@ -263,12 +320,74 @@ public class SignatureApplicationService
         }
 
         // No such field: author a new invisible signature field on page 1.
-        var field = document.AddSignatureField(
-            pageNumber: 1,
-            rect: new PdfRectangle(0, 0, 0, 0),
-            fieldName: fieldName);
-        return field.RawDictionary;
+        return AddField(document, fieldName, pageNumber: 1, new PdfRectangle(0, 0, 0, 0), changed);
     }
+
+    /// <summary>
+    /// A new signature field, one dictionary with its widget. Only the lists it goes into change: a
+    /// signed file's form is not otherwise touched, as <c>AddSignatureField</c> would by giving it
+    /// default fonts.
+    /// </summary>
+    private static PdfDictionary AddField(
+        PdfDocument document, string fieldName, int pageNumber, PdfRectangle rect, Action<PdfObject> changed)
+    {
+        var field = new PdfDictionary();
+        field.SetName("Type", "Annot");
+        field.SetName("Subtype", "Widget");
+        field.SetName("FT", "Sig");
+        field.SetString("T", fieldName);
+        // Print, and Locked: a signed box is not to be moved (§12.5.3).
+        field.SetInt("F", 4 | 128);
+        field["Rect"] = PdfArray.FromRectangle(rect.Left, rect.Bottom, rect.Right, rect.Top);
+        if (document.GetPageReference(pageNumber) is { } page)
+            field["P"] = page;
+        var reference = document.AddIndirectObject(field);
+
+        AppendTo(document, document.GetPage(pageNumber).Dictionary, "Annots", reference, changed);
+
+        if (AcroForm(document) is { } form)
+        {
+            AppendTo(document, form, "Fields", reference, document.FindObjectNumber(form) != null ? changed : _ => changed(document.Catalog));
+        }
+        else
+        {
+            document.Catalog["AcroForm"] = new PdfDictionary { ["Fields"] = new PdfArray(reference) };
+            changed(document.Catalog);
+        }
+        return field;
+    }
+
+    /// <summary>Add to a list that may be missing, inside <paramref name="owner"/> or an object of its own.</summary>
+    private static void AppendTo(
+        PdfDocument document, PdfDictionary owner, string key, PdfReference item, Action<PdfObject> changed)
+    {
+        if (document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) is PdfArray list)
+        {
+            list.Add(item);
+            if (owner[key] is PdfReference)
+            {
+                changed(list);
+                return;
+            }
+            owner[key] = list;   // marks the owner modified
+        }
+        else
+        {
+            owner[key] = new PdfArray(item);
+        }
+        changed(owner);
+    }
+
+    /// <summary>The boxes of a field: itself, or its kids (§12.7.4.1).</summary>
+    private static IEnumerable<PdfDictionary> WidgetsOf(PdfDocument document, PdfDictionary field)
+    {
+        if (document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is not PdfArray { Count: > 0 } kids)
+            return [field];
+        return kids.Select(document.Resolve).OfType<PdfDictionary>().ToList();
+    }
+
+    private static PdfDictionary? AcroForm(PdfDocument document) =>
+        document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
 
     private static PdfDictionary BuildSignatureDictionary(
         SignatureApplicationOptions options,
@@ -281,7 +400,7 @@ public class SignatureApplicationService
         signature.SetName("SubFilter", "adbe.pkcs7.detached");
 
         // Fixed-width placeholders — see the class remarks for why the exact
-        // serialized width matters.
+        // serialized width matters. The two stay next to each other: PlaceholderStart.
         var byteRange = new PdfArray();
         byteRange.Add((PdfObject)new PdfInteger(0));
         byteRange.Add((PdfObject)new PdfInteger(ByteRangePlaceholderValue));
@@ -350,53 +469,47 @@ public class SignatureApplicationService
         return lines;
     }
 
-    private static void SetSigFlags(PdfDocument document)
+    private static void SetSigFlags(PdfDocument document, Action<PdfObject> changed)
     {
         // /SigFlags 3 = SignaturesExist | AppendOnly (PDF spec §12.7.2).
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm)
+        if (AcroForm(document) is not { } form || form.GetInt("SigFlags", 0) == 3)
+            return;
+        form.SetInt("SigFlags", 3);
+        if (document.FindObjectNumber(form) != null)
         {
-            acroForm.SetInt("SigFlags", 3);
+            changed(form);
+            return;
         }
+        document.Catalog["AcroForm"] = form;   // marks the catalog modified
+        changed(document.Catalog);
     }
 
     // ── two-pass byte patching ──────────────────────────────────────────────
 
     /// <summary>
-    /// Locate the zero-filled <c>/Contents</c> placeholder in the serialized
-    /// file. Returns the offset of <c>&lt;</c> and the offset just past
+    /// Locate the zero-filled <c>/Contents</c> placeholder in the written file, from
+    /// <paramref name="searchFrom"/> on. Returns the offset of <c>&lt;</c> and the offset just past
     /// <c>&gt;</c> — exactly the excluded gap the ByteRange must describe.
     /// </summary>
-    private static (int HoleStart, int HoleEnd) LocateContentsHole(byte[] fileBytes, int capacityBytes)
+    private static (long HoleStart, long HoleEnd) LocateHole(Stream file, long searchFrom, int capacityBytes)
     {
-        var pattern = BuildContentsPlaceholderPattern(capacityBytes);
-        var first = IndexOf(fileBytes, pattern, 0);
-        if (first < 0)
+        var pattern = Encoding.ASCII.GetBytes(PlaceholderStart + new string('0', capacityBytes * 2) + ">");
+        var found = Find(file, pattern, searchFrom);
+        if (found < 0)
         {
             throw new InvalidOperationException(
-                "Serialized document does not contain the signature /Contents placeholder. " +
+                "Serialized document does not contain the signature placeholder. " +
                 "The writer's dictionary serialization may have changed shape.");
         }
 
-        if (IndexOf(fileBytes, pattern, first + 1) >= 0)
+        if (Find(file, pattern, found + 1) >= 0)
         {
             throw new InvalidOperationException(
-                "Serialized document contains more than one signature /Contents placeholder; " +
+                "Serialized document contains more than one signature placeholder; " +
                 "cannot determine which signature dictionary to sign.");
         }
 
-        var holeStart = first + "/Contents ".Length;      // offset of '<'
-        var holeEnd = holeStart + capacityBytes * 2 + 2;  // offset just past '>'
-        return (holeStart, holeEnd);
-    }
-
-    private static byte[] BuildContentsPlaceholderPattern(int capacityBytes)
-    {
-        // PdfObjectWriter emits hex strings as a contiguous "<" + hex + ">"
-        // with exactly one space between the /Contents name and the value.
-        var sb = new StringBuilder("/Contents <");
-        sb.Append('0', capacityBytes * 2);
-        sb.Append('>');
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return (found + PlaceholderStart.Length - 1, found + pattern.Length);
     }
 
     /// <summary>
@@ -404,44 +517,21 @@ public class SignatureApplicationService
     /// to the same 10-digit width so the file length and every offset in it
     /// are unchanged (leading zeros are valid PDF integer syntax).
     /// </summary>
-    private static void PatchByteRange(byte[] fileBytes, int holeStart, int holeEnd)
+    private static void PatchByteRange(Stream file, long holeStart, long holeEnd)
     {
-        var placeholder = Encoding.ASCII.GetBytes(ByteRangePlaceholderToken);
-        var first = IndexOf(fileBytes, placeholder, 0);
-        if (first < 0)
-        {
-            throw new InvalidOperationException(
-                "Serialized document does not contain the signature /ByteRange placeholder.");
-        }
-
-        if (IndexOf(fileBytes, placeholder, first + 1) >= 0)
-        {
-            throw new InvalidOperationException(
-                "Serialized document contains more than one signature /ByteRange placeholder.");
-        }
-
-        var tailLength = fileBytes.Length - holeEnd;
         var patched = string.Create(CultureInfo.InvariantCulture,
-            $"/ByteRange [0 {holeStart:D10} {holeEnd:D10} {tailLength:D10}]");
-        var patchedBytes = Encoding.ASCII.GetBytes(patched);
-        if (patchedBytes.Length != placeholder.Length)
+            $"/ByteRange [0 {holeStart:D10} {holeEnd:D10} {file.Length - holeEnd:D10}] /Contents <");
+        if (patched.Length != PlaceholderStart.Length)
         {
             throw new InvalidOperationException(
                 "ByteRange values exceed the reserved 10-digit width; file too large to sign in place.");
         }
 
-        patchedBytes.CopyTo(fileBytes, first);
+        file.Position = holeStart + 1 - patched.Length;
+        file.Write(Encoding.ASCII.GetBytes(patched));
     }
 
-    private static byte[] ExtractSignedContent(byte[] fileBytes, int holeStart, int holeEnd)
-    {
-        var signedContent = new byte[holeStart + fileBytes.Length - holeEnd];
-        Buffer.BlockCopy(fileBytes, 0, signedContent, 0, holeStart);
-        Buffer.BlockCopy(fileBytes, holeEnd, signedContent, holeStart, fileBytes.Length - holeEnd);
-        return signedContent;
-    }
-
-    private static void BackfillContents(byte[] fileBytes, int holeStart, int holeEnd, byte[] cmsSignature)
+    private static void BackfillContents(Stream file, long holeStart, long holeEnd, byte[] cmsSignature)
     {
         var capacityHexChars = holeEnd - holeStart - 2;
         var signatureHex = Convert.ToHexString(cmsSignature);
@@ -455,26 +545,41 @@ public class SignatureApplicationService
         // The rest of the hole stays '0' — trailing zero bytes after the DER
         // structure, which verifiers trim (the reserved capacity is fixed, so
         // the hex string keeps its exact serialized width).
-        Encoding.ASCII.GetBytes(signatureHex).CopyTo(fileBytes, holeStart + 1);
+        file.Position = holeStart + 1;
+        file.Write(Encoding.ASCII.GetBytes(signatureHex));
     }
 
-    private static int IndexOf(byte[] haystack, byte[] needle, int startIndex)
+    /// <summary>The first place <paramref name="needle"/> starts at or after <paramref name="from"/>; -1 for none.</summary>
+    private static long Find(Stream file, byte[] needle, long from)
     {
-        var index = haystack.AsSpan(Math.Max(0, startIndex)).IndexOf(needle);
-        return index < 0 ? -1 : index + Math.Max(0, startIndex);
+        var buffer = new byte[Math.Max(1 << 20, needle.Length * 2)];
+        var kept = 0;
+        file.Position = from;
+        while (true)
+        {
+            var read = file.ReadAtLeast(buffer.AsSpan(kept), buffer.Length - kept, throwOnEndOfStream: false);
+            var filled = kept + read;
+            var index = buffer.AsSpan(0, filled).IndexOf(needle);
+            if (index >= 0)
+                return from + index;
+            if (filled < buffer.Length)
+                return -1;
+            // Keep a tail long enough for a match that crosses the edge.
+            kept = needle.Length - 1;
+            buffer.AsSpan(filled - kept, kept).CopyTo(buffer);
+            from += filled - kept;
+        }
     }
 
     // ── CMS / identity conversion ───────────────────────────────────────────
 
     private static byte[] CreateDetachedCmsSignature(
-        byte[] signedContent,
-        AsymmetricKeyParameter privateKey,
-        Org.BouncyCastle.X509.X509Certificate signerCertificate,
-        string signatureAlgorithm,
+        SignedByteRanges signedContent,
+        SigningIdentity identity,
         IReadOnlyList<X509Certificate2>? additionalCertificates)
     {
         var signerInfoGenerator = new SignerInfoGeneratorBuilder()
-            .Build(new Asn1SignatureFactory(signatureAlgorithm, privateKey), signerCertificate);
+            .Build(new Asn1SignatureFactory(identity.Algorithm, identity.PrivateKey), identity.Certificate);
 
         var generator = new CmsSignedDataGenerator
         {
@@ -489,7 +594,7 @@ public class SignatureApplicationService
             UseDefiniteLength = true
         };
         generator.AddSignerInfoGenerator(signerInfoGenerator);
-        generator.AddCertificate(signerCertificate);
+        generator.AddCertificate(identity.Certificate);
 
         if (additionalCertificates != null)
         {
@@ -500,12 +605,14 @@ public class SignatureApplicationService
             }
         }
 
-        var cms = generator.Generate(new CmsProcessableByteArray(signedContent), encapsulate: false);
+        var cms = generator.Generate(signedContent, encapsulate: false);
         return cms.GetEncoded(Org.BouncyCastle.Asn1.Asn1Encodable.Der);
     }
 
-    private static (AsymmetricKeyParameter PrivateKey, Org.BouncyCastle.X509.X509Certificate Certificate, string Algorithm)
-        ConvertIdentity(X509Certificate2 certificate)
+    private sealed record SigningIdentity(
+        AsymmetricKeyParameter PrivateKey, Org.BouncyCastle.X509.X509Certificate Certificate, string Algorithm);
+
+    private static SigningIdentity ConvertIdentity(X509Certificate2 certificate)
     {
         var bouncyCertificate = new Org.BouncyCastle.X509.X509CertificateParser()
             .ReadCertificate(certificate.RawData);
@@ -530,7 +637,7 @@ public class SignatureApplicationService
                 _ => throw new ArgumentException(
                     $"Unsupported private key type: {privateKey.GetType().Name}", nameof(certificate))
             };
-            return (privateKey, bouncyCertificate, signatureAlgorithm);
+            return new SigningIdentity(privateKey, bouncyCertificate, signatureAlgorithm);
         }
     }
 

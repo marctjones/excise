@@ -171,7 +171,27 @@ public class Letter
     /// field by this identity, not by where the glyph lands: a scrolled multiline field draws
     /// lines outside its <c>/Rect</c> that the <c>/BBox</c> clips, still in the file.
     /// </summary>
-    internal PdfDictionary? SourceWidget { get; set; }
+    internal PdfDictionary? SourceWidget
+    {
+        get => _source as PdfDictionary ?? (_source as Text.ActualTextSpan)?.Widget;
+        set => _source = value;
+    }
+
+    /// <summary>
+    /// #2607: the outermost marked-content span with an <c>/ActualText</c> this glyph was drawn
+    /// in, or null. <see cref="Value"/> stays what the glyph itself says;
+    /// <see cref="Text.ActualTextReading"/> reads the span's text instead. Set after
+    /// <see cref="SourceWidget"/>, which the span then carries.
+    /// </summary>
+    internal Text.ActualTextSpan? ActualText
+    {
+        get => _source as Text.ActualTextSpan;
+        set => _source = value ?? (object?)SourceWidget;
+    }
+
+    // One field for both, a widget or a span that knows its widget: a letter's size is
+    // counted in hundreds of thousands (#1485), and nearly every letter has neither.
+    private object? _source;
 
     /// <summary>True when this glyph paints nothing (§9.3.6 modes 3 and 7).</summary>
     public bool IsInvisible => TextRenderMode == 3 || TextRenderMode == 7;

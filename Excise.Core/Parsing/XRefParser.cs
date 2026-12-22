@@ -134,6 +134,9 @@ internal sealed class XRefParser : IDisposable
 
     private static bool IsHeaderWhitespace(char c) => c is '\t' or '\n' or '\f' or '\r' or ' ';
 
+    /// <summary>An offset in the file was wrong and another one was used instead.</summary>
+    internal bool OffsetsRepaired { get; private set; }
+
     /// <summary>
     /// Creates a new XRef parser for the specified stream.
     /// </summary>
@@ -462,6 +465,7 @@ internal sealed class XRefParser : IDisposable
                 if (!IsPdfTokenBoundary(buffer, i - 1) || !IsPdfTokenBoundary(buffer, i + 4))
                     continue;
 
+                OffsetsRepaired = true;
                 repairedPosition = searchStart + i;
                 return true;
             }
@@ -552,6 +556,7 @@ internal sealed class XRefParser : IDisposable
 
     private void RepairUncompressedXRefOffsets(Dictionary<int, XRefEntry> xref)
     {
+        OffsetsRepaired = true;
         var repairedOffsets = ScanIndirectObjectHeaders(ReadRepairContent());
 
         foreach (var (objectNumber, repaired) in repairedOffsets)

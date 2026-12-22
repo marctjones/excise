@@ -32,7 +32,7 @@ namespace Excise.Core.Redaction;
 /// no visual marker can set <see cref="RedactionOptions.DrawBox"/> to false.
 /// </para>
 /// </remarks>
-public static class PdfDocumentRedactionExtensions
+public static partial class PdfDocumentRedactionExtensions
 {
     /// <summary>
     /// Redact every occurrence of <paramref name="text"/> in
@@ -79,12 +79,19 @@ public static class PdfDocumentRedactionExtensions
         return RedactTextCore(document, text, options, progress, depth: 0);
     }
 
+    /// <summary>#2567: <c>RedactText</c> for one reviewed term, leaving the matches <paramref name="kept"/> follows.</summary>
+    internal static RedactionReport RedactReviewedTerm(
+        PdfDocument document, string text, RedactionOptions options, Action<int, int>? progress,
+        ReviewedRedaction.Tracker kept) =>
+        RedactTextCore(document, text, options, progress, depth: 0, kept);
+
     private static RedactionReport RedactTextCore(
         PdfDocument document,
         string text,
         RedactionOptions options,
         Action<int, int>? progress,
-        int depth)
+        int depth,
+        ReviewedRedaction.Tracker? kept = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -192,6 +199,8 @@ public static class PdfDocumentRedactionExtensions
             // through — sees 9 times.
             var cropWindow = page.CropBox.Normalize();
             string? previousSearchText = null;
+            // The removals above this loop, or another term's, may have changed the page.
+            kept?.Follow(page, []);
 
             for (var pass = 0; pass < 10; pass++)
             {
@@ -207,6 +216,11 @@ public static class PdfDocumentRedactionExtensions
 
                 var searchTextSnapshot = string.Concat(searchLetters.Select(l => l.Value));
                 var matches = FindTextMatchLines(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
+                if (kept != null)
+                {
+                    var owners = new InteractiveOwners(page, text, options);
+                    matches.RemoveAll(m => kept.Keeps(pageNum, m.Letters, owners));
+                }
                 if (matches.Count == 0) break;
 
                 // #1090: a stalled page STOPS. It used to fall back to
@@ -386,6 +400,7 @@ public static class PdfDocumentRedactionExtensions
                     // counted each survivor once per pass and the headline
                     // claimed removals that never landed. Pass 0 sees them all.
                     pageLocated = Math.Max(pageLocated, pageVisibleMatches);
+                    kept?.Follow(page, matches.SelectMany(m => m.Letters).ToList());
                 }
             }
 
@@ -400,8 +415,7 @@ public static class PdfDocumentRedactionExtensions
             FindWrappedCandidates(page.Letters, text, options.CaseSensitive, options.WholeWord, pageNum,
                 hyphenCandidates, wordWrapCandidates, options.Separators);
 
-            var remaining = CountOccurrences(page, text, options.CaseSensitive, options.IncludeHiddenLayers, options.WholeWord,
-                options.Separators);
+            var remaining = CountOccurrences(page, text, options, kept);
             undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
             nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
             pageResults.Add(new PageRedactionResult(
@@ -833,19 +847,22 @@ public static class PdfDocumentRedactionExtensions
     /// needs an independent extractor -- #1094.</para>
     /// </summary>
     private static int CountOccurrences(
-        PdfPage page, string text, bool caseSensitive, bool includeHiddenLayers,
-        bool wholeWord = false, Excise.Core.Text.SeparatorMatching separators = default)
+        PdfPage page, string text, RedactionOptions options, ReviewedRedaction.Tracker? kept)
     {
         try
         {
             var letters = page.Letters;
-            var searchLetters = includeHiddenLayers
+            var searchLetters = options.IncludeHiddenLayers
                 ? letters
                 : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
             // #1052: the verification pass MUST use the same match rule as the
             // removal pass. A stricter re-read would report "gone" for a match
             // the removal never made.
-            return FindTextMatches(searchLetters, text, caseSensitive, wholeWord, separators).Count;
+            var matches = FindTextMatches(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
+            if (kept == null) return matches.Count;
+            // #2567: a match the reviewer kept is not a failed removal.
+            var owners = new InteractiveOwners(page, text, options);
+            return matches.Count(m => !kept.Keeps(page.PageNumber, m, owners));
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -1016,6 +1033,21 @@ public static class PdfDocumentRedactionExtensions
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped,
         Excise.Core.Text.SeparatorMatching separators = default)
     {
+        FindWrappedCandidatesIn(letters, searchText, caseSensitive, wholeWord, pageNumber, hyphenated, wordWrapped, separators);
+        // #2607: and those only the page's /ActualText reading spells.
+        if (ActualTextReading.Of(letters) is not { } reading) return;
+        var readHyphenated = new List<HyphenatedTermCandidate>();
+        var readWrapped = new List<WordWrapTermCandidate>();
+        FindWrappedCandidatesIn(reading.Letters, searchText, caseSensitive, wholeWord, pageNumber, readHyphenated, readWrapped, separators);
+        hyphenated.AddRange(readHyphenated.Where(c => !hyphenated.Contains(c)).ToList());
+        wordWrapped.AddRange(readWrapped.Where(c => !wordWrapped.Contains(c)).ToList());
+    }
+
+    private static void FindWrappedCandidatesIn(
+        IReadOnlyList<Letter> letters, string searchText, bool caseSensitive, bool wholeWord, int pageNumber,
+        List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped,
+        Excise.Core.Text.SeparatorMatching separators)
+    {
         var lines = new PageLines(letters);
         var text = BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: true);
         foreach (var (_, from, to) in Locate(letters, text, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
@@ -1130,8 +1162,48 @@ public static class PdfDocumentRedactionExtensions
         if (string.IsNullOrEmpty(searchText) || letters.Count == 0)
             return new List<(List<Letter>, List<List<Letter>>)>();
         var lines = new PageLines(letters);
-        return MatchesOn(lines, letters, searchText, caseSensitive, wholeWord, separators)
-            .Select(m => (m, LinesOf(m, lines))).ToList();
+        var matches = MatchesOn(lines, letters, searchText, caseSensitive, wholeWord, separators)
+            .Select(m => (Letters: m, Lines: LinesOf(m, lines))).ToList();
+        if (ActualTextReading.Of(letters) is { } reading)
+            AddActualTextMatches(matches, reading, searchText, caseSensitive, wholeWord, separators);
+        return matches;
+    }
+
+    /// <summary>
+    /// #2607: the matches only the page's <c>/ActualText</c> reading spells, as the glyphs that
+    /// stand for them. The glyphs' own reading is searched first and all of it is kept, so an
+    /// <c>/ActualText</c> can add a match and never hide one (#1191).
+    /// </summary>
+    /// <remarks>
+    /// A match on text whose glyphs are not known (<see cref="ActualTextReading.Located"/>: one
+    /// <c>/ActualText</c> of several words over glyphs that read otherwise) is not taken. Removing
+    /// a guess would take glyphs nobody asked to remove; the term still leaves the
+    /// <c>/ActualText</c> itself with the marked-content carrier (#1854).
+    /// </remarks>
+    private static void AddActualTextMatches(
+        List<(List<Letter> Letters, List<List<Letter>> Lines)> matches, ActualTextReading reading,
+        string searchText, bool caseSensitive, bool wholeWord, Excise.Core.Text.SeparatorMatching separators)
+    {
+        var lines = new PageLines(reading.Letters);
+        var found = MatchesOn(lines, reading.Letters, searchText, caseSensitive, wholeWord, separators);
+        if (found.Count == 0) return;
+
+        var indexOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < reading.Letters.Count; i++) indexOf[reading.Letters[i]] = i;
+        List<Letter> Glyphs(List<Letter> read) => read.SelectMany(l => reading.Sources(indexOf[l])).ToList();
+
+        var taken = new HashSet<Letter>(matches.SelectMany(m => m.Letters), ReferenceEqualityComparer.Instance);
+        foreach (var match in found)
+        {
+            if (match.Exists(l => !reading.Located(indexOf[l]))) continue;
+            var glyphs = Glyphs(match);
+            if (glyphs.TrueForAll(taken.Contains)) continue;
+            // The same occurrence, read short by the glyphs alone, is one match.
+            var whole = new HashSet<Letter>(glyphs, ReferenceEqualityComparer.Instance);
+            matches.RemoveAll(m => m.Letters.TrueForAll(whole.Contains));
+            matches.Add((glyphs, LinesOf(match, lines).Select(Glyphs).ToList()));
+            taken.UnionWith(glyphs);
+        }
     }
 
     private static List<List<Letter>> MatchesOn(
