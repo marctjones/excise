@@ -17,7 +17,7 @@
         }
       ],
       "url": "https://github.com/dotnet/runtime",
-      "version": "10.0.15"
+      "version": "10.0.16"
     },
     {
       "copyright": "Copyright 1990-2023 Adobe. All rights reserved.",
@@ -558,7 +558,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -577,7 +577,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -596,7 +596,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -615,7 +615,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -634,7 +634,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -653,7 +653,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -672,7 +672,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -691,7 +691,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -710,7 +710,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -729,7 +729,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -748,7 +748,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -767,7 +767,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -786,7 +786,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
@@ -805,7 +805,7 @@
           "title": "License"
         },
         {
-          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "file": "NET-runtime-Third-party-notices.txt",
           "title": "Third-party notices"
         }
       ],
