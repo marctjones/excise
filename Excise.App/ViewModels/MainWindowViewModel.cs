@@ -21,7 +21,7 @@ using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, ITextCopyHost
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost, ITextCopyHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -127,6 +127,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IFilePicker filePicker,
         IWindowHost windowHost,
         ITextClipboard clipboard,
+        IImageClipboard imageClipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
@@ -227,6 +228,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
             _dialogService, _toastService, this);
+        PageImageCopy = new PageImageCopyActions(
+            _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
+            Permissions, OutgoingCopies, _toastService, this);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
@@ -1841,6 +1845,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal PageImageExportActions PageImageExport { get; }
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
+
+    /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
+    internal PageImageCopyActions PageImageCopy { get; }
+
+    int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
     string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 

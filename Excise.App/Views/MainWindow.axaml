@@ -296,6 +296,12 @@
                         <Binding Path="CanCopyText"/>
                     </MenuItem.IsEnabled>
                 </MenuItem>
+                <!-- #2327: pictures of the page, so with no hidden text behind them. -->
+                <MenuItem Header="Copy Page as _Image" Command="{Binding CopyPageImageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="edit.copyPageImage"/>
+                <MenuItem Header="Copy A_rea as Image" Command="{Binding ToggleCopyAreaModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          ToggleType="CheckBox" IsChecked="{Binding IsCopyAreaMode, Mode=OneWay}"
+                          access:CommandAccessibility.CommandId="edit.copyAreaImage"/>
                 <MenuItem Header="Select _All" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
@@ -2671,6 +2677,16 @@
                                           Header="Rotate Page _Right 90°" Command="{Binding RotatePageRightCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.extractPages"
                                           Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.copyPageImage"
+                                          Header="Copy Page as _Image" Command="{Binding CopyPageImageCommand}"
+                                          IsEnabled="{Binding CanCopyContent}"
+                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.copyAreaImage"
+                                          Header="Copy A_rea as Image" Command="{Binding ToggleCopyAreaModeCommand}"
+                                          IsEnabled="{Binding CanCopyContent}"
+                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"
                                           Header="E_xport This Page..." Command="{Binding ExportCurrentPageCommand}"
                                           IsEnabled="{Binding CanCopyContent}"

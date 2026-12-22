@@ -45,6 +45,8 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Edit/Paste|V+Meta",
         // #2456: the standard titles, and Edit > Find with Use Selection for Find on ⌘E.
         "Edit/Copy|C+Meta",
+        "Edit/Copy Page as Image|",
+        "Edit/Copy Area as Image|",
         "Edit/Select All|A+Meta",
         "Edit/Find|",
         "Edit/Find/Find...|F+Meta",

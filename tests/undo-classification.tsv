@@ -56,6 +56,8 @@ search.close	NotMutating	-
 search.useSelection	NotMutating	-
 edit.selectTextMode	NotMutating	-
 edit.copyText	NotMutating	-
+edit.copyPageImage	NotMutating	-
+edit.copyAreaImage	NotMutating	-
 edit.selectAll	NotMutating	-
 edit.cut	NotMutating	-
 edit.paste	NotMutating	-
