@@ -585,6 +585,11 @@ internal partial class MainWindow : Window
             viewModel.PropertyChanged -= OnMarkedCommentChanged;
         });
 
+        // #2553: the Form rows panel scrolls to a row the same way.
+        var formFields = viewModel.FormFields;
+        formFields.XfaRowRevealRequested += OnSearchMatchRevealRequested;
+        _viewModelUnsubscribers.Add(() => formFields.XfaRowRevealRequested -= OnSearchMatchRevealRequested);
+
         // Subscribe to redaction collection changes
         var pending = viewModel.RedactionWorkflow.PendingRedactions;
         var applied = viewModel.RedactionWorkflow.AppliedRedactions;

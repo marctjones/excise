@@ -2736,8 +2736,17 @@
                                                                     AutomationProperties.Name="{Binding RemoveAutomationName}"
                                                                     Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).RemoveXfaRowCommand}"
                                                                     CommandParameter="{Binding}"/>
-                                                            <TextBlock Classes="pane-text" Text="{Binding Label}"
-                                                                       VerticalAlignment="Center"/>
+                                                            <!-- #2553: the row's name goes to the row. -->
+                                                            <Button Classes="toolbar-button small xfaShowRow"
+                                                                    HorizontalAlignment="Left"
+                                                                    IsEnabled="{Binding CanShow}"
+                                                                    ToolTip.Tip="{Binding ShowToolTip}"
+                                                                    ToolTip.ShowOnDisabled="True"
+                                                                    AutomationProperties.Name="{Binding ShowAutomationName}"
+                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).ShowXfaRowCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <TextBlock Classes="pane-text" Text="{Binding Label}"/>
+                                                            </Button>
                                                         </DockPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

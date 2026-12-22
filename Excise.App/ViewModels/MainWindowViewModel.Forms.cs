@@ -72,6 +72,8 @@ internal partial class MainWindowViewModel : IFormFieldHost
 
     string IFormFieldHost.CurrentFilePath => SuggestionPath;
 
+    void IFormFieldHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
+
     bool IFormFieldHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 

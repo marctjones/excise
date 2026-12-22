@@ -428,7 +428,7 @@ internal static class XfaDynamicFill
                 }
                 var listed = instances
                     .Select((instance, i) => paths.TryGetValue(instance, out var path)
-                        ? new XfaSectionInstance(path, i, PageOf(session, path))
+                        ? Instance(session, path, i)
                         : null)
                     .OfType<XfaSectionInstance>()
                     .ToList();
@@ -460,9 +460,27 @@ internal static class XfaDynamicFill
             }
         }
 
-        static int PageOf(XfaFillSession session, string instancePath)
-            => session.Fields.FirstOrDefault(f => !f.InPageArea && f.PageIndex >= 0
-                   && f.SomPath.StartsWith(instancePath + ".", StringComparison.Ordinal))?.PageIndex ?? -1;
+        static XfaSectionInstance Instance(XfaFillSession session, string path, int index)
+        {
+            int page = -1;
+            PdfPageRect? area = null;
+            foreach (var field in session.Fields)
+            {
+                if (field.InPageArea || field.PageIndex < 0 || !field.SomPath.StartsWith(path + ".", StringComparison.Ordinal))
+                    continue;
+                if (page < 0)
+                    page = field.PageIndex;
+                if (field.PageIndex == page && field.Rect is { } rect)
+                    area = area is { } so ? Union(so, rect) : rect;
+            }
+            return new XfaSectionInstance(path, index, page, area);
+        }
+
+        static PdfPageRect Union(PdfPageRect a, PdfPageRect b)
+        {
+            double x = Math.Min(a.X, b.X), y = Math.Min(a.Y, b.Y);
+            return new PdfPageRect(a.PageNumber, x, y, Math.Max(a.Right, b.Right) - x, Math.Max(a.Y2, b.Y2) - y, a.Space, a.UnitsPerPoint);
+        }
     }
 
     /// <summary>
@@ -734,5 +752,5 @@ internal sealed record XfaRepeatingSection(
     public bool CanRemove => Refusal == null && Count > Min;
 }
 
-/// <summary>One instance of an <see cref="XfaRepeatingSection"/>: its SOM path (for <see cref="XfaDynamicFill.RemoveInstance"/>), 0-based index and page (-1 when it shows no field).</summary>
-internal sealed record XfaSectionInstance(string SomPath, int Index, int PageIndex);
+/// <summary>One instance of an <see cref="XfaRepeatingSection"/>: its SOM path (for <see cref="XfaDynamicFill.RemoveInstance"/>), 0-based index and page (-1 when it shows no field), and the area its fields cover on that page.</summary>
+internal sealed record XfaSectionInstance(string SomPath, int Index, int PageIndex, PdfPageRect? Area);

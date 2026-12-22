@@ -39,6 +39,7 @@ public sealed class FormFieldActionsTests : IDisposable
     {
         public PdfDocument? PdfCoreDocument { get; set; }
         public int CurrentPageIndex { get; set; }
+        public void JumpToPage(int pageIndex) => CurrentPageIndex = pageIndex;
         public string CurrentFilePath { get; set; } = string.Empty;
         public bool Permit { get; set; } = true;
         public List<DocumentAction> PermissionAsks { get; } = new();

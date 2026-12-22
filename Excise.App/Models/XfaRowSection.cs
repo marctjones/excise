@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Excise.Core.Document;
 
 namespace Excise.App.Models;
 
@@ -26,8 +27,19 @@ internal sealed record XfaRowSection(string Title, string Summary, string Expres
 /// <param name="CanRemove">The row can be removed; false at occur min or when the section is not managed.</param>
 /// <param name="RemoveToolTip">What Remove does, or why it is disabled.</param>
 /// <param name="SectionTitle">The section's title, for the accessible name.</param>
-internal sealed record XfaRow(string Label, string SomPath, bool CanRemove, string RemoveToolTip, string SectionTitle)
+/// <param name="Area">Where the row's fields are; null when it shows none.</param>
+internal sealed record XfaRow(
+    string Label, string SomPath, bool CanRemove, string RemoveToolTip, string SectionTitle, PdfPageRect? Area)
 {
+    /// <summary>The row is on a page, so its label goes there (#2553).</summary>
+    public bool CanShow => Area != null;
+
+    /// <summary>What a click on the label does, or why it does nothing.</summary>
+    public string ShowToolTip => CanShow ? "Go to this row" : "This row shows no field on any page";
+
+    /// <summary>The accessible name of the label's button.</summary>
+    public string ShowAutomationName => $"Go to {Label} of {SectionTitle}";
+
     /// <summary>The accessible name of the Remove button.</summary>
     public string RemoveAutomationName => $"Remove {Label} of {SectionTitle}";
 }

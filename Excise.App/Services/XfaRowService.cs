@@ -46,7 +46,7 @@ internal static class XfaRowService
         var rows = section.Instances
             .Select(i => new XfaRow(
                 i.PageIndex >= 0 ? $"Row {i.Index + 1} (page {i.PageIndex + 1})" : $"Row {i.Index + 1}",
-                i.SomPath, section.CanRemove, removeTip, title))
+                i.SomPath, section.CanRemove, removeTip, title, i.Area))
             .ToList();
         string addTip = refusal != null
             ? $"Rows of this section cannot be added: {refusal}"
