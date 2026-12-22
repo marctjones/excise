@@ -169,6 +169,17 @@ public class OutlineTreeNavigationTests : IDisposable
         // Click well inside the item's leftmost portion, in item-local coords.
         var pointInWindow = targetItem.TranslatePoint(new Point(40, targetItem.Bounds.Height / 2), window) ?? default;
         var initialPage = vm.CurrentPageIndex;
+
+        // #2445: a right-click is not a click on the entry; it goes nowhere.
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            window.MouseDown(pointInWindow, MouseButton.Right);
+            window.MouseUp(pointInWindow, MouseButton.Right);
+        });
+        await Task.Delay(200);
+        vm.CurrentPageIndex.Should().Be(initialPage, "a right-click must not follow the entry");
+        vm.SelectedOutlineNode.Should().BeNull();
+
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             window.MouseDown(pointInWindow, MouseButton.Left);

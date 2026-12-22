@@ -1995,10 +1995,10 @@
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesLaterCommand}"
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesLater}"
                                                       access:CommandAccessibility.CommandId="document.movePagesLater"/>
-                                            <MenuItem Header="Rotate _Left 90°" InputGesture="Ctrl+L"
+                                            <MenuItem Header="Rotate _Left 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                                            <MenuItem Header="Rotate _Right 90°" InputGesture="Ctrl+R"
+                                            <MenuItem Header="Rotate _Right 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateRight"/>
                                             <MenuItem Header="Rotate _180°"

@@ -145,6 +145,11 @@ internal partial class MainWindow : Window
             thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
         }
 
+        // #2445: only a left click follows an outline entry. TreeViewItem selects on a right press
+        // too, and selecting navigates, so the press is stopped on the tunnel, before the row sees it.
+        this.FindControl<TreeView>("OutlineTree")?.AddHandler(PointerPressedEvent, (_, e) =>
+            e.Handled |= !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed, RoutingStrategies.Tunnel);
+
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
         // this runs BEFORE PdfViewerControl's own press handler — the popup is
         // committed first, then the SAME press continues on to place a new

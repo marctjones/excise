@@ -31,7 +31,7 @@ semantic versioning.
 
 ### Fixed
 
-- **Right-click menus open again** (#2445). Right-clicking a page, a thumbnail, a document tab or a sidebar list showed no menu, or an empty box on Linux.
+- **Right-click menus open again** (#2445). Right-clicking a page, a thumbnail, a document tab or a sidebar list showed no menu, or an empty box on Linux. A right-click on an outline entry no longer jumps to its page, and the thumbnail menu shows ⌘L and ⌘R on macOS.
 - **Fields a form hides no longer show a box** (#2539). A form can keep helper values in hidden fields; Excise put an input box over the page for each. The fields still take part in the form's totals.
 - **Help > About lists everything Excise ships, with the real license texts** (#2536). It now covers the .NET runtime, the code inside Skia, HarfBuzz and Avalonia, the command-line tool's library, and the fonts, icons and tables copied into Excise. Many packages showed a standard license with a guessed copyright line; each now shows the text from its own source at the version shipped. Packages that never ship are gone from the list. `LICENSES.md` and every package's `licenses` folder come from the same list.
 - **A filled form shows each value once** (#2537). Reopening a filled form drew every field's text twice, slightly offset: once by the page and once by the box over it. The page now draws it, in the form's own font, alignment and digit cells, and is drawn again after each edit; the box draws the text only while you type in it, or where the page draws none.

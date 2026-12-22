@@ -5,11 +5,16 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.App.Automation;
 using Excise.App.Services;
+using Excise.App.Services.Input;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Core.Automation;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
@@ -222,6 +227,27 @@ public class PageOrganizationCommandTests
 
         static int[] Marked(MainWindowViewModel vm) =>
             vm.PageThumbnails.Where(t => t.IsMarkedForPageOperation).Select(t => t.PageIndex).ToArray();
+    }
+
+    /// <summary>#2445: the thumbnail menu shows the platform's rotate chords (⌘L on macOS), not a fixed Ctrl one.</summary>
+    [FixedAvaloniaFact]
+    public async Task ThumbnailMenu_ShowsThePlatformsRotateShortcuts()
+    {
+        var (dir, src) = NewDir("thumbnail-menu-keys");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
+        var (_, window) = await OpenAsync(src);
+        window.UpdateLayout();
+        var menu = window.GetVisualDescendants().OfType<Border>()
+            .First(b => b.Name == "ThumbnailBorder").ContextMenu!;
+
+        foreach (var id in new[] { "document.rotateLeft", "document.rotateRight" })
+        {
+            var item = menu.Items.OfType<MenuItem>().Single(i => CommandAccessibility.GetCommandId(i) == id);
+            item.InputGesture.Should().NotBeNull().And.Be(
+                CommandShortcutPolicy.GetGesture(PdfCommandRegistry.Get(id), OperatingSystem.IsMacOS()));
+        }
+
+        Close(window, dir);
     }
 
     /// <summary>
