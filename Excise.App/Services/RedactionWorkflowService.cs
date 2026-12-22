@@ -93,26 +93,20 @@ internal sealed class RedactionWorkflowService
         }
 
         // #2569: search matches go by term. An area is only a place on the page, so where closing a gap moves the
-        // rest of the line, the areas go first, from right to left; a match one of them cuts into goes whole with it.
+        // rest of the line, the areas go first, and a match that one of them cuts into goes whole with it.
         var searched = matches.Count > 0
             ? SearchedTermRedaction.Find(request.Document, matches, request.Redaction)
             : null;
         var areasFirst = request.Redaction.CloseWidth;
-        if (areasFirst)
-        {
-            if (searched != null)
-                marks.AddRange(searched.MarkedUnder(marks.Select(m => m.Area).ToList())
-                    .Select(box => new RedactionServiceMark(request.Document.Pages[box.PageNumber - 1], box, true)).ToList());
-            marks = marks.OrderByDescending(m => PdfCoordinateMapper.ToContentPoints(m.Page, m.Area).ToPdfRectangle().Normalize().Left).ToList();
-        }
-        else
-        {
-            searched?.Redact(documentChanged: false);
-        }
+        if (!areasFirst)
+            searched?.Redact(areasRedacted: []);
+        else if (searched != null)
+            marks.AddRange(searched.MarkedUnder(marks.ConvertAll(m => m.Area))
+                .Select(box => new RedactionServiceMark(request.Document.Pages[box.PageNumber - 1], box, true)).ToList());
         // One engine batch: every mark, then one font edit for all of them (#2066).
         _redactionService.RedactMarks(request.Document, marks, request.Redaction);
         if (areasFirst)
-            searched?.Redact(documentChanged: marks.Count > 0);
+            searched?.Redact(marks.ConvertAll(m => m.Area));
 
         searched?.BeforeTypedText(request.TypewriterOperations);
         var appliedTypewriterOperations = PdfTypewriterTextApplier.Apply(

@@ -75,10 +75,15 @@ internal sealed class SearchedTermRedaction
     }
 
     /// <summary>Redact each term once.</summary>
-    /// <param name="documentChanged">Areas were redacted since <see cref="Find"/>.</param>
-    public void Redact(bool documentChanged)
+    /// <param name="areasRedacted">The areas redacted since <see cref="Find"/>.</param>
+    public void Redact(IReadOnlyCollection<PdfPageRect> areasRedacted)
     {
-        if (documentChanged) Reviewed?.Refresh();
+        if (areasRedacted.Count > 0)
+            Reviewed?.FollowAreas(
+                areasRedacted.ToLookup(
+                    a => a.PageNumber,
+                    a => PdfCoordinateMapper.ToContentPoints(_document.GetPage(a.PageNumber), a).ToPdfRectangle()),
+                _redaction.Strategy);
         Reviewed?.Apply();
     }
 

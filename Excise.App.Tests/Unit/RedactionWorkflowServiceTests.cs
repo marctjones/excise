@@ -339,6 +339,42 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         result.SafetyReport.ReviewedTerms.Single().Removed.Should().Be(3);
     }
 
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    [InlineData(WidthPolicy.QuantizeGap)]
+    public void ApplyToDocument_AMatchLeftOnALineThatAnAreaCloses_Stays(WidthPolicy width)
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = width };
+        var marks = MarksOf(document, options, ["Jones", "Brown"], 0, 2);
+
+        var result = Apply(document, marks, options);
+
+        var text = document.GetPage(1).Text;
+        text.Split("Smith").Should().HaveCount(2, "only the match that was left stays");
+        text.IndexOf("Smith", StringComparison.Ordinal).Should().BeInRange(
+            text.IndexOf("gamma", StringComparison.Ordinal), text.IndexOf("delta", StringComparison.Ordinal));
+        var outcome = result.SafetyReport.ReviewedTerms.Single();
+        outcome.LeftPages.Should().Equal(1);
+        outcome.LostPages.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyToDocument_AnAreaOverPartOfAMarkedMatch_CutsNothingBeyondTheTwo()
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = WidthPolicy.CloseGap };
+        var marks = MarksOf(document, options, [], 0, 2);
+        var last = document.FindTextMatches("Smith", options).Matches[2].Boxes[0];
+        marks.MarkArea(PdfPageRect.FromContentPoints(
+            1, new PdfRectangle(last.Left - 20, last.Bottom, last.Left + 8, last.Top)), "ga S");
+
+        Apply(document, marks, options);
+
+        document.GetPage(1).Text.Should().Contain("end").And.Contain("gamma Smith delta").And.NotContain("omega");
+    }
+
     [Fact]
     public void ApplyToDocument_TypedTextThatHoldsTheTerm_IsNamed_NotCountedAsAFailedRemoval()
     {
