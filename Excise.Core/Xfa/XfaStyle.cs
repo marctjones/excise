@@ -95,31 +95,49 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
 
     public double LineHeight => Size * 1.2;
 
-    /// <summary>
-    /// Horizontal scale applied when this typeface is drawn with its base-14
-    /// substitute. Myriad Pro, Designer's default face, is narrower than
-    /// Helvetica: over the PDFium XFA corpus pdf.js (which carries Myriad
-    /// metrics) measured the same strings at a median 0.904 of excise's
-    /// Helvetica width. Without the scale, headings that fit in Acrobat and
-    /// Firefox wrap here.
-    /// </summary>
-    public double WidthScale
-        => Typeface.Contains("myriad", StringComparison.OrdinalIgnoreCase) ? 0.9 : 1.0;
+    private bool IsMyriad => Typeface.Contains("myriad", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The drawn width of <paramref name="text"/>, including <see cref="WidthScale"/>.
-    /// Characters base-14 cannot draw are measured in the system fallback font they are
-    /// drawn with (#1577), so layout and drawing agree.
+    /// The drawn width of <paramref name="text"/>. Characters base-14 cannot draw are measured in
+    /// the system fallback font they are drawn with (#1577), so layout and drawing agree.
     /// </summary>
     public double Width(string text)
     {
         var font = ToPdfFont();
         if (font.CanEncodeFully(text))
-            return font.MeasureWidth(text) * WidthScale;
+            return BaseWidth(text, font);
         double width = 0;
         foreach (var (segment, fallback) in XfaFallbackFont.Segments(text, font))
-            width += fallback ? XfaFallbackFont.Width(segment, Size) : font.MeasureWidth(segment) * WidthScale;
+            width += fallback ? XfaFallbackFont.Width(segment, Size) : BaseWidth(segment, font);
         return width;
+    }
+
+    /// <summary>
+    /// The width of <paramref name="text"/> set in this typeface and drawn with
+    /// <paramref name="font"/>, its base-14 substitute. Myriad Pro keeps its own metrics
+    /// (<see cref="XfaMyriadWidths"/>); every other face takes the substitute's.
+    /// </summary>
+    public double BaseWidth(string text, PdfFont font)
+    {
+        if (!IsMyriad)
+            return font.MeasureWidth(text);
+        double units = 0;
+        foreach (var c in text)
+        {
+            // EncodeString writes '?' for what WinAnsi lacks.
+            units += XfaMyriadWidths.Of(Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?', Bold, Italic);
+        }
+        return units * Size / 1000;
+    }
+
+    /// <summary>The horizontal scale that draws <paramref name="text"/> at its <see cref="BaseWidth"/>.</summary>
+    public double DrawnScale(string text, PdfFont font)
+    {
+        if (!IsMyriad)
+            return 1;
+        double substitute = font.MeasureWidth(text);
+        double width = BaseWidth(text, font);
+        return substitute > 0 && width > 0 ? width / substitute : 1;
     }
 
     /// <summary>

@@ -778,8 +778,8 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
 
     /// <summary>
     /// Unfilled real forms: flattening keeps every pixel (the widgets drew exactly what the page now
-    /// draws); an area redaction over a line of text mutool locates then removes its ink and text, and
-    /// the saved file keeps no generated widget, no <c>/XFA</c> and no <c>/NeedsRendering</c>.
+    /// draws); an area redaction over each copy of a line mutool locates (IMM 5257e prints its title as
+    /// the heading and in every page's footer) then removes its ink and text, and the saved file keeps no generated widget, no <c>/XFA</c> and no <c>/NeedsRendering</c>.
     /// </summary>
     [Theory]
     [InlineData("xfa-real/imm5257e", "RESIDENT VISA)", false)]
@@ -809,27 +809,35 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
             _out.WriteLine($"{form} flatten p{c.Page}: changed pixels {c.OutsideDiff}");
         comparison.Should().OnlyContain(c => c.OutsideDiff == 0, "flattening stamps exactly the appearance each widget drew");
 
-        var box = MutoolLineBox(flattened, 1, line);
-        box.Should().NotBeNull($"fixture sanity: mutool finds '{line}' on page 1");
-        var rect = box!.Value;
+        var copies = Enumerable.Range(1, document.PageCount)
+            .Select(page => (Page: page, Boxes: MutoolLineBoxes(flattened, page, line)))
+            .Where(c => c.Boxes.Count > 0)
+            .ToList();
+        copies.Should().Contain(c => c.Page == 1, $"fixture sanity: mutool finds '{line}' on page 1");
         // A caption is page content and goes with the box; under a field value, the field's own
         // border or comb lines (page chrome) may remain, so they are the floor.
-        double chrome = 0;
-        if (isFieldValue)
+        double[] InkOn(string pdf, int page, List<PdfRectangle> boxes)
         {
-            using var chromeRaster = MutoolReferenceRenderer.RenderPage(noValues, 1, Dpi);
-            chrome = InkFractionIn(chromeRaster!, rect);
+            using var raster = MutoolReferenceRenderer.RenderPage(pdf, page, Dpi);
+            return boxes.Select(b => InkFractionIn(raster!, b)).ToArray();
         }
-        using (var flatRaster = MutoolReferenceRenderer.RenderPage(flattened, 1, Dpi))
-            InkFractionIn(flatRaster!, rect).Should().BeGreaterThan(chrome + 0.02, "fixture sanity: the line's text has ink");
-        _out.WriteLine($"{form} '{line}': chrome ink in the box {chrome:F4}");
-
-        document.Pages[0].RedactArea(rect, RedactionOptions.Default with { DrawBox = false });
+        var chrome = copies.ToDictionary(c => c.Page, c => isFieldValue ? InkOn(noValues, c.Page, c.Boxes) : new double[c.Boxes.Count]);
+        foreach (var (page, boxes) in copies)
+        {
+            InkOn(flattened, page, boxes).Zip(chrome[page]).Should().OnlyContain(i => i.First > i.Second + 0.02,
+                "fixture sanity: the line's text has ink");
+            _out.WriteLine($"{form} '{line}' p{page}: {boxes.Count} copies, chrome ink in the boxes {string.Join(", ", chrome[page].Select(c => c.ToString("F4")))}");
+            foreach (var box in boxes)
+                document.Pages[page - 1].RedactArea(box, RedactionOptions.Default with { DrawBox = false });
+        }
         var path = Save(document, "unfilled-redacted");
 
-        using var raster = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
-        InkFractionIn(raster!, rect).Should().BeLessThan(chrome + 0.001, "the text's ink is gone; only page chrome under it may remain");
-        MutoolTextExtractor.ExtractPage(path, 1).Should().NotContain(line);
+        foreach (var (page, boxes) in copies)
+        {
+            InkOn(path, page, boxes).Zip(chrome[page]).Should().OnlyContain(i => i.First < i.Second + 0.001,
+                "the text's ink is gone; only page chrome under it may remain");
+            MutoolTextExtractor.ExtractPage(path, page).Should().NotContain(line);
+        }
         SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(path), line).Should().BeEmpty("the template packet went with /XFA");
         QpdfReferenceTool.XfaPacketObjects(path).Should().BeNull("decision 5");
         QpdfReferenceTool.AcroFormWidgets(path)!.Should().BeEmpty("no generated field survives the flatten");
@@ -838,30 +846,74 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
             "no generated widget, reachable or not, is left in the file");
     }
 
-    /// <summary>The bounding box (PDF points, bottom-left origin) of the first line mutool reads containing <paramref name="text"/>.</summary>
-    private static PdfRectangle? MutoolLineBox(string pdf, int page, string text)
+    /// <summary>
+    /// A title printed twice in Myriad Pro, which is drawn as Helvetica scaled to Myriad's widths: an
+    /// area redaction over the small footer copy removes that copy and leaves the heading whole, and
+    /// one over the heading then leaves no copy in the file. The shape of IMM 5257e's page 1.
+    /// </summary>
+    [Fact]
+    public void AreaRedaction_OfOneCopyOfAScaledTitle_RemovesThatCopyOnly()
+    {
+        const string title = "Visitor permit (Quillfeather)";
+        RequireTools();
+        static string Draw(string y, int size) =>
+            $"<draw x=\"1in\" y=\"{y}\" w=\"5in\" h=\"0.4in\"><font typeface=\"Myriad Pro\" size=\"{size}pt\"/>"
+            + $"<value><text>{title}</text></value></draw>";
+        using var document = LayOut(XfaTestForms.BuildPdf(
+            XfaTestForms.Template(Draw("1in", 14) + Draw("9in", 6), layout: "position")), emitWidgets: true, out _);
+        var before = Save(document, "title-before");
+        var boxes = MutoolLineBoxes(before, 1, title).OrderByDescending(b => b.Top).ToList();
+        boxes.Should().HaveCount(2, "fixture sanity: the heading and the footer");
+        var (heading, footer) = (boxes[0], boxes[1]);
+        double headingInk;
+        using (var raster = MutoolReferenceRenderer.RenderPage(before, 1, Dpi))
+        {
+            headingInk = InkFractionIn(raster!, heading);
+            headingInk.Should().BeGreaterThan(0.02);
+            InkFractionIn(raster!, footer).Should().BeGreaterThan(0.02);
+        }
+
+        document.Pages[0].RedactArea(footer, RedactionOptions.Default with { DrawBox = false });
+        var one = Save(document, "title-one");
+
+        MutoolLineBoxes(one, 1, "Quillfeather").Should().ContainSingle().Which.Top.Should().BeApproximately(heading.Top, 0.01);
+        using (var raster = MutoolReferenceRenderer.RenderPage(one, 1, Dpi))
+        {
+            InkFractionIn(raster!, footer).Should().BeLessThan(0.001);
+            InkFractionIn(raster!, heading).Should().Be(headingInk, "the heading is outside the box");
+        }
+
+        document.Pages[0].RedactArea(heading, RedactionOptions.Default with { DrawBox = false });
+        AssertNothingLeft(Save(document, "title-none"), "Quillfeather");
+    }
+
+    /// <summary>The bounding boxes (PDF points, bottom-left origin) of the lines mutool reads containing <paramref name="text"/>.</summary>
+    private static List<PdfRectangle> MutoolLineBoxes(string pdf, int page, string text)
     {
         var psi = new System.Diagnostics.ProcessStartInfo("mutool") { RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var a in new[] { "draw", "-q", "-F", "stext", "-o", "-", pdf, page.ToString(System.Globalization.CultureInfo.InvariantCulture) })
             psi.ArgumentList.Add(a);
         using var process = System.Diagnostics.Process.Start(psi);
         if (process == null)
-            return null;
+            return new List<PdfRectangle>();
         var stdout = process.StandardOutput.ReadToEndAsync();
         _ = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(30_000))
         {
             process.Kill(entireProcessTree: true);
-            return null;
+            return new List<PdfRectangle>();
         }
         var xml = System.Xml.Linq.XDocument.Parse(stdout.GetAwaiter().GetResult());
         var pageElement = xml.Descendants("page").First();
         double height = double.Parse(pageElement.Attribute("height")!.Value, System.Globalization.CultureInfo.InvariantCulture);
-        var found = xml.Descendants("line").FirstOrDefault(l => (l.Attribute("text")?.Value ?? string.Empty).Contains(text, StringComparison.Ordinal));
-        if (found == null)
-            return null;
-        var b = found.Attribute("bbox")!.Value.Split(' ').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-        // stext boxes are top-left; convert once to PDF's bottom-left space.
-        return new PdfRectangle(b[0], height - b[3], b[2], height - b[1]);
+        // mutool before 1.24 writes the characters only, without the line's text attribute.
+        static string TextOf(System.Xml.Linq.XElement line) => line.Attribute("text")?.Value
+            ?? string.Concat(line.Descendants("char").Select(c => c.Attribute("c")?.Value));
+        return xml.Descendants("line").Where(l => TextOf(l).Contains(text, StringComparison.Ordinal)).Select(l =>
+        {
+            var b = l.Attribute("bbox")!.Value.Split(' ').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            // stext boxes are top-left; convert once to PDF's bottom-left space.
+            return new PdfRectangle(b[0], height - b[3], b[2], height - b[1]);
+        }).ToList();
     }
 }

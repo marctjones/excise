@@ -299,7 +299,10 @@ types, `PdfDocument.HasXfaLayoutPages()` and `PdfDocument.RemoveXfaForm()`.
 into one XDP document. Parsing uses the settings of `XfaXmlCarrier` (the
 redaction carrier), shared through one helper: DTDs are prohibited, there is no
 resolver (so no external entities and no network), and the character count is
-capped. Packets are chosen by namespace (`xfa-template`, `xfa-data`, ...), not
+capped. An ampersand that starts no reference is read as text, as pdf.js reads
+it: IRCC's filled IMM 1344 has 18 of them in its datasets, and rejecting the
+packet showed the form empty (#1824). A datasets packet that still cannot be
+read is reported. Packets are chosen by namespace (`xfa-template`, `xfa-data`, ...), not
 by local name, because the config packet has its own `<template>` element.
 
 ### Template
@@ -456,9 +459,9 @@ The result lists what the rendition leaves out, and the banner summarises it:
 - `usehref` into another file.
 
 Base-14 substitution changes text widths. Myriad Pro, Designer's default
-face, is drawn as Helvetica at 90% horizontal scale (`Tz 90`), because pdf.js,
-which carries Myriad metrics, measured the corpus strings at a median 0.904 of
-Helvetica's width.
+face, is measured with its own widths (`XfaMyriadWidths`, from the `/Widths`
+such forms carry in `/AcroForm /DR`) and drawn as Helvetica scaled (`Tz`) to
+them, run by run, so lines wrap where the form's author saw them wrap (#1824).
 
 ## Security bounds
 

@@ -251,10 +251,22 @@ internal static class XfaXmlCarrier
     /// resolver (so no external entity and no network access), and a character
     /// cap. XFA is untrusted input wherever it is read.
     /// </summary>
+    /// <remarks>
+    /// Real forms hold data that is not well-formed: IRCC's IMM 1344 writes a bare <c>&amp;</c> in its
+    /// option lists, and rejecting the packet for it showed the filled form empty (#1824). A document
+    /// that does not parse is therefore read once more with every ampersand that starts no predefined
+    /// or character reference taken as text, as pdf.js reads it.
+    /// </remarks>
     internal static bool TryLoadXml(byte[] bytes, out XDocument document, out Encoding encoding)
     {
-        document = null!;
         encoding = DetectEncoding(bytes);
+        return TryParseXml(bytes, out document)
+            || (EscapeBareAmpersands(bytes) is { } repaired && TryParseXml(repaired, out document));
+    }
+
+    private static bool TryParseXml(byte[] bytes, out XDocument document)
+    {
+        document = null!;
 
         try
         {
@@ -275,6 +287,88 @@ internal static class XfaXmlCarrier
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// <paramref name="bytes"/> with each bare <c>&amp;</c> written as <c>&amp;amp;</c>, or null when
+    /// there is none. CDATA sections, comments and processing instructions, where an ampersand is
+    /// ordinary text (scripts are full of them), are copied as they are. Works on bytes, which holds for
+    /// every ASCII-compatible encoding; UTF-16 (recognised by its zero bytes) is left alone.
+    /// </summary>
+    private static byte[]? EscapeBareAmpersands(byte[] bytes)
+    {
+        ReadOnlySpan<byte> source = bytes;
+        if (source.IndexOf((byte)'&') < 0 || source.IndexOf((byte)0) >= 0)
+            return null;
+
+        MemoryStream? output = null;
+        int copied = 0;
+        int at = 0;
+        while (at < source.Length)
+        {
+            int step = source[at..].IndexOfAny((byte)'&', (byte)'<');
+            if (step < 0)
+                break;
+            at += step;
+            var rest = source[at..];
+            if (rest[0] == '<')
+            {
+                at += LiteralSectionLength(rest);
+                continue;
+            }
+
+            if (!StartsReference(rest))
+            {
+                output ??= new MemoryStream(bytes.Length + 256);
+                output.Write(source[copied..at]);
+                output.Write("&amp;"u8);
+                copied = at + 1;
+            }
+            at++;
+        }
+
+        if (output == null)
+            return null;
+        output.Write(source[copied..]);
+        return output.ToArray();
+    }
+
+    /// <summary>The length of the CDATA section, comment or instruction at the start, else 1 (the <c>&lt;</c>).</summary>
+    private static int LiteralSectionLength(ReadOnlySpan<byte> markup)
+    {
+        ReadOnlySpan<byte> end;
+        if (markup.StartsWith("<![CDATA["u8))
+            end = "]]>"u8;
+        else if (markup.StartsWith("<!--"u8))
+            end = "-->"u8;
+        else if (markup.StartsWith("<?"u8))
+            end = "?>"u8;
+        else
+            return 1;
+
+        int close = markup.IndexOf(end);
+        return close < 0 ? markup.Length : close + end.Length;
+    }
+
+    private static bool StartsReference(ReadOnlySpan<byte> text)
+    {
+        if (text.StartsWith("&amp;"u8) || text.StartsWith("&lt;"u8) || text.StartsWith("&gt;"u8)
+            || text.StartsWith("&quot;"u8) || text.StartsWith("&apos;"u8))
+            return true;
+        if (!text.StartsWith("&#"u8))
+            return false;
+
+        var digits = text[2..];
+        bool hex = digits.StartsWith("x"u8);
+        if (hex)
+            digits = digits[1..];
+        int length = 0;
+        while (length < digits.Length
+            && (hex ? char.IsAsciiHexDigit((char)digits[length]) : char.IsAsciiDigit((char)digits[length])))
+        {
+            length++;
+        }
+        return length > 0 && length < digits.Length && digits[length] == ';';
     }
 
     private static Encoding DetectEncoding(byte[] bytes)
