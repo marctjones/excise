@@ -102,6 +102,7 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
     public ReactiveCommand<Unit, Unit> MovePagesEarlierCommand => PageOrganization.MovePagesEarlierCommand;
     public ReactiveCommand<Unit, Unit> MovePagesLaterCommand => PageOrganization.MovePagesLaterCommand;
+    public ReactiveCommand<Unit, Unit> MovePagesToCommand => PageOrganization.MovePagesToCommand;
     /// <summary>Escape in the thumbnails clears the page selection (#2411).</summary>
     public ReactiveCommand<Unit, Unit> ClearSelectedPagesCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;

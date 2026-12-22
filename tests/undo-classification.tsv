@@ -97,6 +97,7 @@ document.extractPages	WritesCopy	-
 document.enforceRestrictions	NotMutating	-
 document.movePagesEarlier	Recorded	UI/UndoRedoWorkflowTests.cs
 document.movePagesLater	Recorded	UI/UndoRedoWorkflowTests.cs
+document.movePagesTo	Recorded	UI/PageOrganizationCommandTests.cs
 document.removePages	Recorded	UI/UndoRedoWorkflowTests.cs
 document.rotateLeft	Recorded	UI/UndoRedoWorkflowTests.cs
 document.rotateRight	Recorded	UI/UndoRedoWorkflowTests.cs

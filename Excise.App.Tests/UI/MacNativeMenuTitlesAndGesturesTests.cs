@@ -133,6 +133,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Document/Extract Page...|",
         "Document/Move Page Earlier|",
         "Document/Move Page Later|",
+        "Document/Move Page To...|",
         "Document/Rotate Left 90°|L+Meta",
         "Document/Rotate Right 90°|R+Meta",
         "Document/Rotate 180°|",

@@ -306,6 +306,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public bool CanMovePagesLater => IsDocumentLoaded
         && (HasSelectedPages ? CanMoveSelectedPagesLater : CommandTargetPageIndex < TotalPages - 1);
 
+    /// <summary>Move Pages To (#2597): at least one page stays put for the others to move past.</summary>
+    public bool CanMovePagesTo => IsDocumentLoaded && Math.Max(1, SelectedPageCount) < TotalPages;
+
     /// <inheritdoc cref="PageSelection.Click"/>
     internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend) =>
         PageSelection.Click(pageIndex, toggle, extend, CurrentPageIndex);
@@ -931,6 +934,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
             this.RaisePropertyChanged(nameof(CanMovePagesLater));
+            this.RaisePropertyChanged(nameof(CanMovePagesTo));
         }
     }
 
@@ -1473,6 +1477,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(CanRemovePages));
         this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
         this.RaisePropertyChanged(nameof(CanMovePagesLater));
+        this.RaisePropertyChanged(nameof(CanMovePagesTo));
     }
 
     // File Menu Commands

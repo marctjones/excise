@@ -156,6 +156,78 @@ public class PageOrganizationCommandTests
         Close(window, dir);
     }
 
+    // ── Move Pages To (#2597) ────────────────────────────────────────────────
+    [FixedAvaloniaFact]
+    public async Task MovePagesToCommand_MovesTheMarkedPagesTogether_AndUndoesInOneStep()
+    {
+        var (dir, src) = NewDir("move-to");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 5);
+        var (vm, window) = await OpenAsync(src);
+        Select(vm, 0, 2);
+        vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
+        {
+            dialog.Heading.Should().Be("Move 2 pages to:");
+            dialog.PageNumberText = "4";
+            await dialog.ConfirmCommand.Execute();
+        });
+
+        await vm.MovePagesToCommand.Execute();
+
+        PageOrder(vm).Should().Equal(2, 4, 1, 3, 5);
+        vm.PageSelection.Indices.Should().Equal([2, 3], "the pages stay selected where they went");
+
+        await vm.UndoCommand.Execute();
+        PageOrder(vm).Should().Equal(1, 2, 3, 4, 5);
+        vm.CanUndo.Should().BeFalse("the move was one step");
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task MovePagesToCommand_WithNothingMarked_MovesTheCurrentPage_AndCancelChangesNothing()
+    {
+        var (dir, src) = NewDir("move-to-current");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 3);
+        var (vm, window) = await OpenAsync(src);
+        vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
+        {
+            dialog.MoveToEnd = true;
+            await dialog.CancelCommand.Execute();
+        });
+        await vm.MovePagesToCommand.Execute();
+        PageOrder(vm).Should().Equal(1, 2, 3);
+        vm.CanUndo.Should().BeFalse();
+
+        vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
+        {
+            dialog.MoveToEnd = true;
+            await dialog.ConfirmCommand.Execute();
+        });
+        await vm.MovePagesToCommand.Execute();
+        PageOrder(vm).Should().Equal(2, 3, 1);
+        vm.CurrentPageIndex.Should().Be(2, "the page on screen stays on screen");
+
+        Close(window, dir);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task MovePagesTo_NeedsAPageThatStaysPut()
+    {
+        var (dir, src) = NewDir("move-to-enabled");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
+        var (vm, window) = await OpenAsync(src);
+
+        vm.CanMovePagesTo.Should().BeTrue();
+        Select(vm, 0, 1);
+        vm.CanMovePagesTo.Should().BeFalse("every page is selected");
+
+        Close(window, dir);
+    }
+
+    private static int[] PageOrder(MainWindowViewModel vm) => Enumerable.Range(1, vm.TotalPages)
+        .Select(page => Enumerable.Range(1, vm.TotalPages).Single(n => PageText(vm, page).Contains($"Page {n} Content")))
+        .ToArray();
+
     // ── #2411: one command, selection first, current page otherwise ──────────
     [FixedAvaloniaFact]
     public async Task RotatePageRightCommand_WithMarkedPages_RotatesThemAll_AsOneUndoStep()
@@ -732,9 +804,10 @@ public class PageOrganizationCommandTests
         return (vm, window);
     }
 
-    private static void Select(MainWindowViewModel vm, int pageIndex)
+    private static void Select(MainWindowViewModel vm, params int[] pageIndices)
     {
-        vm.PageThumbnails.Single(t => t.PageIndex == pageIndex).IsMarkedForPageOperation = true;
+        foreach (var pageIndex in pageIndices)
+            vm.PageThumbnails.Single(t => t.PageIndex == pageIndex).IsMarkedForPageOperation = true;
     }
 
     private static string PageText(MainWindowViewModel vm, int oneBasedPage) =>
