@@ -30,7 +30,8 @@ internal sealed class OutlineNode
     {
         get
         {
-            var shown = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Title);
+            var shown = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(
+                Title.TrimEnd('\0')); // Adobe's form designer ends each title with a C string's NUL
             return PageNumber.HasValue ? $"{shown}  p.{PageNumber}" : shown;
         }
     }

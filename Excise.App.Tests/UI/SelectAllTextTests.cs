@@ -98,6 +98,23 @@ public class SelectAllTextTests : IDisposable
         window.Close();
     }
 
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task SelectAll_WithTheCursorInATextBox_SelectsThatTextAndNotThePage()
+    {
+        var (vm, window, _, _) = await OpenAsync(PdfViewMode.Continuous);
+        var box = new TextBox { Text = "typed" };
+        ((Panel)window.Content!).Children.Add(box);
+        window.UpdateLayout();
+        box.Focus();
+
+        await vm.SelectAllTextCommand.Execute();
+        await Task.Delay(300);
+
+        box.SelectedText.Should().Be("typed");
+        vm.SelectedText.Should().BeNullOrEmpty("the page's text is not what the cursor is in");
+        window.Close();
+    }
+
     /// <summary>
     /// A page number past the end selects nothing and reports false, in the continuous view
     /// where the view itself now range-checks the page (#1842 step 8).

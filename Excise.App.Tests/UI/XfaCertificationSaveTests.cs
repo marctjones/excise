@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -85,6 +87,23 @@ public class XfaCertificationSaveTests : IDisposable
             SavedPdfLeakScanner.FindTerm(saved, marker).Should().BeEmpty(marker);
         vm.XfaNoticeMessage.Should().NotContain(MainWindowViewModel.CertifiedXfaNoticeSuffix.Trim(),
             "the reopened copy is no longer certified");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task Save_WithNothingChanged_LeavesTheCertifiedOriginalAlone()
+    {
+        // A form's only edit had been refused, so Save took the "no changes" route, which wrote the
+        // author's file in place and dropped its certification.
+        var path = Write("certified.pdf", CertifiedFormFixtures.Certify(CertifiedFormFixtures.DynamicForm()));
+        var before = File.ReadAllBytes(path);
+        var (vm, dialog, toasts) = Create();
+        await vm.LoadDocumentAsync(path);
+
+        await vm.SaveFileCommand.Execute().ToTask();
+
+        File.ReadAllBytes(path).Should().Equal(before);
+        dialog.Confirmed.Should().BeEmpty("nothing is written, so there is no signature to warn about");
+        toasts.Should().Contain(t => t.Message == "There are no changes to save");
     }
 
     [FixedAvaloniaFact]

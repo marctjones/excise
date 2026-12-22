@@ -44,6 +44,12 @@ public class SaveReloadKeepsPagesOnScreenTests
     public async Task Save_InContinuousView_KeepsThePageOnScreen_UntilTheReopenedDocumentRendersIt(bool plainSave)
     {
         using var s = await Session.OpenAsync();
+        // A plain Save writes a copy excise made; it never writes over the unchanged original.
+        if (plainSave)
+        {
+            await s.Vm.SaveFileAsAsync(s.Output);
+            await AnnotationPlacementAccuracyTests.WaitForIdleLayout(s.Window);
+        }
         // Read from inside the page, not at its top: a rebuild jumped back to the top.
         var scroller = s.Viewer.ContinuousPart.ContinuousScrollViewer!;
         scroller.Offset = new Vector(scroller.Offset.X, scroller.Offset.Y + 300);
