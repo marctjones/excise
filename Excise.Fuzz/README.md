@@ -57,7 +57,8 @@ the product, and a document it refuses or warns about is not a finding. Set `EXC
 with `repro` to keep the redacted file and see what still reads the word. Leaks that are not bugs:
 bytes of other objects swallowed by a damaged stream, a lost page's text that a damaged
 reference makes part of something else, a font whose raw codes happen to spell the word,
-and a word only Poppler recovers from a damaged `/ToUnicode` stream.
+a word only Poppler recovers from a damaged `/ToUnicode` stream, and a word split by unprintable
+codes, which leave a gap on the page and which Poppler alone skips.
 
 Each target's time and memory limits are constants in `FuzzTargets.cs` (#2122).
 
