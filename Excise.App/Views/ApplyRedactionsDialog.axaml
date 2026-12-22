@@ -76,11 +76,11 @@
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
               <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ApplyRedactionsCancelButton" Content="Cancel"
-                      Classes="modern-button dialog-button"
+                      Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
                       AutomationProperties.Name="Cancel Apply Redactions"/>
               <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ApplyRedactionsContinueButton" Content="Choose Location..."
-                      Classes="modern-button dialog-button accent"
+                      Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
                       AutomationProperties.Name="Choose where to save the redacted copy"/>
           </ctl:DialogButtonPanel>

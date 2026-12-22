@@ -630,7 +630,7 @@ internal static partial class FormFieldInputFactory
 
     /// <summary>
     /// #2274: an input lies on the PAGE, not on the app's chrome, so its colours are the page's in
-    /// either app theme. The Fluent and FluentAvalonia templates colour a text box's and a combo box's
+    /// either app theme. The Fluent and Fluent 2 templates colour a text box's and a combo box's
     /// focused, pointer-over and disabled states from theme resources set on template parts, which
     /// outrank the control's own Background and Foreground. In Dark appearance that drew the focused box
     /// dark grey and the text in the theme's light foreground, invisible on the white page. Defining

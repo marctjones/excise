@@ -38,11 +38,11 @@
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
               <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CropPagesCancelButton" Content="Cancel"
-                      Classes="modern-button dialog-button"
+                      Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
                       AutomationProperties.Name="Cancel Crop Pages"/>
               <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CropPagesConfirmButton" Content="Crop"
-                      Classes="modern-button dialog-button accent"
+                      Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
                       AutomationProperties.Name="Crop the pages"/>
           </ctl:DialogButtonPanel>

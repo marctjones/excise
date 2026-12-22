@@ -11,20 +11,20 @@ namespace Excise.Core.Tests.Repository;
 /// </summary>
 public class XamlResourceKeyTests
 {
-    // Keys the loaded themes (FluentAvaloniaTheme, Avalonia.Themes.Fluent) provide, which the app therefore does
+    // Keys the loaded themes (Avalonia.Themes.Fluent2) provide, which the app therefore does
     // not define. Add one only after confirming the loaded theme resolves it, and say where.
-    // SystemAccentColor and its shades: FluentAvaloniaTheme sets them from the user's system accent
-    // (PreferUserAccentColor, App.axaml); Styles/Brushes.axaml builds the accent brushes on them.
+    // SystemAccentColor and its shades: the theme sets them from the user's system accent; Styles/Brushes.axaml builds the accent brushes on them.
     private static readonly HashSet<string> ThemeKeys = new(
         [
             "SystemAccentColor",
             "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
             "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
-            // The menu look the ContextMenu theme in Styles/Controls.axaml copies (#2445), all from FluentAvaloniaTheme.
-            "ContentControlThemeFontFamily", "ControlContentThemeFontSize", "FlyoutThemeMaxWidth",
-            "MenuFlyoutPresenterBackground", "MenuFlyoutPresenterBorderBrush",
-            "MenuFlyoutPresenterBorderThemeThickness", "MenuFlyoutPresenterThemePadding",
-            "MenuFlyoutThemeMinHeight", "OverlayCornerRadius",
+            "ButtonForegroundDisabled", "ControlCornerRadius",
+            // The theme's colours that Styles/Brushes.axaml names for the app (#2392).
+            "SolidBackgroundFillColorBase", "SolidBackgroundFillColorTertiary", "SolidBackgroundFillColorQuarternary",
+            "SubtleFillColorSecondary", "SubtleFillColorTertiary",
+            "SystemFillColorCaution", "SystemFillColorCritical",
+            "TextFillColorPrimary", "TextFillColorSecondary",
         ],
         StringComparer.Ordinal);
 

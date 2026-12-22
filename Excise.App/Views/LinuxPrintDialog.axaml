@@ -63,11 +63,11 @@
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
             <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="LinuxPrintCancelButton" Content="Cancel"
-                    Classes="modern-button dialog-button"
+                    Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
                     AutomationProperties.Name="Cancel printing"/>
             <Button ctl:DialogButtonPanel.Role="Primary" x:Name="LinuxPrintConfirmButton" Content="Print"
-                    Classes="modern-button dialog-button accent"
+                    Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding PrintCommand}"
                     AutomationProperties.Name="Send the job to the printer"/>
         </ctl:DialogButtonPanel>

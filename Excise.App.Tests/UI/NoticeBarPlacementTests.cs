@@ -4,12 +4,12 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using FluentAvalonia.UI.Controls;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -47,9 +47,9 @@ public class NoticeBarPlacementTests
             var documentArea = window.FindControl<Border>("DocumentArea")!;
             var bars = new[]
             {
-                window.FindControl<FAInfoBar>("ToastInfoBar")!,
-                window.FindControl<FAInfoBar>("XfaFormInfoBar")!,
-                window.FindControl<FAInfoBar>("AttachmentsInfoBar")!,
+                window.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar")!,
+                window.FindControl<Excise.App.Controls.NoticeBar>("XfaFormInfoBar")!,
+                window.FindControl<Excise.App.Controls.NoticeBar>("AttachmentsInfoBar")!,
             };
 
             var documentTopBefore = documentArea.TranslatePoint(new Point(0, 0), window)!.Value.Y;
@@ -98,10 +98,10 @@ public class NoticeBarPlacementTests
         try
         {
             var toolbar = window.FindControl<Border>("ToolbarBorder")!;
-            var toast = window.FindControl<FAInfoBar>("ToastInfoBar")!;
-            var xfa = window.FindControl<FAInfoBar>("XfaFormInfoBar")!;
+            var toast = window.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar")!;
+            var xfa = window.FindControl<Excise.App.Controls.NoticeBar>("XfaFormInfoBar")!;
             // #1619: the attachments warning is a bar in this row too, not a toast.
-            var attachments = window.FindControl<FAInfoBar>("AttachmentsInfoBar")!;
+            var attachments = window.FindControl<Excise.App.Controls.NoticeBar>("AttachmentsInfoBar")!;
             toast.Title = "toast";
             toast.IsOpen = true;
             xfa.IsOpen = true;
@@ -139,9 +139,13 @@ public class NoticeBarPlacementTests
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-2524-inset-{System.Guid.NewGuid():N}.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        // The app's theme: FAInfoBar only templates, and so takes room, with it in the
-        // application's styles.
-        var theme = new FluentAvalonia.Styling.FluentAvaloniaTheme();
+        // The app's theme and styles: a notice only templates, and so takes room, with them.
+        var theme = new Styles
+        {
+            new global::Avalonia.Themes.Fluent2.Fluent2Theme(),
+            new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new System.Uri("avares://Excise.App/"))
+            { Source = new System.Uri("avares://Excise.App/Styles/Controls.axaml") },
+        };
         Application.Current!.Styles.Add(theme);
         var window = new MainWindow { DataContext = vm, Width = 1200, Height = 800 };
         window.Show();
@@ -151,7 +155,7 @@ public class NoticeBarPlacementTests
             vm.ZoomLevel = 1.0;
             await Settle(window);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            var xfa = window.FindControl<FAInfoBar>("XfaFormInfoBar")!;
+            var xfa = window.FindControl<Excise.App.Controls.NoticeBar>("XfaFormInfoBar")!;
 
             Border PageBorder(int page) => viewer.ContinuousPart.ContinuousItems!.GetVisualDescendants()
                 .OfType<Border>().First(b => b.DataContext is PdfPageSlot slot && slot.PageNumber == page);

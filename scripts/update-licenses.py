@@ -43,7 +43,6 @@ LICENSE_NAMES = {
     "BSD-3-Clause": "BSD 3-Clause License",
     "OFL-1.1": "SIL Open Font License 1.1",
     "APAFML": "Adobe Postscript AFM License",
-    "MIT AND MS-PL": "MIT License and Microsoft Public License",
     "LicenseRef-CSJ2K-JJ2000": "CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice",
 }
 
@@ -55,7 +54,6 @@ LICENSE_PHRASES = {
     "BSD-3-Clause": "redistribution and use in source and binary forms",
     "OFL-1.1": "sil open font license version 1.1",
     "APAFML": "postscript(r) afm files",
-    "MS-PL": "microsoft public license",
     "LicenseRef-CSJ2K-JJ2000": "jj2000 partners",
 }
 
@@ -64,7 +62,6 @@ SPDX_OVERRIDES = {
     "Avalonia.Angle.Windows.Natives": "BSD-3-Clause",
     "BitMiracle.LibJpeg.NET": "BSD-3-Clause",
     "CoreJ2K": "LicenseRef-CSJ2K-JJ2000",  # BSD-3-Clause plus the JJ2000 field-of-use notice (#1914)
-    "Avalonia.Controls.DataGrid": "MIT AND MS-PL",  # declares MIT; its source files carry Ms-PL headers
 }
 
 # Third-party code or data inside a package that neither the package nor its repository's notice file
@@ -76,14 +73,9 @@ EXTRA_TEXTS = {
     "Avalonia.Angle.Windows.Natives": [
         ("xxHash", RAW + "AvaloniaUI/angle/{commit}/src/common/third_party/xxhash/LICENSE"),
         ("ceval", RAW + "AvaloniaUI/angle/{commit}/src/third_party/ceval/LICENSE")],
-    "Avalonia.Controls.DataGrid": [
-        ("Avalonia notices, including the Silverlight Toolkit (Ms-PL)",
-         RAW + "AvaloniaUI/Avalonia/544998eebf83ef4682b3201b40118a5554f9a69d/NOTICE.md")],
     "BouncyCastle.Cryptography": [
         ("Modified Bzip2 library: Apache License 2.0",
          RAW + "spdx/license-list-data/v3.27.0/text/Apache-2.0.txt")],
-    "FluentAvaloniaUI": [
-        ("WinUI", RAW + "microsoft/microsoft-ui-xaml/winui3/release/1.6.3/LICENSE")],
 }
 
 # Data and code copied into excise itself. The licence file sits beside it, and is the evidence that it

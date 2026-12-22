@@ -22,7 +22,6 @@ permitted	0BSD	public-domain equivalent
 permitted	ISC	functionally MIT
 permitted	Zlib	permissive, no notice required in binaries
 permitted	APAFML	approved 2026-12-22: Adobe's Core 14 AFM notice; keep the notice, state modifications
-permitted	MS-PL	approved 2026-12-22 for Avalonia.Controls.DataGrid, shipped compiled only; source copies stay under Ms-PL
 permitted	OFL-1.1	fonts; reserved-name clause does not bind us
 permitted	Unlicense	public-domain dedication
 #

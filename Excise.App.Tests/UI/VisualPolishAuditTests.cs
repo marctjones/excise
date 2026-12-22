@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -19,7 +20,6 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using FluentAvalonia.Styling;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 using Xunit;
@@ -35,7 +35,7 @@ namespace Excise.App.Tests.UI;
 ///
 /// <para><b>What the captures are.</b> Synthetic headless renders for visual review,
 /// not packaged-app save/reopen evidence (#1971). Each window is rendered under the
-/// app's real theme and styles — FluentAvaloniaTheme plus <c>Styles/Brushes.axaml</c>
+/// app's real theme and styles — Fluent2Theme plus <c>Styles/Brushes.axaml</c>
 /// and <c>Styles/Controls.axaml</c> — which the shared TestApp does not load, so a
 /// capture shows what a user sees (#1996). A capture is taken only once its state
 /// is observably ready (search finished with matches, the page drawn after a mode
@@ -256,7 +256,7 @@ public class VisualPolishAuditTests
         var resources = AddAppResources();
         // The service creates its windows itself, so the app styles go on the
         // application for the duration rather than on each window.
-        var theme = new FluentAvaloniaTheme { PreferUserAccentColor = true };
+        var theme = new Fluent2Theme();
         var controls = new StyleInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
         var app = Application.Current!;
@@ -361,9 +361,9 @@ public class VisualPolishAuditTests
     private static T WithAppStyles<T>(T window) where T : Window
     {
         window.RequestedThemeVariant = ThemeVariant.Light;
-        // Mirror App.axaml's FluentAvaloniaTheme: the system accent, which a
-        // headless host does not have, so FluentAvalonia's default shows.
-        window.Styles.Add(new FluentAvaloniaTheme { PreferUserAccentColor = true });
+        // Mirror App.axaml's Fluent2Theme: the system accent, which a
+        // headless host does not have, so the theme's default shows.
+        window.Styles.Add(new Fluent2Theme());
         window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
         return window;

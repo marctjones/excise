@@ -60,11 +60,11 @@
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
               <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="SplitCancelButton" Content="Cancel"
-                      Classes="modern-button dialog-button"
+                      Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
                       AutomationProperties.Name="Cancel Split Document"/>
               <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SplitConfirmButton" Content="Split..."
-                      Classes="modern-button dialog-button accent"
+                      Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
                       AutomationProperties.Name="Split and choose a folder"/>
           </ctl:DialogButtonPanel>

@@ -25,7 +25,7 @@
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Primary"
                         Content="Close" Click="OnCloseClicked"
-                        Classes="modern-button dialog-button accent"
+                        Classes="dialog-button accent"
                         IsDefault="True" IsCancel="True"
                         AutomationProperties.Name="Close About Dialog"
                         AutomationProperties.HelpText="Close the about dialog."/>
@@ -58,7 +58,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
                     <Button Content="Visit GitHub"
                             Click="OnVisitGitHubClicked"
-                            Classes="modern-button dialog-button"
+                            Classes="dialog-button"
                             AutomationProperties.Name="Visit GitHub"
                             AutomationProperties.HelpText="Open the excise GitHub project page in a browser."/>
                 </StackPanel>

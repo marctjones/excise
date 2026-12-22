@@ -23,7 +23,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #2274: text typed into a form field, and into a sticky note, is drawn dark on a light box in the
-/// app's Dark appearance as in Light, focused and not. The app's theme is FluentAvalonia, which this
+/// app's Dark appearance as in Light, focused and not. The app's theme is Fluent 2, which this
 /// host's TestApp does not load (it loads plain Fluent), so each window loads it explicitly; plain
 /// Fluent, which colours the same template states from the same keys, is checked too. The oracle is
 /// the rendered pixels of the box, not the control's properties: the template's state styles set
@@ -42,7 +42,7 @@ public sealed class FormFieldPageColourTests
         public void EditRejected(string fieldName, string message) { }
     }
 
-    private static Window ThemedWindow(Control content, bool dark, bool fluentAvalonia)
+    private static Window ThemedWindow(Control content, bool dark, bool fluent2)
     {
         var window = new Window
         {
@@ -51,8 +51,8 @@ public sealed class FormFieldPageColourTests
             RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
             Content = content,
         };
-        if (fluentAvalonia)
-            window.Styles.Add(new FluentAvalonia.Styling.FluentAvaloniaTheme());
+        if (fluent2)
+            window.Styles.Add(new global::Avalonia.Themes.Fluent2.Fluent2Theme());
         return window;
     }
 
@@ -92,7 +92,7 @@ public sealed class FormFieldPageColourTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(false, false)]
-    public void W9FieldInput_TypedTextIsDarkOnALightBox_FocusedAndNot(bool dark, bool fluentAvalonia)
+    public void W9FieldInput_TypedTextIsDarkOnALightBox_FocusedAndNot(bool dark, bool fluent2)
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "federal", "irs-w9.pdf");
         OracleTools.Require(path != null, "corpus file test-pdfs/federal/irs-w9.pdf");
@@ -106,7 +106,7 @@ public sealed class FormFieldPageColourTests
         Canvas.SetLeft(input, 20);
         Canvas.SetTop(input, 20);
         page.Children.Add(input);
-        var window = ThemedWindow(new StackPanel { Children = { page, other } }, dark, fluentAvalonia);
+        var window = ThemedWindow(new StackPanel { Children = { page, other } }, dark, fluent2);
         window.Show();
         try
         {
@@ -115,7 +115,7 @@ public sealed class FormFieldPageColourTests
             input.Focus();
             window.KeyTextInput(Typed);
             input.Text.Should().Be(Typed, "fixture sanity: the keys reached the input");
-            var theme = $"{(dark ? "Dark" : "Light")}, {(fluentAvalonia ? "FluentAvalonia" : "Fluent")}";
+            var theme = $"{(dark ? "Dark" : "Light")}, {(fluent2 ? "Fluent 2" : "Fluent")}";
             TextShouldBeDarkOnLight(window, input, $"focused ({theme})");
 
             other.Focus();
@@ -151,7 +151,7 @@ public sealed class FormFieldPageColourTests
         Canvas.SetTop(box.Shell, 10);
         page.Children.Add(box.Shell);
         var other = new TextBox { Width = 100 };
-        var window = ThemedWindow(new StackPanel { Children = { page, other } }, dark, fluentAvalonia: true);
+        var window = ThemedWindow(new StackPanel { Children = { page, other } }, dark, fluent2: true);
         window.Show();
         try
         {
@@ -184,7 +184,7 @@ public sealed class FormFieldPageColourTests
             onCommit: _ => Task.CompletedTask);
         var view = new StickyNotePopupView { DataContext = vm, HorizontalAlignment = HorizontalAlignment.Left };
         var other = new TextBox { Width = 100 };
-        var window = ThemedWindow(new StackPanel { Children = { view, other } }, dark, fluentAvalonia: true);
+        var window = ThemedWindow(new StackPanel { Children = { view, other } }, dark, fluent2: true);
         window.Show();
         try
         {

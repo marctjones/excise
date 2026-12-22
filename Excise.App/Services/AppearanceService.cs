@@ -9,7 +9,7 @@ namespace Excise.App.Services;
 /// <summary>
 /// Applies the Appearance preference (#2002) to the application. App-wide, so
 /// every window and dialog switches together; <see cref="AppearanceMode.System"/>
-/// hands the choice back to the OS (FluentAvaloniaTheme follows it live).
+/// hands the choice back to the OS (the theme follows it live).
 /// </summary>
 internal static class AppearanceService
 {

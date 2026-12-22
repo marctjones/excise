@@ -284,7 +284,6 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     private static Button FooterButton(string text, string title, string? help, DialogButtonRole role, bool isDefault)
     {
         var button = new Button { Content = text, IsDefault = isDefault };
-        button.Classes.Add("modern-button");
         button.Classes.Add("dialog-button");
         if (isDefault)
             button.Classes.Add("accent");

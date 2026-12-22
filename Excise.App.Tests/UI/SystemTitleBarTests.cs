@@ -110,7 +110,7 @@ public class SystemTitleBarTests
             toolbar.TranslatePoint(new Point(0, 0), window)!.Value.Y.Should().Be(menuBottom,
                 "nothing sits between the system title bar and the toolbar");
 
-            var toast = window.FindControl<FluentAvalonia.UI.Controls.FAInfoBar>("ToastInfoBar")!;
+            var toast = window.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar")!;
             toast.Title = "notice";
             toast.IsOpen = true;
             await Settle(window);
