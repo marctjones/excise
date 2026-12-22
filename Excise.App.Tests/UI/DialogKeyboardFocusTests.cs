@@ -9,13 +9,13 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using FluentAvalonia.Styling;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -63,7 +63,7 @@ public class DialogKeyboardFocusTests
         Excise.App.Controls.DialogButtonPanel.WindowsOrderOverride = windowsOrder;
         var window = Create(dialog);
         window.RequestedThemeVariant = ThemeVariant.Light;
-        window.Styles.Add(new FluentAvaloniaTheme());
+        window.Styles.Add(new Fluent2Theme());
         var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
         Application.Current!.Resources.MergedDictionaries.Add(resources);

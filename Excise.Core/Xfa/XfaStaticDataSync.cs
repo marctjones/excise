@@ -698,7 +698,9 @@ internal sealed class XfaStaticDataSync
         private void WriteNull(XElement data)
         {
             var nullType = XfaNulls.Of(data);
-            if (nullType == XfaNullType.Exclude)
+            // Same-named nodes are read back by position, so removing one that others follow would give
+            // each of them the value of the next; it stays, empty.
+            if (nullType == XfaNullType.Exclude && !data.ElementsAfterSelf(data.Name).Any())
             {
                 if (data.Parent != null)
                 {
@@ -841,7 +843,10 @@ internal sealed class XfaStaticDataSync
                 return null;
 
             var created = NewData(ChildNamespace(parent), name);
-            parent.Add(created);
+            if (match == "global")
+                parent.Add(created);
+            else
+                AddInMergeOrder(ScopeOwner(_chain.Count - 1), node, parent, created);
             node.BoundData = created;
             _changed = true;
             return created;
@@ -892,12 +897,110 @@ internal sealed class XfaStaticDataSync
                 }
 
                 var group = NewData(ChildNamespace(scope), name);
-                scope.Add(group);
+                AddInMergeOrder(ScopeOwner(i), container, scope, group);
                 container.DataScope = group;
                 scope = group;
                 _changed = true;
             }
             return scope;
+        }
+
+        /// <summary>
+        /// Add the data node created for <paramref name="target"/>. The merge gives same-named objects of
+        /// one scope their data nodes in document order (XFA 3.3 p191), so a node created for the third of
+        /// three same-named groups alone would be read back as the first one's. The namesakes before it
+        /// that have no node get one first, holding the value they show, as an XFA processor's merge
+        /// creates each missing one (p209), and the new node goes between its neighbours'.
+        /// </summary>
+        private static void AddInMergeOrder(XfaFormNode owner, XfaFormNode target, XElement parent, XElement created)
+        {
+            var name = created.Name.LocalName;
+            var namesakes = new List<XfaFormNode>();
+            CollectNamesakes(owner, name, parent, namesakes);
+            int at = namesakes.FindIndex(n => ReferenceEquals(n, target));
+
+            XElement? previous = null;
+            for (int i = 0; i < at; i++)
+            {
+                var data = NodeIn(namesakes[i], parent);
+                if (data == null)
+                {
+                    data = Placeholder(namesakes[i], created.Name);
+                    Insert(data, previous, i + 1);
+                }
+                previous = data;
+            }
+            Insert(created, previous, at + 1);
+
+            void Insert(XElement element, XElement? after, int next)
+            {
+                if (after != null)
+                    after.AddAfterSelf(element);
+                else if (at >= 0 && namesakes.Skip(next).Select(n => NodeIn(n, parent)).FirstOrDefault(d => d != null) is { } following)
+                    following.AddBeforeSelf(element);
+                else
+                    parent.Add(element);
+            }
+        }
+
+        /// <summary>The container whose data scope the object at <paramref name="index"/> of the chain binds in.</summary>
+        private XfaFormNode ScopeOwner(int index)
+        {
+            for (int i = index - 1; i > 0; i--)
+            {
+                if (_chain[i].Kind == XfaNodeKind.Subform && !IsTransparent(_chain[i].Element))
+                    return _chain[i];
+            }
+            return _chain[0];
+        }
+
+        /// <summary>A subform that binds no data group: its children bind in the enclosing scope.</summary>
+        private static bool IsTransparent(XElement subform)
+            => string.IsNullOrEmpty(subform.Attr("name")) || BindMatch(subform) is "none" or "global" || subform.Attr("scope") == "none";
+
+        /// <summary>The objects that bind by <paramref name="name"/> in one scope, in the order the merge reaches them.</summary>
+        private static void CollectNamesakes(XfaFormNode container, string name, XElement scope, List<XfaFormNode> into)
+        {
+            foreach (var child in container.Children)
+            {
+                bool binds = child.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup or XfaNodeKind.Subform
+                             && BindMatch(child.Element) == "once";
+                bool transparent = child.Kind == XfaNodeKind.Area
+                                   || (child.Kind == XfaNodeKind.Subform && IsTransparent(child.Element));
+                if (binds && !transparent && child.Element.Attr("name") == name)
+                    into.Add(child);
+                // The members of an exclusion group with no data node of its own bind in the group's scope (p196).
+                if (transparent || (child.Kind == XfaNodeKind.ExclGroup && NodeIn(child, scope) == null))
+                    CollectNamesakes(child, name, scope, into);
+            }
+        }
+
+        /// <summary>The data node the merge bound <paramref name="node"/> to among the children of <paramref name="scope"/>.</summary>
+        private static XElement? NodeIn(XfaFormNode node, XElement scope)
+            => node.BoundData != null && ReferenceEquals(node.BoundData.Parent, scope) ? node.BoundData
+                : node.Kind != XfaNodeKind.Field && node.DataScope != null && ReferenceEquals(node.DataScope.Parent, scope) ? node.DataScope
+                : null;
+
+        /// <summary>A data node for an object that has none: an empty group, or the value the object shows (its template default).</summary>
+        private static XElement Placeholder(XfaFormNode node, XName name)
+        {
+            var element = new XElement(name);
+            if (node.Kind == XfaNodeKind.Subform)
+            {
+                element.SetAttributeValue(XName.Get("dataNode", DefaultDataNamespace), "dataGroup");
+                node.DataScope = element;
+                return element;
+            }
+
+            node.BoundData = element;
+            var shown = node.Kind == XfaNodeKind.ExclGroup
+                ? node.Children.Where(c => c.Kind == XfaNodeKind.Field && XfaValues.IsOn(c)).Select(XfaValues.OnValue).FirstOrDefault()
+                : node.Value;
+            if (node.RichValue != null)
+                element.Add(new XElement(node.RichValue));
+            else if (!string.IsNullOrEmpty(shown))
+                element.Add(new XText(XfaBindPicture.TryCreate(node.Element) is { } bind && bind.TryLocalize(shown, out var local, out _) ? local : shown));
+            return element;
         }
 
         /// <summary>

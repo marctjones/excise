@@ -104,6 +104,33 @@ public class FormXObjectRedactionTests
     }
 
     [Fact]
+    public void RedactArea_FormsThatDrawEachOther_LeaveNoCopy()
+    {
+        // #2272 (pdfjs/issue19800): Fm0 draws Fm1 and Fm1 draws Fm0 again.
+        var pdf = Build(
+            Obj("<< /Type /Catalog /Pages 2 0 R >>"),
+            Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+            Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+                "/Resources << /XObject << /Fm0 6 0 R >> >> >>"),
+            Stream("", "q /Fm0 Do Q"),
+            Obj(HelveticaFont),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 612 792] " +
+                   "/Resources << /Font << /F1 5 0 R >> /XObject << /Fm1 7 0 R >> >>",
+                   "BT /F1 12 Tf 100 700 Td (LOOPSECRET) Tj ET BT /F1 12 Tf 100 600 Td (KEPT) Tj ET /Fm1 Do"),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 612 792] " +
+                   "/Resources << /Font << /F1 5 0 R >> /XObject << /Fm0 6 0 R >> >>",
+                   "BT /F1 12 Tf 100 700 Td (LOOPSECRET) Tj ET /Fm0 Do"));
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.GetPage(1).RedactArea(new PdfRectangle(90, 695, 280, 716), RedactionOptions.Default with { DrawBox = false });
+        var saved = doc.SaveToBytes();
+
+        SavedPdfLeakScanner.FindTerm(saved, "LOOPSECRET").Should().BeEmpty("neither form may stay in the file");
+        using var reopened = PdfDocument.Open(saved);
+        string.Concat(reopened.GetPage(1).Letters.Select(l => l.Value)).Should().Be("KEPT", "the loop is not unrolled into copies");
+    }
+
+    [Fact]
     public void RedactArea_FormSharedByAnotherPage_LeavesOtherPageIntact()
     {
         // Both pages invoke the same form. Redacting page 1 must not disturb

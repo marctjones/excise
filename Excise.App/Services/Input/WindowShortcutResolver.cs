@@ -50,7 +50,8 @@ internal enum WindowShortcut
     Redo,
     SelectAllText,
     ToggleContinuousView,
-    CopyText
+    CopyText,
+    OpenInNewTab
 }
 
 internal static class WindowShortcutResolver
@@ -69,6 +70,8 @@ internal static class WindowShortcutResolver
         new(Key.O, Control | Shift, 0, WindowShortcut.ToggleOutline),
         new(Key.T, Control | Shift, 0, WindowShortcut.ToggleThumbnails),
         new(Key.O, Control, KeyModifiers.Alt, WindowShortcut.OpenFile),
+        // #2457: the browsers' new-tab key; Ctrl+Shift+T above is Thumbnails.
+        new(Key.T, Control, Shift | KeyModifiers.Alt, WindowShortcut.OpenInNewTab),
         new(Key.S, Control, Shift, WindowShortcut.SaveFile),
         new(Key.S, Control | Shift, 0, WindowShortcut.SaveAs),
         new(Key.W, Control, 0, WindowShortcut.CloseDocument),

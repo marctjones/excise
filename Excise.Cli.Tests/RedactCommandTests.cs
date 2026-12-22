@@ -309,17 +309,28 @@ public class RedactCommandTests : IDisposable
     }
 
     /// <summary>
-    /// The exit code follows the printed verdict, not only the wrapped-occurrence case: IRS W-9 uses embedded
-    /// Type1C fonts that the font scrub cannot edit (#1920), so the report names a NOT SCRUBBED carrier, closes
+    /// The exit code follows the printed verdict, not only the wrapped-occurrence case: the font scrub does not
+    /// edit a font written directly in a resource dictionary (#1920), so the report names a NOT SCRUBBED carrier, closes
     /// with "This redaction was NOT clean", and the exit code must then be 3, as it is for the C API's
     /// EXCISE_ERR_REDACTION_INCOMPLETE. It used to be 0 (found by the 2026-10-17 full tier).
     /// </summary>
     [Fact]
     public async Task RunAsync_RedactWithAnUnscrubbableFont_PrintsNotClean_AndExitsThree()
     {
-        const string rel = "test-pdfs/smoke/irs-w9.pdf";
-        var source = Excise.TestSupport.TestRepoLayout.FindFile(rel);
-        Assert.SkipWhen(source == null, Excise.TestSupport.TestRepoLayout.AbsenceReason("smoke corpus fixture", rel));
+        // The W-9 stood here until its Type1C fonts became editable (#2167).
+        const string indirect = "/Resources << /Font << /F1 5 0 R >> >>";
+        const string direct = "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>";
+        var pdf = Encoding.Latin1.GetString(TestPdfBuilder.SinglePage("Taxpayer number"));
+        pdf.Should().Contain(indirect);
+        pdf = pdf.Replace(indirect, direct);
+        // Every object after the page moved by the same amount: shift the table and startxref to match.
+        var shift = direct.Length - indirect.Length;
+        pdf = System.Text.RegularExpressions.Regex.Replace(pdf, @"^(\d{10}) 00000 n ", m =>
+            long.Parse(m.Groups[1].Value) is var at && at > pdf.IndexOf("3 0 obj", StringComparison.Ordinal) ? $"{at + shift:D10} 00000 n " : m.Value,
+            System.Text.RegularExpressions.RegexOptions.Multiline);
+        pdf = System.Text.RegularExpressions.Regex.Replace(pdf, @"(?<=startxref\n)\d+", m => (long.Parse(m.Value) + shift).ToString());
+        var source = TempPath(".pdf");
+        File.WriteAllBytes(source, Encoding.Latin1.GetBytes(pdf));
         var outputPath = TempPath(".pdf");
 
         var previousOut = Console.Out;
@@ -328,7 +339,7 @@ public class RedactCommandTests : IDisposable
         int exitCode;
         try
         {
-            exitCode = await Program.RunAsync(new[] { "redact", source!, outputPath, "Taxpayer" });
+            exitCode = await Program.RunAsync(new[] { "redact", source, outputPath, "Taxpayer" });
         }
         finally
         {

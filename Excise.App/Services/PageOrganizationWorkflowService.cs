@@ -77,7 +77,11 @@ internal sealed class PageOrganizationWorkflowService
         try
         {
             foreach (var path in sourcePaths)
-                sources.Add((await Task.Run(() => OpenPageSource(path)), Path.GetFileName(path)));
+            {
+                if (await OpenPageSourceAsync(path) is not { } source)
+                    return PageOrganizationResult.NoChange();
+                sources.Add((source, Path.GetFileName(path)));
+            }
             _documentService.InsertPages(sources, insertAtIndex, sourcePageIndices, ignorePermissions);
         }
         finally
@@ -90,8 +94,34 @@ internal sealed class PageOrganizationWorkflowService
         return PageOrganizationResult.Changed();
     }
 
-    private static PdfDocument OpenPageSource(string path) =>
-        ImagePages.IsImage(path) ? ImagePages.ToDocument(path) : PdfDocument.Open(path);
+    /// <summary>The PDF or image to take pages from; null when the user cancels its password prompt.</summary>
+    private async Task<PdfDocument?> OpenPageSourceAsync(string path)
+    {
+        if (ImagePages.IsImage(path))
+            return await Task.Run(() => ImagePages.ToDocument(path));
+        var (document, _) = await OpenAskingForPasswordAsync(path);
+        return document;
+    }
+
+    /// <summary>
+    /// Open a PDF, asking for its password when it needs one. The document is null when the user
+    /// cancels; a rejected password propagates as an error, not a cancellation.
+    /// </summary>
+    private async Task<(PdfDocument? Document, string? Password)> OpenAskingForPasswordAsync(string path)
+    {
+        try
+        {
+            return (await Task.Run(() => PdfDocument.Open(path)), null);
+        }
+        catch (PdfEncryptionNotSupportedException ex) when (PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
+        {
+            var password = await _dialogService.PromptPasswordAsync(
+                "Password Required", $"Enter the password to open {Path.GetFileName(path)}.");
+            if (password is null)
+                return (null, null);
+            return (await Task.Run(() => PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password })), password);
+        }
+    }
 
     /// <summary>The number of pages in the PDF or image at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
     public Task<int> CountPagesAsync(string path) => Task.Run(() =>
@@ -111,17 +141,6 @@ internal sealed class PageOrganizationWorkflowService
         _documentService.ExtractPagesToPdf(outputPath, materialized, ignorePermissions);
 
         _logger.LogInformation("Extracted {PageCount} page(s) to {OutputPath}", materialized.Length, outputPath);
-    }
-
-    public async Task<PageOrganizationResult> MovePageAsync(int fromIndex, int toIndex, bool ignorePermissions)
-    {
-        if (!_documentService.IsDocumentLoaded || fromIndex == toIndex)
-            return PageOrganizationResult.NoChange(fromIndex);
-
-        _documentService.MovePage(fromIndex, toIndex, ignorePermissions);
-
-        _logger.LogInformation("Moved page from {FromIndex} to {ToIndex}", fromIndex, toIndex);
-        return PageOrganizationResult.Changed(toIndex);
     }
 
     public async Task<PageOrganizationResult> MovePagesAsync(
@@ -166,23 +185,10 @@ internal sealed class PageOrganizationWorkflowService
         {
             if (ImagePages.IsImage(sourcePath))
                 continue;
-            string? password = null;
-            try
-            {
-                using var source = await Task.Run(() => PdfDocument.Open(sourcePath));
-            }
-            catch (PdfEncryptionNotSupportedException ex) when (
-                PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
-            {
-                password = await _dialogService.PromptPasswordAsync(
-                    "Password Required", $"Enter the password to open {Path.GetFileName(sourcePath)}.");
-                if (password is null)
-                    return false;
-
-                // A rejected password propagates as an error, not a cancellation.
-                using var source = await Task.Run(() => PdfDocument.Open(
-                    sourcePath, new PdfOpenOptions { UserPassword = password }));
-            }
+            var (source, password) = await OpenAskingForPasswordAsync(sourcePath);
+            if (source is null)
+                return false;
+            source.Dispose();
             passwords.Add(sourcePath, password);
         }
 

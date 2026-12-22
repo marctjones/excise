@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Space and corners. Space is 4, 8, 12, 16 or 24, and 2 between a line and its description.
+         A panel sets one gap for its children (Spacing, RowSpacing, ColumnSpacing); an item sets
+         no margin of its own, and no padding or corners the theme already gives it. A layout used
+         twice gets a class in Controls.axaml or, for the main window, Panes.axaml. Corners are the
+         theme's ControlCornerRadius (4) and, for a card or pop-up, OverlayCornerRadius (8).
+         A Grid keeps its gap around a hidden row; stack rows that hide in a StackPanel.
+         Exceptions: the toolbar's shrinking steps, the document tabs, the notice bar, and
+         whatever is lined up with the page. -->
+
+    <!-- Text sizes per platform (#2003): Windows uses the Fluent ramp (Body 14, Caption 12,
+         Subtitle 20); macOS and Linux the Apple HIG sizes (Body 13, Subheadline 11, Title 3 15).
+         Views use the text classes in Controls.axaml and Panes.axaml, not these keys or numbers
+         of their own. -->
+    <OnPlatform x:Key="CaptionFontSize" x:TypeArguments="x:Double" Default="11" Windows="12"/>
+    <OnPlatform x:Key="HelpFontSize" x:TypeArguments="x:Double" Default="11.5" Windows="12"/>
+    <OnPlatform x:Key="TitleFontSize" x:TypeArguments="x:Double" Default="15" Windows="20"/>
+    <!-- The theme's own name for the text size of its standard controls, and our body text. -->
+    <OnPlatform x:Key="ControlContentThemeFontSize" x:TypeArguments="x:Double" Default="13" Windows="14"/>
+
+</ResourceDictionary>

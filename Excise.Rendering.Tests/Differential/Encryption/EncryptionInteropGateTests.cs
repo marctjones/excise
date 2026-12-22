@@ -59,10 +59,7 @@ namespace Excise.Rendering.Tests.Differential.Encryption;
 ///
 /// Adobe Acrobat is deliberately NOT automated here: it is not scriptable
 /// on this machine (no fake pass, no silent skip pretending otherwise).
-/// It is covered as an explicit MANUAL step in
-/// <c>docs/RELEASE_CHECKLIST.md</c>'s "Encryption Evidence" section: open
-/// R6 and R4 samples in Acrobat with the correct, wrong, and no password
-/// before tagging a release.
+/// The four readers above already cover the correct, wrong and absent password.
 ///
 /// Skips are loud by convention (<c>Assert.SkipUnless</c> naming the
 /// missing tool), and <see cref="AtLeastOneIndependentToolIsAvailable_GateIsNotVacuous"/>
@@ -108,9 +105,8 @@ public class EncryptionInteropGateTests : IClassFixture<EncryptionGateFixtures>
         // On a machine with zero independent readers, every other test in
         // this class skips and "the gate is green" would mean NOTHING was
         // verified. Default: skip — but loudly, as a skip the skip-budget
-        // gate (#619/#655) counts, never as a pass. Release evidence must
-        // run with EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 (see
-        // docs/RELEASE_CHECKLIST.md), which turns the vacuous state into a
+        // gate (#619/#655) counts, never as a pass. A run
+        // with EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 turns the vacuous state into a
         // hard failure.
         var strict = Environment.GetEnvironmentVariable("EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS") == "1";
         if (!strict)

@@ -66,9 +66,21 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     /// </remarks>
     public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
     {
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-        await CommitOpenOnPageEditorsAsync();
+        await CommitTypingAsync();
         return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
+    }
+
+    /// <inheritdoc cref="UnsavedChangesGuard.AskAsync"/>
+    internal async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
+    {
+        await CommitTypingAsync();
+        return await UnsavedChanges.AskAsync(actionDescription);
+    }
+
+    private Task CommitTypingAsync()
+    {
+        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
+        return CommitOpenOnPageEditorsAsync();
     }
 
     Task IUnsavedChangesHost.SaveFileAsync() => SaveFileAsync();

@@ -531,12 +531,16 @@ internal partial class RenderContext
         SKTypeface? typeface;
         lock (_typefaceLoadLock)
         {
-            try
+            typeface = LoadTypeface(loadableBytes);
+            if (typeface == null && isCff && CffPrivateDictRepair.TryRepair(fontBytes) is { } repaired)
             {
-                using var data = SKData.CreateCopy(loadableBytes);
-                typeface = SKTypeface.FromData(data);
+                // Bad hint data makes the macOS backend refuse a font whose outlines are fine (#1937).
+                var wrapped = TryWrapCffAsOpenType(
+                    repaired, fontDict, descriptor, codeToGlyphName, codeToUnicode, encodingName,
+                    fontWidths, firstChar, out cffCidToGlyph, out cffByteToGlyph);
+                if (wrapped != null)
+                    typeface = LoadTypeface(wrapped);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { typeface = null; }
 
             if (typeface == null)
             {
@@ -1023,6 +1027,17 @@ internal partial class RenderContext
         }
 
         return false;
+    }
+
+    /// <summary>The typeface of a font program, or null when the backend refuses it. Caller holds the load lock.</summary>
+    private static SKTypeface? LoadTypeface(byte[] program)
+    {
+        try
+        {
+            using var data = SKData.CreateCopy(program);
+            return SKTypeface.FromData(data);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     private static bool ProducesGlyphOutlines(SKTypeface typeface)

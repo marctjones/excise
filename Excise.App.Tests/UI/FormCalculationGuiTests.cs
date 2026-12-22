@@ -182,7 +182,7 @@ public sealed class FormCalculationGuiTests : IDisposable
             vm.IsFormScriptsNoticeOpen.Should().BeTrue();
             vm.FormScriptsNoticeSeverity.Should().Be(NoticeSeverity.Warning);
             vm.FormScriptsNoticeMessage.Should().Contain("Total");
-            var banner = window.GetVisualDescendants().OfType<FluentAvalonia.UI.Controls.FAInfoBar>().Single(b => b.Name == "FormScriptsInfoBar");
+            var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>().Single(b => b.Name == "FormScriptsInfoBar");
             banner.IsOpen.Should().BeTrue("the banner is bound");
             await vm.LoadDocumentAsync(await Write(F.Build(F.Timesheet)));
             vm.IsFormScriptsNoticeOpen.Should().BeFalse("the banner described the previous document");

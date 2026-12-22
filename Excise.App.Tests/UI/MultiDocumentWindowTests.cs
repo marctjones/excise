@@ -17,8 +17,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// #1552/#1553: documents in their own windows — the default open mode, the
-/// Window menu, the preference, the window title, the macOS tabbing bridge's
-/// pure parts, and the second-instance channel.
+/// Window menu, the preference, the window title, and the second-instance channel.
 /// </summary>
 [Collection("AvaloniaTests")]
 public sealed class MultiDocumentWindowTests : IDisposable
@@ -246,14 +245,9 @@ public sealed class MultiDocumentWindowTests : IDisposable
             .Select(i => i.Header)
             .Where(h => !standard.Contains(h))
             .Should().Equal(
-                // #1598: this window's own document tabs come first, with
-                // Safari's key equivalents. The macOS window-tab actions keep
-                // AppKit's names with "Window" added, because they act on a
-                // merged NSWindow tab group, not on these tabs.
+                // #2457: one tab system. All four act on excise's own document tabs.
                 "Show Previous Tab",
                 "Show Next Tab",
-                "Show Previous Window Tab",
-                "Show Next Window Tab",
                 "Move Tab to New Window",
                 "Merge All Windows");
         window.Menu.Items.OfType<NativeMenuItem>()
@@ -330,52 +324,6 @@ public sealed class MultiDocumentWindowTests : IDisposable
         finally
         {
             vm.FileState.MarkSaved();
-            window.Close();
-        }
-    }
-
-    // ------------------------------------------------------- macOS tabbing
-
-    [Theory]
-    [InlineData(1L, false, true)]
-    [InlineData(1L, true, true)]
-    [InlineData(0L, false, false)]
-    [InlineData(0L, true, false)]
-    [InlineData(2L, false, false)]
-    [InlineData(2L, true, true)]
-    public void OpeningAsATab_FollowsTheSystemPreference(long preference, bool fullScreen, bool expected)
-    {
-        // Always = 1, Manual = 0, InFullScreen = 2 (NSWindowUserTabbingPreference).
-        ((long)MacWindowTabbing.UserPreferenceAlways).Should().Be(1);
-        ((long)MacWindowTabbing.UserPreferenceInFullScreen).Should().Be(2);
-        MacWindowTabbing.PrefersTabs((nint)preference, fullScreen).Should().Be(expected);
-    }
-
-    [Fact]
-    public void EveryTabAction_MapsToTheAppKitSelector()
-    {
-        Enum.GetValues<MacWindowTabbing.TabAction>()
-            .Select(MacWindowTabbing.SelectorFor)
-            .Should().Equal(
-                "mergeAllWindows:",
-                "moveTabToNewWindow:",
-                "selectNextTab:",
-                "selectPreviousTab:");
-    }
-
-    [FixedAvaloniaFact]
-    public void TheTabbingBridge_DoesNothing_OnAWindowThatIsNotANativeMacWindow()
-    {
-        var window = new Window { Width = 200, Height = 100 };
-        window.Show();
-        try
-        {
-            MacWindowTabbing.Prepare(window, null).Should().BeFalse(
-                "the headless platform's handle is not an NSWindow and must never be messaged");
-            MacWindowTabbing.JoinTabGroupIfPreferred(window, window, null).Should().BeFalse();
-        }
-        finally
-        {
             window.Close();
         }
     }

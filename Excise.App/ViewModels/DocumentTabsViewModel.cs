@@ -16,7 +16,6 @@ namespace Excise.App.ViewModels;
 /// selection, marks) and hold no viewer caches, because a window has one
 /// viewer.
 /// </summary>
-/// <remarks>Design: docs/architecture/main-window-architecture.md §7.3.</remarks>
 internal sealed class DocumentTabsViewModel : ReactiveObject
 {
     private readonly ITabsHost _host;
@@ -139,21 +138,13 @@ internal sealed class DocumentTabsViewModel : ReactiveObject
 
     /// <summary>
     /// Ask about each tab with unsaved changes in turn, showing it while asking. False as soon
-    /// as the user keeps one; true when every tab may be discarded.
+    /// as the user keeps one, and then nothing is discarded; true when every tab may be.
     /// </summary>
-    internal async Task<bool> ConfirmDiscardAllAsync(string actionDescription)
-    {
-        foreach (var tab in Tabs.ToArray())
-        {
-            if (!tab.HasUnsavedChanges)
-                continue;
-
-            SelectedTab = tab;
-            if (!await tab.Session.ViewModel.ConfirmDiscardUnsavedChangesAsync(actionDescription))
-                return false;
-        }
-        return true;
-    }
+    internal Task<bool> ConfirmDiscardAllAsync(string actionDescription) =>
+        UnsavedChangesReview.ConfirmDiscardAllAsync(
+            Tabs.Select(t => t.Session),
+            session => SelectedTab = TabFor(session) ?? SelectedTab,
+            actionDescription);
 
     /// <summary>The window closed: let go of every tab and its session.</summary>
     internal void DetachAll()

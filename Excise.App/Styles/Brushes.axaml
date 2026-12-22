@@ -1,116 +1,96 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- App chrome tokens (#1992), neutral grey grounds, lines and text levels (Marc,
-         2026-12-21, #2535; they were the warm paper tones of #1827), one system accent,
-         rust for what destroys, ochre for caution. Brushes live in
-         ThemeDictionaries so they switch with the window's ThemeVariant;
-         the accent brushes follow the user's system accent colour (Marc,
-         2026-12-21), through the Fluent theme's SystemAccentColor shades, so
-         default buttons, selections and toggles match the operating system; a brush
-         outside them that StaticResources a themed colour would resolve once and
-         never switch. Light is keyed Default so any variant without its own entry
-         falls back to it. Document artwork, annotation colours and viewer overlays
-         are document data and stay out of these tokens. -->
+    <!-- The app's named colours (#1992). Most are the theme's own colour under the name the app
+         uses for it, so a change of theme or of the system's accent reaches every screen (#2392);
+         only what the theme has no colour for has a number here. Neutral grey grounds, one
+         system accent, rust for what destroys (Marc, 2026-12-21, #2535). They live in
+         ThemeDictionaries so they switch with the window's ThemeVariant. Light is keyed
+         Default so any variant without its own entry falls back to it. Document artwork,
+         annotation colours and viewer overlays are document data and stay out of here. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
             <!-- Accent: the system accent, in the shades Fluent uses for fills and text -->
             <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{DynamicResource SystemAccentColorDark1}"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="{DynamicResource SystemAccentColorDark3}"/>
             <!-- The accent used as text: a darker shade, legible on the light grounds -->
             <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
 
             <!-- Grounds -->
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#F9F9F9"/>
-            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#FAFAFA"/>
-            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#F3F3F3"/>
-            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
-            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3F3F3F3"/>
-            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#F9F9F9"/>
-            <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
+            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorTertiary}"/>
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorBase}"/>
+            <!-- Over the system blur (#2545). At 80% the pane's text keeps 4.5:1 over any desktop colour,
+                 on a selected row too; at 70% secondary text fell to 4.1:1. -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#CCF3F3F3"/>
+            <SolidColorBrush x:Key="CardBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <!-- Behind the pages: neutral, so page edges stay visible and artwork is judged on grey -->
             <SolidColorBrush x:Key="CanvasBrush" Color="#E6E6E6"/>
 
-            <!-- Lines -->
+            <!-- Lines: firmer than the theme's 6% black, which hardly shows between two panes -->
             <SolidColorBrush x:Key="BorderBrush" Color="#DEDEDE"/>
             <SolidColorBrush x:Key="DividerBrush" Color="#E2E2E2"/>
 
-            <!-- Text: three levels; the lightest passes 4.5:1 -->
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1B1B1B"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#555555"/>
-            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#666666"/>
+            <!-- Text -->
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource TextFillColorPrimary}"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource TextFillColorSecondary}"/>
 
             <!-- States: selected is a light accent tint -->
             <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14"/>
             <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.22"/>
-            <SolidColorBrush x:Key="HoverBrush" Color="#ECECEC"/>
-            <SolidColorBrush x:Key="PressedBrush" Color="#DDDDDD"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorDark2}"/>
+            <SolidColorBrush x:Key="HoverBrush" Color="{DynamicResource SubtleFillColorSecondary}"/>
+            <SolidColorBrush x:Key="PressedBrush" Color="{DynamicResource SubtleFillColorTertiary}"/>
 
             <!-- The coloured tip of the toolbar's Highlight marker -->
             <SolidColorBrush x:Key="HighlightTipBrush" Color="#F2C200"/>
 
-            <!-- Destructive (Apply Redaction): rust. Distinct from moss in hue AND
-                 label/icon; white on rust 6.2:1. -->
+            <!-- Destructive (Apply Redaction): rust. White on it is 6.2:1. -->
             <SolidColorBrush x:Key="DangerBrush" Color="#9A4A3A"/>
             <SolidColorBrush x:Key="DangerHoverBrush" Color="#8A4032"/>
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="DisabledFillBrush" Color="#DDDDDD"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#666666"/>
 
-            <!-- Status text: moss-ink, ochre-ink, rust-ink -->
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#3A5C3A"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#6A6030"/>
-            <SolidColorBrush x:Key="ErrorTextBrush" Color="#7A3526"/>
+            <!-- Status text -->
+            <SolidColorBrush x:Key="WarningTextBrush" Color="{DynamicResource SystemFillColorCaution}"/>
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="{DynamicResource SystemFillColorCritical}"/>
 
             <!-- Notices (#2442): they float over the page (#1646), so every
-                 ground is opaque. Fluent's informational ground is 50% grey,
-                 which let page text show through the notice's own text; the
+                 ground is opaque. The
                  border keeps a notice apart from a white page. Three grounds
                  (Marc, 2026-12-21): neutral for information and success (its
                  green check stays), yellow for warnings, red for errors, so
                  colour always means something needs attention. -->
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#DEDEDE"/>
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#DEDEDE"/>
-            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FBE29A"/>
-            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#F6CACD"/>
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A2A2A2"/>
+            <SolidColorBrush x:Key="NoticeGroundBrush" Color="#DEDEDE"/>
+            <SolidColorBrush x:Key="NoticeWarningGroundBrush" Color="#FBE29A"/>
+            <SolidColorBrush x:Key="NoticeErrorGroundBrush" Color="#F6CACD"/>
+            <SolidColorBrush x:Key="NoticeBorderBrush" Color="#A2A2A2"/>
             <BoxShadows x:Key="NoticeShadow">0 2 8 0 #33000000</BoxShadows>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{DynamicResource SystemAccentColorLight2}"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorLight1}"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
             <!-- On the dark ground the accent text is a light shade -->
             <SolidColorBrush x:Key="BrandTextBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
 
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#202020"/>
-            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#2B2B2B"/>
-            <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#272727"/>
-            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#252525"/>
-            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
-            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3252525"/>
-            <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#2B2B2B"/>
-            <SolidColorBrush x:Key="CardBrush" Color="#2E2E2E"/>
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorBase}"/>
+            <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorTertiary}"/>
+            <!-- Over the system blur (#2545). At 80% the pane's text keeps 4.5:1 over any desktop colour,
+                 on a selected row too; at 70% secondary text fell to 4.1:1. -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#CC252525"/>
+            <SolidColorBrush x:Key="CardBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <SolidColorBrush x:Key="CanvasBrush" Color="#1B1B1B"/>
 
             <SolidColorBrush x:Key="BorderBrush" Color="#3D3D3D"/>
             <SolidColorBrush x:Key="DividerBrush" Color="#3A3A3A"/>
 
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F0F0F0"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4B4B4"/>
-            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#A6A6A6"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource TextFillColorPrimary}"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource TextFillColorSecondary}"/>
 
             <SolidColorBrush x:Key="SelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.28"/>
             <SolidColorBrush x:Key="SelectedHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.38"/>
-            <SolidColorBrush x:Key="HoverBrush" Color="#383838"/>
-            <SolidColorBrush x:Key="PressedBrush" Color="#444444"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource SystemAccentColorLight3}"/>
+            <SolidColorBrush x:Key="HoverBrush" Color="{DynamicResource SubtleFillColorSecondary}"/>
+            <SolidColorBrush x:Key="PressedBrush" Color="{DynamicResource SubtleFillColorTertiary}"/>
 
             <!-- The coloured tip of the toolbar's Highlight marker -->
             <SolidColorBrush x:Key="HighlightTipBrush" Color="#F2C200"/>
@@ -120,23 +100,18 @@
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="DisabledFillBrush" Color="#3A3A3A"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#A6A6A6"/>
 
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#A0C0A0"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#D8C890"/>
-            <SolidColorBrush x:Key="ErrorTextBrush" Color="#E0A090"/>
+            <SolidColorBrush x:Key="WarningTextBrush" Color="{DynamicResource SystemFillColorCaution}"/>
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="{DynamicResource SystemFillColorCritical}"/>
 
-            <!-- Notices (#2442): Fluent's dark informational ground is 3% white,
-                 so white text over a white page could not be read at all. Dark
+            <!-- Notices (#2442): dark
                  grounds are raised well above the window (Marc, 2026-12-21: a
                  dark notice blended into the dark window), with a light border
                  and a deep shadow. -->
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#5C5C62"/>
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#5C5C62"/>
-            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#7A5E14"/>
-            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#8A3532"/>
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#A0A0A6"/>
+            <SolidColorBrush x:Key="NoticeGroundBrush" Color="#5C5C62"/>
+            <SolidColorBrush x:Key="NoticeWarningGroundBrush" Color="#7A5E14"/>
+            <SolidColorBrush x:Key="NoticeErrorGroundBrush" Color="#8A3532"/>
+            <SolidColorBrush x:Key="NoticeBorderBrush" Color="#A0A0A6"/>
             <BoxShadows x:Key="NoticeShadow">0 4 14 0 #B0000000</BoxShadows>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>

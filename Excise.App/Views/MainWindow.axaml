@@ -10,7 +10,6 @@
         xmlns:pdf="using:Excise.Core.Document"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:ui="using:FluentAvalonia.UI.Controls"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
         x:Class="Excise.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -19,6 +18,7 @@
         Icon="/Assets/excise_logo_256.png"
         Width="1200" Height="800"
         Classes="document-window"
+        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
         Classes.reduce-motion="{Binding ReduceMotion}">
 
     <Window.Resources>
@@ -41,8 +41,8 @@
         <Style Selector="Border.state-indicator">
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
+            <Setter Property="Padding" Value="8,4"/>
         </Style>
         <Style Selector="TextBlock.state-indicator-text">
             <Setter Property="FontSize" Value="12"/>
@@ -60,6 +60,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <StyleInclude Source="/Views/MenuEntryStyles.axaml"/>
+        <StyleInclude Source="/Styles/Panes.axaml"/>
         <!-- #1476: what the main toolbar's degradation stages mean. The panel
              (ToolbarActionsPanel, PriorityToolbarPanel) only sets :icon-only,
              :dense and :compact, cumulatively; these styles decide what they do
@@ -72,11 +73,6 @@
              Within one Styles collection the later style wins, so the :compact
              styles come last. -->
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button">
-            <Setter Property="Padding" Value="8,5"/>
-        </Style>
-        <!-- #2453: no wider than an icon button, so the six labelled tools still fit a
-             1280 px window. -->
-        <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-button.labelled">
             <Setter Property="Padding" Value="8,5"/>
         </Style>
         <Style Selector="toolbar|PriorityToolbarPanel Button.toolbar-glyph">
@@ -182,6 +178,30 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <!-- Stage 4, hiding by priority, is the panel's own IsVisible handling. -->
+
+        <!-- #2544: on macOS the toolbar is the title bar, so the page gets that row. The system
+             still draws the window buttons, 9 to 69 px from the left and centred 16 px down;
+             the padding clears them and brings the row close to their centre line. Avalonia
+             moves and zooms the window from whatever has the TitleBar role, which is the
+             toolbar's empty space and the document name. In full screen the buttons are gone,
+             and with them the padding and the role. -->
+        <Style Selector="TextBlock.window-title">
+            <Setter Property="toolbar:PriorityToolbarPanel.IsAvailable" Value="False"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True] TextBlock.window-title">
+            <Setter Property="toolbar:PriorityToolbarPanel.IsAvailable" Value="True"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True]:not(Window[WindowState=FullScreen]) Border#ToolbarBorder">
+            <Setter Property="Padding" Value="80,2,8,4"/>
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="TitleBar"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True]:not(Window[WindowState=FullScreen]) TextBlock.window-title">
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="TitleBar"/>
+        </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
@@ -189,9 +209,10 @@
         <!-- Menu Bar: the one menu definition (#2473). On macOS it is hidden and
              MacNativeMenuBuilder generates the native menu bar from it; views:MacMenu
              says only what macOS names or places differently. -->
+        <!-- Full screen hides the row around the menu, because on macOS the window's code hides the
+             menu itself and a binding on the menu would show it again. -->
+        <Panel Grid.Row="0" IsVisible="{Binding !IsFullScreen}">
         <Menu x:Name="MainMenuBar"
-              Grid.Row="0"
-              IsVisible="{Binding !IsFullScreen}"
               Background="{DynamicResource SecondaryBackgroundBrush}">
             <!-- FILE MENU -->
             <MenuItem Header="_File">
@@ -199,6 +220,9 @@
                           access:CommandAccessibility.CommandId="app.open">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconFolderOpen}"/></MenuItem.Icon>
                 </MenuItem>
+                <!-- #2457: the strip's "+" needs two tabs to show; this opens the second one. -->
+                <MenuItem Header="Open in New _Tab..." Command="{Binding OpenInNewTabCommand}" InputGesture="Ctrl+T"
+                          access:CommandAccessibility.CommandId="app.openInNewTab"/>
                 <MenuItem Header="{Binding SaveButtonText, StringFormat='_{0}'}" Command="{Binding SaveFileCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+S"
                           access:CommandAccessibility.CommandId="app.save">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSave}"/></MenuItem.Icon>
@@ -746,6 +770,7 @@
                           access:CommandAccessibility.CommandId="app.about"/>
             </MenuItem>
         </Menu>
+        </Panel>
 
 
         <!-- Main toolbar (#1476). It never scrolls and never wraps: as it narrows,
@@ -783,10 +808,7 @@
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
         <StackPanel Grid.Row="1" IsVisible="{Binding !IsFullScreen}">
         <Border x:Name="ToolbarBorder"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="8,6">
+                Classes="tool-strip">
             <Grid ColumnDefinitions="*,Auto">
                 <toolbar:PriorityToolbarPanel x:Name="ToolbarActionsPanel"
                                               Grid.Column="0"
@@ -800,7 +822,7 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarSidebarButton"
                             toolbar:PriorityToolbarPanel.Priority="60"
                             Command="{Binding ToggleSidebarCommand}"
-                            Classes="modern-button toggle toolbar-button"
+                            Classes="toggle toolbar-button"
                             IsChecked="{Binding IsSidebarVisible, Mode=OneWay}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
@@ -810,9 +832,7 @@
                         <PathIcon Classes="toolbar-icon icon-sidebar"/>
                     </toolbar:ToolbarToggleButton>
 
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="3,0"
-                            Background="{DynamicResource DividerBrush}"/>
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                     <!-- Document group (#2453): commands everyone already knows, so icons with
                          tooltips; the words go to the tools people need to discover. macOS
@@ -823,7 +843,7 @@
                             toolbar:PriorityToolbarPanel.Priority="90"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding OpenFileCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             access:CommandAccessibility.CommandId="app.open"
                             ToolTip.Tip="Open PDF (Ctrl+O)"
                             AutomationProperties.Name="Open PDF File"
@@ -834,7 +854,7 @@
                             toolbar:PriorityToolbarPanel.Priority="90"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding SaveFileCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="app.save"
                             ToolTip.Tip="Save (Ctrl+S)"
@@ -846,7 +866,7 @@
                             toolbar:PriorityToolbarPanel.Priority="60"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding PrintCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding CanPrint}"
                             access:CommandAccessibility.CommandId="document.print"
                             access:CommandAccessibility.KeepToolTip="True"
@@ -862,7 +882,7 @@
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding UndoCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding CanUndo}"
                             access:CommandAccessibility.CommandId="edit.undo"
                             access:CommandAccessibility.LabelOverride="{Binding UndoLabel}">
@@ -872,16 +892,14 @@
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
                             Command="{Binding RedoCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding CanRedo}"
                             access:CommandAccessibility.CommandId="edit.redo"
                             access:CommandAccessibility.LabelOverride="{Binding RedoLabel}">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedo}"/>
                     </Button>
 
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="3,0"
-                            Background="{DynamicResource DividerBrush}"/>
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                     <!-- Tools group (#1988, #2453): one radio-like group, every tool labelled at
                          every width that has labels at all, so choosing a tool never changes
@@ -890,7 +908,7 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarSelectTextButton"
                             toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTextSelectionModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsSelectTextToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsSelectTextToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -898,7 +916,7 @@
                             ToolTip.Tip="Select Text Mode"
                             AutomationProperties.Name="Select Text Mode"
                             AutomationProperties.HelpText="Toggle text selection mode to select and copy text">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon icon-select"/>
                             <TextBlock Classes="toolbar-label" Text="Select"/>
                         </StackPanel>
@@ -906,7 +924,7 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarTypeButton"
                             toolbar:PriorityToolbarPanel.Priority="80"
                             Command="{Binding ToggleTypewriterModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsTypewriterMode, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsTypewriterMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -914,7 +932,7 @@
                             ToolTip.Tip="Add Text: type anywhere on the page"
                             AutomationProperties.Name="Add Text"
                             AutomationProperties.HelpText="Place editable text that saves as flat PDF page content">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon icon-type"/>
                             <TextBlock Classes="toolbar-label" Text="Add Text"/>
                         </StackPanel>
@@ -922,7 +940,7 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarHighlightButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
                             Command="{Binding ToggleHighlightModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsHighlightToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsHighlightToolSelected}"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -930,7 +948,7 @@
                             ToolTip.Tip="Highlight tool: select text to highlight it"
                             AutomationProperties.Name="Highlight Tool"
                             AutomationProperties.HelpText="Arms highlight mode — selecting text applies a highlight the instant you release the mouse">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <Panel>
                                 <PathIcon Classes="toolbar-icon icon-highlight"/>
                                 <PathIcon Classes="toolbar-icon highlight-tip" ZIndex="-1" Data="{StaticResource IconHighlightTip}"/>
@@ -941,7 +959,7 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarNoteButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
                             Command="{Binding ToggleStickyNoteToolCommand}"
-                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsStickyNoteToolActive, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsStickyNoteToolActive}"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -949,7 +967,7 @@
                             ToolTip.Tip="Note tool: click the page to place a sticky note"
                             AutomationProperties.Name="Sticky Note Tool"
                             AutomationProperties.HelpText="Arms the note tool; the next click on the page places a sticky note">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon icon-note"/>
                             <TextBlock Classes="toolbar-label" Text="Note"/>
                         </StackPanel>
@@ -960,27 +978,25 @@
                     <toolbar:ToolbarToggleButton x:Name="ToolbarAnnotateButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
                             Command="{Binding ToggleAnnotationToolbarCommand}"
-                            Classes="modern-button toggle toolbar-button labelled"
+                            Classes="toggle toolbar-button labelled"
                             IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
                             access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"
                             AutomationProperties.Name="Annotation Toolbar">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon icon-annotate"/>
                             <TextBlock Classes="toolbar-label" Text="Annotate"/>
                             <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
 
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="3,0"
-                            Background="{DynamicResource DividerBrush}"/>
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                     <!-- Redact stands apart from the reading tools: it is the one that removes
                          content. Last to hide. -->
                     <toolbar:ToolbarToggleButton x:Name="ToolbarRedactButton"
                             toolbar:PriorityToolbarPanel.Priority="95"
                             Command="{Binding ToggleRedactionModeCommand}"
-                            Classes="modern-button toggle toolbar-button labelled tool"
+                            Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsRedactionMode, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsRedactionMode}"
                             IsEnabled="{Binding IsDocumentLoaded}"
@@ -988,20 +1004,18 @@
                             ToolTip.Tip="Redaction Mode"
                             AutomationProperties.Name="Redaction Mode"
                             AutomationProperties.HelpText="Toggle redaction mode to mark areas for removal">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon icon-redact"/>
                             <TextBlock Classes="toolbar-label" Text="Redact"/>
                         </StackPanel>
                     </toolbar:ToolbarToggleButton>
 
-                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                            Width="1" Height="24" Margin="3,0"
-                            Background="{DynamicResource DividerBrush}"/>
+                    <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                     <!-- Page Rotation -->
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
                             Command="{Binding RotatePageLeftCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateLeft"
                             ToolTip.Tip="Rotate Left (Ctrl+L)"
@@ -1011,7 +1025,7 @@
                     </Button>
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
                             Command="{Binding RotatePageRightCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateRight"
                             ToolTip.Tip="Rotate Right (Ctrl+R)"
@@ -1020,13 +1034,20 @@
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
                     </Button>
 
+                    <!-- #2544: the document name, where the toolbar is the title bar (macOS). -->
+                    <TextBlock x:Name="ToolbarTitle"
+                               toolbar:PriorityToolbarPanel.IsFiller="True"
+                               Classes="window-title"
+                               Text="{Binding WindowTitle}"
+                               ToolTip.Tip="{Binding WindowTitle}"/>
+
                     <!-- Trailing group (#1988), flush right: Find and More. Find is a magnifier, as in
                          every reader, so its width goes to the tool labels (#2453). -->
                     <Button x:Name="ToolbarFindButton"
                             toolbar:PriorityToolbarPanel.Priority="85"
                             toolbar:PriorityToolbarPanel.IsTrailing="True"
                             Command="{Binding ShowSearchCommand}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="search.open"
                             ToolTip.Tip="Find Text (Ctrl+F)"
@@ -1038,13 +1059,13 @@
                          panel hid, lowest priority first, never a fixed set. -->
                     <toolbar:ToolbarOverflowButton x:Name="ToolbarMoreButton"
                                                    toolbar:PriorityToolbarPanel.IsTrailing="True"
-                                                   Classes="modern-button toolbar-button toolbar-glyph"/>
+                                                   Classes="toolbar-button toolbar-glyph"/>
                 </toolbar:PriorityToolbarPanel>
 
                 <!-- Right: Zoom Controls -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Command="{Binding ZoomOutCommand}"
-                            Classes="modern-button quiet"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomOut"
                             ToolTip.Tip="Zoom Out (Ctrl+-)"
@@ -1054,16 +1075,15 @@
                     </Button>
                     <!-- #2322: the zoom level is a menu of presets, as in every other reader. -->
                     <Button x:Name="ZoomPresetsButton"
-                            Classes="modern-button quiet" Padding="8,6" MinWidth="64"
+                            Classes="toolbar-button" MinWidth="64"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             ToolTip.Tip="Zoom presets"
                             AutomationProperties.Name="Zoom Level"
                             AutomationProperties.HelpText="Choose Fit Width, Fit Page, Actual Size or a zoom level">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
-                                       VerticalAlignment="Center" TextAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       FontSize="12" FontWeight="Medium"/>
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
+                            <TextBlock Classes="status-text" Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
+                                       TextAlignment="Center"
+                                       FontWeight="Medium"/>
                             <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
                         </StackPanel>
                         <Button.Flyout>
@@ -1093,7 +1113,7 @@
                         </Button.Flyout>
                     </Button>
                     <Button Command="{Binding ZoomInCommand}"
-                            Classes="modern-button quiet"
+                            Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomIn"
                             ToolTip.Tip="Zoom In (Ctrl++)"
@@ -1110,15 +1130,11 @@
              control in the main row moves. Its few items fit at any window width the
              main toolbar supports; the hint gives way first (it trims). -->
         <Border x:Name="ToolContextStrip"
-                Classes="fade-in"
+                Classes="tool-strip fade-in"
                 IsVisible="{Binding IsToolContextStripVisible}"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="8,4"
                 AutomationProperties.Name="Tool options">
-            <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
+            <DockPanel LastChildFill="True" HorizontalSpacing="8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                     <!-- #781: style inspector for the ACTIVE type-over box.
                          Available only in typewriter mode with a box active.
                          Every control routes through WithStyle on the active
@@ -1144,18 +1160,12 @@
                          flyout is open. -->
                     <Button x:Name="TypewriterStyleFlyoutButton"
                             IsVisible="{Binding IsTypewriterStyleInspectorVisible}"
-                            Classes="modern-button toolbar-button"
+                            Classes="toolbar-button"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="Typewriter Text Style"
                             AutomationProperties.HelpText="Font size, alignment and colour of the active type-over text box"
                             ToolTip.Tip="Text size, alignment and color of the active text box">
-                        <!-- Deliberately NOT Classes="…labelled": that class only
-                             widens the padding to 12,6, and the 4 px it adds at
-                             :icon-only would put the typewriter row within a
-                             pixel of the 1024 px boundary (measured: icon-only
-                             row 842 against 846 available). The label itself is
-                             free at every stage below Full, where it is hidden. -->
-                        <StackPanel Orientation="Horizontal" Spacing="4">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextStyle}"/>
                             <Border Width="10" Height="16" CornerRadius="2"
                                     BorderThickness="1"
@@ -1167,9 +1177,9 @@
                         <Button.Flyout>
                             <Flyout>
                                 <StackPanel Spacing="8" Width="184">
-                                    <TextBlock Text="Text style" FontWeight="Medium" FontSize="11"/>
+                                    <TextBlock Classes="pane-text" Text="Text style" FontWeight="Medium"/>
                                     <StackPanel x:Name="TypewriterFontSizeGroup"
-                                                Orientation="Horizontal" Spacing="6"
+                                                Orientation="Horizontal" Spacing="8"
                                                 VerticalAlignment="Center">
                                         <TextBlock Classes="caption" Text="Size" VerticalAlignment="Center"/>
                                         <NumericUpDown x:Name="TypewriterFontSizeUpDown"
@@ -1204,62 +1214,54 @@
                                          silently. The x:Name is what identifies the swatch in
                                          tests/gui-interaction-registry.json, which reads the XAML rather
                                          than the runtime tree and so cannot see the registry's label. -->
-                                    <WrapPanel>
-                                        <Button x:Name="TypewriterColorSwatchBlack"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                    <WrapPanel ItemSpacing="4" LineSpacing="4">
+                                        <Button x:Name="TypewriterColorSwatchBlack" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.black"
                                                 CommandParameter="#000000">
-                                            <Border Background="#000000" CornerRadius="2"/>
+                                            <Border Background="#000000"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchGray"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchGray" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.gray"
                                                 CommandParameter="#555555">
-                                            <Border Background="#555555" CornerRadius="2"/>
+                                            <Border Background="#555555"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchRed"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchRed" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.red"
                                                 CommandParameter="#D0021B">
-                                            <Border Background="#D0021B" CornerRadius="2"/>
+                                            <Border Background="#D0021B"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchOrange"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchOrange" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.orange"
                                                 CommandParameter="#F5A623">
-                                            <Border Background="#F5A623" CornerRadius="2"/>
+                                            <Border Background="#F5A623"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchGreen"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchGreen" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.green"
                                                 CommandParameter="#2E7D32">
-                                            <Border Background="#2E7D32" CornerRadius="2"/>
+                                            <Border Background="#2E7D32"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchBlue"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchBlue" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.blue"
                                                 CommandParameter="#1565C0">
-                                            <Border Background="#1565C0" CornerRadius="2"/>
+                                            <Border Background="#1565C0"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchPurple"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchPurple" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.purple"
                                                 CommandParameter="#6A1B9A">
-                                            <Border Background="#6A1B9A" CornerRadius="2"/>
+                                            <Border Background="#6A1B9A"/>
                                         </Button>
-                                        <Button x:Name="TypewriterColorSwatchWhite"
-                                                Width="28" Height="28" Padding="2" Margin="2"
+                                        <Button x:Name="TypewriterColorSwatchWhite" Classes="color-swatch"
                                                 Command="{Binding SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.white"
                                                 CommandParameter="#FFFFFF">
-                                            <Border Background="#FFFFFF" CornerRadius="2"/>
+                                            <Border Background="#FFFFFF"/>
                                         </Button>
                                     </WrapPanel>
                                 </StackPanel>
@@ -1274,26 +1276,23 @@
                               SelectedItem="{Binding FormAuthoringFieldType}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToolTip.Tip="Field type for the next drag"
-                              MinWidth="100" Margin="4,0"/>
+                              MinWidth="100"/>
 
                     <Button x:Name="ToolContextApplyButton"
                             IsVisible="{Binding IsRedactionMode}"
                             Command="{Binding ApplyAllRedactionsCommand}"
-                            Classes="modern-button primary toolbar-button labelled"
+                            Classes="danger toolbar-button labelled"
                             IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                             access:CommandAccessibility.CommandId="redaction.applyAll">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCheck}"/>
                             <TextBlock Classes="toolbar-label" Text="Apply Redactions…"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <TextBlock x:Name="ToolContextHintText"
+                <TextBlock Classes="status-text" x:Name="ToolContextHintText"
                            Text="{Binding ToolContextHint}"
-                           VerticalAlignment="Center"
-                           FontSize="12"
-                           TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                           TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
 
@@ -1310,20 +1309,15 @@
              since the Annotate menu is always the fallback for anything this
              row overflows. -->
         <Border x:Name="AnnotationToolbarBorder"
-                Classes="fade-in"
-                IsVisible="{Binding IsAnnotationToolbarVisible}"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="8,6">
+                Classes="tool-strip fade-in"
+                IsVisible="{Binding IsAnnotationToolbarVisible}">
             <toolbar:PriorityToolbarPanel x:Name="AnnotationToolbarPanel"
-                                          Spacing="4"
                                           MinHeight="32"
                                           ClipToBounds="True">
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarHighlightButton"
                         toolbar:PriorityToolbarPanel.Priority="100"
                         Command="{Binding ToggleHighlightModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"
@@ -1337,7 +1331,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarUnderlineButton"
                         toolbar:PriorityToolbarPanel.Priority="95"
                         Command="{Binding ToggleUnderlineModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"
@@ -1348,7 +1342,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStrikeOutButton"
                         toolbar:PriorityToolbarPanel.Priority="90"
                         Command="{Binding ToggleStrikeOutModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"
@@ -1359,7 +1353,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquigglyButton"
                         toolbar:PriorityToolbarPanel.Priority="85"
                         Command="{Binding ToggleSquigglyModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"
@@ -1368,14 +1362,12 @@
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSquiggly}"/>
                 </toolbar:ToolbarToggleButton>
 
-                <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                        Width="1" Height="24" Margin="6,0"
-                        Background="{DynamicResource DividerBrush}"/>
+                <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquareButton"
                         toolbar:PriorityToolbarPanel.Priority="80"
                         Command="{Binding ToggleSquareModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleSquareMode"
@@ -1386,7 +1378,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarCircleButton"
                         toolbar:PriorityToolbarPanel.Priority="75"
                         Command="{Binding ToggleCircleModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleCircleMode"
@@ -1397,7 +1389,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarFreeTextButton"
                         toolbar:PriorityToolbarPanel.Priority="70"
                         Command="{Binding ToggleFreeTextModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleFreeTextMode"
@@ -1407,7 +1399,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStampButton"
                         toolbar:PriorityToolbarPanel.Priority="65"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Stamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         ToolTip.Tip="Draw stamp"
@@ -1438,7 +1430,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarImageStampButton"
                         toolbar:PriorityToolbarPanel.Priority="60"
                         Command="{Binding ToggleImageStampModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"
@@ -1447,14 +1439,12 @@
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconImageStamp}"/>
                 </toolbar:ToolbarToggleButton>
 
-                <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                        Width="1" Height="24" Margin="6,0"
-                        Background="{DynamicResource DividerBrush}"/>
+                <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarInkButton"
                         toolbar:PriorityToolbarPanel.Priority="55"
                         Command="{Binding ToggleFreehandModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleDrawMode"
@@ -1465,7 +1455,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarLineButton"
                         toolbar:PriorityToolbarPanel.Priority="50"
                         Command="{Binding ToggleLineModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleLineMode"
@@ -1476,7 +1466,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarArrowButton"
                         toolbar:PriorityToolbarPanel.Priority="45"
                         Command="{Binding ToggleArrowModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleArrowMode"
@@ -1487,7 +1477,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolygonButton"
                         toolbar:PriorityToolbarPanel.Priority="40"
                         Command="{Binding TogglePolygonModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.togglePolygonMode"
@@ -1498,7 +1488,7 @@
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolyLineButton"
                         toolbar:PriorityToolbarPanel.Priority="35"
                         Command="{Binding TogglePolyLineModeCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.togglePolyLineMode"
@@ -1507,14 +1497,12 @@
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPolyLine}"/>
                 </toolbar:ToolbarToggleButton>
 
-                <Border toolbar:PriorityToolbarPanel.IsSeparator="True"
-                        Width="1" Height="24" Margin="6,0"
-                        Background="{DynamicResource DividerBrush}"/>
+                <Border toolbar:PriorityToolbarPanel.IsSeparator="True" Classes="tool-separator"/>
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStickyNoteButton"
                         toolbar:PriorityToolbarPanel.Priority="30"
                         Command="{Binding ToggleStickyNoteToolCommand}"
-                        Classes="modern-button toolbar-button toggle"
+                        Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
@@ -1529,35 +1517,31 @@
              Authoring and Auto-detect Fields left the main toolbar for it; both are also in
              the Edit and Tools menus. Flatten followed in #2453. -->
         <Border x:Name="FormsToolbarBorder"
-                Classes="fade-in"
+                Classes="tool-strip fade-in"
                 IsVisible="{Binding IsFormsToolbarVisible}"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="8,6"
                 AutomationProperties.Name="Forms toolbar">
             <StackPanel Orientation="Horizontal" Spacing="4" MinHeight="32">
                 <toolbar:ToolbarToggleButton x:Name="FormsToolbarAuthoringButton"
                         Command="{Binding ToggleFormAuthoringModeCommand}"
-                        Classes="modern-button toggle toolbar-button labelled"
+                        Classes="toggle toolbar-button labelled"
                         IsChecked="{Binding IsFormAuthoringMode, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="form.toggleAuthoring"
                         ToolTip.Tip="Form Authoring Mode — drag to define a new field"
                         AutomationProperties.Name="Form Authoring Mode">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Classes="icon-label" Orientation="Horizontal">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconForm}"/>
                         <TextBlock Classes="toolbar-label" Text="Form Authoring"/>
                     </StackPanel>
                 </toolbar:ToolbarToggleButton>
                 <Button x:Name="FormsToolbarAutoDetectButton"
                         Command="{Binding AutoDetectFieldsCommand}"
-                        Classes="modern-button toolbar-button labelled"
+                        Classes="toolbar-button labelled"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="form.autoDetectFields"
                         ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares"
                         AutomationProperties.Name="Auto-detect Form Fields">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Classes="icon-label" Orientation="Horizontal">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSparkles}"/>
                         <TextBlock Classes="toolbar-label" Text="Auto-detect Fields"/>
                     </StackPanel>
@@ -1567,13 +1551,13 @@
                      Form Copy. -->
                 <Button x:Name="FormsToolbarFlattenButton"
                         Command="{Binding SaveFlattenedFormCopyCommand}"
-                        Classes="modern-button toolbar-button labelled"
+                        Classes="toolbar-button labelled"
                         IsEnabled="{Binding HasFormFields}"
                         access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
                         ToolTip.Tip="Save a flattened copy of filled form values"
                         AutomationProperties.Name="Save Flattened Form Copy"
                         AutomationProperties.HelpText="Creates a copy where interactive form values are baked into page content">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Classes="icon-label" Orientation="Horizontal">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconLayers}"/>
                         <TextBlock Classes="toolbar-label" Text="Save Flattened Copy"/>
                     </StackPanel>
@@ -1584,20 +1568,12 @@
 
         <!-- Search Bar -->
         <Border Grid.Row="2"
-                Background="{DynamicResource SecondaryBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="8,6"
-                Classes="fade-in"
+                Classes="tool-strip fade-in"
                 IsVisible="{Binding IsSearchVisible}">
           <StackPanel Orientation="Vertical" Spacing="4">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                 <!-- Search Label -->
-                <TextBlock Grid.Column="0" Text="Find:"
-                           VerticalAlignment="Center"
-                           Margin="4,0,8,0"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock Classes="status-text" Grid.Column="0" Text="Find:"/>
 
                 <!-- Search TextBox. KeyDown is wired in code-behind so
                      Enter triggers search immediately (in addition to
@@ -1607,7 +1583,6 @@
                          Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          PlaceholderText="Search text… (auto-searches as you type, or press Enter)"
                          MinWidth="120"
-                         Margin="0,0,8,0"
                          KeyDown="OnSearchTextBoxKeyDown"
                          AutomationProperties.Name="Search Text"
                          AutomationProperties.HelpText="Enter text to search for in the document"/>
@@ -1616,13 +1591,11 @@
                      The label says when any differs from its default. -->
                 <Button x:Name="SearchOptionsButton"
                         Grid.Column="2"
-                        Classes="modern-button compact"
-                        Padding="8,4"
-                        Margin="0,0,8,0"
+                        Classes="compact"
                         ToolTip.Tip="Choose how the search text is matched"
                         AutomationProperties.Name="{Binding SearchOptionsText}"
                         AutomationProperties.HelpText="Choose how the search text is matched.">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
+                    <StackPanel Classes="icon-label" Orientation="Horizontal">
                         <TextBlock Text="{Binding SearchOptionsText}" VerticalAlignment="Center"/>
                         <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
                     </StackPanel>
@@ -1674,9 +1647,7 @@
                 <Button Grid.Column="3"
                         Content="Find"
                         Command="{Binding FindCommand}"
-                        Classes="modern-button compact"
-                        Padding="12,4"
-                        Margin="0,0,8,0"
+                        Classes="compact"
                         access:CommandAccessibility.CommandId="search.find"
                         AutomationProperties.Name="Find"
                         AutomationProperties.HelpText="Search for the entered text. Shortcut: Enter."/>
@@ -1685,9 +1656,7 @@
                 <Button Grid.Column="4"
                         Content="◀"
                         Command="{Binding FindPreviousCommand}"
-                        Classes="modern-button compact"
-                        Padding="8,4"
-                        Margin="0,0,4,0"
+                        Classes="compact"
                         access:CommandAccessibility.CommandId="search.previous"
                         AutomationProperties.Name="Find Previous"
                         AutomationProperties.HelpText="Move to the previous search result. Shortcut: Shift+F3."/>
@@ -1696,28 +1665,21 @@
                 <Button Grid.Column="5"
                         Content="▶"
                         Command="{Binding FindNextCommand}"
-                        Classes="modern-button compact"
-                        Padding="8,4"
-                        Margin="0,0,8,0"
+                        Classes="compact"
                         access:CommandAccessibility.CommandId="search.next"
                         AutomationProperties.Name="Find Next"
                         AutomationProperties.HelpText="Move to the next search result. Shortcut: F3."/>
 
                 <!-- Result Counter -->
-                <TextBlock Grid.Column="6"
+                <TextBlock Classes="status-text" Grid.Column="6"
                            Text="{Binding SearchResultText}"
-                           VerticalAlignment="Center"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Margin="0,0,8,0"
                            MinWidth="80"/>
 
                 <!-- Close Button -->
                 <Button Grid.Column="7"
                         Content="✕"
                         Command="{Binding CloseSearchCommand}"
-                        Classes="modern-button compact"
-                        Padding="8,4"
+                        Classes="compact"
                         access:CommandAccessibility.CommandId="search.close"
                         AutomationProperties.Name="Close Search"
                         AutomationProperties.HelpText="Close the search bar. Shortcut: Esc."/>
@@ -1730,12 +1692,11 @@
                  completes. IsIndeterminate is bound to the same condition:
                  a hidden indeterminate bar keeps animating (#1462). -->
             <Grid ColumnDefinitions="*,Auto"
-                  IsVisible="{Binding IsSearching}"
-                  Margin="0,2,0,0">
+                  ColumnSpacing="8"
+                  IsVisible="{Binding IsSearching}">
                 <ProgressBar Grid.Column="0"
                              IsIndeterminate="{Binding IsSearching}"
                              Height="2"
-                             Margin="0,0,8,0"
                              VerticalAlignment="Center"
                              ShowProgressText="False" />
                 <TextBlock Classes="caption" Grid.Column="1"
@@ -1787,13 +1748,13 @@
                         IsVisible="{Binding HasSidebarPaneChoice}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1"
-                        Padding="6,5">
+                        Padding="8,4">
                     <!-- #2454: the shown pane is announced as a toggle that is on. -->
                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
                         <toolbar:ToolbarToggleButton x:Name="SidebarThumbnailsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Thumbnails}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Thumbnails"
                                 AutomationProperties.Name="Thumbnails">
@@ -1803,7 +1764,7 @@
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Outline}"
                                 IsVisible="{Binding HasOutline}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Outline"
                                 AutomationProperties.Name="Outline">
@@ -1813,7 +1774,7 @@
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Bookmarks}"
                                 IsVisible="{Binding HasBookmarks}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Bookmarks"
                                 AutomationProperties.Name="Bookmarks">
@@ -1823,7 +1784,7 @@
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Comments}"
                                 IsVisible="{Binding HasComments}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsCommentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Comments"
                                 AutomationProperties.Name="Comments">
@@ -1833,7 +1794,7 @@
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Attachments}"
                                 IsVisible="{Binding HasAttachments}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Attachments"
                                 AutomationProperties.Name="Attachments">
@@ -1843,7 +1804,7 @@
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.CopyHistory}"
                                 IsVisible="{Binding IsCopyHistoryOffered}"
-                                Classes="modern-button toggle toolbar-button"
+                                Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="Copy History"
                                 AutomationProperties.Name="Copy History">
@@ -1856,14 +1817,8 @@
                 <Grid x:Name="OutlinePanel"
                       RowDefinitions="Auto,*"
                       IsVisible="{Binding IsOutlineSidebarVisible}">
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6">
-                        <TextBlock Text="Outline"
-                                   FontWeight="SemiBold" FontSize="12"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <Border Grid.Row="0" Classes="pane-header">
+                        <TextBlock Classes="pane-title" Text="Outline"/>
                     </Border>
                     <!-- Bind SelectedItem to VM. The setter on
                          SelectedOutlineNode jumps the viewer; this is the
@@ -1871,14 +1826,8 @@
                          TreeView's container chain (a per-row Button.Command
                          binding does NOT reliably resolve $parent[Window]
                          through the templated ItemContainer hierarchy). -->
-                    <!-- PointerPressed at the TreeView level + a manual
-                         walk to the clicked TreeViewItem. The SelectedItem
-                         TwoWay binding works in tests under FluentTheme but
-                         FluentAvalonia's TreeViewItem theme can swallow
-                         clicks on the chevron/content boundary, so the
-                         straightforward selection path silently no-ops in
-                         the real app. The pointer handler is theme-
-                         independent. -->
+                    <!-- Tapped: a click on the entry already selected goes back to its page, which
+                         the selection binding cannot see. -->
                     <!-- No horizontal scrolling: a long entry ends in "…" with the full title
                          in its tooltip, instead of running past the pane's edge. -->
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
@@ -1886,16 +1835,14 @@
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ItemsSource="{Binding OutlineNodes}"
                                   SelectedItem="{Binding SelectedOutlineNode, Mode=TwoWay}"
-                                  PointerPressed="OnOutlineTreePointerPressed"
+                                  Tapped="OnOutlineEntryTapped"
                                   Background="Transparent"
                                   BorderThickness="0">
                             <TreeView.ItemTemplate>
                                 <TreeDataTemplate x:DataType="models:OutlineNode"
                                                   ItemsSource="{Binding Children}">
-                                    <TextBlock Text="{Binding DisplayText}"
+                                    <TextBlock Classes="pane-text" Text="{Binding DisplayText}"
                                                ToolTip.Tip="{Binding DisplayText}"
-                                               FontSize="11"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis"
                                                Cursor="Hand"/>
                                 </TreeDataTemplate>
@@ -1916,16 +1863,10 @@
                         <KeyBinding Gesture="Back" Command="{Binding RemovePagesCommand}"/>
                         <KeyBinding Gesture="Escape" Command="{Binding ClearSelectedPagesCommand}"/>
                     </Grid.KeyBindings>
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6">
+                    <Border Grid.Row="0" Classes="pane-header">
                         <Grid RowDefinitions="Auto">
                             <DockPanel Grid.Row="0">
-                                <TextBlock Text="Thumbnails"
-                                           FontWeight="SemiBold" FontSize="12"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Classes="pane-title" Text="Thumbnails"/>
                                 <TextBlock Classes="caption" Text="{Binding PageSelectionSummary}"
                                            HorizontalAlignment="Right"/>
                             </DockPanel>
@@ -1957,6 +1898,9 @@
                                 <Setter Property="Padding" Value="0"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            </Style>
+                            <Style Selector="ListBox.thumbnails > ListBoxItem /template/ Rectangle#SelectionIndicator">
+                                <Setter Property="IsVisible" Value="False"/>
                             </Style>
                             <!-- The card below draws hover and selection; the item's own fills stay off. -->
                             <Style Selector="ListBox.thumbnails > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
@@ -1993,10 +1937,10 @@
                             <DataTemplate x:DataType="models:PageThumbnail">
                                     <!-- The viewer's canvas grey, not a white card, so a white page keeps
                                          its edge (#2535). -->
-                                    <Border Padding="6"
+                                    <Border Padding="8"
                                             Background="{DynamicResource CanvasBrush}"
                                             BorderThickness="1"
-                                            CornerRadius="6"
+                                            CornerRadius="{DynamicResource ControlCornerRadius}"
                                             Name="ThumbnailBorder">
                                     <Border.ContextMenu>
                                         <ContextMenu x:Name="ThumbnailContextMenu">
@@ -2039,7 +1983,7 @@
                                                       access:CommandAccessibility.CommandId="document.removePages"/>
                                         </ContextMenu>
                                     </Border.ContextMenu>
-                                        <StackPanel Spacing="6">
+                                        <StackPanel Spacing="4">
                                             <!-- #2443/#2444: no checkbox. The highlight is the selection,
                                                  as in Preview: Cmd/Ctrl-click adds or removes a page,
                                                  Shift-click selects a run. -->
@@ -2079,16 +2023,10 @@
                 <Grid x:Name="BookmarksPanel"
                       RowDefinitions="Auto,*"
                       IsVisible="{Binding IsBookmarksSidebarVisible}">
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6">
-                        <TextBlock Text="Bookmarks"
-                                   FontWeight="SemiBold" FontSize="12"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <Border Grid.Row="0" Classes="pane-header">
+                        <TextBlock Classes="pane-title" Text="Bookmarks"/>
                     </Border>
-                    <ListBox x:Name="BookmarksList"
+                    <ListBox x:Name="BookmarksList" Classes="pane-list"
                              Grid.Row="1"
                              ItemsSource="{Binding BookmarksPane.Rows}"
                              SelectedItem="{Binding BookmarksPane.Selected, Mode=TwoWay}"
@@ -2110,25 +2048,22 @@
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem" x:DataType="models:ReaderBookmark">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
-                                <Setter Property="Padding" Value="8,5"/>
                             </Style>
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:ReaderBookmark">
                                 <Panel>
-                                    <DockPanel IsVisible="{Binding !IsRenaming}">
+                                    <DockPanel IsVisible="{Binding !IsRenaming}" HorizontalSpacing="8">
                                         <TextBlock Classes="caption" DockPanel.Dock="Right"
-                                                   Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   VerticalAlignment="Center"
                                                    Text="{Binding PageText}" IsVisible="{Binding HasName}"/>
-                                        <TextBlock Text="{Binding Heading}" ToolTip.Tip="{Binding Heading}"
-                                                   FontSize="12" VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Classes="pane-text" Text="{Binding Heading}" ToolTip.Tip="{Binding Heading}"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
-                                    <TextBox IsVisible="{Binding IsRenaming}"
+                                    <TextBox Classes="compact" IsVisible="{Binding IsRenaming}"
                                              Text="{Binding EditedName}"
                                              PlaceholderText="Name"
-                                             FontSize="12"
                                              PropertyChanged="OnBookmarkNameBoxPropertyChanged"
                                              LostFocus="OnBookmarkNameBoxLostFocus"
                                              AutomationProperties.Name="Bookmark name"/>
@@ -2143,32 +2078,23 @@
                 <Grid x:Name="CommentsPanel"
                       RowDefinitions="Auto,Auto,*,Auto"
                       IsVisible="{Binding IsCommentsSidebarVisible}">
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6">
+                    <Border Grid.Row="0" Classes="pane-header">
                         <DockPanel>
-                            <TextBlock Text="Comments"
-                                       FontWeight="SemiBold" FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="pane-title" Text="Comments"/>
                             <TextBlock x:Name="CommentsCount" Classes="caption"
                                        Text="{Binding CommentsPane.CountText}"
                                        HorizontalAlignment="Right"/>
                         </DockPanel>
                     </Border>
 
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="6,6,6,4">
-                        <TextBox x:Name="CommentsFilterBox"
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="8">
+                        <TextBox Classes="compact" x:Name="CommentsFilterBox"
                                  Text="{Binding CommentsPane.Filter}"
                                  PlaceholderText="Filter"
-                                 FontSize="12"
                                  ToolTip.Tip="Show comments with these words in their text, author, type or status. “page 3” finds a page."
                                  AutomationProperties.Name="Filter comments"/>
-                        <Button x:Name="CommentsMenuButton" Grid.Column="1"
-                                Classes="modern-button"
+                        <Button x:Name="CommentsMenuButton" Grid.Column="1" Classes="compact"
                                 Content="•••"
-                                Padding="6,4"
                                 VerticalAlignment="Stretch"
                                 ToolTip.Tip="Sort or copy the comments"
                                 AutomationProperties.Name="Comment list options">
@@ -2194,8 +2120,8 @@
                     </Grid>
 
                     <TextBlock Grid.Row="2" Classes="caption" Text="No comment matches."
-                               Margin="10,6" IsVisible="{Binding CommentsPane.HasNoMatches}"/>
-                    <ListBox x:Name="CommentsList"
+                               Margin="12,8" IsVisible="{Binding CommentsPane.HasNoMatches}"/>
+                    <ListBox x:Name="CommentsList" Classes="pane-list"
                              Grid.Row="2"
                              ItemsSource="{Binding CommentsPane.Rows}"
                              SelectedItem="{Binding CommentsPane.Selected, Mode=TwoWay}"
@@ -2218,34 +2144,30 @@
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem" x:DataType="models:CommentEntry">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
-                                <Setter Property="Padding" Value="8,5"/>
                             </Style>
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:CommentEntry">
                                 <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding ToolTipText}">
                                     <Border Width="{Binding Indent}"/>
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                        <DockPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <DockPanel HorizontalSpacing="8">
                                             <Border DockPanel.Dock="Left" Width="8" Height="8" CornerRadius="4"
-                                                    Margin="0,0,5,0" VerticalAlignment="Center"
-                                                    BorderBrush="{DynamicResource TextTertiaryBrush}" BorderThickness="0.5"
+                                                    VerticalAlignment="Center"
+                                                    BorderBrush="{DynamicResource TextSecondaryBrush}" BorderThickness="0.5"
                                                     IsVisible="{Binding HasColor}"
                                                     Background="{Binding Color, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"/>
                                             <TextBlock Classes="caption" DockPanel.Dock="Right"
-                                                       Margin="6,0,0,0" Text="{Binding PageText}"/>
-                                            <TextBlock Text="{Binding Heading}"
-                                                       FontSize="11" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                       Text="{Binding PageText}"/>
+                                            <TextBlock Classes="pane-title" Text="{Binding Heading}"
+                                                       TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>
                                         <TextBlock Classes="caption" Text="{Binding DetailText}"
                                                    IsVisible="{Binding HasDetail}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Text}" IsVisible="{Binding HasText}"
-                                                   FontSize="12" TextWrapping="Wrap" MaxLines="4"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Classes="pane-text" Text="{Binding Text}" IsVisible="{Binding HasText}"
+                                                   TextWrapping="Wrap" MaxLines="4"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -2253,20 +2175,19 @@
                     </ListBox>
 
                     <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                            Padding="6" IsVisible="{Binding CommentsPane.HasSelection}">
-                        <StackPanel Spacing="6" IsEnabled="{Binding CanAnnotateContent}">
-                            <TextBox x:Name="CommentReplyBox"
+                            Padding="8" IsVisible="{Binding CommentsPane.HasSelection}">
+                        <StackPanel Spacing="8" IsEnabled="{Binding CanAnnotateContent}">
+                            <TextBox Classes="compact" x:Name="CommentReplyBox"
                                      Text="{Binding CommentsPane.ReplyText}"
                                      PlaceholderText="Reply"
-                                     FontSize="12"
                                      AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
                                      AutomationProperties.Name="Reply to the selected comment"/>
                             <DockPanel>
-                                <Button x:Name="CommentReplyButton" DockPanel.Dock="Right"
-                                        Content="Reply" Classes="modern-button"
+                                <Button x:Name="CommentReplyButton" DockPanel.Dock="Right" Classes="compact"
+                                        Content="Reply"
                                         Command="{Binding CommentsPane.ReplyCommand}"
                                         IsEnabled="{Binding CommentsPane.CanReply}"/>
-                                <DropDownButton x:Name="CommentStatusButton" Content="Status"
+                                <DropDownButton x:Name="CommentStatusButton" Classes="compact" Content="Status"
                                                 HorizontalAlignment="Left"
                                                 ToolTip.Tip="Set the review status of the selected comment"
                                                 AutomationProperties.Name="Comment status">
@@ -2307,22 +2228,16 @@
                 <Grid x:Name="AttachmentsPanel"
                       RowDefinitions="Auto,*,Auto"
                       IsVisible="{Binding IsAttachmentsSidebarVisible}">
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6"
+                    <Border Grid.Row="0" Classes="pane-header"
                             ToolTip.Tip="{Binding AttachmentsSummary}">
                         <DockPanel>
-                            <TextBlock Text="Attachments"
-                                       FontWeight="SemiBold" FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="pane-title" Text="Attachments"/>
                             <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
                                        HorizontalAlignment="Right"/>
                         </DockPanel>
                     </Border>
 
-                    <ListBox x:Name="AttachmentsList"
+                    <ListBox x:Name="AttachmentsList" Classes="pane-list"
                              Grid.Row="1"
                              ItemsSource="{Binding Attachments}"
                              SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
@@ -2335,20 +2250,16 @@
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem" x:DataType="models:AttachmentEntry">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
-                                <Setter Property="Padding" Value="8,4"/>
                             </Style>
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:AttachmentEntry">
-                                <StackPanel Spacing="1" ToolTip.Tip="{Binding ToolTipText}">
-                                    <DockPanel>
+                                <StackPanel Spacing="2" ToolTip.Tip="{Binding ToolTipText}">
+                                    <DockPanel HorizontalSpacing="8">
                                         <TextBlock Classes="caption" DockPanel.Dock="Right"
-                                                   Margin="6,0,0,0"
                                                    Text="{Binding SizeDisplay}"/>
-                                        <TextBlock Text="{Binding DisplayName}"
-                                                   FontSize="11"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Classes="pane-text" Text="{Binding DisplayName}"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                     <TextBlock Classes="caption" Text="{Binding DetailText}"
                                                IsVisible="{Binding HasDetail}"
@@ -2358,30 +2269,24 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
+                    <WrapPanel Grid.Row="2" Classes="pane-actions"
                                IsVisible="{Binding HasAttachments}">
-                        <Button x:Name="SaveAttachmentButton"
+                        <Button x:Name="SaveAttachmentButton" Classes="compact"
                                 Content="Save…"
                                 Command="{Binding SaveSelectedAttachmentCommand}"
                                 IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Classes="modern-button"
-                                Margin="0,0,4,4"
                                 access:CommandAccessibility.CommandId="document.saveAttachment"
                                 ToolTip.Tip="Save the selected attachment to a location you choose. excise never opens or runs attachments."
                                 AutomationProperties.Name="Save Attachment"/>
-                        <Button x:Name="SaveAllAttachmentsButton"
+                        <Button x:Name="SaveAllAttachmentsButton" Classes="compact"
                                 Content="Save All…"
                                 Command="{Binding SaveAllAttachmentsCommand}"
-                                Classes="modern-button"
-                                Margin="0,0,4,4"
                                 access:CommandAccessibility.CommandId="document.saveAllAttachments"
                                 ToolTip.Tip="Save every attachment into a folder you choose. Existing files are never overwritten."
                                 AutomationProperties.Name="Save All Attachments"/>
-                        <Button x:Name="RemoveAllAttachmentsButton"
+                        <Button x:Name="RemoveAllAttachmentsButton" Classes="compact"
                                 Content="Remove All"
                                 Command="{Binding RemoveAllAttachmentsCommand}"
-                                Classes="modern-button"
-                                Margin="0,0,4,4"
                                 access:CommandAccessibility.CommandId="document.removeAllAttachments"
                                 ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
                                 AutomationProperties.Name="Remove All Attachments"/>
@@ -2393,26 +2298,20 @@
                 <Grid x:Name="CopyHistoryPanel"
                       RowDefinitions="Auto,*,Auto"
                       IsVisible="{Binding IsCopyHistorySidebarVisible}">
-                    <Border Grid.Row="0"
-                            Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="10,6"
+                    <Border Grid.Row="0" Classes="pane-header"
                             ToolTip.Tip="The last 20 texts copied from this document. Never saved to disk; cleared when the document closes.">
                         <DockPanel>
-                            <TextBlock Text="Copy History"
-                                       FontWeight="SemiBold" FontSize="12"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="pane-title" Text="Copy History"/>
                             <TextBlock Classes="caption" Text="{Binding CopyHistory.Entries.Count}"
                                        IsVisible="{Binding CopyHistory.HasEntries}"
                                        HorizontalAlignment="Right"/>
                         </DockPanel>
                     </Border>
 
-                    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap" Margin="10,8"
+                    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap" Margin="12,8"
                                Text="Text you copy from this document is listed here until you close it. It is never saved to disk."
                                IsVisible="{Binding !CopyHistory.HasEntries}"/>
-                    <ListBox x:Name="CopyHistoryList"
+                    <ListBox x:Name="CopyHistoryList" Classes="pane-list"
                              Grid.Row="1"
                              ItemsSource="{Binding CopyHistory.Entries}"
                              SelectedItem="{Binding CopyHistory.Selected, Mode=TwoWay}"
@@ -2427,20 +2326,18 @@
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem" x:DataType="models:CopyHistoryEntry">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
-                                <Setter Property="Padding" Value="8,5"/>
                             </Style>
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:CopyHistoryEntry">
-                                <StackPanel Spacing="1">
+                                <StackPanel Spacing="2">
                                     <DockPanel>
                                         <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding PageText}"/>
                                         <TextBlock Classes="caption" Text="{Binding TimeText}"/>
                                     </DockPanel>
-                                    <TextBlock Text="{Binding PreviewText}"
-                                               FontSize="12" TextWrapping="Wrap" MaxLines="4"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Classes="pane-text" Text="{Binding PreviewText}"
+                                               TextWrapping="Wrap" MaxLines="4"
+                                               TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Classes="warning" FontWeight="SemiBold" TextWrapping="Wrap"
                                                Text="{Binding UnicodeNotice}"
                                                IsVisible="{Binding HasUnicodeNotice}"/>
@@ -2449,21 +2346,17 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
+                    <WrapPanel Grid.Row="2" Classes="pane-actions"
                                IsVisible="{Binding CopyHistory.HasEntries}">
-                        <Button x:Name="CopyAgainButton"
+                        <Button x:Name="CopyAgainButton" Classes="compact"
                                 Content="Copy Again"
                                 Command="{Binding CopyHistory.CopyAgainCommand}"
                                 IsEnabled="{Binding CopyHistory.Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Classes="modern-button"
-                                Margin="0,0,4,4"
                                 ToolTip.Tip="Put the selected text back on the clipboard."
                                 AutomationProperties.Name="Copy Again"/>
-                        <Button x:Name="ClearCopyHistoryButton"
+                        <Button x:Name="ClearCopyHistoryButton" Classes="compact"
                                 Content="Clear"
                                 Command="{Binding CopyHistory.ClearCommand}"
-                                Classes="modern-button"
-                                Margin="0,0,4,4"
                                 ToolTip.Tip="Empty this list. The clipboard keeps what it holds."
                                 AutomationProperties.Name="Clear Copy History"/>
                     </WrapPanel>
@@ -2488,33 +2381,29 @@
                     <!-- Start screen (#2547), shown while no document is open: open a file, or
                          go back to a recent one. A template, so nothing is built until it shows. -->
                     <ContentControl x:Name="StartScreen"
+                                    Classes="fade-in"
                                     Content="{Binding}"
                                     IsVisible="{Binding IsStartScreenVisible}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
                         <ContentControl.ContentTemplate>
                             <DataTemplate x:DataType="vm:MainWindowViewModel">
-                                <StackPanel Width="520" Spacing="20">
-                                    <Border CornerRadius="8"
+                                <StackPanel Width="520" Spacing="24">
+                                    <Border CornerRadius="{DynamicResource OverlayCornerRadius}"
                                             Background="{DynamicResource CardBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1"
-                                            Padding="20,16">
+                                            Padding="16">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="Open a PDF"
-                                                           FontSize="16"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Classes="dialog-title" Text="Open a PDF"/>
                                                 <TextBlock Text="Or drop one anywhere in this window"
-                                                           FontSize="13"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
                                             </StackPanel>
                                             <Button Grid.Column="1"
                                                     Classes="accent"
                                                     Command="{Binding OpenFileCommand}"
                                                     VerticalAlignment="Center"
-                                                    Padding="16,7"
                                                     access:CommandAccessibility.CommandId="app.open">
                                                 <TextBlock Text="Open File"/>
                                             </Button>
@@ -2522,19 +2411,17 @@
                                     </Border>
                                     <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
                                         <TextBlock Text="Recent files"
-                                                   FontSize="13"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontWeight="SemiBold"
-                                                   Margin="12,0,0,2"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                   Margin="12,0,0,0"/>
                                         <ItemsControl x:Name="StartScreenRecentFiles"
                                                       ItemsSource="{Binding StartScreenFiles}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:RecentDocument">
-                                                    <Button Classes="modern-button quiet"
+                                                    <Button Classes="toolbar-button"
                                                             HorizontalAlignment="Stretch"
                                                             HorizontalContentAlignment="Stretch"
-                                                            Padding="12,7"
-                                                            Margin="0"
+                                                            Padding="12,8"
                                                             Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).LoadRecentFileCommand}"
                                                             CommandParameter="{Binding Path}"
                                                             ToolTip.Tip="{Binding Path}"
@@ -2546,13 +2433,10 @@
                                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                             <StackPanel Grid.Column="1">
                                                                 <TextBlock Text="{Binding Name}"
-                                                                           FontSize="14"
                                                                            TextTrimming="CharacterEllipsis"
                                                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                                <TextBlock Text="{Binding Folder}"
-                                                                           FontSize="12"
-                                                                           TextTrimming="CharacterEllipsis"
-                                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                                <TextBlock Classes="status-text" Text="{Binding Folder}"
+                                                                           TextTrimming="CharacterEllipsis"/>
                                                             </StackPanel>
                                                         </Grid>
                                                     </Button>
@@ -2776,6 +2660,7 @@
                 </Grid>
             </Border>
 
+            <!-- Notices pop over the page and never push it down (Marc, 2026-12-22). -->
             <StackPanel x:Name="NoticeOverlay"
                         Grid.Column="1"
                         VerticalAlignment="Top"
@@ -2787,13 +2672,11 @@
                 <!-- #1547: persistent XFA notice. Stays until closed or the
                      document changes, because a dynamic XFA placeholder page
                      stays on screen too. -->
-                <ui:FAInfoBar x:Name="XfaFormInfoBar"
-                              IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
-                              IsClosable="True"
-                              Severity="{Binding XfaNoticeSeverity, Converter={x:Static conv:NoticeSeverityToInfoBarConverter.Instance}}"
-                              Title="{Binding XfaNoticeTitle}"
-                              Message="{Binding XfaNoticeMessage}"
-                              Margin="0"/>
+                <toolbar:NoticeBar x:Name="XfaFormInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding XfaNoticeSeverity}"
+                                   Title="{Binding XfaNoticeTitle}"
+                                   Message="{Binding XfaNoticeMessage}"/>
 
                 <!-- #2032: add and remove rows of the dynamic XFA form's repeating
                      sections, within each section's occur min and max. Shown only
@@ -2807,7 +2690,7 @@
                         Background="{DynamicResource SecondaryBackgroundBrush}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="4">
+                        CornerRadius="{DynamicResource ControlCornerRadius}">
                     <Expander x:Name="XfaRowsExpander"
                               Header="Form rows"
                               HorizontalAlignment="Stretch"
@@ -2817,10 +2700,10 @@
                                           ItemsSource="{Binding XfaRowSections}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:XfaRowSection">
-                                        <StackPanel Spacing="2" Margin="0,4,0,6">
-                                            <DockPanel>
+                                        <StackPanel Spacing="2" Margin="0,4">
+                                            <DockPanel HorizontalSpacing="8">
                                                 <Button DockPanel.Dock="Right"
-                                                        Classes="xfaAddRow"
+                                                        Classes="xfaAddRow compact"
                                                         Content="Add row"
                                                         VerticalAlignment="Top"
                                                         IsEnabled="{Binding CanAdd}"
@@ -2829,33 +2712,27 @@
                                                         AutomationProperties.Name="{Binding AddAutomationName}"
                                                         Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).AddXfaRowCommand}"
                                                         CommandParameter="{Binding}"/>
-                                                <StackPanel Spacing="1">
-                                                    <TextBlock Text="{Binding Title}"
-                                                               FontWeight="SemiBold" FontSize="12"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Classes="pane-title" Text="{Binding Title}"
+                                                               TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Classes="caption" Text="{Binding Summary}" TextWrapping="Wrap"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <ItemsControl ItemsSource="{Binding Rows}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="models:XfaRow">
-                                                        <DockPanel Margin="8,1,0,1">
+                                                        <DockPanel Margin="8,2,0,2" HorizontalSpacing="8">
                                                             <Button DockPanel.Dock="Right"
-                                                                    Classes="xfaRemoveRow"
+                                                                    Classes="xfaRemoveRow compact"
                                                                     Content="Remove"
-                                                                    FontSize="11"
-                                                                    Padding="6,1"
                                                                     IsEnabled="{Binding CanRemove}"
                                                                     ToolTip.Tip="{Binding RemoveToolTip}"
                                                                     ToolTip.ShowOnDisabled="True"
                                                                     AutomationProperties.Name="{Binding RemoveAutomationName}"
                                                                     Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).RemoveXfaRowCommand}"
                                                                     CommandParameter="{Binding}"/>
-                                                            <TextBlock Text="{Binding Label}"
-                                                                       FontSize="11"
-                                                                       VerticalAlignment="Center"
-                                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                            <TextBlock Classes="pane-text" Text="{Binding Label}"
+                                                                       VerticalAlignment="Center"/>
                                                         </DockPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -2870,13 +2747,11 @@
 
                 <!-- #2369: the form computes or formats fields with scripts excise
                      does not run, for as long as it is open. -->
-                <ui:FAInfoBar x:Name="FormScriptsInfoBar"
-                              IsOpen="{Binding IsFormScriptsNoticeOpen, Mode=TwoWay}"
-                              IsClosable="True"
-                              Severity="{Binding FormScriptsNoticeSeverity, Converter={x:Static conv:NoticeSeverityToInfoBarConverter.Instance}}"
-                              Title="{Binding FormScriptsNoticeTitle}"
-                              Message="{Binding FormScriptsNoticeMessage}"
-                              Margin="0"/>
+                <toolbar:NoticeBar x:Name="FormScriptsInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsFormScriptsNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding FormScriptsNoticeSeverity}"
+                                   Title="{Binding FormScriptsNoticeTitle}"
+                                   Message="{Binding FormScriptsNoticeMessage}"/>
 
                 <!-- #1619: persistent attachments notice. Was a 5 s
                      auto-dismissing toast, and because the notices used to take
@@ -2887,29 +2762,24 @@
                      does not stop mattering after five seconds, so it stays
                      until closed or the document changes. Floating over the
                      document (#1646) removes the re-layout as well. -->
-                <ui:FAInfoBar x:Name="AttachmentsInfoBar"
-                              IsOpen="{Binding IsAttachmentsNoticeOpen, Mode=TwoWay}"
-                              IsClosable="True"
-                              Severity="Warning"
-                              Title="{Binding AttachmentsNoticeTitle}"
-                              Message="{Binding AttachmentsNoticeMessage}"
-                              Margin="0"/>
+                <toolbar:NoticeBar x:Name="AttachmentsInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsAttachmentsNoticeOpen, Mode=TwoWay}"
+                                   Severity="Warning"
+                                   Title="{Binding AttachmentsNoticeTitle}"
+                                   Message="{Binding AttachmentsNoticeMessage}"/>
 
                 <!-- #2276: the parser repaired a damaged file to open it. What is
                      shown is its reconstruction for as long as the document is
                      open, so the notice stays until closed or the document changes. -->
-                <ui:FAInfoBar x:Name="RepairInfoBar"
-                              IsOpen="{Binding IsRepairNoticeOpen, Mode=TwoWay}"
-                              IsClosable="True"
-                              Severity="Warning"
-                              Title="{Binding RepairNoticeTitle}"
-                              Message="{Binding RepairNoticeMessage}"
-                              Margin="0"/>
+                <toolbar:NoticeBar x:Name="RepairInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsRepairNoticeOpen, Mode=TwoWay}"
+                                   Severity="Warning"
+                                   Title="{Binding RepairNoticeTitle}"
+                                   Message="{Binding RepairNoticeMessage}"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
-                     notices above it; it floats over the page and is not counted in the
-                     room the viewer leaves above the first page (#2524). -->
-                <ui:FAInfoBar x:Name="ToastInfoBar" IsOpen="False" IsClosable="True" Margin="0"/>
+                     notices above it. -->
+                <toolbar:NoticeBar x:Name="ToastInfoBar" Classes="fade-in"/>
             </StackPanel>
 
             <!-- Task panels (#2452): search results or pending redactions, shown
@@ -2926,35 +2796,20 @@
                       Grid.Row="0" RowDefinitions="Auto,*,Auto"
                       IsVisible="{Binding ShowRightModePanel}">
                     <!-- Header — title swaps with the right-sidebar mode. -->
-                    <Border Grid.Row="0" Background="{DynamicResource SecondaryBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="12,10">
+                    <Border Grid.Row="0" Classes="pane-header">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0"
+                            <TextBlock Classes="pane-title" Grid.Column="0"
                                        Text="Search Results"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                        IsVisible="{Binding ShowSearchResultsPanel}"/>
-                            <TextBlock Grid.Column="0"
+                            <TextBlock Classes="pane-title" Grid.Column="0"
                                        Text="Pending Redactions"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                        IsVisible="{Binding ShowPendingRedactionsPanel}"/>
                             <!-- Count badge for active mode. -->
-                            <TextBlock Grid.Column="1"
+                            <TextBlock Classes="pane-title accent-text" Grid.Column="1"
                                        Text="{Binding SearchMatches.Count, StringFormat='({0})'}"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource BrandTextBrush}"
                                        IsVisible="{Binding ShowSearchResultsPanel}"/>
-                            <TextBlock Grid.Column="1"
+                            <TextBlock Classes="pane-title accent-text" Grid.Column="1"
                                        Text="{Binding RedactionWorkflow.PendingCount, StringFormat='({0})'}"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource BrandTextBrush}"
                                        IsVisible="{Binding ShowPendingRedactionsPanel}"/>
                         </Grid>
                     </Border>
@@ -2983,14 +2838,17 @@
                         </ListBox.KeyBindings>
                         <ListBox.Styles>
                             <Style Selector="ListBox.search-results > ListBoxItem" x:DataType="models:SearchMatch">
-                                <Setter Property="Margin" Value="6,4"/>
-                                <Setter Property="Padding" Value="10"/>
-                                <Setter Property="CornerRadius" Value="6"/>
+                                <Setter Property="Margin" Value="4,2"/>
+                                <Setter Property="Padding" Value="8"/>
                                 <Setter Property="BorderThickness" Value="1"/>
                                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                                 <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                            </Style>
+                            <!-- The card's border shows the selection, not the theme's bar. -->
+                            <Style Selector="ListBox.search-results > ListBoxItem /template/ Rectangle#SelectionIndicator">
+                                <Setter Property="IsVisible" Value="False"/>
                             </Style>
                             <Style Selector="ListBox.search-results > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
                                 <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
@@ -3009,18 +2867,12 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:SearchMatch">
                                 <StackPanel Spacing="4">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0"
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Classes="pane-title" Grid.Column="0"
                                                    Text="{Binding MatchedText}"
-                                                   FontWeight="SemiBold"
-                                                   FontSize="12"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding PageNumber, StringFormat='p.{0}'}"
-                                                   FontSize="11"
-                                                   Margin="6,0,0,0"
-                                                   Foreground="{DynamicResource BrandTextBrush}"/>
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="pane-text accent-text" Grid.Column="1"
+                                                   Text="{Binding PageNumber, StringFormat='p.{0}'}"/>
                                     </Grid>
                                     <TextBlock Classes="caption" Text="{Binding Context}"
                                                TextWrapping="Wrap"
@@ -3036,36 +2888,28 @@
                         <ItemsControl ItemsSource="{Binding RedactionWorkflow.PendingRedactions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:PendingRedaction">
-                                    <Border Margin="8" Padding="10"
+                                    <Border Classes="pane-card"
                                             Background="{DynamicResource CardBrush}"
                                             BorderBrush="{DynamicResource DangerBrush}"
-                                            BorderThickness="2"
-                                            CornerRadius="6">
-                                        <StackPanel Spacing="6">
+                                            BorderThickness="2">
+                                        <StackPanel Spacing="4">
                                             <!-- Header: Page Number -->
                                             <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding PageNumber, StringFormat='Page {0}'}"
-                                                           FontSize="11"
-                                                           FontWeight="Bold"
-                                                           Foreground="{DynamicResource BrandTextBrush}"/>
-                                                <Button Grid.Column="1"
-                                                        Content="×"
-                                                        FontSize="16"
-                                                        Padding="4,0"
+                                                <TextBlock Classes="pane-title accent-text" Grid.Column="0"
+                                                           Text="{Binding PageNumber, StringFormat='Page {0}'}"/>
+                                                <Button Classes="toolbar-button small" Grid.Column="1"
                                                         Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemovePendingRedactionCommand}"
                                                         CommandParameter="{Binding Id}"
                                                         access:CommandAccessibility.CommandId="redaction.removePending"
-                                                        Background="Transparent"
-                                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        Foreground="{DynamicResource TextSecondaryBrush}">
+                                                    <PathIcon Width="12" Height="12" Data="{StaticResource IconDismiss}"/>
+                                                </Button>
                                             </Grid>
 
                                             <!-- Preview Text -->
-                                            <TextBlock Text="{Binding PreviewText}"
-                                                       FontSize="11"
+                                            <TextBlock Classes="pane-text" Text="{Binding PreviewText}"
                                                        TextWrapping="Wrap"
-                                                       MaxHeight="60"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                       MaxHeight="60"/>
 
                                             <!-- Area info -->
                                             <TextBlock Classes="caption" Text="{Binding DisplayText}"/>
@@ -3079,7 +2923,7 @@
                     <!-- Redaction action buttons (visible in redaction mode, search bar closed). -->
                     <Border Grid.Row="2"
                             IsVisible="{Binding ShowPendingRedactionsPanel}"
-                            Padding="12"
+                            Padding="8"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,1,0,0">
                         <StackPanel Spacing="8">
@@ -3089,24 +2933,8 @@
                                     Command="{Binding ApplyAllRedactionsCommand}"
                                     IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                                     HorizontalAlignment="Stretch"
-                                    Classes="primary"
-                                    Padding="12,8"
-                                    access:CommandAccessibility.CommandId="redaction.applyAll"
-                                    FontWeight="SemiBold">
-                                <Button.Styles>
-                                    <Style Selector="Button.primary">
-                                        <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-                                    </Style>
-                                    <Style Selector="Button.primary:pointerover">
-                                        <Setter Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
-                                    </Style>
-                                    <Style Selector="Button.primary:disabled">
-                                        <Setter Property="Background" Value="{DynamicResource DisabledFillBrush}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
-                                    </Style>
-                                </Button.Styles>
-                            </Button>
+                                    Classes="danger"
+                                    access:CommandAccessibility.CommandId="redaction.applyAll"/>
 
                             <!-- Clear All Button -->
                             <Button Content="Clear All"
@@ -3114,13 +2942,7 @@
                                     Command="{Binding ClearAllRedactionsCommand}"
                                     IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                                     HorizontalAlignment="Stretch"
-                                    Padding="12,8"
-                                    FontWeight="SemiBold"
-                                    access:CommandAccessibility.CommandId="redaction.clearAll"
-                                    Background="{DynamicResource SecondaryBackgroundBrush}"
-                                    Foreground="{DynamicResource TextPrimaryBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"/>
+                                    access:CommandAccessibility.CommandId="redaction.clearAll"/>
                         </StackPanel>
                     </Border>
 
@@ -3138,12 +2960,11 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,4">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
                 <!-- Mode Indicator -->
                 <Border Grid.Column="0"
-                        CornerRadius="4"
+                        CornerRadius="{DynamicResource ControlCornerRadius}"
                         Padding="8,4"
-                        Margin="0,0,12,0"
                         Classes.redactionActive="{Binding IsRedactionMode}">
                     <Border.Styles>
                         <!-- Normal mode style -->
@@ -3167,10 +2988,9 @@
                             Focusable="{Binding IsViewModeShown}"
                             ToolTip.Tip="{Binding ViewModeToolTip}"
                             access:CommandAccessibility.CommandId="view.toggleContinuous">
-                        <TextBlock x:Name="CurrentModeStatusText"
+                        <TextBlock Classes="pane-text" x:Name="CurrentModeStatusText"
                                    Text="{Binding CurrentModeText}"
                                    VerticalAlignment="Center"
-                                   FontSize="11"
                                    FontWeight="Medium"
                                    AutomationProperties.Name="Current Interaction Mode"
                                    AutomationProperties.ItemStatus="{Binding CurrentModeText}"
@@ -3196,7 +3016,7 @@
                      only marked or applied in memory, a solid box once a redacted file is on
                      disk. These never give way to a hover or an operation message. -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                            VerticalAlignment="Center" Margin="0,0,12,0">
+                            VerticalAlignment="Center">
                     <Border x:Name="RedactionStateIndicator"
                             Classes="state-indicator"
                             IsVisible="{Binding IsRedactionIndicatorVisible}"
@@ -3204,7 +3024,7 @@
                             AutomationProperties.Name="Redaction state"
                             AutomationProperties.ItemStatus="{Binding RedactionIndicatorText}"
                             AutomationProperties.LiveSetting="Assertive">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <Rectangle x:Name="RedactionStateGlyphPending" Width="12" Height="12"
                                        VerticalAlignment="Center"
                                        Fill="Transparent" Stroke="{DynamicResource DangerBrush}"
@@ -3224,7 +3044,7 @@
                             Content="Apply Redactions…"
                             Command="{Binding ApplyAllRedactionsCommand}"
                             IsVisible="{Binding CanApplyMarkedRedactions}"
-                            Classes="modern-button compact" Padding="8,2"
+                            Classes="compact"
                             access:CommandAccessibility.CommandId="redaction.applyAll"/>
                     <Border x:Name="ChangesStateIndicator"
                             Classes="state-indicator"
@@ -3233,7 +3053,7 @@
                             AutomationProperties.Name="Document changes"
                             AutomationProperties.ItemStatus="{Binding ChangesIndicatorText}"
                             AutomationProperties.LiveSetting="Polite">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <TextBlock Text="●" Classes="state-indicator-glyph" IsVisible="{Binding IsChangesUnsaved}"/>
                             <PathIcon Classes="menu-icon" Data="{StaticResource IconCheck}" Width="12" Height="12"
                                       VerticalAlignment="Center" IsVisible="{Binding IsChangesSavedCopy}"/>
@@ -3247,12 +3067,12 @@
                     <Button x:Name="SaveFailureDetailsButton"
                             Content="Details"
                             IsVisible="{Binding IsSaveFailed}"
-                            Classes="modern-button compact" Padding="8,2"
+                            Classes="compact"
                             AutomationProperties.Name="Save failure details">
                         <Button.Flyout>
                             <Flyout Placement="TopEdgeAlignedLeft">
-                                <SelectableTextBlock Text="{Binding SaveFailureDetails}" MaxWidth="480"
-                                                     TextWrapping="Wrap" FontSize="12"/>
+                                <SelectableTextBlock Classes="pane-text" Text="{Binding SaveFailureDetails}" MaxWidth="480"
+                                                     TextWrapping="Wrap"/>
                             </Flyout>
                         </Button.Flyout>
                     </Button>
@@ -3260,7 +3080,7 @@
                             Content="Save As…"
                             Command="{Binding SaveAsCommand}"
                             IsVisible="{Binding IsSaveFailed}"
-                            Classes="modern-button compact" Padding="8,2"
+                            Classes="compact"
                             access:CommandAccessibility.CommandId="app.saveAs"/>
                 </StackPanel>
 
@@ -3269,22 +3089,16 @@
                     <!-- Operation Status (shown when an operation is in progress). The text
                          form of the accent, not the fill: on this sunk bar the fill colour falls
                          under WCAG AA for 12px text (#1800, #1992). -->
-                    <TextBlock x:Name="OperationStatusText"
+                    <TextBlock Classes="pane-title accent-text" x:Name="OperationStatusText"
                                Text="{Binding OperationStatus}"
                                VerticalAlignment="Center"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource BrandTextBrush}"
                                AutomationProperties.Name="Operation Status"
                                AutomationProperties.ItemStatus="{Binding OperationStatus}"
                                IsVisible="{Binding OperationStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                     <!-- Regular Status Text (shown when no operation) -->
-                    <TextBlock x:Name="StatusBarTextBlock"
+                    <TextBlock Classes="status-text" x:Name="StatusBarTextBlock"
                                Text="{Binding StatusBarText}"
-                               VerticalAlignment="Center"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
                                AutomationProperties.Name="Document Status"
                                AutomationProperties.ItemStatus="{Binding StatusBarText}"
                                IsVisible="{Binding OperationStatus, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
@@ -3292,14 +3106,10 @@
                          SAY SO. excise does not apply them for you, and the
                          reviewer has to learn they exist to decide. The property
                          is null when there are none, so the notice hides itself. -->
-                    <TextBlock x:Name="RedactAnnotationNoticeTextBlock"
+                    <TextBlock Classes="status-text" x:Name="RedactAnnotationNoticeTextBlock"
                                Text="{Binding RedactAnnotationNotice}"
-                               VerticalAlignment="Center"
-                               Margin="16,0,0,0"
-                               FontSize="12"
                                FontWeight="SemiBold"
                                TextWrapping="NoWrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
                                AutomationProperties.Name="Unapplied redaction marks"
                                IsVisible="{Binding RedactAnnotationNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
@@ -3315,19 +3125,18 @@
                     <Button x:Name="DocumentRestrictionsIndicator"
                             Command="{Binding SecurityCommand}"
                             IsVisible="{Binding HasDocumentRestrictions}"
-                            Classes="modern-button compact" Padding="8,4" Margin="0,0,8,0"
+                            Classes="compact"
                             ToolTip.Tip="{Binding DocumentRestrictionsToolTip}"
                             AutomationProperties.Name="Document Restrictions"
                             AutomationProperties.ItemStatus="{Binding DocumentRestrictionsLabel}"
                             AutomationProperties.HelpText="{Binding DocumentRestrictionsToolTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="menu-icon" Data="{StaticResource IconLock}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding DocumentRestrictionsLabel}" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="pane-text" Text="{Binding DocumentRestrictionsLabel}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding PreviousPageCommand}"
-                            Classes="modern-button quiet" Padding="6"
+                            Classes="toolbar-button small"
                             access:CommandAccessibility.CommandId="view.previousPage"
                             access:CommandAccessibility.ShowToolTip="False"
                             AutomationProperties.Name="Previous Page"
@@ -3335,15 +3144,14 @@
                         <PathIcon Classes="toolbar-icon" Width="16" Height="16" Data="{StaticResource IconChevronLeft}"/>
                     </Button>
                     <!-- #2315: type a page number or label (e.g. "iv") and press Enter. -->
-                    <TextBlock Text="Page" VerticalAlignment="Center" FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
+                    <TextBlock Classes="status-text" Text="Page"
                                IsVisible="{Binding IsDocumentLoaded}"/>
-                    <TextBox x:Name="PageNumberBox"
+                    <TextBox Classes="compact" x:Name="PageNumberBox"
                              Text="{Binding Navigation.PageBoxText}"
                              LostFocus="OnPageNumberBoxLostFocus"
                              IsVisible="{Binding IsDocumentLoaded}"
                              MinWidth="44" MaxWidth="90" Padding="4,2" MinHeight="0"
-                             FontSize="12" HorizontalContentAlignment="Center"
+                             HorizontalContentAlignment="Center"
                              VerticalAlignment="Center"
                              ToolTip.Tip="Type a page number or label and press Enter"
                              AutomationProperties.Name="Current Page Number"
@@ -3353,14 +3161,12 @@
                             <KeyBinding Gesture="Escape" Command="{Binding Navigation.RevertPageBoxCommand}"/>
                         </TextBox.KeyBindings>
                     </TextBox>
-                    <TextBlock Text="{Binding Navigation.PageCountText}"
+                    <TextBlock Classes="pane-text" Text="{Binding Navigation.PageCountText}"
                                VerticalAlignment="Center"
-                               FontSize="12"
                                FontWeight="Medium"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
                                AutomationProperties.Name="Page Count"/>
                     <Button Command="{Binding NextPageCommand}"
-                            Classes="modern-button quiet" Padding="6"
+                            Classes="toolbar-button small"
                             access:CommandAccessibility.CommandId="view.nextPage"
                             access:CommandAccessibility.ShowToolTip="False"
                             AutomationProperties.Name="Next Page"

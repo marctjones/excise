@@ -604,6 +604,7 @@ internal partial class RenderContext
         var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
         var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
         var bottom = Math.Clamp((int)Math.Ceiling(bounds.Bottom) + 1, 0, _rootBitmap.Height);
+        (left, top, right, bottom) = IntersectWithClipBounds(left, top, right, bottom);
         if (right <= left || bottom <= top)
             return true;
 
@@ -611,6 +612,8 @@ internal partial class RenderContext
         var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
             path, matrix, left, top, right, bottom,
             style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+        if (!_canvas.IsClipRect)
+            MultiplyMaskByClip(mask, left, top, right, bottom);
 
         _canvas.Flush();
         var source = sourceCmyk.Value;
@@ -730,9 +733,9 @@ internal partial class RenderContext
     /// The mask canvas gets the same total matrix post-translated by the
     /// integer offset (-left, -top); an integer pixel translation leaves
     /// Skia's antialiased fill coverage of every in-window pixel
-    /// byte-identical to a full-page mask. Deliberately NOT intersected with
-    /// the canvas clip: the previous full-page mask ignored the clip too, and
-    /// shrinking to the clip would change which pixels composite.
+    /// byte-identical to a full-page mask. The mask itself ignores the canvas
+    /// clip; the paint loops apply it (#2273): they shrink the window to the
+    /// clip's bounds, and take a clip that is not a pixel rectangle from the canvas.
     ///
     /// All paint styles use the caller's bounded read window (#1924),
     /// including the complete stroke outline for strokes (#1932).
@@ -960,6 +963,7 @@ internal partial class RenderContext
         var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
         var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
         var bottom = Math.Clamp((int)Math.Ceiling(bounds.Bottom) + 1, 0, _rootBitmap.Height);
+        (left, top, right, bottom) = IntersectWithClipBounds(left, top, right, bottom);
         if (right <= left || bottom <= top)
             return true;
 
@@ -973,6 +977,14 @@ internal partial class RenderContext
         var maskPixels = mask.GetPixelSpan();
         var rootRowBytes = _rootBitmap.RowBytes;
         var rootPixels = GetRootPixelSpan();
+
+        // #2273: a clip that is not a pixel rectangle is Skia's to apply, so the ink
+        // goes to a bitmap drawn through the canvas instead of straight to the page.
+        using var clippedInk = _canvas.IsClipRect
+            ? null
+            : new SKBitmap(right - left, bottom - top, SKColorType.Rgba8888, SKAlphaType.Premul);
+        clippedInk?.Erase(SKColors.Transparent);
+        var inkPixels = clippedInk == null ? default : SkiaBitmapPixelBuffer.GetWritableSpan(clippedInk);
         for (var y = top; y < bottom; y++)
         {
             var maskRowStart = (y - maskOriginY) * maskRowBytes;
@@ -1001,6 +1013,17 @@ internal partial class RenderContext
 
                 var merged = MergeOverprintZeroComponents(backdrop, source);
                 var (r, g, b) = DeviceCmykToRgb(merged);
+                if (clippedInk != null)
+                {
+                    WritePremulRgba(
+                        inkPixels,
+                        ((y - top) * clippedInk.RowBytes) + ((x - left) * 4),
+                        ToByte(r),
+                        ToByte(g),
+                        ToByte(b),
+                        ToByte(effectiveAlpha));
+                    continue;
+                }
 
                 var outAlpha = effectiveAlpha + (dstAlpha * (1 - effectiveAlpha));
                 if (outAlpha <= 1e-9)
@@ -1021,8 +1044,63 @@ internal partial class RenderContext
             }
         }
 
+        if (clippedInk != null)
+        {
+            clippedInk.NotifyPixelsChanged();
+            _canvas.Save();
+            _canvas.SetMatrix(SKMatrix.Identity);
+            DrawBitmapShared(clippedInk, SKRect.Create(left, top, right - left, bottom - top));
+            _canvas.Restore();
+            return true;
+        }
+
         _rootBitmap.NotifyPixelsChanged();
         return true;
+    }
+
+    /// <summary>The part of a paint window inside the canvas clip's bounding box (#2273).</summary>
+    private (int Left, int Top, int Right, int Bottom) IntersectWithClipBounds(int left, int top, int right, int bottom)
+    {
+        var clip = _canvas.DeviceClipBounds;
+        return (Math.Max(left, clip.Left), Math.Max(top, clip.Top), Math.Min(right, clip.Right), Math.Min(bottom, clip.Bottom));
+    }
+
+    /// <summary>
+    /// Scales a coverage mask whose origin is (<paramref name="left"/>, <paramref name="top"/>)
+    /// by the canvas clip's own coverage (#2273). Skia does not hand the clip back, so the
+    /// window is emptied, filled white through the clip, read, and put back. Only for a canvas
+    /// drawing straight onto the root bitmap (<see cref="CanWriteDeviceCmykDirectly"/>): inside
+    /// a layer the fill would land in the layer.
+    /// </summary>
+    private void MultiplyMaskByClip(SKBitmap mask, int left, int top, int right, int bottom)
+    {
+        _canvas.Flush();
+        var rowBytes = (right - left) * 4;
+        var saved = new byte[rowBytes * (bottom - top)];
+        var root = GetRootPixelSpan();
+        for (var y = top; y < bottom; y++)
+        {
+            var row = root.Slice((y * _rootBitmap!.RowBytes) + (left * 4), rowBytes);
+            row.CopyTo(saved.AsSpan((y - top) * rowBytes));
+            row.Clear();
+        }
+
+        _canvas.Save();
+        _canvas.SetMatrix(SKMatrix.Identity);
+        using (var white = new SKPaint { Color = SKColors.White, BlendMode = SKBlendMode.Src })
+            _canvas.DrawRect(new SKRect(left, top, right, bottom), white);
+        _canvas.Restore();
+        _canvas.Flush();
+
+        var maskPixels = SkiaBitmapPixelBuffer.GetWritableSpan(mask);
+        for (var y = top; y < bottom; y++)
+        {
+            var row = root.Slice((y * _rootBitmap!.RowBytes) + (left * 4), rowBytes);
+            var maskRow = maskPixels.Slice((y - top) * mask.RowBytes, rowBytes);
+            for (var alpha = 3; alpha < rowBytes; alpha += 4)
+                maskRow[alpha] = PremulChannel(maskRow[alpha], row[alpha]);
+            saved.AsSpan((y - top) * rowBytes, rowBytes).CopyTo(row);
+        }
     }
 
     private static SKRect GetDeviceCmykPaintBounds(

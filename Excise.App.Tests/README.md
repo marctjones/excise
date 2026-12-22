@@ -55,7 +55,7 @@ machine produces false reds (#619). Run it alone.
 # Targeted, with a freshness check on the binary (preferred)
 dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj --filter-method "*RedactionServiceTests*"
 
-# The whole project — see CLAUDE.md's tier table before reaching for this
+# Every test project, when Marc asks
 scripts/test-all.sh
 ```
 

@@ -19,8 +19,8 @@ namespace Excise.App.Controls;
 /// prompt cancelled) cannot leave it showing a state the document is not in.</para>
 ///
 /// <para>It is styled as a <see cref="Button"/>, and mirrors <c>IsChecked</c> into the
-/// <c>active</c> class, so the toolbar's existing <c>Button.modern-button.toggle.active</c>
-/// look and the overflow menu's check marks need no second set of styles.</para>
+/// <c>active</c> class, which the toolbar button's look (<c>Styles/Buttons.axaml</c>) and the
+/// overflow menu's check marks read.</para>
 /// </summary>
 internal sealed class ToolbarToggleButton : ToggleButton
 {

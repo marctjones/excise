@@ -22,7 +22,7 @@ namespace Excise.App.Tests.UI;
 /// <summary>
 /// #1551: two document sessions in one process, built by the PRODUCTION
 /// composition root (one DI scope per session), shown in real headless
-/// windows. Design: docs/architecture/main-window-architecture.md §7.
+/// windows.
 /// </summary>
 [Collection("AvaloniaTests")]
 public sealed class MultiDocumentSessionTests : IDisposable
@@ -325,14 +325,18 @@ public sealed class MultiDocumentSessionTests : IDisposable
 
         harness.Dialog.UnsavedPrompts.Should().HaveCount(2, "both dirty documents were asked about");
         harness.ShutdownRequests.Should().Be(0);
+        a.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue("the quit was abandoned, so A's edit is still there to lose");
         b.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue();
 
-        // Discard B too: now the quit goes through, without asking about A again.
+        // Quit again: both are asked about again, and only then does the quit go through.
+        harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Discard);
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Discard);
         await b.ViewModel.ExitCommand.Execute();
 
-        harness.Dialog.UnsavedPrompts.Should().HaveCount(3);
+        harness.Dialog.UnsavedPrompts.Should().HaveCount(4);
         harness.ShutdownRequests.Should().Be(1);
+        a.ViewModel.HasUnsavedDocumentChanges.Should().BeFalse("the windows must close without asking again");
+        b.ViewModel.HasUnsavedDocumentChanges.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

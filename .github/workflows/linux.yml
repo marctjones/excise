@@ -1,11 +1,8 @@
 # Advisory: excise on Linux, which the macOS dev box never runs (Unix-socket
-# single instance, no Microsoft fonts). Not a required check.
+# single instance, no Microsoft fonts). Runs only when started by hand.
 name: Linux (advisory)
 
 on:
-  push:
-    branches:
-      - develop
   workflow_dispatch:
 
 concurrency:

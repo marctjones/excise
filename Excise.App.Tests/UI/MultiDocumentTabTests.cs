@@ -262,6 +262,7 @@ public sealed class MultiDocumentTabTests : IDisposable
 
         harness.Dialog.UnsavedPrompts.Should().HaveCount(2);
         harness.Workspace.Windows.Should().ContainSingle("the second answer kept the window");
+        tabs.Tabs.Should().OnlyContain(t => t.HasUnsavedChanges, "the window stayed open, so nothing was discarded");
         tabs.Tabs.Should().HaveCount(2);
     }
 
@@ -664,6 +665,34 @@ public sealed class MultiDocumentTabTests : IDisposable
         previous.Command!.Execute(null);
         await FlushAsync();
         tabs.SelectedTab!.Title.Should().Be("m3.pdf", "Show Previous Tab wraps back past the first");
+    }
+
+    /// <summary>
+    /// #2457: the macOS Move Tab to New Window and Merge All Windows act on
+    /// excise's own tabs, like the in-window menu's, and are enabled when they can.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheNativeWindowMenu_MovesATabOut_AndMergesTheWindowsBack()
+    {
+        using var harness = new Harness();
+        var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("w1.pdf", "W1"), NewPdf("w2.pdf", "W2"));
+        var windowMenu = MacNativeMenuTestHost.Create(window).Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window").Menu!;
+        var move = windowMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Move Tab to New Window");
+        var merge = windowMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Merge All Windows");
+        move.IsEnabled.Should().BeTrue("the window has two tabs");
+        merge.IsEnabled.Should().BeFalse("there is one window");
+
+        move.Command!.Execute(null);
+        await FlushAsync();
+        harness.Workspace.Windows.Should().HaveCount(2);
+        tabs.Tabs.Should().ContainSingle();
+        move.IsEnabled.Should().BeFalse("a window's only tab stays where it is");
+        merge.IsEnabled.Should().BeTrue("two windows are open");
+
+        merge.Command!.Execute(null);
+        await FlushAsync();
+        harness.Workspace.Windows.Should().ContainSingle();
+        tabs.Tabs.Should().HaveCount(2);
     }
 
     /// <summary>

@@ -30,6 +30,8 @@
 
     <!-- Avalonia Headless Testing (synced with main app) -->
     <PackageReference Include="Avalonia.Headless" />
+    <!-- TestApp's plain theme; the app itself uses Fluent2. -->
+    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
 
     <!-- Roslyn scripting drives the view-model from .csx scripts (Utilities/ScriptingService.cs). -->

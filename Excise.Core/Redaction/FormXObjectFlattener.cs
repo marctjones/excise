@@ -33,7 +33,8 @@ namespace Excise.Core.Redaction;
 /// resources pointing at <em>different</em> objects. We merge each form's
 /// resources into the page's, renaming on collision, and rewrite the
 /// inlined operators to the page-space names. Nested forms recurse with a
-/// depth cap.
+/// depth cap. A <c>Do</c> that re-enters a form already being drawn paints
+/// nothing, as in text extraction and rendering, so it is dropped (#2272).
 /// </para>
 /// <para>
 /// Flattening copies form content into the page; it never mutates the
@@ -46,7 +47,7 @@ namespace Excise.Core.Redaction;
 /// </remarks>
 internal static class FormXObjectFlattener
 {
-    /// <summary>Hard cap on form-within-form recursion (cycle / abuse guard).</summary>
+    /// <summary>Hard cap on form-within-form recursion (abuse guard; cycles end at <see cref="Context.ActiveForms"/>).</summary>
     private const int MaxDepth = 16;
 
     /// <summary>Resource categories whose named references we know how to rewrite.</summary>
@@ -230,6 +231,11 @@ internal static class FormXObjectFlattener
         }
 
         var form = (PdfStream)target!;
+
+        // #2272: two forms that draw each other were unrolled to MaxDepth copies,
+        // and the Do kept at the bottom held the originals, text and all, in the file.
+        if (ctx.ActiveForms.Contains(form)) return;
+
         // #1050: RESOLVE. An unresolved /Matrix read as absent, so the form
         // was flattened at identity — mispositioned, and its glyphs then
         // compared against the redaction area at the wrong coordinates.
@@ -275,8 +281,10 @@ internal static class FormXObjectFlattener
 
         // Recurse: nested forms are always inlined (no overlap gate below the
         // top level). The result is already fully in page space.
+        ctx.ActiveForms.Add(form);
         var inlined = Flatten(ctx, formOps, formResources, redactionArea,
                               applyOverlapGate: false, depth: depth + 1);
+        ctx.ActiveForms.Remove(form);
 
         output.Add(ContentOperator.SaveState());
         if (formMatrix != ContentTransform.Identity)
@@ -472,6 +480,9 @@ internal static class FormXObjectFlattener
 
         /// <summary>Object numbers of every inlined form (top-level + nested).</summary>
         public readonly HashSet<int> InlinedFormObjects = new();
+
+        /// <summary>The forms being inlined right now, outermost to innermost.</summary>
+        public readonly HashSet<PdfStream> ActiveForms = new(ReferenceEqualityComparer.Instance);
 
         // Categories already cloned into page-local dicts (so we never mutate
         // a category dictionary shared with an inherited Resources node).

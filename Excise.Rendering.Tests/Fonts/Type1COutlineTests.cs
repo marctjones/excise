@@ -11,14 +11,14 @@ namespace Excise.Rendering.Tests.Fonts;
 
 /// <summary>
 /// #1937: the charset is valid, but malformed Private DICT hints make the
-/// macOS native backend reject this embedded CFF. This verifies the observable
-/// fallback diagnostic, not a rendering fix. The disagreement remains deferred.
+/// macOS native backend reject this embedded CFF. The renderer drops those hints
+/// and loads it again, so the page is drawn in its own font.
 /// </summary>
 [Trait("Kind", "Oracle")]
 public class Type1COutlineTests(ITestOutputHelper output)
 {
     [Fact]
-    public void Bug1308536_NativeCffRejection_ReportsGlyphSubstitution()
+    public void Bug1308536_NativeCffRejection_LoadsWithoutHints()
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfjs", "bug1308536.pdf");
         Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason("pdf.js corpus fixture", "test-pdfs/pdfjs/bug1308536.pdf")); // [requires: corpus:pdfjs]
@@ -54,13 +54,11 @@ public class Type1COutlineTests(ITestOutputHelper output)
         wrapped.Should().NotBeNull();
         using var data = SKData.CreateCopy(wrapped!);
         using var face = SKTypeface.FromData(data);
-        Assert.SkipWhen(face != null, "This platform's native font backend accepts the malformed CFF; this test covers the rejection diagnostic.");
+        Assert.SkipWhen(face != null, "This platform's native font backend accepts the malformed CFF; this test covers its rejection.");
 
         var diagnostics = new List<string>();
         using var actual = new SkiaRenderer().RenderPage(page, new RenderOptions { Dpi = 144, Diagnostics = diagnostics });
-        diagnostics.Should().Contain(note => note.Contains("Font /F1 (BAFOKE+UltraCondensedSansTwo)")
-            && note.Contains("rejected by the native font backend")
-            && note.Contains("falling back to a system typeface"));
+        diagnostics.Should().NotContain(note => note.Contains("falling back to a system typeface"));
         output.WriteLine(string.Join(Environment.NewLine, diagnostics));
     }
 

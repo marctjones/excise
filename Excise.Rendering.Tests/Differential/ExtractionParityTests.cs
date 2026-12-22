@@ -40,8 +40,8 @@ namespace Excise.Rendering.Tests.Differential;
 /// exclusion in ci.yml) — exactly the kind of dependency that must never be
 /// allowed to define whether the *gate* passes (see the no-self-oracle
 /// principle and #619 skip-budget doc). The actual enforcement is
-/// scripts/check-extraction-parity.sh, which is required by
-/// docs/RELEASE_CHECKLIST.md and fails LOUDLY — not silently skips — when
+/// scripts/check-extraction-parity.sh, which
+/// fails LOUDLY — not silently skips — when
 /// mutool or the corpus is unavailable.
 /// </summary>
 [Trait("Kind", "Oracle")]

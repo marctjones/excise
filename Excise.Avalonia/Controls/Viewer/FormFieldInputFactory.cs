@@ -22,7 +22,14 @@ namespace Excise.Avalonia.Controls;
 internal static partial class FormFieldInputFactory
 {
     /// <summary>An input for <paramref name="field"/>, sized and dressed; null for a field type with no input.</summary>
-    internal static Control? Build(PdfField field, double dipW, double dipH, int tabIndex, IFormFieldEditSink sink)
+    internal static Control? Build(PdfField field, double dipW, double dipH, int tabIndex, IFormFieldEditSink sink) =>
+        Build(field, null, dipW, dipH, tabIndex, sink);
+
+    /// <summary>The input of one <see cref="Placement"/>.</summary>
+    internal static Control? Build(Placement placement, double dipW, double dipH, int tabIndex, IFormFieldEditSink sink) =>
+        Build(placement.Field, placement.Member, dipW, dipH, tabIndex, sink);
+
+    private static Control? Build(PdfField field, Member? member, double dipW, double dipH, int tabIndex, IFormFieldEditSink sink)
     {
         // #2030: a field excise generated for a dynamic XFA form says why it is read-only and what
         // the form asks of its value. Null for every other field.
@@ -32,14 +39,14 @@ internal static partial class FormFieldInputFactory
         {
             PdfFieldType.Text => CreateTextFieldInput(field, rect, dipW, dipH, sink),
             PdfFieldType.Choice => CreateChoiceFieldInput(field, sink),
-            PdfFieldType.Button => CreateButtonFieldInput(field, sink),
+            PdfFieldType.Button => CreateButtonFieldInput(field, member, sink),
             _ => null,
         };
         if (input == null) return null;
 
         input.Width = dipW;
         input.Height = dipH;
-        ApplyFormFieldChrome(input, field, tabIndex, xfa);
+        ApplyFormFieldChrome(input, field, member, tabIndex, xfa);
         return input;
     }
 
@@ -49,6 +56,66 @@ internal static partial class FormFieldInputFactory
     /// which the generated widget's <c>/Rect</c> includes. Both views place and size inputs from this.
     /// </summary>
     internal static PdfRectangle? InputRect(PdfField field) => field.XfaEditInfo?.InputRect ?? field.Rect;
+
+    /// <summary>Where one input goes: a field, or one circle of a radio group.</summary>
+    internal readonly record struct Placement(PdfField Field, PdfRectangle Rect, Member? Member);
+
+    /// <summary>One widget of a button field that has several, such as a radio group's "Yes" and "No".</summary>
+    /// <param name="State">The value the field has when this widget is on.</param>
+    /// <param name="Label">The widget's own <c>/TU</c>, when it has one.</param>
+    internal sealed record Member(string State, string? Label, MemberGroup Group);
+
+    /// <summary>The inputs of one such field on one page. An edit through one of them shows in all.</summary>
+    internal sealed class MemberGroup
+    {
+        private readonly List<(global::Avalonia.Controls.Primitives.ToggleButton Input, string State)> _inputs = new();
+
+        /// <summary>The inputs are being set to the field's value, which is no edit.</summary>
+        internal bool Showing { get; private set; }
+
+        internal void Add(global::Avalonia.Controls.Primitives.ToggleButton input, string state) => _inputs.Add((input, state));
+
+        internal void Show(string? value)
+        {
+            Showing = true;
+            foreach (var (input, state) in _inputs)
+                input.IsChecked = state == value;
+            Showing = false;
+        }
+    }
+
+    /// <summary>
+    /// The inputs <paramref name="fields"/> get on a page, in Tab order. A button field with several
+    /// widgets gets one input on each of its widgets here, so every circle of a radio group answers a
+    /// click; every other field gets one input.
+    /// </summary>
+    internal static List<Placement> Placements(IEnumerable<PdfField> fields, int pageNumber)
+    {
+        var placements = new List<Placement>();
+        foreach (var field in fields)
+        {
+            if (field.FieldType == PdfFieldType.Button && !field.IsPushButton && field.Widgets.Count > 1
+                && field.Widgets.All(w => w.ExportValue != null))
+            {
+                var group = new MemberGroup();
+                foreach (var widget in field.Widgets)
+                {
+                    var flags = (PdfAnnotationFlags)(widget.Dictionary?.GetInt("F", 0) ?? 0);
+                    if ((widget.PageNumber ?? field.PageNumber) != pageNumber
+                        || (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0)
+                        continue;
+                    var label = ReferenceEquals(widget.Dictionary, field.RawDictionary) ? null : widget.Dictionary?.GetStringOrNull("TU");
+                    placements.Add(new Placement(field, widget.Rect, new Member(widget.ExportValue!, label, group)));
+                }
+            }
+            else if (InputRect(field) is { } rect)
+            {
+                placements.Add(new Placement(field, rect, null));
+            }
+        }
+        // The rows are read from the whole field, caption included, as OrderFormFieldsForTabbing does.
+        return OrderForTabbing(placements, p => p.Member != null ? p.Rect : p.Field.Rect ?? p.Rect, p => p.Field.FullName);
+    }
 
     /// <summary>
     /// Order fields the way a person reads a form: top to bottom, then left to right.
@@ -61,31 +128,33 @@ internal static partial class FormFieldInputFactory
     /// walked left to right. Measured against the order the form's author listed the widgets in
     /// (/Annots), this follows it on the passport forms where the exact-top sort followed a third.
     /// </remarks>
-    internal static List<PdfField> OrderFormFieldsForTabbing(IEnumerable<PdfField> fields)
+    internal static List<PdfField> OrderFormFieldsForTabbing(IEnumerable<PdfField> fields) =>
+        OrderForTabbing(fields.Where(f => f.Rect.HasValue), f => f.Rect!.Value, f => f.FullName);
+
+    private static List<T> OrderForTabbing<T>(IEnumerable<T> items, Func<T, PdfRectangle> rectOf, Func<T, string> nameOf)
     {
-        var rows = new List<List<PdfField>>();
-        foreach (var field in fields
-                     .Where(f => f.Rect.HasValue)
-                     .OrderByDescending(f => f.Rect!.Value.Top)
-                     .ThenBy(f => f.Rect!.Value.Left)
-                     .ThenBy(f => f.FullName, StringComparer.Ordinal))
+        var rows = new List<List<T>>();
+        foreach (var item in items
+                     .OrderByDescending(i => rectOf(i).Top)
+                     .ThenBy(i => rectOf(i).Left)
+                     .ThenBy(nameOf, StringComparer.Ordinal))
         {
-            var rect = field.Rect!.Value;
+            var rect = rectOf(item);
             var row = rows.FirstOrDefault(r =>
             {
-                var anchor = r[0].Rect!.Value;
+                var anchor = rectOf(r[0]);
                 var overlap = Math.Min(rect.Top, anchor.Top) - Math.Max(rect.Bottom, anchor.Bottom);
                 return overlap >= 0.5 * Math.Min(rect.Height, anchor.Height);
             });
-            if (row == null) rows.Add(new List<PdfField> { field });
-            else row.Add(field);
+            if (row == null) rows.Add(new List<T> { item });
+            else row.Add(item);
         }
 
         return rows
             .SelectMany(r => r
-                .OrderBy(f => f.Rect!.Value.Left)
-                .ThenByDescending(f => f.Rect!.Value.Top)
-                .ThenBy(f => f.FullName, StringComparer.Ordinal))
+                .OrderBy(i => rectOf(i).Left)
+                .ThenByDescending(i => rectOf(i).Top)
+                .ThenBy(nameOf, StringComparer.Ordinal))
             .ToList();
     }
 
@@ -112,7 +181,7 @@ internal static partial class FormFieldInputFactory
     /// the text typed into it but not yet committed. An XFA fill commits on Tab, rebuilds every input
     /// on the page, and would otherwise drop the focus the Tab just moved.
     /// </summary>
-    internal readonly record struct FocusedInput(string FieldName, string? PendingText, int CaretIndex);
+    internal readonly record struct FocusedInput(string FieldName, string? PendingText, int CaretIndex, string? State = null);
 
     internal static FocusedInput? CaptureFocus(IEnumerable<Control> inputs)
     {
@@ -124,10 +193,15 @@ internal static partial class FormFieldInputFactory
             // instead, a box still showing an undone fill read as typing and the rebuild put it back.
             return input is TextBox box && UncommittedText.TryGetValue(box, out var typing) && typing.Pending() is { } pending
                 ? new FocusedInput(field.FullName, pending, box.CaretIndex)
-                : new FocusedInput(field.FullName, null, 0);
+                : new FocusedInput(field.FullName, null, 0, StateOf(input));
         }
         return null;
     }
+
+    /// <summary>Which widget of its field an input stands for, when the field has several.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, Member> MemberOf = new();
+
+    private static string? StateOf(Control input) => MemberOf.TryGetValue(input, out var member) ? member.State : null;
 
     /// <summary>A text box's text not yet committed (#2278): what was typed since its last commit, or null, and how to commit it.</summary>
     private sealed record Typing(Func<string?> Pending, Action Commit);
@@ -169,7 +243,8 @@ internal static partial class FormFieldInputFactory
     {
         if (focused is not { } f)
             return false;
-        var input = inputs.FirstOrDefault(c => c.Tag is PdfField field && field.FullName == f.FieldName && c.IsEnabled);
+        var input = inputs.FirstOrDefault(c => c.Tag is PdfField field && field.FullName == f.FieldName && c.IsEnabled
+            && (f.State == null || StateOf(c) == f.State));
         if (input == null)
             return false;
         if (f.PendingText != null && input is TextBox box)
@@ -334,7 +409,7 @@ internal static partial class FormFieldInputFactory
     }
 
     // #1446: an option is document-authored text. Show it escaped; SelectedItem stays the raw string.
-    private static readonly global::Avalonia.Controls.Templates.FuncDataTemplate<string> EscapedLabelTemplate =
+    internal static readonly global::Avalonia.Controls.Templates.FuncDataTemplate<string> EscapedLabelTemplate =
         new((option, _) => new TextBlock { Text = UnicodeTextSafety.EscapeForDisplay(option) });
 
     private static Control CreateChoiceFieldInput(PdfField field, IFormFieldEditSink sink)
@@ -365,40 +440,33 @@ internal static partial class FormFieldInputFactory
         return combo;
     }
 
-    private static Control CreateButtonFieldInput(PdfField field, IFormFieldEditSink sink)
+    /// <returns>Null for a push button: it holds no value, and what it runs, the page's own click handling runs.</returns>
+    private static Control? CreateButtonFieldInput(PdfField field, Member? member, IFormFieldEditSink sink)
     {
-        if (field.ButtonExportValues.Count > 1)
-        {
-            var options = field.ButtonExportValues;
-            var combo = new ComboBox
-            {
-                ItemsSource = options,
-                ItemTemplate = EscapedLabelTemplate,
-                SelectedItem = options.Contains(field.Value ?? string.Empty) ? field.Value : null,
-                IsEnabled = !field.IsReadOnly,
-                Background = new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0xAA, 0x44)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x00, 0x88, 0x33)),
-            };
-            combo.SelectionChanged += (_, _) =>
-            {
-                if (combo.SelectedItem is string s && !CommitFieldEdit(field, s, sink))
-                    combo.SelectedItem = field.Value;
-            };
-            return combo;
-        }
+        // A push button of a dynamic XFA form keeps an input that takes no value, so that its tooltip
+        // can say why it does nothing.
+        if (field.IsPushButton && field.XfaEditInfo == null)
+            return null;
 
-        // Treat any value other than "Off"/null as checked for the MVP.
-        // Acrobat stores radio-button states as the option's name (e.g.
-        // "/Choice1"), so this works for both checkbox and the simplest
-        // single-radio case.
-        bool FieldIsOn() => !string.IsNullOrEmpty(field.Value)
-            && !string.Equals(field.Value, "Off", StringComparison.OrdinalIgnoreCase);
-        var checkBox = new CheckBox
+        // One input stands for the whole field: any value other than "Off" or none is on. Of several,
+        // each is on for its own value.
+        bool IsOn(string? value) => member != null
+            ? value == member.State
+            : !string.IsNullOrEmpty(value) && !string.Equals(value, "Off", StringComparison.OrdinalIgnoreCase);
+        bool FieldIsOn() => IsOn(field.Value);
+        // A radio button only takes its siblings' place when clicked, and a screen reader says so. The
+        // group is ours (MemberGroup): Avalonia's own would take every radio on the page for one group.
+        global::Avalonia.Controls.Primitives.ToggleButton checkBox = field.IsRadioButton
+            ? new RadioButton { GroupName = Guid.NewGuid().ToString() }
+            : new CheckBox();
+        checkBox.IsChecked = FieldIsOn();
+        checkBox.IsEnabled = !field.IsReadOnly;
+        checkBox.Background = new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0xAA, 0x44));
+        if (member != null)
         {
-            IsChecked = FieldIsOn(),
-            IsEnabled = !field.IsReadOnly,
-            Background = new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0xAA, 0x44)),
-        };
+            member.Group.Add(checkBox, member.State);
+            MemberOf.AddOrUpdate(checkBox, member);
+        }
         // #2286: the page draws the box and its mark, from the form's own appearance for the state
         // /AS names (the W-9 draws a ZapfDingbats check). The theme's check box is a 20 px rounded box
         // with its own glyph: squeezed into an 8 pt field it showed a clipped corner, and a green fill
@@ -406,7 +474,7 @@ internal static partial class FormFieldInputFactory
         // accessibility a CheckBox gives; the page is drawn again after an edit. While the viewer
         // hides field widgets the page draws no mark, so the input draws one then.
         global::Avalonia.Controls.Shapes.Path? mark = null;
-        checkBox.Template = new global::Avalonia.Controls.Templates.FuncControlTemplate<CheckBox>((_, _) =>
+        checkBox.Template = new global::Avalonia.Controls.Templates.FuncControlTemplate<global::Avalonia.Controls.Primitives.ToggleButton>((_, _) =>
         {
             mark = new global::Avalonia.Controls.Shapes.Path
             {
@@ -455,11 +523,16 @@ internal static partial class FormFieldInputFactory
         {
             ShowMark();
             // A refusal sets the box back, which raises this again with nothing to store.
-            if (checkBox.IsChecked == FieldIsOn()) return;
+            if (member?.Group.Showing == true || checkBox.IsChecked == FieldIsOn()) return;
             // #2051: checked is the widget's own on-state ("On", "1", ...), not
             // always "Yes": a name with no appearance draws the box unchecked.
-            var onState = field.ButtonExportValues.Count == 1 ? field.ButtonExportValues[0] : "Yes";
-            if (!CommitFieldEdit(field, checkBox.IsChecked == true ? onState : "Off", sink))
+            var onState = member?.State ?? (field.ButtonExportValues.Count > 0 ? field.ButtonExportValues[0] : "Yes");
+            var value = checkBox.IsChecked == true ? onState : "Off";
+            var stored = CommitFieldEdit(field, value, sink);
+            // A fill of a dynamic XFA form replaced this field, whose own value is the old one.
+            if (member != null)
+                member.Group.Show(stored ? value : field.Value);
+            else if (!stored)
                 checkBox.IsChecked = FieldIsOn();
         };
         return checkBox;
@@ -477,7 +550,7 @@ internal static partial class FormFieldInputFactory
     private const byte RestingTintAlpha = 0x0A;
     private const byte RestingBorderAlpha = 0x48;
 
-    private static void ApplyFormFieldChrome(Control input, PdfField field, int tabIndex, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    private static void ApplyFormFieldChrome(Control input, PdfField field, Member? member, int tabIndex, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
         input.TabIndex = tabIndex;
         input.IsEnabled = input.IsEnabled && !field.IsReadOnly && xfa is not { Editable: false };
@@ -494,20 +567,18 @@ internal static partial class FormFieldInputFactory
         // a field with neither has no tooltip. Display only (#1205, #1865).
         ToolTip.SetTip(input, FieldTooltip(field, xfa));
         // #2405: what a screen reader announces. Without a name it said only "edit" or "check box".
-        AutomationProperties.SetName(input, AccessibleName(field));
+        AutomationProperties.SetName(input, AccessibleName(field, member));
         AutomationProperties.SetIsRequiredForForm(input, field.IsRequired);
         AutomationProperties.SetHelpText(input, AccessibleHelpText(xfa));
         // #2030: the reasons a field is read-only are only worth showing when they can be read.
         ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
-        // A radio group's list shows a choice the page draws as marks, never as text (#2537).
         var ink = xfa != null
             ? new FieldInk(() => Resting(input))
-            : field.FieldType == PdfFieldType.Button
-                ? new FieldInk(() => null)
-                : new FieldInk(() => TextOnPage(input, field));
-        PinPageColours(input, PageTextColour(field), tint, border, ink,
+            : new FieldInk(() => TextOnPage(input, field));
+        // The page of a dynamic XFA form draws the list's arrow; the input's own lay half over it.
+        PinPageColours(input, PageTextColour(field), tint, border, ink, pageDrawsArrow: xfa != null,
             showsRed: xfa == null && field.Scripts.Format != null ? shown => shown == Shown(field) && field.IsDisplayedRed : null);
         var focused = false;
         var hovered = false;
@@ -630,7 +701,7 @@ internal static partial class FormFieldInputFactory
 
     /// <summary>
     /// #2274: an input lies on the PAGE, not on the app's chrome, so its colours are the page's in
-    /// either app theme. The Fluent and FluentAvalonia templates colour a text box's and a combo box's
+    /// either app theme. The Fluent and Fluent 2 templates colour a text box's and a combo box's
     /// focused, pointer-over and disabled states from theme resources set on template parts, which
     /// outrank the control's own Background and Foreground. In Dark appearance that drew the focused box
     /// dark grey and the text in the theme's light foreground, invisible on the white page. Defining
@@ -642,8 +713,9 @@ internal static partial class FormFieldInputFactory
     /// is the one to draw it (#2280, #2537).
     /// </para>
     /// </summary>
+    /// <param name="pageDrawsArrow">The page draws a choice list's arrow, so the input draws none.</param>
     /// <param name="showsRed">Whether a text box showing this text shows it red: a negative amount whose format says so (#2369).</param>
-    private static void PinPageColours(Control input, Color text, Color tint, Color border, FieldInk ink, Func<string, bool>? showsRed)
+    private static void PinPageColours(Control input, Color text, Color tint, Color border, FieldInk ink, bool pageDrawsArrow, Func<string, bool>? showsRed)
     {
         var textBrush = new SolidColorBrush(text);
         var dimText = new SolidColorBrush(WithAlpha(text, 0x99));
@@ -686,7 +758,7 @@ internal static partial class FormFieldInputFactory
                 break;
             case ComboBox combo:
                 combo.Foreground = textBrush;
-                var glyph = new SolidColorBrush(text);
+                var glyph = pageDrawsArrow ? none : new SolidColorBrush(text);
                 ink.Recolour = () =>
                 {
                     textBrush.Color = ink.Rests ? Colors.Transparent : text;
@@ -705,7 +777,7 @@ internal static partial class FormFieldInputFactory
                          })
                     r[key] = glyph;
                 r["ComboBoxForegroundDisabled"] = dimText;
-                r["ComboBoxDropDownGlyphForegroundDisabled"] = new SolidColorBrush(WithAlpha(text, 0x99));
+                r["ComboBoxDropDownGlyphForegroundDisabled"] = pageDrawsArrow ? none : new SolidColorBrush(WithAlpha(text, 0x99));
                 r["ComboBoxPlaceHolderForeground"] = placeholder;
                 r["ComboBoxBackground"] = tintBrush;
                 r["ComboBoxBackgroundPointerOver"] = tintBrush;
@@ -752,6 +824,12 @@ internal static partial class FormFieldInputFactory
         return UnicodeTextSafety.EscapeForDisplay(readable.Length > 0 ? readable : name);
     }
 
+    /// <summary>The name of one circle of a radio group: the field's, then the circle's own label or value.</summary>
+    private static string AccessibleName(PdfField field, Member? member) => member == null
+        ? AccessibleName(field)
+        : AccessibleName(field) + ": " + UnicodeTextSafety.EscapeForDisplay(
+            string.IsNullOrWhiteSpace(member.Label) ? member.State : member.Label.Trim());
+
     /// <summary>The XFA read-only reasons and hints the tooltip shows, as help text; null for any other field.</summary>
     internal static string? AccessibleHelpText(Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
@@ -779,7 +857,7 @@ internal static partial class FormFieldInputFactory
     {
         TextBox t => (ColorOf(t.Background), ColorOf(t.BorderBrush)),
         ComboBox c => (ColorOf(c.Background), ColorOf(c.BorderBrush)),
-        CheckBox k => (ColorOf(k.Background), ColorOf(k.BorderBrush)),
+        global::Avalonia.Controls.Primitives.ToggleButton k => (ColorOf(k.Background), ColorOf(k.BorderBrush)),
         _ => (Colors.Transparent, Colors.Transparent),
     };
 
@@ -817,7 +895,7 @@ internal static partial class FormFieldInputFactory
                 comboBox.BorderBrush = borderBrush;
                 comboBox.BorderThickness = thickness;
                 break;
-            case CheckBox checkBox:
+            case global::Avalonia.Controls.Primitives.ToggleButton checkBox:
                 checkBox.Background = tintBrush;
                 checkBox.BorderBrush = borderBrush;
                 checkBox.BorderThickness = thickness;

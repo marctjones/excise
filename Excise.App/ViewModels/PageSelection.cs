@@ -126,6 +126,13 @@ internal sealed class PageSelection
     }
 
     /// <summary>
+    /// The pages a drag that starts on this thumbnail takes (#2462): the selection when the page is
+    /// in it, else the page alone.
+    /// </summary>
+    public IReadOnlyList<int> DraggedWith(int pageIndex) =>
+        Indices is var selected && selected.Contains(pageIndex) ? selected : [pageIndex];
+
+    /// <summary>
     /// A right-click on a thumbnail (#2411): a page outside the selection becomes the selection,
     /// so the context menu's commands act on the page that was clicked.
     /// </summary>

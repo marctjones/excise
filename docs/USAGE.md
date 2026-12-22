@@ -112,6 +112,8 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
   (all of them, or a list such as `1-3, 7`, inserted in the order typed) and where they go:
   before or after the current page, or at the end. Each picture becomes one page.
 - **Drop files on Thumbnails** to insert all their pages where the line shows.
+- **Drag thumbnails out** of the strip to copy those pages as a PDF: to a folder, another app, or the
+  Thumbnails of another Excise window. Drag them within the strip to move them.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use

@@ -9,7 +9,7 @@ viewing, search, editing, document assembly, forms, annotations, OCR, and
 signature inspection through shared domain libraries.
 
 This document describes the intended architecture. Implementation status,
-known gaps, and proof belong in the architecture registries rather than prose.
+known gaps, and proof belong in GitHub Issues rather than prose.
 The current dependency graph contains no PdfPig, PDFsharp, or PDFtoImage package
 dependency. A source-provenance and independent-implementation review is not currently
 scheduled (issue #1240 was closed as not planned on 2026-09-21).
@@ -51,7 +51,7 @@ delivery surfaces. Stable IDs are shown in parentheses.
 | Redaction workflow | Redact a file, confidence check (`redaction`) | Compose the engine and the optional mutool check into the one redact-a-file workflow the app and CLI share. |
 | Presentation | Reusable Avalonia viewer (`avalonia`) | Own viewport layout, scheduling, input, selection, and accessibility presentation. |
 | Delivery | CLI (`cli`), native C-ABI library (`native-abi`), desktop app (`app`), main-window orchestration (`app-main-window`) | Compose workflows, translate user intent, and own transient delivery state. |
-| Assurance | Verification (`verification`), architecture tooling (`architecture-tooling`) | Judge properties independently and detect architecture drift. |
+| Assurance | Verification (`verification`) | Judge properties independently. |
 
 `Excise.Core` is the domain boundary. `Excise.Rendering` may depend on it.
 `Excise.Redaction` holds the redact-a-file workflow and its mutool confidence
@@ -61,8 +61,7 @@ not become alternate PDF engines.
 
 ## Primary workflows
 
-The registry owns the detailed ordered steps and entry points. The architectural
-chains are:
+The main chains are:
 
 - **Open and view (`open-view`)**: delivery resolves input → parser loads
   untrusted bytes → document model owns lifetime → renderer rasterizes requested
@@ -106,8 +105,7 @@ chains are:
   may choose different explicit option sets, but they do not reimplement the
   underlying carrier, text, hidden-content, or raster audit policy.
 - `MainWindowViewModel` is a composition surface. Feature state and workflows
-  move behind focused collaborators when their ownership and conservation gates
-  are established.
+  move behind focused collaborators.
 - Native OCR and operating-system services are accessed through narrow adapters;
   capability absence has an explicit outcome.
 
@@ -142,8 +140,6 @@ snapshot names the single-page and continuous owners separately.
 - Security and fidelity claims use an independent oracle where one exists.
 - Zero-test discovery, skipped gates, missing fixtures, unavailable tools, and
   clean results are distinguishable outcomes.
-- Generated architecture and conformance data are deterministic and checked for
-  drift.
 
 ### Performance and maintainability
 
@@ -156,10 +152,4 @@ snapshot names the single-page and continuous owners separately.
 
 ## Views and status
 
-Do not add a prose implementation matrix here. Query the architecture registry
-and regenerate its checked views:
-
-```bash
-scripts/check-architecture-artifacts.sh
-scripts/check-architecture-artifacts.sh --update
-```
+Do not add a prose implementation matrix here. Status and remaining work live in GitHub Issues.

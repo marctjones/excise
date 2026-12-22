@@ -4,8 +4,7 @@ using Excise.Core.Document;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// One view's half of the pointer-to-content funnel (#1842,
-/// <c>docs/architecture/pdf-viewer-control-architecture.md</c> §3.2). The view says
+/// One view's half of the pointer-to-content funnel (#1842). The view says
 /// which page is under the pointer and where on it, in its own DIP space; the
 /// viewer performs the ONE <c>PdfCoordinateMapper.ToContentPoints</c>
 /// conversion, so the two views cannot drift into two mappings (#667, #992).

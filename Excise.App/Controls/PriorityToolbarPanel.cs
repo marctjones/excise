@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
@@ -47,6 +48,11 @@ namespace Excise.App.Controls;
 /// instead of dropping them. Children marked <see cref="IsTrailingProperty"/> are
 /// laid out flush right (Find, Undo, Redo and the overflow button), which is
 /// arrangement only: the planner sees one row either way.</para>
+///
+/// <para><b>The filler (#2544).</b> One child marked <see cref="IsFillerProperty"/>, the
+/// document name, is centred in the space left between the two groups and never moves into
+/// "More". The row keeps <see cref="FillerMinWidth"/> for it, or less if it needs less, until keeping
+/// it would move a command into "More".</para>
 /// </summary>
 [PseudoClasses(IconOnlyPseudoClass, DensePseudoClass, CompactPseudoClass)]
 internal sealed class PriorityToolbarPanel : Panel
@@ -85,14 +91,23 @@ internal sealed class PriorityToolbarPanel : Panel
     public static readonly AttachedProperty<bool> IsTrailingProperty =
         AvaloniaProperty.RegisterAttached<PriorityToolbarPanel, Control, bool>("IsTrailing");
 
+    /// <summary>Takes the space left between the leading and trailing items (#2544). At most one child.</summary>
+    public static readonly AttachedProperty<bool> IsFillerProperty =
+        AvaloniaProperty.RegisterAttached<PriorityToolbarPanel, Control, bool>("IsFiller");
+
+    /// <summary>The width a long filler keeps before the other items give way.</summary>
+    internal const double FillerMinWidth = 120;
+    private const double FillerGap = 8;
+
     private readonly List<(Control Child, bool Shown)> _row = new();
+    private Control? _filler;
     private readonly List<Control> _overflowed = new();
 
     static PriorityToolbarPanel()
     {
         AffectsMeasure<PriorityToolbarPanel>(SpacingProperty);
         AffectsParentMeasure<PriorityToolbarPanel>(
-            PriorityProperty, IsSeparatorProperty, IsAvailableProperty, IsTrailingProperty);
+            PriorityProperty, IsSeparatorProperty, IsAvailableProperty, IsTrailingProperty, IsFillerProperty);
     }
 
     public double Spacing
@@ -128,6 +143,9 @@ internal sealed class PriorityToolbarPanel : Panel
     public static bool GetIsTrailing(Control element) => element.GetValue(IsTrailingProperty);
     public static void SetIsTrailing(Control element, bool value) => element.SetValue(IsTrailingProperty, value);
 
+    public static bool GetIsFiller(Control element) => element.GetValue(IsFillerProperty);
+    public static void SetIsFiller(Control element, bool value) => element.SetValue(IsFillerProperty, value);
+
     /// <summary>
     /// The children the most recent measure pass hid, in layout order: what the
     /// overflow button offers. Separators are never in it.
@@ -138,6 +156,7 @@ internal sealed class PriorityToolbarPanel : Panel
     {
         MeasurePassCount++;
         LastAvailableWidth = availableSize.Width;
+        _filler = null;
 
         var participants = new List<Control>(Children.Count);
         var items = new List<ToolbarItem>(Children.Count);
@@ -151,6 +170,12 @@ internal sealed class PriorityToolbarPanel : Panel
             if (!available)
             {
                 SetOverflowed(child, false);
+                continue;
+            }
+
+            if (GetIsFiller(child))
+            {
+                _filler = child;
                 continue;
             }
 
@@ -179,7 +204,18 @@ internal sealed class PriorityToolbarPanel : Panel
             return widths;
         }
 
-        var plan = PriorityToolbarLayout.Plan(items, MeasureAt, availableSize.Width, Spacing);
+        var fillerWidth = 0.0;
+        if (_filler != null)
+        {
+            _filler.Measure(childConstraint);
+            fillerWidth = System.Math.Min(_filler.DesiredSize.Width, FillerMinWidth) + 2 * FillerGap;
+        }
+
+        var plan = PriorityToolbarLayout.Plan(
+            items, MeasureAt, System.Math.Max(0, availableSize.Width - fillerWidth), Spacing);
+        // The name gives up its place before any command moves into "More".
+        if (fillerWidth > 0 && plan.Overflowed.Contains(true))
+            plan = PriorityToolbarLayout.Plan(items, MeasureAt, availableSize.Width, Spacing);
         LastPlan = plan;
         // The planner's last measure call was for plan.Stage, so the pseudo-classes
         // and every child's DesiredSize already match it.
@@ -201,9 +237,16 @@ internal sealed class PriorityToolbarPanel : Panel
                 anyTrailingShown = true;
         }
 
+        // Measured at the space it gets, so a long name is trimmed to it.
+        if (_filler != null && !double.IsPositiveInfinity(availableSize.Width))
+        {
+            _filler.Measure(new Size(
+                System.Math.Max(0, availableSize.Width - plan.Width - 2 * FillerGap), availableSize.Height));
+        }
+
         double width;
         if (double.IsPositiveInfinity(availableSize.Width))
-            width = plan.Width;
+            width = plan.Width + fillerWidth;
         else if (anyTrailingShown)
             width = availableSize.Width; // the trailing group sits at the right edge
         else
@@ -235,11 +278,14 @@ internal sealed class PriorityToolbarPanel : Panel
             trailingCount++;
         }
 
+        var leadingEdge = first ? 0.0 : x;
+        var trailingEdge = finalSize.Width;
         if (trailingCount > 0)
         {
             trailingWidth += Spacing * (trailingCount - 1);
             var leadingEnd = first ? 0.0 : x + Spacing;
             x = System.Math.Max(leadingEnd, finalSize.Width - trailingWidth);
+            trailingEdge = x;
             first = true;
             foreach (var (child, shown) in _row)
             {
@@ -247,6 +293,14 @@ internal sealed class PriorityToolbarPanel : Panel
                     continue;
                 ArrangeNext(child, shown, ref x, ref first, finalSize.Height);
             }
+        }
+
+        if (_filler != null)
+        {
+            var space = System.Math.Max(0, trailingEdge - leadingEdge - 2 * FillerGap);
+            var fillerWidth = System.Math.Min(_filler.DesiredSize.Width, space);
+            _filler.Arrange(new Rect(
+                leadingEdge + FillerGap + (space - fillerWidth) / 2, 0, fillerWidth, finalSize.Height));
         }
 
         return finalSize;

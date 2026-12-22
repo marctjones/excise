@@ -1,0 +1,97 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The buttons the theme does not have. Every other button is the theme's own, with its
+         "accent" class for a dialog's default action. They build on the theme's buttons and change
+         only colours and spacing, so they keep its template, focus ring and behaviour (#2392). -->
+
+    <!-- Toolbar button (#2535): no box at rest, a fill under the pointer or while on, as Windows,
+         macOS and GNOME toolbars draw them. "On" (the active class) is told by the fill and by
+         the filled icon (MainWindow.axaml); the label keeps its weight, so turning a tool on
+         never moves its neighbours. -->
+    <ControlTheme x:Key="ToolbarButtonTheme" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <!-- One size on every platform: the main toolbar's width stages are measured with it. -->
+        <Setter Property="FontSize" Value="13"/>
+
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PressedBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+
+        <Style Selector="^.active">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+            <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="{DynamicResource SelectedHoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+            </Style>
+            <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+            </Style>
+        </Style>
+
+        <!-- Dimmed as a whole, so the icon and the label dim alike. -->
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.45"/>
+            <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- Apply Redactions: red, and only for that (#1992). -->
+    <ControlTheme x:Key="DangerButtonTheme" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
+        </Style>
+        <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DangerPressedBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerPressedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
+        </Style>
+    </ControlTheme>
+
+    <!-- A "Details" toggle that looks like a link (#2000). -->
+    <ControlTheme x:Key="DetailsToggleTheme" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0,2"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
+
+        <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+        </Style>
+        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

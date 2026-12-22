@@ -75,14 +75,8 @@
        AOT-clean (source-generated JSON via ExciseJsonContext, no reflection-based
        ReactiveUI WhenAnyValue). #593 outcome: ReactiveUI.Avalonia's roll-up is
        ELIMINATED (package dropped; scheduler vendored at
-       Threading/AvaloniaDispatcherScheduler.cs). The remaining roll-ups are
-       structural and stay suppressed with reasons:
-       - FluentAvalonia + Avalonia.Controls.DataGrid (IL2104/IL3053 each):
-         FluentAvaloniaTheme's compiled XAML hard-references DataGrid control
-         themes in its constructor, so the assembly cannot be excluded — the
-         app crashes at startup without it (see the DataGrid PackageReference
-         note below). Functionality under AOT is covered by the packaged GUI
-         smoke.
+       Threading/AvaloniaDispatcherScheduler.cs). FluentAvalonia and the DataGrid
+       it needed, the last roll-ups, went with #2392.
        CoreJ2K, the JPEG 2000 decoder, is built IsAotCompatible and needs no
          suppression. -->
   <PropertyGroup Condition="'$(PublishAot)' == 'true'">
@@ -91,8 +85,6 @@
     <PublishReadyToRun>false</PublishReadyToRun>
     <!-- PDF text handling needs culture data; do NOT trim globalization. -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- FluentAvalonia/DataGrid only — see the #593 note above. -->
-    <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
   </PropertyGroup>
 
   <!-- macOS NativeAOT link fix.
@@ -126,19 +118,7 @@
          the package ships without trim annotations (IL2104). -->
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="FluentAvaloniaUI" />
-    <!-- ⚠️ Avalonia.Controls.DataGrid MUST ship even though nothing in the
-         app uses a DataGrid: FluentAvaloniaTheme's compiled XAML
-         (Styling/ControlThemes/Controls.axaml) hard-references DataGrid
-         control themes in its CONSTRUCTOR, so the app dies at startup with
-         FileNotFoundException without the assembly. #593 briefly excluded it
-         (ExcludeAssets="all") to kill its AOT warning roll-ups — every
-         headless test stayed green because the test host's TestApp never
-         loads FluentAvaloniaTheme, and the live launch crash only surfaced
-         afterwards. AppThemeCanaryTests constructs the real theme so this
-         class of exclusion can never pass the suite again. -->
-    <PackageReference Include="Avalonia.Controls.DataGrid" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" />
     <!-- FluentIcons.Avalonia.Fluent dropped: not referenced anywhere
          in source/axaml. Shell icons use local vector StreamGeometry resources
          instead of the FluentIcons component library. Removing unblocks

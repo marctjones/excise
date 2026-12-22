@@ -15,7 +15,6 @@ using Excise.App.Views;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Xfa;
-using FluentAvalonia.UI.Controls;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -82,10 +81,10 @@ public class XfaFormNoticeTests : IDisposable
             vm.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
             vm.IsXfaNoticeOpen.Should().BeTrue();
 
-            var banner = window.GetVisualDescendants().OfType<FAInfoBar>()
+            var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>()
                 .Single(b => b.Name == "XfaFormInfoBar");
             banner.IsOpen.Should().BeTrue("the banner must be visible, not just the view-model flag");
-            banner.Severity.Should().Be(FAInfoBarSeverity.Warning);
+            banner.Severity.Should().Be(Excise.App.Models.NoticeSeverity.Warning);
             banner.Title.Should().Be(MainWindowViewModel.DynamicXfaNoticeTitle);
             banner.Message.Should().Contain("Adobe Acrobat Reader").And.Contain("Firefox");
 
@@ -155,10 +154,10 @@ public class XfaFormNoticeTests : IDisposable
             Dispatcher.UIThread.RunJobs();
 
             vm.IsXfaFormLaidOut.Should().BeTrue("layout success must not hide an omission warning");
-            var banner = window.GetVisualDescendants().OfType<FAInfoBar>()
+            var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>()
                 .Single(b => b.Name == "XfaFormInfoBar");
             banner.IsOpen.Should().BeTrue();
-            banner.Severity.Should().Be(FAInfoBarSeverity.Warning);
+            banner.Severity.Should().Be(Excise.App.Models.NoticeSeverity.Warning);
             banner.Title.Should().Contain("incomplete");
             banner.Message.Should().Contain("missing").And.Contain("clipped")
                 .And.Contain("Adobe Acrobat Reader");
@@ -194,9 +193,7 @@ public class XfaFormNoticeTests : IDisposable
                 .And.Contain("JavaScript and button scripts don't run", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
-                vm.HasXfaLayoutWarnings.Should().BeTrue("Ohio has the known clipping report in #1824");
-                vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Warning);
-                vm.XfaNoticeTitle.Should().Contain("incomplete");
+                vm.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");
             }
         }
         finally

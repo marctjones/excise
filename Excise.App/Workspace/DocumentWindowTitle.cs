@@ -4,7 +4,7 @@ namespace Excise.App.Workspace;
 
 /// <summary>
 /// The document window's title (#1552/#1553). With several windows the title
-/// is how a window is told apart: macOS shows it as the native tab label and in
+/// is how a window is told apart: macOS shows it in the title bar and
 /// the Window menu, Windows and Linux on the taskbar.
 /// </summary>
 internal static class DocumentWindowTitle

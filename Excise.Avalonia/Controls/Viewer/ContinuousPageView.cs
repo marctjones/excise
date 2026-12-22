@@ -13,8 +13,7 @@ using static Excise.Avalonia.Controls.PdfViewerControl;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The continuous (reading) view (#1842, <c>docs/architecture/pdf-viewer-control-architecture.md</c>
-/// §3.2): slots, tile cache, render pass, band render, composites, scroll ↔ anchor page,
+/// The continuous (reading) view (#1842): slots, tile cache, render pass, band render, composites, scroll ↔ anchor page,
 /// zoom anchor, render-ahead, per-slot text selection and form fields, and the continuous
 /// half of the cache budget, trims and gauges.
 /// </summary>

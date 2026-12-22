@@ -24,6 +24,7 @@ class Program
         if (StartupDocumentResolver.ResolveAll(args, null) is [var startupPdf, ..])
             Excise.App.Services.StartupDocumentPrefetch.Start(startupPdf);
 
+        Excise.App.Services.MacFullScreenMenuItem.Suppress();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

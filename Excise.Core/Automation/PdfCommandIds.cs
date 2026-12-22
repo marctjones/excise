@@ -7,6 +7,7 @@ namespace Excise.Core.Automation;
 internal static class PdfCommandIds
 {
     public const string Open = "app.open";
+    public const string OpenInNewTab = "app.openInNewTab";
     public const string Save = "app.save";
     public const string SaveAs = "app.saveAs";
     public const string CloseDocument = "app.closeDocument";

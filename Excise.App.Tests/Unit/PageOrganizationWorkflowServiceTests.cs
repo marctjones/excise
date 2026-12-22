@@ -21,27 +21,6 @@ public sealed class PageOrganizationWorkflowServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task MovePageAsync_ReordersLoadedDocument()
-    {
-        var sourcePath = Path.Combine(_tempDir, "source.pdf");
-        var outputPath = Path.Combine(_tempDir, "moved.pdf");
-        TestPdfGenerator.CreateMultiPagePdf(sourcePath, pageCount: 3);
-        var documentService = CreateLoadedDocumentService(sourcePath);
-        var dialog = new RecordingDialogService();
-        var workflow = CreateWorkflow(documentService, dialog);
-
-        var result = await workflow.MovePageAsync(fromIndex: 0, toIndex: 2, ignorePermissions: false);
-
-        result.DidChange.Should().BeTrue();
-        result.CurrentPageIndex.Should().Be(2);
-        dialog.Messages.Should().BeEmpty();
-
-        documentService.SaveDocument(outputPath);
-        using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath));
-        new TextExtractor(reopened.GetPage(3)).ExtractText().Should().Contain("Page 1 Content");
-    }
-
-    [Fact]
     public async Task RemovePageAsync_AdjustsCurrentPageToLastRemainingPage()
     {
         var sourcePath = Path.Combine(_tempDir, "source.pdf");

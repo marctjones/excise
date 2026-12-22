@@ -164,7 +164,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             return null;
         }
 
-        var choices = new StackPanel { Spacing = 4, Margin = new Thickness(0, 4, 0, 0) };
+        var choices = new StackPanel { Spacing = 4 };
         var group = $"choice-{Guid.NewGuid():N}";
         var radios = new System.Collections.Generic.List<RadioButton>();
         for (var i = 0; i < options.Count; i++)
@@ -284,7 +284,6 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     private static Button FooterButton(string text, string title, string? help, DialogButtonRole role, bool isDefault)
     {
         var button = new Button { Content = text, IsDefault = isDefault };
-        button.Classes.Add("modern-button");
         button.Classes.Add("dialog-button");
         if (isDefault)
             button.Classes.Add("accent");
@@ -344,16 +343,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
         var body = new Grid
         {
-            Margin = new Thickness(24, 24, 24, 16),
             // A one-line alert keeps some room above its buttons.
             MinHeight = 48,
             RowDefinitions = new RowDefinitions("*,Auto"),
         };
+        body.Classes.Add("dialog-body");
         Grid.SetRow(scroller, 0);
         body.Children.Add(scroller);
         if (input != null)
         {
-            input.Margin = new Thickness(0, 12, 0, 0);
+            body.RowSpacing = 12;
             Grid.SetRow(input, 1);
             body.Children.Add(input);
         }

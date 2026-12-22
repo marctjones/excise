@@ -130,9 +130,20 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
         var width = WidthPt * PdfViewerControl.PointsToDip * zoom;
         // #1975: a previous band remains visible until new tiles are ready.
         // Its placement must scale with the page, not clip at the old zoom.
-        if (Bitmap != null && DisplayWidth > 0)
+        var scale = DisplayWidth > 0 ? width / DisplayWidth : 1;
+        if (scale != 1)
         {
-            var scale = width / DisplayWidth;
+            // #2309: so must the form inputs, until the render pass rebuilds them for this zoom.
+            foreach (var input in FormFieldControls)
+            {
+                Canvas.SetLeft(input, Canvas.GetLeft(input) * scale);
+                Canvas.SetTop(input, Canvas.GetTop(input) * scale);
+                input.Width *= scale;
+                input.Height *= scale;
+            }
+        }
+        if (Bitmap != null)
+        {
             TileDisplayX *= scale;
             TileDisplayY *= scale;
             TileDisplayWidth *= scale;

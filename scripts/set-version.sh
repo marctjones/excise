@@ -3,14 +3,14 @@
 #
 # The version lives in exactly two places a human edits — Directory.Build.props
 # and the newest CHANGELOG heading — and scripts/check-version-consistency.sh
-# (a t0 gate) refuses to let them drift apart. This writes both, so bumping is
+# refuses to let them drift apart. This writes both, so bumping is
 # one command rather than two edits and a hope.
 #
 # Why this is not derived from `git describe` instead: a build would then have
 # no version in a source tarball, in a shallow CI clone, or with no tags
 # fetched, and the number would change with every commit rather than with every
 # release. The tree DECLARES the version; the tag has to agree with it, which
-# the pre-push hook enforces (`--tag`).
+# release.yml's preflight enforces.
 #
 #   scripts/set-version.sh 3.11.0
 #   git commit -am "chore: 3.11.0"

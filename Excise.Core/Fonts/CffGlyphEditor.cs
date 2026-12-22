@@ -14,8 +14,9 @@ namespace Excise.Core.Fonts;
 /// copied byte for byte.
 /// </summary>
 /// <remarks>
-/// Refused rather than guessed: a name-keyed CFF (its charset spells each
-/// glyph's name), a font with subroutines (an outline fragment of an emptied
+/// A name-keyed CFF (a Type 1 font's <c>/Type1C</c> program) spells each glyph's
+/// name in its charset, so there a removed glyph is always deleted
+/// (<see cref="RemoveNamedGlyphs"/>). Refused rather than guessed: a font with subroutines (an outline fragment of an emptied
 /// glyph can live in one), more than one font in the set, and an offset that
 /// must move but is not encoded in five bytes.
 /// <para>#2167: where the charset lists only the CIDs the document draws, an
@@ -28,7 +29,7 @@ namespace Excise.Core.Fonts;
 internal static class CffGlyphEditor
 {
     private const int OpCharset = 15, OpEncoding = 16, OpCharStrings = 17, OpPrivate = 18, OpSubrs = 19;
-    private const int OpRos = 1230, OpFdArray = 1236, OpFdSelect = 1237;
+    private const int OpCharstringType = 1206, OpRos = 1230, OpFdArray = 1236, OpFdSelect = 1237;
 
     private sealed record DictOperand(int Position, int Length, int Value);
 
@@ -372,6 +373,208 @@ internal static class CffGlyphEditor
             return null;
         }
         return result;
+    }
+
+    // ---- name-keyed programs (#2167) ---------------------------------------------
+
+    private const int StandardStringCount = 391;
+
+    /// <summary>The Top DICT operators whose operand is a string id: version, Notice, FullName, FamilyName, Weight, Copyright, PostScript, BaseFontName.</summary>
+    private static readonly int[] StringOperators = { 0, 1, 2, 3, 4, 1200, 1221, 1222 };
+
+    /// <summary>The glyphs of a name-keyed program by glyph id, and the names its own encoding gives each code; null when it is not one or cannot be read.</summary>
+    public static Type1GlyphEditor.Glyphs? ReadNamedGlyphs(byte[] cff, out string?[]? builtInEncoding)
+    {
+        builtInEncoding = null;
+        var font = CffParser.Parse(cff);
+        if (font == null || font.IsCidKeyed || OutlineGids(cff) is not { } outlines) return null;
+        builtInEncoding = font.BuiltInEncodingNames;
+        return new Type1GlyphEditor.Glyphs(font.GlyphNames.Select(n => n ?? "").ToList(), outlines);
+    }
+
+    /// <summary>
+    /// The name-keyed program without the <paramref name="remove"/> glyphs, or
+    /// null and a <paramref name="refusal"/>: their charstrings, charset and
+    /// encoding entries are gone, a name of their own in the String INDEX is
+    /// emptied, and later glyph ids move down. Safe only for a simple font's bare
+    /// <c>/Type1C</c> program, whose glyphs are found by name (ISO 32000-2
+    /// §9.6.5.2). Every byte that describes a kept glyph is copied, and the result
+    /// is read back.
+    /// </summary>
+    public static Type1GlyphEditor.Edit? RemoveNamedGlyphs(byte[] cff, IReadOnlySet<int> remove, out string? refusal)
+    {
+        try
+        {
+            return RemoveNamedCore(cff, remove, out refusal);
+        }
+        catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidOperationException)
+        {
+            refusal = "its CFF program could not be read (" + ex.Message + ")";
+            return null;
+        }
+    }
+
+    private static Type1GlyphEditor.Edit? RemoveNamedCore(byte[] d, IReadOnlySet<int> remove, out string? refusal)
+    {
+        refusal = null;
+        var p = Parse(d);
+        var names = CffParser.Parse(d)?.GlyphNames;
+        if (p == null || p.GidToCid != null || names == null || names.Length != p.CharStrings.Count)
+        {
+            refusal = "its CFF program is not name-keyed or could not be read";
+            return null;
+        }
+        if (p.GlobalSubrCount > 0 || HasLocalSubrs(p))
+        {
+            refusal = "its CFF program has subroutines, which can hold outline fragments of the removed glyphs";
+            return null;
+        }
+        if (p.Top.Ops.TryGetValue(OpCharstringType, out var type) && (type.Count < 1 || type[0].Value != 2))
+        {
+            refusal = "its CFF program does not hold Type 2 charstrings";
+            return null;
+        }
+
+        var count = p.CharStrings.Count;
+        var removed = remove.Where(g => g > 0 && g < count).ToHashSet();
+        if (removed.Count == 0) return null;
+
+        // An accented glyph can be drawn from two others, named in its endchar
+        // (Technical Note #5177, appendix C); deleting either would break it.
+        if (p.CharStrings.Any(c => !IsSelfContained(d.AsSpan(c.Offset, c.Length))))
+        {
+            refusal = "its CFF program has a glyph drawn from other glyphs, or one that could not be read";
+            return null;
+        }
+
+        var charsetOffset = p.Top.Ops.TryGetValue(OpCharset, out var cs) && cs.Count >= 1 ? cs[0].Value : 0;
+        if (charsetOffset <= 2 || d[charsetOffset] is not (0 or 1))
+        {
+            refusal = "its CFF charset is predefined or in a format the editor does not delete glyphs from";
+            return null;
+        }
+        var charsetFormat = d[charsetOffset];
+        var sids = ReadCharset(d, charsetOffset, count);
+        var keptGids = Enumerable.Range(0, count).Where(g => !removed.Contains(g)).ToList();
+        var newSids = keptGids.Select(g => sids[g]).ToArray();
+
+        // A custom encoding lists the codes of glyphs 1, 2, ... (§12); 0 and 1 are predefined.
+        var encodingOffset = p.Top.Ops.TryGetValue(OpEncoding, out var enc) && enc.Count >= 1 ? enc[0].Value : 0;
+        var encoding = Array.Empty<byte>();
+        if (encodingOffset > 1)
+        {
+            if (d[encodingOffset] != 0)
+            {
+                refusal = $"its CFF encoding format {d[encodingOffset]} is not one the editor deletes glyphs from";
+                return null;
+            }
+            int coded = d[encodingOffset + 1];
+            var codes = keptGids.Where(g => g > 0 && g <= coded).Select(g => d[encodingOffset + 1 + g]).ToArray();
+            encoding = new[] { (byte)0, (byte)codes.Length }.Concat(codes).ToArray();
+        }
+
+        // A removed glyph's own name is emptied, not taken out, so the other string ids stay.
+        var strings = ReadIndex(d, p.StringIndexStart, out var stringEnd);
+        var usedSids = newSids.Concat(StringOperators.Where(p.Top.Ops.ContainsKey).SelectMany(op => p.Top.Ops[op]).Select(o => o.Value)).ToHashSet();
+        var droppedSids = removed.Select(g => sids[g]).Where(s => s >= StandardStringCount && !usedSids.Contains(s)).ToHashSet();
+        var stringIndex = droppedSids.Count == 0
+            ? d.AsSpan(p.StringIndexStart, stringEnd - p.StringIndexStart).ToArray()
+            : BuildIndex(strings.Select((s, i) => droppedSids.Contains(StandardStringCount + i) ? Array.Empty<byte>() : d.AsSpan(s.Offset, s.Length).ToArray()).ToList());
+
+        var topPrivate = PrivateBlock(d, p.Top, out refusal);
+        if (refusal != null) return null;
+
+        var top = ReadDictOrdered(d, p.TopDictStart, p.TopDictEnd);
+        var header = d.AsSpan(0, d[2]).ToArray();
+        var nameIndex = d.AsSpan(p.NameIndexStart, p.TopIndexStart - p.NameIndexStart).ToArray();
+        var gsubrs = d.AsSpan(stringEnd, p.GsubrEnd - stringEnd).ToArray();
+        var charset = WriteCharset(newSids, charsetFormat);
+        var charStrings = BuildIndex(keptGids.Select(g => d.AsSpan(p.CharStrings[g].Offset, p.CharStrings[g].Length).ToArray()).ToList());
+
+        // Offsets are five bytes wide, so the Top DICT's size does not depend on their values.
+        var offsets = new Dictionary<int, int> { [OpCharset] = 0, [OpCharStrings] = 0 };
+        if (encoding.Length > 0) offsets[OpEncoding] = 0;
+        byte[] TopIndex(int privateOffset) => BuildIndex(new List<byte[]>
+            { EncodeDict(d, top, offsets, topPrivate is { } tp ? (tp.Size, privateOffset) : null) });
+        var pos = header.Length + nameIndex.Length + TopIndex(0).Length + stringIndex.Length + gsubrs.Length;
+        offsets[OpCharset] = pos; pos += charset.Length;
+        if (encoding.Length > 0) offsets[OpEncoding] = pos;
+        pos += encoding.Length;
+        offsets[OpCharStrings] = pos; pos += charStrings.Length;
+
+        var result = new[]
+        {
+            header, nameIndex, TopIndex(pos), stringIndex, gsubrs, charset, encoding, charStrings,
+            topPrivate?.Block ?? Array.Empty<byte>(),
+        }.SelectMany(part => part).ToArray();
+
+        // Read it back: every kept glyph has its name, charstring and code; the removed names are gone.
+        var check = Parse(result);
+        var readBack = CffParser.Parse(result);
+        var codesBefore = CffParser.Parse(d)!.BuiltInEncodingNames;
+        var keptNames = keptGids.Select(g => names[g]).ToArray();
+        var removedNames = removed.Select(g => names[g]).Where(n => n != null && !keptNames.Contains(n)).ToHashSet();
+        var expectedCodes = encoding.Length == 0 ? codesBefore : codesBefore?.Select(n => n != null && removedNames.Contains(n) ? null : n).ToArray();
+        var same = check != null && readBack != null && check.CharStrings.Count == keptGids.Count
+            && readBack.GlyphNames.SequenceEqual(keptNames)
+            && (expectedCodes ?? []).SequenceEqual(readBack.BuiltInEncodingNames ?? [])
+            && SamePrivate(d, p.Top, result, check.Top);
+        for (var g = 0; same && g < keptGids.Count; g++)
+        {
+            var (o1, l1) = p.CharStrings[keptGids[g]];
+            var (o2, l2) = check!.CharStrings[g];
+            same = d.AsSpan(o1, l1).SequenceEqual(result.AsSpan(o2, l2));
+        }
+        if (!same)
+        {
+            refusal = "its CFF program did not read back as expected after the edit";
+            return null;
+        }
+        return new Type1GlyphEditor.Edit(result, 0, 0, 0, removed, removedNames.Select(n => n!).ToList(), Array.Empty<int>());
+    }
+
+    /// <summary>
+    /// Whether a Type 2 charstring draws its glyph alone: it ends in an
+    /// <c>endchar</c> without the four operands that name a base and an accent.
+    /// False too for one that calls a subroutine or uses an operator this does
+    /// not follow (Technical Note #5177 §4).
+    /// </summary>
+    private static bool IsSelfContained(ReadOnlySpan<byte> cs)
+    {
+        int operands = 0, stems = 0;
+        for (var i = 0; i < cs.Length;)
+        {
+            int b = cs[i];
+            if (b >= 32 || b == 28)
+            {
+                operands++;
+                i += b switch { 28 => 3, 255 => 5, >= 247 => 2, _ => 1 };
+                continue;
+            }
+            switch (b)
+            {
+                case 14: // endchar
+                    return operands < 4;
+                case 1 or 3 or 18 or 23: // hstem vstem hstemhm vstemhm
+                    stems += operands / 2;
+                    i++;
+                    break;
+                case 19 or 20: // hintmask cntrmask; operands before one are an implied vstem
+                    stems += operands / 2;
+                    i += 1 + (stems + 7) / 8;
+                    break;
+                case 4 or 5 or 6 or 7 or 8 or 21 or 22 or 24 or 25 or 26 or 27 or 30 or 31: // moves, lines, curves
+                    i++;
+                    break;
+                case 12 when i + 1 < cs.Length && cs[i + 1] is >= 34 and <= 37: // flex
+                    i += 2;
+                    break;
+                default:
+                    return false;
+            }
+            operands = 0;
+        }
+        return false;
     }
 
     private static bool SamePrivate(byte[] a, Dict da, byte[] b, Dict db)

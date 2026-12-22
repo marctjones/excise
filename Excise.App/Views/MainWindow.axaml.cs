@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -35,7 +36,15 @@ internal partial class MainWindow : Window
     private bool _isNativeWindowOpened;
     private bool _nativeMenuAttachScheduled;
     private int _nativeMenuAttachAttempts;
-    private int? _draggedThumbnailPageIndex;
+    private ThumbnailPress? _thumbnailPress;
+
+    /// <summary>
+    /// A press on a thumbnail that may become a click or a drag of <paramref name="Pages"/>.
+    /// <paramref name="ClickIsPending"/>: the click's selection rule waits for the release, so that
+    /// pressing one of several selected pages can drag them all (#2462).
+    /// </summary>
+    private sealed record ThumbnailPress(
+        PointerPressedEventArgs Args, int PageIndex, IReadOnlyList<int> Pages, bool ClickIsPending);
     private const int MaxNativeMenuAttachAttempts = 40;
     private static readonly TimeSpan NativeMenuAttachRetryDelay = TimeSpan.FromMilliseconds(50);
 
@@ -126,6 +135,7 @@ internal partial class MainWindow : Window
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
 
         InitializeComponent();
+        _thumbnailDrag = new ThumbnailDrag(this);
 
         // Thumbnail clicks and drag-to-reorder are driven from the thumbnails list with
         // handledEventsToo:true, so they see every press and release whatever the item
@@ -142,6 +152,8 @@ internal partial class MainWindow : Window
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
             thumbStrip.AddHandler(PointerReleasedEvent, OnThumbnailPointerReleased,
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            thumbStrip.AddHandler(PointerMovedEvent, OnThumbnailPointerMoved,
+                RoutingStrategies.Tunnel, handledEventsToo: true);
             thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
         }
 
@@ -157,11 +169,6 @@ internal partial class MainWindow : Window
         var documentArea = this.FindControl<Control>("DocumentArea");
         documentArea?.AddHandler(PointerPressedEvent, OnDocumentAreaPointerPressedTunnel,
             RoutingStrategies.Tunnel);
-
-        // #2524: the lasting notices float over the page; the viewer leaves room for them above
-        // the first page so they never cover its top.
-        if (this.FindControl<StackPanel>("NoticeOverlay") is { } notices)
-            notices.SizeChanged += (_, _) => UpdateViewerTopInsetForNotices();
 
         if (OperatingSystem.IsMacOS())
         {
@@ -370,12 +377,17 @@ internal partial class MainWindow : Window
         e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
-        if (e.DragEffects == DragDropEffects.Copy)
-            _thumbnailDrop?.DragOver(e);
+        // Pages dragged out of Excise go between thumbnails; there is no file to open (#2462).
+        if (e.DragEffects == DragDropEffects.Copy && _thumbnailDrop?.DragOver(e) == null && ThumbnailDrag.IsActive)
+            e.DragEffects = DragDropEffects.None;
         e.Handled = true;
     }
 
     private ThumbnailDropTarget? _thumbnailDrop;
+    private readonly ThumbnailDrag _thumbnailDrag;
+
+    /// <summary>The pages being dragged out of this window's thumbnails.</summary>
+    internal ThumbnailDrag PagesDrag => _thumbnailDrag;
 
     /// <summary>
     /// Adapter only: turn the drag payload into storage items and hand them to
@@ -388,6 +400,13 @@ internal partial class MainWindow : Window
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
+
+        // Back in the strip they came from: the pages move, they are not copied (#2462).
+        if (insertAt is { } moveTo && _thumbnailDrag.PagesFrom(viewModel) is { } own)
+        {
+            _ = viewModel.PageOrganization.MovePagesToAsync(own, moveTo);
+            return;
+        }
 
         var files = e.DataTransfer.TryGetFiles();
         if (files == null)
@@ -612,7 +631,14 @@ internal partial class MainWindow : Window
         _viewModelUnsubscribers.Add(() => viewModel.DocumentStructureChanged -= structureChanged);
 
         // #1814: Select All is a request to the viewer; the ViewModel owns no selection state.
-        EventHandler selectAllRequested = (_, _) => _pdfViewerControl?.SelectAllText();
+        EventHandler selectAllRequested = (_, _) =>
+        {
+            // Text can be selected in a read-only box too.
+            if (FocusManager?.GetFocusedElement() is TextBox box)
+                box.SelectAll();
+            else
+                viewModel.SelectAllPageText(() => _pdfViewerControl?.SelectAllText());
+        };
         viewModel.SelectAllTextRequested += selectAllRequested;
         _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
 
@@ -1007,26 +1033,17 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Theme-independent click handler for the outline TreeView. Walks
-    /// up from the click target to find the nearest TreeViewItem and
-    /// invokes JumpToOutline on its OutlineNode DataContext. Avoids the
-    /// FluentAvalonia-specific chevron/content hit-test boundary that
-    /// makes the SelectedItem path silently swallow clicks.
+    /// A click on the outline entry that is already selected goes to its page again (the reader
+    /// scrolled away and wants to go back): the selection binding only sees changes. A click on
+    /// the arrow that opens an entry only opens it.
     /// </summary>
-    private void OnOutlineTreePointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnOutlineEntryTapped(object? sender, TappedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm) return;
-        var src = e.Source as Control;
-        while (src != null)
-        {
-            if (src is global::Avalonia.Controls.TreeViewItem tvi &&
-                tvi.DataContext is Excise.App.Models.OutlineNode node)
-            {
-                vm.JumpToOutline(node);
-                return;
-            }
-            src = src.Parent as Control;
-        }
+        var source = e.Source as Visual;
+        if (DataContext is MainWindowViewModel vm
+            && source?.FindAncestorOfType<ToggleButton>(includeSelf: true) == null
+            && source?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is Excise.App.Models.OutlineNode node)
+            vm.JumpToOutline(node);
     }
 
     /// <summary>
@@ -1086,7 +1103,7 @@ internal partial class MainWindow : Window
     {
         if (e.Route != RoutingStrategies.Tunnel)
             return;
-        _draggedThumbnailPageIndex = null;
+        _thumbnailPress = null;
         if (DataContext is not MainWindowViewModel viewModel || ThumbnailUnderPointer(e) is not { } pressed)
             return;
 
@@ -1103,22 +1120,25 @@ internal partial class MainWindow : Window
 
         var toggle = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
         var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        if (!viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
+        var dragged = viewModel.PageSelection.DraggedWith(pressed.PageIndex);
+        var clickIsPending = !toggle && !extend && dragged.Count > 1;
+        if (!clickIsPending && !viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
         {
             e.Handled = true;
             return;
         }
 
-        // A plain press: the release goes to this page, or drops it on another (#827).
-        _draggedThumbnailPageIndex = pressed.PageIndex;
+        // A plain press: the release goes to this page, or drops it on another (#827), and
+        // leaving the strip drags it out of the window (#2462).
+        _thumbnailPress = new ThumbnailPress(e, pressed.PageIndex, dragged, clickIsPending);
     }
 
     private void OnThumbnailPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.Route != RoutingStrategies.Tunnel || _draggedThumbnailPageIndex is not int fromIndex)
+        if (e.Route != RoutingStrategies.Tunnel || _thumbnailPress is not { } press)
             return;
 
-        _draggedThumbnailPageIndex = null;
+        _thumbnailPress = null;
 
         if (DataContext is not MainWindowViewModel vm)
             return;
@@ -1131,10 +1151,33 @@ internal partial class MainWindow : Window
 
         e.Handled = true;
         var toIndex = dropThumbnail.PageIndex;
-        if (fromIndex == toIndex)
-            vm.GoToPageCommand.Execute(toIndex).Subscribe();
-        else
-            _ = vm.MovePageAsync(fromIndex, toIndex);
+        if (press.PageIndex == toIndex)
+        {
+            if (!press.ClickIsPending || vm.SelectThumbnail(toIndex, toggle: false, extend: false))
+                vm.GoToPageCommand.Execute(toIndex).Subscribe();
+        }
+        else if (!press.Pages.Contains(toIndex))
+        {
+            // The pages take the place of the one they are dropped on.
+            _ = vm.PageOrganization.MovePagesToAsync(press.Pages, toIndex > press.PageIndex ? toIndex + 1 : toIndex);
+        }
+    }
+
+    /// <summary>
+    /// Pages held with the button and taken out of the strip become a drag the system carries, as a
+    /// PDF for whatever they are dropped on (#2462). Inside the strip nothing is written.
+    /// </summary>
+    private void OnThumbnailPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_thumbnailPress is not { } press || sender is not Control strip
+            || DataContext is not MainWindowViewModel viewModel)
+            return;
+        if (!e.GetCurrentPoint(strip).Properties.IsLeftButtonPressed
+            || new Rect(strip.Bounds.Size).Contains(e.GetPosition(strip)))
+            return;
+
+        _thumbnailPress = null;
+        _ = _thumbnailDrag.StartAsync(viewModel, press.Args, press.Pages);
     }
 
     /// <summary>
@@ -1595,31 +1638,6 @@ internal partial class MainWindow : Window
         popup.CardHeightDips = Math.Max(1, dips.Value.Height);
     }
 
-    /// <summary>
-    /// The room the viewer keeps above the first page (#2524): down to the bottom of the last
-    /// lasting notice (XFA, attachments, repair, the XFA rows panel), so the top of the page,
-    /// its note icons and its title-line search matches are never under one. The toast is
-    /// left out: it passes, and making room for it would move the page each time it shows.
-    /// </summary>
-    private void UpdateViewerTopInsetForNotices()
-    {
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl == null || this.FindControl<StackPanel>("NoticeOverlay") is not { } notices)
-            return;
-
-        double inset = 0;
-        foreach (var child in notices.Children)
-        {
-            if (child.Name == "ToastInfoBar" || !child.IsVisible || child.Bounds.Height < 1)
-                continue;
-            if (child.TranslatePoint(new Point(0, child.Bounds.Height), _pdfViewerControl) is { } bottom)
-                inset = Math.Max(inset, bottom.Y + 4);
-        }
-
-        if (Math.Abs(_pdfViewerControl.TopContentInset - inset) >= 0.5)
-            _pdfViewerControl.TopContentInset = Math.Max(0, inset);
-    }
-
     /// <summary>How far to move a span starting at <paramref name="start"/> so it lies within [0, <paramref name="limit"/>]; the start wins when it cannot fit.</summary>
     private static double IntoView(double start, double length, double limit)
     {
@@ -1643,31 +1661,26 @@ internal partial class MainWindow : Window
 
     /// <summary>
     /// Handle toast notifications from the ViewModel.
-    /// Shows an InfoBar notification for 5 seconds, then auto-dismisses.
+    /// Shows a notice for 5 seconds, then auto-dismisses.
     /// </summary>
     private void OnToastRequested(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
     {
         try
         {
-            var infoBar = this.FindControl<FluentAvalonia.UI.Controls.FAInfoBar>("ToastInfoBar");
-            if (infoBar == null)
+            var notice = this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar");
+            if (notice == null)
                 return;
 
-            // Set severity based on toast severity level
-            infoBar.Severity = e.Severity switch
+            notice.Severity = e.Severity switch
             {
-                Excise.App.Services.ToastService.ToastSeverity.Error => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Error,
-                Excise.App.Services.ToastService.ToastSeverity.Warning => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Warning,
-                Excise.App.Services.ToastService.ToastSeverity.Success => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Success,
-                _ => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Informational
+                Excise.App.Services.ToastService.ToastSeverity.Error => Excise.App.Models.NoticeSeverity.Error,
+                Excise.App.Services.ToastService.ToastSeverity.Warning => Excise.App.Models.NoticeSeverity.Warning,
+                Excise.App.Services.ToastService.ToastSeverity.Success => Excise.App.Models.NoticeSeverity.Success,
+                _ => Excise.App.Models.NoticeSeverity.Informational
             };
-
-            // Set message and optional details
-            infoBar.Title = e.Message;
-            infoBar.Message = e.Details ?? string.Empty;
-
-            // Show the InfoBar
-            infoBar.IsOpen = true;
+            notice.Title = e.Message;
+            notice.Message = e.Details;
+            notice.IsOpen = true;
 
             // Auto-dismiss after 5 seconds using a single reusable UI-thread
             // timer. Restarting an existing timer (rather than spawning a new
@@ -1675,7 +1688,7 @@ internal partial class MainWindow : Window
             // exists, it runs on the dispatcher, and it cannot leak a callback
             // past the dispatcher's lifetime — which is what made headless GUI
             // tests flaky.
-            _toastTimer ??= CreateToastTimer(infoBar);
+            _toastTimer ??= CreateToastTimer(notice);
             _toastTimer.Stop();
             _toastTimer.Start();
         }
@@ -1691,8 +1704,8 @@ internal partial class MainWindow : Window
     private void CloseToast()
     {
         _toastTimer?.Stop();
-        if (this.FindControl<FluentAvalonia.UI.Controls.FAInfoBar>("ToastInfoBar") is { } infoBar)
-            infoBar.IsOpen = false;
+        if (this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar") is { } notice)
+            notice.IsOpen = false;
     }
 
     /// <summary>
@@ -1700,13 +1713,13 @@ internal partial class MainWindow : Window
     /// handler), on the UI thread, so it is inherently bound to the dispatcher's
     /// lifetime — no cross-thread marshaling, nothing left to drain at teardown.
     /// </summary>
-    private static DispatcherTimer CreateToastTimer(FluentAvalonia.UI.Controls.FAInfoBar infoBar)
+    private static DispatcherTimer CreateToastTimer(Excise.App.Controls.NoticeBar notice)
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         timer.Tick += (s, args) =>
         {
             timer.Stop();
-            infoBar.IsOpen = false;
+            notice.IsOpen = false;
         };
         return timer;
     }

@@ -209,7 +209,59 @@ internal partial class RenderContext
     private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null, bool interpolate = false)
     {
         using var image = ShareAsImage(bitmap);
-        _canvas.DrawImage(image, dest, ImageSampling(_canvas.TotalMatrix, bitmap.Width, bitmap.Height, dest, interpolate), paint);
+
+        // #2529: a bitmap reduced to its place's device pixels is copied onto them, not sampled again.
+        var matrix = _canvas.TotalMatrix;
+        if (TrySnapToDevicePixels(matrix, dest, out var snapped, out var width, out var height) &&
+            width == bitmap.Width && height == bitmap.Height)
+        {
+            _canvas.Save();
+            _canvas.SetMatrix(snapped);
+            _canvas.DrawImage(image, dest, new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None), paint);
+            _canvas.Restore();
+            return;
+        }
+
+        _canvas.DrawImage(image, dest, ImageSampling(matrix, bitmap.Width, bitmap.Height, dest, interpolate), paint);
+    }
+
+    /// <summary>
+    /// The matrix that puts <paramref name="dest"/> on whole device pixels, growing it outward
+    /// by less than a pixel a side, and the pixels it then covers along the image's own width
+    /// and height (#2529). An image reduced to exactly that size reaches the page in one
+    /// resampling. mutool and pdftocairo place images on the same outer rectangle. False for
+    /// a skewed placement, and on a DeviceCMYK page, whose backdrop copy of the image
+    /// (<see cref="CompositeImageIntoDeviceCmykBackdrop"/>) uses the unsnapped matrix.
+    /// </summary>
+    private bool TrySnapToDevicePixels(SKMatrix matrix, SKRect dest, out SKMatrix snapped, out int width, out int height)
+    {
+        snapped = matrix;
+        width = height = 0;
+        var upright = matrix.SkewX == 0 && matrix.SkewY == 0;
+        var quarterTurn = matrix.ScaleX == 0 && matrix.ScaleY == 0;
+        if ((!upright && !quarterTurn) || CanWriteDeviceCmykDirectly)
+            return false;
+
+        // Far enough from a pixel edge that float noise does not add a pixel.
+        const double tolerance = 0.01;
+        const double limit = 1 << 20;
+        var device = MapRect(matrix, dest);
+        if (!(device.Left > -limit && device.Top > -limit && device.Right < limit && device.Bottom < limit) ||
+            device.Width <= tolerance || device.Height <= tolerance)
+            return false;
+
+        var left = Math.Floor(device.Left + PageGridPhase.X + tolerance);
+        var top = Math.Floor(device.Top + PageGridPhase.Y + tolerance);
+        var right = Math.Max(left + 1, Math.Ceiling(device.Right + PageGridPhase.X - tolerance));
+        var bottom = Math.Max(top + 1, Math.Ceiling(device.Bottom + PageGridPhase.Y - tolerance));
+        var scaleX = (float)((right - left) / device.Width);
+        var scaleY = (float)((bottom - top) / device.Height);
+        snapped = SKMatrix.CreateScaleTranslation(
+                scaleX, scaleY, (float)(left - (device.Left * scaleX)), (float)(top - (device.Top * scaleY)))
+            .PreConcat(matrix);
+        width = (int)(upright ? right - left : bottom - top);
+        height = (int)(upright ? bottom - top : right - left);
+        return true;
     }
 
     /// <summary>
@@ -618,6 +670,13 @@ internal partial class RenderContext
     internal bool DrawsOnPageBitmap { get; init; }
 
     /// <summary>
+    /// How far a band's pixels sit from the whole page's, within half a pixel: the viewer's bands
+    /// start between pixels at most zooms. Images snap to the page's pixels (#2529), so every
+    /// band gives an image the same size.
+    /// </summary>
+    internal SKPoint PageGridPhase { get; init; }
+
+    /// <summary>
     /// #2352: true when this draw of <paramref name="imageStream"/> may decode only the
     /// target pixels inside the band's clip (<see cref="BandDecodeWindow"/>). Only for a
     /// band render on the page bitmap, and only where the decoded bitmap is drawn as it
@@ -654,6 +713,9 @@ internal partial class RenderContext
     private SKRectI? BandDecodeWindow(int targetWidth, int targetHeight)
     {
         var matrix = _canvas.TotalMatrix;
+        if (TrySnapToDevicePixels(matrix, new SKRect(0, 0, 1, 1), out var snapped, out var snappedWidth, out var snappedHeight) &&
+            snappedWidth == targetWidth && snappedHeight == targetHeight)
+            matrix = snapped; // the draw's own placement (#2529)
         if (matrix.Persp0 != 0 || matrix.Persp1 != 0 || matrix.Persp2 != 1)
             return null;
         var deviceWidth = Math.Sqrt(((double)matrix.ScaleX * matrix.ScaleX) + ((double)matrix.SkewY * matrix.SkewY));
@@ -2003,6 +2065,15 @@ internal partial class RenderContext
         var canvas = _canvas.TotalMatrix;
         deviceWidth = Math.Max(deviceWidth, Math.Sqrt((canvas.ScaleX * canvas.ScaleX) + (canvas.SkewY * canvas.SkewY)));
         deviceHeight = Math.Max(deviceHeight, Math.Sqrt((canvas.SkewX * canvas.SkewX) + (canvas.ScaleY * canvas.ScaleY)));
+
+        // #2529: the whole pixels the draw will cover, when the canvas maps the image as large
+        // as the page does (a recorded pattern cell's canvas does not).
+        if (TrySnapToDevicePixels(canvas, new SKRect(0, 0, 1, 1), out _, out var snappedWidth, out var snappedHeight) &&
+            snappedWidth >= deviceWidth - 0.01 && snappedHeight >= deviceHeight - 0.01)
+        {
+            deviceWidth = snappedWidth;
+            deviceHeight = snappedHeight;
+        }
 
         var targetWidth = deviceWidth > 0
             ? Math.Clamp((int)Math.Round(deviceWidth), 1, sourceWidth)

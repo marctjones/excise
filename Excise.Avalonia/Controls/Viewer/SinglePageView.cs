@@ -17,8 +17,7 @@ using static Excise.Avalonia.Controls.PdfViewerControl;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The single-page view (#1842, <c>docs/architecture/pdf-viewer-control-architecture.md</c>
-/// §3.2): the page render and its bitmap cache, the placeholder, render-ahead, the overlay
+/// The single-page view (#1842): the page render and its bitmap cache, the placeholder, render-ahead, the overlay
 /// layers the host draws on, letter selection, the typewriter layer, and the loading/error
 /// chrome.
 /// </summary>

@@ -18,7 +18,6 @@ namespace Excise.App.ViewModels;
 /// single-window test does) each path behaves exactly as it did before
 /// multi-document support existed.
 /// </summary>
-/// <remarks>Design: docs/architecture/main-window-architecture.md §7.</remarks>
 internal partial class MainWindowViewModel
 {
     private NotifyCollectionChangedEventHandler? _recentFilesChangedHandler;
@@ -102,7 +101,7 @@ internal partial class MainWindowViewModel
 
     /// <summary>
     /// Window ▸ Show Next Tab (+1) / Show Previous Tab (-1) (#1598): the
-    /// in-app document tabs of THIS window, not macOS's window tabs.
+    /// in-app document tabs of THIS window.
     /// </summary>
     /// <remarks>
     /// This exists on the view model because on macOS the only thing that can
@@ -118,10 +117,10 @@ internal partial class MainWindowViewModel
         _moveToNewWindowCommand ??= ReactiveCommand.Create(() => SessionHost?.MoveToNewWindow());
 
     /// <summary>
-    /// The tab strip's "+" (#1628): open another document into THIS window's
+    /// The tab strip's "+" (#1628) and File ▸ Open in New Tab (#2457): open another document into THIS window's
     /// tabs, whatever the open-mode preference says. The preference decides
-    /// where File ▸ Open lands; a button drawn on a tab strip has already told
-    /// the user where this one lands, and doing anything else would make the
+    /// where File ▸ Open lands; this command has already told the user where
+    /// this one lands, and doing anything else would make the
     /// affordance a lie.
     /// </summary>
     internal ReactiveCommand<Unit, Unit> OpenInNewTabCommand =>

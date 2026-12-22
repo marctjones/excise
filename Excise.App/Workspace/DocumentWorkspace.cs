@@ -23,7 +23,7 @@ namespace Excise.App.Workspace;
 /// window shows each, where a newly opened file goes, and the quit review.
 /// </summary>
 /// <remarks>
-/// Design: docs/architecture/main-window-architecture.md §7. One instance per
+/// One instance per
 /// application. Everything runs on the UI thread.
 /// </remarks>
 internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
@@ -97,7 +97,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     /// <paramref name="origin"/>, the window takes the origin's size and is
     /// offset from it.
     /// </summary>
-    internal MainWindow ShowInNewWindow(DocumentSession session, Window? origin = null, bool joinNativeTabs = true)
+    internal MainWindow ShowInNewWindow(DocumentSession session, Window? origin = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -129,19 +129,11 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         window.Closed += (_, _) => OnWindowClosed(window);
         _windows.Add(window);
         _activeSession = session;
+        // The other windows can now offer Merge All Windows.
+        NotifyOpenDocumentsChanged();
 
         WindowCreated?.Invoke(window);
         window.Show();
-
-        // #1552: Avalonia disables native tabbing on every window; turn it back
-        // on, and honour "Prefer tabs when opening documents" for a window
-        // opened from another one. No-ops off macOS and in a headless host.
-        if (OperatingSystem.IsMacOS())
-        {
-            MacWindowTabbing.Prepare(window, _logger);
-            if (joinNativeTabs && origin != null && !ReferenceEquals(origin, window))
-                MacWindowTabbing.JoinTabGroupIfPreferred(window, origin, _logger);
-        }
 
         return window;
     }
@@ -384,24 +376,14 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
     /// <summary>
     /// Review every session's unsaved changes, activating each dirty window
-    /// before asking. False as soon as one answer keeps its document.
+    /// before asking. False as soon as one answer keeps its document; then nothing is discarded.
     /// </summary>
-    internal async Task<bool> ReviewUnsavedChangesAsync(
+    internal Task<bool> ReviewUnsavedChangesAsync(
         string actionDescription,
         IEnumerable<DocumentSession>? sessions = null)
     {
         FinishTyping();
-        foreach (var session in (sessions ?? _sessions).ToArray())
-        {
-            if (session.IsDisposed || !session.ViewModel.HasUnsavedDocumentChanges)
-                continue;
-
-            Activate(session);
-            if (!await session.ViewModel.ConfirmDiscardUnsavedChangesAsync(actionDescription))
-                return false;
-        }
-
-        return true;
+        return UnsavedChangesReview.ConfirmDiscardAllAsync(sessions ?? _sessions, Activate, actionDescription);
     }
 
     /// <summary>
@@ -521,8 +503,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             return null;
 
         tabs.Remove(session);
-        // Moving a tab OUT must not put it straight back into a native tab group.
-        return ShowInNewWindow(session, origin, joinNativeTabs: false);
+        return ShowInNewWindow(session, origin);
     }
 
     /// <summary>

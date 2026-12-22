@@ -9,9 +9,7 @@ namespace Excise.App.Models;
 internal enum DocumentOpenMode
 {
     /// <summary>
-    /// The platform default: a new window. On macOS the system setting
-    /// "Prefer tabs when opening documents" then decides whether that window
-    /// joins the current one as a native tab.
+    /// The default: a new window, on every platform.
     /// </summary>
     Automatic,
 

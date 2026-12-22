@@ -5,7 +5,7 @@ namespace Excise.Avalonia.Controls;
 
 /// <summary>
 /// Where a <see cref="TypewriterEditorBox"/> reports what the user did to it
-/// (#1842, <c>docs/architecture/pdf-viewer-control-architecture.md</c> §3.2).
+/// (#1842).
 /// The viewer implements it: it owns the page geometry, the focus registry
 /// (#1648) and the events the host listens to.
 /// </summary>

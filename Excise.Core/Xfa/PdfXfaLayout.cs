@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Signatures;
 
 namespace Excise.Core.Xfa;
@@ -593,8 +594,17 @@ public static class PdfXfaLayout
     internal static IReadOnlyList<string> RemoveXfaFormForRedaction(PdfDocument document)
     {
         var rows = new List<string>(2);
+        if (HasXfaEntry(document) || document.Pages.Any(p => GeneratedXfaWidgets(p).Count > 0))
+            document.RedactionLedger.RestatedXfaValues.AddRange(RestatedFieldValues.Read(document));
         if (FlattenGeneratedXfaFields(document) is { } flattened)
             rows.Add(flattened);
+        // A guess at a removed value can be checked against the hash, and area redaction keeps /PieceInfo.
+        if (XfaWidgetWriter.RemoveDatasetsHash(document))
+        {
+            const string hashRow = "hash of the XFA form data (removed)";
+            document.RedactionLedger.RecordXfaRemoval(hashRow);
+            rows.Add(hashRow);
+        }
 
         if (!HasXfaEntry(document))
             return rows;
@@ -608,6 +618,8 @@ public static class PdfXfaLayout
             return rows;
 
         var row = $"/XFA ({kind}; removed whole)";
+        // The layout it filled is gone, and the session holds every value of it.
+        document.XfaFillSession = null;
         document.RedactionLedger.RecordXfaRemoval(row);
         rows.Add(row);
         return rows;

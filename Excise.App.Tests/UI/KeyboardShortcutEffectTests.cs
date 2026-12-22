@@ -542,16 +542,15 @@ public class KeyboardShortcutEffectTests
         window.Show();
         vm.WindowHost.MainWindowResolver = () => window;
 
-        FluentAvalonia.UI.Controls.FAContentDialog? requested = null;
-        ((AvaloniaDialogPresenter)vm.Dialogs).KeyboardShortcutsDialogRequested = d => requested = d;
-
         // #2456: Ctrl+/ (and GNOME's Ctrl+?) lists the shortcuts; F1 is Help.
         await window.PressKeyAsync(Key.OemQuestion, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        requested.Should().NotBeNull("Ctrl+/ must construct and request the real shortcuts dialog");
-        requested!.Title.Should().Be("Keyboard Shortcuts");
+        var dialog = window.OwnedWindows.OfType<KeyboardShortcutsDialog>()
+            .Should().ContainSingle("Ctrl+/ must open the real shortcuts dialog").Subject;
+        dialog.Title.Should().Be("Keyboard Shortcuts");
 
+        dialog.Close();
         window.Close();
     }
 

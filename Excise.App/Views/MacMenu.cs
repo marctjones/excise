@@ -31,8 +31,8 @@ internal static class MacMenu
         AvaloniaProperty.RegisterAttached<Control, string?>("PlaceAfter", typeof(MacMenu));
 
     /// <summary>
-    /// The macOS Window menu stands here instead: it carries the Control-Tab key equivalents
-    /// and AppKit's window-tab actions, which only the native menu can receive (#1598).
+    /// The macOS Window menu stands here instead: it carries the Control-Tab key
+    /// equivalents, which only the native menu can receive (#1598).
     /// </summary>
     public static readonly AttachedProperty<bool> IsWindowMenuProperty =
         AvaloniaProperty.RegisterAttached<Control, bool>("IsWindowMenu", typeof(MacMenu));

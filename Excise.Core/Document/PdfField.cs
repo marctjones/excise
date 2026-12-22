@@ -222,7 +222,8 @@ public sealed class PdfField
         if (apObj == null || _document.Resolve(apObj) is not PdfDictionary ap)
             yield break;
         var nObj = ap.GetOptional("N");
-        if (nObj == null || _document.Resolve(nObj) is not PdfDictionary normal)
+        // One appearance stream has no states: its own keys (/BBox, /Length) are not on-values.
+        if (nObj == null || _document.Resolve(nObj) is not PdfDictionary normal || normal is PdfStream)
             yield break;
         foreach (var key in normal.Keys)
             if (key.Value != "Off")

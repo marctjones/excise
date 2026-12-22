@@ -14,6 +14,9 @@ public sealed class PdfFieldWidget
         ExportValue = exportValue;
     }
 
+    /// <summary>The widget's own dictionary; null for a widget not read from a document.</summary>
+    internal PdfDictionary? Dictionary { get; init; }
+
     /// <summary>The widget rectangle in PDF page coordinates.</summary>
     public PdfRectangle Rect { get; }
 

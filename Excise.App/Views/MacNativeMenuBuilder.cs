@@ -24,7 +24,7 @@ namespace Excise.App.Views;
 /// through <see cref="Services.Input.CommandShortcutPolicy"/>, so macOS gets ⌘ and Preview's
 /// keys where Windows and Linux get Ctrl. What macOS names or places differently is said on
 /// the XAML item with <see cref="MacMenu"/>; only the Window menu is built here, because it
-/// carries AppKit integration the in-window menu has no counterpart for.
+/// carries the standard macOS window commands and the Control-Tab key equivalents.
 /// </summary>
 /// <remarks>
 /// <para>One generated menu per window, for the window's life (#1584): Avalonia.Native
@@ -322,14 +322,13 @@ internal static class MacNativeMenuBuilder
 
     /// <summary>
     /// The macOS Window menu (#1598, #1553): this window's document tabs with Safari's
-    /// Control-Tab key equivalents, AppKit's window-tab actions, then the open documents.
+    /// Control-Tab key equivalents, then the open documents.
     /// It follows the window's DataContext, the session the window shows.
     /// </summary>
     private sealed class WindowMenu : IWeakEventSubscriber<PropertyChangedEventArgs>
     {
         private readonly Menu _source;
-        private readonly List<NativeMenuItem> _tabActionItems = new();
-        private readonly List<DocumentTabSwitchCommand> _documentTabCommands = new();
+        private readonly List<TabCommand> _tabCommands = new();
         private readonly int _fixedItemCount;
         private WeakReference<MainWindowViewModel>? _observed;
         private string? _documentsSnapshot;
@@ -337,18 +336,14 @@ internal static class MacNativeMenuBuilder
         public WindowMenu(Menu source)
         {
             _source = source;
-            // ⚠️ The first two items are THE ONLY WAY Control-Tab reaches the in-app tabs on
+            // ⚠️ Show Previous/Next Tab are THE ONLY WAY Control-Tab reaches the in-app tabs on
             // macOS. MainWindow.OnTabSwitchKeyDown handles the same gesture through a
             // tunnelling KeyDown handler, which works on Windows and Linux and never fires
             // here: AppKit takes Control-Tab as a key-view/key-equivalent keystroke, so
             // Avalonia is not told (#1598, measured with a real CGEvent). Avalonia maps
             // Key.Tab to the NSMenuItem key equivalent "\t" (KeyTransform.mm), and an item's
             // native validation asks its IsEnabled, which Avalonia keeps in step with
-            // Command.CanExecute — hence the live CanExecute on DocumentTabSwitchCommand.
-            //
-            // The macOS actions below them keep AppKit's own names with "Window" added: they
-            // switch the NSWindow tab group (several excise WINDOWS merged into one), which is
-            // a different thing from the document tabs of one window.
+            // Command.CanExecute — hence the live CanExecute on TabCommand.
             Item = new NativeMenuItem("Window") { Menu = new NativeMenu() };
             var menu = Item.Menu;
             // The standard window commands come first, as in every Mac app (Apple HIG, Window menu).
@@ -359,17 +354,15 @@ internal static class MacNativeMenuBuilder
             });
             menu.Items.Add(new NativeMenuItem("Zoom") { Command = new WindowCommand(source, ZoomWindow) });
             menu.Items.Add(new NativeMenuItemSeparator());
-            menu.Items.Add(DocumentTabItem("Show Previous Tab", -1, new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
-            menu.Items.Add(DocumentTabItem("Show Next Tab", +1, new KeyGesture(Key.Tab, KeyModifiers.Control)));
-            menu.Items.Add(new NativeMenuItemSeparator());
-            menu.Items.Add(TabActionItem("Show Previous Window Tab", Workspace.MacWindowTabbing.TabAction.SelectPreviousTab));
-            menu.Items.Add(TabActionItem("Show Next Window Tab", Workspace.MacWindowTabbing.TabAction.SelectNextTab));
-            // ⚠️ #1615: these two are the APPKIT actions on the NSWindow tab group, while the
-            // in-window Window menu's identically titled items act on the in-app tabs.
-            menu.Items.Add(TabActionItem("Move Tab to New Window", Workspace.MacWindowTabbing.TabAction.MoveTabToNewWindow));
-            menu.Items.Add(TabActionItem("Merge All Windows", Workspace.MacWindowTabbing.TabAction.MergeAllWindows));
-            // No "Show or Hide Tab Bar" (#1649): AppKit's toggleTabBar: acts on the NSWindow tab
-            // bar, but excise draws its own in-window tab strip, so the item did nothing.
+            menu.Items.Add(TabItem("Show Previous Tab", vm => vm.CanSwitchTabs, vm => vm.SwitchTab(-1),
+                new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
+            menu.Items.Add(TabItem("Show Next Tab", vm => vm.CanSwitchTabs, vm => vm.SwitchTab(+1),
+                new KeyGesture(Key.Tab, KeyModifiers.Control)));
+            // The same two actions as the in-window Window menu, on the same tabs (#2457).
+            menu.Items.Add(TabItem("Move Tab to New Window",
+                vm => vm.SessionHost?.CanMoveToNewWindow == true, vm => vm.MoveToNewWindowCommand.Execute().Subscribe()));
+            menu.Items.Add(TabItem("Merge All Windows",
+                vm => vm.SessionHost?.CanMergeAllWindows == true, vm => vm.MergeAllWindowsCommand.Execute().Subscribe()));
             menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(new NativeMenuItem("Bring All to Front") { Command = new WindowCommand(source, BringAllToFront) });
             _fixedItemCount = menu.Items.Count;
@@ -403,11 +396,9 @@ internal static class MacNativeMenuBuilder
             ObserveViewModel(viewModel);
 
             var documents = viewModel?.OpenDocuments ?? [];
-            foreach (var item in _tabActionItems)
-                item.IsEnabled = documents.Count > 1;
-            // #1598: the tab-switch items take their enabled state from their command,
+            // #1598: the tab items take their enabled state from their command,
             // because that is what a native key equivalent is validated against.
-            foreach (var command in _documentTabCommands)
+            foreach (var command in _tabCommands)
                 command.RaiseCanExecuteChanged();
 
             var snapshot = string.Join('\n', documents.Select(d =>
@@ -451,18 +442,12 @@ internal static class MacNativeMenuBuilder
             _observed = new WeakReference<MainWindowViewModel>(viewModel);
         }
 
-        private NativeMenuItem DocumentTabItem(string header, int step, KeyGesture gesture)
+        private NativeMenuItem TabItem(
+            string header, Func<MainWindowViewModel, bool> canExecute, Action<MainWindowViewModel> execute, KeyGesture? gesture = null)
         {
-            var command = new DocumentTabSwitchCommand(() => ViewModel, step);
-            _documentTabCommands.Add(command);
+            var command = new TabCommand(() => ViewModel, canExecute, execute);
+            _tabCommands.Add(command);
             return new NativeMenuItem(header) { Command = command, Gesture = gesture };
-        }
-
-        private NativeMenuItem TabActionItem(string header, Workspace.MacWindowTabbing.TabAction action)
-        {
-            var item = new NativeMenuItem(header) { Command = new TabActionCommand(action) };
-            _tabActionItems.Add(item);
-            return item;
         }
     }
 
@@ -502,35 +487,22 @@ internal static class MacNativeMenuBuilder
     }
 
     /// <summary>
-    /// Show the next or previous document tab of the window (#1598). Its enabled state is a
+    /// A document-tab action on the session the window shows (#1598). Its enabled state is a
     /// property of the WINDOW, which the session does not own and can move between.
     /// </summary>
-    private sealed class DocumentTabSwitchCommand(Func<MainWindowViewModel?> viewModel, int step) : ICommand
+    private sealed class TabCommand(
+        Func<MainWindowViewModel?> viewModel, Func<MainWindowViewModel, bool> canExecute, Action<MainWindowViewModel> execute) : ICommand
     {
         public event EventHandler? CanExecuteChanged;
 
-        public bool CanExecute(object? parameter) => viewModel()?.CanSwitchTabs == true;
+        public bool CanExecute(object? parameter) => viewModel() is { } vm && canExecute(vm);
 
-        public void Execute(object? parameter) => viewModel()?.SwitchTab(step);
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// An AppKit tab action as a command, so every leaf of the menu has a command
-    /// (CommandBindingSweepTests).
-    /// </summary>
-    private sealed class TabActionCommand(Workspace.MacWindowTabbing.TabAction action) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
+        public void Execute(object? parameter)
         {
-            add { }
-            remove { }
+            if (viewModel() is { } vm)
+                execute(vm);
         }
 
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter) =>
-            Workspace.MacWindowTabbing.Perform(action, logger: null);
+        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

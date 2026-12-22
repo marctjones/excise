@@ -55,6 +55,9 @@ public class WindowShortcutResolverTests
                     // #2379: Ctrl+D bookmarks the page, new since the frozen oracle.
                     if (key == Key.D && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = WindowShortcut.BookmarkPage;
+                    // #2457: Ctrl+T opens a document in a new tab, new since the frozen oracle.
+                    if (key == Key.T && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                        expected = WindowShortcut.OpenInNewTab;
                     // #2316: F11 is Full Screen, new since the frozen oracle.
                     if (key == Key.F11 && mods == KeyModifiers.None)
                         expected = WindowShortcut.ToggleFullScreen;

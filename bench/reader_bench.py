@@ -340,9 +340,9 @@ def system_tabbing():
 
 
 def expected_layout(config, tabbing):
-    """'tabs' or 'windows'. A window-mode app turns new windows into native
-    tabs when the system setting says always (excise too: #1552 honours it)."""
-    if config["layout"] == "windows" and tabbing == "always":
+    """'tabs' or 'windows'. Preview turns new windows into native tabs when the
+    system setting says always; excise has only its own tabs (#2457)."""
+    if config["app"] != "excise" and config["layout"] == "windows" and tabbing == "always":
         return "tabs"
     return config["layout"]
 

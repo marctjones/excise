@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Core.Encryption;
@@ -42,29 +43,47 @@ public class SecurityDialogUiTests
             },
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
+        // The notice that shows the result gets its template from the app's styles, which must be in
+        // place before the window is built, as they are in the app.
+        var theme = new Styles
+        {
+            new global::Avalonia.Themes.Fluent2.Fluent2Theme(),
+            new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Excise.App/"))
+            { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") },
+        };
+        Application.Current!.Styles.Add(theme);
         var window = new SecurityDialog { DataContext = vm };
         window.Show();
-        window.UpdateLayout();
-        await KeyboardTestHelpers.FlushDispatcherAsync();
+        try
+        {
+            window.UpdateLayout();
+            await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        var applyButton = FindButtonByName(window, "Apply Security Settings");
-        applyButton.Should().NotBeNull();
-        applyButton!.IsEnabled.Should().BeFalse("no password entered yet — nothing to protect");
+            var applyButton = FindButtonByName(window, "Apply Security Settings");
+            applyButton.Should().NotBeNull();
+            applyButton!.IsEnabled.Should().BeFalse("no password entered yet — nothing to protect");
 
-        vm.NewUserPassword = "secret";
+            vm.NewUserPassword = "secret";
 
-        vm.ConfirmNewUserPassword = "secret";
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-        applyButton.IsEnabled.Should().BeTrue("a password is now entered");
+            vm.ConfirmNewUserPassword = "secret";
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            applyButton.IsEnabled.Should().BeTrue("a password is now entered");
 
-        await ClickAsync(window, applyButton);
+            await ClickAsync(window, applyButton);
 
-        applied.Should().BeTrue("a real click on Apply must reach the apply delegate");
-        vm.ResultMessage.Should().Contain("/tmp/protected.pdf");
+            applied.Should().BeTrue("a real click on Apply must reach the apply delegate");
+            vm.ResultMessage.Should().Contain("/tmp/protected.pdf");
 
-        window.UpdateLayout();
-        FindTextByContent(window, vm.ResultMessage!).Should().NotBeNull(
-            "the result must actually render in the window, not just live on the view model");
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<TextBlock>()
+                .Should().Contain(t => t.Text == vm.ResultMessage && t.IsEffectivelyVisible && t.Bounds.Height > 0,
+                    "the result must actually render in the window, not just live on the view model");
+        }
+        finally
+        {
+            window.Close();
+            Application.Current!.Styles.Remove(theme);
+        }
     }
 
     [FixedAvaloniaFact]
