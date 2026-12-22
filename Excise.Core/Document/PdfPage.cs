@@ -70,6 +70,10 @@ public partial class PdfPage
         return PdfAnnotationParser.ParseWithLazyDestinations(_document, _pageDict, LazyNamedDestinations());
     }
 
+    /// <summary>The annotations a comment list reads, each with its position in <see cref="GetAnnotations"/> (#2372).</summary>
+    internal IReadOnlyList<(int Index, PdfAnnotation Annotation)> GetReviewAnnotations() =>
+        PdfAnnotationParser.ParseReviewAnnotations(_document, _pageDict);
+
     /// <summary>
     /// AcroForm fields whose Widget annotation lives on this page (§12.7).
     /// Returns the document-wide AcroForm filtered to this page, plus any

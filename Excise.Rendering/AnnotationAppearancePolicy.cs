@@ -70,6 +70,11 @@ internal static class AnnotationAppearancePolicy
             return new(AnnotationVisibilityDisposition.HiddenByFlags, isFieldOrLink);
         }
 
+        // Table 172: replies are shown together as a thread, never individually, so a note that
+        // is a reply draws no icon of its own (#2372). The audit mode still shows it.
+        if (annotation.IsThreadedReply && !options.RevealHiddenAnnotations)
+            return new(AnnotationVisibilityDisposition.ThreadedReply, isFieldOrLink);
+
         // Invisible is narrower than its name (§12.5.3): it suppresses only
         // non-standard annotations with no handler. Standard subtypes still draw;
         // treating the bit as an unconditional skip blanked conformance fixtures.
@@ -180,6 +185,9 @@ internal enum AnnotationVisibilityDisposition
     /// </summary>
     NotPrintable,
     UnsupportedInvisible,
+
+    /// <summary>A reply shown in its thread in the comments pane, not on the page (§12.5.6.2 Table 172).</summary>
+    ThreadedReply,
 }
 
 internal enum AnnotationSynthesisKind

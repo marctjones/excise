@@ -171,6 +171,18 @@ public sealed class PdfAnnotation
     /// <summary>Annotation name/identifier (/NM).</summary>
     public string? Name { get; }
 
+    /// <summary>
+    /// A reply to another annotation: <c>/IRT</c> names one and <c>/RT</c> is R, the default
+    /// (§12.5.6.2 Table 172).
+    /// </summary>
+    public bool IsReply { get; internal init; }
+
+    /// <summary>
+    /// A note that is a reply. Table 172: replies are not displayed individually but together, as
+    /// a thread, so it has no icon on the page; the comments pane shows it (#2372).
+    /// </summary>
+    public bool IsThreadedReply => IsReply && Subtype == PdfAnnotationSubtype.Text;
+
     // ── Text-markup specific (§12.5.6.10 — Highlight/Underline/Squiggly/StrikeOut) ──
 
     /// <summary>

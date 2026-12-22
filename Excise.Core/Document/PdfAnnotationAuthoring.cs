@@ -2064,6 +2064,132 @@ public static class PdfAnnotationAuthoring
         reply.RawDictionary.SetName("RT", replyType);
     }
 
+    /// <summary>
+    /// Reply to <paramref name="parent"/> with a Text annotation of its own (§12.5.6.2, #2372).
+    /// Table 172 has readers show replies as a thread and not individually, so the reply sits on
+    /// the parent's <c>/Rect</c> with an appearance that draws nothing.
+    /// </summary>
+    public static PdfAnnotation AddReply(
+        this PdfDocument document, int pageNumber, PdfAnnotation parent, string contents, string? author = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(parent);
+        if (string.IsNullOrWhiteSpace(contents))
+            throw new ArgumentException("Annotation contents must not be empty.", nameof(contents));
+
+        var annot = NewReplyDict(document, pageNumber, parent, contents, author);
+        annot.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoZoom | PdfAnnotationFlags.NoRotate));
+        return AttachAnnotation(document, pageNumber, annot);
+    }
+
+    /// <summary>
+    /// Set the review state of <paramref name="target"/> (§12.5.6.3): a hidden Text annotation with
+    /// <c>/State</c> and <c>/StateModel</c>, in reply to the target, or to the state
+    /// <paramref name="author"/> set on it before. Without an author no <c>/T</c> is written (#2509).
+    /// </summary>
+    public static PdfAnnotation SetReviewState(
+        this PdfDocument document, int pageNumber, PdfAnnotation target, PdfReviewState state, string? author = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(target);
+
+        var by = string.IsNullOrWhiteSpace(author) ? null : author;
+        var parent = target;
+        // States are appended, so one pass in document order follows the author's chain to its end.
+        foreach (var candidate in document.GetPage(pageNumber).GetAnnotations())
+            if (PdfCommentInventory.ReviewStateOf(candidate) != null && candidate.Author == by
+                && document.Resolve(candidate.RawDictionary.GetOptional("IRT") ?? PdfNull.Instance) is PdfDictionary inReplyTo
+                && ReferenceEquals(inReplyTo, parent.RawDictionary))
+            {
+                parent = candidate;
+            }
+
+        var annot = NewReplyDict(
+            document, pageNumber, parent, by == null ? $"{state}" : $"{state} set by {by}", by);
+        annot.SetInt("F", (int)(PdfAnnotationFlags.Hidden | PdfAnnotationFlags.Print
+            | PdfAnnotationFlags.NoZoom | PdfAnnotationFlags.NoRotate));
+        annot.SetString("StateModel", "Review");
+        annot.SetString("State", state.ToString());
+        return AttachAnnotation(document, pageNumber, annot);
+    }
+
+    private static PdfDictionary NewReplyDict(
+        PdfDocument document, int pageNumber, PdfAnnotation parent, string contents, string? author)
+    {
+        var parentRef = document.GetReferenceTo(parent.RawDictionary)
+            ?? MakeIndirect(document, pageNumber, parent.RawDictionary);
+
+        // A Text annotation may have an empty /Rect (§12.5.6.4); the reply's covers the icon it draws.
+        var rect = parent.Rect.Normalize();
+        if (rect.Width <= 0 || rect.Height <= 0)
+            rect = new PdfRectangle(rect.Left, rect.Top - PdfAnnotation.TextIconSize, rect.Left + PdfAnnotation.TextIconSize, rect.Top);
+
+        var annot = NewAnnotationDict("Text", rect);
+        annot.SetString("Contents", contents);
+        if (!string.IsNullOrWhiteSpace(author))
+            annot.SetString("T", author);
+        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
+        annot.SetName("Name", "Comment");
+        annot["IRT"] = parentRef;
+        annot.SetName("RT", "R");
+
+        var nothing = new PdfStream(Array.Empty<byte>());
+        nothing.SetName("Type", "XObject");
+        nothing.SetName("Subtype", "Form");
+        nothing.SetInt("FormType", 1);
+        nothing["BBox"] = PdfArray.FromRectangle(0, 0, rect.Width, rect.Height);
+        nothing["Resources"] = new PdfDictionary();
+        var ap = new PdfDictionary();
+        ap["N"] = document.AddIndirectObject(nothing);
+        annot["AP"] = ap;
+        return annot;
+    }
+
+    /// <summary>Give an annotation written directly in <c>/Annots</c> the object number an <c>/IRT</c> needs.</summary>
+    private static PdfReference MakeIndirect(PdfDocument document, int pageNumber, PdfDictionary annotation)
+    {
+        if (document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            for (var i = 0; i < annots.Count; i++)
+                if (ReferenceEquals(annots[i], annotation))
+                {
+                    var reference = document.AddIndirectObject(annotation);
+                    annots[i] = reference;
+                    return reference;
+                }
+
+        throw new InvalidOperationException($"The annotation replied to is not on page {pageNumber}.");
+    }
+
+    /// <summary>
+    /// Remove an annotation with every reply to it, state and grouped annotation
+    /// (<c>/IRT</c>, directly or through another reply), as <see cref="RemoveAnnotation"/> does one.
+    /// A reply left behind would lose its <c>/IRT</c> at save and turn into a stray note (#2372).
+    /// </summary>
+    /// <returns>Whether <paramref name="annotation"/> itself was on the page.</returns>
+    public static bool RemoveAnnotationThread(this PdfDocument document, int pageNumber, PdfAnnotation annotation)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(annotation);
+
+        var thread = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance) { annotation.RawDictionary };
+        var others = document.GetPage(pageNumber).GetAnnotations()
+            .Where(a => a.RawDictionary.GetOptional("IRT") != null).ToList();
+        bool grew;
+        do
+        {
+            grew = false;
+            foreach (var other in others)
+                if (document.Resolve(other.RawDictionary.GetOptional("IRT")!) is PdfDictionary parent && thread.Contains(parent))
+                    grew |= thread.Add(other.RawDictionary);
+        }
+        while (grew);
+
+        foreach (var other in others)
+            if (!ReferenceEquals(other.RawDictionary, annotation.RawDictionary) && thread.Contains(other.RawDictionary))
+                document.RemoveAnnotation(pageNumber, other);
+        return document.RemoveAnnotation(pageNumber, annotation);
+    }
+
     private static PdfAnnotation AddShapeAnnotation(
         PdfDocument document,
         int pageNumber,

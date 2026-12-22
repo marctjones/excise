@@ -530,7 +530,7 @@ public partial class PdfViewerControl
         for (var i = annots.Count - 1; i >= 0; i--)
         {
             var a = annots[i];
-            if (a.Subtype == PdfAnnotationSubtype.Link) continue;
+            if (a.Subtype == PdfAnnotationSubtype.Link || a.IsThreadedReply) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
             if (a.IsReadOnly) continue; // #2508: ReadOnly shows no hover text
@@ -558,6 +558,7 @@ public partial class PdfViewerControl
         {
             var a = annots[i];
             if (a.Subtype is PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup or PdfAnnotationSubtype.Widget) continue;
+            if (a.IsThreadedReply) continue; // #2372: drawn in its thread, not on the page
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden) || a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
             if (a.IsReadOnly) continue; // #2508: ReadOnly does not respond to clicks
             if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
@@ -584,7 +585,7 @@ public partial class PdfViewerControl
         for (var i = annots.Count - 1; i >= 0; i--)
         {
             var a = annots[i];
-            if (a.Subtype != PdfAnnotationSubtype.Text) continue;
+            if (a.Subtype != PdfAnnotationSubtype.Text || a.IsThreadedReply) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
             if (a.IsReadOnly) continue; // #2508: a ReadOnly note neither opens nor moves

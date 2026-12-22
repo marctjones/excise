@@ -43,14 +43,44 @@ internal static class PdfAnnotationParser
         return result;
     }
 
+    /// <summary>
+    /// The page's annotations a comment list reads (<see cref="PdfCommentInventory.IsReviewSubtype"/>),
+    /// each with its position in <see cref="Parse"/>'s list. The rest are counted, not parsed: a book's
+    /// links would each resolve a destination, for every page, on every edit (#2372).
+    /// </summary>
+    internal static IReadOnlyList<(int Index, PdfAnnotation Annotation)> ParseReviewAnnotations(
+        PdfDocument doc, PdfDictionary pageDict)
+    {
+        if (pageDict.GetOptional("Annots") is not { } annotsObj || doc.Resolve(annotsObj) is not PdfArray annots)
+            return Array.Empty<(int, PdfAnnotation)>();
+
+        var result = new List<(int, PdfAnnotation)>();
+        var index = 0;
+        foreach (var entry in annots)
+        {
+            if (doc.Resolve(entry) is not PdfDictionary annot || RectOf(doc, annot) == null) continue;
+            if (PdfCommentInventory.IsReviewSubtype(ParseSubtype(annot.GetNameOrNull("Subtype")))
+                && ParseOne(doc, annot, null) is { } parsed)
+            {
+                result.Add((index, parsed));
+            }
+            index++;
+        }
+        return result;
+    }
+
+    /// <summary>The annotation's /Rect array; null when it has none, and is then no annotation (Table 166).</summary>
+    private static PdfArray? RectOf(PdfDocument doc, PdfDictionary annot) =>
+        doc.Resolve(annot.GetOptional("Rect") ?? PdfNull.Instance) is PdfArray { Count: >= 4 } rect ? rect : null;
+
     private static PdfAnnotation? ParseOne(
         PdfDocument doc,
         PdfDictionary annot,
         System.Func<System.Collections.Generic.Dictionary<string, PdfObject>?>? namedDests)
     {
         // Rect is mandatory for all annotations
-        var rectArr = doc.Resolve(annot.GetOptional("Rect") ?? (PdfObject)PdfNull.Instance) as PdfArray;
-        if (rectArr == null || rectArr.Count < 4) return null;
+        var rectArr = RectOf(doc, annot);
+        if (rectArr == null) return null;
 
         var rect = new PdfRectangle(
             rectArr.GetNumber(0), rectArr.GetNumber(1),
@@ -131,7 +161,11 @@ internal static class PdfAnnotationParser
             borderWidth, interior, borderStyle, borderDash,
             hasAppearance,
             annot,
-            popupRect);
+            popupRect)
+        {
+            IsReply = annot.GetOptional("IRT") is { } irt && doc.Resolve(irt) is PdfDictionary
+                && annot.GetNameOrNull("RT") != "Group",
+        };
     }
 
     private static bool TryNumber(PdfObject obj, out double v)
