@@ -9,7 +9,8 @@ using SkiaSharp;
 namespace Excise.App.Services;
 
 /// <summary>
-/// Image files as PDF pages (#2375): one page per image, the image filling it. A JPEG goes in as it
+/// Image files as PDF pages (#2375): one page per image, the image filling it, and
+/// one for each page of a TIFF (#2380). A JPEG goes in as it
 /// is, without recompressing, but without its metadata: a phone photo carries the place it was taken.
 /// </summary>
 internal static class ImagePages
@@ -26,9 +27,12 @@ internal static class ImagePages
     /// </summary>
     private const double LowestStatedDpi = 100, HighestStatedDpi = 4800;
 
+    /// <summary>A fax in standard resolution is 204 dots an inch across and only 98 down.</summary>
+    private const double LowestOtherDpi = 50;
+
     /// <summary>Extensions offered in the file pickers and accepted as pages.</summary>
     public static IReadOnlyList<string> Extensions { get; } =
-        [".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp"];
+        [".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tif", ".tiff"];
 
     public static bool IsImage(string path) =>
         Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
@@ -36,39 +40,22 @@ internal static class ImagePages
     /// <summary>How many pages <see cref="ToDocument"/> makes, without decoding the image.</summary>
     public static int CountPages(string path)
     {
-        using var stream = File.OpenRead(path);
-        using var codec = SKCodec.Create(stream) ?? throw Unreadable(path);
+        var bytes = File.ReadAllBytes(path);
+        if (TiffFile.IsTiff(bytes))
+            return new TiffFile(bytes).PageCount;
+        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
         return 1;
     }
 
-    /// <summary>A new document with a page for the image at <paramref name="path"/>.</summary>
+    /// <summary>A new document with a page for the image at <paramref name="path"/>, or for each page of a TIFF.</summary>
     /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
     public static PdfDocument ToDocument(string path)
     {
         var bytes = File.ReadAllBytes(path);
-        SKEncodedOrigin origin;
-        PdfImage image;
-        using (var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path))
-        {
-            origin = codec.EncodedOrigin;
-            image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
-                ?? Decode(codec, path);
-        }
-
-        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
-            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
-        var (width, height) = PageSize(
-            turned ? image.Height : image.Width, turned ? image.Width : image.Height, ImageFileDensity.Read(bytes));
-
         var document = PdfDocument.CreateNew();
         try
         {
-            var page = document.Pages.AddBlank(width, height);
-            using var graphics = page.GetGraphics();
-            var (a, b, c, d, e, f) = Placement(origin, width, height);
-            graphics.Transform(a, b, c, d, e, f);
-            graphics.DrawImage(image, 0, 0, 1, 1);
-            graphics.Flush();
+            AddPages(document, bytes, path);
             return document;
         }
         catch
@@ -78,6 +65,38 @@ internal static class ImagePages
         }
     }
 
+    private static void AddPages(PdfDocument document, byte[] bytes, string path)
+    {
+        if (TiffFile.IsTiff(bytes))
+        {
+            var tiff = new TiffFile(bytes);
+            for (var i = 0; i < tiff.PageCount; i++)
+                AddPage(document, tiff.Image(i), tiff.Orientation(i), tiff.Density(i));
+            return;
+        }
+
+        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
+        var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
+            ?? Decode(codec, path);
+        AddPage(document, image, codec.EncodedOrigin, ImageFileDensity.Read(bytes));
+    }
+
+    private static void AddPage(PdfDocument document, PdfImage image, SKEncodedOrigin origin, (double X, double Y)? dpi)
+    {
+        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        // The stated resolution belongs to the stored rows and columns, which a turn swaps.
+        var (width, height) = turned
+            ? PageSize(image.Height, image.Width, dpi is { } d ? (d.Y, d.X) : null)
+            : PageSize(image.Width, image.Height, dpi);
+        var page = document.Pages.AddBlank(width, height);
+        using var graphics = page.GetGraphics();
+        var (a, b, c, d2, e, f) = Placement(origin, width, height);
+        graphics.Transform(a, b, c, d2, e, f);
+        graphics.DrawImage(image, 0, 0, 1, 1);
+        graphics.Flush();
+    }
+
     /// <summary>
     /// The page for an image shown at <paramref name="pixelWidth"/> x <paramref name="pixelHeight"/>:
     /// its true size when the file states a real resolution, as scanners do; otherwise 96 pixels to
@@ -85,7 +104,8 @@ internal static class ImagePages
     /// </summary>
     internal static (double Width, double Height) PageSize(int pixelWidth, int pixelHeight, (double X, double Y)? dpi)
     {
-        if (dpi is { X: >= LowestStatedDpi and <= HighestStatedDpi, Y: >= LowestStatedDpi and <= HighestStatedDpi } stated)
+        if (dpi is { X: >= LowestOtherDpi and <= HighestStatedDpi, Y: >= LowestOtherDpi and <= HighestStatedDpi } stated
+            && Math.Max(stated.X, stated.Y) >= LowestStatedDpi)
             return (pixelWidth * 72 / stated.X, pixelHeight * 72 / stated.Y);
 
         double width = pixelWidth * 0.75, height = pixelHeight * 0.75;

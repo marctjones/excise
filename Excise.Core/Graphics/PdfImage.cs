@@ -14,6 +14,7 @@ public sealed class PdfImage
     private readonly byte[] _data;
     private readonly byte[]? _alpha;
     private readonly string? _jpegColorSpace;
+    private readonly PdfStream? _stream;
 
     private PdfImage(int width, int height, byte[] data, byte[]? alpha, string? jpegColorSpace)
     {
@@ -36,7 +37,7 @@ public sealed class PdfImage
     /// <summary>Height in pixels.</summary>
     public int Height { get; }
 
-    /// <summary>SHA-256 of the kind, size, pixels or JPEG bytes, and alpha: equal images share one XObject.</summary>
+    /// <summary>SHA-256 of the kind, size, pixels or JPEG bytes, and alpha: equal images share one XObject. One built by <see cref="FromStream"/> is only ever itself.</summary>
     internal string Identity { get; }
 
     /// <summary>
@@ -107,11 +108,25 @@ public sealed class PdfImage
         throw Refuse("is a JPEG with no frame header");
     }
 
+    /// <summary>
+    /// An image XObject the caller has built (its filter, depth and colour space included), for one
+    /// document: a TIFF's fax-coded page or indexed colours, which the public factories do not take (#2380).
+    /// </summary>
+    internal static PdfImage FromStream(PdfStream image, int width, int height) => new(image, width, height);
+
+    private PdfImage(PdfStream image, int width, int height)
+    {
+        (Width, Height, _data, _stream) = (width, height, [], image);
+        Identity = Guid.NewGuid().ToString("N");
+    }
+
     private static ArgumentException Refuse(string why) => new($"The image {why}.");
 
     /// <summary>Add this image to <paramref name="document"/> as a new image XObject.</summary>
     internal PdfReference AddTo(PdfDocument document)
     {
+        if (_stream != null)
+            return document.AddIndirectObject(_stream);
         if (_jpegColorSpace == null)
             return PdfImageXObject.AddRgb(document, _data, Width, Height, _alpha);
         var image = new PdfStream();

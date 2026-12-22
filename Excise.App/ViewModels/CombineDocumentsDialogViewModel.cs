@@ -88,7 +88,7 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     public string Summary => Files.Count switch
     {
         0 => "Add the PDFs and images to combine.",
-        1 when CanCombine => "1 image, saved as a PDF with one page.",
+        1 when CanCombine => "1 image, saved as a PDF.",
         1 => "Add at least one more file.",
         _ => $"{Files.Count} files, combined from top to bottom.",
     };

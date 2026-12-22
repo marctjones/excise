@@ -59,8 +59,8 @@ internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
 
     /// <summary>The full path of the open document, or null when none is open.</summary>
     internal string? FilePath =>
-        ViewModel.IsDocumentLoaded && !string.IsNullOrEmpty(ViewModel.CurrentFilePath)
-            ? ViewModel.CurrentFilePath
+        ViewModel.IsDocumentLoaded && !string.IsNullOrEmpty(ViewModel.DocumentPath)
+            ? ViewModel.DocumentPath
             : null;
 
     internal void AttachToWindow(Window? window) => Window = window;

@@ -111,6 +111,7 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
 - **Insert Pages…** asks for PDFs or pictures, then which pages to bring in from a single PDF
   (all of them, or a list such as `1-3, 7`, inserted in the order typed) and where they go:
   before or after the current page, or at the end. Each picture becomes one page.
+- **Drop files on Thumbnails** to insert all their pages where the line shows.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use
@@ -135,8 +136,8 @@ Undo/Redo reverses pending edits; saving commits the text and clears edit histor
 
 ## Combine files, or make a PDF from pictures
 
-Choose **Document → Combine Files into PDF…** and select PDFs, pictures (JPEG, PNG, BMP, GIF,
-WebP) or both. One picture is enough to make a PDF. A list shows them in
+Choose **Document → Combine Files into PDF…** and select PDFs, pictures (JPEG, PNG, TIFF, BMP,
+GIF, WebP) or both. One picture is enough to make a PDF. A list shows them in
 the order they will be combined: select one and use **Move Up** / **Move Down** (`Alt+↑` /
 `Alt+↓`), **Remove** it, **Add Files…**, or add the open document by name (its saved file;
 unsaved changes are not included). **Combine…** then asks for the output file.

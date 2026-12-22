@@ -736,7 +736,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
         ? "No document open"
-        : System.IO.Path.GetFileName(_currentFilePath);
+        : System.IO.Path.GetFileName(DocumentPath);
 
     /// <summary>
     /// Gets the text content of the currently displayed page via the text extraction service.
@@ -1425,7 +1425,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // null there, so the command returned having written nothing. Every GUI
         // test that wanted to save therefore called SaveFileAsAsync(path)
         // directly, which cannot catch the command being mis-wired.
-        var filePath = await PickSavePdfPathAsync("Save PDF As", _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
+        var filePath = await PickSavePdfPathAsync("Save PDF As", _openedImage != null
+            ? System.IO.Path.GetFileName(SuggestionPath)
+            : _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
 
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -1475,6 +1477,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             {
                 _currentFilePath = filePath;
                 FileState.UpdateCurrentPath(filePath);
+                ReleaseOpenedImage(_openedImage); // #2380: it is a PDF of its own now
             }
             // Saved edits are committed to the file; nothing before this point
             // remains reversible in-session (#782).
@@ -1561,6 +1564,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             SaveDocumentState();
             _documentService.CloseDocument();
+            ReleaseOpenedImage(_openedImage);
             ResetClosedDocumentWorkspaceState();
             PublishClosedDocumentState();
 
@@ -1690,7 +1694,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
-    string IPageImageExportHost.CurrentFilePath => _currentFilePath;
+    string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
     internal LinkActions Links { get; }
@@ -1889,7 +1893,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (string.IsNullOrEmpty(_currentFilePath) || !_documentService.IsDocumentLoaded)
                 return;
 
-            var filePath = _currentFilePath;
+            var filePath = DocumentPath;
             var zoom = ZoomLevel;
             var pageIndex = CurrentPageIndex;
             _settingsStore.Update(settings => settings.UpdateDocumentState(filePath, zoom, pageIndex));

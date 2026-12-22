@@ -77,7 +77,7 @@ internal partial class MainWindowViewModel
         {
             Title = "Save Signed Copy",
             DefaultExtension = "pdf",
-            SuggestedFileName = SuggestSignedFilename(_currentFilePath),
+            SuggestedFileName = SuggestSignedFilename(SuggestionPath),
             Filters = new[] { FilePickerFilters.Pdf },
         });
 

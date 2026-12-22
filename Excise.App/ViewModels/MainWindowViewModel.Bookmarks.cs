@@ -18,7 +18,7 @@ internal partial class MainWindowViewModel : IBookmarksPaneHost
             this.RaisePropertyChanged(nameof(HasBookmarks));
     }
 
-    string IBookmarksPaneHost.CurrentFilePath => _currentFilePath;
+    string IBookmarksPaneHost.CurrentFilePath => DocumentPath;
 
     void IBookmarksPaneHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 

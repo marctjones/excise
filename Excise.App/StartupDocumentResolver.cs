@@ -56,7 +56,8 @@ internal static class StartupDocumentResolver
             if (path == null)
                 continue;
 
-            if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)
+                && !ImagePages.IsImage(path))
                 continue;
 
             if (File.Exists(path))
