@@ -1,0 +1,52 @@
+# Makes test PDFs with other people's tools (#2198 step 3): the same texts through pdfLaTeX,
+# XeLaTeX, LuaLaTeX, LibreOffice, Typst, WeasyPrint and Ghostscript's ps2pdf, so a defect
+# seen with one of them points at that tool's habits.
+#
+# By hand, from the repository root:
+#   podman build -t excise-corpus-generator containers/corpus-generator
+#   mkdir -p test-pdfs/generated-producers
+#   podman run --rm --network none -v "$PWD/test-pdfs/generated-producers:/out" excise-corpus-generator
+#
+# The PDFs are gitignored. Sources and licences:
+#   alice, federalist   Project Gutenberg eBooks 11 and 1404, public domain in the US
+#   udhr-*              Universal Declaration of Human Rights, UN translations, from
+#                       github.com/unicode-org/udhr
+#   office, slides,     written for this container
+#   ledger
+FROM docker.io/library/debian:trixie-slim
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates curl xz-utils python3 ghostscript poppler-utils weasyprint \
+        libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+        texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
+        texlive-xetex texlive-luatex texlive-lang-arabic texlive-lang-chinese texlive-lang-japanese texlive-lang-korean texlive-lang-other \
+        lmodern cm-super fonts-liberation fonts-crosextra-carlito \
+        fonts-noto-core fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    case "$(uname -m)" in \
+      aarch64) deb=arm64; pandoc=78dd618967876d37e7afea776b0bf074a866751b28be55c44216c3fbae6f1794; \
+               typst=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee ;; \
+      x86_64)  deb=amd64; pandoc=8cb01c687bb34322bbd52e8f159ef91132cba729030f047ffcb4a9cc8b2f35e4; \
+               typst=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c ;; \
+    esac; \
+    cd /tmp; \
+    curl -fsSLo pandoc.deb "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-1-$deb.deb"; \
+    curl -fsSLo typst.tar.xz "https://github.com/typst/typst/releases/download/v0.15.1/typst-$(uname -m)-unknown-linux-musl.tar.xz"; \
+    echo "$pandoc  pandoc.deb" | sha256sum -c; echo "$typst  typst.tar.xz" | sha256sum -c; \
+    dpkg -i pandoc.deb; \
+    tar -xJf typst.tar.xz --strip-components=1 -C /usr/local/bin --wildcards '*/typst'; \
+    rm pandoc.deb typst.tar.xz
+
+RUN set -eux; mkdir -p /src; cd /src; \
+    curl -fsSLo alice.txt https://www.gutenberg.org/cache/epub/11/pg11.txt; \
+    curl -fsSLo federalist.txt https://www.gutenberg.org/cache/epub/1404/pg1404.txt; \
+    for l in arb heb hin cmn_hans jpn kor; do \
+        curl -fsSLo "udhr_$l.xml" "https://raw.githubusercontent.com/unicode-org/udhr/e6a1b6f8cb048fba115d6b81bab47875a4eca0d8/data/udhr/udhr_$l.xml"; \
+    done
+
+COPY make-texts.py generate.sh office.md slides.md ledger.csv /src/
+RUN cd /src && python3 -I make-texts.py && luaotfload-tool --update >/dev/null 2>&1
+
+ENTRYPOINT ["/bin/bash", "/src/generate.sh"]

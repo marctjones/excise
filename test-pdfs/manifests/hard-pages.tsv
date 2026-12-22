@@ -1,0 +1,18 @@
+# Pages that have caused drawing defects or are heaviest to draw (#2333).
+# corpus-scan test-pdfs --page-manifest <this file> --extra-oracles all,apple --oracle-policy always
+altona/eci_altona-test-suite-v2_technical2_x4.pdf	1
+altona/eci_altona-test-suite-v2_technical2_one-patch-per-page_x4.pdf	5
+altona/eci_altona-test-suite-v2_technical2_one-patch-per-page_x4.pdf	7
+reader-bench/plans-x20.pdf	1
+federal/irs-1040-instructions.pdf	1
+pdfium/bug_2034.pdf	1
+pdfjs/issue19517.pdf	1
+pdfjs/bug1721218_reduced.pdf	1
+pdfjs/bug1703683_page2_reduced.pdf	1
+ghent/extracted/patches/Ghent_PDF_Output_Suite_V50_Patches/Categories/2-SPOT/Patches/GWG030_Gray_K_black_OP_X1.pdf	1
+pdfjs/freeculture.pdf	1
+producer-sample/safedocs/0002177.pdf	1
+producer-sample/safedocs/0017129.pdf	7
+producer-sample/safedocs/0042374.pdf	1
+producer-sample/govdocs1/000142.pdf	1
+producer-sample/govdocs1/000142.pdf	4
