@@ -21,3 +21,4 @@ Use the left column; do not use the right.
 | Match without spaces | No space too |
 | Also match word forms | Word forms |
 | Regular expression | Regex |
+| Combine Files into PDF | Combine Documents, Merge |
