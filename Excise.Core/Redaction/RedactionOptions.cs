@@ -421,7 +421,8 @@ public sealed record RedactionOptions
     /// <summary>
     /// Strip the document <c>/Info</c> dictionary and the XMP <c>/Metadata</c>
     /// packet WHOLESALE instead of cutting the term out of them, keeping only
-    /// the PDF/A and PDF/UA identifications (#1507/#1586). Default true.
+    /// the PDF/A and PDF/UA identifications (#1507/#1586). The metadata inside
+    /// each JPEG picture goes too (#1689). Default true.
     /// Enforced by: Core.
     /// </summary>
     /// <remarks>

@@ -105,6 +105,13 @@ release notes:
   some owner-password-only flows, unsupported compression filters, invalid
   geometry, and intentionally malformed xref/stream structures are classified by
   the corpus scanner rather than treated as everyday-release blockers.
+- **Redaction and the position of the remaining text** — by default the gap a
+  removed word leaves still shows how wide it was, which can narrow a name down
+  to a few candidates. The Maximum profile, `--fixed-marker` and `--close-width`
+  close it. Small shifts on the letters that remain on the line are kept in
+  every mode, and in files from some programs they depend on the removed text.
+  Redact the whole line where that matters. See
+  [REDACTION_BASELINE.md](REDACTION_BASELINE.md) (#1689).
 - **Text-extraction parity** — redaction completeness is bounded by extraction
   coverage: `RedactText` cannot remove what excise cannot read, and reports
   success anyway (#637). This is a dated measurement, not a standing property.

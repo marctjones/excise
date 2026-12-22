@@ -7,14 +7,14 @@
 
 # excise
 
-A cross-platform PDF editor for macOS, Windows and Linux, written in C# on .NET 10 with Avalonia. It removes redacted content from the PDF itself instead of drawing a black box over it. The parser, writer, renderer and redaction engine are all in this repository, with no third-party PDF library.
+A cross-platform PDF editor for macOS, Windows and Linux, written in C# on .NET 10 with Avalonia. It removes redacted content from the PDF itself instead of only drawing a black box over it. The parser, writer, renderer and redaction engine are all in this repository, with no third-party PDF library.
 
 [![Release](https://img.shields.io/github/v/release/marctjones/excise)](https://github.com/marctjones/excise/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## What it does
 
-- **Redaction that removes content.** Text, images and vector graphics are cut out of the PDF's content streams. Metadata, attachments, JavaScript, thumbnails and hidden layers are scrubbed by default, and every removal is reported. Results are checked with independent tools (mutool, pdftotext), never with excise itself; how the checks work is in [LOCAL_GATES.md](LOCAL_GATES.md).
+- **Redaction that removes content.** Text, images and vector graphics are cut out of the PDF's content streams. Metadata, attachments, JavaScript, thumbnails and hidden layers are scrubbed by default, and every removal is reported. Results are checked with independent tools (mutool, pdftotext), never with excise itself; how the checks work is in [LOCAL_GATES.md](LOCAL_GATES.md). Removing the letters is not always enough: by default the space a removed word leaves still shows how wide it was, which can narrow down a name. The Maximum profile closes that space. [How Excise compares with published attacks](docs/REDACTION_BASELINE.md) has the details.
 - **Read and navigate.** Skia rendering, search, text selection and copy, thumbnails, outlines, and several documents at once.
 - **Fill forms.** Fill and flatten AcroForm fields and create new fields. Dynamic XFA layouts are experimental: they may omit or move content. `excise fill-form` fills a dynamic XFA form and lays it out again; the app shows such forms read-only. FormCalc calculations run in excise's own interpreter; JavaScript never runs.
 - **Annotate.** Highlight, underline, strike-out and squiggly markup, sticky notes, shapes, stamps (including image stamps for signatures), ink, lines and polygons. Typewriter text can be placed on flat PDFs.

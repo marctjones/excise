@@ -2,10 +2,10 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 
-namespace Excise.App.Services;
+namespace Excise.Core.Graphics;
 
 /// <summary>
-/// Drops what a JPEG carries beside its picture (#2375): EXIF with the camera and the place, XMP,
+/// Drops what a JPEG carries beside its picture (#2375, #1689): EXIF with the camera and the place, XMP,
 /// IPTC, comments, and anything after the picture, such as the video of a motion photo. The
 /// compressed picture is copied byte for byte.
 /// </summary>

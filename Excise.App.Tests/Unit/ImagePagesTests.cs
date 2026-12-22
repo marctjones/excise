@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Excise.Core.Graphics;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;

@@ -7,6 +7,7 @@ using Excise.Core.Primitives;
 using Excise.Core.Tests.Redaction.Recovery;
 using Excise.Core.Redaction;
 using Excise.TestSupport;
+using Excise.Core.Tests.Content;
 using Xunit;
 
 namespace Excise.Core.Tests.Text.Segmentation;
@@ -216,6 +217,49 @@ public class RedactionProfileTests
             doc.RedactText(trap.Token, RedactionOptions.Default with { RemoveThumbnails = false });
             AllText(doc.SaveToBytes()).Should().Contain("/Thumb", "planted failure");
         }
+    }
+
+    /// <summary>#1689: a JPEG carries metadata of its own, here behind an outer text filter.</summary>
+    [Fact]
+    public void StripDocumentMetadata_TakesTheMetadataInsideAJpeg_AndKeepsThePicture()
+    {
+        byte[] start = [0xFF, 0xD8];
+        // Adobe's colour transform, one table, and a scan with a stuffed 0xFF in it.
+        byte[] picture = [0xFF, 0xEE, 0, 4, 1, 2, 0xFF, 0xDB, 0, 4, 9, 9, 0xFF, 0xDA, 0, 3, 7, 5, 0xFF, 0, 6, 0xFF, 0xD9];
+        byte[] jpeg = [.. start, 0xFF, 0xE1, 0, 11, .. "Zanzibar!"u8, 0xFF, 0xFE, 0, 10, .. "Zanzibar"u8, .. picture];
+
+        foreach (var strip in new[] { true, false })
+        {
+            using var doc = PdfDocument.Open(WithJpeg(jpeg));
+            var report = doc.RedactText("Zanzibar", RedactionOptions.Default with { StripDocumentMetadata = strip });
+            var saved = doc.SaveToBytes();
+
+            (saved.AsSpan().IndexOf([.. start, .. picture]) > 0).Should().Be(strip, "the picture is copied byte for byte");
+            report.Removals.Any(r => r.Feature.Contains("picture(s) with metadata")).Should().Be(strip);
+            AllText(saved).Contains("/ColorTransform").Should().BeTrue("the picture is decoded with it");
+        }
+    }
+
+    [Fact]
+    public void StripDocumentMetadata_ReportsAPictureItCannotRead()
+    {
+        using var doc = PdfDocument.Open(WithJpeg("no JPEG"u8.ToArray()));
+
+        var report = doc.RedactText("Zanzibar", RedactionOptions.Default);
+
+        report.IsCleanSuccess.Should().BeFalse();
+        report.Carriers.Should().Contain(c => c.Carrier.StartsWith("metadata inside picture"));
+    }
+
+    private static byte[] WithJpeg(byte[] jpeg)
+    {
+        var hex = Convert.ToHexString(jpeg) + ">";
+        return ContentStreamFixture.Build(
+            "BT /F1 12 Tf 20 700 Td (Zanzibar) Tj ET q 50 0 0 50 20 20 cm /I Do Q",
+            extraResources: "/XObject << /I 6 0 R >>",
+            extraObjects: "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 "
+                + "/ColorSpace /DeviceRGB /Filter [/ASCIIHexDecode /DCTDecode] "
+                + $"/DecodeParms [null << /ColorTransform 0 >>] /Length {hex.Length} >>\nstream\n{hex}\nendstream\nendobj\n");
     }
 
     // ── hidden optional content ─────────────────────────────────────────────
