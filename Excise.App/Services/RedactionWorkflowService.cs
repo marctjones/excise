@@ -29,7 +29,7 @@ internal sealed class RedactionWorkflowService
     public RedactionMarkResult CaptureMark(RedactionMarkRequest request)
     {
         var previewText = string.Empty;
-        if (!string.IsNullOrWhiteSpace(request.SourcePath))
+        if (request.Document is { } document)
         {
             try
             {
@@ -38,8 +38,9 @@ internal sealed class RedactionWorkflowService
                 // the user had navigated since drawing, the mapper threw on the
                 // page mismatch and the preview was silently empty for an area
                 // that Apply (which uses PageArea.PageNumber) still redacts.
-                using var document = PdfDocument.Open(request.SourcePath);
                 var page = document.GetPage(request.PageArea.PageNumber);
+                // #2562: filling in a form field does not clear the page's cached text.
+                page.InvalidateTextExtractionCache();
                 var area = PdfCoordinateMapper.ToContentPoints(page, request.PageArea).ToPdfRectangle();
                 // #1834: this text is the carrier-scrub term list, so it takes
                 // the letters RedactionService.RedactArea removes (AnyOverlap)
@@ -129,12 +130,13 @@ internal sealed class RedactionWorkflowService
 }
 
 /// <summary>
-/// A mark to capture. The page is <see cref="PdfPageRect.PageNumber"/> of
+/// A mark to capture. <paramref name="Document"/> is the open document, not its file (#2562):
+/// unsaved page and form changes, and a password, make the two differ. The page is <see cref="PdfPageRect.PageNumber"/> of
 /// <paramref name="PageArea"/>; there is deliberately no separate page index, so
 /// the preview cannot read a different page than the one Apply redacts (#1490).
 /// </summary>
 internal readonly record struct RedactionMarkRequest(
-    string? SourcePath,
+    PdfDocument? Document,
     PdfPageRect PageArea);
 
 internal sealed record RedactionMarkResult(PdfPageRect PageArea, string PreviewText);
