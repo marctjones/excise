@@ -39,6 +39,9 @@ internal sealed class ActualTextSpan(string text, PdfDictionary? widget)
 /// glyphs, so that word search works; that share is a guess, and
 /// <see cref="Located"/> says so.</para>
 ///
+/// <para>In a right-to-left line, punctuation drawn after the rest of the line is read where
+/// it stands (<see cref="PlaceLateMarks"/>).</para>
+///
 /// <para>A span only partly present in the letters given (a selection that starts inside
 /// it) and a span with an empty text are read as their glyphs.</para>
 /// </remarks>
@@ -59,10 +62,10 @@ internal sealed class ActualTextReading
 
     private ActualTextReading() { }
 
-    /// <summary>The letters as <c>/ActualText</c> reads them; the same list when it changes nothing.</summary>
+    /// <summary>The letters of the second reading; the same list when it changes nothing.</summary>
     public static IReadOnlyList<Letter> Read(IReadOnlyList<Letter> letters) => Of(letters)?.Letters ?? letters;
 
-    /// <summary>The <c>/ActualText</c> reading of <paramref name="letters"/>, or null when it is the glyphs' own.</summary>
+    /// <summary>The second reading of <paramref name="letters"/>, or null when it is the glyphs' own.</summary>
     public static ActualTextReading? Of(IReadOnlyList<Letter> letters)
     {
         Dictionary<ActualTextSpan, List<Letter>>? members = null;
@@ -73,12 +76,11 @@ internal sealed class ActualTextReading
             if (!members.TryGetValue(span, out var list)) members[span] = list = new List<Letter>();
             list.Add(letter);
         }
-        if (members == null) return null;
-
+        members ??= new Dictionary<ActualTextSpan, List<Letter>>();
         foreach (var (span, list) in members.ToList())
             if (list.Count != span.LetterCount || string.Concat(list.Select(l => l.Value)) == span.Text)
                 members.Remove(span);
-        if (members.Count == 0) return null;
+        if (members.Count == 0 && !letters.Any(l => TextSelectionEngine.ContainsStrongRtl(l.Value))) return null;
 
         var reading = new ActualTextReading();
         var done = new HashSet<ActualTextSpan>();
@@ -89,8 +91,123 @@ internal sealed class ActualTextReading
             else if (done.Add(span))   // the whole span reads where its first letter is
                 reading.Replace(list, span.Text);
         }
-        return reading;
+        return reading.PlaceLateMarks() || members.Count > 0 ? reading : null;
     }
+
+    /// <summary>
+    /// #2607: put punctuation and numbers of a right-to-left line where they stand on the page.
+    /// LibreOffice draws the ones its font lacks after the rest of the line, so in the order of
+    /// the file every comma of a Hebrew line comes at its end. Typst draws the line from left
+    /// to right, so its full stop comes first (<see cref="ClosingMarks"/>).
+    /// </summary>
+    /// <remarks>
+    /// Otherwise only a mark that lies to the right of what it follows, and fits a gap between two
+    /// consecutive letters of its line, touching one of them. A line with Latin or other
+    /// left-to-right letters is left alone, as in <see cref="BidiReorderer"/>. The page's own
+    /// letters keep their order: redaction finds an operator's text in them as one run.
+    /// </remarks>
+    private bool PlaceLateMarks()
+    {
+        var moved = false;
+        for (int start = 0, end; start < _letters.Count; start = end)
+        {
+            for (end = start + 1; end < _letters.Count && OnLineOf(_letters[end - 1], _letters[end]);) end++;
+            var line = _letters.GetRange(start, end - start);
+            if (!line.Exists(l => TextSelectionEngine.ContainsStrongRtl(l.Value))
+                || line.Exists(l => l.Value.Any(char.IsLetter) && !TextSelectionEngine.ContainsStrongRtl(l.Value)))
+                continue;
+
+            for (var at = start + 1; at < end;)
+            {
+                var count = MarkLength(at, end);
+                if (count > 0 && Home(start, at, count) is { } home)
+                {
+                    Move(_letters, at, count, home);
+                    Move(_sources, at, count, home);
+                    Move(_located, at, count, home);
+                    moved = true;
+                }
+                at += Math.Max(count, 1);
+            }
+
+            // A bullet drawn before the line stays first.
+            var head = start;
+            while (head < end - 1 && !IsClosing(_letters[head].Value)
+                   && !TextSelectionEngine.ContainsStrongRtl(_letters[head].Value) && Box(head).Left > Box(end - 1).Right) head++;
+            var closing = ClosingMarks(head, end);
+            if (closing > 0)
+            {
+                // Drawn left to right, so what stands farthest left is read last.
+                _letters.Reverse(head, closing);
+                _sources.Reverse(head, closing);
+                _located.Reverse(head, closing);
+                Move(_letters, head, closing, end - closing);
+                Move(_sources, head, closing, end - closing);
+                Move(_located, head, closing, end - closing);
+                moved = true;
+            }
+        }
+        return moved;
+
+        static void Move<T>(List<T> list, int from, int count, int to)
+        {
+            var items = list.GetRange(from, count);
+            list.RemoveRange(from, count);
+            list.InsertRange(to, items);
+        }
+    }
+
+    /// <summary>
+    /// How many letters at the start of a line are its closing punctuation: a line drawn from
+    /// left to right, as Typst draws it, starts with the full stop at its left end.
+    /// </summary>
+    private int ClosingMarks(int start, int end)
+    {
+        var count = 0;
+        var marks = false;
+        for (; start + count < end && (string.IsNullOrWhiteSpace(_letters[start + count].Value) || IsClosing(_letters[start + count].Value)); count++)
+            marks |= !string.IsNullOrWhiteSpace(_letters[start + count].Value);
+        if (!marks || start + count >= end) return 0;
+
+        var last = Box(end - 1);
+        var gap = last.Left - Box(start + count - 1).Right;
+        return end - start > count && Math.Abs(gap) < 0.1 * Size(end - 1)
+            && TextSelectionEngine.ContainsStrongRtl(_letters[end - 1].Value) ? count : 0;
+    }
+
+    private static bool IsClosing(string value) => value is "." or "," or ";" or ":" or "!" or "?" or "\u060C" or "\u061B" or "\u061F" or "\u06D4";
+
+    /// <summary>How many letters from <paramref name="at"/> are one mark or one number, drawn without a gap.</summary>
+    private int MarkLength(int at, int end)
+    {
+        var count = 0;
+        while (at + count < end && IsMark(_letters[at + count].Value)
+               && (count == 0 || Math.Abs(Box(at + count).Left - Box(at + count - 1).Right) < 0.1 * Size(at)))
+            count++;
+        return count;
+
+        static bool IsMark(string value) =>
+            value.Length > 0 && value.All(c => char.IsDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c));
+    }
+
+    /// <summary>The index the mark belongs at, or null when it is not out of place or fits nowhere.</summary>
+    private int? Home(int start, int at, int count)
+    {
+        var (left, right, size) = (Box(at).Left, Box(at + count - 1).Right, Size(at));
+        if (left < Box(at - 1).Right) return null;
+        for (var i = start + 1; i < at; i++)
+        {
+            // The line runs right to left: the letter before lies to the right.
+            var (before, after) = (Box(i - 1).Left - right, left - Box(i).Right);
+            if (before > -0.1 * size && after > -0.1 * size && Math.Min(before, after) < 0.1 * size)
+                return i;
+        }
+        return null;
+    }
+
+    private PdfRectangle Box(int index) => TextSelectionEngine.Frame(_letters[index]).Normalize();
+
+    private double Size(int index) => Math.Max(_letters[index].FontSize, Box(index).Height);
 
     private void Keep(Letter letter) => Add(letter, new[] { letter }, located: true);
 

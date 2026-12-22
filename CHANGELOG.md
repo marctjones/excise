@@ -65,6 +65,7 @@ semantic versioning.
 ### Fixed
 
 - **Hindi words in LibreOffice and Typst files are found, copied and redacted whole** (#2607). These files give the word's real spelling as `/ActualText` beside glyphs that spell it differently, and Excise read only the glyphs. Search, copy and redaction now use both.
+- **Hebrew and Arabic phrases are found and redacted in files that draw no spaces** (#2607), such as those LaTeX makes. A single word was found, but a term of two or more words, such as a full name, gave no match. The space after a comma or semicolon is no longer lost in these files, and commas and full stops are read where they stand on the page in LibreOffice and Typst files, not at the end or the start of the line.
 - **A damaged file no longer keeps a redacted word without a warning** (#2572, #2573, #2574, #2575). Excise reads past more kinds of damage and removes what it finds there. What it cannot remove, or cannot read, is named in the redaction report, and the result is not called clean.
 - **Redaction clears more fonts of the characters it removed** (#2167). An embedded font can still hold the shapes of letters that only the redacted text used. Excise now also clears fonts with a `/CIDToGIDMap` stream, Type3 fonts, and TrueType fonts with `meta`, `STAT` or bitmap tables, which it used to leave alone and report. CFF fonts with subroutines are still reported.
 - **Redacting a page with thousands of wide gaps between words is about three times faster** (#2576), with the same matches and the same report.

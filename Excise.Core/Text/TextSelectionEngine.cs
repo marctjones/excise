@@ -1077,6 +1077,14 @@ public static class TextSelectionEngine
                 // pre-existing no-space behavior rather than guessed at here.
                 if (ContainsStrongRtl(letters[k - 1].Value) != ContainsStrongRtl(letters[k].Value))
                 {
+                    // #2607: inside a right-to-left line, a comma, a bracket or a number
+                    // has its gap on its left, like the words around it.
+                    if (RightToLeftGap(letters, k) is { } leftward)
+                    {
+                        result[k] = fontSize > 0 && leftward > WordGapEmFraction * fontSize;
+                        continue;
+                    }
+
                     if (!ContainsStrongRtl(letters[k].Value)) { result[k] = false; continue; }
 
                     var rtlRunEnd = k;
@@ -1177,6 +1185,47 @@ public static class TextSelectionEngine
     internal static bool IsLooseWordGap(PdfRectangle previous, PdfRectangle current, double size) =>
         size > 0 && current.Left - previous.Right > LooseWordGapEm * size;
 
+    /// <summary>
+    /// #2607: the blank between <c>letters[k - 1]</c> and <c>letters[k]</c> where the line
+    /// runs right to left, or null where it does not. Letters are in logical order, so the
+    /// next one lies to the LEFT. A number or a Latin word between right-to-left letters
+    /// runs the other way, so the gap is measured from the near edge of the whole of it.
+    /// </summary>
+    internal static double? RightToLeftGap(IReadOnlyList<Letter> letters, int k)
+    {
+        var (prev, cur) = (letters[k - 1], letters[k]);
+        var (prevRtl, curRtl) = (ContainsStrongRtl(prev.Value), ContainsStrongRtl(cur.Value));
+        if (!prevRtl && !curRtl || !OneLine(k)) return null;
+
+        var (a, b) = (Frame(prev).Normalize(), Frame(cur).Normalize());
+        var (left, right) = (a.Left, b.Right);
+        if (!prevRtl)
+            for (var i = k - 2; i >= 0 && OneLine(i + 1) && !ContainsStrongRtl(letters[i].Value); i--)
+                left = Math.Min(left, Frame(letters[i]).Normalize().Left);
+        else
+            // A vowel point sits inside the letter before it, whose own edge counts.
+            for (var i = k - 1; i > 0 && OneLine(i) && IsNonSpacingMark(letters[i].Value); i--)
+                left = Math.Min(left, Frame(letters[i - 1]).Normalize().Left);
+        if (!curRtl)
+            for (var i = k + 1; i < letters.Count && OneLine(i) && !ContainsStrongRtl(letters[i].Value); i++)
+                right = Math.Max(right, Frame(letters[i]).Normalize().Right);
+
+        var leftward = curRtl ? b.Left < left : right < a.Right;
+        return leftward ? left - right : null;
+
+        bool OneLine(int i) => !WritingModeChanges(letters[i - 1], letters[i])
+            && SameLine(Frame(letters[i - 1]), Frame(letters[i]));
+    }
+
+    /// <summary>#2607: whether page text puts a space before <c>letters[k]</c> in a line that runs right to left.</summary>
+    internal static bool IsRightToLeftWordGap(IReadOnlyList<Letter> letters, int k) =>
+        !IsSpaceGlyph(letters[k - 1].Value) && !IsSpaceGlyph(letters[k].Value)
+        && RightToLeftGap(letters, k) is { } gap
+        && gap > WordGapEmFraction * Math.Max(EmSize(letters[k - 1]), EmSize(letters[k]));
+
+    private static bool IsNonSpacingMark(string value) =>
+        value.Length > 0 && value.All(c => char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark);
+
     /// <summary>The fraction of the glyph size <see cref="IsLooseWordGap"/> reads as a word break.</summary>
     internal const double LooseWordGapEm = 0.1;
 
@@ -1193,7 +1242,7 @@ public static class TextSelectionEngine
             if (WritingModeChanges(prev, cur)) continue;
             var (a, b) = (Frame(prev).Normalize(), Frame(cur).Normalize());
             var size = Math.Max(Math.Max(prev.FontSize, a.Height), Math.Max(cur.FontSize, b.Height));
-            if (IsLooseWordGap(a, b, size)) breaks.Add(k);
+            if (IsLooseWordGap(a, b, size) || RightToLeftGap(letters, k) > LooseWordGapEm * size) breaks.Add(k);
         }
         return breaks;
     }

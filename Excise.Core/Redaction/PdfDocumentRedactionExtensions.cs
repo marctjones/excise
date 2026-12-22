@@ -1388,6 +1388,7 @@ public static partial class PdfDocumentRedactionExtensions
                 else if (lineChange
                          || (looseWordGaps
                              ? lines.IsLooseWordGapAt(order[letterIndex - 1], order[letterIndex])
+                               || lines.IsRightToLeftWordGap(view, letterIndex)
                              : lines.IsInferredWordGapAt(order[letterIndex - 1], order[letterIndex])))
                 {
                     sb.Append(' ');
@@ -2180,6 +2181,20 @@ public static partial class PdfDocumentRedactionExtensions
             return medianAdvance > 0
                 ? advance > medianAdvance * 1.5
                 : b.Left - a.Right > 0.25 * fontSize;
+        }
+
+        /// <summary>
+        /// #2607: the same bar in a line that runs right to left, where the next letter lies
+        /// to the left. The other two rules look to the right and never see such a gap.
+        /// </summary>
+#pragma warning disable CA1822 // called through an instance of this private type, like its siblings
+        public bool IsRightToLeftWordGap(IReadOnlyList<Letter> letters, int k)
+#pragma warning restore CA1822
+        {
+            var (prev, cur) = (letters[k - 1], letters[k]);
+            if (string.IsNullOrWhiteSpace(prev.Value) || string.IsNullOrWhiteSpace(cur.Value)) return false;
+            var size = Math.Max(Math.Max(prev.FontSize, FrameOf(prev).Height), Math.Max(cur.FontSize, FrameOf(cur).Height));
+            return TextSelectionEngine.RightToLeftGap(letters, k) > TextSelectionEngine.LooseWordGapEm * size;
         }
 
         /// <summary>

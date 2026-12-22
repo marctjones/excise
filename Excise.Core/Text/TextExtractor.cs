@@ -729,8 +729,9 @@ public partial class TextExtractor
 
         Letter? prevLetter = null;
 
-        foreach (var letter in letters)
+        for (var index = 0; index < letters.Count; index++)
         {
+            var letter = letters[index];
             bool startNewWord = false;
 
             if (prevLetter != null)
@@ -752,7 +753,7 @@ public partial class TextExtractor
                 {
                     // Check for horizontal gap
                     var gap = box.Left - prevBox.Right;
-                    if (gap > wordGapThreshold)
+                    if (gap > wordGapThreshold || TextSelectionEngine.IsRightToLeftWordGap(letters, index))
                     {
                         startNewWord = true;
                     }
