@@ -186,9 +186,7 @@ public class DefaultTextSelectionTests
         }
     }
 
-    private static Border? PageBorderOf(Control container) =>
-        container as Border
-        ?? (container as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as Border;
+    private static Border? PageBorderOf(Control container) => ContinuousPages.BorderOf(container);
 
     private static string WriteTempPdf(byte[] bytes)
     {

@@ -91,7 +91,7 @@ public class AnnotationContextMenuTests : IDisposable
         {
             window.UpdateLayout();
             var container = items.ContainerFromIndex(0) as Control;
-            border = (container as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as Border ?? container as Border;
+            border = ContinuousPages.BorderOf(container);
             if (border == null || border.Bounds.Height <= 0) { border = null; await Task.Delay(50); }
         }
         border.Should().NotBeNull("page 1 must be realized to translate a page point to the window");

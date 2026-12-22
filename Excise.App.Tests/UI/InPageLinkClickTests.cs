@@ -1,3 +1,4 @@
+using Excise.App.Tests.Utilities;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -285,7 +286,7 @@ public class InPageLinkClickTests
                 var page = document.GetPage(pageNumber);
                 double scale = PdfViewerControl.PointsToDip * zoom;
                 double top = page.CropBox.Normalize().Top;
-                var border = (items.ContainerFromIndex(pageNumber - 1) as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as Border;
+                var border = ContinuousPages.BorderOf(items.ContainerFromIndex(pageNumber - 1));
                 border.Should().NotBeNull($"fixture: page {pageNumber}'s slot is realized");
                 var local = new Point(((rect.Left + rect.Right) / 2) * scale, (top - (rect.Bottom + rect.Top) / 2) * scale);
                 var point = border!.TranslatePoint(local, window)!.Value;

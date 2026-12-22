@@ -25,7 +25,7 @@ public sealed class MenuDocumentGateTests
     /// <summary>Command ids that work with no document open.</summary>
     private static readonly HashSet<string> AlwaysAvailable =
     [
-        "app.open", "app.exit", "app.preferences", "app.keyboardShortcuts", "app.documentation", "app.about",
+        "app.open", "app.openInNewTab", "app.exit", "app.preferences", "app.keyboardShortcuts", "app.documentation", "app.about",
         // Picks the PDFs to combine itself; no open document is involved.
         "document.combine",
         // A session switch, not a document action: "stays on until you turn it off or quit".

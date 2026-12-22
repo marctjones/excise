@@ -251,7 +251,7 @@ public sealed class PageTextPositionOracleTests : IDisposable
     {
         // Tc, Tw (on the single-byte space), Tz, TL, T*, a TJ adjustment, ', ", Tm, Ts and Td.
         "positioning-operators" => ContentStreamFixture.Build(
-            "BT /F1 12 Tf 1 Tc 4 Tw 90 Tz 20 TL 10 80 Td (Ab cd) Tj T* [(xy) -900 (ze)] TJ "
+            "BT /F1 12 Tf 2 Tc 4 Tw 90 Tz 20 TL 10 80 Td (Ab cd) Tj T* [(xy) -900 (ze)] TJ "
             + "(mo) ' 6 2 (qu ab) \" 1 0 0 1 150 20 Tm 3 Ts (rw) Tj 0 Ts 30 0 Td (kh) Tj ET\n",
             extraPageEntries: "/CropBox [0 0 300 100]"),
 

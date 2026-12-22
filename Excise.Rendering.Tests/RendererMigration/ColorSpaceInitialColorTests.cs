@@ -19,21 +19,31 @@ public sealed class ColorSpaceInitialColorTests : IDisposable
 {
     private readonly List<string> _temp = [];
 
-    private const string Spaces =
-        "/ColorSpace << /Sep [/Separation /Spot /DeviceRGB << /FunctionType 2 /Domain [0 1] /C0 [1 1 1] /C1 [0 0 1] /N 1 >>] " +
-        "/Idx [/Indexed /DeviceRGB 1 <00ff00ff0000>] " +
-        "/LabS [/Lab << /WhitePoint [0.9505 1 1.089] /Range [-100 100 -100 100] >>] >>";
+    // Each page declares only the space it selects: once a page declares a spot colour, MuPDF
+    // shows all of it through a CMYK simulation. For the same reason the spot's alternate is
+    // DeviceGray, whose full tint stays black.
+    private static readonly (string Name, string Definition)[] Spaces =
+    [
+        ("/Sep", "[/Separation /Spot /DeviceGray << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>]"),
+        ("/Idx", "[/Indexed /DeviceRGB 1 <00ff00ff0000>]"),
+        ("/LabS", "[/Lab << /WhitePoint [0.9505 1 1.089] /Range [-100 100 -100 100] >>]"),
+    ];
+
+    private static string Resources(string content) =>
+        "/ColorSpace << " + string.Concat(Spaces
+            .Where(s => content.Contains(s.Name + " ", StringComparison.Ordinal))
+            .Select(s => $"{s.Name} {s.Definition} ")) + ">>";
 
     public static TheoryData<string, string, byte, byte, byte> Fixtures() => new()
     {
         { "DeviceGray fill", "1 0 0 rg /DeviceGray cs 50 50 100 100 re f", 0, 0, 0 },
         { "DeviceRGB fill", "1 0 0 rg /DeviceRGB cs 50 50 100 100 re f", 0, 0, 0 },
         { "DeviceCMYK fill", "1 0 0 rg /DeviceCMYK cs 50 50 100 100 re f", 0, 0, 0 },
-        { "Separation fill", "1 0 0 rg /Sep cs 50 50 100 100 re f", 0, 0, 255 },
+        { "Separation fill", "1 0 0 rg /Sep cs 50 50 100 100 re f", 0, 0, 0 },
         { "Indexed fill", "1 0 0 rg /Idx cs 50 50 100 100 re f", 0, 255, 0 },
         { "Lab fill", "1 0 0 rg /LabS cs 50 50 100 100 re f", 0, 0, 0 },
         { "DeviceRGB stroke", "1 0 0 RG /DeviceRGB CS 20 w 50 100 m 150 100 l S", 0, 0, 0 },
-        { "Separation stroke", "1 0 0 RG /Sep CS 20 w 50 100 m 150 100 l S", 0, 0, 255 },
+        { "Separation stroke", "1 0 0 RG /Sep CS 20 w 50 100 m 150 100 l S", 0, 0, 0 },
     };
 
     [Theory]
@@ -42,7 +52,7 @@ public sealed class ColorSpaceInitialColorTests : IDisposable
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        var bytes = Page(content, Spaces);
+        var bytes = Page(content, Resources(content));
         var path = Path.Combine(Path.GetTempPath(), $"excise-2433-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, bytes);
         _temp.Add(path);

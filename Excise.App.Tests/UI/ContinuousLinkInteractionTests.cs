@@ -52,9 +52,7 @@ public class ContinuousLinkInteractionTests
     /// The centered page Border inside a realized slot container (the
     /// container itself is a full-width ContentPresenter).
     /// </summary>
-    private static global::Avalonia.Controls.Border? PageBorderOf(Control container) =>
-        container as global::Avalonia.Controls.Border
-        ?? (container as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as global::Avalonia.Controls.Border;
+    private static global::Avalonia.Controls.Border? PageBorderOf(Control container) => ContinuousPages.BorderOf(container);
 
     private sealed record ContinuousLinkSetup(
         MainWindowViewModel Vm,

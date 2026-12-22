@@ -123,7 +123,7 @@ public class ImageCodecOutOfMemoryTests
 
     // ---- fixtures ------------------------------------------------------
 
-    /// <summary>SOC + SIZ + COD + QCD + one empty tile + EOC, single 8-bit component.</summary>
+    /// <summary>SOC + SIZ + COD + QCD + one tile of zeros + EOC, single 8-bit component.</summary>
     private static byte[] J2kCodestream(int width, int height)
     {
         var ms = new MemoryStream();
@@ -140,6 +140,7 @@ public class ImageCodecOutOfMemoryTests
         U16(0xFF5C); U16(4); ms.WriteByte(0); ms.WriteByte(0x40);   // QCD
         U16(0xFF90); U16(10); U16(0); U32(0); ms.WriteByte(0); ms.WriteByte(1);  // SOT
         U16(0xFF93);                                     // SOD
+        ms.Write(new byte[1 << 20]);                     // one byte or more per code-block, or #2577 refuses first
         U16(0xFFD9);                                     // EOC
         return ms.ToArray();
     }

@@ -602,7 +602,7 @@ public class StickyNotePopupWorkflowTests
             var items = viewer.ContinuousPart.ContinuousItems!;
             await Controls.ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
 
-            var border = (items.ContainerFromIndex(0) as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as Border;
+            var border = ContinuousPages.BorderOf(items.ContainerFromIndex(0));
             border.Should().NotBeNull("fixture: page 1's slot border is realized");
             Point ToWindow(double pdfX, double pdfY)
             {
@@ -700,7 +700,7 @@ public class StickyNotePopupWorkflowTests
             async Task<string?> HoverAsync(PdfRectangle rect)
             {
                 await Controls.ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-                var border = (items.ContainerFromIndex(0) as global::Avalonia.Controls.Presenters.ContentPresenter)?.Child as Border;
+                var border = ContinuousPages.BorderOf(items.ContainerFromIndex(0));
                 border.Should().NotBeNull("fixture: page 1's slot border is realized");
                 double scale = PdfViewerControl.PointsToDip * viewer.ZoomLevel;
                 var center = border!.TranslatePoint(new Point(

@@ -24,6 +24,7 @@
 #
 # id	class	evidence
 app.open	ClearsHistory	UI/UndoRedoWorkflowTests.cs
+app.openInNewTab	NotMutating	-
 app.save	ClearsHistory	UI/UndoRedoWorkflowTests.cs
 app.saveAs	ClearsHistory	UI/UndoRedoWorkflowTests.cs
 app.signDocument	WritesCopy	-

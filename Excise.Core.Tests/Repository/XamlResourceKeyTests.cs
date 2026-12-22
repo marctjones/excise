@@ -24,6 +24,8 @@ public class XamlResourceKeyTests
             "SolidBackgroundFillColorBase", "SolidBackgroundFillColorTertiary", "SolidBackgroundFillColorQuarternary",
             "SubtleFillColorSecondary", "SubtleFillColorTertiary",
             "SystemFillColorCaution", "SystemFillColorCritical",
+            // FluentAvalonia 3.1.0 defines these; Styles/NoticeBar.axaml colours its icons with them.
+            "SystemFillColorSuccessBrush", "SystemFillColorCautionBrush", "SystemFillColorCriticalBrush",
             "TextFillColorPrimary", "TextFillColorSecondary",
         ],
         StringComparer.Ordinal);

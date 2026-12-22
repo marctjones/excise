@@ -183,8 +183,8 @@ public class PreferencesApplyImmediatelyTests
         var h = await OpenAsync();
         try
         {
-            var warning = h.Window.GetLogicalDescendants().OfType<TextBlock>()
-                .Single(t => t.Text?.Contains("the redacted text stays in the document") == true);
+            var warning = h.Window.GetLogicalDescendants().OfType<Excise.App.Controls.NoticeBar>()
+                .Single(t => t.Message?.Contains("the redacted text stays in the document") == true);
             warning.GetLogicalAncestors().OfType<Expander>().Should().BeEmpty(
                 "a data-leak warning must not hide behind a collapsed Details expander");
             warning.IsEffectivelyVisible.Should().BeTrue();
