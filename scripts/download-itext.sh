@@ -4,8 +4,8 @@
 # iText pdfSweep is the best-known DEDICATED redactor and a measured width-leaker
 # (PETS 2023), so it is a calibrated reference point, not an unknown. AGPL, like
 # the mutool/Ghostscript/PDFBox oracles — invoked as an external tool at test
-# time, never linked into a shipped binary, so check-license-compliance.sh (which
-# governs DEPENDENCIES) does not apply.
+# time, never linked into a shipped binary, so update-licenses.py (which lists what
+# SHIPS) does not apply.
 #
 # Fetches the runtime jar set from Maven Central into tools/vendor/itext/, which
 # is gitignored. The benchmark's ItextRunnable() gate turns the adapter on only

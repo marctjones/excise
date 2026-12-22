@@ -1,138 +1,82 @@
 # Third-Party Licenses
 
-excise ships several third-party libraries. The complete list — with each
-package's name, version, license, copyright, and verbatim license text —
-is available three ways:
+Excise is MIT-licensed: see [LICENSE](LICENSE). It ships the third-party components below. The same
+list, with every licence and notice text, is in the app under **Help → About Excise** and in the
+`licenses/` folder of every package (on macOS, `Excise.app/Contents/Resources/licenses/`).
 
-1. **In-app**: open the GUI and choose **Help → About PDF Editor**.
-   The About dialog reads the same manifest used to generate this file.
-2. **As JSON**: see [`Excise.App/Assets/third-party-licenses.json`](Excise.App/Assets/third-party-licenses.json).
-   Regenerate via `scripts/generate-license-manifest.sh [--scancode]`.
-3. **In every published package**: the `licenses/` folder (on macOS,
-   `excise.app/Contents/Resources/licenses/`). It holds this file, the JSON
-   manifest, the full license texts of the vendored data below, and the notices
-   that Skia, HarfBuzz and the .NET runtime ship for the code inside them.
-
-## License summary
-
-All runtime dependencies use **permissive** licenses (MIT, Apache-2.0,
-BSD-3-Clause, OFL-1.1). No copyleft (GPL/LGPL/AGPL).
-
-The release **verifies** this manifest rather than regenerating it
-(`scripts/verify-license-manifest.sh`, #1082): it regenerates into a temp path,
-diffs against the checked-in file, and fails on drift. Before that, the release
-ran the generator and shipped whatever came out — so the attribution users saw
-was not the attribution that had been reviewed and gated. That is only possible
-because regeneration is byte-identical (#1081); with the old `generatedAt`
-timestamp inside, every release drifted by construction.
-
-Completeness and **policy** are enforced by `scripts/check-license-compliance.sh`,
-which runs in **t0** — on every push. It reads the actual restored package closure from
-NuGet's own `project.assets.json` (an independent source, so the manifest cannot
-vouch for its own completeness) and fails if any shipped package is missing an
-attribution, carries an unresolved license, or shows only a link instead of
-verbatim license text. A new dependency therefore cannot ship without appearing
-in the About dialog.
-
-Build-time tooling and reference-only packages that carry no runtime DLL
-(`Microsoft.NETCore.Platforms`, `NETStandard.Library`, `Avalonia.Diagnostics`,
-`Microsoft.CodeAnalysis.Analyzers`, `Avalonia.BuildServices`, `Fody`) are
-excluded as non-redistributed. The check RE-DERIVES that list from
-`scripts/generate-license-manifest.sh` rather than restating it, so the two
-cannot drift.
-
-> ⚠️ This was three xunit tests in `Excise.App.Tests` until 2026-08-19. It
-> shelled out to `dotnet list package`, MSBuild node-reuse workers inherited the
-> redirected pipe, the read never returned, and three consecutive full-suite runs
-> aborted — leaving 1,310 correctness tests with no verdict because a compliance
-> check was blocked on a pipe. It never gated them logically; xunit runs an
-> assembly in one process, so any test that can hang takes every other test's
-> RESULT with it. **A compliance check must not be able to stop correctness
-> tests from reporting**, which is why a static file check now lives in
-> `scripts/` beside the other t0 gates (#1068).
-
-The script `scripts/generate-license-manifest.sh --scancode` cross-checks
-each package against [scancode-toolkit](https://scancode-toolkit.readthedocs.io/)
-to verify that the license declared in the package metadata matches the
-license texts actually shipped in the package files. Discrepancies are
-flagged in the JSON manifest as `scancodeMismatch: true` and surfaced
-in the About dialog with a warning banner.
-
-## Vendored data files
-
-The license files linked below are in the repository; packages carry the same texts in `licenses/`.
-
-Beyond NuGet packages, excise embeds a bounded set of **Adobe CMap resource
-files** (registered CJK CMaps: `UniGB-UCS2-H/V`, `UniCNS-UCS2-H/V`,
-`UniJIS-UCS2-H/V`, `UniKS-UCS2-H/V`, `90ms-RKSJ-H/V`, and the
-`Adobe-{GB1,CNS1,Japan1,Korea1,KR}-UCS2` CID→Unicode maps) into
-`Excise.Core` for Type0 font text extraction (#515). They are unmodified
-copies from
-[adobe-type-tools/cmap-resources](https://github.com/adobe-type-tools/cmap-resources)
-and
-[adobe-type-tools/mapping-resources-pdf](https://github.com/adobe-type-tools/mapping-resources-pdf),
-both **BSD-3-Clause**. The verbatim license text and per-file provenance are
-in [`Excise.Core/Resources/CMaps/LICENSE.md`](Excise.Core/Resources/CMaps/LICENSE.md).
-
-excise also embeds the **Adobe Glyph List** (`glyphlist.txt`) into
-`Excise.Core`, to decode glyph names in font `/Differences` arrays for text
-extraction and rendering (#2205). It is an unmodified copy from
-[adobe-type-tools/agl-aglfn](https://github.com/adobe-type-tools/agl-aglfn),
-**BSD-3-Clause** (Copyright 2002-2019 Adobe). Provenance and the verbatim license
-text are in [`Excise.Core/Resources/AGL/LICENSE.md`](Excise.Core/Resources/AGL/LICENSE.md).
-
-excise also includes the advance widths of the standard 14 fonts, taken from
-**Adobe's Core 14 AFM files** (Copyright 1985-1997 Adobe Systems Incorporated),
-in `Excise.Core/Fonts/StandardFontAfm.cs` (#2210). Only the widths are used, as
-a table of numbers, not the files themselves. Adobe's notice permits use,
-copying and distribution "for any purpose and without charge", provided
-copyright notices are retained; this paragraph retains it.
-
-excise also embeds the **Liberation fonts 2.1.5** (Sans, Serif and Mono, four
-styles each) into `Excise.Rendering`, to draw the twelve Latin standard PDF
-fonts when a document does not embed them and the system has no matching font
-(#2191). They are unmodified copies
-from [liberationfonts/liberation-fonts](https://github.com/liberationfonts/liberation-fonts),
-licensed under the **SIL Open Font License 1.1**. Per-file SHA-256 hashes and the
-verbatim license text are in
-[`Excise.Rendering/Resources/StandardFonts/LICENSE.md`](Excise.Rendering/Resources/StandardFonts/LICENSE.md).
-
-excise also uses **PDFium's DeviceCMYK to sRGB table and lookup**
-(`kCMYK` and `AdobeCmykToStandardRgb` in `core/fxge/dib/cfx_cmyk_to_srgb.cpp`) in
-`Excise.Core` to draw DeviceCMYK colour (#2193). The table values are copied
-unchanged and the lookup is translated to C#, from
-[PDFium](https://pdfium.googlesource.com/pdfium/), under PDFium's **BSD-style
-license** (Copyright The PDFium Authors; original code copyright Foxit Software
-Inc.). Provenance and the verbatim license text are in
-[`Excise.Core/ColorSpaces/LICENSE-pdfium.md`](Excise.Core/ColorSpaces/LICENSE-pdfium.md).
-
-## Why permissive only
-
-You can:
-
-- Use commercially
-- Modify the code
-- Distribute modified versions
-- Embed in proprietary software
-- Ship without source disclosure
-
-## Regenerating the manifest
+The table, the texts and the list in the app are generated from what ships. After adding, upgrading or
+removing a library, or copying third-party data or code into the source, run:
 
 ```bash
-# Quick: pulls SPDX/copyright/URL from each package's .nuspec metadata.
-scripts/generate-license-manifest.sh
-
-# Verified: also runs scancode-toolkit to cross-check the declared
-# license against the actual license text in each package. Slower
-# (~10 minutes for the full package set) but produces evidence-backed results.
-scripts/generate-license-manifest.sh --scancode
-
-# Both write to:
-#   Excise.App/Assets/third-party-licenses.json  (embedded into the GUI)
-#   artifacts/scancode/<package>.json           (per-package scancode runs)
+scripts/update-licenses.py            # rewrite them
+scripts/update-licenses.py --check    # change nothing, fail if they are out of date
 ```
 
-## excise itself
+`scripts/set-version.sh` runs the first, and the release workflow runs the second before it builds
+anything. Both also fail when a component has no real licence text, or a licence that
+[`tests/license-policy.tsv`](tests/license-policy.tsv) does not permit. Third-party data copied into
+the source has its licence file beside it, and is described in the script's `VENDORED` list.
 
-The excise source is MIT-licensed. See [LICENSE](LICENSE) for the full
-text.
+<!-- begin generated by scripts/update-licenses.py -->
+| Component | Version | License | Texts |
+|---|---|---|---|
+| [.NET runtime](https://github.com/dotnet/runtime) | 10.0.15 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/NET-runtime-Third-party-notices.txt) |
+| [Adobe CMap resources](https://github.com/adobe-type-tools/cmap-resources) | Adobe-Japan1-7, GB1-6, CNS1-7, Korea1-2, KR-9 | BSD 3-Clause License | [License](Excise.App/Assets/licenses/Adobe-CMap-resources-License.txt) |
+| [Adobe Core 14 font metrics](https://spdx.org/licenses/APAFML.html) | 1997 | Adobe Postscript AFM License | [License](Excise.App/Assets/licenses/Adobe-Core-14-font-metrics-License.txt) |
+| [Adobe Glyph List](https://github.com/adobe-type-tools/agl-aglfn) | 2.0 | BSD 3-Clause License | [License](Excise.App/Assets/licenses/Adobe-Glyph-List-License.txt) |
+| [Avalonia](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt), [Roboto font (Avalonia.Dialogs)](Excise.App/Assets/licenses/Apache-2.0.txt) |
+| [Avalonia.Angle.Windows.Natives](https://avaloniaui.net/) | 2.1.27548.20260419 | BSD 3-Clause License | [License](Excise.App/Assets/licenses/Avalonia.Angle.Windows.Natives-License.txt), [xxHash](Excise.App/Assets/licenses/Avalonia.Angle.Windows.Natives-xxHash.txt), [ceval](Excise.App/Assets/licenses/Avalonia.Angle.Windows.Natives-ceval.txt) |
+| [Avalonia.Controls.ColorPicker](https://avaloniaui.net/) | 12.1.0 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Controls.DataGrid](https://avaloniaui.net/) | 12.1.2 | MIT License and Microsoft Public License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Avalonia notices, including the Silverlight Toolkit (Ms-PL)](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Desktop](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.FreeDesktop](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.FreeDesktop.AtSpi](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.HarfBuzz](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Native](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Remote.Protocol](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Skia](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Themes.Fluent](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.Win32](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [Avalonia.X11](https://avaloniaui.net/) | 12.2.2 | MIT License | [License](Excise.App/Assets/licenses/Avalonia-License.txt), [Third-party notices](Excise.App/Assets/licenses/Avalonia-Third-party-notices.txt) |
+| [BitMiracle.LibJpeg.NET](https://bitmiracle.com/libjpeg/) | 1.5.324 | BSD 3-Clause License | [License](Excise.App/Assets/licenses/BitMiracle.LibJpeg.NET-License.txt) |
+| [BouncyCastle.Cryptography](https://www.bouncycastle.org/stable/nuget/csharp/website) | 2.7.0 | MIT License | [License](Excise.App/Assets/licenses/BouncyCastle.Cryptography-License.txt), [Modified Bzip2 library](Excise.App/Assets/licenses/Apache-2.0.txt) |
+| [CoreJ2K](https://github.com/cinderblocks/CoreJ2K) | 2.4.2.112 | CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice | [License](Excise.App/Assets/licenses/CoreJ2K-License.txt), [Third-party notices](Excise.App/Assets/licenses/CoreJ2K-Third-party-notices.txt) |
+| [DynamicData](https://github.com/reactiveui/DynamicData) | 9.4.31 | MIT License | [License](Excise.App/Assets/licenses/DynamicData-License.txt) |
+| [FluentAvaloniaUI](https://github.com/amwx/FluentAvalonia) | 3.1.0 | MIT License | [License](Excise.App/Assets/licenses/FluentAvaloniaUI-License.txt), [WinUI](Excise.App/Assets/licenses/FluentAvaloniaUI-WinUI.txt) |
+| [HarfBuzzSharp](https://go.microsoft.com/fwlink/?linkid=868515) | 8.3.1.5 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt) |
+| [HarfBuzzSharp.NativeAssets.Linux](https://go.microsoft.com/fwlink/?linkid=868515) | 8.3.1.5 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [HarfBuzzSharp.NativeAssets.macOS](https://go.microsoft.com/fwlink/?linkid=868515) | 8.3.1.5 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [HarfBuzzSharp.NativeAssets.Win32](https://go.microsoft.com/fwlink/?linkid=868515) | 8.3.1.5 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [Liberation fonts](https://github.com/liberationfonts/liberation-fonts) | 2.1.5 | SIL Open Font License 1.1 | [License](Excise.App/Assets/licenses/Liberation-fonts-License.txt), [Provenance](Excise.App/Assets/licenses/Liberation-fonts-Provenance.txt) |
+| [MicroCom.Runtime](https://github.com/kekekeks/MicroCom) | 0.11.7 | MIT License | [License](Excise.App/Assets/licenses/MicroCom.Runtime-License.txt) |
+| [Microsoft.Extensions.Configuration](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Configuration.Abstractions](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Configuration.Binder](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.DependencyInjection](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.DependencyInjection.Abstractions](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Logging](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Logging.Abstractions](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Logging.Configuration](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Logging.Console](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Logging.Debug](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Options](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Options.ConfigurationExtensions](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Extensions.Primitives](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [Microsoft.Win32.SystemEvents](https://dot.net/) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/Microsoft.Extensions.Configuration-Third-party-notices.txt) |
+| [PDFium CMYK conversion](https://pdfium.googlesource.com/pdfium/) | f9f6f9502c49 | BSD 3-Clause License | [License](Excise.App/Assets/licenses/PDFium-CMYK-conversion-License.txt) |
+| [ReactiveUI](https://reactiveui.net/) | 23.2.28 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt) |
+| [ReactiveUI.Avalonia scheduler](https://github.com/reactiveui/ReactiveUI.Avalonia) | 12.0.3 | MIT License | [License](Excise.App/Assets/licenses/ReactiveUI.Avalonia-scheduler-License.txt) |
+| [SkiaSharp](https://go.microsoft.com/fwlink/?linkid=868515) | 3.119.4 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt) |
+| [SkiaSharp.HarfBuzz](https://go.microsoft.com/fwlink/?linkid=868515) | 3.119.4 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt) |
+| [SkiaSharp.NativeAssets.Linux](https://go.microsoft.com/fwlink/?linkid=868515) | 3.119.4 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [SkiaSharp.NativeAssets.macOS](https://go.microsoft.com/fwlink/?linkid=868515) | 3.119.4 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [SkiaSharp.NativeAssets.Win32](https://go.microsoft.com/fwlink/?linkid=868515) | 3.119.4 | MIT License | [License](Excise.App/Assets/licenses/HarfBuzzSharp-License.txt), [Third-party notices](Excise.App/Assets/licenses/HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt) |
+| [Splat](https://github.com/reactiveui/splat/) | 19.4.1 | MIT License | [License](Excise.App/Assets/licenses/Splat-License.txt) |
+| [Splat.Builder](https://github.com/reactiveui/splat/) | 19.4.1 | MIT License | [License](Excise.App/Assets/licenses/Splat-License.txt) |
+| [Splat.Core](https://github.com/reactiveui/splat/) | 19.4.1 | MIT License | [License](Excise.App/Assets/licenses/Splat-License.txt) |
+| [Splat.Logging](https://github.com/reactiveui/splat/) | 19.4.1 | MIT License | [License](Excise.App/Assets/licenses/Splat-License.txt) |
+| [System.CommandLine](https://github.com/dotnet/command-line-api) | 2.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt) |
+| [System.Drawing.Common](https://github.com/dotnet/winforms) | 10.0.16 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt), [Third-party notices](Excise.App/Assets/licenses/System.Drawing.Common-Third-party-notices.txt) |
+| [System.Reactive](https://github.com/dotnet/reactive) | 6.1.0 | MIT License | [License](Excise.App/Assets/licenses/NET-runtime-License.txt) |
+| [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus.git) | 0.94.1 | MIT License | [License](Excise.App/Assets/licenses/Tmds.DBus.Protocol-License.txt) |
+<!-- end generated -->

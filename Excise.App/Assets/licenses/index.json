@@ -1,0 +1,1057 @@
+{
+  "packages": [
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "The .NET runtime and libraries built into Excise.",
+      "id": ".NET runtime",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/dotnet/runtime",
+      "version": "10.0.15"
+    },
+    {
+      "copyright": "Copyright 1990-2023 Adobe. All rights reserved.",
+      "description": "Character maps for Chinese, Japanese and Korean text.",
+      "id": "Adobe CMap resources",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Adobe-CMap-resources-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/adobe-type-tools/cmap-resources",
+      "version": "Adobe-Japan1-7, GB1-6, CNS1-7, Korea1-2, KR-9"
+    },
+    {
+      "copyright": "Copyright (c) 1985, 1987, 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated. All Rights Reserved.",
+      "description": "Character widths of the 14 standard PDF fonts. Modified: only the widths are used, as a table in Excise's source.",
+      "id": "Adobe Core 14 font metrics",
+      "licenseName": "Adobe Postscript AFM License",
+      "spdx": "APAFML",
+      "texts": [
+        {
+          "file": "Adobe-Core-14-font-metrics-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://spdx.org/licenses/APAFML.html",
+      "version": "1997"
+    },
+    {
+      "copyright": "Copyright 2002-2019 Adobe (http://www.adobe.com/).",
+      "description": "Maps glyph names to Unicode characters.",
+      "id": "Adobe Glyph List",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Adobe-Glyph-List-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/adobe-type-tools/agl-aglfn",
+      "version": "2.0"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Roboto font (Avalonia.Dialogs): Copyright 2011 Google Inc., Apache License 2.0"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Angle.Windows.Natives",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Avalonia.Angle.Windows.Natives-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia.Angle.Windows.Natives-xxHash.txt",
+          "title": "xxHash"
+        },
+        {
+          "file": "Avalonia.Angle.Windows.Natives-ceval.txt",
+          "title": "ceval"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "2.1.27548.20260419"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Controls.ColorPicker",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.1.0"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Controls.DataGrid",
+      "licenseName": "MIT License and Microsoft Public License",
+      "spdx": "MIT AND MS-PL",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Avalonia notices, including the Silverlight Toolkit (Ms-PL)"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.1.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Desktop",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.FreeDesktop",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.FreeDesktop.AtSpi",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.HarfBuzz",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Native",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Remote.Protocol",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Skia",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Themes.Fluent",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Win32",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.X11",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright (C) 2008-2020, Bit Miracle",
+      "description": ".NET version of LibJpeg library made by Bit Miracle",
+      "id": "BitMiracle.LibJpeg.NET",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "BitMiracle.LibJpeg.NET-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://bitmiracle.com/libjpeg/",
+      "version": "1.5.324"
+    },
+    {
+      "copyright": "Copyright © Legion of the Bouncy Castle Inc. 2000-2026",
+      "description": "BouncyCastle.NET is a popular cryptography library for .NET",
+      "id": "BouncyCastle.Cryptography",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "BouncyCastle.Cryptography-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Modified Bzip2 library: Apache License 2.0"
+        }
+      ],
+      "url": "https://www.bouncycastle.org/stable/nuget/csharp/website",
+      "version": "2.7.0"
+    },
+    {
+      "copyright": "Copyright © 1999-2000 JJ2000 Partners.Copyright © 2007-2012 Jason S. Clary. Copyright © 2013-2018 Anders Gustafsson, Cureos AB. Copyright © Sjofn LLC 2024-2026. All rights reserved.",
+      "description": ".NETStandard JPEG-2000 codec library core support",
+      "id": "CoreJ2K",
+      "licenseName": "CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice",
+      "spdx": "LicenseRef-CSJ2K-JJ2000",
+      "texts": [
+        {
+          "file": "CoreJ2K-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "CoreJ2K-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/cinderblocks/CoreJ2K",
+      "version": "2.4.2.112"
+    },
+    {
+      "copyright": "Copyright (c) Roland Pheasant 2011-2026",
+      "description": "Bring the power of Rx to collections using Dynamic Data.\nDynamic Data is a comprehensive caching and data manipulation solution which introduces domain centric observable collections.\n      Linq extensions enable dynamic filtering, sorting, grouping, transforms, binding, pagination, data virtualisation, expiration, disposal management plus more.",
+      "id": "DynamicData",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "DynamicData-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/DynamicData",
+      "version": "9.4.31"
+    },
+    {
+      "copyright": "by FluentAvalonia",
+      "description": "Control library focused on fluent design and bringing more WinUI controls into Avalonia",
+      "id": "FluentAvaloniaUI",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "FluentAvaloniaUI-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "FluentAvaloniaUI-WinUI.txt",
+          "title": "WinUI"
+        }
+      ],
+      "url": "https://github.com/amwx/FluentAvalonia",
+      "version": "3.1.0"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp.NativeAssets.Linux",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp.NativeAssets.macOS",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp.NativeAssets.Win32",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "Digitized data copyright (c) 2010 Google Corporation. Copyright (c) 2012 Red Hat, Inc.",
+      "description": "Draws the standard PDF fonts when neither the document nor the computer has them.",
+      "id": "Liberation fonts",
+      "licenseName": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "texts": [
+        {
+          "file": "Liberation-fonts-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Liberation-fonts-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://github.com/liberationfonts/liberation-fonts",
+      "version": "2.1.5"
+    },
+    {
+      "copyright": "Copyright 2021 © Nikita Tsukanov",
+      "description": "IDL-based COM interop codegen. Consumes MIDL-like IDL file, generates efficient cross-platform C# interop and C++ header files.",
+      "id": "MicroCom.Runtime",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "MicroCom.Runtime-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/kekekeks/MicroCom",
+      "version": "0.11.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Implementation of key-value pair based configuration for Microsoft.Extensions.Configuration. Includes the memory configuration provider.",
+      "id": "Microsoft.Extensions.Configuration",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides abstractions of key-value pair based configuration. Interfaces defined in this package are implemented by classes in Microsoft.Extensions.Configuration and other configuration packages.",
+      "id": "Microsoft.Extensions.Configuration.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides the functionality to bind an object to data in configuration providers for Microsoft.Extensions.Configuration. This package enables you to represent the configuration data as strongly-typed classes defined in the application code. To bind a configuration, use the Microsoft.Extensions.Configuration.ConfigurationBinder.Get extension method on the IConfiguration object. To use this package, you also need to install a package for the configuration provider, for example, Microsoft.Extensions.Configuration.Json for the JSON provider.",
+      "id": "Microsoft.Extensions.Configuration.Binder",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Default implementation of dependency injection for Microsoft.Extensions.DependencyInjection.",
+      "id": "Microsoft.Extensions.DependencyInjection",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Abstractions for dependency injection.\n\nCommonly Used Types:\nMicrosoft.Extensions.DependencyInjection.IServiceCollection",
+      "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Logging infrastructure default implementation for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Logging abstractions for Microsoft.Extensions.Logging.\n\nCommonly Used Types:\nMicrosoft.Extensions.Logging.ILogger\nMicrosoft.Extensions.Logging.ILoggerFactory\nMicrosoft.Extensions.Logging.ILogger<TCategoryName>\nMicrosoft.Extensions.Logging.LogLevel\nMicrosoft.Extensions.Logging.Logger<T>\nMicrosoft.Extensions.Logging.LoggerMessage\nMicrosoft.Extensions.Logging.Abstractions.NullLogger",
+      "id": "Microsoft.Extensions.Logging.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Configuration support for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging.Configuration",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Console logger provider implementation for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging.Console",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Debug output logger provider implementation for Microsoft.Extensions.Logging. This logger logs messages to a debugger monitor by writing messages with System.Diagnostics.Debug.WriteLine().",
+      "id": "Microsoft.Extensions.Logging.Debug",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides a strongly typed way of specifying and accessing settings using dependency injection.",
+      "id": "Microsoft.Extensions.Options",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides additional configuration specific functionality related to Options.",
+      "id": "Microsoft.Extensions.Options.ConfigurationExtensions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Primitives shared by framework extensions. Commonly used types include:\n\nCommonly Used Types:\nMicrosoft.Extensions.Primitives.IChangeToken\nMicrosoft.Extensions.Primitives.StringValues\nMicrosoft.Extensions.Primitives.StringSegment",
+      "id": "Microsoft.Extensions.Primitives",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides access to Windows system event notifications.\n\nCommonly Used Types:\nMicrosoft.Win32.SystemEvents",
+      "id": "Microsoft.Win32.SystemEvents",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Microsoft.Extensions.Configuration-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "Copyright 2014 The PDFium Authors. Original code copyright 2014 Foxit Software Inc.",
+      "description": "PDFium's CMYK to sRGB table and lookup, translated to C#.",
+      "id": "PDFium CMYK conversion",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "PDFium-CMYK-conversion-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://pdfium.googlesource.com/pdfium/",
+      "version": "f9f6f9502c49"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A MVVM framework that integrates with the Reactive Extensions for .NET to create elegant, testable User Interfaces that run on any mobile or desktop platform. This is the base package with the base platform implementations",
+      "id": "ReactiveUI",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://reactiveui.net/",
+      "version": "23.2.28"
+    },
+    {
+      "copyright": "Copyright (c) 2019-2026 ReactiveUI and Avalonia Teams, and Contributors",
+      "description": "Runs work on the user-interface thread. Adapted from the package's AvaloniaScheduler.",
+      "id": "ReactiveUI.Avalonia scheduler",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "ReactiveUI.Avalonia-scheduler-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/ReactiveUI.Avalonia",
+      "version": "12.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "This package adds text shaping support to SkiaSharp via HarfBuzz.",
+      "id": "SkiaSharp.HarfBuzz",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp.NativeAssets.Linux",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp.NativeAssets.macOS",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp.NativeAssets.Win32",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Builder",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Core",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Logging",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Support for parsing command lines, supporting both POSIX and Windows conventions and shell-agnostic command line completions.",
+      "id": "System.CommandLine",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/dotnet/command-line-api",
+      "version": "2.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides access to GDI+ graphics functionality.\n\n      Commonly Used Types:\n      System.Drawing.Bitmap\n      System.Drawing.BitmapData\n      System.Drawing.Brush\n      System.Drawing.Font\n      System.Drawing.Graphics\n      System.Drawing.Icon\n\n      Since .NET 7, non-Windows platforms are not supported, even with the runtime configuration switch. See https://aka.ms/systemdrawingnonwindows for more information.",
+      "id": "System.Drawing.Common",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "System.Drawing.Common-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/dotnet/winforms",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors.",
+      "description": "Reactive Extensions (Rx) for .NET",
+      "id": "System.Reactive",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-runtime-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/dotnet/reactive",
+      "version": "6.1.0"
+    },
+    {
+      "copyright": "Tom Deseyn",
+      "description": "Modern, low-level, high-performance D-Bus library for .NET that is NativeAOT compatible.",
+      "id": "Tmds.DBus.Protocol",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Tmds.DBus.Protocol-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/tmds/Tmds.DBus.git",
+      "version": "0.94.1"
+    }
+  ]
+}

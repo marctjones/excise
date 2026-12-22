@@ -5,11 +5,15 @@ Use this checklist before tagging any `v*` release.
 ## Tagging
 
 ```bash
-scripts/set-version.sh <version>          # Directory.Build.props + CHANGELOG
+scripts/set-version.sh <version>          # Directory.Build.props + CHANGELOG + the license list
+git diff Excise.App/Assets/licenses LICENSES.md   # review new, upgraded and removed components
 git commit -am "chore: <version>"
 git tag -a v<version> -m "excise v<version>"
 git push origin v<version>
 ```
+
+`set-version.sh` also runs `scripts/update-licenses.py`, which rebuilds the third-party list
+and license texts from what ships; `release.yml`'s preflight fails if they are out of date.
 
 `set-version.sh` is the only thing that changes the version, and it writes both
 places a human would otherwise edit by hand. Skipping it is not a shortcut: the

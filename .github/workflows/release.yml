@@ -123,10 +123,10 @@ jobs:
           echo "changelog lines for $v: $n"
           test "$n" -gt 0 || { echo "CHANGELOG.md has no section for [$v]"; exit 1; }
 
-      # VERIFY, do not regenerate (#1082): the attribution users see must be the
+      # CHECK, do not regenerate (#1082): the attribution users see must be the
       # attribution that was reviewed, not whatever the NuGet cache produced today.
-      - name: The license manifest matches the dependencies
-        run: scripts/verify-license-manifest.sh
+      - name: The license texts match what ships
+        run: scripts/update-licenses.py --check
 
   linux:
     name: Linux ${{ matrix.arch }} (.deb + .tar.gz)

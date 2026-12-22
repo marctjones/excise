@@ -76,6 +76,7 @@ if [ "${1:-}" = "--self-test" ]; then
     work="$(mktemp -d)"
     trap 'rm -rf "$work"' EXIT
     mkdir -p "$work/scripts"
+    printf '#!/bin/sh\n' > "$work/scripts/update-licenses.py"; chmod +x "$work/scripts/update-licenses.py"
     cp "$ROOT/scripts/set-version.sh" "$ROOT/scripts/check-version-consistency.sh" "$work/scripts/"
     printf '<Project><PropertyGroup><VersionPrefix>1.2.3</VersionPrefix></PropertyGroup></Project>\n' > "$work/$PROPS"
     printf '# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-01-01\n' > "$work/$CHANGELOG"
@@ -110,3 +111,4 @@ fi
 [ $# -eq 1 ] || { echo "usage: $0 <x.y.z> | --self-test" >&2; exit 2; }
 cd "$ROOT"
 bump "$1"
+scripts/update-licenses.py   # the list in Help > About and LICENSES.md names the versions this release ships
