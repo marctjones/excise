@@ -143,7 +143,7 @@ public class StructElementMcidTextMapTests
 
     /// <summary>
     /// <see cref="PdfDocument.ResolveStructElementText"/> as it was before #1485: a scan
-    /// of each referenced page's letters per reference.
+    /// of each referenced page's letters per reference, read through /ActualText (#2607).
     /// </summary>
     private static string ResolveStructElementTextFromLetters(PdfDocument doc, PdfStructElement element)
     {
@@ -155,7 +155,7 @@ public class StructElementMcidTextMapTests
                 continue;
             if (!lettersByPage.TryGetValue(page, out var letters))
                 lettersByPage[page] = letters = doc.GetPage(page).Letters;
-            foreach (var letter in letters)
+            foreach (var letter in Excise.Core.Text.ActualTextReading.Read(letters))
             {
                 if (letter.MarkedContentId == reference.Mcid)
                     sb.Append(letter.Value);

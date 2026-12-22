@@ -280,6 +280,16 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         return marks;
     }
 
+    /// <summary>The first page of the saved document as mutool reads it, not excise.</summary>
+    private string MutoolReads(PdfDocument document)
+    {
+        var saved = Path.Combine(_tempDir, $"{Guid.NewGuid():N}.pdf");
+        document.Save(saved);
+        var text = MutoolTextExtractor.ExtractPage(saved, 1);
+        text.Should().NotBeNull("mutool is the independent reader of the saved page");
+        return text!;
+    }
+
     private static RedactionApplicationResult Apply(
         PdfDocument document, RedactionWorkflowManager marks, RedactionOptions options, params PdfTypewriterTextOperation[] typed) =>
         CreateWorkflow().ApplyToDocument(
@@ -293,8 +303,7 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
 
         var result = Apply(document, marks, RedactionOptions.Default);
 
-        using var saved = PdfDocument.Open(document.SaveToBytes());
-        var text = saved.GetPage(1).Text;
+        var text = MutoolReads(document);
         text.Should().Contain("gamma Smith delta").And.NotContain("Alpha Smith").And.NotContain("omega Smith").And.NotContain("Jones");
         var outcome = result.SafetyReport.ReviewedTerms.Should().ContainSingle().Subject;
         outcome.Removed.Should().Be(2);
@@ -318,7 +327,7 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
 
         Apply(document, marks, RedactionOptions.Default);
 
-        document.GetPage(1).Text.Should().Contain("gamma Smith delta").And.NotContain("Alpha Smith");
+        MutoolReads(document).Should().Contain("gamma Smith delta").And.NotContain("Alpha Smith");
     }
 
     [Theory]
@@ -333,7 +342,7 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
 
         var result = Apply(document, marks, options);
 
-        var text = document.GetPage(1).Text;
+        var text = MutoolReads(document);
         foreach (var gone in new[] { "Smith", "Jones", "Brown" }) text.Should().NotContain(gone);
         foreach (var kept in new[] { "Alpha", "beta", "gamma", "delta", "omega", "end" }) text.Should().Contain(kept);
         result.SafetyReport.ReviewedTerms.Single().Removed.Should().Be(3);
@@ -351,7 +360,7 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
 
         var result = Apply(document, marks, options);
 
-        var text = document.GetPage(1).Text;
+        var text = MutoolReads(document);
         text.Split("Smith").Should().HaveCount(2, "only the match that was left stays");
         text.IndexOf("Smith", StringComparison.Ordinal).Should().BeInRange(
             text.IndexOf("gamma", StringComparison.Ordinal), text.IndexOf("delta", StringComparison.Ordinal));
@@ -372,7 +381,7 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
 
         Apply(document, marks, options);
 
-        document.GetPage(1).Text.Should().Contain("end").And.Contain("gamma Smith delta").And.NotContain("omega");
+        MutoolReads(document).Should().Contain("end").And.Contain("gamma Smith delta").And.NotContain("omega");
     }
 
     [Fact]
@@ -400,6 +409,9 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         var result = Apply(changed, marks, RedactionOptions.Default);
 
         changed.GetPage(1).Text.Should().Contain("Smith", "nobody marked this one");
+        var saved = Path.Combine(_tempDir, "match-gone.pdf");
+        changed.Save(saved);
+        MutoolTextExtractor.ExtractPage(saved, 1).Should().Contain("Now Smith is here", "mutool reads the whole line still");
         result.SafetyReport.Warnings.Should().Contain(w => w.Contains("1 marked match of “Smith”"));
     }
 

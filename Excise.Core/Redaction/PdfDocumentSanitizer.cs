@@ -436,6 +436,9 @@ public static class PdfDocumentSanitizer
                 changed = true;
             }
 
+            // #2567: a field the reviewer kept keeps its value; its name and tooltip were cut above.
+            var keptField = document.RedactionLedger.Kept?.Holds(node) == true;
+
             // #1151: /V and /DV (the field VALUE and default value) are carriers
             // too — the #1115 canary survived there because only the AREA path
             // (#1038) scrubbed /V, so a value whose widget does not overlap a box
@@ -451,7 +454,7 @@ public static class PdfDocumentSanitizer
             // nothing else on the field drew excise's attention either. mutool
             // DRAWS /RV, which is the part that makes it not merely a file-bytes
             // leak: the redacted name was still on the page in another reader.
-            foreach (var key in new[] { "V", "DV", "RV" })
+            foreach (var key in keptField ? [] : new[] { "V", "DV", "RV" })
             {
                 if (document.Resolve(node.GetOptional(key) ?? PdfNull.Instance) is not PdfString str)
                     continue;
@@ -461,7 +464,7 @@ public static class PdfDocumentSanitizer
             }
 
             // Again for the fields no page lists; the annotation scrub sees only those on a page.
-            changed |= ScrubCaptionsAndOptions(document, node, scrub);
+            if (!keptField) changed |= ScrubCaptionsAndOptions(document, node, scrub);
 
             if (node.GetOptional("Parent") is { } parent) stack.Push(parent);
             if (document.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
@@ -516,6 +519,11 @@ public static class PdfDocumentSanitizer
     {
         var changed = Excise.Core.Redaction.MarkedContentCarrierScrubber.ScrubTerm(
             document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
+        // #2607: page text reads /ActualText, and a named property list is not in the content
+        // stream, so no rewrite of the stream would drop the text already extracted.
+        if (changed)
+            for (var page = 1; page <= document.PageCount; page++)
+                document.GetPage(page).InvalidateTextExtractionCache();
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so their marked-content " +
                                "property lists were not examined and may still hold the term";

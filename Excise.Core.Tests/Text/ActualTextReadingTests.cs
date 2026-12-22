@@ -92,7 +92,11 @@ public class ActualTextReadingTests
 
         foreach (var term in new[] { "KESTREL", "weather" })
             RedactedCopySafetyPolicy.Evaluate(document,
-                    RedactedCopySafetyRequest.ForTerms(new[] { term }, RedactionOptions.Default))
+                    RedactedCopySafetyRequest.ForTerms(new[] { term }, RedactionOptions.Default) with
+                    {
+                        // Check only: scrubbing would cut "weather" out of the /ActualText first.
+                        Options = new RedactedCopySafetyOptions { ScrubRequestedTerms = false },
+                    })
                 .RemainingTermCount.Should().Be(1, term);
     }
 
