@@ -37,6 +37,8 @@ public sealed class LibJpegGuardTests
             {
                 compressor.Component_info[0].H_samp_factor = h;
                 compressor.Component_info[0].V_samp_factor = v;
+                // Else chroma at 1/4 height needs an 8x16 transform the encoder does not have.
+                compressor.do_fancy_downsampling = false;
             },
             (x, y) => quadrants[(y < Size / 2 ? 0 : 2) + (x < Size / 2 ? 0 : 1)]);
 
