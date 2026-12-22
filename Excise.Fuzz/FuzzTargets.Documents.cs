@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Excise.Core.Document;
 using Excise.Core.IO;
 using Excise.Core.Parsing;
@@ -145,9 +147,7 @@ internal static partial class FuzzTargets
         File.WriteAllBytes(path, saved);
         string? reader = Reads(MutoolTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "mutool"
             : Reads(PdftotextTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "pdftotext"
-            // The raw-byte hits match PDF syntax too ("Pages"); a decoded string is content.
-            : SavedPdfLeakScanner.FindTerm(saved, term).FirstOrDefault(hit => hit.Contains("text string", StringComparison.Ordinal)
-                || hit.Contains("shown text", StringComparison.Ordinal));
+            : LeakInContent(saved, term);
         if (reader == null) return;
 
         File.WriteAllBytes(path, data);
@@ -155,6 +155,30 @@ internal static partial class FuzzTargets
         if (new RedactionConfidenceChecker().CheckDocument(original, path).ShouldRefuse) return;
         throw new RedactionLeakException(reader, term);
     }
+
+    /// <summary>
+    /// The saved-file scanner's hits that are document text. Raw-byte hits match PDF syntax too
+    /// ("Pages"), and a font program carries its own name and copyright text.
+    /// </summary>
+    private static string? LeakInContent(byte[] saved, string term)
+    {
+        IReadOnlyList<string>? bodies = null;
+        foreach (var hit in SavedPdfLeakScanner.FindTerm(saved, term))
+        {
+            if (!hit.Contains("text string", StringComparison.Ordinal) && !hit.Contains("shown text", StringComparison.Ordinal)) continue;
+            var number = StreamNumber().Match(hit);
+            if (!number.Success) return hit;
+            bodies ??= SavedPdfLeakScanner.StreamBodies(saved);
+            var body = bodies[int.Parse(number.Groups[1].Value, CultureInfo.InvariantCulture)];
+            if (!FontMagic.Any(magic => body.StartsWith(magic, StringComparison.Ordinal))) return hit;
+        }
+        return null;
+    }
+
+    private static readonly string[] FontMagic = ["\0\u0001\0\0", "true", "OTTO", "ttcf", "%!", "\u0001\0"];
+
+    [GeneratedRegex(@"stream #(\d+)")]
+    private static partial Regex StreamNumber();
 
     private static bool Reads(string[]? pages, string term) =>
         pages?.Any(text => text.Contains(term, StringComparison.OrdinalIgnoreCase)) == true;
