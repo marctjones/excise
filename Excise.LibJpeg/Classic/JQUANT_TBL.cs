@@ -19,7 +19,7 @@
          * (not the zigzag order in which they are stored in a JPEG DQT marker).
          * CAUTION: IJG versions prior to v6a kept this array in zigzag order.
          */
-        internal readonly short[] quantval = new short[JpegConstants.DCTSIZE2];  /* quantization step for each coefficient */
+        internal readonly ushort[] quantval = new ushort[JpegConstants.DCTSIZE2];  /* quantization step for each coefficient */
 
         internal JQUANT_TBL()
         {

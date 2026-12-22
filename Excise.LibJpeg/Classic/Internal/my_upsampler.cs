@@ -322,10 +322,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 int row = m_upsampleRowOffset + inrow;
                 var inputBuffer = input_data[row];
                 var outputBuffer = output_data[outrow];
-                for (int col = 0; col < m_cinfo.m_output_width; col++)
+                int outIndex = 0;
+                for (int col = 0; outIndex < m_cinfo.m_output_width; col++)
                 {
                     byte invalue = inputBuffer[col]; /* don't need GETJSAMPLE() here */
-                    int outIndex = 0;
                     for (int h = h_expand; h > 0; h--)
                         outputBuffer[outIndex++] = invalue;
                 }

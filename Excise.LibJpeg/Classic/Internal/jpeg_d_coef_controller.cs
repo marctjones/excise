@@ -471,7 +471,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 int Q20 = componentInfo.quant_table.quantval[Q20_POS];
                 int Q11 = componentInfo.quant_table.quantval[Q11_POS];
                 int Q02 = componentInfo.quant_table.quantval[Q02_POS];
-                int outputIndex = ci;
+                int outputRow = 0;
 
                 /* Loop over all DCT blocks to be processed. */
                 for (int block_row = 0; block_row < block_rows; block_row++)
@@ -511,14 +511,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     {
                         /* Fetch current DCT block into workspace so we can modify it. */
                         JBLOCK workspace = new JBLOCK();
-                        Buffer.BlockCopy(buffer[bufferIndex][0].data, 0, workspace.data, 0, workspace.data.Length * sizeof(short));
+                        Buffer.BlockCopy(buffer[bufferIndex][block_num].data, 0, workspace.data, 0, workspace.data.Length * sizeof(short));
 
                         /* Update DC values */
                         if (block_num < last_block_column)
                         {
-                            DC3 = buffer[prev_block_row][1][0];
-                            DC6 = buffer[bufferIndex][1][0];
-                            DC9 = buffer[next_block_row][1][0];
+                            DC3 = buffer[prev_block_row][block_num + 1][0];
+                            DC6 = buffer[bufferIndex][block_num + 1][0];
+                            DC9 = buffer[next_block_row][block_num + 1][0];
                         }
 
                         /* Compute coefficient estimates per K.8.
@@ -636,7 +636,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                         }
 
                         /* OK, do the IDCT */
-                        m_cinfo.m_idct.inverse(componentInfo.Component_index, workspace.data, output_buf[outputIndex], 0, output_col);
+                        m_cinfo.m_idct.inverse(componentInfo.Component_index, workspace.data, output_buf[ci], outputRow, output_col);
 
                         /* Advance for next column */
                         DC1 = DC2;
@@ -646,14 +646,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                         DC7 = DC8;
                         DC8 = DC9;
 
-                        bufferIndex++;
-                        prev_block_row++;
-                        next_block_row++;
-
                         output_col += componentInfo.DCT_h_scaled_size;
                     }
 
-                    outputIndex += componentInfo.DCT_v_scaled_size;
+                    outputRow += componentInfo.DCT_v_scaled_size;
                 }
             }
 
@@ -706,12 +702,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Block smoothing is helpful if some AC coefficients remain inaccurate. */
                 for (int coefi = 1; coefi <= 5; coefi++)
                 {
-                    m_coef_bits_latch[m_coef_bits_savedOffset + coefi] = m_cinfo.m_coef_bits[ci][coefi];
+                    m_coef_bits_latch[ci * SAVED_COEFS + coefi] = m_cinfo.m_coef_bits[ci][coefi];
                     if (m_cinfo.m_coef_bits[ci][coefi] != 0)
                         smoothing_useful = true;
                 }
 
-                m_coef_bits_savedOffset += SAVED_COEFS;
             }
 
             return smoothing_useful;

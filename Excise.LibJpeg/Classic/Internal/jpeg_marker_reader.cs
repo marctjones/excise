@@ -954,7 +954,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             m_cinfo.TRACEMS(1, J_MESSAGE_CODE.JTRC_SOS, n);
 
             if (length != (n * 2 + 6) || n > JpegConstants.MAX_COMPS_IN_SCAN ||
-                (n == 0 && m_cinfo.m_progressive_mode))
+                (n == 0 && !m_cinfo.m_progressive_mode))
             {
                 /* pseudo SOS marker only allowed in progressive mode */
                 m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_BAD_LENGTH);
@@ -1151,6 +1151,13 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 length -= count;
 
                 JHUFF_TBL htblptr = null;
+                /* Check the table number before it is used as an index (bad files gave IndexOutOfRangeException). */
+                {
+                    int tblIndex = ((index & 0x10) != 0) ? index - 0x10 : index;
+                    if (tblIndex < 0 || tblIndex >= JpegConstants.NUM_HUFF_TBLS)
+                        m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_DHT_INDEX, tblIndex);
+                }
+
                 if ((index & 0x10) != 0)
                 {
                     /* AC table definition */
@@ -1294,7 +1301,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     }
 
                     /* We convert the zigzag-order table to natural array order. */
-                    quant_ptr.quantval[natural_order[i]] = (short)tmp;
+                    quant_ptr.quantval[natural_order[i]] = (ushort)tmp;
                 }
 
                 if (m_cinfo.m_err.m_trace_level >= 2)

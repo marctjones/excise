@@ -1233,7 +1233,7 @@ namespace BitMiracle.LibJpeg.Classic
                 if (force_baseline && temp > 255)
                     temp = 255;
 
-                m_quant_tbl_ptrs[which_tbl].quantval[i] = (short)temp;
+                m_quant_tbl_ptrs[which_tbl].quantval[i] = (ushort)temp;
             }
 
             /* Initialize sent_table false so table will be written to JPEG file. */

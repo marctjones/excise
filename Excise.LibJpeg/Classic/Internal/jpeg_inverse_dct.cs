@@ -699,14 +699,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                 /* Final output stage: inputs are tmp10..tmp13, tmp0..tmp3 */
 
-                currentOutBuffer[output_col + 0] = limit[limitOffset + ((tmp10 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + ((tmp10 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + ((tmp11 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + ((tmp11 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + ((tmp12 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + ((tmp12 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + ((tmp13 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + ((tmp13 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((((tmp10 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + ((((tmp10 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((((tmp11 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + ((((tmp11 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((((tmp12 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + ((((tmp12 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((((tmp13 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + ((((tmp13 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
             }
         }
 
@@ -915,7 +915,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     m_workspace[workspaceIndex + 7] == 0)
                 {
                     /* AC terms all zero */
-                    byte dcval = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(z5, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
+                    byte dcval = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(z5, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
 
                     currentOutBuffer[output_col + 0] = dcval;
                     currentOutBuffer[output_col + 1] = dcval;
@@ -965,14 +965,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                 /* Final output stage: scale down by a factor of 8 and range-limit */
 
-                currentOutBuffer[output_col + 0] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp0 + tmp7, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp0 - tmp7, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp1 + tmp6, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp1 - tmp6, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp2 + tmp5, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp2 - tmp5, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp3 + tmp4, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + FAST_INTEGER_IRIGHT_SHIFT(tmp3 - tmp4, FAST_INTEGER_PASS1_BITS + 3) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp0 + tmp7, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp0 - tmp7, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp1 + tmp6, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp1 - tmp6, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp2 + tmp5, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp2 - tmp5, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp3 + tmp4, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + ((FAST_INTEGER_IRIGHT_SHIFT(tmp3 - tmp4, FAST_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
 
                 /* advance pointer to next row */
                 workspaceIndex += JpegConstants.DCTSIZE;
@@ -1206,14 +1206,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Final output stage: float->int conversion and range-limit */
                 int currentOutRow = output_row + ctr;
                 var currentOutBuffer = m_componentBuffer[currentOutRow];
-                currentOutBuffer[output_col + 0] = limit[limitOffset + (int)(tmp0 + tmp7) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + (int)(tmp0 - tmp7) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + (int)(tmp1 + tmp6) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + (int)(tmp1 - tmp6) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + (int)(tmp2 + tmp5) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + (int)(tmp2 - tmp5) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + (int)(tmp3 + tmp4) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + (int)(tmp3 - tmp4) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + (((int)(tmp0 + tmp7)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + (((int)(tmp0 - tmp7)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + (((int)(tmp1 + tmp6)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + (((int)(tmp1 - tmp6)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + (((int)(tmp2 + tmp5)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + (((int)(tmp2 - tmp5)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + (((int)(tmp3 + tmp4)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + (((int)(tmp3 - tmp4)) & RANGE_MASK)];
 
                 workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
             }
@@ -1343,7 +1343,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     m_workspace[workspaceIndex + 7] == 0)
                 {
                     /* AC terms all zero */
-                    byte dcval = limit[limitOffset + JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3) & RANGE_MASK];
+                    byte dcval = limit[limitOffset + ((JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3)) & RANGE_MASK)];
 
                     currentOutBuffer[output_col + 0] = dcval;
                     currentOutBuffer[output_col + 1] = dcval;
@@ -1382,10 +1382,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                 /* Final output stage */
 
-                currentOutBuffer[output_col + 0] = limit[limitOffset + JpegUtils.DESCALE(tmp10 + tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + JpegUtils.DESCALE(tmp10 - tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + JpegUtils.DESCALE(tmp12 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + JpegUtils.DESCALE(tmp12 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 + tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 - tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((JpegUtils.DESCALE(tmp12 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((JpegUtils.DESCALE(tmp12 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
 
                 workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
             }
@@ -1468,7 +1468,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     m_workspace[workspaceIndex + 7] == 0)
                 {
                     /* AC terms all zero */
-                    byte dcval = limit[limitOffset + JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3) & RANGE_MASK];
+                    byte dcval = limit[limitOffset + ((JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3)) & RANGE_MASK)];
 
                     currentOutBuffer[output_col + 0] = dcval;
                     currentOutBuffer[output_col + 1] = dcval;
@@ -1490,8 +1490,8 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                 /* Final output stage */
 
-                currentOutBuffer[output_col + 0] = limit[limitOffset + JpegUtils.DESCALE(tmp10 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + JpegUtils.DESCALE(tmp10 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2)) & RANGE_MASK)];
 
                 workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
             }
@@ -1513,7 +1513,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             byte[] limit = m_cinfo.m_sample_range_limit;
             int limitOffset = m_cinfo.m_sampleRangeLimitOffset - RANGE_SUBSET;
 
-            m_componentBuffer[output_row + 0][output_col] = limit[limitOffset + dcval & RANGE_MASK];
+            m_componentBuffer[output_row + 0][output_col] = limit[limitOffset + ((dcval) & RANGE_MASK)];
         }
 
         /// <summary>
@@ -1783,38 +1783,22 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Final output stage */
                 int currentOutRow = output_row + ctr;
                 var currentOutBuffer = m_componentBuffer[currentOutRow];
-                currentOutBuffer[output_col + 0] = limit[limitOffset + 
-                    ((tmp20 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 15] = limit[limitOffset + 
-                    ((tmp20 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + 
-                    ((tmp21 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 14] = limit[limitOffset + 
-                    ((tmp21 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + 
-                    ((tmp22 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 13] = limit[limitOffset + 
-                    ((tmp22 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + 
-                    ((tmp23 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 12] = limit[limitOffset + 
-                    ((tmp23 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + 
-                    ((tmp24 + tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 11] = limit[limitOffset + 
-                    ((tmp24 - tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + 
-                    ((tmp25 + tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 10] = limit[limitOffset + 
-                    ((tmp25 - tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + 
-                    ((tmp26 + tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 9] = limit[limitOffset + 
-                    ((tmp26 - tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + 
-                    ((tmp27 + tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 8] = limit[limitOffset + 
-                    ((tmp27 - tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((((tmp20 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 15] = limit[limitOffset + ((((tmp20 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((((tmp21 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 14] = limit[limitOffset + ((((tmp21 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((((tmp22 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 13] = limit[limitOffset + ((((tmp22 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((((tmp23 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 12] = limit[limitOffset + ((((tmp23 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + ((((tmp24 + tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 11] = limit[limitOffset + ((((tmp24 - tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + ((((tmp25 + tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 10] = limit[limitOffset + ((((tmp25 - tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + ((((tmp26 + tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 9] = limit[limitOffset + ((((tmp26 - tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + ((((tmp27 + tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 8] = limit[limitOffset + ((((tmp27 - tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
 
                 workspaceIndex += 8;		/* advance pointer to next row */
             }
@@ -2040,38 +2024,22 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Final output stage */
                 int currentOutRow = output_row + ctr;
                 var currentOutBuffer = m_componentBuffer[currentOutRow];
-                currentOutBuffer[output_col + 0] = limit[limitOffset + 
-                    ((tmp20 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 15] = limit[limitOffset + 
-                    ((tmp20 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + 
-                    ((tmp21 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 14] = limit[limitOffset + 
-                    ((tmp21 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + 
-                    ((tmp22 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 13] = limit[limitOffset + 
-                    ((tmp22 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + 
-                    ((tmp23 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 12] = limit[limitOffset + 
-                    ((tmp23 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + 
-                    ((tmp24 + tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 11] = limit[limitOffset + 
-                    ((tmp24 - tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + 
-                    ((tmp25 + tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 10] = limit[limitOffset + 
-                    ((tmp25 - tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + 
-                    ((tmp26 + tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 9] = limit[limitOffset + 
-                    ((tmp26 - tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + 
-                    ((tmp27 + tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 8] = limit[limitOffset + 
-                    ((tmp27 - tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((((tmp20 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 15] = limit[limitOffset + ((((tmp20 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((((tmp21 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 14] = limit[limitOffset + ((((tmp21 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((((tmp22 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 13] = limit[limitOffset + ((((tmp22 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((((tmp23 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 12] = limit[limitOffset + ((((tmp23 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + ((((tmp24 + tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 11] = limit[limitOffset + ((((tmp24 - tmp10) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + ((((tmp25 + tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 10] = limit[limitOffset + ((((tmp25 - tmp11) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + ((((tmp26 + tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 9] = limit[limitOffset + ((((tmp26 - tmp12) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + ((((tmp27 + tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 8] = limit[limitOffset + ((((tmp27 - tmp13) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
 
                 workspaceIndex += 8;		/* advance pointer to next row */
             }
@@ -2299,22 +2267,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Final output stage: inputs are tmp10..tmp13, tmp0..tmp3 */
                 int currentOutRow = output_row + ctr;
                 var currentOutBuffer = m_componentBuffer[currentOutRow];
-                currentOutBuffer[output_col + 0] = limit[limitOffset + 
-                    ((tmp10 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + 
-                    ((tmp10 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + 
-                    ((tmp11 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + 
-                    ((tmp11 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + 
-                    ((tmp12 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + 
-                    ((tmp12 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + 
-                    ((tmp13 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + 
-                    ((tmp13 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS) & RANGE_MASK];
+                currentOutBuffer[output_col + 0] = limit[limitOffset + ((((tmp10 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 7] = limit[limitOffset + ((((tmp10 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 1] = limit[limitOffset + ((((tmp11 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 6] = limit[limitOffset + ((((tmp11 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 2] = limit[limitOffset + ((((tmp12 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 5] = limit[limitOffset + ((((tmp12 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 3] = limit[limitOffset + ((((tmp13 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
+                currentOutBuffer[output_col + 4] = limit[limitOffset + ((((tmp13 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
 
                 workspaceIndex += JpegConstants.DCTSIZE;		/* advance pointer to next row */
             }

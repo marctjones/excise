@@ -312,12 +312,16 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                         {
                             /* DC refinement needs no table */
                             int tbl = compptr.Dc_tbl_no;
+                            if (tbl < 0 || tbl >= JpegConstants.NUM_HUFF_TBLS)
+                                m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NO_HUFF_TABLE, tbl);
                             jpeg_make_d_derived_tbl(true, tbl, ref derived_tbls[tbl]);
                         }
                     }
                     else
                     {
                         int tbl = compptr.Ac_tbl_no;
+                        if (tbl < 0 || tbl >= JpegConstants.NUM_HUFF_TBLS)
+                            m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NO_HUFF_TABLE, tbl);
                         jpeg_make_d_derived_tbl(false, tbl, ref derived_tbls[tbl]);
 
                         /* remember the single active table */
@@ -364,12 +368,16 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     /* We may do this more than once for a table, but it's not expensive */
 
                     int tbl = componentInfo.Dc_tbl_no;
+                    if (tbl < 0 || tbl >= JpegConstants.NUM_HUFF_TBLS)
+                        m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NO_HUFF_TABLE, tbl);
                     jpeg_make_d_derived_tbl(true, tbl, ref m_dc_derived_tbls[tbl]);
 
                     if (m_cinfo.lim_Se != 0)
                     {
                         /* AC needs no table when not present */
                         tbl = componentInfo.Ac_tbl_no;
+                        if (tbl < 0 || tbl >= JpegConstants.NUM_HUFF_TBLS)
+                            m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NO_HUFF_TABLE, tbl);
                         jpeg_make_d_derived_tbl(false, tbl, ref m_ac_derived_tbls[tbl]);
                     }
 
@@ -475,6 +483,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     }
                 }
 
+            }
                 /* Initialize bitread state variables */
                 m_bitstate.bits_left = 0;
                 m_bitstate.get_buffer = 0;
@@ -482,7 +491,6 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                 /* Initialize restart counter */
                 m_restarts_to_go = m_cinfo.m_restart_interval;
-            }
         }
 
         /// <summary>

@@ -506,6 +506,13 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 }
             }
 
+            /* DCT block sizes other than 8 are an IJG extension (libjpeg 8 and later) that this
+             * port implements only in part: most sizes gave a wrong picture or an unclean exception.
+             * Refuse them with a clean error.
+             */
+            if (m_cinfo.block_size != JpegConstants.DCTSIZE)
+                m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NOTIMPL);
+
             /* We initialize DCT_scaled_size and min_DCT_scaled_size to block_size.
              * In the full decompressor,
              * this will be overridden by jpeg_calc_output_dimensions in jdmaster.c;
