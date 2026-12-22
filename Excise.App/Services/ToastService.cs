@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 
 namespace Excise.App.Services;
 
@@ -16,7 +17,15 @@ internal class ToastService
         public string Message { get; set; } = string.Empty;
         public string? Details { get; set; }
         public ToastSeverity Severity { get; set; }
+
+        /// <summary>What the toast's button does; null for a toast without one.</summary>
+        public ToastAction? Action { get; set; }
     }
+
+    /// <summary>
+    /// A button on a toast (#2598), such as Undo. <paramref name="RunAsync"/> reports its own failures.
+    /// </summary>
+    public sealed record ToastAction(string Label, Func<Task> RunAsync);
 
     /// <summary>
     /// Toast severity level.
@@ -31,9 +40,12 @@ internal class ToastService
 
     /// <summary>
     /// Fired when a toast should be displayed.
-    /// Subscribers typically display the toast in the UI for 5 seconds.
+    /// Subscribers typically display the toast in the UI for 5 seconds, or longer when it has a button.
     /// </summary>
     public event EventHandler<ToastEventArgs>? ToastRequested;
+
+    /// <summary>Fired when a toast no longer holds and must go if it is still showing.</summary>
+    public event EventHandler<ToastEventArgs>? ToastDismissed;
 
     /// <summary>
     /// Show an error toast notification.
@@ -62,21 +74,26 @@ internal class ToastService
     /// <summary>
     /// Show a success toast notification.
     /// </summary>
-    public void ShowSuccess(string message, string? details = null)
-    {
-        Show(message, details, ToastSeverity.Success);
-    }
+    /// <returns>The toast, for <see cref="Dismiss"/>.</returns>
+    public ToastEventArgs ShowSuccess(string message, string? details = null, ToastAction? action = null) =>
+        Show(message, details, ToastSeverity.Success, action);
+
+    /// <summary>Take the toast down if it is still showing, because what it says or offers is out of date.</summary>
+    public void Dismiss(ToastEventArgs toast) => ToastDismissed?.Invoke(this, toast);
 
     /// <summary>
     /// Internal method to show a toast with specified severity.
     /// </summary>
-    private void Show(string message, string? details, ToastSeverity severity)
+    private ToastEventArgs Show(string message, string? details, ToastSeverity severity, ToastAction? action = null)
     {
-        ToastRequested?.Invoke(this, new ToastEventArgs
+        var toast = new ToastEventArgs
         {
             Message = message,
             Details = details,
-            Severity = severity
-        });
+            Severity = severity,
+            Action = action
+        };
+        ToastRequested?.Invoke(this, toast);
+        return toast;
     }
 }

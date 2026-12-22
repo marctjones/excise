@@ -198,13 +198,14 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _documentService.InsertBlankPage(index, beside, _host.IgnoreDocumentPermissions);
 
             var captured = CapturePages([index]);
-            _history.Push("Insert blank page",
+            var entry = _history.Push("Insert blank page",
                 () => RemovePagesInternalAsync([index], new PageChangeMark(RemovedPage: false, 1, Undo)),
                 () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
 
             _host.CurrentPageIndex = index;
             _host.MarkPageOrganizationChanged();
             await _host.RefreshAfterDocumentMutationAsync();
+            ShowPagesAdded(1, index, _documentService.PageCount - 1, entry);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -241,17 +242,19 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             // pages that now sits where the insert happened; undo removes exactly that run, and
             // redo puts the captured pages back (RemoveAt keeps their object graph, like Remove Page).
             var insertedCount = _documentService.PageCount - pagesBefore;
+            var start = Math.Clamp(insertAtIndex, 0, pagesBefore);
+            EditHistoryEntry? entry = null;
             if (insertedCount > 0)
             {
-                var start = Math.Clamp(insertAtIndex, 0, pagesBefore);
                 var insertedIndices = Enumerable.Range(start, insertedCount).ToArray();
                 var captured = CapturePages(insertedIndices);
-                _history.Push(start == pagesBefore ? "Add pages" : "Insert pages",
+                entry = _history.Push(start == pagesBefore ? "Add pages" : "Insert pages",
                     () => RemovePagesInternalAsync(insertedIndices, new PageChangeMark(RemovedPage: false, 1, Undo)),
                     () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
             }
 
             await _host.RefreshAfterDocumentMutationAsync();
+            ShowPagesAdded(insertedCount, start, pagesBefore, entry);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -260,6 +263,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _toastService.ShowError("Failed to insert pages", ex.Message);
         }
 #pragma warning restore CA1031
+    }
+
+    private void ShowPagesAdded(int count, int start, int pagesBefore, EditHistoryEntry? entry)
+    {
+        if (entry != null)
+            ShowUndoable($"{(count == 1 ? "1 page" : $"{count} pages")} added {PlaceText("at", [], start, pagesBefore)}", entry);
     }
 
     private async Task CombineDocumentsAsync()
@@ -585,8 +594,59 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     public async Task MovePagesToAsync(IReadOnlyList<int> pageIndices, int insertAt)
     {
         var moves = MovesTo(pageIndices, insertAt, _host.TotalPages);
-        if (moves.Count > 0)
-            await MovePagesAsync(moves, pageIndices.Count == 1 ? "Reorder page" : "Reorder pages");
+        if (moves.Count == 0)
+            return;
+
+        // The numbers are those before the move: the ones just seen, dropped on or typed.
+        var what = pageIndices.Count == 1 ? $"Page {pageIndices[0] + 1} moved" : $"{pageIndices.Count} pages moved";
+        var where = PlaceText("to", pageIndices, insertAt, _host.TotalPages);
+        if (await MovePagesAsync(moves, pageIndices.Count == 1 ? "Reorder page" : "Reorder pages") is { } entry)
+            ShowUndoable($"{what} {where}", entry);
+    }
+
+    /// <summary>
+    /// The gap before page <paramref name="gap"/> in words: "to the start", "to the end", or "after
+    /// page 7", the nearest page before it that is not itself <paramref name="moving"/>.
+    /// </summary>
+    private static string PlaceText(string preposition, IReadOnlyList<int> moving, int gap, int totalPages)
+    {
+        var after = Enumerable.Range(0, gap).Except(moving).DefaultIfEmpty(-1).Max();
+        if (after < 0)
+            return $"{preposition} the start";
+        return Enumerable.Range(gap, totalPages - gap).Except(moving).Any()
+            ? $"after page {after + 1}"
+            : $"{preposition} the end";
+    }
+
+    /// <summary>
+    /// Say what changed, with an Undo button (#2598). The message goes once Undo would take back
+    /// something else.
+    /// </summary>
+    private void ShowUndoable(string message, EditHistoryEntry entry)
+    {
+        var toast = _toastService.ShowSuccess(message, action: new ToastService.ToastAction("Undo", () => UndoAsync(entry)));
+        _history.Changed += OnHistoryChanged;
+
+        void OnHistoryChanged(object? sender, EventArgs e)
+        {
+            _history.Changed -= OnHistoryChanged;
+            _toastService.Dismiss(toast);
+        }
+    }
+
+    private async Task UndoAsync(EditHistoryEntry entry)
+    {
+        try
+        {
+            await _history.UndoIfLatestAsync(entry);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error undoing from a message");
+            _toastService.ShowError("Failed to undo", ex.Message);
+        }
+#pragma warning restore CA1031
     }
 
     /// <summary>
@@ -605,20 +665,20 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         return before.Concat(after).Where(m => m.From != m.To).ToArray();
     }
 
-    /// <summary>Single page moves, made one after the other as one undo step.</summary>
-    private async Task MovePagesAsync(IReadOnlyList<(int From, int To)> moves, string historyLabel)
+    /// <summary>Single page moves, made one after the other as one undo step; null when they were not made.</summary>
+    private async Task<EditHistoryEntry?> MovePagesAsync(IReadOnlyList<(int From, int To)> moves, string historyLabel)
     {
         if (!_documentService.IsDocumentLoaded)
-            return;
+            return null;
         if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
-            return;
+            return null;
 
         try
         {
             _host.RequestPreserveReadingPosition(); // #846
             await ApplyMovesAsync(moves, _host.IgnoreDocumentPermissions, direction: 1);
             var back = moves.Reverse().Select(m => (m.To, m.From)).ToArray();
-            _history.Push(historyLabel,
+            return _history.Push(historyLabel,
                 () => ApplyMovesAsync(back, ignorePermissions: true, Undo),
                 () => ApplyMovesAsync(moves, ignorePermissions: true, Redo));
         }
@@ -627,6 +687,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         {
             _logger.LogError(ex, "Error moving pages");
             _toastService.ShowError(moves.Count == 1 ? "Failed to move page" : "Failed to move pages", ex.Message);
+            return null;
         }
 #pragma warning restore CA1031
     }

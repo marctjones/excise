@@ -2816,7 +2816,7 @@
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
                      notices above it. -->
-                <toolbar:NoticeBar x:Name="ToastInfoBar" Classes="fade-in"/>
+                <toolbar:NoticeBar x:Name="ToastInfoBar" Classes="fade-in" ActionRequested="OnToastActionRequested"/>
             </StackPanel>
 
             <!-- Task panels (#2452): search results or pending redactions, shown

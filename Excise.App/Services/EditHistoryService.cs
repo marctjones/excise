@@ -55,16 +55,23 @@ internal sealed class EditHistoryService
     public string? RedoDescription => _redo.Count > 0 ? _redo.Peek().Description : null;
 
     /// <summary>Record an already-applied mutation with async revert/re-apply.</summary>
-    public void Push(string description, Func<Task> undo, Func<Task> redo)
+    /// <returns>The entry, or null when nothing was recorded because an undo or redo is running.</returns>
+    public EditHistoryEntry? Push(string description, Func<Task> undo, Func<Task> redo)
     {
         if (_isReplaying)
-            return;
+            return null;
 
-        _undo.Push(new EditHistoryEntry(description, undo, redo));
+        var entry = new EditHistoryEntry(description, undo, redo);
+        _undo.Push(entry);
         if (_redo.Count > 0)
             _redo.Clear();
         Changed?.Invoke(this, EventArgs.Empty);
+        return entry;
     }
+
+    /// <summary>Undo <paramref name="entry"/> (#2598), unless something else is now the step Undo takes back.</summary>
+    public Task UndoIfLatestAsync(EditHistoryEntry entry) =>
+        !_isReplaying && _undo.TryPeek(out var latest) && ReferenceEquals(latest, entry) ? UndoAsync() : Task.CompletedTask;
 
     /// <summary>Record an already-applied mutation with synchronous revert/re-apply.</summary>
     public void Push(string description, Action undo, Action redo)
