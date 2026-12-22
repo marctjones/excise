@@ -362,6 +362,32 @@ public class FuzzRegressionTests
             .Should().Be(PdfColorSpace.DeviceCMYK);
     }
 
+    /// <summary>
+    /// font target: thousands of cmap groups that each map all of Unicode over again hung the
+    /// font parser. A glyph index stops at 65535, whatever the group claims.
+    /// </summary>
+    [Fact(Timeout = 20000)]
+    public void TrueTypeCmapGroups_AreBoundedByGlyphIndexAndTotal()
+    {
+        TrueTypeFontFile.ReadCmapSubtable(Format12Cmap(groups: 1, startGlyph: 65530), 0).Should().HaveCount(6);
+
+        var overlapping = () => TrueTypeFontFile.ReadCmapSubtable(Format12Cmap(groups: 5000, startGlyph: 1), 0);
+        overlapping.Should().Throw<System.IO.InvalidDataException>();
+    }
+
+    private static byte[] Format12Cmap(int groups, uint startGlyph)
+    {
+        var cmap = new byte[16 + (12 * groups)];
+        cmap[1] = 12;
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(cmap.AsSpan(12), groups);
+        for (int g = 0; g < groups; g++)
+        {
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(cmap.AsSpan(20 + (12 * g)), 0x10FFFF);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(cmap.AsSpan(24 + (12 * g)), startGlyph);
+        }
+        return cmap;
+    }
+
     private static byte[] CMapWithFullTwoByteRanges(int ranges)
     {
         var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")

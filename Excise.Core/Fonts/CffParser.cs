@@ -388,7 +388,11 @@ internal static class CffParser
         for (int i = 0; i <= count; i++)
             offsets[i] = r.ReadOffset(offSize);
 
+        // Offsets only rise (CFF §5), so the items together are no larger than the font.
         int dataStart = r.Position;
+        for (int i = 0; i < count; i++)
+            if (offsets[i] < 0 || offsets[i + 1] < offsets[i] || offsets[i + 1] - 1 > r.Data.Length - dataStart)
+                throw new System.IO.InvalidDataException("CFF INDEX offsets run past the font");
         for (int i = 0; i < count; i++)
         {
             int len = offsets[i + 1] - offsets[i];

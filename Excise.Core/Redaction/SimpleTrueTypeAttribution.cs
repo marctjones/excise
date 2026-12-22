@@ -52,11 +52,15 @@ internal sealed class SimpleTrueTypeAttribution
             {
                 var cmap = program.AsSpan(cmapTable.Offset, cmapTable.Length).ToArray();
                 int count = SfntGlyphEditor.U16(cmap, 2);
+                var codes = 0;
+                var read = new HashSet<int>();
                 for (var i = 0; i < count; i++)
                 {
                     var offset = checked((int)SfntGlyphEditor.U32(cmap, 8 + 8 * i));
+                    if (!read.Add(offset)) continue; // records may share a subtable
                     foreach (var (code, gid) in TrueTypeFontFile.ReadCmapSubtable(cmap, offset))
                     {
+                        if (++codes > TrueTypeFontFile.MaxCmapCodes) return null;
                         if (!byKey.TryGetValue(code, out var set)) byKey[code] = set = new HashSet<int>();
                         set.Add(gid);
                     }

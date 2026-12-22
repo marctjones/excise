@@ -281,80 +281,13 @@ internal sealed class TrueTypeFontFile
         var map = new Dictionary<int, int>();
         if (best < 0) return map;
 
-        ushort format = r.U16(best);
-        if (format == 4)
-        {
-            ushort segX2 = r.U16(best + 6);
-            int segCount = segX2 / 2;
-            int endP = best + 14;
-            int startP = endP + segX2 + 2;            // +2 reservedPad
-            int deltaP = startP + segX2;
-            int rangeP = deltaP + segX2;
-            for (int s = 0; s < segCount; s++)
-            {
-                ushort end = r.U16(endP + s * 2);
-                ushort start = r.U16(startP + s * 2);
-                short delta = r.S16(deltaP + s * 2);
-                ushort rangeOff = r.U16(rangeP + s * 2);
-                for (int c = start; c <= end && c != 0xFFFF; c++)
-                {
-                    int gid;
-                    if (rangeOff == 0) gid = (c + delta) & 0xFFFF;
-                    else
-                    {
-                        int giAddr = rangeP + s * 2 + rangeOff + (c - start) * 2;
-                        ushort g = r.U16(giAddr);
-                        gid = g == 0 ? 0 : (g + delta) & 0xFFFF;
-                    }
-                    if (gid != 0) map[c] = gid;
-                }
-            }
-        }
-        else if (format == 12)
-        {
-            uint nGroups = r.U32(best + 12);
-            int gp = best + 16;
-            for (uint g = 0; g < nGroups; g++, gp += 12)
-            {
-                uint startC = r.U32(gp), endC = r.U32(gp + 4), startG = r.U32(gp + 8);
-                // #648: a malformed/adversarial cmap can set endC far below
-                // startC (loop never enters — harmless) or so far above it
-                // that this becomes a multi-billion-iteration loop; endC =
-                // 0xFFFFFFFF is worse still, since incrementing a uint past
-                // its max wraps to 0 and the loop never terminates at all.
-                // Valid Unicode tops out at 0x10FFFF — reject any group
-                // that claims a bigger span than the entire codepoint space.
-                if (endC < startC || endC - startC > 0x10FFFF) continue;
-                for (uint c = startC; c <= endC; c++)
-                    map[(int)c] = (int)(startG + (c - startC));
-            }
-        }
-        else if (format == 6)
-        {
-            ushort first = r.U16(best + 6), count = r.U16(best + 8);
-            for (int i = 0; i < count; i++)
-            {
-                int gid = r.U16(best + 10 + i * 2);
-                if (gid != 0) map[first + i] = gid;
-            }
-        }
-        else if (format == 0)
-        {
-            for (int c = 0; c < 256; c++)
-            {
-                int gid = r.Data[best + 6 + c];
-                if (gid != 0) map[c] = gid;
-            }
-        }
+        ParseSubtableInto(r, best, map);
         return map;
     }
 
-    /// <summary>
-    /// Parses a single cmap subtable (format 0/4/6/12) at <paramref name="sub"/>
-    /// into <paramref name="map"/> with its RAW code keys — no platform-specific
-    /// offset applied. Shares the decode with <see cref="ParseCmap"/> but keeps
-    /// the raw keys the symbolic path needs.
-    /// </summary>
+    /// <summary>More codes than Unicode has: only ranges that overlap over and over read this many.</summary>
+    internal const int MaxCmapCodes = 0x110000;
+
     /// <summary>
     /// The RAW code→gid map of the cmap subtable at <paramref name="offset"/> in
     /// <paramref name="data"/> (formats 0/4/6/12; empty for any other). The
@@ -367,8 +300,20 @@ internal sealed class TrueTypeFontFile
         return map;
     }
 
+    /// <summary>
+    /// Parses a single cmap subtable (format 0/4/6/12) at <paramref name="sub"/>
+    /// into <paramref name="map"/> with its RAW code keys — no platform-specific
+    /// offset applied.
+    /// </summary>
     private static void ParseSubtableInto(BE r, int sub, Dictionary<int, int> map)
     {
+        int codes = 0;
+        void CountCode()
+        {
+            if (++codes > MaxCmapCodes)
+                throw new System.IO.InvalidDataException("TrueType cmap ranges overlap without end");
+        }
+
         ushort format = r.U16(sub);
         if (format == 4)
         {
@@ -386,6 +331,7 @@ internal sealed class TrueTypeFontFile
                 ushort rangeOff = r.U16(rangeP + s * 2);
                 for (int c = start; c <= end && c != 0xFFFF; c++)
                 {
+                    CountCode();
                     int gid;
                     if (rangeOff == 0) gid = (c + delta) & 0xFFFF;
                     else
@@ -422,9 +368,15 @@ internal sealed class TrueTypeFontFile
             for (uint g = 0; g < nGroups; g++, gp += 12)
             {
                 uint startC = r.U32(gp), endC = r.U32(gp + 4), startG = r.U32(gp + 8);
-                if (endC < startC || endC - startC > 0x10FFFF) continue;
-                for (uint c = startC; c <= endC; c++)
-                    map[(int)c] = (int)(startG + (c - startC));
+                // #648: a damaged group can claim billions of codes. Unicode ends at 0x10FFFF,
+                // and a glyph index at 0xFFFF, so codes past either are not mapped.
+                if (endC < startC || endC - startC > 0x10FFFF || startG > 0xFFFF) continue;
+                uint last = Math.Min(endC - startC, 0xFFFF - startG);
+                for (uint i = 0; i <= last; i++)
+                {
+                    CountCode();
+                    map[(int)(startC + i)] = (int)(startG + i);
+                }
             }
         }
     }
