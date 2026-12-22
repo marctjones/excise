@@ -98,7 +98,7 @@ public sealed class AnnotationActionsTests : IDisposable
 
     private sealed record Setup(
         AnnotationActions Annotations, FakeHost Host, RecordingDialogs Dialogs, PdfDocument Document,
-        EditHistoryService History);
+        EditHistoryService History, List<string> Toasts);
 
     private Setup CreateWithDocument()
     {
@@ -112,9 +112,12 @@ public sealed class AnnotationActionsTests : IDisposable
         var dialogs = new RecordingDialogs();
         var history = new EditHistoryService();
         var workflow = new AnnotationWorkflowService(service, NullLogger<AnnotationWorkflowService>.Instance);
+        var toasts = new List<string>();
+        var toastService = new ToastService();
+        toastService.ToastRequested += (_, e) => toasts.Add(e.Message);
         var annotations = new AnnotationActions(
-            NullLogger.Instance, service, workflow, new NoPicker(), dialogs, new ToastService(), history, host);
-        return new Setup(annotations, host, dialogs, document, history);
+            NullLogger.Instance, service, workflow, new NoPicker(), dialogs, toastService, history, host);
+        return new Setup(annotations, host, dialogs, document, history, toasts);
     }
 
     private static readonly PdfRectangle Box = new(100, 500, 250, 600);
@@ -179,7 +182,8 @@ public sealed class AnnotationActionsTests : IDisposable
 
         await s.Annotations.AddHighlightAnnotationFromSelectionAsync();
 
-        s.Dialogs.Messages.Should().BeEmpty("a toast says to select text first (#2459)");
+        s.Toasts.Should().Equal("Select text before adding a highlight.");
+        s.Dialogs.Messages.Should().BeEmpty("a toast says so, not a dialog (#2459)");
         Annots(s.Document).Should().BeEmpty();
         s.Host.Edits.Should().Be(0);
     }
