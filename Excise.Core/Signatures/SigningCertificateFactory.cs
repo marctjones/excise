@@ -48,16 +48,12 @@ public static class SigningCertificateFactory
 
     /// <summary>
     /// Load a signing identity from a PKCS#12 (.p12/.pfx) file on disk. The
-    /// private key is loaded exportable so the CMS signer can use it.
+    /// private key cannot be copied out of the result.
     /// </summary>
     public static X509Certificate2 LoadFromPkcs12(string path, string? password)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        // Exportable only — EphemeralKeySet is not supported on all platforms
-        // (notably macOS keychain-backed stores).
-        return X509CertificateLoader.LoadPkcs12FromFile(
-            path,
-            password,
-            X509KeyStorageFlags.Exportable);
+        // Not EphemeralKeySet: macOS does not support it.
+        return X509CertificateLoader.LoadPkcs12FromFile(path, password);
     }
 }
