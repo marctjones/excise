@@ -1117,15 +1117,63 @@ public static partial class PdfDocumentRedactionExtensions
         // #1883: a line with a wide gap inside it may end before the gap (a
         // column of one line beside the block). Not a wrap excise can confirm,
         // and not one to call clean.
-        foreach (var (block, wrap) in lines.GapWraps)
+        foreach (var gap in lines.GapWraps)
         {
-            var gapText = BuildSearchText(lines, block, joinEveryLineChange: true);
+            if (GapTextToSearch(lines, gap, searchText, caseSensitive, wholeWord, separators) is not var (gapText, wrap)) continue;
             foreach (var (_, from, to) in Locate(letters, gapText, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
             {
                 var at = gapText.CharToLetter.IndexOf(wrap, from);
                 if (at <= from || at > to) continue;
                 wordWrapped.Add(new WordWrapTermCandidate(pageNumber, gapText.Text[from..at].TrimEnd(), gapText.Text[at..(to + 1)]));
             }
+        }
+    }
+
+    /// <summary>
+    /// The text a match across <paramref name="gap"/> is searched in, and the
+    /// view letter the wrap starts at; null when no match can cross it (#2576).
+    /// </summary>
+    /// <remarks>
+    /// A page can have thousands of gaps in one long block, and only the text
+    /// around a gap can hold a match that crosses it. So a window around the gap
+    /// is read first: as much as one match can span on either side
+    /// (<see cref="TermMatch.LongestSpan"/>), and the whole of the words there.
+    /// Only when some match in it crosses the gap is the line searched from its
+    /// start, because matches do not overlap and an earlier one can take the
+    /// letters of a later one. What follows the window never changes the answer.
+    /// </remarks>
+    private static (SearchText Text, int Wrap)? GapTextToSearch(
+        PageLines lines, PageLines.GapWrap gap, string searchText, bool caseSensitive, bool wholeWord,
+        Excise.Core.Text.SeparatorMatching separators)
+    {
+        var needle = TermMatch.Needle(searchText, caseSensitive, separators);
+        if (needle.Length == 0) return null;
+        var reach = TermMatch.LongestSpan(needle) + 2;
+        var lineLength = gap.End - gap.Start + 1;
+        for (int before = reach, after = reach + gap.Lead; ;)
+        {
+            before = Math.Min(before, lineLength);
+            var rest = lines.LettersAfter(gap).Take(after).ToList();
+            var text = BuildSearchText(lines, Enumerable.Range(gap.End - before + 1, before).Concat(rest).ToList(), joinEveryLineChange: true);
+            var at = text.CharToLetter.IndexOf(before + gap.Lead);
+
+            var word = at;
+            while (word > 0 && TermMatch.IsWordChar(text.Text[word - 1])) word--;
+            var wholeBefore = before == lineLength || word >= reach;
+            // The last letter's own characters may still change: a line-end hyphen
+            // is dropped once the next line is read.
+            var wholeAfter = rest.Count < after;
+            for (var c = at + reach; !wholeAfter && c < text.Text.Length && text.CharToLetter[c] < text.View.Count - 1; c++)
+                wholeAfter = !TermMatch.IsWordChar(text.Text[c]);
+            if (!wholeBefore) before *= 2;
+            if (!wholeAfter) after *= 2;
+            if (!wholeBefore || !wholeAfter) continue;
+
+            var matchEnd = MatchEndIn(text, searchText, caseSensitive, wholeWord, separators, formsCrossLines: true);
+            if (!Enumerable.Range(0, at).Any(i => matchEnd(i) >= at)) return null;
+            return before == lineLength
+                ? (text, before + gap.Lead)
+                : (BuildSearchText(lines, Enumerable.Range(gap.Start, lineLength).Concat(rest).ToList(), joinEveryLineChange: true), lineLength + gap.Lead);
         }
     }
 
@@ -1366,57 +1414,12 @@ public static partial class PdfDocumentRedactionExtensions
         bool formsCrossLines = false)
     {
         var matches = new List<(List<Letter> Letters, int From, int To)>();
-        var (view, spanStart, spanEnd, fullText, characterToLetter, lines) = text;
-
-        // Trim only the caller's needle. Trimming each candidate source window
-        // lets matching start on an unrelated whitespace glyph, whose geometry
-        // may be on another line or column. The resulting bounding box can span
-        // most of a page and destroy remote text (#942).
-        // #1871 and the case and accent rules: the needle in the one matching
-        // space search uses (TermMatch.MatchSpace), so a ß reads as ss here too.
-        var needle = TermMatch.Needle(searchText, caseSensitive, separators);
-        if (needle.Length == 0) return matches;
-        // #2067: under word forms, a whole word that is a form of a one-word term matches
-        // too. A word ends at a line change, as whole-word's boundary does (#1834), except
-        // in the wrap net's text (formsCrossLines), which puts a space at every line change
-        // and joins a line-end hyphen, so a form split by one is found there and reported.
-        var formKeys = separators.WordForms ? TermMatch.FormKeys(searchText, separators) : null;
-        bool JoinedWithNext(int at) =>
-            formsCrossLines
-            || (at + 1 < characterToLetter.Count
-                && lines.SameLine(view[characterToLetter[at]], view[characterToLetter[at + 1]]));
-
-        // NOTE: not `i <= fullText.Length - needle.Length` — normalization can
-        // EXPAND raw text (a lam-alef ligature is one raw char but two needle
-        // chars), so a raw window shorter than the needle can still match.
+        var (_, spanStart, spanEnd, fullText, characterToLetter, _) = text;
+        var matchEnd = MatchEndIn(text, searchText, caseSensitive, wholeWord, separators, formsCrossLines);
         int i = 0;
         while (i < fullText.Length)
         {
-            var endIndex = TermMatch.MatchEnd(fullText, i, needle, caseSensitive, separators);
-            if (endIndex >= 0)
-            {
-                // #1052: whole-word matching, when the user asked for it. #1000
-                // decided substring stays the DEFAULT — it is right for a case
-                // number inside a longer citation — precisely because the
-                // alternative would be an explicit choice rather than a silent
-                // global rule. This is that choice: a match must be bounded by a
-                // non-word character (or the start/end of the run) on BOTH sides,
-                // so redacting "Lee" no longer guts "Sleeman". #1834: a
-                // neighbour on another line bounds it too. fullText has no
-                // separator at a line change that is not a wrap (#1791), so
-                // without this "Lee" ending one line reads as "Leetop".
-                bool BoundedBy(int neighbour, int inside) =>
-                    neighbour < 0 || neighbour >= fullText.Length
-                    || !TermMatch.IsWordChar(fullText[neighbour])
-                    || !lines.SameLine(view[characterToLetter[neighbour]], view[characterToLetter[inside]]);
-                if (wholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
-                    endIndex = -1;
-            }
-            if (formKeys != null)
-            {
-                var formEnd = TermMatch.FormEnd(fullText, i, formKeys, separators, JoinedWithNext);
-                if (formEnd > endIndex) endIndex = formEnd;
-            }
+            var endIndex = matchEnd(i);
             if (endIndex >= i && endIndex < characterToLetter.Count)
             {
                 var firstLetter = characterToLetter[i];
@@ -1445,6 +1448,66 @@ public static partial class PdfDocumentRedactionExtensions
         }
 
         return matches;
+    }
+
+    /// <summary>
+    /// For each position of <paramref name="text"/>, the last index of the match
+    /// of <paramref name="searchText"/> that starts there, or -1.
+    /// </summary>
+    private static Func<int, int> MatchEndIn(
+        SearchText text, string searchText, bool caseSensitive, bool wholeWord,
+        Excise.Core.Text.SeparatorMatching separators, bool formsCrossLines)
+    {
+        var (view, _, _, fullText, characterToLetter, lines) = text;
+
+        // Trim only the caller's needle. Trimming each candidate source window
+        // lets matching start on an unrelated whitespace glyph, whose geometry
+        // may be on another line or column. The resulting bounding box can span
+        // most of a page and destroy remote text (#942).
+        // #1871 and the case and accent rules: the needle in the one matching
+        // space search uses (TermMatch.MatchSpace), so a ß reads as ss here too.
+        var needle = TermMatch.Needle(searchText, caseSensitive, separators);
+        if (needle.Length == 0) return _ => -1;
+        // #2067: under word forms, a whole word that is a form of a one-word term matches
+        // too. A word ends at a line change, as whole-word's boundary does (#1834), except
+        // in the wrap net's text (formsCrossLines), which puts a space at every line change
+        // and joins a line-end hyphen, so a form split by one is found there and reported.
+        var formKeys = separators.WordForms ? TermMatch.FormKeys(searchText, separators) : null;
+        bool JoinedWithNext(int at) =>
+            formsCrossLines
+            || (at + 1 < characterToLetter.Count
+                && lines.SameLine(view[characterToLetter[at]], view[characterToLetter[at + 1]]));
+
+        // #1052: whole-word matching, when the user asked for it. #1000
+        // decided substring stays the DEFAULT — it is right for a case
+        // number inside a longer citation — precisely because the
+        // alternative would be an explicit choice rather than a silent
+        // global rule. This is that choice: a match must be bounded by a
+        // non-word character (or the start/end of the run) on BOTH sides,
+        // so redacting "Lee" no longer guts "Sleeman". #1834: a
+        // neighbour on another line bounds it too. fullText has no
+        // separator at a line change that is not a wrap (#1791), so
+        // without this "Lee" ending one line reads as "Leetop".
+        bool BoundedBy(int neighbour, int inside) =>
+            neighbour < 0 || neighbour >= fullText.Length
+            || !TermMatch.IsWordChar(fullText[neighbour])
+            || !lines.SameLine(view[characterToLetter[neighbour]], view[characterToLetter[inside]]);
+
+        // NOTE: every position is tried, not `i <= fullText.Length - needle.Length` —
+        // normalization can EXPAND raw text (a lam-alef ligature is one raw char but
+        // two needle chars), so a raw window shorter than the needle can still match.
+        return i =>
+        {
+            var endIndex = TermMatch.MatchEnd(fullText, i, needle, caseSensitive, separators);
+            if (endIndex >= 0 && wholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
+                endIndex = -1;
+            if (formKeys != null)
+            {
+                var formEnd = TermMatch.FormEnd(fullText, i, formKeys, separators, JoinedWithNext);
+                if (formEnd > endIndex) endIndex = formEnd;
+            }
+            return endIndex;
+        };
     }
 
     /// <summary>#1904, #2062: <paramref name="box"/> moved by (<paramref name="dx"/>, <paramref name="dy"/>), its marker following its re-anchored run.</summary>
@@ -1723,12 +1786,29 @@ public static partial class PdfDocumentRedactionExtensions
         public List<List<int>> OffStreamBlocks { get; } = new();
 
         /// <summary>#1883: a line with a wide gap inside it, read as if it ended
-        /// before the gap and wrapped there: its view letters up to the gap, then
-        /// the lines it wraps onto; <c>Break</c> is where the wrap starts in them.
+        /// before the gap and wrapped there: view letters <c>Start</c> to
+        /// <c>End</c>, then the lines it wraps onto (<see cref="LettersAfter"/>).
         /// The text after the gap may be a column of one line beside the block, or
         /// the rest of a justified line; which is not knowable, so a match across
         /// this break is reported, never removed.</summary>
-        public List<(List<int> Letters, int Break)> GapWraps { get; } = new();
+        public List<GapWrap> GapWraps { get; } = new();
+
+        /// <summary>One of <see cref="GapWraps"/>; <c>Lead</c> counts the blanks before the
+        /// first glyph of the line it wraps onto, where the wrap starts.</summary>
+        public readonly record struct GapWrap(int Line, int Start, int End, int Lead);
+
+        private List<Line> _lines = new();
+
+        // Per line, the line it wraps onto, or -1.
+        private int[] _successor = Array.Empty<int>();
+
+        /// <summary>The view letters of the lines <paramref name="gap"/>'s line wraps onto, from the first glyph on.</summary>
+        public IEnumerable<int> LettersAfter(GapWrap gap)
+        {
+            for (var l = _successor[gap.Line]; l >= 0; l = _successor[l])
+                for (var v = _lines[l].Start; v <= _lines[l].End; v++)
+                    yield return v;
+        }
 
         // Per view letter, its direction (DirectionsOf) and its box in its line's frame.
         private readonly int[] _dirAt;
@@ -1883,7 +1963,7 @@ public static partial class PdfDocumentRedactionExtensions
                 if (jumped[r] && lines.Count > 0 && !HeadsAColumn(r))
                 {
                     gaps.Add((lines.Count - 1, runs[r].Start - 1));
-                    lines[^1] = LineOf(lines[^1].Start, runs[r].End, lines[^1].First, runs[r].Last);
+                    lines[^1] = lines[^1] with { End = runs[r].End, Last = runs[r].Last, Right = Math.Max(lines[^1].Right, runs[r].Right) };
                 }
                 else
                     lines.Add(runs[r]);
@@ -1928,32 +2008,26 @@ public static partial class PdfDocumentRedactionExtensions
                 successor[from] = to;
             }
 
+            _lines = lines;
+            _successor = successor;
+
             // Each block, line after line, from its first line (one nothing
             // wraps onto). A wrap always goes down its line, so this ends.
-            List<int> Block(int from, int start, int end, out bool offStream)
-            {
-                var block = new List<int>();
-                offStream = false;
-                for (var l = from; l >= 0; l = successor[l])
-                {
-                    for (var v = l == from ? start : lines[l].Start; v <= (l == from ? end : lines[l].End); v++)
-                        block.Add(v);
-                    offStream |= successor[l] >= 0 && successor[l] != l + 1;
-                }
-                return block;
-            }
             for (var s = 0; s < lines.Count; s++)
             {
                 if (successor[s] < 0 || wrapsOnto.ContainsKey(s)) continue;
-                var block = Block(s, lines[s].Start, lines[s].End, out var offStream);
+                var block = new List<int>();
+                var offStream = false;
+                for (var l = s; l >= 0; l = successor[l])
+                {
+                    for (var v = lines[l].Start; v <= lines[l].End; v++) block.Add(v);
+                    offStream |= successor[l] >= 0 && successor[l] != l + 1;
+                }
                 if (offStream) OffStreamBlocks.Add(block);
             }
             foreach (var (line, end) in gaps)
-            {
-                if (successor[line] < 0) continue;
-                var block = Block(line, lines[line].Start, end, out _);
-                GapWraps.Add((block, block.IndexOf(lines[successor[line]].First)));
-            }
+                if (successor[line] >= 0) GapWraps.Add(new GapWrap(
+                    line, lines[line].Start, end, lines[successor[line]].First - lines[successor[line]].Start));
         }
 
         private Line LineOf(int start, int end, int first, int last)
