@@ -431,8 +431,7 @@ internal static partial class FormFieldInputFactory
         void ShowMark()
         {
             if (mark == null) return;
-            var pageDrawsWidgets = viewer is { ShowAnnotations: true, ShowFieldAndLinkAnnotations: true };
-            mark.IsVisible = checkBox.IsChecked == true && !pageDrawsWidgets;
+            mark.IsVisible = checkBox.IsChecked == true && viewer is not { DrawsFieldWidgets: true };
         }
         void ViewerChanged(object? _, AvaloniaPropertyChangedEventArgs e)
         {
@@ -502,32 +501,115 @@ internal static partial class FormFieldInputFactory
         ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
-        PinPageColours(input, PageTextColour(field), tint, border, pageDrawsValue: xfa != null,
+        // A radio group's list shows a choice the page draws as marks, never as text (#2537).
+        var ink = xfa != null
+            ? new FieldInk(() => Resting(input))
+            : field.FieldType == PdfFieldType.Button
+                ? new FieldInk(() => null)
+                : new FieldInk(() => TextOnPage(input, field));
+        PinPageColours(input, PageTextColour(field), tint, border, ink,
             showsRed: xfa == null && field.Scripts.Format != null ? shown => shown == Shown(field) && field.IsDisplayedRed : null);
         var focused = false;
         var hovered = false;
-        var covers = false;
-        void Apply() => SetFormFieldChrome(input, focused, hovered, covers, tint, border);
-
-        Apply();
-        if (xfa == null && input is TextBox { Text: { Length: > 0 } drawn } text)
+        void Apply()
         {
-            // #2369: the page still draws the text the field had when it was opened. A box holding any other
-            // (a total calculated again) covers it, or the two amounts are drawn over each other.
-            text.PropertyChanged += (_, e) =>
+            // The page still draws the text the field had when the page was last drawn. An input holding any
+            // other (just typed, or a total calculated again, #2369) covers it until the page is drawn again.
+            ink.Rests = !focused && ink.PageText != null && (xfa != null || Resting(input) == ink.PageText);
+            var covers = !focused && ink.PageText != null && !ink.Rests;
+            ink.Recolour?.Invoke();
+            if (input is TextBox && xfa == null)
             {
-                if (e.Property != TextBox.TextProperty || covers == !string.Equals(text.Text, drawn, StringComparison.Ordinal))
-                    return;
-                covers = !covers;
-                text.Resources["TextControlBackgroundDisabled"] = new SolidColorBrush(covers ? Colors.White : Colors.Transparent);
-                text.Resources["TextControlBackgroundPointerOver"] = new SolidColorBrush(covers ? OnWhite(tint) : tint);
-                Apply();
+                input.Resources["TextControlBackgroundDisabled"] = new SolidColorBrush(covers ? Colors.White : Colors.Transparent);
+                input.Resources["TextControlBackgroundPointerOver"] = new SolidColorBrush(covers ? OnWhite(tint) : tint);
+            }
+            SetFormFieldChrome(input, focused, hovered, covers, tint, border);
+        }
+        void PageDrawn()
+        {
+            ink.PageText = ink.AskPage();
+            Apply();
+        }
+
+        PageDrawn();
+        if (input is TextBox or ComboBox)
+        {
+            WhenPageDrawn.AddOrUpdate(input, PageDrawn);
+            PdfViewerControl? viewer = null;
+            void ViewerChanged(object? _, AvaloniaPropertyChangedEventArgs e)
+            {
+                if (e.Property == PdfViewerControl.ShowAnnotationsProperty
+                    || e.Property == PdfViewerControl.ShowFieldAndLinkAnnotationsProperty)
+                    PageDrawn();
+            }
+            input.AttachedToVisualTree += (_, _) =>
+            {
+                viewer = input.FindAncestorOfType<PdfViewerControl>();
+                if (viewer == null) return;
+                viewer.PropertyChanged += ViewerChanged;
+                if (!viewer.DrawsFieldWidgets) PageDrawn();
+            };
+            input.DetachedFromVisualTree += (_, _) =>
+            {
+                if (viewer != null) viewer.PropertyChanged -= ViewerChanged;
+                viewer = null;
+            };
+            input.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TextBox.TextProperty || e.Property == ComboBox.SelectedItemProperty) Apply();
             };
         }
         input.GotFocus += (_, _) => { focused = true; Apply(); };
-        input.LostFocus += (_, _) => { focused = false; Apply(); };
+        input.LostFocus += (_, _) => { focused = input is TextBox && input.IsKeyboardFocusWithin; Apply(); };
         input.PointerEntered += (_, _) => { hovered = true; Apply(); };
         input.PointerExited += (_, _) => { hovered = false; Apply(); };
+    }
+
+    /// <summary>
+    /// Who draws a field's text (#2537). The page draws it from the field's own appearance, in the form's
+    /// font, alignment and comb, and the input lies over the page: an input drawing the text too showed
+    /// every value twice, slightly offset. So an input at rest leaves the text to the page when the page
+    /// draws it (<see cref="Rests"/>), and draws it itself while it is edited, while the page on screen
+    /// still draws an older value, and for a field whose page draws no text at all.
+    /// </summary>
+    private sealed class FieldInk(Func<string?> askPage)
+    {
+        /// <summary>The text the page, drawn now, draws for the field; null when it draws none.</summary>
+        internal Func<string?> AskPage { get; } = askPage;
+        /// <summary>The text the page on screen draws for the field; null when it draws none.</summary>
+        internal string? PageText { get; set; }
+        /// <summary>The input draws no text: the page does.</summary>
+        internal bool Rests { get; set; }
+        /// <summary>Gives the input's text the colour it has now.</summary>
+        internal Action? Recolour { get; set; }
+    }
+
+    private static string Resting(Control input) => input switch
+    {
+        TextBox box => box.Text ?? string.Empty,
+        ComboBox combo => combo.SelectedItem as string ?? string.Empty,
+        _ => string.Empty,
+    };
+
+    private static string? TextOnPage(Control input, PdfField field)
+    {
+        if (input.FindAncestorOfType<PdfViewerControl>() is { } viewer && !viewer.DrawsFieldWidgets)
+            return null;
+        // A box being typed in shows neither the page's text nor, yet, the field's.
+        var shown = input is TextBox ? Shown(field) : Resting(input);
+        return shown.Length > 0 ? field.TextOnPage(shown) : null;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, Action> WhenPageDrawn = new();
+
+    /// <summary>The page under these inputs was drawn again and shows their fields' present values (#2537).</summary>
+    internal static void PageDrawnAgain(IEnumerable<Control> inputs)
+    {
+        foreach (var input in inputs)
+        {
+            if (WhenPageDrawn.TryGetValue(input, out var drawn))
+                drawn();
+        }
     }
 
     private static readonly Color FocusBorderColour = Color.FromArgb(0xFF, 0x00, 0x5F, 0xCC);
@@ -556,15 +638,12 @@ internal static partial class FormFieldInputFactory
     /// colour, a white box while typing, the field's tint on hover, nothing over a read-only field.
     /// The drop-down list of a combo box is app chrome and keeps the theme.
     /// <para>
-    /// A field of a dynamic XFA form is drawn by its page, value included: the fill lays the form out
-    /// again and the page is drawn anew (#2030), in the form's picture and alignment (#2033). Its text box
-    /// therefore draws its text only while it is being edited, on the white box that hides the page's
-    /// copy; otherwise the value showed twice, the box's copy at the left and the page's at the right
-    /// (#2280). An AcroForm field's page is not drawn again until it is saved, so its box keeps its text.
+    /// The page draws the value as well, so the text shows only when <paramref name="ink"/> says the input
+    /// is the one to draw it (#2280, #2537).
     /// </para>
     /// </summary>
     /// <param name="showsRed">Whether a text box showing this text shows it red: a negative amount whose format says so (#2369).</param>
-    private static void PinPageColours(Control input, Color text, Color tint, Color border, bool pageDrawsValue, Func<string, bool>? showsRed)
+    private static void PinPageColours(Control input, Color text, Color tint, Color border, FieldInk ink, Func<string, bool>? showsRed)
     {
         var textBrush = new SolidColorBrush(text);
         var dimText = new SolidColorBrush(WithAlpha(text, 0x99));
@@ -579,32 +658,19 @@ internal static partial class FormFieldInputFactory
         switch (input)
         {
             case TextBox box:
-                var restingText = pageDrawsValue ? none : new SolidColorBrush(text);
-                box.Foreground = restingText;
-                box.CaretBrush = textBrush;
-                if (pageDrawsValue)
+                // One brush for every state, so a change of colour reaches the state being shown.
+                box.Foreground = textBrush;
+                box.CaretBrush = new SolidColorBrush(text);
+                ink.Recolour = () =>
                 {
-                    // The box's own Foreground outranks the theme's focused colour, so editing sets it.
-                    box.GotFocus += (_, _) => box.Foreground = textBrush;
-                    box.LostFocus += (_, _) => box.Foreground = box.IsKeyboardFocusWithin ? textBrush : none;
-                }
-                if (showsRed != null)
-                {
-                    void Recolour()
-                    {
-                        restingText.Color = showsRed(box.Text ?? string.Empty) ? Colors.Red : text;
-                        dimText.Color = WithAlpha(restingText.Color, 0x99);
-                    }
-                    Recolour();
-                    box.PropertyChanged += (_, e) =>
-                    {
-                        if (e.Property == TextBox.TextProperty) Recolour();
-                    };
-                }
-                r["TextControlForeground"] = restingText;
-                r["TextControlForegroundPointerOver"] = restingText;
+                    var colour = showsRed?.Invoke(box.Text ?? string.Empty) == true ? Colors.Red : text;
+                    textBrush.Color = ink.Rests ? Colors.Transparent : colour;
+                    dimText.Color = ink.Rests ? Colors.Transparent : WithAlpha(colour, 0x99);
+                };
+                r["TextControlForeground"] = textBrush;
+                r["TextControlForegroundPointerOver"] = textBrush;
                 r["TextControlForegroundFocused"] = textBrush;
-                r["TextControlForegroundDisabled"] = pageDrawsValue ? none : dimText;
+                r["TextControlForegroundDisabled"] = dimText;
                 r["TextControlPlaceholderForeground"] = placeholder;
                 r["TextControlPlaceholderForegroundPointerOver"] = placeholder;
                 r["TextControlPlaceholderForegroundFocused"] = placeholder;
@@ -620,16 +686,26 @@ internal static partial class FormFieldInputFactory
                 break;
             case ComboBox combo:
                 combo.Foreground = textBrush;
+                var glyph = new SolidColorBrush(text);
+                ink.Recolour = () =>
+                {
+                    textBrush.Color = ink.Rests ? Colors.Transparent : text;
+                    dimText.Color = ink.Rests ? Colors.Transparent : WithAlpha(text, 0x99);
+                };
                 foreach (var key in new[]
                          {
                              "ComboBoxForeground", "ComboBoxForegroundPointerOver", "ComboBoxForegroundPressed",
                              "ComboBoxForegroundFocused", "ComboBoxForegroundFocusedPressed",
+                         })
+                    r[key] = textBrush;
+                foreach (var key in new[]
+                         {
                              "ComboBoxDropDownGlyphForeground", "ComboBoxDropDownGlyphForegroundFocused",
                              "ComboBoxDropDownGlyphForegroundFocusedPressed",
                          })
-                    r[key] = textBrush;
+                    r[key] = glyph;
                 r["ComboBoxForegroundDisabled"] = dimText;
-                r["ComboBoxDropDownGlyphForegroundDisabled"] = dimText;
+                r["ComboBoxDropDownGlyphForegroundDisabled"] = new SolidColorBrush(WithAlpha(text, 0x99));
                 r["ComboBoxPlaceHolderForeground"] = placeholder;
                 r["ComboBoxBackground"] = tintBrush;
                 r["ComboBoxBackgroundPointerOver"] = tintBrush;

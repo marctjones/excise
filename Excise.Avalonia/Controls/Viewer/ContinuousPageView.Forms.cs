@@ -95,6 +95,37 @@ internal sealed partial class ContinuousPageView
             _viewer.PendingFormFieldFocus = null;
     }
 
+    /// <summary>
+    /// A field on <paramref name="pages"/> (null: any page) has a new value: draw those pages again. Each
+    /// stays on screen, and its inputs keep showing the value themselves, until the new drawing replaces it
+    /// (#2537). Unlike <see cref="InvalidateContinuousCache"/> it keeps the inputs, so the focus stays, and
+    /// every other page's tiles.
+    /// </summary>
+    internal void RedrawFieldPages(IReadOnlySet<int>? pages)
+    {
+        if (_continuousSlots == null) return;
+        CancelContinuousCellRenders();
+        for (var node = _continuousCache.First; node != null;)
+        {
+            var next = node.Next;
+            if (pages?.Contains(node.Value.Key.Page) != false)
+            {
+                _continuousCache.Remove(node);
+                _continuousLookAheadTiles.Remove(node.Value.Key);
+                node.Value.Bitmap.Dispose();
+            }
+            node = next;
+        }
+        RefreshContinuousByteMirrors();
+        foreach (var slot in _continuousSlots)
+        {
+            if (pages?.Contains(slot.PageNumber) == false) continue;
+            slot.MarkCompositeStale();
+            slot.FieldsAwaitDrawing = true;
+        }
+        RenderVisibleContinuousTiles();
+    }
+
     private static void ClearContinuousFormFields(PdfPageSlot slot)
     {
         if (slot.FormFieldControls.Count > 0) slot.FormFieldControls.Clear();
