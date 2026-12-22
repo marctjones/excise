@@ -310,11 +310,14 @@ internal partial class RenderContext
             return;
         }
 
+        var strokeWidth = ResolvePathStrokeWidth();
+        var lineOpacity = AlignThinLines(_currentPath, ref strokeWidth);
+
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * 255)),
-            StrokeWidth = ResolvePathStrokeWidth(),
+            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * lineOpacity * 255)),
+            StrokeWidth = strokeWidth,
             StrokeCap = CurrentLineCap switch
             {
                 1 => SKStrokeCap.Round,
@@ -339,7 +342,7 @@ internal partial class RenderContext
         var spotPaint = BeginSpotOverprintPaint(
             _currentPath,
             SKPaintStyle.Stroke,
-            ResolvePathStrokeWidth(),
+            strokeWidth,
             CurrentLineCap,
             CurrentLineJoin,
             CurrentMiterLimit,
@@ -351,7 +354,7 @@ internal partial class RenderContext
                 CurrentStrokeDeviceCmyk,
                 CurrentStrokeAlpha,
                 SKPaintStyle.Stroke,
-                ResolvePathStrokeWidth(),
+                strokeWidth,
                 CurrentLineCap,
                 CurrentLineJoin,
                 CurrentMiterLimit,
@@ -367,7 +370,7 @@ internal partial class RenderContext
                 CurrentStrokeDeviceCmyk,
                 CurrentStrokeAlpha,
                 SKPaintStyle.Stroke,
-                ResolvePathStrokeWidth(),
+                strokeWidth,
                 CurrentLineCap,
                 CurrentLineJoin,
                 CurrentMiterLimit,
@@ -430,6 +433,111 @@ internal partial class RenderContext
         path.AddRect(inverse.MapRect(device));
         path.FillType = fillType;
         return thin >= 0.5f ? 1 : Math.Max(thin, 0.125f);
+    }
+
+    /// <summary>
+    /// #2595: the same for a stroked line or border thinner than a device pixel: centre
+    /// it on one row or column of pixels, one pixel wide, and return how dark to paint
+    /// it. That is in full from a quarter of a pixel, so that a hairline border shows as
+    /// it does in Poppler and Apple's renderer, and fainter below that, so that a page
+    /// drawn as a thumbnail does not fill up with lines. Only opaque paths made of
+    /// upright lines: a curve or a slanted line keeps its true width.
+    /// </summary>
+    private float AlignThinLines(SKPath path, ref float strokeWidth)
+    {
+        if (!_options.AntiAlias || strokeWidth <= 0 || CurrentStrokeAlpha < 1 ||
+            CurrentBlendMode != SKBlendMode.SrcOver)
+            return 1;
+
+        var matrix = _canvas.TotalMatrix;
+        var upright = matrix.SkewX == 0 && matrix.SkewY == 0;
+        if (!upright && (matrix.ScaleX != 0 || matrix.ScaleY != 0))
+            return 1;
+
+        var scaleX = Math.Abs(upright ? matrix.ScaleX : matrix.SkewX);
+        var scaleY = Math.Abs(upright ? matrix.ScaleY : matrix.SkewY);
+        var thin = strokeWidth * scaleX;
+        if (thin is not (> 0 and < 1) || Math.Abs(scaleX - scaleY) > 0.01f * scaleX ||
+            path.SegmentMasks != SKPathSegmentMask.Line || !matrix.TryInvert(out var inverse))
+            return 1;
+
+        using var aligned = new SKPath { FillType = path.FillType };
+        var contour = new List<SKPoint>();
+        var points = new SKPoint[4];
+        using (var segments = path.CreateRawIterator())
+        {
+            SKPathVerb verb;
+            while ((verb = segments.Next(points)) != SKPathVerb.Done)
+            {
+                switch (verb)
+                {
+                    case SKPathVerb.Move:
+                        if (!AddAlignedContour(aligned, contour, closed: false, inverse))
+                            return 1;
+                        contour.Add(matrix.MapPoint(points[0]));
+                        break;
+                    case SKPathVerb.Line:
+                        contour.Add(matrix.MapPoint(points[1]));
+                        break;
+                    case SKPathVerb.Close:
+                        // A line after a close starts where the closed contour did.
+                        var start = contour[0];
+                        if (!AddAlignedContour(aligned, contour, closed: true, inverse))
+                            return 1;
+                        contour.Add(start);
+                        break;
+                    default:
+                        return 1;
+                }
+            }
+        }
+
+        if (!AddAlignedContour(aligned, contour, closed: false, inverse) || aligned.IsEmpty)
+            return 1;
+
+        path.Reset();
+        path.AddPath(aligned);
+        path.FillType = aligned.FillType;
+        strokeWidth = 1 / scaleX;
+        return Math.Clamp(thin * 4, 0.125f, 1);
+    }
+
+    /// <summary>
+    /// Adds <paramref name="contour"/> (device space) to <paramref name="path"/> with each
+    /// line centred on its pixels, and empties it. False when a line in it is slanted.
+    /// </summary>
+    private static bool AddAlignedContour(SKPath path, List<SKPoint> contour, bool closed, SKMatrix inverse)
+    {
+        const float level = 0.01f;
+        var count = contour.Count;
+        if (count < 2)
+        {
+            contour.Clear();
+            return true;
+        }
+
+        var aligned = contour.ToArray();
+        for (var i = 0; i < (closed ? count : count - 1); i++)
+        {
+            var next = (i + 1) % count;
+            var (a, b) = (contour[i], contour[next]);
+            var vertical = Math.Abs(a.X - b.X) <= level;
+            var horizontal = Math.Abs(a.Y - b.Y) <= level;
+            if (!vertical && !horizontal)
+                return false;
+            if (vertical && !horizontal)
+                aligned[i].X = aligned[next].X = MathF.Floor((a.X + b.X) / 2) + 0.5f;
+            else if (horizontal && !vertical)
+                aligned[i].Y = aligned[next].Y = MathF.Floor((a.Y + b.Y) / 2) + 0.5f;
+        }
+
+        path.MoveTo(inverse.MapPoint(aligned[0]));
+        for (var i = 1; i < count; i++)
+            path.LineTo(inverse.MapPoint(aligned[i]));
+        if (closed)
+            path.Close();
+        contour.Clear();
+        return true;
     }
 
     private void FillPath(bool evenOdd)
@@ -546,11 +654,14 @@ internal partial class RenderContext
             return;
         }
 
+        var strokeWidth = ResolvePathStrokeWidth();
+        var lineOpacity = AlignThinLines(_currentPath, ref strokeWidth);
+
         using (var strokePaint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * 255)),
-            StrokeWidth = ResolvePathStrokeWidth(),
+            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * lineOpacity * 255)),
+            StrokeWidth = strokeWidth,
             StrokeCap = CurrentLineCap switch
             {
                 1 => SKStrokeCap.Round,
@@ -574,7 +685,7 @@ internal partial class RenderContext
                 ? BeginSpotOverprintPaint(
                     _currentPath,
                     SKPaintStyle.Stroke,
-                    ResolvePathStrokeWidth(),
+                    strokeWidth,
                     CurrentLineCap,
                     CurrentLineJoin,
                     CurrentMiterLimit,
@@ -585,7 +696,7 @@ internal partial class RenderContext
                     CurrentStrokeDeviceCmyk,
                     CurrentStrokeAlpha,
                     SKPaintStyle.Stroke,
-                    ResolvePathStrokeWidth(),
+                    strokeWidth,
                     CurrentLineCap,
                     CurrentLineJoin,
                     CurrentMiterLimit,
