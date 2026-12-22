@@ -51,12 +51,6 @@ internal static class DctImageDecoder
         /// </summary>
         ComponentCountContradictsColorSpace,
 
-        /// <summary>
-        /// #2580: a valid JPEG that LibJpeg.NET decodes to a wrong picture
-        /// (<see cref="LibJpegGuard.UnsupportedReason"/>), so it was not asked to.
-        /// </summary>
-        UnsupportedByLibrary,
-
         /// <summary>Anything else: truncation, an unsupported process, a
         /// codec throw. These stay eligible for the generic decode.</summary>
         Other,
@@ -141,12 +135,6 @@ internal static class DctImageDecoder
                 decompressor.Num_components != 4)
             {
                 failure = DctDecodeFailure.ComponentCountContradictsColorSpace;
-                return null;
-            }
-
-            if (LibJpegGuard.UnsupportedReason(decompressor, request.Bytes) != null)
-            {
-                failure = DctDecodeFailure.UnsupportedByLibrary;
                 return null;
             }
 
@@ -482,12 +470,6 @@ internal static class DctImageDecoder
             var rowBytes = 0;
             if (gray == null)
             {
-                if (LibJpegGuard.UnsupportedReason(decompressor, request.Bytes) != null)
-                {
-                    failure = DctDecodeFailure.UnsupportedByLibrary;
-                    return null;
-                }
-
                 decompressor.Scale_num = 1;
                 decompressor.Scale_denom = 1;
                 request.CancellationToken.ThrowIfCancellationRequested();

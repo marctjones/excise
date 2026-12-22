@@ -833,11 +833,6 @@ internal partial class RenderContext
                         return null;
                     }
 
-                    // #2580: only the component samples are of use here, and no other
-                    // codec hands them out.
-                    if (colorantFailure == DctImageDecoder.DctDecodeFailure.UnsupportedByLibrary)
-                        return NoteUnsupportedJpeg(width, height, colorantColorSpace.Type.ToString());
-
                     return NoteCeilingReducedDecode(colorants, colorantReducedForCeiling, width, height);
                 }
 
@@ -882,15 +877,6 @@ internal partial class RenderContext
                             "component count contradicts the dictionary's /ColorSpace " +
                             $"({colorSpace}); no image drawn (#1383)");
                         return null;
-                    }
-
-                    // #2580: Skia decodes these correctly, but it draws every CMYK
-                    // JPEG as stored inverted, which is right only when /Decode says so.
-                    if (dctFailure == DctImageDecoder.DctDecodeFailure.UnsupportedByLibrary &&
-                        resolvedColorSpace.Components == 4 &&
-                        GetImageDecodeArray(imageStream) is not [1, 0, 1, 0, 1, 0, 1, 0])
-                    {
-                        return NoteUnsupportedJpeg(width, height, colorSpace);
                     }
                 }
 
@@ -996,19 +982,6 @@ internal partial class RenderContext
         {
             return null;
         }
-    }
-
-    /// <summary>
-    /// #2580: a valid JPEG the only codec for its colour space decodes to a wrong
-    /// picture is drawn as a placeholder, and reported.
-    /// </summary>
-    private SKBitmap NoteUnsupportedJpeg(int width, int height, string colorSpace)
-    {
-        AddDiagnostic(
-            $"DCTDecode image {width}x{height} ({colorSpace}) uses a JPEG feature excise cannot decode " +
-            "in this colour space (restart markers in a progressive file, or an unusual chroma " +
-            "subsampling); drawn as a placeholder (#2580)");
-        return CreateUndecodedImagePlaceholder();
     }
 
     /// <summary>
