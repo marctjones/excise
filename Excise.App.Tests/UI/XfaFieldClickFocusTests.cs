@@ -228,14 +228,14 @@ public sealed class XfaFieldClickFocusTests
     }
 
     /// <summary>Every box on screen whose field shows a value adds no ink to what its page draws there.</summary>
-    private static void ValuesShouldShowOnce(Window window, PdfViewerControl viewer, string when)
+    internal static void ValuesShouldShowOnce(Window window, PdfViewerControl viewer, string when)
     {
-        var boxes = viewer.GetVisualDescendants().OfType<TextBox>()
-            .Where(b => b.Tag is PdfField f && !string.IsNullOrEmpty(f.XfaDisplayText ?? f.Value)
+        var boxes = viewer.GetVisualDescendants().OfType<Control>()
+            .Where(b => b is TextBox or ComboBox && b.Tag is PdfField f && !string.IsNullOrEmpty(f.XfaDisplayText ?? f.Value)
                         && b.IsEffectivelyVisible && b.Bounds.Width > 0 && !b.IsKeyboardFocusWithin)
             .Where(b => b.TranslatePoint(default, window) is { } p && p.Y >= 0 && p.Y + b.Bounds.Height <= window.Bounds.Height)
             .ToList();
-        boxes.Should().NotBeEmpty($"fixture sanity ({when}): Ohio shows fields with values on screen");
+        boxes.Should().NotBeEmpty($"fixture sanity ({when}): fields with values are on screen");
 
         var withInputs = boxes.Select(b => InkIn(window, b)).ToList();
         foreach (var b in boxes) b.Opacity = 0;
@@ -247,20 +247,22 @@ public sealed class XfaFieldClickFocusTests
         {
             var name = ((PdfField)boxes[i].Tag!).FullName;
             withInputs[i].Should().BeLessThanOrEqualTo(pageAlone[i] + 2,
-                $"{when}: '{name}' shows '{((PdfField)boxes[i].Tag!).XfaDisplayText}' once, as its page draws it, not again in its input");
+                $"{when}: '{name}' shows '{((PdfField)boxes[i].Tag!).DisplayText}' once, as its page draws it, not again in its input");
         }
     }
 
     /// <summary>Dark pixels inside the box's border.</summary>
-    private static int InkIn(Window window, Control box)
+    internal static int InkIn(Window window, Control box)
     {
         window.UpdateLayout();
         using var frame = window.CaptureRenderedFrame()!;
         using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
         var origin = box.TranslatePoint(default, window)!.Value;
         var scale = bitmap.Width / window.Bounds.Width;
+        // A combo box draws its arrow at the right, whoever draws the value.
+        var right = origin.X + box.Bounds.Width - (box is ComboBox ? 36 : 2);
         int x0 = (int)((origin.X + 2) * scale), y0 = (int)((origin.Y + 2) * scale);
-        int x1 = Math.Min(bitmap.Width, (int)((origin.X + box.Bounds.Width - 2) * scale));
+        int x1 = Math.Min(bitmap.Width, (int)(right * scale));
         int y1 = Math.Min(bitmap.Height, (int)((origin.Y + box.Bounds.Height - 2) * scale));
         var ink = 0;
         for (var y = Math.Max(0, y0); y < y1; y++)

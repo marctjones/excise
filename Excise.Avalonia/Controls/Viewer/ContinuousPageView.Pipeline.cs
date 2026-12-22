@@ -1819,6 +1819,11 @@ internal sealed partial class ContinuousPageView
         int totalW = composite.PixelSize.Width, totalH = composite.PixelSize.Height;
 
         slot.SetComposite(composite, compositeKey, bandX, bandY, bandW, bandH, missing);
+        if (slot.FieldsAwaitDrawing)
+        {
+            slot.FieldsAwaitDrawing = false;
+            FormFieldInputFactory.PageDrawnAgain(slot.FormFieldControls);
+        }
         ViewerMetrics.RecordComposite(ContinuousTileByteSize(totalW, totalH), dpi);
         RefreshContinuousByteMirrors();
 

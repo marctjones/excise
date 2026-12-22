@@ -321,7 +321,8 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
     /// pass that does not spare it disposes it, which is the <see cref="EnforceBounds"/> call
     /// once the new page is on screen.
     /// </summary>
-    internal void InvalidateCache(Func<TBitmap, bool>? keep = null)
+    /// <param name="pages">The pages whose content changed; null for every page.</param>
+    internal void InvalidateCache(Func<TBitmap, bool>? keep = null, IReadOnlySet<int>? pages = null)
     {
         lock (_gate)
         {
@@ -331,7 +332,9 @@ internal sealed class SinglePageRenderLifetime<TBitmap> : IDisposable
             var spared = new List<CacheEntry>();
             foreach (var entry in _cache)
             {
-                if (keep?.Invoke(entry.Bitmap) == true)
+                if (pages?.Contains(entry.PageNumber) == false)
+                    spared.Add(entry);
+                else if (keep?.Invoke(entry.Bitmap) == true)
                     spared.Add(entry with { Stale = true });
                 else
                     entry.Bitmap.Dispose();

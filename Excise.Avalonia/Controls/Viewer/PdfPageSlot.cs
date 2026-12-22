@@ -89,6 +89,9 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     /// </summary>
     internal System.Collections.ObjectModel.ObservableCollection<global::Avalonia.Controls.Control> FormFieldControls { get; } = new();
 
+    /// <summary>A field of the page has a value its composite does not draw yet (#2537).</summary>
+    internal bool FieldsAwaitDrawing { get; set; }
+
     /// <summary>Zoom the current <see cref="FormFieldControls"/> were laid out for; NaN = none built.</summary>
     internal double FormFieldsBuiltForZoom { get; set; } = double.NaN;
 

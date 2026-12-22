@@ -3,14 +3,16 @@ using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
+using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Rendering.Verification;
 using Excise.TestSupport;
@@ -123,9 +125,8 @@ public sealed class FormCalculationGuiTests : IDisposable
         {
             Type(window, "Qty1", "8");
             await Settle(window);
-            var total = Box(window, "Total");
-            total.Text.Should().Be("$10,666.08");
-            ((ISolidColorBrush)total.Background!).Color.A.Should().Be(255, "the page under it still draws the old total");
+            Box(window, "Total").Text.Should().Be("$10,666.08");
+            XfaFieldClickFocusTests.ValuesShouldShowOnce(window, window.GetVisualDescendants().OfType<PdfViewerControl>().First(), "a new total");
         }
         finally
         {
@@ -141,16 +142,33 @@ public sealed class FormCalculationGuiTests : IDisposable
         try
         {
             Type(window, "Balance", "-5");
-            var box = Box(window, "Balance");
-            box.Text.Should().Be("($5.00)");
-            ((ISolidColorBrush)box.Foreground!).Color.Should().Be(Colors.Red);
+            await Settle(window);
+            Box(window, "Balance").Text.Should().Be("($5.00)");
+            RedIn(window, Box(window, "Balance")).Should().BeGreaterThan(10);
             Type(window, "Balance", "5");
-            ((ISolidColorBrush)box.Foreground!).Color.Should().Be(Colors.Black);
+            await Settle(window);
+            RedIn(window, Box(window, "Balance")).Should().Be(0);
         }
         finally
         {
             window.Close();
         }
+    }
+
+    private static int RedIn(Window window, Control box)
+    {
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame()!;
+        using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
+        var origin = box.TranslatePoint(default, window)!.Value;
+        var red = 0;
+        for (var y = (int)origin.Y; y < origin.Y + box.Bounds.Height; y++)
+            for (var x = (int)origin.X; x < origin.X + box.Bounds.Width; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red > 200 && c.Green < 80 && c.Blue < 80) red++;
+            }
+        return red;
     }
 
     [FixedAvaloniaFact]

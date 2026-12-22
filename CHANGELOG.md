@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **A filled form shows each value once** (#2537). Reopening a filled form drew every field's text twice, slightly offset: once by the page and once by the box over it. The page now draws it, in the form's own font, alignment and digit cells, and is drawn again after each edit; the box draws the text only while you type in it, or where the page draws none.
 - **Redacting a formatted form value removes the stored one too** (#2369). A form can show `(202) 555-0143` and store `2025550143`. Redacting the text on the page left the stored number in the file, and the report did not say so; it is now removed and reported.
 - **Text still being typed in a form field is saved, and counted before closing** (#2284). Closing, quitting or saving while the caret was in a field left that text out: the question before quitting counted one edit too few, closing with only that edit asked nothing and lost it, and Save from the menu wrote the file without it.
 - **Screen readers hear the whole page when part of it has replacement text** (#2468). One tagged span with `/ActualText` (ISO 32000-2 §14.9.4), such as a repaired ligature or a word hyphenated over two lines, made the page's text read as that span alone. Each replacement now stands where its own glyphs are, and every other line is read. Replacement text for something drawn without text is still read on its own.
