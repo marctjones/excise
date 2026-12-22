@@ -21,6 +21,7 @@ internal enum ActiveTool
     StickyNote,
     ShapeAnnotation,
     Crop,
+    CopyArea,
 }
 
 internal partial class MainWindowViewModel : IAnnotationToolHost
@@ -39,7 +40,8 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         ActiveTool.PathAnnotation => InteractionMode.PathAnnotation,
         ActiveTool.StickyNote => InteractionMode.StickyNote,
         ActiveTool.ShapeAnnotation => InteractionMode.ShapeAnnotation,
-        ActiveTool.Crop => InteractionMode.Crop,
+        // #2327: the same gesture, a box with the rest of the page dimmed; only what is done with it differs.
+        ActiveTool.Crop or ActiveTool.CopyArea => InteractionMode.Crop,
         _ => InteractionMode.None,
     };
 
@@ -56,6 +58,17 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     /// <summary>When true, a drag on the page marks the part to keep; the rest is cropped away (#2375).</summary>
     public bool IsCropMode => _activeTool == ActiveTool.Crop;
 
+    /// <summary>When true, a drag on the page copies the area inside it as an image (#2327).</summary>
+    public bool IsCopyAreaMode => _activeTool == ActiveTool.CopyArea;
+
+    private void ToggleCopyAreaMode()
+    {
+        if (IsCopyAreaMode)
+            SetTool(ActiveTool.CopyArea, on: false);
+        else if (IsDocumentLoaded && PageImageCopy.EnsureAllowed())
+            SetActiveTool(ActiveTool.CopyArea);
+    }
+
     private void ToggleCropMode()
     {
         if (IsCropMode)
@@ -68,6 +81,12 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     internal async System.Threading.Tasks.Task OnCropRectDrawnAsync(
         Excise.Core.Primitives.PdfRectangle keep, int pageNumber)
     {
+        if (IsCopyAreaMode)
+        {
+            SetTool(ActiveTool.CopyArea, on: false);
+            await PageImageCopy.CopyAreaAsync(keep, pageNumber);
+            return;
+        }
         if (await PageCrop.CropAsync(keep, pageNumber))
             SetTool(ActiveTool.Crop, on: false);
     }
@@ -143,6 +162,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
             case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
             case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
             case ActiveTool.Crop: this.RaisePropertyChanged(nameof(IsCropMode)); break;
+            case ActiveTool.CopyArea: this.RaisePropertyChanged(nameof(IsCopyAreaMode)); break;
         }
     }
 

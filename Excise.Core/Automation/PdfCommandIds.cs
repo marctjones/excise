@@ -28,6 +28,10 @@ internal static class PdfCommandIds
     public const string SelectTextMode = "edit.selectTextMode";
     public const string CopyText = "edit.copyText";
 
+    /// <summary>#2327 — put a picture of the page on the clipboard.</summary>
+    public const string CopyPageImage = "edit.copyPageImage";
+    /// <summary>#2327 — drag over part of the page to put a picture of it on the clipboard.</summary>
+    public const string CopyAreaImage = "edit.copyAreaImage";
     /// <summary>Select all text on the current page (or the right-clicked page), #1814.</summary>
     public const string SelectAll = "edit.selectAll";
 
