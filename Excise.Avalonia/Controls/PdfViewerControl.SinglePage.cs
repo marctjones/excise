@@ -61,12 +61,13 @@ public partial class PdfViewerControl
         SinglePagePart.SetSearchHighlights(areas, current);
 
     /// <summary>Scroll <paramref name="area"/> into view in the view on screen (#2523).</summary>
-    public void RevealPageArea(PdfPageRect area)
+    /// <param name="coveredTop">How much of the viewer's top, in DIPs, something else is drawn over (#2553).</param>
+    public void RevealPageArea(PdfPageRect area, double coveredTop = 0)
     {
         if (ViewMode == PdfViewMode.Continuous)
-            ContinuousPart.RevealAreaContinuous(area);
+            ContinuousPart.RevealAreaContinuous(area, coveredTop);
         else
-            SinglePagePart.RevealArea(area);
+            SinglePagePart.RevealArea(area, coveredTop);
     }
 
     /// <summary>

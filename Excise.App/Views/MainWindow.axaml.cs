@@ -586,10 +586,10 @@ internal partial class MainWindow : Window
             viewModel.PropertyChanged -= OnMarkedCommentChanged;
         });
 
-        // #2553: the Form rows panel scrolls to a row the same way.
+        // #2553: the Form rows panel scrolls to a row the same way, clear of itself.
         var formFields = viewModel.FormFields;
-        formFields.XfaRowRevealRequested += OnSearchMatchRevealRequested;
-        _viewModelUnsubscribers.Add(() => formFields.XfaRowRevealRequested -= OnSearchMatchRevealRequested);
+        formFields.XfaRowRevealRequested += OnXfaRowRevealRequested;
+        _viewModelUnsubscribers.Add(() => formFields.XfaRowRevealRequested -= OnXfaRowRevealRequested);
 
         // Subscribe to redaction collection changes
         var pending = viewModel.RedactionWorkflow.PendingRedactions;
@@ -1352,6 +1352,47 @@ internal partial class MainWindow : Window
     {
         Dispatcher.UIThread.Post(() => _pdfViewerControl?.RevealPageArea(area), DispatcherPriority.Background);
     }
+
+    /// <summary>
+    /// Scroll the form row into view below the Form rows panel, which lies over the page's top right
+    /// (#2553). Where the window or the page leaves no room for that, the panel folds up.
+    /// </summary>
+    private void OnXfaRowRevealRequested(object? sender, PdfPageRect area)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_pdfViewerControl is not { } viewer)
+                return;
+            const double gap = 8;
+            if (XfaRowsPanelInViewer() is { } open && XfaRowsExpander.IsExpanded &&
+                open.Bottom + gap + (XfaRowInViewer(area)?.Height ?? 0) > viewer.Bounds.Height)
+            {
+                XfaRowsExpander.IsExpanded = false;
+                UpdateLayout();
+            }
+            viewer.RevealPageArea(area, XfaRowsPanelInViewer() is { } panel ? panel.Bottom + gap : 0);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (XfaRowsPanelInViewer() is { } panel && XfaRowInViewer(area) is { } row && row.Intersects(panel))
+                    XfaRowsExpander.IsExpanded = false;
+            }, DispatcherPriority.Background);
+        }, DispatcherPriority.Background);
+    }
+
+    private Rect? XfaRowInViewer(PdfPageRect area) =>
+        _pdfViewerControl?.Document is { } document && area.PageNumber <= document.PageCount
+            ? _pdfViewerControl.GetViewerPositionForPageRect(
+                area.PageNumber,
+                PdfCoordinateMapper.ToContentPoints(document.GetPage(area.PageNumber), area).ToPdfRectangle())
+            : null;
+
+    /// <summary>Where the Form rows panel lies over the viewer; null when it is not shown.</summary>
+    private Rect? XfaRowsPanelInViewer() =>
+        _pdfViewerControl != null && XfaRowsPanel.IsEffectivelyVisible &&
+        XfaRowsPanel.TranslatePoint(default, _pdfViewerControl) is { } topLeft
+            ? new Rect(topLeft, XfaRowsPanel.Bounds.Size)
+            : null;
 
     private void OnRedactionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {

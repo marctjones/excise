@@ -575,7 +575,7 @@ internal sealed partial class SinglePageView
     /// Scroll the page so <paramref name="area"/> (on the page shown) is on screen, about a third
     /// of the way down, unless it already is (#2523).
     /// </summary>
-    internal void RevealArea(PdfPageRect area)
+    internal void RevealArea(PdfPageRect area, double coveredTop = 0)
     {
         var scroller = PdfScrollViewer;
         var layer = SearchHighlightsLayer;
@@ -591,8 +591,8 @@ internal sealed partial class SinglePageView
         var y = offset.Y;
         if (inViewport.X < 0 || inViewport.X + r.Width > viewport.Width)
             x = Math.Max(0, offset.X + inViewport.X - (viewport.Width / 3));
-        if (inViewport.Y < 0 || inViewport.Y + r.Height > viewport.Height)
-            y = Math.Max(0, offset.Y + inViewport.Y - (viewport.Height / 3));
+        if (inViewport.Y < coveredTop || inViewport.Y + r.Height > viewport.Height)
+            y = Math.Max(0, offset.Y + inViewport.Y - Math.Max(viewport.Height / 3, coveredTop));
         if (x != offset.X || y != offset.Y)
             scroller.Offset = new Vector(x, y);
     }

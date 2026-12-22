@@ -247,6 +247,44 @@ public sealed class XfaGuiRowTests : IDisposable
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
     }
 
+    /// <summary>
+    /// #2553: a new row is scrolled into view below the open panel, and in a window too small for both
+    /// the panel folds up.
+    /// </summary>
+    [FixedAvaloniaTheory]
+    [InlineData("AVVendor", 900)]
+    [InlineData("OtherFields", 900)]
+    [InlineData("AVVendor", 520)]
+    public async Task Window_AnAddedRow_IsOnScreen_ClearOfThePanel(string title, int height)
+    {
+        var (vm, _) = await OpenPath(Corpus(Ohio));
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = height };
+        window.Show();
+        try
+        {
+            var panel = window.FindControl<Border>("XfaRowsPanel")!;
+            window.FindControl<Expander>("XfaRowsExpander")!.IsExpanded = true;
+            window.UpdateLayout();
+
+            await vm.AddXfaRowCommand.Execute(vm.XfaRowSections.First(s => s.Title == title));
+            var area = vm.XfaRowSections.First(s => s.Title == title).Rows[^1].Area;
+            area.Should().NotBeNull("fixture sanity: the row shows fields");
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            var rect = PdfCoordinateMapper
+                .ToContentPoints(vm.PdfCoreDocument!.GetPage(area!.Value.PageNumber), area.Value).ToPdfRectangle();
+
+            Rect? Row() => viewer.GetViewerPositionForPageRect(area.Value.PageNumber, rect);
+            Rect Panel() => new(panel.TranslatePoint(default, viewer)!.Value, panel.Bounds.Size);
+            (await UiWait.UntilAsync(
+                () => Row() is { } row && row.Top >= 0 && row.Top < viewer.Bounds.Height && !row.Intersects(Panel()), window))
+                .Should().BeTrue($"row {Row()} is on screen and clear of the panel {Panel()}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [FixedAvaloniaFact]
     public async Task Window_ThePanelShowsTheSections_AndItsButtonsAddAndRemove()
     {
