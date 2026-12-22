@@ -25,7 +25,11 @@ internal class ToastService
     /// <summary>
     /// A button on a toast (#2598), such as Undo. <paramref name="RunAsync"/> reports its own failures.
     /// </summary>
-    public sealed record ToastAction(string Label, Func<Task> RunAsync);
+    public sealed record ToastAction(string Label, Func<Task> RunAsync)
+    {
+        /// <summary>Open the file a command just wrote (#2603).</summary>
+        public static ToastAction Open(string path, Func<string, Task> openAsync) => new("Open", () => openAsync(path));
+    }
 
     /// <summary>
     /// Toast severity level.

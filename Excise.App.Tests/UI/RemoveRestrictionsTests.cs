@@ -54,6 +54,14 @@ public sealed class RemoveRestrictionsTests : IDisposable
 
         public Task ShowSecurityDialogAsync(SecurityDialogViewModel dialog) =>
             OnDialog?.Invoke(dialog) ?? Task.CompletedTask;
+
+        public List<string> Opened { get; } = new();
+
+        public Task OpenSavedFileAsync(string path)
+        {
+            Opened.Add(path);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class Picker(string? answer) : IFilePicker
@@ -205,7 +213,10 @@ public sealed class RemoveRestrictionsTests : IDisposable
             .And.Contain("no password and no encryption");
         rig.Picker.SaveRequests.Should().ContainSingle().Which.Title.Should().Be("Save Unrestricted PDF As");
         QpdfReferenceTool.IsEncrypted(output).Should().BeFalse();
-        rig.Toasts.Should().ContainSingle(t => t.Message == "Restrictions removed");
+        var toast = rig.Toasts.Should().ContainSingle(t => t.Message == "Restrictions removed").Subject;
+        toast.Action!.Label.Should().Be("Open");
+        await toast.Action.RunAsync();
+        rig.Host.Opened.Should().Equal(output);
     }
 
     [FixedAvaloniaFact]
@@ -267,11 +278,14 @@ public sealed class RemoveRestrictionsTests : IDisposable
             dialog.AllowCopy.Should().BeFalse("the boxes start at the document's own /P");
             dialog.AllowPrint.Should().BeTrue();
             await dialog.RemoveProtectionCommand.Execute();
+            rig.Toasts.Should().BeEmpty("the dialog is still over the window");
         };
 
         await rig.Actions.ShowSecurityDialogAsync();
 
         seen.Should().NotBeNull();
+        await rig.Toasts.Should().ContainSingle().Subject.Action!.RunAsync();
+        rig.Host.Opened.Should().Equal([output], "#2603: Open opens the copy");
         rig.Confirm.Asked.Should().ContainSingle().Which.Title.Should().Be("Remove Restrictions",
             "a blank Current password must not reach Remove Password Protection");
         seen!.ResultMessage.Should().StartWith("Restrictions removed");

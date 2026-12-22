@@ -22,7 +22,10 @@ using Xunit;
 
 namespace Excise.App.Tests.UI;
 
-/// <summary>Moving and adding pages says what happened and offers Undo (#2598).</summary>
+/// <summary>
+/// Moving and adding pages says what happened and offers Undo (#2598); extracting them offers to
+/// open the new file (#2603).
+/// </summary>
 [Collection("AvaloniaTests")]
 public class PageChangeMessageTests : IDisposable
 {
@@ -130,6 +133,35 @@ public class PageChangeMessageTests : IDisposable
         await vm.PageOrganization.MovePagesToAsync([1], 2);
 
         _toasts.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task ExtractingPages_OffersToOpenTheNewFile()
+    {
+        var vm = await OpenAsync(3);
+        var extracted = Path.Combine(_dir, "extracted.pdf");
+
+        await vm.ExtractPagesToFileAsync(extracted, [1, 2]);
+
+        var toast = _toasts.Should().ContainSingle().Subject;
+        (toast.Message, toast.Details, toast.Action!.Label).Should().Be(("Pages extracted", "Saved to extracted.pdf", "Open"));
+        vm.TotalPages.Should().Be(3, "nothing opens until the button is pressed");
+        await toast.Action.RunAsync();
+        Order(vm).Should().Be("2,3");
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task OpeningANewFileThatIsGone_SaysSo_AndKeepsTheDocument()
+    {
+        var vm = await OpenAsync(3);
+        var extracted = Path.Combine(_dir, "extracted.pdf");
+        await vm.ExtractPagesToFileAsync(extracted, [1]);
+        File.Delete(extracted);
+
+        await _toasts.Single().Action!.RunAsync();
+
+        _toasts[^1].Severity.Should().Be(ToastService.ToastSeverity.Error);
+        vm.TotalPages.Should().Be(3);
     }
 
     [FixedAvaloniaFact(Timeout = 90000)]

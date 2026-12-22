@@ -315,7 +315,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             }
             _toastService.ShowSuccess(sourcePaths.Count == 1
                 ? $"Saved {Path.GetFileName(outputPath)}"
-                : $"Combined {sourcePaths.Count} files into {Path.GetFileName(outputPath)}");
+                : $"Combined {sourcePaths.Count} files into {Path.GetFileName(outputPath)}",
+                action: ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -415,8 +416,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 return;
             await _pageOrganizationWorkflow.ExtractPagesToFileAsync(
                 outputPath, pageIndices, _host.IgnoreDocumentPermissions, copy);
-            _toastService.ShowSuccess(pageIndices.Count == 1 ? "Page extracted" : "Pages extracted");
+            // The report is a modal dialog; the message comes after it, so its button can be pressed.
             await _outgoing.ReportAsync(copy, outputPath);
+            _toastService.ShowSuccess(
+                pageIndices.Count == 1 ? "Page extracted" : "Pages extracted",
+                $"Saved to {Path.GetFileName(outputPath)}",
+                ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

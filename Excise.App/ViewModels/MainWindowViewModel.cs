@@ -1752,6 +1752,33 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
+        await OpenPathAsync(filePath);
+    }
+
+    /// <summary>The Open button on the message after a command wrote a new file (#2603).</summary>
+    public async Task OpenSavedFileAsync(string path)
+    {
+        if (!System.IO.File.Exists(path))
+        {
+            _toastService.ShowError("The file is no longer there", path);
+            return;
+        }
+
+        try
+        {
+            await OpenPathAsync(path);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error opening a file just saved");
+            _toastService.ShowError("Failed to open the file", ex.Message);
+        }
+#pragma warning restore CA1031
+    }
+
+    private async Task OpenPathAsync(string filePath)
+    {
         // #1463: the workspace decides where the file goes, and asks about
         // unsaved changes only when it replaces this session's document.
         if (SessionHost is { } host)

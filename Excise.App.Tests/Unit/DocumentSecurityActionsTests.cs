@@ -29,6 +29,8 @@ public sealed class DocumentSecurityActionsTests
             DialogsShown++;
             return Task.CompletedTask;
         }
+
+        public Task OpenSavedFileAsync(string path) => Task.CompletedTask;
     }
 
     private sealed class RecordingPicker : IFilePicker
