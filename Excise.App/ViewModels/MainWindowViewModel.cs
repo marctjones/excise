@@ -215,6 +215,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         Signatures = new SignatureActions(
             _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
+        QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(

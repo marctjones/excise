@@ -93,6 +93,10 @@ internal partial class MainWindow
 
     private void OnPlacementFinish(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Finish();
 
+    // Posted: the button runs its command after this event, and a closed list has no command to run.
+    private void OnStampChosen(object? sender, RoutedEventArgs e) =>
+        Dispatcher.UIThread.Post(() => AnnotationToolbarStampButton.Flyout?.Hide());
+
     private void OnPlacementEscape(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Escape();
 
     private void OnPlacementDelete(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Delete();

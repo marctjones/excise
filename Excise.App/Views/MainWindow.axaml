@@ -572,6 +572,15 @@
                 <MenuItem Header="Stam_p"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleStampMode">
+                    <MenuItem Header="_Check" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                              CommandParameter="Check"/>
+                    <MenuItem Header="C_ross" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                              CommandParameter="Cross"/>
+                    <MenuItem Header="_Dot" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                              CommandParameter="Dot"/>
+                    <MenuItem Header="_Today's Date" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                              CommandParameter="Date"/>
+                    <Separator/>
                     <MenuItem Header="Approved" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Approved"/>
                     <MenuItem Header="Draft" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
@@ -1419,12 +1428,18 @@
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Stamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
-                        ToolTip.Tip="Draw stamp"
+                        ToolTip.Tip="Place a check mark, a date or a stamp"
                         AutomationProperties.Name="Draw Stamp">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconStamp}"/>
                     <Button.Flyout>
                         <Flyout>
-                            <StackPanel Spacing="2" Width="168">
+                            <!-- A choice closes the list, so the next click reaches the page. -->
+                            <StackPanel Spacing="2" Width="168" Button.Click="OnStampChosen">
+                                <Button Content="Check" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Check" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="Cross" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Cross" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="Dot" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Dot" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="Today's Date" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Date" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Separator/>
                                 <Button Content="Approved" Command="{Binding ToggleStampModeCommand}" CommandParameter="Approved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
                                 <Button Content="Experimental" Command="{Binding ToggleStampModeCommand}" CommandParameter="Experimental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
                                 <Button Content="Not Approved" Command="{Binding ToggleStampModeCommand}" CommandParameter="NotApproved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>

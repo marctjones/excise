@@ -84,6 +84,9 @@ internal static class PdfCommandIds
     /// <summary>Toggle image-stamp-drawing; a drag becomes an image stamp plus an image-file prompt (#1792).</summary>
     public const string ToggleImageStampMode = "annotation.toggleImageStampMode";
 
+    /// <summary>Place check marks, crosses, dots or today's date with clicks, until Escape (#2588).</summary>
+    public const string PlaceQuickMark = "annotation.placeQuickMark";
+
     /// <summary>Place the usual saved signature picture with a click, making one first if none is saved (#2587).</summary>
     public const string PlaceSignature = "annotation.placeSignature";
 
