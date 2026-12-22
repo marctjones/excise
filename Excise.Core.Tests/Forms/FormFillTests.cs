@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Forms;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.FormScriptFixtures;
@@ -56,7 +57,10 @@ public sealed class FormFillTests
         { "issue18561.pdf", ["Text1=5", "Text2=7"], ["Text4=700"] },
         { "issue15096.pdf", ["value1=4", "value2=5"], ["total=9"] },
         // Luxembourg's income-tax form 160F. The first total is 1235 = 1234,56 + 0,44.
-        { "160F-2019.pdf", ["N.REM1=1234,56", "N.REM2=0,44"], ["T.TOTREM=1235"] },
+        { "160F-2019.pdf", ["N.CASS=1000.55", "N.CASSNONDED=165.5", "N.REM1=1234,56", "N.REM2=0,44"],
+            ["T.TOTREM=1235", "T.COTDED=835.05", "T.21=399.95"] },
+        // Two fields in simplified field notation (#2538): "Text4 * Text5 / 100" and "Text4 + Text6".
+        { "bug1918115.pdf", ["Text4=19,99", "Text5=7,5"], ["Text6=1.49925", "Text7=21.48925"] },
     };
 
     [Theory]
@@ -126,6 +130,43 @@ public sealed class FormFillTests
         Field(document, "A").DisplayText.Should().Be("2");
         Field(document, "A").Scripts.NotRun.Should().Be("F", "a script of comments asks for nothing");
         Field(document, "Total").Scripts.NotRun.Should().Be("C");
+    }
+
+    private static string Make(string name) => $"AFMakeNumber(getField(\"{name}\").value)";
+
+    /// <summary>#2538: what Acrobat stores for a total written in simplified field notation. Expected values are pdf.js's.</summary>
+    [Fact]
+    public void SimplifiedFieldNotation_IsCalculatedAsArithmetic()
+    {
+        string[] formulas =
+        [
+            $"({Make("A")}+{Make("B")})*0.08-{Make("C")}", $"{Make("A")}/{Make("B")}", $"{Make("A")}+{Make("B")}",
+            $"-{Make("A")}*-2", $"{Make("A")}/3-{Make("C")}/3/2",
+        ];
+        using var document = PdfDocument.Open(F.Build(
+        [
+            new F.Field("A"), new F.Field("B"), new F.Field("C"),
+            .. formulas.Select((formula, i) => new F.Field($"T{i + 1}", Calculate: $"/** BVCALC x EVCALC **/event.value={formula};")),
+        ]));
+        var totals = () => Enumerable.Range(1, 5).Select(i => Field(document, $"T{i}").Value ?? "").ToArray();
+        Fill(document, ("A", "0.1"));
+        totals().Should().Equal("0.008", "", "0.1", "0.2", "0.0333333333333333");
+        Fill(document, ("B", "0.2"));
+        totals()[2].Should().Be("0.3");
+        Fill(document, ("C", "5"), ("A", "7"));
+        totals().Should().Equal("-4.424", "35", "7.2", "14", "1.5");
+        Fill(document, ("B", ""));
+        totals()[1].Should().BeEmpty("a division by a blank field has no result, and the old one no longer holds");
+    }
+
+    [Fact]
+    public void AFormulaOverAFieldTheFormLacks_IsReported_AndChangesNothing()
+    {
+        using var document = PdfDocument.Open(F.Build(
+            new F.Field("A"), new F.Field("Total", Calculate: $"event.value={Make("A")}+{Make("Gone")}", Value: "5")));
+        FormFieldScripts.FindNotRun(document).Calculated.Select(f => f.FullName).Should().Equal("Total");
+        Fill(document, ("A", "2"));
+        Field(document, "Total").Value.Should().Be("5");
     }
 
     /// <summary>A form can name a field in its own total. One pass over /CO, as every reader makes, always ends.</summary>

@@ -4,24 +4,25 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Forms;
 
 /// <summary><c>AFSimple_Calculate(cFunction, cFields)</c>: the sum, product, average, least or greatest of other fields (#2369).</summary>
-internal sealed record FormCalculation(string Function, IReadOnlyList<string> Fields)
+internal sealed record SimpleCalculation(string Function, IReadOnlyList<string> Fields) : FormCalculation(Fields)
 {
-    internal static FormCalculation? Create(FormScriptCall call)
+    internal static SimpleCalculation? Create(FormScriptCall call)
     {
         if (call is not { Function: "AFSimple_Calculate", Arguments: [string function, var fields] }
             || function is not ("SUM" or "PRD" or "AVG" or "MIN" or "MAX"))
             return null;
         return fields switch
         {
-            IReadOnlyList<string> names => new FormCalculation(function, names),
-            string list => new FormCalculation(function, list.Split(',', StringSplitOptions.TrimEntries)),
+            IReadOnlyList<string> names => new SimpleCalculation(function, names),
+            string list => new SimpleCalculation(function, list.Split(',', StringSplitOptions.TrimEntries)),
             _ => null,
         };
     }
 
     /// <summary>The result, to six decimals. A blank field counts as 0, in an average and a product too, as in every reader.</summary>
-    internal double Evaluate(IReadOnlyList<double> values)
+    internal override double? Evaluate(Func<string, IReadOnlyList<double>> valuesOf)
     {
+        var values = Fields.SelectMany(valuesOf).ToList();
         if (values.Count == 0)
             return 0;
         var result = Function switch
@@ -35,6 +36,16 @@ internal sealed record FormCalculation(string Function, IReadOnlyList<string> Fi
         var rounded = Math.Floor(result * 1e6 + 0.5) / 1e6;
         return double.IsFinite(rounded) ? rounded : 0;
     }
+}
+
+/// <summary>What a calculated field's value is made from: the names in <paramref name="Fields"/>.</summary>
+internal abstract record FormCalculation(IReadOnlyList<string> Fields)
+{
+    internal static FormCalculation? Read(string script) =>
+        FormScriptCall.TryParse(script) is { } call ? SimpleCalculation.Create(call) : FieldFormula.TryParse(script);
+
+    /// <summary>The result, given the number each field of a name holds; null when there is none and the field is blank.</summary>
+    internal abstract double? Evaluate(Func<string, IReadOnlyList<double>> valuesOf);
 
     /// <summary>
     /// Set every calculated field again, in the form's calculation order (<c>/CO</c>, ISO 32000-2 Table 224).
@@ -68,19 +79,14 @@ internal sealed record FormCalculation(string Function, IReadOnlyList<string> Fi
             if (document.Resolve(item) is not PdfDictionary dictionary || !byDictionary.TryGetValue(dictionary, out var target))
                 continue;
             var scripts = FormFieldScripts.Read(document, target);
-            if (scripts.Calculation is not { } calculation)
+            // A formula over a field the form lacks fails in every reader; the notice about the form names it.
+            if (scripts.Calculation is not { } calculation
+                || (calculation is FieldFormula && !calculation.Fields.All(calculable.Contains)))
                 continue;
 
-            var values = calculation.Fields
-                // The field of that name or, for the name of a group, each field in it.
-                .SelectMany(name => calculable.Contains(name)
-                    ? calculable[name]
-                    : calculable.Where(g => g.Key.StartsWith(name + ".", StringComparison.Ordinal)).SelectMany(g => g))
-                .Select(f => FormNumbers.Read(f.Value) ?? 0)
-                .ToList();
-            var result = FormNumbers.ToText(calculation.Evaluate(values));
+            var result = calculation.Evaluate(ValuesOf) is { } number ? FormNumbers.ToText(number) : "";
             var old = target.Value;
-            if (string.Equals(old, result, StringComparison.Ordinal))
+            if (string.Equals(old ?? "", result, StringComparison.Ordinal))
                 continue;
             if (scripts.Range?.Problem(result) is { } problem)
             {
@@ -99,5 +105,13 @@ internal sealed record FormCalculation(string Function, IReadOnlyList<string> Fi
             }
         }
         return changes;
+
+        // The field of that name or, for the name of a group, each field in it.
+        IReadOnlyList<double> ValuesOf(string name) =>
+            (calculable.Contains(name)
+                ? calculable[name]
+                : calculable.Where(g => g.Key.StartsWith(name + ".", StringComparison.Ordinal)).SelectMany(g => g))
+            .Select(f => FormNumbers.Read(f.Value) ?? 0)
+            .ToList();
     }
 }

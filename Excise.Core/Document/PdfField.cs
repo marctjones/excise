@@ -100,8 +100,7 @@ public sealed class PdfField
     internal string? TextOnPage(string shown)
     {
         var widget = WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary;
-        const int hiddenOrNoView = 2 | 32;
-        if ((widget.GetInt("F", 0) & hiddenOrNoView) != 0)
+        if (IsHidden)
             return null;
         if (Entry(widget, "AP") is not PdfDictionary appearances || Entry(appearances, "N") is not { } normal)
             return widget.GetNameOrNull("FT") == "Tx" && widget.GetOptional("V") != null && !string.IsNullOrEmpty(Value)
@@ -120,6 +119,16 @@ public sealed class PdfField
         catch (System.Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
+        }
+    }
+
+    /// <summary>The field's widget is not shown on screen: its Hidden or NoView flag is set (ISO 32000-2 §12.5.3).</summary>
+    internal bool IsHidden
+    {
+        get
+        {
+            var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).GetInt("F", 0);
+            return (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0;
         }
     }
 

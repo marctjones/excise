@@ -16,7 +16,7 @@ namespace Excise.Core.Forms;
 internal sealed record FormScriptCall(string Function, IReadOnlyList<object> Arguments)
 {
     /// <summary>A form's script is a line; a longer text is a program, not one call.</summary>
-    private const int MaxLength = 64 * 1024;
+    internal const int MaxLength = 64 * 1024;
 
     /// <summary>True when the script holds no code at all: blank, or comments only.</summary>
     internal static bool IsEmpty(string script)
@@ -88,7 +88,7 @@ internal sealed record FormScriptCall(string Function, IReadOnlyList<object> Arg
         return Take(s, ref at, close) ? items : null;
     }
 
-    private static object? ReadNumber(string s, ref int at)
+    internal static object? ReadNumber(string s, ref int at)
     {
         var start = at;
         if (s[at] is '-' or '+') at++;
@@ -99,7 +99,7 @@ internal sealed record FormScriptCall(string Function, IReadOnlyList<object> Arg
             : null;
     }
 
-    private static string? ReadString(string s, ref int at)
+    internal static string? ReadString(string s, ref int at)
     {
         var quote = s[at++];
         var text = new StringBuilder();
@@ -139,14 +139,14 @@ internal sealed record FormScriptCall(string Function, IReadOnlyList<object> Arg
         return null;
     }
 
-    private static string? ReadIdentifier(string s, ref int at)
+    internal static string? ReadIdentifier(string s, ref int at)
     {
         var start = at;
         while (at < s.Length && (char.IsAsciiLetterOrDigit(s[at]) || s[at] is '_' or '$')) at++;
         return at > start && !char.IsAsciiDigit(s[start]) ? s[start..at] : null;
     }
 
-    private static bool Take(string s, ref int at, char expected)
+    internal static bool Take(string s, ref int at, char expected)
     {
         if (!SkipBlank(s, ref at) || at >= s.Length || s[at] != expected)
             return false;
@@ -155,7 +155,7 @@ internal sealed record FormScriptCall(string Function, IReadOnlyList<object> Arg
     }
 
     /// <summary>Skip white space and comments; false for a comment that never ends.</summary>
-    private static bool SkipBlank(string s, ref int at)
+    internal static bool SkipBlank(string s, ref int at)
     {
         while (at < s.Length)
         {
