@@ -83,6 +83,27 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _openNotesOnHover, value);
     }
 
+    private bool _reduceMotion;
+
+    /// <summary>Show panels and button states at once instead of fading them (#2546).</summary>
+    public bool ReduceMotion
+    {
+        get => _reduceMotion;
+        set => this.RaiseAndSetIfChanged(ref _reduceMotion, value);
+    }
+
+    private bool _translucentSidebar;
+
+    /// <summary>Let the desktop show softly through the sidebar (#2545). Off by default.</summary>
+    public bool TranslucentSidebar
+    {
+        get => _translucentSidebar;
+        set => this.RaiseAndSetIfChanged(ref _translucentSidebar, value);
+    }
+
+    /// <summary>The setting is offered only where the system can draw the effect.</summary>
+    public bool IsTranslucentSidebarSupported => Services.AppearanceService.SupportsTranslucency;
+
     private string _commentAuthorName = string.Empty;
 
     /// <summary>The author written into new comments (#2509). Empty, the default, writes none.</summary>
@@ -313,6 +334,8 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedAppearance = AppearanceMode.System;
         RunFormCalc = true;
         OpenNotesOnHover = false;
+        ReduceMotion = false;
+        TranslucentSidebar = false;
         CommentAuthorName = string.Empty;
         EnforceDocumentRestrictions = false;
         FasterPageTurns = true;
@@ -329,6 +352,8 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;
         OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
+        ReduceMotion = mainViewModel.ReduceMotion;
+        TranslucentSidebar = mainViewModel.TranslucentSidebar;
         CommentAuthorName = mainViewModel.CommentAuthorName;
         EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
         FasterPageTurns = mainViewModel.FasterPageTurns;
@@ -345,6 +370,8 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.Appearance = SelectedAppearance;
         mainViewModel.RunFormCalc = RunFormCalc;
         mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
+        mainViewModel.ReduceMotion = ReduceMotion;
+        mainViewModel.TranslucentSidebar = TranslucentSidebar;
         mainViewModel.CommentAuthorName = CommentAuthorName;
         mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
         mainViewModel.FasterPageTurns = FasterPageTurns;

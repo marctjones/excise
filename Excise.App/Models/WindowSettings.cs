@@ -110,6 +110,15 @@ internal class WindowSettings
     /// </summary>
     public bool OpenNotesOnHover { get; set; }
 
+    /// <summary>Show panels and button states at once instead of fading them (#2546).</summary>
+    public bool ReduceMotion { get; set; }
+
+    /// <summary>
+    /// Let the desktop show softly through the sidebar where the system supports it (#2545).
+    /// Off by default, and the window is then fully opaque.
+    /// </summary>
+    public bool TranslucentSidebar { get; set; }
+
     /// <summary>The author written into new comments (#2509). Empty, the default, writes none.</summary>
     public string CommentAuthorName { get; set; } = string.Empty;
 
