@@ -49,6 +49,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly IWindowHost _windowHost;
     private readonly IDialogPresenter _dialogs;
     private readonly SignatureStore _signatureStore;
+    private readonly IInstalledCertificates _installedCertificates;
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ISettingsStore _settingsStore;
     private readonly RecentFilesList _recentFilesList;
@@ -133,6 +134,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
         SignatureStore signatureStore,
+        IInstalledCertificates installedCertificates,
         IDialogPresenter dialogPresenter)
     {
         _logger = logger;
@@ -223,6 +225,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         _signatureStore = signatureStore ?? throw new ArgumentNullException(nameof(signatureStore));
+        _installedCertificates = installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates));
         Signatures = new SignatureActions(
             _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);

@@ -34,6 +34,7 @@ public sealed class CertificateSigningTests : IDisposable
     private readonly Asker _asker = new();
     private readonly RecordingFilePicker _picker = new();
     private readonly InMemorySettingsStore _settings = new();
+    private readonly FakeStore _installed = new();
 
     private string Output => Path.Combine(_dir, "signed.pdf");
 
@@ -76,7 +77,7 @@ public sealed class CertificateSigningTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(
             dialogPresenter: _dialogs, dialogService: _asker, filePicker: _picker, settingsStore: _settings,
-            thumbnailPrewarmEnabled: false);
+            thumbnailPrewarmEnabled: false, installedCertificates: _installed);
         await vm.LoadDocumentAsync(path);
         return vm;
     }
@@ -335,8 +336,8 @@ public sealed class CertificateSigningTests : IDisposable
     public async Task TheWindow_SaysWhenThePasswordIsWrong_AndStaysOpen()
     {
         _picker.WillOpen(CertificateFile("Ann Lee"));
-        var vm = new SignWithCertificateDialogViewModel(_picker,
-            new SigningChoices(null, SignatureShows.PictureNameAndDate, Picture: null, IsNewField: true, HasBox: true, Note: null));
+        var vm = new SignWithCertificateDialogViewModel(_picker, new NoInstalledCertificates(),
+            new SigningChoices(null, null, SignatureShows.PictureNameAndDate, Picture: null, IsNewField: true, HasBox: true, Note: null));
         var window = _windows.Show(new SignWithCertificateDialog { DataContext = vm });
         vm.CanConfirm.Should().BeFalse("no certificate is chosen");
         vm.ShowsExplanation.Should().Contain("next step");
@@ -354,6 +355,113 @@ public sealed class CertificateSigningTests : IDisposable
         vm.Result!.Name.Should().Be("Ann Lee");
         window.IsVisible.Should().BeFalse();
         vm.Result.Dispose();
+    }
+
+    // ── installed certificates (#2559) ──────────────────────────────────────
+
+    [FixedAvaloniaFact]
+    public async Task AnInstalledCertificate_SignsWithoutAPassword_AndIsSelectedTheNextTime()
+    {
+        _installed.Certificates = () => [Installed("Bo Chen"), Installed("Ann Lee"), Installed("Old Name", expired: true)];
+        var vm = await OpenAsync(Contract());
+        SignWithCertificateDialogViewModel? window = null;
+        _dialogs.WillAnswer(async dialog =>
+        {
+            window = (SignWithCertificateDialogViewModel)dialog;
+            await window.Loading;
+            window.Certificates.Select(c => c.Name).Should().Equal("Ann Lee", "Bo Chen");
+            window.LeftOut.Should().ContainSingle().Which.Should().StartWith("Old Name: It expired on");
+            window.Selected = window.Certificates[1];
+            window.NeedsPassword.Should().BeFalse();
+            window.Shows = SignatureShows.Nothing;
+            await window.ConfirmCommand.Execute();
+        });
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync();
+
+        MustBeValid(Output);
+        new SignatureVerificationService(null).VerifySignatures(Output)[0].SignedBy.Should().Contain("Bo Chen");
+        _settings.Current.SigningCertificateThumbprint.Should().NotBeNullOrEmpty();
+        _settings.Current.SigningCertificatePath.Should().BeNull();
+
+        _dialogs.WillAnswer(async dialog =>
+        {
+            window = (SignWithCertificateDialogViewModel)dialog;
+            await window.Loading;
+        });
+        await vm.SignDocumentAsync();
+        window!.Selected!.Name.Should().Be("Bo Chen");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task WithNoneInstalled_TheListSaysSo_AndAFileStillWorks()
+    {
+        var vm = new SignWithCertificateDialogViewModel(_picker, _installed,
+            new SigningChoices(null, null, SignatureShows.NameAndDate, null, IsNewField: true, HasBox: true, Note: null));
+        _windows.Show(new SignWithCertificateDialog { DataContext = vm });
+        await vm.Loading;
+        vm.ListText.Should().Be("No signing certificates on this computer.");
+        vm.CanConfirm.Should().BeFalse();
+
+        _picker.WillOpen(CertificateFile("Ann Lee"));
+        await vm.ChooseFileCommand.Execute();
+        vm.NeedsPassword.Should().BeTrue();
+        vm.CanConfirm.Should().BeTrue();
+    }
+
+    [Fact]
+    public void OnlyCertificatesThatCanSign_AreOffered()
+    {
+        var now = DateTimeOffset.Now;
+        using var withKey = Installed("No Key");
+        var list = InstalledCertificates.Sort(
+        [
+            X509CertificateLoader.LoadCertificate(withKey.RawData),
+            Installed("Expired", expired: true),
+            Installed("Encrypts", usage: X509KeyUsageFlags.KeyEncipherment),
+            Installed("Signs", usage: X509KeyUsageFlags.DigitalSignature),
+            Installed("Any Use", usage: null),
+        ], now);
+
+        list.Usable.Select(c => c.Name).Should().Equal("Any Use", "Signs");
+        list.LeftOut.Should().HaveCount(3).And.Contain("Encrypts: It is not meant for signing.").And.Contain("No Key: It has no private key.");
+        foreach (var certificate in list.Usable)
+            certificate.Dispose();
+    }
+
+    [Theory]
+    [InlineData(-128, true)]
+    [InlineData(unchecked((int)0x80090036), true)]
+    [InlineData(-25293, false)]
+    public void ACancelledSystemPrompt_IsNotAnError(int code, bool cancelled)
+    {
+        var system = new System.Security.Cryptography.CryptographicException(code);
+        SigningCertificate.WasCancelled(new InvalidOperationException("wrapped", system)).Should().Be(cancelled);
+    }
+
+    private static readonly Dictionary<string, byte[]> InstalledByName = [];
+
+    /// <summary>A certificate whose key may not be copied, as an office installs them; the same one for the same name.</summary>
+    private static X509Certificate2 Installed(string name, bool expired = false, X509KeyUsageFlags? usage = X509KeyUsageFlags.NonRepudiation)
+    {
+        if (InstalledByName.TryGetValue(name, out var known))
+            return X509CertificateLoader.LoadPkcs12(known, Password);
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var request = new CertificateRequest($"CN={name}", key,
+            System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        if (usage is { } flags)
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(flags, critical: true));
+        using var made = request.CreateSelfSigned(DateTimeOffset.Now.AddYears(-2), DateTimeOffset.Now.AddYears(expired ? -1 : 1));
+        InstalledByName[name] = made.Export(X509ContentType.Pkcs12, Password);
+        return X509CertificateLoader.LoadPkcs12(InstalledByName[name], Password);
+    }
+
+    private sealed class FakeStore : IInstalledCertificates
+    {
+        public Func<IEnumerable<X509Certificate2>> Certificates { get; set; } = () => [];
+
+        public InstalledCertificateList Read() => InstalledCertificates.Sort(Certificates(), DateTimeOffset.Now);
     }
 
     [FixedAvaloniaTheory]

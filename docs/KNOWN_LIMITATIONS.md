@@ -87,6 +87,10 @@ release notes:
   drawn as shapes in the signature's box, so it cannot be searched there; the
   signature itself holds it as text (#2557). Password-protected files cannot
   be signed, and Excise adds no timestamp, because that needs the network.
+  Installed certificates come from the Windows personal store and the macOS
+  default keychain. On Linux .NET has its own store, usually empty, so a
+  certificate file is the normal way there; Firefox's certificates are not
+  read. Whether smart cards appear depends on the system (#2559).
 - **Rendering fidelity** — contracted pages retain their raw differential
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named

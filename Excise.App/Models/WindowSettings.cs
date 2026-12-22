@@ -125,6 +125,9 @@ internal class WindowSettings
     /// <summary>The certificate file Sign with Certificate used last (#2557). Never its password.</summary>
     public string? SigningCertificatePath { get; set; }
 
+    /// <summary>The fingerprint of the installed certificate used last (#2559); null when it was a file.</summary>
+    public string? SigningCertificateThumbprint { get; set; }
+
     /// <summary>What a certificate signature shows on the page: a <c>SignatureShows</c> name.</summary>
     public string SignatureShows { get; set; } = "NameAndDate";
 
