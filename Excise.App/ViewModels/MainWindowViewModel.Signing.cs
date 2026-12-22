@@ -49,8 +49,9 @@ internal partial class MainWindowViewModel
         var isNew = _documentService.GetCurrentDocument()?.GetAcroForm()?.FindField(field) == null;
         var settings = _settingsStore.Load();
         var picture = _signatureStore.Usual(initials: false) is { } usual ? _signatureStore.LoadPicture(usual.Id) : null;
-        var dialog = new SignWithCertificateDialogViewModel(_filePicker, new SigningChoices(
+        var dialog = new SignWithCertificateDialogViewModel(_filePicker, _installedCertificates, new SigningChoices(
             File.Exists(settings.SigningCertificatePath) ? settings.SigningCertificatePath : null,
+            settings.SigningCertificateThumbprint,
             Enum.TryParse<SignatureShows>(settings.SignatureShows, out var shows) ? shows : SignatureShows.NameAndDate,
             picture, isNew, HasBox: isNew || box != null,
             signers.Count == 0 ? null : signers.Count == 1
@@ -62,7 +63,8 @@ internal partial class MainWindowViewModel
 
         _settingsStore.Update(s =>
         {
-            s.SigningCertificatePath = dialog.CertificatePath;
+            s.SigningCertificatePath = dialog.CertificatePath ?? s.SigningCertificatePath;
+            s.SigningCertificateThumbprint = dialog.InstalledThumbprint;
             // A field without a box chose Nothing for the user.
             if (dialog.HasBox)
                 s.SignatureShows = dialog.Shows.ToString();
@@ -160,6 +162,11 @@ internal partial class MainWindowViewModel
 
             if (await SignedCopyPathAsync(plan.InputPath) is { } outputPath)
                 await SignToAsync(plan, place, outputPath);
+        }
+        catch (Exception ex) when (SigningCertificate.WasCancelled(ex))
+        {
+            // The user said no to the system's question about the key. Nothing was written.
+            _logger.LogInformation("Signing cancelled for {Input}", plan.InputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

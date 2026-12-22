@@ -14,15 +14,36 @@
       <StackPanel Classes="dialog-body" Spacing="16">
         <StackPanel Spacing="4">
           <TextBlock Classes="field-label" Text="Certificate"/>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock x:Name="SignCertificateName" Text="{Binding CertificateText}" VerticalAlignment="Center"
-                       TextWrapping="Wrap" ToolTip.Tip="{Binding CertificatePath}"/>
-            <Button x:Name="SignChooseCertificateButton" Grid.Column="1" Content="Choose File..."
-                    Command="{Binding ChooseFileCommand}" AutomationProperties.HelpText="{Binding CertificateText}"/>
-          </Grid>
+          <ListBox x:Name="SignCertificates" ItemsSource="{Binding Certificates}" SelectedItem="{Binding Selected}"
+                   MaxHeight="168" AutomationProperties.Name="Certificate"
+                   IsVisible="{Binding Certificates.Count}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CertificateChoice">
+                <StackPanel ToolTip.Tip="{Binding Path}">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Classes="help" Text="{Binding Detail}"/>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Classes="help" Text="{Binding ListText}"
+                     IsVisible="{Binding ListText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     AutomationProperties.LiveSetting="Polite"/>
+          <Expander x:Name="SignLeftOut" Header="{Binding LeftOutText}" HorizontalAlignment="Stretch"
+                    IsVisible="{Binding LeftOutText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ItemsControl ItemsSource="{Binding LeftOut}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="help" Text="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+          <Button x:Name="SignChooseCertificateButton" Content="Choose File..." Command="{Binding ChooseFileCommand}"
+                  ToolTip.Tip="A certificate file ends in .p12 or .pfx."/>
         </StackPanel>
 
-        <StackPanel Spacing="4" IsVisible="{Binding HasCertificate}">
+        <StackPanel Spacing="4" IsVisible="{Binding NeedsPassword}">
           <Label Classes="field-label" Content="_Password" Target="{Binding #SignCertificatePassword}"/>
           <TextBox x:Name="SignCertificatePassword" Text="{Binding Password}" PasswordChar="&#x2022;"
                    AutomationProperties.Name="Certificate password"/>

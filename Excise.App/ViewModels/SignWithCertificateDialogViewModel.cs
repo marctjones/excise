@@ -4,22 +4,60 @@ using Excise.App.Services.Host;
 using Excise.Core.Signatures;
 using ReactiveUI;
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reactive;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>What the Sign with Certificate window starts with (#2557).</summary>
 /// <param name="CertificatePath">The certificate file used last, or null.</param>
+/// <param name="InstalledThumbprint">The fingerprint of the installed certificate used last, or null when it was a file.</param>
 /// <param name="Shows">What the signature showed last.</param>
 /// <param name="Picture">The user's usual signature picture, or null when none is saved.</param>
 /// <param name="IsNewField">The signature gets a box of its own, placed next, rather than a form's.</param>
 /// <param name="HasBox">Something can show: false for a form's field that has no size.</param>
 /// <param name="Note">What becomes of the signatures already in the file, or null.</param>
 internal sealed record SigningChoices(
-    string? CertificatePath, SignatureShows Shows, DecodedStampImage? Picture, bool IsNewField, bool HasBox, string? Note);
+    string? CertificatePath, string? InstalledThumbprint, SignatureShows Shows, DecodedStampImage? Picture,
+    bool IsNewField, bool HasBox, string? Note);
+
+/// <summary>A row in the Sign with Certificate window: an installed certificate (#2559) or a file.</summary>
+internal sealed class CertificateChoice
+{
+    public CertificateChoice(SigningCertificate installed)
+    {
+        Installed = installed;
+        Name = installed.Name;
+        var issuer = installed.Certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: true);
+        Detail = $"{(string.IsNullOrWhiteSpace(issuer) ? string.Empty : $"Issued by {issuer}, ")}expires {installed.Certificate.NotAfter:d}";
+        Detail = char.ToUpper(Detail[0], CultureInfo.CurrentCulture) + Detail[1..];
+    }
+
+    public CertificateChoice(string path)
+    {
+        Path = path;
+        Name = System.IO.Path.GetFileName(path);
+        Detail = "Certificate file";
+    }
+
+    public SigningCertificate? Installed { get; }
+
+    public string? Path { get; }
+
+    public string Name { get; }
+
+    public string Detail { get; }
+
+    // What a screen reader says for the row.
+    public override string ToString() => $"{Name}, {Detail}";
+}
 
 /// <summary>
 /// The Sign with Certificate window (#2557): which certificate, what shows on the page, and why. It
@@ -30,17 +68,24 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     private readonly IFilePicker _filePicker;
     private readonly SigningChoices _start;
 
-    public SignWithCertificateDialogViewModel(IFilePicker filePicker, SigningChoices start)
+    public SignWithCertificateDialogViewModel(
+        IFilePicker filePicker, IInstalledCertificates installed, SigningChoices start)
     {
         _filePicker = filePicker;
         _start = start;
-        _certificatePath = start.CertificatePath;
+        if (start.CertificatePath is { } file)
+        {
+            OfferFile(file);
+            if (start.InstalledThumbprint == null)
+                _selected = Certificates[^1];
+        }
         _shows = start.HasBox ? start.Shows : SignatureShows.Nothing;
 
         ChooseFileCommand = ReactiveCommand.CreateFromTask(ChooseFileAsync);
         ConfirmCommand = ReactiveCommand.CreateFromTask(ConfirmAsync);
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
         RefreshPreview();
+        Loading = LoadInstalledAsync(installed);
     }
 
     public string? Note => _start.Note;
@@ -49,26 +94,100 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     // ── Certificate ─────────────────────────────────────────────────────────
 
-    private string? _certificatePath;
+    /// <summary>The installed certificates, then the file chosen last.</summary>
+    public ObservableCollection<CertificateChoice> Certificates { get; } = [];
 
-    /// <summary>The chosen PKCS#12 file.</summary>
-    public string? CertificatePath
+    private CertificateChoice? _selected;
+    public CertificateChoice? Selected
     {
-        get => _certificatePath;
-        private set
+        get => _selected;
+        set
         {
-            this.RaiseAndSetIfChanged(ref _certificatePath, value);
-            this.RaisePropertyChanged(nameof(CertificateText));
+            if (ReferenceEquals(_selected, value))
+                return;
+            this.RaiseAndSetIfChanged(ref _selected, value);
             this.RaisePropertyChanged(nameof(HasCertificate));
+            this.RaisePropertyChanged(nameof(NeedsPassword));
+            Problem = null;
             RaiseCanConfirm();
+            RefreshPreview();
         }
     }
 
-    public bool HasCertificate => CertificatePath != null;
+    public bool HasCertificate => Selected != null;
 
-    public string CertificateText => CertificatePath is { } path
-        ? Path.GetFileName(path)
-        : "None chosen. It is a file ending in .p12 or .pfx.";
+    /// <summary>A file asks here; the system asks for an installed one itself, when it wants to.</summary>
+    public bool NeedsPassword => Selected?.Path != null;
+
+    /// <summary>The chosen PKCS#12 file, or null.</summary>
+    public string? CertificatePath => Selected?.Path;
+
+    /// <summary>The fingerprint of the chosen installed certificate, or null.</summary>
+    public string? InstalledThumbprint => Selected?.Installed?.Certificate.Thumbprint;
+
+    /// <summary>Reading the installed certificates, which goes on after the window has opened.</summary>
+    internal Task Loading { get; }
+
+    private string? _listText = "Looking for certificates on this computer...";
+
+    /// <summary>What the list says instead of certificates, or null.</summary>
+    public string? ListText { get => _listText; private set => this.RaiseAndSetIfChanged(ref _listText, value); }
+
+    private IReadOnlyList<string> _leftOut = [];
+
+    /// <summary>The installed certificates that cannot sign, each with its reason.</summary>
+    public IReadOnlyList<string> LeftOut
+    {
+        get => _leftOut;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _leftOut, value);
+            this.RaisePropertyChanged(nameof(LeftOutText));
+        }
+    }
+
+    public string? LeftOutText => LeftOut.Count switch
+    {
+        0 => null,
+        1 => "1 certificate on this computer can't sign",
+        var several => string.Create(CultureInfo.CurrentCulture, $"{several} certificates on this computer can't sign"),
+    };
+
+    private async Task LoadInstalledAsync(IInstalledCertificates installed)
+    {
+        InstalledCertificateList found;
+        try
+        {
+            found = await Task.Run(installed.Read);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            ListText = "The certificates on this computer could not be read.";
+            return;
+        }
+
+        if (_isClosed)
+        {
+            foreach (var certificate in found.Usable)
+                certificate.Dispose();
+            return;
+        }
+        for (var i = 0; i < found.Usable.Count; i++)
+            Certificates.Insert(i, new CertificateChoice(found.Usable[i]));
+        LeftOut = found.LeftOut;
+        ListText = found.Usable.Count == 0 ? "No signing certificates on this computer." : null;
+        // The one used last, unless the user has already chosen.
+        Selected ??= Certificates.FirstOrDefault(c => c.Installed is { } i && i.Certificate.Thumbprint == _start.InstalledThumbprint)
+            ?? Certificates.FirstOrDefault(c => c.Path != null)
+            ?? Certificates.FirstOrDefault();
+    }
+
+    private void OfferFile(string path)
+    {
+        if (Certificates.FirstOrDefault(c => c.Path != null) is { } earlier)
+            Certificates.Remove(earlier);
+        Certificates.Add(new CertificateChoice(path));
+    }
 
     private string _password = string.Empty;
 
@@ -93,7 +212,8 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
         });
         if (files is not [{ Length: > 0 } path, ..])
             return;
-        CertificatePath = path;
+        OfferFile(path);
+        Selected = Certificates[^1];
         Password = string.Empty;
     }
 
@@ -175,12 +295,12 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     private IImage? _preview;
 
-    /// <summary>The box as it will look, with a stand-in for the name until the certificate is open.</summary>
+    /// <summary>The box as it will look, with a stand-in for the name when it is in a file not opened yet.</summary>
     public IImage? Preview { get => _preview; private set => this.RaiseAndSetIfChanged(ref _preview, value); }
 
     private void RefreshPreview() => Preview = Shows == SignatureShows.Nothing
         ? null
-        : new SignatureBox("Your Name", DateTimeOffset.Now, Reason, Location, ShowsPicture ? _start.Picture : null).Preview();
+        : new SignatureBox(Selected?.Installed?.Name ?? "Your Name", DateTimeOffset.Now, Reason, Location, ShowsPicture ? _start.Picture : null).Preview();
 
     // ── Continue ────────────────────────────────────────────────────────────
 
@@ -208,17 +328,23 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     private async Task ConfirmAsync()
     {
-        if (!CanConfirm || CertificatePath is not { } path)
+        if (!CanConfirm || Selected is not { } selected)
             return;
         IsBusy = true;
         Problem = null;
         try
         {
             var password = Password;
-            var certificate = await Task.Run(() => SigningCertificate.FromFile(path, password));
+            var certificate = await Task.Run(() =>
+            {
+                var chosen = selected.Installed ?? SigningCertificate.FromFile(selected.Path!, password);
+                chosen.FindIssuers();
+                return chosen;
+            });
             if (certificate.Problem(DateTimeOffset.Now) is { } problem)
             {
-                certificate.Dispose();
+                if (selected.Installed == null)
+                    certificate.Dispose();
                 Problem = $"This certificate can't sign. {problem}";
                 return;
             }
@@ -256,6 +382,10 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     {
         _isClosed = true;
         _password = string.Empty;
+        if (IsBusy)
+            return; // The one being opened is still in use; ConfirmAsync disposes it.
+        foreach (var choice in Certificates.Where(c => c.Installed != null && c.Installed != Result))
+            choice.Installed!.Dispose();
     }
 
     private void RaiseCanConfirm() => this.RaisePropertyChanged(nameof(CanConfirm));

@@ -79,9 +79,24 @@ There are two kinds of signature. If you are not sure which one is wanted, it is
 
 ## A certificate signature
 
-This proves who signed and shows if the file was changed afterwards. You need a certificate file, ending in .p12 or .pfx, and its password. Your organization or a certificate company gives you one.
+This proves who signed and shows if the file was changed afterwards. You need a certificate. Your organization may have installed one on your computer already, or it or a certificate company gives you a file, ending in .p12 or .pfx, and its password.
 
-Choose **File > Sign with Certificate**. Do this last, because most later changes break the signature. If somebody has already signed the file, yours is added and theirs stays valid.
+1. Finish everything else first, because most later changes break the signature.
+2. Choose **File > Sign with Certificate**.
+3. Choose your certificate in the list, or choose **Choose File** and type the file's password.
+4. Choose what shows on the page: your name and the date, those beside the picture of your signature, or nothing. You can add a reason and a location.
+5. Click where the signature goes. Drag it to move it, or drag a corner to change its size. Then click elsewhere or press Enter.
+6. Choose a name for the signed copy. The file without your signature stays as it was.
+
+If a form has a box for the signature, click the box and choose **Sign with Certificate**, and the signature goes there.
+
+Your computer may ask for permission to use the certificate, or for its password. That question is not from Excise, and Excise does not see your answer.
+
+If somebody has already signed the file, yours is added and theirs stays valid. Some signers lock a file so that nobody can sign after them, and then Excise tells you who did.
+
+## Fill in a form that is already signed
+
+Fill it in and choose **File > Save**. When answers are all you changed, they are added to the file and the signatures stay valid. A signer can lock some of the answers, and those can no longer be changed.
 
 ## Check a signature you received
 

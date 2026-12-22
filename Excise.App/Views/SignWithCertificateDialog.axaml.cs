@@ -15,13 +15,23 @@ internal partial class SignWithCertificateDialog : Window
                 viewModel.CloseRequested += (_, _) => Close();
         };
         // What is still missing gets the focus.
-        Opened += (_, _) =>
+        Opened += async (_, _) =>
         {
-            Control missing = DataContext is SignWithCertificateDialogViewModel { HasCertificate: true }
-                ? SignCertificatePassword
-                : SignChooseCertificateButton;
-            missing.Focus();
+            if (DataContext is not SignWithCertificateDialogViewModel viewModel)
+                return;
+            FocusMissing(viewModel);
+            await viewModel.Loading;
+            if (SignChooseCertificateButton.IsFocused)
+                FocusMissing(viewModel);
         };
         Closed += (_, _) => (DataContext as SignWithCertificateDialogViewModel)?.Closed();
+    }
+
+    private void FocusMissing(SignWithCertificateDialogViewModel viewModel)
+    {
+        Control missing = viewModel.NeedsPassword ? SignCertificatePassword
+            : viewModel.HasCertificate ? SignCertificates
+            : SignChooseCertificateButton;
+        missing.Focus();
     }
 }

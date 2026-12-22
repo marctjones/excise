@@ -46,7 +46,8 @@ internal static class MainWindowViewModelTestFactory
         IDocumentPrinter? printer = null,
         DocumentPrintWorkflowService? printWorkflow = null,
         IDialogPresenter? dialogPresenter = null,
-        IImageClipboard? imageClipboard = null)
+        IImageClipboard? imageClipboard = null,
+        IInstalledCertificates? installedCertificates = null)
     {
         // #1481: the default collects nothing, so the serial suite's many
         // close/replace calls do not each run a blocking, compacting gen2 GC.
@@ -146,6 +147,8 @@ internal static class MainWindowViewModelTestFactory
             new RecentFilesList(recentFilesStore, NullLogger<RecentFilesList>.Instance),
             new BookmarkStore(NullLogger<BookmarkStore>.Instance),
             new SignatureStore(NullLogger<SignatureStore>.Instance),
+            // Never the real one: a test must not read the developer's keychain (#2559).
+            installedCertificates ?? new NoInstalledCertificates(),
             dialogPresenter);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;

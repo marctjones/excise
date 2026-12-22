@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Excise.Core.Signatures;
@@ -21,7 +22,7 @@ internal sealed class SigningCertificate : IDisposable
 
     internal X509Certificate2 Certificate { get; }
 
-    internal IReadOnlyList<X509Certificate2> Issuers { get; }
+    internal IReadOnlyList<X509Certificate2> Issuers { get; private set; }
 
     /// <summary>Who it names, safe to show.</summary>
     internal string Name { get; }
@@ -34,6 +35,42 @@ internal sealed class SigningCertificate : IDisposable
         var own = all.FirstOrDefault(c => c.HasPrivateKey) ?? all.FirstOrDefault()
             ?? throw new InvalidOperationException("The file holds no certificate.");
         return new SigningCertificate(own, all.Where(c => !ReferenceEquals(c, own)).ToList());
+    }
+
+    /// <summary>
+    /// Add the issuers' certificates this computer has, without the network. Which of them it trusts does
+    /// not matter here: the reader decides that.
+    /// </summary>
+    internal void FindIssuers()
+    {
+        using var chain = new X509Chain();
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        chain.ChainPolicy.DisableCertificateDownloads = true;
+        foreach (var issuer in Issuers)
+            chain.ChainPolicy.ExtraStore.Add(issuer);
+        chain.Build(Certificate);
+        var known = Issuers.Append(Certificate).Select(c => c.Thumbprint).ToHashSet();
+        Issuers = Issuers.Concat(chain.ChainElements
+            .Where(element => known.Add(element.Certificate.Thumbprint))
+            // A copy: the chain disposes its own.
+            .Select(element => X509CertificateLoader.LoadCertificate(element.Certificate.RawData))).ToList();
+    }
+
+    /// <summary>
+    /// Whether signing failed because the user cancelled the system's question about using the key (#2559).
+    /// </summary>
+    internal static bool WasCancelled(Exception exception)
+    {
+        for (Exception? ex = exception; ex != null; ex = ex.InnerException)
+        {
+            if (ex is CryptographicException && ex.HResult is
+                -128                            // macOS: errSecUserCanceled
+                or unchecked((int)0x80090036)   // Windows: NTE_USER_CANCELLED
+                or unchecked((int)0x800704C7)   // Windows: ERROR_CANCELLED
+                or unchecked((int)0x8010006E))  // Windows, smart cards: SCARD_W_CANCELLED_BY_USER
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Why it cannot sign at <paramref name="now"/>, or null when it can.</summary>
