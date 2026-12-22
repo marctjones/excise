@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.23.0] - 2026-12-21
+
 ### Added
 
 - **Lock and unlock annotations** (#2508). Hovering an annotation shows a small lock on its corner: open when it is unlocked, closed when its author locked it. Click the lock, or choose Lock Annotation or Unlock Annotation from its right-click menu, to switch. A locked annotation (ISO 32000-2 §12.5.3 Locked and LockedContents) cannot be moved, edited or deleted until it is unlocked. Locking and unlocking are each one undo step and are saved with the file.
@@ -58,6 +60,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Redacting text inside a pattern, soft mask or Type 3 glyph no longer reports a false warning.** The term was removed from the saved file, but the report said a content stream still held it, because the check ran before those streams were rewritten.
 - **A font with no /Widths is spaced by its face, not its /MissingWidth** (#2417). Text in a font with no `/Widths` and a descriptor `/MissingWidth` was found, and for a standard-14 font drawn, with every glyph that width apart. `/MissingWidth` is for codes a `/Widths` array leaves out; mutool, pdftotext and Ghostscript space such text by the face's own widths, and so does excise now.
 - **A text field whose value is a name draws nothing** (#2425). A form text field with no appearance and a `/V` that is a name, not text, showed the name; mutool, pdftocairo and Ghostscript show nothing.
 - **Clipping text that shows only spaces clips everything away** (#2427). A text object in a clip render mode (Tr 4-7) that shows only blank glyphs left the page unclipped; ISO 32000-2 §9.3.6 clips to the empty outlines, as mutool, pdftocairo and Ghostscript do. A text object that shows nothing still leaves the clip alone.
