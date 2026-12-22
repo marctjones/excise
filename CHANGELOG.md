@@ -43,6 +43,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Redaction no longer copies text when two parts of a page draw each other** (#2272). Forms that draw each other in a loop were copied up to 16 times and the originals stayed in the file with the text. The loop now ends where PDF readers end it, and the originals are removed.
 - **Answers in an XFA form stay with their question** (#2030). When several questions of a form share a name, as four yes/no choices on page 3 of an HSBC form do, answering the third alone saved the answer under the first, and answering the first then replaced it.
 - **Every radio button in a form can be clicked** (#2030). A group had one drop-down, over its first button, and the others did nothing. Each button now takes the mouse, Tab and Space where the page draws it, and screen readers hear its label.
 - **Save no longer rewrites an original that has no changes** (#2030). It replaced the file, and took off its signature or certification, when a form had refused the only value typed. Excise now says there are no changes to save.
