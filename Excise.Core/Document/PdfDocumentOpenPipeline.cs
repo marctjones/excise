@@ -346,8 +346,8 @@ internal static class PdfDocumentOpenPipeline
     /// </summary>
     private static bool UsesDocumentIdInKeyDerivation(PdfDictionary encryptDict)
     {
-        if (encryptDict.ContainsKey("V") && encryptDict.GetInt("V") == 5) return false;
-        return !(encryptDict.ContainsKey("R") && encryptDict.GetInt("R") >= 5);
+        // A /V or /R that is no number is refused by Build, with a reason.
+        return encryptDict.GetInt("V", 0) != 5 && encryptDict.GetInt("R", 0) < 5;
     }
 
     private static PdfDocumentOpenResult CompleteResult(

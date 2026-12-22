@@ -1186,13 +1186,12 @@ internal sealed class XRefParser : IDisposable
         else
         {
             // Default: single section from 0 to Size. /Size is required by
-            // §7.5.8.2 when /Index is absent, and GetInt throws a raw
-            // KeyNotFoundException without it (#974, #960 token fuzzer).
-            if (!stream.ContainsKey("Size"))
+            // §7.5.8.2 when /Index is absent (#974, #960 token fuzzer).
+            int size = stream.GetInt("Size", -1);
+            if (size < 0)
                 throw new PdfParseException(
                     "XRef stream has neither /Index nor the required /Size entry");
 
-            int size = stream.GetInt("Size");
             subsections.Add((0, size));
         }
 

@@ -388,6 +388,18 @@ public class FuzzRegressionTests
         return cmap;
     }
 
+    /// <summary>encrypt target: a /V that is no number, in a file with no /ID, threw a raw InvalidCastException.</summary>
+    [Fact]
+    public void EncryptVersionThatIsNoNumber_IsAParseError()
+    {
+        var pdf = Encoding.ASCII.GetString(OnePageDocument("", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"))
+            .Replace("/Root 1 0 R", "/Root 1 0 R /Encrypt << /Filter /Standard /V /X /R 3 >>", StringComparison.Ordinal);
+
+        var open = () => PdfDocument.Open(Encoding.ASCII.GetBytes(pdf));
+
+        open.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+    }
+
     private static byte[] CMapWithFullTwoByteRanges(int ranges)
     {
         var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")

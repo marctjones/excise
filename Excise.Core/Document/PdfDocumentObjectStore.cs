@@ -663,8 +663,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 "Object stream is missing the required /N or /First entry");
         }
 
-        var count = stream.GetInt("N");
-        var first = stream.GetInt("First");
+        // -1, which the check below refuses, for an /N that is no number.
+        var count = stream.GetInt("N", -1);
+        var first = stream.GetInt("First", 0);
         if (count < 0 || (long)count * 2 > data.Length)
         {
             throw new PdfParseException(
