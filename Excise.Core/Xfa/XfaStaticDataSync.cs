@@ -840,7 +840,7 @@ internal sealed class XfaStaticDataSync
             if (parent == null)
                 return null;
 
-            var created = new XElement(ChildNamespace(parent) + name);
+            var created = NewData(ChildNamespace(parent), name);
             parent.Add(created);
             node.BoundData = created;
             _changed = true;
@@ -891,7 +891,7 @@ internal sealed class XfaStaticDataSync
                     continue;
                 }
 
-                var group = new XElement(ChildNamespace(scope) + name);
+                var group = NewData(ChildNamespace(scope), name);
                 scope.Add(group);
                 container.DataScope = group;
                 scope = group;
@@ -918,7 +918,7 @@ internal sealed class XfaStaticDataSync
             var node = XfaSom.EvaluateOrCreate(reference, scope, root, new XfaBudget(MergeTimeLimit, CancellationToken.None),
                 (parent, name) =>
                 {
-                    var child = new XElement(ChildNamespace(parent) + name);
+                    var child = NewData(ChildNamespace(parent), name);
                     parent.Add(child);
                     return child;
                 },
@@ -941,6 +941,22 @@ internal sealed class XfaStaticDataSync
                      || expr.StartsWith("$data", StringComparison.Ordinal)
                      || expr.StartsWith('!')
                      || expr.StartsWith("xfa.", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// A new data node for a template name. The template need not hold a legal XML name; a value
+        /// that cannot be stored is refused, as any other the caller reports.
+        /// </summary>
+        internal static XElement NewData(XNamespace ns, string name)
+        {
+            try
+            {
+                return new XElement(ns + name);
+            }
+            catch (XmlException)
+            {
+                throw new XfaLayoutException("the template names a field or its container in a way XML data cannot hold.");
+            }
         }
 
         internal static XNamespace ChildNamespace(XElement parent)
@@ -1141,7 +1157,7 @@ internal sealed class XfaStaticDataSync
                 datasets.Add(data);
             }
 
-            DataRoot = new XElement(rootName);
+            DataRoot = Writer.NewData(XNamespace.None, rootName);
             data.Add(DataRoot);
             return DataRoot;
         }

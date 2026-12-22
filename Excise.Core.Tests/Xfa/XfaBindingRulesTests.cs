@@ -142,6 +142,19 @@ public class XfaBindingRulesTests
         DataRoot(document).Element("S")!.Element("Pick")!.Value.Should().Be("Two");
     }
 
+    /// <summary>xfa fuzz target: filling a field whose name is no XML name threw a raw XmlException.</summary>
+    [Theory]
+    [InlineData("a;b", "S")]
+    [InlineData("Code", "S'x")]
+    public void FieldWhoseNameXmlCannotHold_IsRefusedWithAReason(string field, string subform)
+    {
+        var (document, _) = LaidOut(Form(Text(field, "1in")).Replace("name=\"S\"", $"name=\"{subform}\""), "");
+        using var _2 = document;
+
+        XfaStaticDataSync.WriteDynamic(document, $"form1[0].{subform}[0].{field}[0]", XfaNodeKind.Field, "X", _ => { })
+            .Should().Contain("XML data cannot hold");
+    }
+
     // ------------------------------------------------------------ item 4: short-format members (p196)
 
     private static readonly string ShortGroup = Form(
