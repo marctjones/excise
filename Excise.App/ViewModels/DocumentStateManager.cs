@@ -140,10 +140,11 @@ internal class DocumentStateManager : ReactiveObject
         + FlattenedTypewriterEditsCount;
 
     /// <summary>
-    /// The open file is an image shown as a PDF (#2380), until it is saved as one: Save always asks
-    /// for a file, edited or not, because a PDF must never be written over the image.
+    /// The open file is the app's own temporary copy, until it is saved: an image shown as a PDF
+    /// (#2380), or the version of a file that was signed (#2558). Save always asks for a file, edited
+    /// or not, because a PDF must never be written over the image and the copy goes when the app does.
     /// </summary>
-    internal bool IsConvertedImage { get; set; }
+    internal bool IsTemporaryCopy { get; set; }
 
     /// <summary>
     /// The user agreed that Save may write over the open file (#2599): they answered the first
@@ -158,7 +159,7 @@ internal class DocumentStateManager : ReactiveObject
     /// unsaved, Save writes nothing.
     /// </summary>
     internal SaveRoute SaveRoute =>
-        IsConvertedImage && PendingRedactionsCount == 0 ? SaveRoute.SaveAsCopy
+        IsTemporaryCopy && PendingRedactionsCount == 0 ? SaveRoute.SaveAsCopy
         : !(IsOriginalFile && HasUnsavedChanges) ? SaveRoute.InPlace
         : PendingRedactionsCount > 0 ? SaveRoute.RedactedCopy
         : AppliedRedactionsCount > 0 ? SaveRoute.SaveAsCopy
@@ -245,7 +246,7 @@ internal class DocumentStateManager : ReactiveObject
 
         CurrentFilePath = filePath;
         OriginalFilePath = filePath;
-        IsConvertedImage = false;
+        IsTemporaryCopy = false;
         MayReplaceOriginal = false;
         PendingRedactionsCount = 0;
         RemovedPagesCount = 0;
@@ -267,7 +268,7 @@ internal class DocumentStateManager : ReactiveObject
             throw new ArgumentException("File path cannot be empty", nameof(newPath));
 
         CurrentFilePath = newPath;
-        IsConvertedImage = false;
+        IsTemporaryCopy = false;
         MayReplaceOriginal = true;
     }
 
@@ -278,7 +279,7 @@ internal class DocumentStateManager : ReactiveObject
     {
         CurrentFilePath = string.Empty;
         OriginalFilePath = string.Empty;
-        IsConvertedImage = false;
+        IsTemporaryCopy = false;
         MayReplaceOriginal = false;
         MarkSaved();
     }
@@ -304,7 +305,7 @@ internal class DocumentStateManager : ReactiveObject
     /// </summary>
     public string GetSaveButtonText()
     {
-        if (IsConvertedImage && PendingRedactionsCount == 0)
+        if (IsTemporaryCopy && PendingRedactionsCount == 0)
             return "Save as PDF";
 
         if (!HasUnsavedChanges)

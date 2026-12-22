@@ -155,6 +155,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             RedactionWorkflow.Reset();
             _history.Clear();
+            ClearSignatureNotice(); // #2558
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
@@ -1644,6 +1645,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CurrentPageIndex = pageIndex;
         StartThumbnailSession(_currentFilePath, saved);
         _textIndexSession.Start(saved);
+        StartSignatureCheck(); // #2558: the file on disk is another one now
         this.RaisePropertyChanged(nameof(TotalPages));
         RefreshCurrentPageBindings();
     }
@@ -1952,12 +1954,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Removes a file from the recent files list (Issue #25: handles deleted files).</summary>
     private void RemoveFromRecentFiles(string filePath) => _recentFilesList.Remove(filePath);
-
-    // Signature Verification Command
-    private async Task VerifySignaturesAsync()
-    {
-        await _signatureWorkflowService.VerifyAsync(_documentService.IsDocumentLoaded, _currentFilePath);
-    }
 
     // Preferences Command
     private void ShowPreferences()

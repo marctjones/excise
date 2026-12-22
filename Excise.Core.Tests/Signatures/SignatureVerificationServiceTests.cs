@@ -724,6 +724,37 @@ public class SignatureVerificationServiceTests
     // Consolidated state model (pure, no I/O)
     // ------------------------------------------------------------------------
 
+    /// <summary>adbe.pkcs7.sha1 signs the SHA-1 digest it carries, so that has to be the file's own (#2558).</summary>
+    [Theory]
+    [InlineData(false, SignatureVerificationState.ValidUntrusted)]
+    [InlineData(true, SignatureVerificationState.Invalid)]
+    public void VerifySignatures_Pkcs7Sha1_ComparesTheCarriedDigestWithTheFile(bool isTampered, SignatureVerificationState expected)
+    {
+        var pdf = FillByteRange(MakePdfWithSignaturePlaceholder()
+            .Replace("/adbe.pkcs7.detached", "/adbe.pkcs7.sha1", StringComparison.Ordinal));
+#pragma warning disable CA5350 // The format under test
+        var digest = System.Security.Cryptography.SHA1.HashData(ExtractSignedContent(Encoding.Latin1.GetBytes(pdf)));
+#pragma warning restore CA5350
+        var cms = CreateDetachedCmsSignature(digest, TestCertificateFactory.CreateSelfSigned(), encapsulate: true);
+        var bytes = Encoding.Latin1.GetBytes(pdf.Replace(
+            SignaturePlaceholderHex, Convert.ToHexString(cms).PadRight(SignaturePlaceholderHexLength, '0'), StringComparison.Ordinal));
+        if (isTampered)
+            ReplaceAsciiMarker(bytes, "ORIGINAL", "TAMPERED");
+        var pdfPath = WriteTempPdf(bytes);
+
+        try
+        {
+            var result = CreateServiceWithTrustAnchors().VerifySignatures(pdfPath).Should().ContainSingle().Subject;
+            result.State.Should().Be(expected);
+            result.SignedLength.Should().Be(bytes.Length);
+            result.SignerName.Should().NotBeNullOrEmpty();
+        }
+        finally
+        {
+            File.Delete(pdfPath);
+        }
+    }
+
     [Fact]
     public void State_DefaultResult_IsIndeterminate()
     {
@@ -1263,7 +1294,7 @@ public class SignatureVerificationServiceTests
     /// and therefore what already-signed documents in the wild carry.
     /// </summary>
     private static byte[] CreateDetachedCmsSignature(
-        byte[] signedContent, TestSigningIdentity identity, bool definiteLength = true)
+        byte[] signedContent, TestSigningIdentity identity, bool definiteLength = true, bool encapsulate = false)
     {
         var random = new SecureRandom();
 
@@ -1280,7 +1311,7 @@ public class SignatureVerificationServiceTests
             generator.AddCertificate(chainCertificate);
         }
 
-        var cms = generator.Generate(new CmsProcessableByteArray(signedContent), encapsulate: false);
+        var cms = generator.Generate(new CmsProcessableByteArray(signedContent), encapsulate);
         return definiteLength
             ? cms.GetEncoded(Org.BouncyCastle.Asn1.Asn1Encodable.Der)
             : cms.GetEncoded();

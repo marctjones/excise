@@ -1,34 +1,26 @@
 using Excise.Core.Document;
 using Excise.Core.Signatures;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Excise.App.Services;
 
+/// <summary>Checks the certificate signatures of a file on disk, off the UI thread and without the network.</summary>
 internal sealed class SignatureVerificationWorkflowService
 {
     private readonly SignatureVerificationService _signatureService;
     private readonly SignatureVerificationSummaryFormatter _summaryFormatter;
-    private readonly IUserDialogService _dialogService;
-    private readonly ILogger<SignatureVerificationWorkflowService> _logger;
 
     public SignatureVerificationWorkflowService(
         SignatureVerificationService signatureService,
-        SignatureVerificationSummaryFormatter summaryFormatter,
-        IUserDialogService dialogService,
-        ILogger<SignatureVerificationWorkflowService> logger)
+        SignatureVerificationSummaryFormatter summaryFormatter)
     {
         ArgumentNullException.ThrowIfNull(signatureService);
         ArgumentNullException.ThrowIfNull(summaryFormatter);
-        ArgumentNullException.ThrowIfNull(dialogService);
-        ArgumentNullException.ThrowIfNull(logger);
-
         _signatureService = signatureService;
         _summaryFormatter = summaryFormatter;
-        _dialogService = dialogService;
-        _logger = logger;
     }
 
     /// <summary>
@@ -45,35 +37,13 @@ internal sealed class SignatureVerificationWorkflowService
         return (rules, isBroken);
     }
 
-    public async Task VerifyAsync(bool isDocumentLoaded, string? currentFilePath)
-    {
-        if (!isDocumentLoaded || string.IsNullOrEmpty(currentFilePath))
-        {
-            _logger.LogWarning("No document loaded for signature verification");
-            return;
-        }
+    /// <summary>
+    /// Check every signature. A file that cannot be read gives a report that says so.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">Cancelled, when the document was closed.</exception>
+    public Task<SignatureReport> CheckAsync(string path, string? userPassword, CancellationToken cancellationToken) =>
+        Task.Run(() => new SignatureReport(_signatureService.VerifySignatures(path, userPassword, cancellationToken)), cancellationToken);
 
-        try
-        {
-            _logger.LogInformation("Verifying digital signatures");
-
-            var results = _signatureService.VerifySignatures(currentFilePath);
-            if (results.Count == 0)
-            {
-                _logger.LogInformation("No digital signatures found in document");
-                await _dialogService.ShowMessageAsync("Verify Signatures", "No digital signatures were found in this document.");
-                return;
-            }
-
-            _logger.LogInformation("Found {SignatureCount} signatures", results.Count);
-            await _dialogService.ShowMessageAsync("Verify Signatures", _summaryFormatter.Format(results));
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error verifying signatures");
-            await _dialogService.ShowMessageAsync("Verify Signatures", $"Signature verification failed: {ex.Message}");
-        }
-#pragma warning restore CA1031
-    }
+    /// <summary>Every technical fact about one signature, for the window's collapsed part.</summary>
+    public string TechnicalDetails(CheckedSignature signature) => _summaryFormatter.Format([signature.Result]);
 }

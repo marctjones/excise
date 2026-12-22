@@ -40,6 +40,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             CombineDocumentsDialogViewModel => new CombineDocumentsDialog(),
             DocumentPropertiesDialogViewModel => new DocumentPropertiesDialog(),
             NewSignatureDialogViewModel => new NewSignatureDialog(),
+            CertificateSignaturesDialogViewModel => new CertificateSignaturesDialog(),
             SignaturesDialogViewModel => new SignaturesDialog(),
             PreferencesViewModel => new PreferencesWindow(),
             _ => throw new ArgumentException(

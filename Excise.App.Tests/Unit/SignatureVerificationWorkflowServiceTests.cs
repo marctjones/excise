@@ -1,84 +1,39 @@
-using Excise.Core.Signatures;
-using AwesomeAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using Excise.App.Services;
-using Excise.App.Tests.Utilities;
-using System.Collections.Generic;
-using System.IO;
+using System;
+using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.Core.Signatures;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
 public class SignatureVerificationWorkflowServiceTests
 {
+    private static readonly SignatureVerificationWorkflowService Workflow =
+        new(new SignatureVerificationService(null), new SignatureVerificationSummaryFormatter());
+
     [Fact]
-    public async Task VerifyAsync_WhenNoDocumentLoaded_ShowsNothing()
+    public async Task CheckAsync_OnAFileItCannotRead_ReportsThatItCouldNotCheck()
     {
-        var dialog = new RecordingDialogService();
-        var workflow = CreateWorkflow(dialog);
+        var report = await Workflow.CheckAsync("/definitely/not/a/document.pdf", null, TestContext.Current.CancellationToken);
 
-        await workflow.VerifyAsync(isDocumentLoaded: false, currentFilePath: null);
-
-        dialog.Messages.Should().BeEmpty("the menu item is disabled and says why (#2459)");
+        report.Severity.Should().Be(NoticeSeverity.Warning);
+        report.Title.Should().Be("Signature could not be checked");
+        var details = Workflow.TechnicalDetails(report.Signatures.Should().ContainSingle().Subject);
+        details.Should().Contain("Signature: unknown").And.Contain("CMS signature check: failed")
+            .And.Contain("Certificate trust chain: not evaluated");
     }
 
     [Fact]
-    public async Task VerifyAsync_WhenDocumentHasNoSignatures_ShowsNoSignaturesMessage()
+    public async Task CheckAsync_Cancelled_GivesNoResult()
     {
-        var dialog = new RecordingDialogService();
-        var workflow = CreateWorkflow(dialog);
-        var path = Path.Combine(Path.GetTempPath(), $"{Path.GetRandomFileName()}.pdf");
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
 
-        try
-        {
-            TestPdfGenerator.CreateSimpleTextPdf(path, "Unsigned PDF");
+        var check = () => Workflow.CheckAsync("/definitely/not/a/document.pdf", null, cancelled.Token);
 
-            await workflow.VerifyAsync(isDocumentLoaded: true, currentFilePath: path);
-
-            dialog.Messages.Should().ContainSingle();
-            dialog.Messages[0].Title.Should().Be("Verify Signatures");
-            dialog.Messages[0].Message.Should().Be("No digital signatures were found in this document.");
-        }
-        finally
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-    }
-
-    [Fact]
-    public async Task VerifyAsync_WhenVerificationReturnsError_ShowsFormattedFailureSummary()
-    {
-        var dialog = new RecordingDialogService();
-        var workflow = CreateWorkflow(dialog);
-
-        await workflow.VerifyAsync(isDocumentLoaded: true, currentFilePath: "/definitely/not/a/document.pdf");
-
-        dialog.Messages.Should().ContainSingle();
-        dialog.Messages[0].Title.Should().Be("Verify Signatures");
-        dialog.Messages[0].Message.Should().Contain("Signature: unknown");
-        dialog.Messages[0].Message.Should().Contain("CMS signature check: failed");
-        dialog.Messages[0].Message.Should().Contain("Certificate trust chain: not evaluated");
-    }
-
-    private static SignatureVerificationWorkflowService CreateWorkflow(IUserDialogService dialog) =>
-        new(
-            new SignatureVerificationService(null),
-            new SignatureVerificationSummaryFormatter(),
-            dialog,
-            NullLogger<SignatureVerificationWorkflowService>.Instance);
-
-    private sealed class RecordingDialogService : IUserDialogService
-    {
-        public List<(string Title, string Message)> Messages { get; } = new();
-
-        public Task ShowMessageAsync(string title, string message)
-        {
-            Messages.Add((title, message));
-            return Task.CompletedTask;
-        }
+        await check.Should().ThrowAsync<OperationCanceledException>();
     }
 }

@@ -75,9 +75,7 @@ internal static class MainWindowViewModelTestFactory
         signatureSummaryFormatter ??= new SignatureVerificationSummaryFormatter();
         signatureWorkflowService ??= new SignatureVerificationWorkflowService(
             signatureService,
-            signatureSummaryFormatter,
-            dialogService,
-            NullLogger<SignatureVerificationWorkflowService>.Instance);
+            signatureSummaryFormatter);
         pageOrganizationWorkflow ??= new PageOrganizationWorkflowService(
             documentService,
             dialogService,

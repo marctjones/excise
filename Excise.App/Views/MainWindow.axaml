@@ -737,7 +737,7 @@
 
             <!-- TOOLS MENU -->
             <MenuItem Header="_Tools">
-                <MenuItem Header="_Verify Digital Signatures..." Command="{Binding VerifySignaturesCommand}"
+                <MenuItem Header="Check Certificate _Signatures..." Command="{Binding VerifySignaturesCommand}"
                           IsEnabled="{Binding HasSignatures}"
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
@@ -2869,6 +2869,15 @@
                                    Severity="Warning"
                                    Title="{Binding AttachmentsNoticeTitle}"
                                    Message="{Binding AttachmentsNoticeMessage}"/>
+
+                <!-- #2558: what the certificate signatures in the file come to, for as long as it is open. -->
+                <toolbar:NoticeBar x:Name="SignatureInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsSignatureNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding SignatureNoticeSeverity}"
+                                   Title="{Binding SignatureNoticeTitle}"
+                                   Message="{Binding SignatureNoticeMessage}"
+                                   ActionLabel="{Binding SignatureNoticeActionLabel}"
+                                   ActionRequested="OnSignatureDetailsRequested"/>
 
                 <!-- #2276: the parser repaired a damaged file to open it. What is
                      shown is its reconstruction for as long as the document is

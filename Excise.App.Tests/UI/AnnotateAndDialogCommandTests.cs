@@ -124,29 +124,6 @@ public class AnnotateAndDialogCommandTests
     // Dialogs
     // ---------------------------------------------------------------
 
-    [FixedAvaloniaFact]
-    public async Task VerifySignaturesCommand_OnLoadedDocument_SurfacesVerificationSummary()
-    {
-        var (source, _, dir) = MakePaths();
-        TestPdfGenerator.CreateSimpleTextPdf(source, "Unsigned content");
-
-        var dialog = new RecordingDialogService();
-        var vm = CreateViewModelWithDialog(dialog);
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
-        window.Show();
-        await vm.LoadDocumentAsync(source);
-
-        await vm.VerifySignaturesCommand.Execute();
-
-        dialog.Messages.Should().ContainSingle(m => m.Title == "Verify Signatures",
-            "executing the real command must run the verification workflow, not merely exist");
-        dialog.Messages.Single().Message.Should().Contain("No digital signatures were found",
-            "the results surface must actually be populated with the real verification outcome");
-
-        window.Close();
-        Cleanup(dir);
-    }
-
     // #1623: three ShowMessageAsync strings looked unreachable behind a
     // CanExecute. One was (Security with no document: the menu item is
     // IsEnabled-bound to IsDocumentLoaded, so no message exists); two are not,

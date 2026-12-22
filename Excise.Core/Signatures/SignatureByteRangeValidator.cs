@@ -1,5 +1,6 @@
 using Excise.Core.Primitives;
 using System;
+using System.IO;
 
 namespace Excise.Core.Signatures;
 
@@ -7,18 +8,27 @@ internal sealed class SignatureByteRangeValidationResult
 {
     public bool IsValid { get; init; }
     public long[] ByteRange { get; init; } = Array.Empty<long>();
-    public byte[] SignedContent { get; init; } = Array.Empty<byte>();
     public string Error { get; init; } = string.Empty;
     public bool CoversWholeDocument { get; init; }
 }
 
 internal static class SignatureByteRangeValidator
 {
-    public static SignatureByteRangeValidationResult Validate(PdfArray byteRangeArray, byte[] fileBytes)
+    /// <summary>Far above any real signature with its certificates; the gap is read into memory.</summary>
+    private const long MaxGapLength = 64L << 20;
+
+    /// <summary>How far before its value the <c>/Contents</c> key is looked for: the key and white space.</summary>
+    private const int MaxNameDistance = 256;
+
+    /// <summary>
+    /// Reads only the unsigned gap and the bytes just before it, however large the file is. The stream
+    /// stays the caller's.
+    /// </summary>
+    public static SignatureByteRangeValidationResult Validate(PdfArray byteRangeArray, Stream file)
     {
         if (!TryReadByteRange(byteRangeArray, out var byteRange, out var error) ||
-            !TryExtractSignedContent(fileBytes, byteRange, out var signedContent, out error) ||
-            !TryValidateContentsGap(fileBytes, byteRange, out error))
+            !TryValidateRanges(file.Length, byteRange, out error) ||
+            !TryValidateContentsGap(file, byteRange, out error))
         {
             return new SignatureByteRangeValidationResult { Error = error };
         }
@@ -27,9 +37,8 @@ internal static class SignatureByteRangeValidator
         {
             IsValid = true,
             ByteRange = byteRange,
-            SignedContent = signedContent,
             CoversWholeDocument = byteRange[0] == 0 &&
-                                  byteRange[2] + byteRange[3] == fileBytes.Length
+                                  byteRange[2] + byteRange[3] == file.Length
         };
     }
 
@@ -74,9 +83,8 @@ internal static class SignatureByteRangeValidator
         }
     }
 
-    private static bool TryExtractSignedContent(byte[] fileBytes, long[] byteRange, out byte[] signedContent, out string error)
+    private static bool TryValidateRanges(long fileLength, long[] byteRange, out string error)
     {
-        signedContent = Array.Empty<byte>();
         error = string.Empty;
 
         var start1 = byteRange[0];
@@ -96,8 +104,8 @@ internal static class SignatureByteRangeValidator
             return false;
         }
 
-        if (!RangeWithinFile(start1, length1, fileBytes.Length) ||
-            !RangeWithinFile(start2, length2, fileBytes.Length))
+        if (!RangeWithinFile(start1, length1, fileLength) ||
+            !RangeWithinFile(start2, length2, fileLength))
         {
             error = "range extends beyond end of file";
             return false;
@@ -109,88 +117,52 @@ internal static class SignatureByteRangeValidator
             return false;
         }
 
-        var totalLength = length1 + length2;
-        if (totalLength > int.MaxValue)
-        {
-            error = "signed byte ranges are too large to verify in memory";
-            return false;
-        }
-
-        signedContent = new byte[checked((int)totalLength)];
-        Buffer.BlockCopy(fileBytes, checked((int)start1), signedContent, 0, checked((int)length1));
-        Buffer.BlockCopy(fileBytes, checked((int)start2), signedContent, checked((int)length1), checked((int)length2));
         return true;
 
-        static bool RangeWithinFile(long start, long length, int fileLength) =>
+        static bool RangeWithinFile(long start, long length, long fileLength) =>
             start <= fileLength &&
             length <= fileLength - start;
     }
 
-    private static bool TryValidateContentsGap(byte[] fileBytes, long[] byteRange, out string error)
+    /// <summary>
+    /// The gap must be the signature's <c>/Contents</c> value and nothing else, or a byte beside it
+    /// would be covered by nothing.
+    /// </summary>
+    private static bool TryValidateContentsGap(Stream file, long[] byteRange, out string error)
     {
         error = string.Empty;
 
         var gapStart = byteRange[0] + byteRange[1];
         var gapEnd = byteRange[2];
-        if (gapStart > gapEnd)
+        if (gapEnd - gapStart > MaxGapLength)
         {
-            error = "excluded signature gap is invalid";
+            error = "the unsigned ByteRange gap is too large to be a signature";
             return false;
         }
 
-        var searchStart = 0;
-        var parsedContentsToken = false;
-        while (TryFindAscii(fileBytes, "/Contents"u8, searchStart, out var contentsNameStart))
+        var before = Read(file, Math.Max(0, gapStart - MaxNameDistance), gapStart);
+        var gap = Read(file, gapStart, gapEnd);
+        var nameEnd = before.Length;
+        while (nameEnd > 0 && IsPdfWhiteSpace(before[nameEnd - 1]))
+            nameEnd--;
+        if (before.AsSpan(0, nameEnd).EndsWith("/Contents"u8)
+            && gap.Length > 0
+            && TryReadStringTokenEnd(gap, 0, out var tokenEnd)
+            && tokenEnd == gap.Length)
         {
-            var valueStart = SkipWhiteSpace(fileBytes, contentsNameStart + "/Contents".Length);
-            if (valueStart >= fileBytes.Length)
-            {
-                error = "could not locate /Contents value";
-                return false;
-            }
-
-            if (TryReadStringTokenEnd(fileBytes, valueStart, out var valueEnd))
-            {
-                parsedContentsToken = true;
-                if (valueStart == gapStart && valueEnd == gapEnd)
-                {
-                    return true;
-                }
-            }
-
-            searchStart = contentsNameStart + "/Contents".Length;
+            return true;
         }
 
-        error = parsedContentsToken
-            ? "/Contents value does not exactly match the unsigned ByteRange gap"
-            : "could not locate /Contents string in file bytes";
+        error = "/Contents value does not exactly match the unsigned ByteRange gap";
         return false;
     }
 
-    private static bool TryFindAscii(byte[] fileBytes, ReadOnlySpan<byte> value, int startIndex, out int index)
+    private static byte[] Read(Stream file, long start, long end)
     {
-        for (var i = Math.Max(0, startIndex); i <= fileBytes.Length - value.Length; i++)
-        {
-            if (fileBytes.AsSpan(i, value.Length).SequenceEqual(value))
-            {
-                index = i;
-                return true;
-            }
-        }
-
-        index = -1;
-        return false;
-    }
-
-    private static int SkipWhiteSpace(byte[] fileBytes, int startIndex)
-    {
-        var index = startIndex;
-        while (index < fileBytes.Length && IsPdfWhiteSpace(fileBytes[index]))
-        {
-            index++;
-        }
-
-        return index;
+        var bytes = new byte[end - start];
+        file.Position = start;
+        file.ReadExactly(bytes);
+        return bytes;
     }
 
     private static bool IsPdfWhiteSpace(byte value) =>

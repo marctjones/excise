@@ -49,15 +49,13 @@ public class ApplicationCompositionTests
         {
             await viewModel.LoadDocumentAsync(pdf);
             await viewModel.VerifySignaturesCommand.Execute();
+            viewModel.SignatureNoticeTitle.Should().Be("No certificate signatures");
         }
         finally
         {
             TestPdfGenerator.CleanupTestFile(pdf);
         }
 
-        dialog.Messages.Should().ContainSingle();
-        dialog.Messages[0].Title.Should().Be("Verify Signatures");
-        dialog.Messages[0].Message.Should().Contain("No digital signatures were found");
     }
 
     /// <summary>
