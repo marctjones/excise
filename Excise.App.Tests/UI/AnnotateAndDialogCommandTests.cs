@@ -124,29 +124,6 @@ public class AnnotateAndDialogCommandTests
     // Dialogs
     // ---------------------------------------------------------------
 
-    [FixedAvaloniaFact]
-    public async Task VerifySignaturesCommand_OnLoadedDocument_SurfacesVerificationSummary()
-    {
-        var (source, _, dir) = MakePaths();
-        TestPdfGenerator.CreateSimpleTextPdf(source, "Unsigned content");
-
-        var dialog = new RecordingDialogService();
-        var vm = CreateViewModelWithDialog(dialog);
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
-        window.Show();
-        await vm.LoadDocumentAsync(source);
-
-        await vm.VerifySignaturesCommand.Execute();
-
-        dialog.Messages.Should().ContainSingle(m => m.Title == "Verify Signatures",
-            "executing the real command must run the verification workflow, not merely exist");
-        dialog.Messages.Single().Message.Should().Contain("No digital signatures were found",
-            "the results surface must actually be populated with the real verification outcome");
-
-        window.Close();
-        Cleanup(dir);
-    }
-
     // #1623: three ShowMessageAsync strings looked unreachable behind a
     // CanExecute. One was (Security with no document: the menu item is
     // IsEnabled-bound to IsDocumentLoaded, so no message exists); two are not,
@@ -314,22 +291,6 @@ public class AnnotateAndDialogCommandTests
 
         dialog.Close();
         window.Close();
-    }
-
-    [FixedAvaloniaFact]
-    public async Task ShowDocumentationCommand_InvokesTheDocumentationOpenPath()
-    {
-        var vm = MainWindowViewModelTestFactory.Create();
-        var opened = new System.Collections.Generic.List<string>();
-        vm.Help.DocumentationOpener = target => opened.Add(target);
-
-        await vm.ShowDocumentationCommand.Execute();
-
-        opened.Should().ContainSingle(
-            "executing the real command must invoke the doc-open path exactly once, without launching a real external app/browser in the test host");
-        opened[0].Should().Match(t => t.EndsWith("README.md", StringComparison.Ordinal) ||
-                                       t.Contains("github.com/marctjones/excise", StringComparison.Ordinal),
-            "the invoked target must be the README path or the GitHub fallback URL the command documents");
     }
 
     // ---------------------------------------------------------------

@@ -15,6 +15,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Threading;
 
 namespace Excise.Core.Signatures;
 
@@ -287,7 +288,7 @@ public class SignatureApplicationService
         var (holeStart, holeEnd) = LocateHole(file, searchFrom, options.SignatureCapacityBytes);
         PatchByteRange(file, holeStart, holeEnd);
 
-        var signed = new SignedByteRanges(file, (0, holeStart), (holeEnd, file.Length - holeEnd));
+        var signed = new SignedByteRanges(file, CancellationToken.None, (0, holeStart), (holeEnd, file.Length - holeEnd));
         var cmsSignature = CreateDetachedCmsSignature(signed, identity, options.AdditionalCertificates);
         BackfillContents(file, holeStart, holeEnd, cmsSignature);
         file.Position = file.Length;

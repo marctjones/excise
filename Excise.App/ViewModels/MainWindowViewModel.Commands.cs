@@ -23,6 +23,7 @@ internal partial class MainWindowViewModel
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
             if (IsCropMode) return "Crop Mode";
+            if (IsCopyAreaMode) return "Copy Area Mode";
             if (IsShapeAnnotationMode)
             {
                 // #2494: say what the drag will place, and how to stop.
@@ -63,7 +64,7 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsViewModeShown =>
         !(Placement != null || IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
-          || IsCropMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
+          || IsCropMode || IsCopyAreaMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>
     public string ViewModeToolTip => IsContinuousView
@@ -97,6 +98,12 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> InsertBlankPageAfterCommand => PageOrganization.InsertBlankPageAfterCommand;
     /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
     public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; private set; } = null!;
+
+    /// <summary>Edit > Copy Page as Image (#2327).</summary>
+    public ReactiveCommand<Unit, Unit> CopyPageImageCommand { get; private set; } = null!;
+
+    /// <summary>Edit > Copy Area as Image (#2327): the next drag on the page copies what is inside it.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyAreaModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExtractPagesCommand => PageOrganization.ExtractPagesCommand;
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
@@ -337,6 +344,8 @@ internal partial class MainWindowViewModel
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
         ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
+        CopyPageImageCommand = ReactiveCommand.CreateFromTask(PageImageCopy.CopyPageAsync);
+        ToggleCopyAreaModeCommand = ReactiveCommand.Create(ToggleCopyAreaMode);
     }
 
     private void InitializeRedactionCommands()

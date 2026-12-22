@@ -21,7 +21,7 @@ using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, ITextCopyHost
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost, ITextCopyHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -127,6 +127,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IFilePicker filePicker,
         IWindowHost windowHost,
         ITextClipboard clipboard,
+        IImageClipboard imageClipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
@@ -155,6 +156,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             RedactionWorkflow.Reset();
             _history.Clear();
+            ClearSignatureNotice(); // #2558
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
@@ -226,6 +228,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
             _dialogService, _toastService, this);
+        PageImageCopy = new PageImageCopyActions(
+            _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
+            Permissions, OutgoingCopies, _toastService, this);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
@@ -1644,6 +1649,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CurrentPageIndex = pageIndex;
         StartThumbnailSession(_currentFilePath, saved);
         _textIndexSession.Start(saved);
+        StartSignatureCheck(); // #2558: the file on disk is another one now
         this.RaisePropertyChanged(nameof(TotalPages));
         RefreshCurrentPageBindings();
     }
@@ -1840,6 +1846,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
+    /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
+    internal PageImageCopyActions PageImageCopy { get; }
+
+    int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
+
     string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
@@ -1952,12 +1963,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Removes a file from the recent files list (Issue #25: handles deleted files).</summary>
     private void RemoveFromRecentFiles(string filePath) => _recentFilesList.Remove(filePath);
-
-    // Signature Verification Command
-    private async Task VerifySignaturesAsync()
-    {
-        await _signatureWorkflowService.VerifyAsync(_documentService.IsDocumentLoaded, _currentFilePath);
-    }
 
     // Preferences Command
     private void ShowPreferences()

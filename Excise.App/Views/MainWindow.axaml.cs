@@ -1573,7 +1573,7 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.Placement is not null, viewModel.IsFullScreen),
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.IsFullScreen),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
@@ -1851,6 +1851,9 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
+    private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
+        _ = (DataContext as MainWindowViewModel)?.ShowSignatureDetailsAsync();
+
     private void OnToastActionRequested(object? sender, EventArgs e)
     {
         var action = _shownToast?.Action;

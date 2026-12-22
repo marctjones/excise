@@ -16,7 +16,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// The pieces moved out of the main view-model (#2381): page-image export, text copy, link
-/// hover and refusal, Help ▸ Documentation and the /Redact notice. Each refusal, cancel and
+/// hover and refusal, and the /Redact notice. Each refusal, cancel and
 /// failure path is driven through the window's view-model, the way the menus reach them.
 /// </summary>
 [Collection("AvaloniaTests")]
@@ -246,17 +246,6 @@ public sealed class MainWindowChildActionsTests : IDisposable
 
         vm.Links.SetHoveredLinkTarget(null);
         vm.StatusBarText.Should().NotStartWith("https://");
-    }
-
-    [FixedAvaloniaFact]
-    public void Documentation_WhenTheOpenerThrows_IsContained()
-    {
-        var (vm, _) = Create();
-        vm.Help.DocumentationOpener = _ => throw new InvalidOperationException("no handler");
-
-        var show = () => vm.Help.ShowDocumentation();
-
-        show.Should().NotThrow();
     }
 
     // ── /Redact notice ──────────────────────────────────────────────────────

@@ -45,6 +45,8 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Edit/Paste|V+Meta",
         // #2456: the standard titles, and Edit > Find with Use Selection for Find on ⌘E.
         "Edit/Copy|C+Meta",
+        "Edit/Copy Page as Image|",
+        "Edit/Copy Area as Image|",
         "Edit/Select All|A+Meta",
         "Edit/Find|",
         "Edit/Find/Find...|F+Meta",
@@ -162,7 +164,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Redaction/Redaction Mode|",
         "Redaction/Apply Redactions...|",
         "Tools|",
-        "Tools/Verify Digital Signatures...|",
+        "Tools/Check Certificate Signatures...|",
         "Tools/Auto-detect Form Fields|",
         "Tools/Audit|",
         "Tools/Audit/Reveal Hidden Text|",
@@ -178,7 +180,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Window/Merge All Windows|",
         "Window/Bring All to Front|",
         "Help|",
-        "Help/Documentation|F1+None",
+        "Help/Excise Help|F1+None",
         "Help/Keyboard Shortcuts|OemQuestion+Meta"
     ];
 
