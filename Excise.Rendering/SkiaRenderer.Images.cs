@@ -2283,7 +2283,11 @@ internal partial class RenderContext
             if (data.LongLength < (long)width * height)
                 return null;
 
-            var alpha = CreateSoftMaskAlpha<byte>(data, width, height, targetWidth, targetHeight, maskStream);
+            var alpha = targetWidth < width || targetHeight < height
+                ? AverageEightBitSoftMask(
+                    data, width, height, targetWidth, targetHeight,
+                    CreateSoftMaskDecodeTable(maskStream, bitsPerComponent), _cancellationToken)
+                : CreateSoftMaskAlpha<byte>(data, width, height, targetWidth, targetHeight, maskStream);
             return new SoftMaskAlpha(alpha, targetWidth, targetHeight);
         }
 
