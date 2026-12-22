@@ -9,7 +9,7 @@ viewing, search, editing, document assembly, forms, annotations, OCR, and
 signature inspection through shared domain libraries.
 
 This document describes the intended architecture. Implementation status,
-known gaps, and proof belong in the architecture registries rather than prose.
+known gaps, and proof belong in GitHub Issues rather than prose.
 The current dependency graph contains no PdfPig, PDFsharp, or PDFtoImage package
 dependency. A source-provenance and independent-implementation review is not currently
 scheduled (issue #1240 was closed as not planned on 2026-09-21).

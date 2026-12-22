@@ -8,7 +8,7 @@
 #
 #   pwsh bench/run-windows-page-turns.ps1 -Exe path\Excise.App.exe -Pdf doc.pdf -Out logs\irs.log
 #
-# Used by .github/workflows/windows-page-turns.yml; runs on a desktop too.
+# Runs on a Windows desktop.
 param(
     [Parameter(Mandatory)] [string] $Exe,
     [Parameter(Mandatory)] [string] $Pdf,

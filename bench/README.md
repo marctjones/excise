@@ -19,7 +19,7 @@ keyboard, mouse and display.
 | `reader_speed_bench.py` *screen* | what the user sees: input to first and last changed frame, scroll smoothness, against the same readers |
 | `run-gui-perf-scenarios.sh` *screen* | scripted GUI scenarios (launch, scroll, close) sampled from outside the app |
 | `run-gui-perf-linux.sh` | the same scenarios on Linux, in a podman container |
-| `run-windows-page-turns.ps1` *screen* | Page Down key to composed and rendered frame on Windows, from the `EXCISE_TURN_PROBE=1` probe (`summarize-turn-probe.py`); run on a hosted runner by the manual workflow `windows-page-turns.yml` (no GPU there: relative cost only) |
+| `run-windows-page-turns.ps1` *screen* | Page Down key to composed and rendered frame on Windows, from the `EXCISE_TURN_PROBE=1` probe (`summarize-turn-probe.py`) |
 
 In-test benchmarks, gated by an environment variable:
 
