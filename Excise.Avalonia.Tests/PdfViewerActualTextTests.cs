@@ -170,7 +170,7 @@ public class PdfViewerActualTextTests
             var (viewer, peer) = CreateViewerWithPeer(
                 DocWithSpanActualText("Alpha page", page: 1));
 
-            viewer.GetAccessiblePageText().Should().Contain("Alpha page",
+            viewer.GetAccessibleReadingOrderText().Should().Contain("Alpha page",
                 "precondition: the glyph layer already carries this text");
             ActualTextChildren(peer).Should().BeEmpty(
                 "content the page-text child already reads must not be announced twice");

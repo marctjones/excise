@@ -178,7 +178,7 @@ public class TextSelectionRtlTests
 
             // The text pipeline the selection code consumes is reachable and
             // logical for an RTL page loaded into the real control.
-            viewer.GetAccessiblePageText().Should().NotBeNullOrEmpty();
+            viewer.GetAccessibleReadingOrderText().Should().NotBeNullOrEmpty();
             Concat(doc.GetPage(1).Letters).Should().Be(ArabicWord);
             return true;
         }, CancellationToken.None);

@@ -1270,42 +1270,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             ?.NotifyPageTextChanged();
     }
 
-    // Cache for the joined accessible page text. Keyed by reference identity
-    // of the reading-ordered letter list: every invalidation path (page
-    // change, document change, content rewrite via RenderVersion) replaces
-    // _readingOrderedLetters, so a stale join can never be returned.
-    private List<Letter>? _accessibleTextSource;
-    private string? _accessibleTextCache;
-
-    /// <summary>
-    /// The current page's extractable text in reading order, for the
-    /// accessibility tree (issue #631). Uses the same letter pipeline as
-    /// text-selection copy: geometric reading order (top-to-bottom lines,
-    /// left-to-right in a line) joined with word/line breaks. Empty when no
-    /// document is loaded or the page has no extractable text.
-    /// </summary>
-    internal string GetAccessiblePageText()
-    {
-        if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
-            return string.Empty;
-
-        var source = SinglePagePart.LoadedReadingOrderedLetters();
-        if (source == null || source.Count == 0)
-            return string.Empty;
-
-        if (!ReferenceEquals(source, _accessibleTextSource) || _accessibleTextCache == null)
-        {
-            // Accessible text stays LineFaithful on purpose: WhitespaceMode is a
-            // COPY preference. Smart mode's paragraph blank lines and list
-            // indentation would change what a screen reader announces (spoken
-            // pauses/indentation) — out of scope for this feature.
-            _accessibleTextCache = TextSelectionEngine.JoinText(source);
-            _accessibleTextSource = source;
-        }
-
-        return _accessibleTextCache;
-    }
-
     private string BuildViewerAutomationHelpText()
     {
         const string keys = "Use Page Up and Page Down to change pages. Use Control plus Plus, Minus, or 0 to change zoom.";

@@ -82,7 +82,8 @@ public class PdfViewerStructTreeA11yTests
         // Geometric top-to-bottom: the higher line reads first. Draw a marker
         // for the second element higher, the first element lower.
         const string content =
-            "BT /F1 12 Tf 72 720 Td (SecondGlyphs) Tj 0 -24 Td (FirstGlyphs) Tj ET";
+            "BT /F1 12 Tf 72 720 Td /Span <</MCID 1>> BDC (SecondGlyphs) Tj EMC " +
+            "0 -24 Td /Span <</MCID 0>> BDC (FirstGlyphs) Tj EMC ET";
         var objects = new[]
         {
             "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
@@ -92,8 +93,8 @@ public class PdfViewerStructTreeA11yTests
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
             "<< /Type /StructTreeRoot /K [7 0 R 8 0 R] >>",
-            $"<< /Type /StructElem /S /{structType} /ActualText ({first}) /Pg 3 0 R >>",
-            $"<< /Type /StructElem /S /{structType} /ActualText ({second}) /Pg 3 0 R >>",
+            $"<< /Type /StructElem /S /{structType} /ActualText ({first}) /Pg 3 0 R /K 0 >>",
+            $"<< /Type /StructElem /S /{structType} /ActualText ({second}) /Pg 3 0 R /K 1 >>",
         };
         return AssembleObjects(objects);
     }
@@ -182,7 +183,7 @@ public class PdfViewerStructTreeA11yTests
 
             // Proof it is not merely the geometric text relabeled: the raw
             // glyph extraction reads the two lines top-to-bottom, the reverse.
-            Normalized(viewer.GetAccessiblePageText())
+            Normalized(viewer.Document!.GetPage(1).Text)
                 .Should().Contain("SecondGlyphs").And.Contain("FirstGlyphs");
             Normalized(viewer.GetAccessibleReadingOrderText())
                 .Should().NotContain("Glyphs",
@@ -205,9 +206,110 @@ public class PdfViewerStructTreeA11yTests
             Normalized(PageText(PageTextChild(peer)))
                 .Should().Contain("Plain untagged content");
             Normalized(viewer.GetAccessibleReadingOrderText())
-                .Should().Be(Normalized(viewer.GetAccessiblePageText()));
+                .Should().Be(Normalized(doc.GetPage(1).Text));
             return true;
         });
+    }
+
+    /// <summary>
+    /// A one-page tagged PDF: <paramref name="content"/> drawn in 12 pt Helvetica, with one
+    /// structure element per entry of <paramref name="elements"/> on it.
+    /// </summary>
+    private static PdfDocument TaggedPage(string content, params string[] elements)
+    {
+        var refs = string.Join(" ", elements.Select((_, i) => $"{7 + i} 0 R"));
+        return PdfDocument.Open(AssembleObjects(new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
+                "/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            $"<< /Type /StructTreeRoot /K [{refs}] >>",
+        }.Concat(elements.Select(e => $"<< /Type /StructElem /Pg 3 0 R {e} >>")).ToArray()));
+    }
+
+    /// <summary>The page's lines as the screen reader gets them, and any replacement read apart from them.</summary>
+    private static async Task<(string[] Lines, string[] Apart)> SpokenAsync(PdfDocument document) =>
+        await OnUiThread(() =>
+        {
+            var (viewer, peer) = CreateViewerWithPeer(document);
+            return (viewer.GetAccessibleTextItems().Select(i => i.Line).ToArray(),
+                peer.GetChildren().Where(c => c.GetClassName() == "PdfActualText").Select(c => c.GetName()!).ToArray());
+        });
+
+    [Fact] // #2468
+    public async Task OneActualTextSpan_ReplacesItsOwnGlyphs_AndKeepsTheRestOfThePage()
+    {
+        var (lines, apart) = await SpokenAsync(TaggedPage(
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 0>> BDC (The first line stays.) Tj EMC " +
+            "0 -24 Td /P <</MCID 1>> BDC (See the ) Tj EMC " +
+            "/Span <</MCID 2>> BDC (of#ce ) Tj EMC /P <</MCID 3>> BDC (hours below.) Tj EMC ET",
+            "/S /P /K [0 1 3]", "/S /Span /ActualText (office) /K 2"));
+
+        lines.Should().Equal("The first line stays.", "See the office hours below.");
+        apart.Should().BeEmpty("the replacement is already in its line");
+    }
+
+    [Fact] // #2468
+    public async Task ActualTextInsideAWord_AddsNoSpaces()
+    {
+        var (lines, _) = await SpokenAsync(TaggedPage(
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 0>> BDC (di) Tj EMC " +
+            "/Span <</MCID 1>> BDC (#) Tj EMC /P <</MCID 2>> BDC (erent) Tj EMC ET",
+            "/S /P /K [0 2]", "/S /Span /ActualText (ff) /K 1"));
+
+        lines.Should().Equal("different");
+    }
+
+    [Fact] // #2468
+    public async Task AWordHyphenatedOverTwoLines_IsReadOnce_WhereItStarts()
+    {
+        var (lines, _) = await SpokenAsync(TaggedPage(
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 0>> BDC (Some ) Tj EMC " +
+            "/Span <</MCID 1>> BDC (back-) Tj 0 -14 Td (ground) Tj EMC /P <</MCID 2>> BDC ( reading) Tj EMC ET",
+            "/S /P /K [0 2]", "/S /Span /ActualText (background) /K 1"));
+
+        lines.Should().Equal("Some background", "reading");
+    }
+
+    [Fact] // #2468
+    public async Task ActualTextOverAWholeParagraph_IsOneItem_CoveringEveryLineItReplaces()
+    {
+        var items = await OnUiThread(() => CreateViewerWithPeer(TaggedPage(
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 0>> BDC (abc) Tj 0 -14 Td (defg) Tj EMC " +
+            "0 -40 Td /P <</MCID 1>> BDC (Plain) Tj EMC ET",
+            "/S /P /ActualText (Read this) /K 0", "/S /P /K 1")).Viewer.GetAccessibleTextItems());
+
+        items.Select(i => i.Line).Should().Equal("Read this", "Plain");
+        items[0].Bounds!.Value.Top.Should().BeGreaterThan(720);
+        items[0].Bounds!.Value.Bottom.Should().BeLessThan(710, "the second line it replaces is part of its place");
+    }
+
+    [Fact] // #2468
+    public async Task ActualTextWithNoGlyphs_IsReadBesideThePageText()
+    {
+        var (lines, apart) = await SpokenAsync(TaggedPage(
+            "/Span <</MCID 0>> BDC 72 600 40 20 re f EMC " +
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 1>> BDC (Body text) Tj EMC ET",
+            "/S /Span /ActualText (Drawn word) /K 0", "/S /P /K 1"));
+
+        lines.Should().Equal("Body text");
+        apart.Should().Equal("Drawn word");
+    }
+
+    [Fact] // #2468
+    public async Task AnOuterActualText_ReplacesTheOneInsideIt()
+    {
+        var (lines, apart) = await SpokenAsync(TaggedPage(
+            "BT /F1 12 Tf 72 720 Td /P <</MCID 0>> BDC (x ) Tj EMC /Span <</MCID 1>> BDC (y) Tj EMC " +
+            "0 -24 Td /P <</MCID 2>> BDC (Rest) Tj EMC ET",
+            "/S /P /ActualText (Outer) /K [0 << /Type /StructElem /S /Span /Pg 3 0 R /ActualText (Inner) /K 1 >>]",
+            "/S /P /K 2"));
+
+        lines.Should().Equal("Outer", "Rest");
+        apart.Should().BeEmpty();
     }
 
     // ── role peers (requirement 2) ───────────────────────────────────────

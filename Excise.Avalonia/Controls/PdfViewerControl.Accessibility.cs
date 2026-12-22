@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,7 +45,7 @@ public partial class PdfViewerControl
     // on, or -1 before any navigation.
     private int _structNavCursor = -1;
 
-    // The current page's /Alt and /ActualText carriers, keyed by the model they
+    // The current page's /Alt texts and the /ActualText it cannot place, keyed by the model they
     // were read from and the page.
     private IReadOnlyList<(int Page, PdfStructElement Element, int Parent)>? _structTextElements;
     private int _structTextPage = -1;
@@ -66,16 +67,14 @@ public partial class PdfViewerControl
     /// <summary>
     /// The <c>/ActualText</c> replacement texts of tagged structure elements
     /// associated with the current page, in structure-tree order — minus any
-    /// whose content the extractable text layer already carries.
+    /// the page text (<see cref="GetAccessibleReadingOrderText"/>) already carries.
     ///
     /// <para>
-    /// The dedup is containment-based: a replacement text whose
-    /// whitespace-normalized content is already a substring of the page's
-    /// accessible text is dropped, because announcing it again would double
-    /// the content a screen reader hears. What survives is exactly the case
-    /// <c>/ActualText</c> exists for: spans where glyph extraction reads
-    /// wrong (<c>back- ground</c> vs <c>background</c>, ligature and symbol
-    /// substitutions), including pages where extraction fails entirely.
+    /// A replacement whose marked content has glyphs on the page stands in the
+    /// page text in their place (#2468). What is left is a replacement with no
+    /// glyphs to stand for: text drawn as an image or as paths, or marked
+    /// content that cannot be resolved. The dedup is containment-based, on
+    /// whitespace-normalized text, so nothing is announced twice.
     /// </para>
     /// </summary>
     internal IReadOnlyList<string> GetAccessibleActualTexts()
@@ -100,7 +99,7 @@ public partial class PdfViewerControl
             try
             {
                 alts = TextCarriersOn(page, e => e.AltText);
-                actuals = FilterActualTextsAlreadyInPageText(TextCarriersOn(page, e => e.ActualText));
+                actuals = FilterActualTextsAlreadyInPageText(OutermostActualTextsOn(page));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -131,7 +130,64 @@ public partial class PdfViewerControl
             .ToList();
 
     /// <summary>
-    /// Drop replacement texts the extractable text layer already contains
+    /// The replacement texts on <paramref name="page"/> in document order. One inside another
+    /// is left out: the outer one replaces the inner one too (ISO 32000-2 §14.9.4).
+    /// </summary>
+    private List<string> OutermostActualTextsOn(int page)
+    {
+        var carriers = ActualTextCarriers();
+        return Enumerable.Range(0, carriers.Length)
+            .Where(i => carriers[i] == i && _structElements[i].Page == page)
+            .Select(i => _structElements[i].Element.ActualText!.Trim())
+            .ToList();
+    }
+
+    /// <summary>
+    /// For each element of the structure model, the index of the outermost element at or above it
+    /// that has an <c>/ActualText</c>, or -1.
+    /// </summary>
+    private int[] ActualTextCarriers()
+    {
+        EnsureStructModel();
+        var carriers = new int[_structElements.Count];
+        for (int i = 0; i < carriers.Length; i++)
+        {
+            var (_, element, parent) = _structElements[i]; // a parent comes before its children
+            carriers[i] = parent >= 0 && carriers[parent] >= 0 ? carriers[parent]
+                : string.IsNullOrWhiteSpace(element.ActualText) ? -1
+                : i;
+        }
+        return carriers;
+    }
+
+    /// <summary>
+    /// The replacement that covers each marked-content sequence of <paramref name="page"/> (#2468),
+    /// by MCID, with the replacement's place in document order.
+    /// </summary>
+    private Dictionary<int, (int Order, TextReplacement Text)> ActualTextByMcid(int page)
+    {
+        var byMcid = new Dictionary<int, (int, TextReplacement)>();
+        var texts = new Dictionary<int, TextReplacement>();
+        var carriers = ActualTextCarriers();
+        for (int i = 0; i < carriers.Length; i++)
+        {
+            int carrier = carriers[i];
+            if (carrier < 0 || _structElements[carrier].Page != page)
+                continue;
+            foreach (var reference in _structElements[i].Element.MarkedContent)
+            {
+                if ((reference.PageNumber ?? _structElements[i].Page) != page)
+                    continue;
+                if (!texts.TryGetValue(carrier, out var text))
+                    texts[carrier] = text = new TextReplacement(_structElements[carrier].Element.ActualText!.Trim());
+                byMcid.TryAdd(reference.Mcid, (carrier, text));
+            }
+        }
+        return byMcid;
+    }
+
+    /// <summary>
+    /// Drop replacement texts the page text already contains
     /// (whitespace-normalized ordinal containment). Case-sensitive on
     /// purpose: a case difference (e.g. small-caps glyphs extracting as
     /// upper case) is itself a correction worth announcing.
@@ -142,7 +198,7 @@ public partial class PdfViewerControl
         if (actualTexts.Count == 0)
             return actualTexts;
 
-        string pageText = NormalizeWhitespace(GetAccessiblePageText());
+        string pageText = NormalizeWhitespace(GetAccessibleReadingOrderText());
         if (pageText.Length == 0)
             return actualTexts; // extraction got nothing — every replacement is news
 
@@ -159,23 +215,14 @@ public partial class PdfViewerControl
         string.Join(" ", s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>
-    /// The current page's text in reading order, ordered by the structure
-    /// tree when the tagged PDF supplies orderable text (issue #631). Uses the
-    /// document-order sequence of <c>/ActualText</c> carriers where present;
-    /// otherwise falls back to the geometric reading-order text (see
-    /// <see cref="GetAccessiblePageText"/>). Struct order is used only when it
-    /// actually carries text: a tagged PDF that supplies no <c>/ActualText</c>
-    /// reads geometrically.
+    /// The current page's text in reading order (issue #631): the geometric
+    /// reading order and line breaks text selection copies with, and each
+    /// <c>/ActualText</c> in the place of the glyphs of the marked content it
+    /// covers (#2468). When replacements cover every glyph, or the page has no
+    /// glyphs, they are read in structure order instead.
     /// </summary>
-    internal string GetAccessibleReadingOrderText()
-    {
-        EnsureStructModel();
-
-        var parts = TextCarriersOn(CurrentPage, e => e.ActualText);
-        return parts.Count > 0
-            ? string.Join(" ", parts)
-            : GetAccessiblePageText();
-    }
+    internal string GetAccessibleReadingOrderText() =>
+        string.Join("\n", AccessibleLines().Select(l => l.Text));
 
     /// <summary>
     /// The structurally significant elements (headings, lists and list items,

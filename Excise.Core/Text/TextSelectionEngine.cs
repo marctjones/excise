@@ -902,39 +902,78 @@ public static class TextSelectionEngine
     /// <see cref="TextLine.Bounds"/> is the union of the line's glyph
     /// rectangles in content-stream space, for a screen reader to point at.
     /// </summary>
-    internal static IReadOnlyList<TextLine> JoinLines(IReadOnlyList<Letter> letters)
+    /// <param name="letters">The letters, in reading order.</param>
+    /// <param name="replacementOf">
+    /// The replacement text that stands for a letter, or null for a letter that reads as itself
+    /// (<c>/ActualText</c>, ISO 32000-2 §14.9.4; #2468). Letters that share one instance are
+    /// replaced together: the text goes where the first of them is and the rest add nothing, but
+    /// the spaces and line breaks around them stay. A line left with no text of its own gives its
+    /// place to the line that holds the replacement.
+    /// </param>
+    internal static IReadOnlyList<TextLine> JoinLines(
+        IReadOnlyList<Letter> letters, Func<Letter, TextReplacement?>? replacementOf = null)
     {
         if (letters.Count == 0) return Array.Empty<TextLine>();
         letters = OverprintedGlyphs.Representatives(letters);
         var spaceBefore = ComputeWordSpaces(letters);
         var lines = new List<TextLine>();
         var sb = new System.Text.StringBuilder();
-        var g = letters[0].GlyphRectangle.Normalize();
-        double left = g.Left, bottom = g.Bottom, right = g.Right, top = g.Top;
-        sb.Append(letters[0].Value);
-        for (int i = 1; i < letters.Count; i++)
+        // Where each replacement was written: the index of its line.
+        Dictionary<TextReplacement, int>? written = null;
+        TextReplacement? previous = null;
+        PdfRectangle bounds = default;
+        for (int i = 0; i < letters.Count; i++)
         {
-            if (IsVisualLineBreak(letters[i - 1], letters[i]))
+            var letter = letters[i];
+            var box = letter.GlyphRectangle.Normalize();
+            var replacement = replacementOf?.Invoke(letter);
+            var inside = replacement != null && ReferenceEquals(replacement, previous);
+            if (i == 0)
             {
-                lines.Add(new TextLine(LatinLigatures.Fold(sb.ToString()), new PdfRectangle(left, bottom, right, top)));
-                sb.Clear();
-                g = letters[i].GlyphRectangle.Normalize();
-                (left, bottom, right, top) = (g.Left, g.Bottom, g.Right, g.Top);
+                bounds = box;
+            }
+            else if (IsVisualLineBreak(letters[i - 1], letter))
+            {
+                EndLine();
+                bounds = box;
             }
             else
             {
-                if (spaceBefore[i])
-                    sb.Append(' ');
-                g = letters[i].GlyphRectangle.Normalize();
-                left = Math.Min(left, g.Left);
-                bottom = Math.Min(bottom, g.Bottom);
-                right = Math.Max(right, g.Right);
-                top = Math.Max(top, g.Top);
+                bounds = Union(bounds, box);
+                // A space glyph swallowed by a replacement still separates it from its neighbour.
+                var edge = !inside && (previous != null || replacement != null);
+                if ((spaceBefore[i] && !inside)
+                    || (edge && ((previous != null && string.IsNullOrWhiteSpace(letters[i - 1].Value))
+                                 || (replacement != null && string.IsNullOrWhiteSpace(letter.Value)))))
+                {
+                    if (!edge || (sb.Length > 0 && !char.IsWhiteSpace(sb[^1])))
+                        sb.Append(' ');
+                }
             }
-            sb.Append(letters[i].Value);
+
+            if (replacement == null)
+                sb.Append(letter.Value);
+            else if ((written ??= new Dictionary<TextReplacement, int>(ReferenceEqualityComparer.Instance))
+                     .TryAdd(replacement, lines.Count))
+                sb.Append(replacement.Text);
+            previous = replacement;
         }
-        lines.Add(new TextLine(LatinLigatures.Fold(sb.ToString()), new PdfRectangle(left, bottom, right, top)));
+        EndLine();
         return lines;
+
+        void EndLine()
+        {
+            if (previous != null && string.IsNullOrWhiteSpace(sb.ToString())
+                && written!.TryGetValue(previous, out var home) && home < lines.Count)
+                lines[home] = lines[home] with { Bounds = Union(lines[home].Bounds, bounds) };
+            else
+                lines.Add(new TextLine(LatinLigatures.Fold(sb.ToString()), bounds));
+            sb.Clear();
+        }
+
+        static PdfRectangle Union(PdfRectangle a, PdfRectangle b) =>
+            new(Math.Min(a.Left, b.Left), Math.Min(a.Bottom, b.Bottom),
+                Math.Max(a.Right, b.Right), Math.Max(a.Top, b.Top));
     }
 
     /// <summary>Word-space threshold: a same-line origin-to-origin advance this
@@ -1791,3 +1830,13 @@ public static class TextSelectionEngine
 /// <param name="Text">The line as <see cref="TextSelectionEngine.JoinText(IReadOnlyList{Letter})"/> spells it.</param>
 /// <param name="Bounds">The line's glyphs' bounding box, content-stream points.</param>
 internal readonly record struct TextLine(string Text, PdfRectangle Bounds);
+
+/// <summary>
+/// Text that stands for a group of glyphs in <see cref="TextSelectionEngine.JoinLines"/> (#2468).
+/// The instance, not the text, identifies the group.
+/// </summary>
+internal sealed class TextReplacement(string text)
+{
+    /// <summary>What the glyphs really say.</summary>
+    public string Text { get; } = text;
+}

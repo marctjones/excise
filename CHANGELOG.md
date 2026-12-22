@@ -11,6 +11,10 @@ semantic versioning.
 - **A cleaner toolbar with clearer icons** (#2535). Buttons have no box around them until you point at one or turn it on. Highlight, Annotate and Freehand no longer share a pencil, Undo and Rotate no longer look alike, Redact is a line of text with a word blacked out, and Type is now Add Text. A small arrow marks the buttons that open more controls. The icons are drawn the same on every computer; most come from Microsoft's Fluent System Icons (MIT, see `LICENSES.md`).
 - **Neutral grey window colours** (#2535) replace the beige in the light theme and the brown tint in the dark one.
 
+### Fixed
+
+- **Screen readers hear the whole page when part of it has replacement text** (#2468). One tagged span with `/ActualText` (ISO 32000-2 §14.9.4), such as a repaired ligature or a word hyphenated over two lines, made the page's text read as that span alone. Each replacement now stands where its own glyphs are, and every other line is read. Replacement text for something drawn without text is still read on its own.
+
 ## [3.23.0] - 2026-12-21
 
 ### Added

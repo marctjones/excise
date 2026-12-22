@@ -35,8 +35,9 @@ public partial class PdfViewerControl
     private IReadOnlyList<AccessibleLink> _a11yLinks = Array.Empty<AccessibleLink>();
     private IReadOnlyList<AccessibleComment> _a11yComments = Array.Empty<AccessibleComment>();
     // The page's visual lines with their content-space bounds (#2477), for the
-    // reading-ordered letters they were joined from.
+    // reading-ordered letters and the structure model they were joined from.
     private object? _a11yLinesSource;
+    private object? _a11yLinesStructure;
     private IReadOnlyList<(string Text, PdfRectangle? Bounds)> _a11yLines =
         Array.Empty<(string, PdfRectangle?)>();
 
@@ -153,30 +154,40 @@ public partial class PdfViewerControl
     /// <summary>
     /// The current page's text lines in reading order, as
     /// <see cref="GetAccessibleReadingOrderText"/> splits into them, each with
-    /// its content-space bounds (#2477). A tagged page read from its
-    /// <c>/ActualText</c> sequence has lines of no known place.
+    /// its content-space bounds (#2477). A page with no glyphs, read from its
+    /// <c>/ActualText</c> alone, has lines of no known place.
     /// </summary>
     private IReadOnlyList<(string Text, PdfRectangle? Bounds)> AccessibleLines()
     {
         EnsureStructModel();
-        var carriers = TextCarriersOn(CurrentPage, e => e.ActualText);
-        if (carriers.Count > 0)
-            return SplitLines(string.Join(" ", carriers)).Select(l => (l, (PdfRectangle?)null)).ToList();
-
         if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
             return Array.Empty<(string, PdfRectangle?)>();
         var letters = SinglePagePart.LoadedReadingOrderedLetters();
         if (letters == null || letters.Count == 0)
-            return Array.Empty<(string, PdfRectangle?)>();
-        if (ReferenceEquals(letters, _a11yLinesSource))
+            return SplitLines(string.Join(" ", OutermostActualTextsOn(CurrentPage)))
+                .Select(l => (l, (PdfRectangle?)null)).ToList();
+        if (ReferenceEquals(letters, _a11yLinesSource) && ReferenceEquals(_structElements, _a11yLinesStructure))
             return _a11yLines;
+
+        IReadOnlyList<Letter> ordered = letters;
+        Func<Letter, TextReplacement?>? replacementOf = null;
+        var replacements = ActualTextByMcid(CurrentPage);
+        if (replacements.Count > 0)
+        {
+            replacementOf = l => l.MarkedContentId is { } mcid && replacements.TryGetValue(mcid, out var r) ? r.Text : null;
+            // Replacements that cover the whole page say its order too (#631).
+            if (letters.All(l => replacementOf(l) != null || string.IsNullOrWhiteSpace(l.Value)))
+                ordered = letters.Where(l => replacementOf(l) != null)
+                    .OrderBy(l => replacements[l.MarkedContentId!.Value].Order).ToList();
+        }
 
         // The same lines SplitLines makes of the joined text: a letter whose
         // value holds a line break splits its line, both parts at its place.
-        _a11yLines = TextSelectionEngine.JoinLines(letters)
+        _a11yLines = TextSelectionEngine.JoinLines(ordered, replacementOf)
             .SelectMany(line => SplitLines(line.Text).Select(text => (text, (PdfRectangle?)line.Bounds)))
             .ToList();
         _a11yLinesSource = letters;
+        _a11yLinesStructure = _structElements;
         return _a11yLines;
     }
 
