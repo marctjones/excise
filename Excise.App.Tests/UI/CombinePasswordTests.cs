@@ -91,7 +91,10 @@ public sealed class CombinePasswordTests : IDisposable
         var document = _service.GetCurrentDocument()!;
         document.PageCount.Should().Be(pages + inserted);
         document.GetPage(1).Text.Contains("LOCKED_SOURCE", StringComparison.Ordinal).Should().Be(inserted == 1);
-        notifications.Should().BeEmpty();
+        if (inserted == 0)
+            notifications.Should().BeEmpty();
+        else
+            notifications.Should().ContainSingle().Which.Action!.Label.Should().Be("Undo", "#2598");
     }
 
     [FixedAvaloniaFact]
