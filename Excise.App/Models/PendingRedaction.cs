@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 
 namespace Excise.App.Models;
 
@@ -49,6 +52,17 @@ internal class PendingRedaction
     public bool FromTextSelection { get; set; }
 
     /// <summary>
+    /// The search match this mark stands for (#2568), or null for an area. Such a mark is applied by its
+    /// term, not by its rectangle, so <see cref="PageArea"/> is only where it is drawn.
+    /// </summary>
+    public SearchMark? Match { get; set; }
+
+    /// <summary>What the page shows as marked: one box per line of a match, or the area.</summary>
+    public IEnumerable<PdfPageRect> DrawnAreas => Match is { } match
+        ? match.Boxes.Select(box => PdfPageRect.FromContentPoints(PageNumber, box))
+        : [PageArea];
+
+    /// <summary>
     /// Preview of text that will be removed (for user review)
     /// </summary>
     public string PreviewText { get; set; } = string.Empty;
@@ -62,5 +76,28 @@ internal class PendingRedaction
     /// User-friendly display text
     /// </summary>
     public string DisplayText =>
-        $"{(IsOnRemovedPage ? "Removed page" : $"Page {PageNumber}")}: {(string.IsNullOrWhiteSpace(PreviewText) ? "[Area]" : PreviewText)}";
+        $"{PageText}: {(string.IsNullOrWhiteSpace(PreviewText) ? "[Area]" : PreviewText)}";
+
+    /// <summary>The words around a search match.</summary>
+    public string ContextText => Match?.Context ?? PreviewText;
+
+    public string PageText => IsOnRemovedPage ? "Removed page" : $"Page {PageNumber}";
+}
+
+/// <summary>Which match a mark stands for.</summary>
+/// <param name="Term">The searched text and its rules.</param>
+/// <param name="Boxes">One box per line, in the page's content points, which turning the page does not change.</param>
+/// <param name="Place">Page text, a form field or a comment.</param>
+/// <param name="Context">The words around it.</param>
+internal sealed record SearchMark(
+    SearchTerm Term, IReadOnlyList<PdfRectangle> Boxes, TextMatchPlace Place, string Context)
+{
+    private const double SameBoxTolerance = 0.5;
+
+    /// <summary>Whether a match with these boxes, on the same page, is this one.</summary>
+    public bool IsSameAs(IReadOnlyList<PdfRectangle> boxes, TextMatchPlace place) =>
+        place == Place && boxes.Count > 0 && Boxes.Count > 0
+        && Math.Abs(boxes[0].Left - Boxes[0].Left) <= SameBoxTolerance
+        && Math.Abs(boxes[0].Bottom - Boxes[0].Bottom) <= SameBoxTolerance
+        && Math.Abs(boxes[0].Right - Boxes[0].Right) <= SameBoxTolerance;
 }

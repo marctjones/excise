@@ -76,6 +76,15 @@ public partial class PdfViewerControl
     public void ClearSearchHighlights() => SinglePagePart.ClearSearchHighlights();
 
     /// <summary>
+    /// The areas marked for redaction in the continuous view (#2568): <paramref name="pageMarks"/>
+    /// gives one page's (1-based page number) and is asked only for the pages on screen; null for
+    /// none. The single-page view draws the shown page's through <see cref="AddPendingRedaction"/>.
+    /// </summary>
+    public void SetRedactionMarks(
+        System.Func<int, System.Collections.Generic.IReadOnlyList<PdfPageRect>>? pageMarks) =>
+        ContinuousPart.SetRedactionMarks(pageMarks);
+
+    /// <summary>
     /// Add a pending redaction overlay at the specified coordinates.
     /// </summary>
     public void AddPendingRedaction(PdfPageRect area) => SinglePagePart.AddPendingRedaction(area);

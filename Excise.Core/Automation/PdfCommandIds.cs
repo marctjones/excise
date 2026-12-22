@@ -239,6 +239,12 @@ internal static class PdfCommandIds
     /// It only queues the area, like a drawn rectangle; nothing is removed until it is applied.
     /// </summary>
     public const string MarkSelectionForRedaction = "redaction.markSelection";
+
+    /// <summary>List every match of the searched text, to choose which to mark (#2568).</summary>
+    public const string MarkAllMatches = "redaction.markAllMatches";
+
+    /// <summary>Mark one search result (#2568).</summary>
+    public const string MarkMatch = "redaction.markMatch";
     public const string ApplyAllRedactions = "redaction.applyAll";
     public const string ClearAllRedactions = "redaction.clearAll";
     public const string RemovePendingRedaction = "redaction.removePending";

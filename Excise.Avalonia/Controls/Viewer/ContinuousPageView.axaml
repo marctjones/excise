@@ -76,6 +76,10 @@
                                         <controls:SearchHighlightLayer Highlights="{Binding SearchRects}"
                                                                        Width="{Binding DisplayWidth}"
                                                                        Height="{Binding DisplayHeight}" />
+                                        <!-- Areas marked for redaction (#2568). -->
+                                        <controls:RedactionMarkLayer Marks="{Binding RedactionMarks}"
+                                                                     Width="{Binding DisplayWidth}"
+                                                                     Height="{Binding DisplayHeight}" />
                                         <!-- Text-selection highlight overlay (#815): one
                                              semi-transparent blue rect per selected glyph,
                                              positioned in page-local DIPs on a Canvas

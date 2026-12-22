@@ -42,6 +42,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     private double _tileDisplayHeight;
     private WriteableBitmap? _bitmap;
     private IReadOnlyList<PdfSearchHighlight> _searchRects = Array.Empty<PdfSearchHighlight>();
+    private IReadOnlyList<global::Avalonia.Rect> _redactionMarks = [];
 
     internal PdfPageSlot(int pageNumber, double widthPt, double heightPt, double zoom)
     {
@@ -81,6 +82,17 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     internal int SearchRectsVersion { get; set; } = -1;
 
     internal double SearchRectsZoom { get; set; } = double.NaN;
+
+    /// <summary>The page's areas marked for redaction, in page-local DIPs (#2568), set whole like <see cref="SearchRects"/>.</summary>
+    public IReadOnlyList<global::Avalonia.Rect> RedactionMarks
+    {
+        get => _redactionMarks;
+        internal set => Set(ref _redactionMarks, value);
+    }
+
+    internal int RedactionMarksVersion { get; set; } = -1;
+
+    internal double RedactionMarksZoom { get; set; } = double.NaN;
 
     /// <summary>
     /// The fillable AcroForm inputs for this page, positioned in page-local DIPs

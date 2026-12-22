@@ -103,7 +103,15 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     /// (no MultiBinding gymnastics) and keeps invariants in one place.
     /// </summary>
     public bool ShowSearchResultsPanel => IsSearchVisible;
-    public bool ShowPendingRedactionsPanel => IsRedactionMode && !IsSearchVisible;
+
+    /// <summary>The search results, unless a review of them is open (#2568).</summary>
+    public bool ShowSearchResultsList => IsSearchVisible && !RedactionReview.IsOpen;
+
+    /// <summary>The matches to mark for redaction, in place of the search results (#2568).</summary>
+    public bool ShowRedactionReview => IsSearchVisible && RedactionReview.IsOpen;
+
+    /// <summary>In redaction mode, and outside it while marks made from a search wait.</summary>
+    public bool ShowPendingRedactionsPanel => !IsSearchVisible && (IsRedactionMode || RedactionWorkflow.HasGroups);
 
     public ReactiveCommand<Unit, Unit>? ToggleSearchCommand => Search.ToggleSearchCommand;
 
@@ -155,9 +163,15 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     private void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         this.RaisePropertyChanged(e.PropertyName);
-        if (e.PropertyName != nameof(IsSearchVisible))
-            return;
+        if (e.PropertyName == nameof(IsSearchVisible))
+            RaiseTaskPanel();
+    }
+
+    private void RaiseTaskPanel()
+    {
         this.RaisePropertyChanged(nameof(ShowSearchResultsPanel));
+        this.RaisePropertyChanged(nameof(ShowSearchResultsList));
+        this.RaisePropertyChanged(nameof(ShowRedactionReview));
         this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));
         // ...and the pane and host, which show when they have a job.
         this.RaisePropertyChanged(nameof(ShowRightModePanel));

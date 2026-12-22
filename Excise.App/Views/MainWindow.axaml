@@ -719,6 +719,11 @@
                 <MenuItem Header="_Redaction Mode" Command="{Binding ToggleRedactionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsRedactionMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="redaction.toggleMode"/>
+                <MenuItem Header="_Mark All for Redaction..." Command="{Binding RedactionReview.StartCommand}"
+                          IsEnabled="{Binding RedactionReview.CanStart}"
+                          ToolTip.Tip="{Binding RedactionReview.StartDisabledReason}"
+                          access:CommandAccessibility.CommandId="redaction.markAllMatches"
+                          access:CommandAccessibility.KeepToolTip="True"/>
                 <MenuItem Header="_Apply Redactions..." Command="{Binding ApplyAllRedactionsCommand}"
                           IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                           access:CommandAccessibility.CommandId="redaction.applyAll">
@@ -2885,14 +2890,20 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="pane-title" Grid.Column="0"
                                        Text="Search Results"
-                                       IsVisible="{Binding ShowSearchResultsPanel}"/>
+                                       IsVisible="{Binding ShowSearchResultsList}"/>
+                            <TextBlock Classes="pane-title" Grid.Column="0"
+                                       Text="Matches to Redact"
+                                       IsVisible="{Binding ShowRedactionReview}"/>
                             <TextBlock Classes="pane-title" Grid.Column="0"
                                        Text="Pending Redactions"
                                        IsVisible="{Binding ShowPendingRedactionsPanel}"/>
                             <!-- Count badge for active mode. -->
                             <TextBlock Classes="pane-title accent-text" Grid.Column="1"
                                        Text="{Binding SearchMatches.Count, StringFormat='({0})'}"
-                                       IsVisible="{Binding ShowSearchResultsPanel}"/>
+                                       IsVisible="{Binding ShowSearchResultsList}"/>
+                            <TextBlock Classes="pane-title accent-text" Grid.Column="1"
+                                       Text="{Binding RedactionReview.CountText}"
+                                       IsVisible="{Binding ShowRedactionReview}"/>
                             <TextBlock Classes="pane-title accent-text" Grid.Column="1"
                                        Text="{Binding RedactionWorkflow.PendingCount, StringFormat='({0})'}"
                                        IsVisible="{Binding ShowPendingRedactionsPanel}"/>
@@ -2909,7 +2920,7 @@
                     <ListBox x:Name="SearchResultsList"
                              Grid.Row="1"
                              Classes="search-results"
-                             IsVisible="{Binding ShowSearchResultsPanel}"
+                             IsVisible="{Binding ShowSearchResultsList}"
                              ItemsSource="{Binding SearchMatches}"
                              SelectedItem="{Binding SelectedSearchMatch, Mode=TwoWay}"
                              SelectionMode="Single"
@@ -2921,6 +2932,15 @@
                                         Command="{Binding JumpToSearchMatchCommand}"
                                         CommandParameter="{Binding SelectedSearchMatch}"/>
                         </ListBox.KeyBindings>
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="_Mark for Redaction"
+                                          Command="{Binding RedactionReview.MarkOneCommand}"
+                                          CommandParameter="{Binding SelectedSearchMatch}"
+                                          IsEnabled="{Binding RedactionReview.CanStart}"
+                                          access:CommandAccessibility.CommandId="redaction.markMatch"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
                         <ListBox.Styles>
                             <Style Selector="ListBox.search-results > ListBoxItem" x:DataType="models:SearchMatch">
                                 <Setter Property="Margin" Value="4,2"/>
@@ -2968,10 +2988,187 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <!-- Pending Redactions List (visible in redaction mode, search bar closed). -->
+                    <Border Grid.Row="2"
+                            IsVisible="{Binding ShowSearchResultsList}"
+                            Padding="8"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0">
+                        <Button x:Name="MarkAllMatchesButton"
+                                Content="Mark All for Redaction…"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding RedactionReview.StartCommand}"
+                                IsEnabled="{Binding RedactionReview.CanStart}"
+                                ToolTip.Tip="{Binding RedactionReview.StartDisabledReason}"
+                                access:CommandAccessibility.CommandId="redaction.markAllMatches"
+                                access:CommandAccessibility.KeepToolTip="True"/>
+                    </Border>
+
+                    <!-- #2568: what redacting the searched text would remove, to untick and mark.
+                         Up and Down choose a match and the page follows; Space ticks it. -->
+                    <Grid x:Name="RedactionReviewPanel"
+                          Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*,Auto,Auto"
+                          IsVisible="{Binding ShowRedactionReview}">
+                        <DockPanel Grid.Row="0" Margin="12,8" HorizontalSpacing="8">
+                            <Button DockPanel.Dock="Right" Classes="compact" VerticalAlignment="Center"
+                                    Content="{Binding RedactionReview.TickAllText}"
+                                    Command="{Binding RedactionReview.TickAllCommand}"
+                                    IsVisible="{Binding RedactionReview.Matches.Count}"/>
+                            <TextBlock Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{Binding RedactionReview.SearchedText}"/>
+                        </DockPanel>
+
+                        <StackPanel Grid.Row="1" Margin="12,8" Spacing="8"
+                                    IsVisible="{Binding RedactionReview.IsFinding}">
+                            <TextBlock Classes="pane-text" Text="{Binding RedactionReview.ProgressText}" TextWrapping="Wrap"/>
+                            <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Finding matches"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Classes="pane-text" Margin="12,8" TextWrapping="Wrap"
+                                   Text="No matches that can be marked."
+                                   IsVisible="{Binding RedactionReview.HasNoMatches}"/>
+                        <ListBox x:Name="RedactionReviewList" Grid.Row="1" Classes="pane-list"
+                                 ItemsSource="{Binding RedactionReview.Matches}"
+                                 SelectedItem="{Binding RedactionReview.Selected, Mode=TwoWay}"
+                                 IsVisible="{Binding RedactionReview.Matches.Count}"
+                                 Tapped="OnReviewedMatchTapped"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 AutomationProperties.Name="Matches to redact"
+                                 AutomationProperties.HelpText="Space ticks or unticks a match.">
+                            <ListBox.KeyBindings>
+                                <KeyBinding Gesture="Space" Command="{Binding RedactionReview.ToggleSelectedCommand}"/>
+                                <KeyBinding Gesture="Escape" Command="{Binding RedactionReview.CloseCommand}"/>
+                            </ListBox.KeyBindings>
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem" x:DataType="models:ReviewedMatch">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:ReviewedMatch">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Left" MinWidth="0" Focusable="False"
+                                                  VerticalAlignment="Top"
+                                                  IsChecked="{Binding IsTicked}"/>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="pane-text" TextWrapping="Wrap" MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Before, Mode=OneWay}"/><Run FontWeight="Bold" Text="{Binding Text, Mode=OneWay}"/><Run Text="{Binding After, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <DockPanel HorizontalSpacing="8">
+                                                <TextBlock Classes="caption accent-text" DockPanel.Dock="Left" Text="{Binding PageText}"/>
+                                                <TextBlock Classes="caption" Text="{Binding Tag}" IsVisible="{Binding HasTag}"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Grid.Row="2" Padding="12,8"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                IsVisible="{Binding RedactionReview.HasNotes}">
+                            <DockPanel VerticalSpacing="4">
+                                <TextBlock DockPanel.Dock="Top" Classes="pane-title" Text="Not marked, check these"/>
+                                <ScrollViewer MaxHeight="180">
+                                    <ItemsControl x:Name="RedactionReviewNotes" ItemsSource="{Binding RedactionReview.Notes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ReviewNote">
+                                                <DockPanel HorizontalSpacing="8">
+                                                    <Button DockPanel.Dock="Right" Classes="compact" Content="Show"
+                                                            VerticalAlignment="Center"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RedactionReview.ShowNoteCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            AutomationProperties.Name="{Binding ShowName}"/>
+                                                    <TextBlock Classes="caption" Text="{Binding Text}" TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="3" Padding="8"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="caption" TextWrapping="Wrap"
+                                           Text="{Binding RedactionReview.MentionsText}"
+                                           IsVisible="{Binding RedactionReview.HasMentions}"/>
+                                <Button x:Name="MarkReviewedButton" Classes="accent"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Content="{Binding RedactionReview.MarkText}"
+                                        Command="{Binding RedactionReview.MarkCommand}"
+                                        IsEnabled="{Binding RedactionReview.CanMark}"
+                                        AutomationProperties.Name="{Binding RedactionReview.MarkName}"/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Content="Cancel"
+                                        Command="{Binding RedactionReview.CloseCommand}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Pending Redactions List (search bar closed; in redaction mode, or marks from a search wait). -->
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowPendingRedactionsPanel}">
-                        <ItemsControl ItemsSource="{Binding RedactionWorkflow.PendingRedactions}">
-                            <ItemsControl.ItemTemplate>
+                        <ItemsControl x:Name="PendingRedactionsList" ItemsSource="{Binding RedactionWorkflow.Entries}">
+                            <ItemsControl.DataTemplates>
+                                <!-- The marks of one search (#2568): removed whole here, or one at a time below. -->
+                                <DataTemplate x:DataType="models:PendingRedactionGroup">
+                                    <Border Classes="pane-card"
+                                            Background="{DynamicResource CardBrush}"
+                                            BorderBrush="{DynamicResource DangerBrush}"
+                                            BorderThickness="2">
+                                        <StackPanel Spacing="4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="pane-title accent-text" Text="{Binding Title}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <Button Classes="toolbar-button small" Grid.Column="1"
+                                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePendingRedactionGroupCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{Binding RemoveName}"
+                                                        AutomationProperties.Name="{Binding RemoveName}"
+                                                        Foreground="{DynamicResource TextSecondaryBrush}">
+                                                    <PathIcon Width="12" Height="12" Data="{StaticResource IconDismiss}"/>
+                                                </Button>
+                                            </Grid>
+                                            <TextBlock Classes="caption" Text="{Binding RulesText}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding HasRules}"/>
+                                            <Button Classes="compact" Content="{Binding ToggleText}"
+                                                    Command="{Binding Toggle}"/>
+                                            <ListBox Classes="pane-list" MaxHeight="280"
+                                                     IsVisible="{Binding IsExpanded}"
+                                                     ItemsSource="{Binding Marks}"
+                                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                     Background="Transparent" BorderThickness="0"
+                                                     AutomationProperties.Name="{Binding Title}">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:PendingRedaction">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Classes="caption accent-text" Text="{Binding PageText}"/>
+                                                                <TextBlock Classes="caption" Text="{Binding ContextText}"
+                                                                           TextWrapping="Wrap" MaxLines="3"
+                                                                           TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <Button Classes="toolbar-button small" Grid.Column="1"
+                                                                    VerticalAlignment="Top"
+                                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePendingRedactionCommand}"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    access:CommandAccessibility.CommandId="redaction.removePending"
+                                                                    Foreground="{DynamicResource TextSecondaryBrush}">
+                                                                <PathIcon Width="12" Height="12" Data="{StaticResource IconDismiss}"/>
+                                                            </Button>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
                                 <DataTemplate x:DataType="models:PendingRedaction">
                                     <Border Classes="pane-card"
                                             Background="{DynamicResource CardBrush}"
@@ -3001,11 +3198,11 @@
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
+                            </ItemsControl.DataTemplates>
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <!-- Redaction action buttons (visible in redaction mode, search bar closed). -->
+                    <!-- Redaction action buttons, with the list above. -->
                     <Border Grid.Row="2"
                             IsVisible="{Binding ShowPendingRedactionsPanel}"
                             Padding="8"

@@ -605,6 +605,18 @@ internal partial class MainWindow : Window
             viewModel.PropertyChanged -= OnMarkedCommentChanged;
         });
 
+        // #2568: the review of matches to redact, likewise.
+        var review = viewModel.RedactionReview;
+        review.HighlightsChanged += OnSearchResultsChanged;
+        review.RevealRequested += OnSearchMatchRevealRequested;
+        review.ListReady += OnRedactionReviewReady;
+        _viewModelUnsubscribers.Add(() =>
+        {
+            review.HighlightsChanged -= OnSearchResultsChanged;
+            review.RevealRequested -= OnSearchMatchRevealRequested;
+            review.ListReady -= OnRedactionReviewReady;
+        });
+
         // #2553: the Form rows panel scrolls to a row the same way, clear of itself.
         var formFields = viewModel.FormFields;
         formFields.XfaRowRevealRequested += OnXfaRowRevealRequested;
@@ -1047,6 +1059,26 @@ internal partial class MainWindow : Window
             viewModel.CommentsPane.RevealSelected();
     }
 
+    /// <summary>The matches to redact are listed (#2568): the keyboard goes to the chosen one, so arrows and Space work.</summary>
+    private void OnRedactionReviewReady(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!RedactionReviewList.IsEffectivelyVisible || RedactionReviewList.SelectedIndex < 0)
+                return;
+            RedactionReviewList.ScrollIntoView(RedactionReviewList.SelectedIndex);
+            RedactionReviewList.UpdateLayout();
+            RedactionReviewList.ContainerFromIndex(RedactionReviewList.SelectedIndex)?.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>A click on the match already chosen goes back to it, as for comments.</summary>
+    private void OnReviewedMatchTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
+            viewModel.RedactionReview.RevealSelected();
+    }
+
     /// <summary>
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
     /// pane; move keyboard focus into it once layout has made it visible.
@@ -1362,6 +1394,12 @@ internal partial class MainWindow : Window
             return;
         }
 
+        if (viewModel.RedactionReview is { IsListed: true } review)
+        {
+            _pdfViewerControl.SetCurrentPageSearchHighlights(review.AreasOn(viewModel.DisplayPageNumber), review.SelectedArea);
+            return;
+        }
+
         if (MarkedComment(viewModel) is { } comment)
         {
             _pdfViewerControl.SetCurrentPageSearchHighlights(
@@ -1386,6 +1424,11 @@ internal partial class MainWindow : Window
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
         if (_pdfViewerControl == null || DataContext is not MainWindowViewModel viewModel)
             return;
+        if (viewModel.RedactionReview is { IsListed: true } review)
+        {
+            _pdfViewerControl.SetSearchHighlights(review.AreasOn, review.SelectedArea);
+            return;
+        }
         if (MarkedComment(viewModel) is { } comment)
         {
             _pdfViewerControl.SetSearchHighlights(page => page == comment.PageNumber ? [comment] : [], comment);
@@ -1495,14 +1538,23 @@ internal partial class MainWindow : Window
         _pdfViewerControl.ClearAppliedRedactions();
 
         if (DataContext is not MainWindowViewModel viewModel)
+        {
+            _pdfViewerControl.SetRedactionMarks(null);
             return;
+        }
+
+        var workflow = viewModel.RedactionWorkflow;
+        _pdfViewerControl.SetRedactionMarks(workflow.HasPendingRedactions
+            ? page => workflow.GetPendingForPage(page).SelectMany(p => p.DrawnAreas).ToArray()
+            : null);
 
         var currentPage = viewModel.CurrentPageIndex + 1; // DisplayPageNumber is 1-based
 
         // Draw pending redactions (red dashed border)
         foreach (var pending in viewModel.RedactionWorkflow.GetPendingForPage(currentPage))
         {
-            _pdfViewerControl.AddPendingRedaction(pending.PageArea);
+            foreach (var area in pending.DrawnAreas)
+                _pdfViewerControl.AddPendingRedaction(area);
         }
 
         // Draw applied redactions (black solid rectangle)

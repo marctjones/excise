@@ -27,12 +27,14 @@ public static partial class PdfDocumentRedactionExtensions
     /// <param name="options">The matching rules, as the redaction will use them.</param>
     /// <param name="progress">Called with (pages done, page count).</param>
     /// <param name="cancellationToken">Stops between pages and inside a page's extraction.</param>
+    /// <param name="onlyPage">Look on this 1-based page alone.</param>
     internal static TextMatchFindings FindTextMatches(
         this PdfDocument document,
         string term,
         RedactionOptions options,
         Action<int, int>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? onlyPage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
@@ -50,6 +52,7 @@ public static partial class PdfDocumentRedactionExtensions
         for (var pageNumber = 1; pageNumber <= pageCount; pageNumber++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (onlyPage is { } only && only != pageNumber) continue;
             try
             {
                 var page = document.GetPage(pageNumber);
