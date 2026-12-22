@@ -143,6 +143,15 @@ public class PageToolsTests : IDisposable
 
         window.MouseDown(At(left, top), MouseButton.Left);
         window.MouseMove(At(right, bottom));
+
+        var shade = viewer.SinglePagePart.InteractionLayer.Children
+            .OfType<global::Avalonia.Controls.Shapes.Path>().Single(p => p.IsVisible).Data!;
+        shade.FillContains(new Point(page.VisualWidth * 120 / 72 * (right + 1) / 2, 5))
+            .Should().BeTrue("the part that goes is dimmed");
+        shade.FillContains(new Point(
+                page.VisualWidth * 120 / 72 * (left + right) / 2, page.VisualHeight * 120 / 72 * (top + bottom) / 2))
+            .Should().BeFalse("the part that stays is not");
+
         window.MouseUp(At(right, bottom), MouseButton.Left);
         for (var i = 0; i < 5; i++) { await Task.Delay(50); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
     }

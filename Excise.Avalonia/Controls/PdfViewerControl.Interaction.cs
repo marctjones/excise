@@ -1022,7 +1022,8 @@ public partial class PdfViewerControl
             layer.Children.Add(_tempCropShade);
         }
 
-        var page = new Rect(layer.Bounds.Size);
+        // The layer is an unsized Canvas inside the overlay, which has the page's size.
+        var page = new Rect(SinglePagePart.OverlayCanvas.Bounds.Size);
         _tempCropShade.Data = new GeometryGroup
         {
             FillRule = FillRule.EvenOdd,
