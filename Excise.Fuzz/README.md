@@ -53,7 +53,10 @@ the app is a crash here too. A decoder that merely throws is not a finding: `Pdf
 and the image is skipped.
 
 `redact` cannot see a word excise's own extraction never read; the confidence check covers that in
-the product, and a document it refuses is not a finding.
+the product, and a document it refuses or warns about is not a finding. Set `EXCISE_FUZZ_KEEP=<file>`
+with `repro` to keep the redacted file and see what still reads the word. Leaks that are not bugs:
+bytes of other objects swallowed by a damaged stream, a font whose raw codes happen to spell the word,
+and a word only Poppler recovers from a damaged `/ToUnicode` stream.
 
 Each target's time and memory limits are constants in `FuzzTargets.cs` (#2122).
 
