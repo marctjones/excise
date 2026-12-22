@@ -19,8 +19,9 @@
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorTertiary}"/>
             <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorBase}"/>
-            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
-            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3F3F3F3"/>
+            <!-- Over the system blur (#2545). At 80% the pane's text keeps 4.5:1 over any desktop colour,
+                 on a selected row too; at 70% secondary text fell to 4.1:1. -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#CCF3F3F3"/>
             <SolidColorBrush x:Key="CardBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <!-- Behind the pages: neutral, so page edges stay visible and artwork is judged on grey -->
             <SolidColorBrush x:Key="CanvasBrush" Color="#E6E6E6"/>
@@ -74,8 +75,9 @@
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorBase}"/>
             <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{DynamicResource SolidBackgroundFillColorTertiary}"/>
-            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
-            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3252525"/>
+            <!-- Over the system blur (#2545). At 80% the pane's text keeps 4.5:1 over any desktop colour,
+                 on a selected row too; at 70% secondary text fell to 4.1:1. -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#CC252525"/>
             <SolidColorBrush x:Key="CardBrush" Color="{DynamicResource SolidBackgroundFillColorQuarternary}"/>
             <SolidColorBrush x:Key="CanvasBrush" Color="#1B1B1B"/>
 

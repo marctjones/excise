@@ -47,10 +47,10 @@
         <Setter Property="Background" Value="{DynamicResource SidebarTranslucentBrush}"/>
     </Style>
 
-    <!-- #2546: panels fade in, and only opacity moves, so nothing is laid out or rendered again
+    <!-- #2546: panels, notices and the start screen fade in, and only opacity moves, so nothing is laid out or rendered again
          while they do. Never animate the sidebar's width: each step would resize the viewer and
          render the page again at fit width. Reduce motion turns the fades off. -->
-    <Style Selector="Window:not(.reduce-motion) Border.fade-in[IsVisible=True]">
+    <Style Selector="Window:not(.reduce-motion) :is(Control).fade-in[IsVisible=True]">
         <Style.Animations>
             <Animation Duration="0:0:0.15" Easing="CubicEaseOut">
                 <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>

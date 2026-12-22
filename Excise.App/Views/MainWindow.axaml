@@ -2347,6 +2347,7 @@
                     <!-- Start screen (#2547), shown while no document is open: open a file, or
                          go back to a recent one. A template, so nothing is built until it shows. -->
                     <ContentControl x:Name="StartScreen"
+                                    Classes="fade-in"
                                     Content="{Binding}"
                                     IsVisible="{Binding IsStartScreenVisible}"
                                     HorizontalAlignment="Center"
@@ -2637,7 +2638,7 @@
                 <!-- #1547: persistent XFA notice. Stays until closed or the
                      document changes, because a dynamic XFA placeholder page
                      stays on screen too. -->
-                <toolbar:NoticeBar x:Name="XfaFormInfoBar"
+                <toolbar:NoticeBar x:Name="XfaFormInfoBar" Classes="fade-in"
                                    IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
                                    Severity="{Binding XfaNoticeSeverity}"
                                    Title="{Binding XfaNoticeTitle}"
@@ -2712,7 +2713,7 @@
 
                 <!-- #2369: the form computes or formats fields with scripts excise
                      does not run, for as long as it is open. -->
-                <toolbar:NoticeBar x:Name="FormScriptsInfoBar"
+                <toolbar:NoticeBar x:Name="FormScriptsInfoBar" Classes="fade-in"
                                    IsOpen="{Binding IsFormScriptsNoticeOpen, Mode=TwoWay}"
                                    Severity="{Binding FormScriptsNoticeSeverity}"
                                    Title="{Binding FormScriptsNoticeTitle}"
@@ -2727,7 +2728,7 @@
                      does not stop mattering after five seconds, so it stays
                      until closed or the document changes. Floating over the
                      document (#1646) removes the re-layout as well. -->
-                <toolbar:NoticeBar x:Name="AttachmentsInfoBar"
+                <toolbar:NoticeBar x:Name="AttachmentsInfoBar" Classes="fade-in"
                                    IsOpen="{Binding IsAttachmentsNoticeOpen, Mode=TwoWay}"
                                    Severity="Warning"
                                    Title="{Binding AttachmentsNoticeTitle}"
@@ -2736,7 +2737,7 @@
                 <!-- #2276: the parser repaired a damaged file to open it. What is
                      shown is its reconstruction for as long as the document is
                      open, so the notice stays until closed or the document changes. -->
-                <toolbar:NoticeBar x:Name="RepairInfoBar"
+                <toolbar:NoticeBar x:Name="RepairInfoBar" Classes="fade-in"
                                    IsOpen="{Binding IsRepairNoticeOpen, Mode=TwoWay}"
                                    Severity="Warning"
                                    Title="{Binding RepairNoticeTitle}"
@@ -2744,7 +2745,7 @@
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
                      notices above it. -->
-                <toolbar:NoticeBar x:Name="ToastInfoBar"/>
+                <toolbar:NoticeBar x:Name="ToastInfoBar" Classes="fade-in"/>
             </StackPanel>
 
             <!-- Task panels (#2452): search results or pending redactions, shown
