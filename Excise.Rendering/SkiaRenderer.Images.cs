@@ -2294,6 +2294,14 @@ internal partial class RenderContext
                 return null;
 
             var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent);
+            if (targetWidth < width || targetHeight < height)
+            {
+                return new SoftMaskAlpha(
+                    AverageOneBitSoftMask(data, width, height, targetWidth, targetHeight, decodeTable, _cancellationToken),
+                    targetWidth,
+                    targetHeight);
+            }
+
             var columns = CreateTargetToSourceMap(targetWidth, width);
             var alpha = new byte[targetWidth * targetHeight];
             var dst = 0;

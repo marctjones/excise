@@ -59,4 +59,26 @@ public class SoftMaskAlphaSamplingTests
         Assert.Equal(4096, alpha.Length);
         Assert.True(allocated < 8192, $"Target-only allocation expected, got {allocated} bytes");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReducedOneBitMaskAveragesTheSamplesItCovers(bool reverseDecode)
+    {
+        // #2594: an 8x8 mask with one painted row (y = 2) and one painted column (x = 5),
+        // reduced to 2x2. Picking one sample per target pixel loses the row or the column.
+        byte[] data = [0x04, 0x04, 0xFF, 0x04, 0x04, 0x04, 0x04, 0x04];
+        byte[] decodeTable = reverseDecode ? [255, 0] : [0, 255];
+
+        var alpha = RenderContext.AverageOneBitSoftMask(data, 8, 8, 2, 2, decodeTable, CancellationToken.None);
+
+        // Painted samples of 16: 4, 7, 0, 4.
+        int[] painted = [4, 7, 0, 4];
+        Assert.Equal(painted.Length, alpha.Length);
+        for (var i = 0; i < painted.Length; i++)
+        {
+            var expected = 255.0 * (reverseDecode ? 16 - painted[i] : painted[i]) / 16;
+            Assert.InRange(alpha[i], expected - 0.5, expected + 0.5);
+        }
+    }
 }
