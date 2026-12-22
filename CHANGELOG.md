@@ -33,16 +33,21 @@ semantic versioning.
 
 ### Fixed
 
-- **Right-click menus open again** (#2445). Right-clicking a page, a thumbnail, a document tab or a sidebar list showed no menu, or an empty box on Linux. A right-click on an outline entry no longer jumps to its page, and the thumbnail menu shows ⌘L and ⌘R on macOS.
 - **Packages bundle .NET 10.0.16**, Microsoft's December 2026 security release, instead of 10.0.15. None of its fixes is known to be reachable from a PDF.
 - **Fields a form hides no longer show a box** (#2539). A form can keep helper values in hidden fields; Excise put an input box over the page for each. The fields still take part in the form's totals.
-- **Help > About lists everything Excise ships, with the real license texts** (#2536). It now covers the .NET runtime, the code inside Skia, HarfBuzz and Avalonia, the command-line tool's library, and the fonts, icons and tables copied into Excise. Many packages showed a standard license with a guessed copyright line; each now shows the text from its own source at the version shipped. Packages that never ship are gone from the list. `LICENSES.md` and every package's `licenses` folder come from the same list.
-- **A filled form shows each value once** (#2537). Reopening a filled form drew every field's text twice, slightly offset: once by the page and once by the box over it. The page now draws it, in the form's own font, alignment and digit cells, and is drawn again after each edit; the box draws the text only while you type in it, or where the page draws none.
 - **Group 3 fax images draw when their data starts with an end-of-line code** (#2380), as most Group 3 data does, and when each row starts on a byte (`/EncodedByteAlign`), as ISO 32000-2 §7.4.6 describes. The one-dimensional decoder stopped at the first and shifted the rows of the second.
 - **Redacting a formatted form value removes the stored one too** (#2369). A form can show `(202) 555-0143` and store `2025550143`. Redacting the text on the page left the stored number in the file, and the report did not say so; it is now removed and reported.
 - **Text still being typed in a form field is saved, and counted before closing** (#2284). Closing, quitting or saving while the caret was in a field left that text out: the question before quitting counted one edit too few, closing with only that edit asked nothing and lost it, and Save from the menu wrote the file without it.
 - **Screen readers hear the whole page when part of it has replacement text** (#2468). One tagged span with `/ActualText` (ISO 32000-2 §14.9.4), such as a repaired ligature or a word hyphenated over two lines, made the page's text read as that span alone. Each replacement now stands where its own glyphs are, and every other line is read. Replacement text for something drawn without text is still read on its own.
-- **Every package carries its licence notices as files** (#2536). A `licenses` folder now ships in the macOS app, the Windows installer and zip, and the Linux packages. Until now the macOS app and the Windows installer had them only in the About window, and no package had the notices for the libraries inside Skia, HarfBuzz and the .NET runtime.
+
+## [3.23.1] - 2026-12-22
+
+### Fixed
+
+- **Every package carries the licence notices of everything in it** (#2536). A `licenses` folder now ships in the macOS app, the Windows installer and zip, and the Linux packages. It holds the licence and notice texts for each library at the version shipped, and for the code inside Skia, HarfBuzz, Avalonia and the .NET runtime. Until now no package had those inner notices, and the macOS app and the Windows installer had none as files.
+- **Help > About lists everything Excise ships, with the real license texts** (#2536). It now covers the .NET runtime, the command-line tool's library, and the fonts and tables copied into Excise. Many packages showed a standard license with a guessed copyright line; each now shows the text from its own source.
+- **A filled form shows each value once** (#2537). Reopening a filled form drew every field's text twice, slightly offset: once by the page and once by the box over it. The page now draws it, in the form's own font, alignment and digit cells, and is drawn again after each edit; the box draws the text only while you type in it, or where the page draws none.
+- **Right-click menus open again** (#2445). The menus on the page, thumbnails, document tabs and other sidebar lists had no size in the packaged app, so on macOS nothing appeared and on Linux an empty box did.
 
 ## [3.23.0] - 2026-12-21
 
