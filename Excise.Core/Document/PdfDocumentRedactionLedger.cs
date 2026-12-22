@@ -137,6 +137,12 @@ internal sealed class PdfDocumentRedactionLedger
     internal bool HadFormatAction(PdfDictionary field) => _formattedFields.Contains(field);
 
     internal void RecordFormatAction(PdfDictionary field) => _formattedFields.Add(field);
+
+    /// <summary>
+    /// #2567: the fields and comments the running term redaction leaves alone, because the reviewer kept them.
+    /// Null when no match of the term was kept. Set only while that term is redacted.
+    /// </summary>
+    internal KeptCarriers? Kept { get; set; }
 }
 
 public partial class PdfDocument

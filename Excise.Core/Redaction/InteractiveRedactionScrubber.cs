@@ -377,6 +377,10 @@ internal static class InteractiveRedactionScrubber
 
             if (!selected(page, field, widgets))
                 continue;
+            // #2567: a field the reviewer kept.
+            if (page.Document.RedactionLedger.Kept is { } kept
+                && (kept.Holds(field.RawDictionary) || field.WidgetDictionaries.Any(kept.Holds)))
+                continue;
 
             // #1760: /V on a Button holds an on/off STATE NAME
             // (checkbox/radio), never human-readable text — but a PUSHBUTTON's
@@ -873,6 +877,9 @@ internal static class InteractiveRedactionScrubber
             {
                 continue;
             }
+
+            if (page.Document.RedactionLedger.Kept?.Holds(annot) == true)
+                continue;   // #2567: a comment the reviewer kept
 
             var subtype = annot.GetNameOrNull("Subtype");
             if (subtype == "Widget")

@@ -534,7 +534,7 @@ public static class PdfDocumentSanitizer
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
                                "that no operator draws were not examined and may still hold the term";
         else if (Excise.Core.Redaction.UnexecutedOperandScrubber.CountStreamsHolding(document,
-                     scrub.Matches) is > 0 and var residual)
+                     scrub.Matches, ignoreDrawnText: document.RedactionLedger.Kept != null) is > 0 and var residual)
         {
             // #2257 backstop: the term is still in the bytes somewhere this
             // scrub does not reach. Never report that clean. ReportOnly keeps
@@ -1022,6 +1022,7 @@ public static class PdfDocumentSanitizer
             foreach (var annotObj in annots)
             {
                 if (document.Resolve(annotObj) is not PdfDictionary annot) continue;
+                if (document.RedactionLedger.Kept?.Holds(annot) == true) continue;   // #2567
 
                 // /Contents is the comment text; /T is the author-supplied title;
                 // /RC is the RICH-TEXT variant of the comment (§12.7.3.4 / §12.5.6.2)

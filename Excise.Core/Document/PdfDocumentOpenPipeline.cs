@@ -17,7 +17,8 @@ internal sealed record PdfDocumentOpenResult(
     PdfDictionary? Info,
     string Version,
     PdfPermissions Permissions,
-    IReadOnlyList<string>? LoadWarnings = null);
+    IReadOnlyList<string>? LoadWarnings = null,
+    bool OffsetsRepaired = false);
 
 /// <summary>
 /// Composes the existing PDF header, xref, parser, and Standard security
@@ -44,7 +45,7 @@ internal static class PdfDocumentOpenPipeline
         {
             var version = ReadVersion(stream);
             var warnings = new List<string>();
-            var (trailer, xref, recoveredObjectStreams) = AssembleCrossReferences(stream, warnings);
+            var (trailer, xref, recoveredObjectStreams, offsetsRepaired) = AssembleCrossReferences(stream, warnings);
 #pragma warning disable CA2000 // #2363: owned by the returned document; the catch below disposes it on failure
             objectStore = new PdfDocumentObjectStore(stream, ownsStream, xref);
 #pragma warning restore CA2000
@@ -55,6 +56,7 @@ internal static class PdfDocumentOpenPipeline
             var result = CompleteResult(objectStore, trailer, version, permissions) with
             {
                 LoadWarnings = warnings,
+                OffsetsRepaired = offsetsRepaired,
             };
             return new PdfDocument(result);
         }
@@ -70,7 +72,7 @@ internal static class PdfDocumentOpenPipeline
         }
     }
 
-    private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef, IReadOnlyList<int>? RecoveredObjectStreams)
+    private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef, IReadOnlyList<int>? RecoveredObjectStreams, bool OffsetsRepaired)
         AssembleCrossReferences(Stream stream, List<string> warnings)
     {
         using var xrefParser = new XRefParser(stream);
@@ -82,7 +84,7 @@ internal static class PdfDocumentOpenPipeline
         // definition of every object it found. /Prev sections describe OLDER
         // revisions; filling gaps from them put a superseded page back (#2265).
         if (root.Reconstructed)
-            return (root.Trailer, new Dictionary<int, XRefEntry>(root.XRef), root.RecoveredObjectStreams);
+            return (root.Trailer, new Dictionary<int, XRefEntry>(root.XRef), root.RecoveredObjectStreams, true);
 
         var trailer = root.Trailer;
         var fullXRef = new Dictionary<int, XRefEntry>(root.XRef);
@@ -145,7 +147,7 @@ internal static class PdfDocumentOpenPipeline
         }
 
         RecoverUnreachableRoot(xrefParser, trailer, fullXRef, warnings);
-        return (trailer, fullXRef, null);
+        return (trailer, fullXRef, null, xrefParser.OffsetsRepaired);
     }
 
     private static string OlderRevisionsLost(string why)
