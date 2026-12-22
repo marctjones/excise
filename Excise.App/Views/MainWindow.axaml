@@ -1877,12 +1877,17 @@
                          selection is the view model's (PageSelection, Preview's rules from
                          #2411/#2443/#2444): items bind IsSelected one way and the list never changes
                          it from input. Clicks, drag-to-reorder (#827) and keys are handled in
-                         code-behind and passed to the view model. -->
+                         code-behind and passed to the view model.
+                         The window scrolls the strip to the current page (#2440), so the list must
+                         not scroll to its selection too: scrolling to a page creates its item, whose
+                         selection started a second scroll inside the first, and the page was then
+                         drawn twice (#2552). -->
                     <toolbar:ViewModelSelectionListBox x:Name="ThumbnailsItemsControl"
                              Grid.Row="1"
                              Classes="thumbnails"
                              ItemsSource="{Binding PageThumbnails}"
                              SelectionMode="Multiple"
+                             AutoScrollToSelectedItem="False"
                              Background="Transparent"
                              AutomationProperties.Name="Page thumbnails">
                         <ListBox.ItemsPanel>
