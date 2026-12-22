@@ -149,11 +149,12 @@ internal static partial class FuzzTargets
             : Reads(PdftotextTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "pdftotext"
             : LeakInContent(saved, term);
         if (reader == null) return;
+        if (Environment.GetEnvironmentVariable("EXCISE_FUZZ_KEEP") is { } keep) File.WriteAllBytes(keep, saved);
 
         File.WriteAllBytes(path, data);
         using var original = PdfDocument.Open(data);
-        if (new RedactionConfidenceChecker().CheckDocument(original, path).Tier
-            is RedactionConfidenceTier.Severe or RedactionConfidenceTier.Degraded) return; // the user is refused or warned
+        // Anything less than Ok refuses the user or warns them.
+        if (new RedactionConfidenceChecker().CheckDocument(original, path).Tier != RedactionConfidenceTier.Ok) return;
         throw new RedactionLeakException(reader, term);
     }
 

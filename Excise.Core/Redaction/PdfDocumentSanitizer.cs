@@ -406,15 +406,16 @@ public static class PdfDocumentSanitizer
         // Walk the raw /AcroForm/Fields tree, recursing through /Kids. The
         // leaking /T is often on a NON-TERMINAL parent field (< /Kids [...]
         // /T (Your name ...) >), which GetAcroForm().Fields does not enumerate.
-        var acro = document.Resolve(document.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
-        var rootFields = acro == null ? null
-            : document.Resolve(acro.GetOptional("Fields") ?? PdfNull.Instance) as PdfArray;
-        if (rootFields == null) return false;
-
+        // Fields outside that tree are walked too: extracting or merging pages leaves
+        // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
         var visited = new HashSet<PdfDictionary>();
-        var stack = new Stack<PdfObject>();
-        foreach (var f in rootFields) stack.Push(f);
+        var stack = new Stack<PdfObject>(
+            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+                .Where(Excise.Core.Redaction.RedactionFeatureStripper.IsFormObject));
+        if (document.Resolve(document.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro
+            && document.Resolve(acro.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray rootFields)
+            foreach (var f in rootFields) stack.Push(f);
 
         while (stack.Count > 0)
         {
@@ -455,6 +456,7 @@ public static class PdfDocumentSanitizer
                 changed = true;
             }
 
+            if (node.GetOptional("Parent") is { } parent) stack.Push(parent);
             if (document.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
                 foreach (var k in kids) stack.Push(k);
         }

@@ -199,6 +199,29 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
+    /// redact target: a form field on a page whose document has no /AcroForm, as page extraction
+    /// and merging leave behind. Its name, tooltip and value were saved and not reported.
+    /// </summary>
+    [Fact]
+    public void FormFieldWithoutAnAcroForm_IsScrubbed()
+    {
+        const string content = "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET";
+        var pdf = Document(rootObject: 1, danglingObject: false,
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R] /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (SECRETWORD) /TU (SECRETWORD) /V (SECRETWORD) /Rect [72 100 272 120] /Parent 7 0 R >>",
+            "<< /T (SECRETWORD) /Kids [6 0 R] >>");
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
+    /// <summary>
     /// redact target: an /XFA packet that cannot be decoded threw a raw InvalidOperationException
     /// from reading the AcroForm, which also stopped a redaction.
     /// </summary>

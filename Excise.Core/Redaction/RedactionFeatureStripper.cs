@@ -1441,6 +1441,9 @@ internal static class RedactionFeatureStripper
 
     internal const string CutItemsRow = "structure-tree reference(s) to a removed object";
 
+    /// <summary>A widget annotation or a form field, whether or not /AcroForm lists it.</summary>
+    internal static bool IsFormObject(PdfDictionary d) => d.GetNameOrNull("Subtype") == "Widget" || d.GetOptional("FT") != null;
+
     /// <summary>
     /// #1881: the flatten takes every widget off its page and <c>/AcroForm</c>
     /// away, but a tagged document's structure tree still names a widget
@@ -1451,7 +1454,6 @@ internal static class RedactionFeatureStripper
     private static int CutFormObjects(
         PdfDocument document, List<PdfDictionary> reachable, ICollection<CarrierResult> refusals)
     {
-        static bool IsFormObject(PdfDictionary d) => d.GetNameOrNull("Subtype") == "Widget" || d.GetOptional("FT") != null;
         if (!reachable.Any(IsFormObject)) return 0;
         var cut = CutContentItems(document, reachable, r => Resolve(document, r) is PdfDictionary d && IsFormObject(d));
         foreach (var field in ReachableDictionaries(document).Where(IsFormObject))
