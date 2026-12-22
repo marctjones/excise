@@ -12,6 +12,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - The reader's own bookmarks (#2379): Ctrl+D marks the current page; the Bookmarks pane lists, names, deletes and goes to them. Kept by file path in the app's data (`bookmarks.json`), never written into the PDF
 - Keyboard areas (#2465): F6 and Shift+F6 move between toolbar, sidebar, page, results and find bar; each toolbar row is one Tab stop
 - Full screen (#2316): F11 (⌃⌘F on macOS) hides everything but the page; arrows turn pages, Esc leaves
+- User guide (#2467): Help > Excise Help (F1), offline, by task, searchable. Written in `Excise.App/Assets/help/guide.md`
 - Copy Page as Image and Copy Area as Image (#2327), 200 DPI, pixels only; pending redaction marks are painted black
 - Rotate View (#2324): View > Rotate View (Not Saved), Ctrl+Shift+L / Ctrl+Shift+R, shows every page turned and changes nothing in the file; editing modes show the page as saved. Rotate Page is the one that is saved
 - Dark pages (#2316): View > Dark Pages inverts the page on screen only, pictures included; off in Redaction Mode. Drawn over the finished page, so no page is rendered again

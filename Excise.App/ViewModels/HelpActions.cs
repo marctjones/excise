@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// The Help menu: About, Keyboard Shortcuts and Documentation. Moved out of the main
+/// The Help menu: About, Keyboard Shortcuts and the user guide. Moved out of the main
 /// view-model (#2381).
 /// </summary>
 internal sealed class HelpActions
@@ -86,7 +86,7 @@ internal sealed class HelpActions
                 R("Next / Previous Document Tab", $"{K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")}"),
                 R("Next / Previous Document Tab", $"{K("Ctrl+PgDn")} / {K("Ctrl+PgUp")}")),
             G("Help", null,
-                R("Documentation", C(Excise.Core.Automation.PdfCommandIds.Documentation)),
+                R("Excise Help", C(Excise.Core.Automation.PdfCommandIds.Documentation)),
                 R("Keyboard Shortcuts", C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts))),
         ]);
     }
@@ -97,35 +97,14 @@ internal sealed class HelpActions
         _dialogs.ShowKeyboardShortcuts(KeyboardShortcuts(OperatingSystem.IsMacOS()));
     }
 
-    /// <summary>
-    /// Seam for #816: the real path hands the target to the OS default handler
-    /// (via <see cref="Services.UrlOpener"/>), which is not an observable
-    /// effect a headless test can assert on without actually launching a
-    /// real external app/browser. Test-settable so
-    /// <see cref="MainWindowViewModel.ShowDocumentationCommand"/> can be executed for real and
-    /// the open request asserted without that side effect. Defaults to the
-    /// real opener so production behaviour is unchanged.
-    /// </summary>
-    internal Action<string> DocumentationOpener { get; set; } =
-        target => _ = Services.UrlOpener.OpenDocumentationAsync(target); // never throws; result is only "did the OS take it"
-
+    /// <summary>The user guide (#2467). It is built into the app; nothing is opened outside it.</summary>
     internal void ShowDocumentation()
     {
-        _logger.LogInformation("Documentation requested");
-
-        try
-        {
-            var readmePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "README.md");
-
-            DocumentationOpener(System.IO.File.Exists(readmePath)
-                ? readmePath
-                : "https://github.com/marctjones/excise");
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to open documentation");
-        }
-#pragma warning restore CA1031
+        _logger.LogInformation("User guide requested");
+        _dialogs.ShowUserGuide(Guide(OperatingSystem.IsMacOS()));
     }
+
+    internal static Models.UserGuide Guide(bool mac) => Models.UserGuide.Load(id =>
+        Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)
+        ?? throw new InvalidOperationException($"The guide names a shortcut {id} does not have."));
 }

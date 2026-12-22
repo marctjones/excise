@@ -69,4 +69,25 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
 
         _ = new KeyboardShortcutsDialog { DataContext = sheet }.ShowOwnedDialog(owner);
     }
+
+    private UserGuideWindow? _userGuide;
+
+    /// <inheritdoc />
+    public void ShowUserGuide(Models.UserGuide guide)
+    {
+        if (_userGuide is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        var owner = _windowHost.MainWindow;
+        if (owner == null)
+            return;
+
+        var window = new UserGuideWindow { DataContext = guide };
+        window.Closed += (_, _) => _userGuide = null;
+        _userGuide = window;
+        WindowScalingWorkarounds.KeepRequestedSize(window, owner);
+        window.Show(owner);
+    }
 }

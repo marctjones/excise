@@ -294,6 +294,8 @@ public sealed class SignaturePictureTests : IDisposable
         public void ShowAbout() { }
 
         public void ShowKeyboardShortcuts(Excise.App.Models.KeyboardShortcutSheet sheet) { }
+
+        public void ShowUserGuide(Excise.App.Models.UserGuide guide) { }
     }
 
     private sealed class NoFiles : IFilePicker

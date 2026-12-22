@@ -316,22 +316,6 @@ public class AnnotateAndDialogCommandTests
         window.Close();
     }
 
-    [FixedAvaloniaFact]
-    public async Task ShowDocumentationCommand_InvokesTheDocumentationOpenPath()
-    {
-        var vm = MainWindowViewModelTestFactory.Create();
-        var opened = new System.Collections.Generic.List<string>();
-        vm.Help.DocumentationOpener = target => opened.Add(target);
-
-        await vm.ShowDocumentationCommand.Execute();
-
-        opened.Should().ContainSingle(
-            "executing the real command must invoke the doc-open path exactly once, without launching a real external app/browser in the test host");
-        opened[0].Should().Match(t => t.EndsWith("README.md", StringComparison.Ordinal) ||
-                                       t.Contains("github.com/marctjones/excise", StringComparison.Ordinal),
-            "the invoked target must be the README path or the GitHub fallback URL the command documents");
-    }
-
     // ---------------------------------------------------------------
     // Misc
     // ---------------------------------------------------------------

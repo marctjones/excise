@@ -180,7 +180,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Window/Merge All Windows|",
         "Window/Bring All to Front|",
         "Help|",
-        "Help/Documentation|F1+None",
+        "Help/Excise Help|F1+None",
         "Help/Keyboard Shortcuts|OemQuestion+Meta"
     ];
 

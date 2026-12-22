@@ -173,7 +173,7 @@ public class HostSeamTests
         keys["Fit Page"].Should().Be("Ctrl+0");
         keys["Actual Size"].Should().Be("Ctrl+1");
         keys["Use Selection for Find"].Should().Be("Ctrl+E");
-        keys["Documentation"].Should().Be("F1");
+        keys["Excise Help"].Should().Be("F1");
         keys["Keyboard Shortcuts"].Should().Be("Ctrl+/");
         keys["Continuous Scroll"].Should().Be("Ctrl+Shift+C");
         keys["Outline sidebar"].Should().Be("Ctrl+Shift+O");
