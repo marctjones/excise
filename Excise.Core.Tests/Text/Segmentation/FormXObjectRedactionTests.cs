@@ -123,10 +123,11 @@ public class FormXObjectRedactionTests
 
         using var doc = PdfDocument.Open(pdf);
         doc.GetPage(1).RedactArea(new PdfRectangle(90, 695, 280, 716), RedactionOptions.Default with { DrawBox = false });
-        var saved = SavedPdfLeakScanner.AllCarriersText(doc.SaveToBytes());
+        var saved = doc.SaveToBytes();
 
-        saved.Should().NotContain("LOOPSECRET", "neither form may stay in the file");
-        saved.Split("KEPT").Should().HaveCount(2, "the loop is not unrolled into copies");
+        SavedPdfLeakScanner.FindTerm(saved, "LOOPSECRET").Should().BeEmpty("neither form may stay in the file");
+        using var reopened = PdfDocument.Open(saved);
+        string.Concat(reopened.GetPage(1).Letters.Select(l => l.Value)).Should().Be("KEPT", "the loop is not unrolled into copies");
     }
 
     [Fact]
