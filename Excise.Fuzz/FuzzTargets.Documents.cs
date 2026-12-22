@@ -149,7 +149,11 @@ internal static partial class FuzzTargets
             : Reads(PdftotextTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "pdftotext"
             : LeakInContent(saved, term);
         if (reader == null) return;
-        if (Environment.GetEnvironmentVariable("EXCISE_FUZZ_KEEP") is { } keep) File.WriteAllBytes(keep, saved);
+        if (Environment.GetEnvironmentVariable("EXCISE_FUZZ_KEEP") is { } keep)
+        {
+            File.WriteAllBytes(keep, saved);
+            Console.Error.WriteLine($"'{term}' is still read by {reader}");
+        }
 
         File.WriteAllBytes(path, data);
         using var original = PdfDocument.Open(data);
