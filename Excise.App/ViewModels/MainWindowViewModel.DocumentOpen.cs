@@ -250,6 +250,7 @@ internal partial class MainWindowViewModel
         // screen to say so. List them on open and WARN, per the capability's
         // "warn when their presence is not otherwise obvious".
         RefreshAttachments();
+        BookmarksPane.LoadForOpenDocument(); // #2379
         // #2452: the document's /PageMode can ask for its outline or attachments.
         ApplyDocumentPageMode();
         ShowAttachmentsNoticeOnOpen();

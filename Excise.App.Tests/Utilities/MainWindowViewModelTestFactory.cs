@@ -144,6 +144,7 @@ internal static class MainWindowViewModelTestFactory
             clipboard,
             settingsStore,
             new RecentFilesList(recentFilesStore, NullLogger<RecentFilesList>.Instance),
+            new BookmarkStore(NullLogger<BookmarkStore>.Instance),
             dialogPresenter);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;

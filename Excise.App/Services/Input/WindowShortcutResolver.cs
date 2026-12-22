@@ -24,6 +24,7 @@ internal enum WindowShortcut
     Quit,
     ToggleSearch,
     FocusPageBox,
+    BookmarkPage,
     GoBack,
     GoForward,
     FindNext,
@@ -81,6 +82,8 @@ internal static class WindowShortcutResolver
         new(Key.F, Control, 0, WindowShortcut.ToggleSearch),
         // #2315: Go to Page. On macOS Cmd+G is Find Next, so there it is Cmd+Option+G, as in Preview.
         new(Key.G, Control, Shift, WindowShortcut.FocusPageBox),
+        // #2379: the browsers' key, and Preview's on macOS.
+        new(Key.D, Control, Shift | KeyModifiers.Alt, WindowShortcut.BookmarkPage),
         // #2314: Alt+Left/Right as in browsers and readers; Cmd+[ and Cmd+] on macOS.
         new(Key.Left, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoBack, Guard.NotTextInput),
         new(Key.Right, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoForward, Guard.NotTextInput),

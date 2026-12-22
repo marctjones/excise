@@ -9,6 +9,7 @@ internal enum SidebarPane
 {
     Thumbnails,
     Outline,
+    Bookmarks,
     Comments,
     Attachments,
 }
@@ -16,7 +17,7 @@ internal enum SidebarPane
 /// <summary>
 /// The left sidebar (#2452): one sidebar, one pane at a time, chosen with a switcher, the way
 /// Preview, Okular, Evince and SumatraPDF do it. A pane the document cannot fill is not offered:
-/// Outline needs an outline, Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can. With no
+/// Outline needs an outline, Bookmarks a bookmark of the reader's own (#2379), Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can. With no
 /// document open the sidebar is hidden, so an empty window gives the page area the whole width.
 /// </summary>
 /// <remarks>
@@ -54,18 +55,20 @@ internal partial class MainWindowViewModel
     public bool IsSidebarPaneAvailable(SidebarPane pane) => pane switch
     {
         SidebarPane.Outline => HasOutline,
+        SidebarPane.Bookmarks => HasBookmarks,
         SidebarPane.Comments => HasComments,
         SidebarPane.Attachments => HasAttachments,
         _ => true,
     };
 
     /// <summary>The switcher shows only when there is more than one pane to switch between.</summary>
-    public bool HasSidebarPaneChoice => HasOutline || HasComments || HasAttachments;
+    public bool HasSidebarPaneChoice => HasOutline || HasBookmarks || HasComments || HasAttachments;
 
     /// <summary>The title over the pane, for when the switcher is hidden.</summary>
     public string SidebarTitle => ActiveSidebarPane switch
     {
         SidebarPane.Outline => "Outline",
+        SidebarPane.Bookmarks => "Bookmarks",
         SidebarPane.Comments => "Comments",
         SidebarPane.Attachments => "Attachments",
         _ => "Thumbnails",
@@ -83,6 +86,13 @@ internal partial class MainWindowViewModel
     {
         get => IsSidebarShowing(SidebarPane.Outline);
         set => SetSidebarPaneShown(SidebarPane.Outline, value);
+    }
+
+    /// <summary>The sidebar is open on Bookmarks. Setting it true chooses Bookmarks.</summary>
+    public bool IsBookmarksSidebarVisible
+    {
+        get => IsSidebarShowing(SidebarPane.Bookmarks);
+        set => SetSidebarPaneShown(SidebarPane.Bookmarks, value);
     }
 
     /// <summary>The sidebar is open on Comments. Setting it true chooses Comments.</summary>
@@ -114,6 +124,13 @@ internal partial class MainWindowViewModel
     {
         if (HasOutline)
             IsOutlineSidebarVisible = !IsOutlineSidebarVisible;
+    }
+
+    /// <summary>View ▸ Bookmarks: as <see cref="ToggleOutlineSidebar"/>, for the reader's bookmarks.</summary>
+    public void ToggleBookmarksSidebar()
+    {
+        if (HasBookmarks)
+            IsBookmarksSidebarVisible = !IsBookmarksSidebarVisible;
     }
 
     /// <summary>View ▸ Comments: as <see cref="ToggleOutlineSidebar"/>, for comments.</summary>
@@ -183,7 +200,7 @@ internal partial class MainWindowViewModel
     /// <summary>What the sidebar shows depends on the document and on what it carries.</summary>
     private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasComments) or nameof(HasAttachments))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasBookmarks) or nameof(HasComments) or nameof(HasAttachments))
             RaiseSidebarChanged();
         // Select is the resting tool only while a document is open.
         if (e.PropertyName is nameof(IsDocumentLoaded))
@@ -202,6 +219,7 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(SidebarTitle));
         this.RaisePropertyChanged(nameof(IsThumbnailsSidebarVisible));
         this.RaisePropertyChanged(nameof(IsOutlineSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsBookmarksSidebarVisible));
         this.RaisePropertyChanged(nameof(IsCommentsSidebarVisible));
         this.RaisePropertyChanged(nameof(MarkedCommentArea));
         this.RaisePropertyChanged(nameof(IsAttachmentsSidebarVisible));

@@ -64,6 +64,7 @@ internal sealed class HelpActions
                 R("Previous Page", $"PgUp, {K("Shift+Space")}, Up"),
                 R("First / Last Page", "Home / End"),
                 R("Go to Page", C(Excise.Core.Automation.PdfCommandIds.GoToPage)),
+                R("Bookmark This Page", C(Excise.Core.Automation.PdfCommandIds.BookmarkPage)),
                 R("Go Back", C(Excise.Core.Automation.PdfCommandIds.GoBack)),
                 R("Go Forward", C(Excise.Core.Automation.PdfCommandIds.GoForward))),
             G("Pages", "Page commands act on the selected pages, or on the current page when none are selected.",

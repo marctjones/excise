@@ -128,6 +128,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ITextClipboard clipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
+        BookmarkStore bookmarkStore,
         IDialogPresenter dialogPresenter)
     {
         _logger = logger;
@@ -230,6 +231,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
+        BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
             _logger, _documentService, pageOrganizationWorkflow, _toastService, _history, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
@@ -479,6 +482,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         this.RaisePropertyChanged(nameof(CurrentPageIndex));
         RefreshCurrentPageBindings();
+        BookmarksPane.RaiseCurrentPageChanged();
         // #1565: turning a page is the reader working; the thumbnail
         // pre-warm must not render 126 pages underneath them.
         _thumbnailSession.NotifyActivity();
@@ -1153,6 +1157,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             FileState.RemovedPagesCount = Math.Max(0, FileState.RemovedPagesCount + (step * Math.Max(1, removedPageCount)));
         else
             FileState.PageEditsCount = Math.Max(0, FileState.PageEditsCount + step);
+        if (_documentService.GetCurrentDocument() is { } document)
+            BookmarksPane.SyncPages(document); // #2379: after the counts, which say whether pages differ from the file
 
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
@@ -1478,6 +1484,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(SaveButtonText));
             this.RaisePropertyChanged(nameof(StatusBarText));
             ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
+            BookmarksPane.DocumentSaved(target, _documentService.GetCurrentDocument()!);
             _logger.LogInformation("Document saved to: {FilePath}", target);
             if (filePath == null)
                 _toastService.ShowSuccess("Document saved");

@@ -52,6 +52,9 @@ public class WindowShortcutResolverTests
                         expected = WindowShortcut.ShowShortcuts;
                     if (key == Key.Q && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = WindowShortcut.Quit;
+                    // #2379: Ctrl+D bookmarks the page, new since the frozen oracle.
+                    if (key == Key.D && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                        expected = WindowShortcut.BookmarkPage;
                     // #2524: Ctrl+Alt+O (⌥⌘O, AltGr+O) no longer opens a file.
                     if (key == Key.O && expected == WindowShortcut.OpenFile && (mods & KeyModifiers.Alt) != 0)
                         expected = WindowShortcut.None;

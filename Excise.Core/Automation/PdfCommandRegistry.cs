@@ -140,6 +140,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.GoToPage, "Go To Page", "Navigate to a specific page.", "Ctrl+G", parameters: [Param("page", "1-based page number.", "integer", true)]),
         View(PdfCommandIds.GoBack, "Go Back", "Return to the page before the last link, outline entry or typed page.", "Alt+Left"),
         View(PdfCommandIds.GoForward, "Go Forward", "Return to the page Go Back left.", "Alt+Right"),
+        View(PdfCommandIds.BookmarkPage, "Bookmark This Page", "Bookmark the current page, or remove its bookmark. Bookmarks are kept by Excise, not written into the PDF.", "Ctrl+D"),
         View(PdfCommandIds.ZoomIn, "Zoom In", "Increase the zoom level.", "Ctrl++"),
         View(PdfCommandIds.ZoomOut, "Zoom Out", "Decrease the zoom level.", "Ctrl+-"),
         // #2458: the Acrobat Reader and SumatraPDF keys. macOS keeps Preview's (CommandShortcutPolicy).
@@ -152,6 +153,8 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleSidebar, "Sidebar", "Show or hide the sidebar.", null),
         View(PdfCommandIds.ToggleThumbnails, "Thumbnails", "Show page thumbnails in the sidebar, or hide the sidebar.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleOutline, "Outline", "Show the document's outline in the sidebar, or hide the sidebar.", "Ctrl+Shift+O"),
+        View(PdfCommandIds.ToggleBookmarks, "Bookmarks", "Show your bookmarks in the sidebar, or hide the sidebar.", null,
+            disabledReason: "You have not bookmarked a page in this document."),
         View(PdfCommandIds.ToggleComments, "Comments", "Show the document's comments in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAttachments, "Attachments", "Show the files embedded in the document in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAnnotations, "Show Annotations",
@@ -270,8 +273,8 @@ public static class PdfCommandRegistry
         => New(id, label, description, "Document", shortcut, cliCommand, requiresDocument: requiresDocument, isDestructive: isDestructive,
             disabledReason: disabledReason, parameters: parameters, resultFields: resultFields);
 
-    private static PdfCommandMetadata View(string id, string label, string description, string? shortcut = null, IReadOnlyList<PdfCommandParameterMetadata>? parameters = null)
-        => New(id, label, description, "View", shortcut, requiresDocument: true, parameters: parameters);
+    private static PdfCommandMetadata View(string id, string label, string description, string? shortcut = null, IReadOnlyList<PdfCommandParameterMetadata>? parameters = null, string? disabledReason = null)
+        => New(id, label, description, "View", shortcut, requiresDocument: true, parameters: parameters, disabledReason: disabledReason);
 
     private static PdfCommandMetadata Redaction(
         string id,
